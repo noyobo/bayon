@@ -4,7 +4,7 @@ import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import type { SearchRange, SearchRanges } from './diffShared';
-import { flattenDiff, HEADER_H, LINE_H, panControllers } from './VirtualDiff';
+import { flattenDiff, flatRowHeight, panControllers } from './VirtualDiff';
 
 interface DiffMatch {
   line: DiffLine;
@@ -29,7 +29,11 @@ function findMatches(diff: FileDiff, query: string, caseSensitive: boolean): Dif
   return matches;
 }
 
-export function useDiffFind(diff: FileDiff | null, scrollRef: React.RefObject<HTMLDivElement>) {
+export function useDiffFind(
+  diff: FileDiff | null,
+  scrollRef: React.RefObject<HTMLDivElement>,
+  newLineCount?: number | null,
+) {
   const diffView = useUi((s) => s.diffView);
   const wrapLines = useUi((s) => s.wrapLines);
   const [open, setOpen] = useState(false);
@@ -70,7 +74,7 @@ export function useDiffFind(diff: FileDiff | null, scrollRef: React.RefObject<HT
       return;
     }
     const target = matches[bounded];
-    const rows = flattenDiff(diff, diffView === 'split');
+    const rows = flattenDiff(diff, diffView === 'split', newLineCount);
     let offset = 0;
     for (const row of rows) {
       const hit =
@@ -78,7 +82,7 @@ export function useDiffFind(diff: FileDiff | null, scrollRef: React.RefObject<HT
           ? row.line === target.line
           : row.kind === 'pair' && (row.left === target.line || row.right === target.line);
       if (hit) break;
-      offset += row.kind === 'header' ? HEADER_H : LINE_H;
+      offset += flatRowHeight(row);
     }
     el.scrollTo({ top: Math.max(0, offset - el.clientHeight * 0.35) });
     const revealHorizontally = () => {
@@ -94,7 +98,7 @@ export function useDiffFind(diff: FileDiff | null, scrollRef: React.RefObject<HT
       }
     };
     requestAnimationFrame(() => requestAnimationFrame(revealHorizontally));
-  }, [open, matches, bounded, diff, diffView, wrapLines, scrollRef]);
+  }, [open, matches, bounded, diff, diffView, wrapLines, newLineCount, scrollRef]);
 
   useEffect(() => {
     if (!diff) return;

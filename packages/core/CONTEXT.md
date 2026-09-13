@@ -30,6 +30,10 @@ _Avoid_: account（账户）, user（用户）, GitKraken profile（全局身份
 An HTTPS token for one host and username, kept in the OS keyring. SSH remotes never consult it. On Bitbucket the git username and the Atlassian email are different fields.
 _Avoid_: login（登录）, OAuth, token（令牌 — 令牌是密钥，不是 Account）, 账号墙（GitHub-only 那套，我们不做）
 
+**Hunk**:
+One `@@` region of a file Diff: changed lines plus the context currently shown.
+_Avoid_: chunk, patch（那是整份补丁）
+
 **Stash**:
 A recorded WIP that appears on the Graph as its own row. It may hold a subset of paths.
 _Avoid_: archive（归档 — 工具栏图标）, commit（提交 — Stash 的 kind 是 stash）

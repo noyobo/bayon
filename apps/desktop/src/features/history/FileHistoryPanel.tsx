@@ -33,6 +33,7 @@ import { DiffMinimap } from '@/features/diff/DiffMinimap';
 import { DiffViewer } from '@/features/diff/DiffViewer';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffFind } from '@/features/diff/diffSearch';
+import { useExpandedDiff } from '@/features/diff/textDiffExpansion';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
@@ -96,11 +97,18 @@ export function FileHistoryPanel({ file }: { file: string }) {
   const historySeq = useRef(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [diff, setDiff] = useState<FileDiff | null>(null);
+  const [fileText, setFileText] = useState<string | null>(null);
   const [diffLoading, setDiffLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const listScrollRef = useRef<HTMLDivElement>(null!);
-  const textDiff = diff && !diff.isBinary && !diff.isImage ? diff : null;
-  const { findBar, search } = useDiffFind(textDiff, scrollRef);
+  const path = repo?.path ?? '';
+  const { shown, expand, expandable, lineCount } = useExpandedDiff(diff, fileText, fullFileDiff);
+  const textDiff = shown && !shown.isBinary && !shown.isImage ? shown : null;
+  const { findBar, search } = useDiffFind(
+    textDiff,
+    scrollRef,
+    expandable && !fullFileDiff ? lineCount : null,
+  );
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
   const [commitMenu, setCommitMenu] = useState<{ x: number; y: number; commit: CommitInfo } | null>(
     null,
@@ -124,8 +132,6 @@ export function FileHistoryPanel({ file }: { file: string }) {
     ranges: Range[];
   } | null>(null);
   useKeepSelection(lineMenu?.ranges ?? null);
-
-  const path = repo?.path ?? '';
 
   useEffect(() => {
     if (!path) return;
@@ -179,9 +185,8 @@ export function FileHistoryPanel({ file }: { file: string }) {
     }
     let cancelled = false;
     setDiffLoading(true);
-    const context = fullFileDiff ? 10_000_000 : undefined;
     void ipc
-      .diffCommit(path, selected, context)
+      .diffCommit(path, selected)
       .then((diffs) => {
         if (cancelled) return;
         setDiff(diffs.find((d) => d.path === file) ?? null);
@@ -198,7 +203,27 @@ export function FileHistoryPanel({ file }: { file: string }) {
     return () => {
       cancelled = true;
     };
-  }, [path, selected, file, fullFileDiff]);
+  }, [path, selected, file]);
+
+  useEffect(() => {
+    if (!path || !selected) {
+      setFileText(null);
+      return;
+    }
+    let cancelled = false;
+    setFileText(null);
+    void ipc
+      .diffFileText(path, file, selected, false)
+      .then((text) => {
+        if (!cancelled) setFileText(text);
+      })
+      .catch(() => {
+        if (!cancelled) setFileText(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [path, selected, file]);
 
   return (
     <motion.section
@@ -278,12 +303,19 @@ export function FileHistoryPanel({ file }: { file: string }) {
           </Button>
         </Hint>
         <Hint
-          label={fullFileDiff ? 'Whole file shown — click for changes only' : 'Show whole file'}
+          label={
+            !expandable
+              ? 'Whole file is unavailable for this diff'
+              : fullFileDiff
+                ? 'Whole file shown — click for changes only'
+                : 'Show whole file'
+          }
         >
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="Toggle whole file view"
+            disabled={!expandable}
             className={cn(fullFileDiff && 'bg-surface-raised text-primary')}
             onClick={() => setFullFileDiff(!fullFileDiff)}
           >
@@ -390,11 +422,13 @@ export function FileHistoryPanel({ file }: { file: string }) {
               <div className="flex h-full items-center justify-center">
                 <Spinner className="size-5" />
               </div>
-            ) : diff ? (
+            ) : shown ? (
               <DiffViewer
-                diff={diff}
+                diff={shown}
                 scrollRef={scrollRef}
                 search={search}
+                onExpand={expandable && !fullFileDiff ? expand : undefined}
+                newLineCount={expandable && !fullFileDiff ? lineCount : null}
                 onLineContextMenu={(e, info) => {
                   e.preventDefault();
                   setLineMenu({
@@ -414,8 +448,8 @@ export function FileHistoryPanel({ file }: { file: string }) {
               </p>
             )}
           </div>
-          {diff && !diffLoading && (
-            <DiffMinimap diff={diff} view={diffView} scrollRef={scrollRef} />
+          {shown && !diffLoading && (
+            <DiffMinimap diff={shown} view={diffView} scrollRef={scrollRef} />
           )}
         </div>
       </div>

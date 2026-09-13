@@ -1,6 +1,6 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
-import { useMemo } from 'react';
+import { cn, overlayTint } from '@angkorgit/design-system';
+import { Fragment, useMemo, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
 import {
@@ -12,7 +12,20 @@ import {
   type SearchRanges,
   wrapUnavailable,
 } from './diffShared';
-import { flattenDiff, type LineMenuInfo, VirtualInlineDiff, VirtualSplitDiff } from './VirtualDiff';
+import {
+  attachesToHunkHeader,
+  type ExpansionKind,
+  expansionRows,
+  unmodifiedLabel,
+} from './textDiffExpansion';
+import {
+  ExpandBar,
+  expandRowHeight,
+  flattenDiff,
+  type LineMenuInfo,
+  VirtualInlineDiff,
+  VirtualSplitDiff,
+} from './VirtualDiff';
 
 interface HunkProps {
   hunk: DiffHunk;
@@ -20,6 +33,41 @@ interface HunkProps {
   useWordDiff: boolean;
   actions?: React.ReactNode;
   search?: SearchRanges;
+  expand?: React.ReactNode;
+  expandHeight?: number;
+  hovered?: boolean;
+}
+
+function HunkHeader({
+  hunk,
+  actions,
+  expand,
+  expandHeight,
+  hovered,
+}: {
+  hunk: DiffHunk;
+  actions?: React.ReactNode;
+  expand?: React.ReactNode;
+  expandHeight?: number;
+  hovered?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'sticky left-0 flex items-stretch border-y border-border-subtle bg-surface-raised/60',
+        overlayTint(!!hovered),
+      )}
+      style={expandHeight ? { minHeight: expandHeight } : undefined}
+    >
+      {expand}
+      <div className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1">
+        <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-info">
+          {hunk.header}
+        </span>
+        {actions}
+      </div>
+    </div>
+  );
 }
 
 function searchTint(line: DiffLine | null, search?: SearchRanges): React.CSSProperties | undefined {
@@ -33,16 +81,16 @@ function isCurrent(line: DiffLine | null, search?: SearchRanges): true | undefin
   return line && search?.get(line)?.some((r) => r.current) ? true : undefined;
 }
 
-function HunkHeader({ hunk, actions }: { hunk: DiffHunk; actions?: React.ReactNode }) {
-  return (
-    <div className="sticky left-0 flex items-center gap-2 border-y border-border-subtle bg-surface-raised/60 px-3 py-1">
-      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-info">{hunk.header}</span>
-      {actions}
-    </div>
-  );
-}
-
-function WrappedInlineHunk({ hunk, language, useWordDiff, actions, search }: HunkProps) {
+function WrappedInlineHunk({
+  hunk,
+  language,
+  useWordDiff,
+  actions,
+  search,
+  expand,
+  expandHeight,
+  hovered,
+}: HunkProps) {
   const pairs = useMemo(() => pairHunkLines(hunk), [hunk]);
   const counterpart = useMemo(() => {
     const map = new Map();
@@ -57,11 +105,17 @@ function WrappedInlineHunk({ hunk, language, useWordDiff, actions, search }: Hun
 
   return (
     <div>
-      <HunkHeader hunk={hunk} actions={actions} />
+      <HunkHeader
+        hunk={hunk}
+        actions={actions}
+        expand={expand}
+        expandHeight={expandHeight}
+        hovered={hovered}
+      />
       {hunk.lines.map((line, i) => (
         <div
           key={i}
-          className={cn('flex', lineBg(line.kind))}
+          className={cn('relative flex', lineBg(line.kind), overlayTint(!!hovered))}
           style={searchTint(line, search)}
           data-search-current={isCurrent(line, search)}
         >
@@ -96,19 +150,35 @@ function WrappedInlineHunk({ hunk, language, useWordDiff, actions, search }: Hun
   );
 }
 
-function WrappedSplitHunk({ hunk, language, useWordDiff, actions, search }: HunkProps) {
+function WrappedSplitHunk({
+  hunk,
+  language,
+  useWordDiff,
+  actions,
+  search,
+  expand,
+  expandHeight,
+  hovered,
+}: HunkProps) {
   const pairs = useMemo(() => pairHunkLines(hunk), [hunk]);
   return (
     <div>
-      <HunkHeader hunk={hunk} actions={actions} />
+      <HunkHeader
+        hunk={hunk}
+        actions={actions}
+        expand={expand}
+        expandHeight={expandHeight}
+        hovered={hovered}
+      />
       {pairs.map((pair, i) => (
         <div key={i} className="flex">
           <div
             className={cn(
-              'flex w-1/2 border-r border-border-subtle',
+              'relative flex w-1/2 border-r border-border-subtle',
               pair.left
                 ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
                 : 'bg-surface-raised/40',
+              overlayTint(!!hovered && pair.left?.kind === 'deletion'),
             )}
             style={searchTint(pair.left, search)}
             data-search-current={isCurrent(pair.left, search)}
@@ -131,10 +201,11 @@ function WrappedSplitHunk({ hunk, language, useWordDiff, actions, search }: Hunk
           </div>
           <div
             className={cn(
-              'flex w-1/2',
+              'relative flex w-1/2',
               pair.right
                 ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
                 : 'bg-surface-raised/40',
+              overlayTint(!!hovered && pair.right?.kind === 'addition'),
             )}
             style={searchTint(pair.right, search)}
             data-search-current={isCurrent(pair.right, search)}
@@ -198,12 +269,16 @@ export function DiffViewer({
   hunkActions,
   onLineContextMenu,
   search,
+  onExpand,
+  newLineCount,
 }: {
   diff: FileDiff;
   scrollRef?: React.RefObject<HTMLDivElement>;
   hunkActions?: (hunkIndex: number) => React.ReactNode;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
+  onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
+  newLineCount?: number | null;
 }) {
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
@@ -212,11 +287,29 @@ export function DiffViewer({
   prepareCommentStates(diff, language);
   const split = diffView === 'split';
   const wrap = wrapLines && !wrapUnavailable(diff);
+  const showExpand = !!onExpand && newLineCount != null;
+  const gaps = useMemo(
+    () => (showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : []),
+    [diff, showExpand, newLineCount],
+  );
 
   const flatRows = useMemo(
-    () => (!wrap && scrollRef ? flattenDiff(diff, split) : []),
-    [diff, split, wrap, scrollRef],
+    () => (!wrap && scrollRef ? flattenDiff(diff, split, showExpand ? newLineCount : null) : []),
+    [diff, split, wrap, scrollRef, showExpand, newLineCount],
   );
+  const [hoverHunk, setHoverHunk] = useState<number | null>(null);
+  const actions = hunkActions
+    ? (i: number) => (
+        <span
+          onMouseEnter={() => setHoverHunk(i)}
+          onMouseLeave={() => setHoverHunk(null)}
+          onFocusCapture={() => setHoverHunk(i)}
+          onBlurCapture={() => setHoverHunk(null)}
+        >
+          {hunkActions(i)}
+        </span>
+      )
+    : undefined;
 
   if (diff.isImage) return <ImageDiff diff={diff} />;
   if (diff.isBinary) {
@@ -232,9 +325,11 @@ export function DiffViewer({
       language,
       useWordDiff: useWord,
       scrollRef,
-      hunkActions,
+      hunkActions: actions,
       onLineContextMenu,
       search,
+      onExpand: showExpand ? onExpand : undefined,
+      hoverHunk,
     };
     return split ? <VirtualSplitDiff {...props} /> : <VirtualInlineDiff {...props} />;
   }
@@ -242,19 +337,52 @@ export function DiffViewer({
   return (
     <div className="select-text">
       {diff.hunks.map((hunk, i) => {
+        const gap = gaps.find((g) => g.at === i);
+        const onHeader = gap ? attachesToHunkHeader(gap.buttons) : false;
         const props: HunkProps = {
           hunk,
           language,
           useWordDiff: useWord,
-          actions: hunkActions?.(i),
+          actions: actions?.(i),
           search,
+          hovered: hoverHunk === i,
+          expand:
+            onHeader && onExpand && gap ? (
+              <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
+            ) : undefined,
+          expandHeight: onHeader && gap ? expandRowHeight(gap.buttons) : undefined,
         };
-        return split ? (
-          <WrappedSplitHunk key={i} {...props} />
-        ) : (
-          <WrappedInlineHunk key={i} {...props} />
+        return (
+          <Fragment key={i}>
+            {gap && !onHeader && onExpand && (
+              <div
+                className="flex border-y border-border-subtle bg-surface-raised/60"
+                style={{ height: expandRowHeight(gap.buttons) }}
+              >
+                <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
+                <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">
+                  {unmodifiedLabel(gap.hidden)}
+                </span>
+              </div>
+            )}
+            {split ? <WrappedSplitHunk {...props} /> : <WrappedInlineHunk {...props} />}
+          </Fragment>
         );
       })}
+      {gaps
+        .filter((g) => g.at === diff.hunks.length)
+        .map((g) => (
+          <div
+            key={`expand-end-${g.buttons.join('-')}`}
+            className="flex border-y border-border-subtle bg-surface-raised/60"
+            style={{ height: expandRowHeight(g.buttons) }}
+          >
+            <ExpandBar hunkIndex={g.hunkIndex} buttons={g.buttons} onExpand={onExpand!} />
+            <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">
+              {unmodifiedLabel(g.hidden)}
+            </span>
+          </div>
+        ))}
     </div>
   );
 }

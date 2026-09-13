@@ -1126,6 +1126,76 @@ fn hunk_ops_handle_missing_trailing_newline() {
 }
 
 #[test]
+fn stage_later_hunk_when_an_earlier_hunk_changed_line_numbers() {
+    let repo = TempRepo::new();
+    let mut body = String::new();
+    for i in 1..=40 {
+        body.push_str(&format!("line {i}\n"));
+    }
+    repo.write("a.txt", &body);
+    commit_all(&repo, "base");
+
+    let mut edited = String::new();
+    for i in 1..=40 {
+        if i == 2 {
+            edited.push_str("line 2\ninserted near top\n");
+        } else if i == 20 {
+            edited.push_str("line 20 changed\n");
+        } else {
+            edited.push_str(&format!("line {i}\n"));
+        }
+    }
+    repo.write("a.txt", &edited);
+
+    let diff = core::file_diff(repo.path(), "a.txt", false, 3).unwrap();
+    assert!(
+        diff.hunks.len() >= 2,
+        "expected two hunks, got {}",
+        diff.hunks.len()
+    );
+    core::stage_hunk(repo.path(), "a.txt", 1).unwrap();
+    let staged = core::file_diff(repo.path(), "a.txt", true, 3).unwrap();
+    assert!(
+        staged.hunks.iter().any(|h| {
+            h.lines
+                .iter()
+                .any(|l| l.kind == "addition" && l.content.contains("line 20 changed"))
+        }),
+        "second hunk should be staged"
+    );
+    let unstaged = core::file_diff(repo.path(), "a.txt", false, 3).unwrap();
+    assert!(
+        unstaged.hunks.iter().any(|h| {
+            h.lines
+                .iter()
+                .any(|l| l.kind == "addition" && l.content.contains("inserted near top"))
+        }),
+        "first hunk should stay unstaged"
+    );
+
+    core::stage_file(repo.path(), "a.txt").unwrap();
+    core::unstage_hunk(repo.path(), "a.txt", 1).unwrap();
+    let staged = core::file_diff(repo.path(), "a.txt", true, 3).unwrap();
+    assert!(
+        staged.hunks.iter().any(|h| {
+            h.lines
+                .iter()
+                .any(|l| l.kind == "addition" && l.content.contains("inserted near top"))
+        }),
+        "first hunk should remain staged"
+    );
+    let unstaged = core::file_diff(repo.path(), "a.txt", false, 3).unwrap();
+    assert!(
+        unstaged.hunks.iter().any(|h| {
+            h.lines
+                .iter()
+                .any(|l| l.kind == "addition" && l.content.contains("line 20 changed"))
+        }),
+        "second hunk should be unstaged"
+    );
+}
+
+#[test]
 fn file_history_lists_only_touching_commits() {
     let repo = TempRepo::new();
     repo.write("a.txt", "a1\n");
@@ -1375,6 +1445,41 @@ fn file_diff_reports_hunks() {
         .filter(|l| l.kind == "context")
         .count();
     assert_eq!(context_lines, 2); // "one" and "three" around the change
+}
+
+#[test]
+fn file_text_returns_workdir_index_and_commit() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "committed\n");
+    let oid = commit_all(&repo, "base");
+
+    repo.write("a.txt", "unstaged\n");
+    let workdir = core::file_text(repo.path(), "a.txt", None, false)
+        .unwrap()
+        .expect("workdir text");
+    assert_eq!(workdir, "unstaged\n");
+
+    core::stage_file(repo.path(), "a.txt").unwrap();
+    repo.write("a.txt", "workdir after stage\n");
+    let staged = core::file_text(repo.path(), "a.txt", None, true)
+        .unwrap()
+        .expect("index text");
+    assert_eq!(staged, "unstaged\n");
+
+    let at_commit = core::file_text(repo.path(), "a.txt", Some(&oid), false)
+        .unwrap()
+        .expect("commit text");
+    assert_eq!(at_commit, "committed\n");
+
+    repo.write("bin.dat", "\0\0binary");
+    assert_eq!(
+        core::file_text(repo.path(), "bin.dat", None, false).unwrap(),
+        None
+    );
+    assert_eq!(
+        core::file_text(repo.path(), "missing.txt", None, false).unwrap(),
+        None
+    );
 }
 
 #[test]

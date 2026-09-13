@@ -238,6 +238,40 @@ fn split_patch(diff: &git2::Diff) -> AppResult<(String, Vec<String>)> {
     Ok((file_header, hunks))
 }
 
+/// Isolated apply targets the current file (index or workdir). A later hunk's
+/// `+start` still assumes earlier hunks already landed, so libgit2 looks at the
+/// wrong line (`hunk at line N did not apply`). Locate at `-start` on both
+/// sides — the same rewrite `single_line_patch` already does.
+fn isolate_hunk_for_apply(hunk: &str) -> String {
+    let Some(rest) = hunk.strip_prefix("@@ -") else {
+        return hunk.to_string();
+    };
+    let Some((old_part, after_old)) = rest.split_once(" +") else {
+        return hunk.to_string();
+    };
+    let Some((new_part, trailer)) = after_old.split_once(" @@") else {
+        return hunk.to_string();
+    };
+    let old_start = old_part.split(',').next().unwrap_or(old_part);
+    let new_span = match new_part.split_once(',') {
+        Some((_, count)) => format!("{old_start},{count}"),
+        None => old_start.to_string(),
+    };
+    format!("@@ -{old_part} +{new_span} @@{trailer}")
+}
+
+fn apply_one_hunk(
+    repo: &Repository,
+    file_header: &str,
+    hunk: &str,
+    location: ApplyLocation,
+) -> AppResult<()> {
+    let patch_text = format!("{file_header}{}", isolate_hunk_for_apply(hunk));
+    let patch = git2::Diff::from_buffer(patch_text.as_bytes())?;
+    repo.apply(&patch, location, None)?;
+    Ok(())
+}
+
 fn file_diff_workdir_to_index<'a>(repo: &'a Repository, file: &str) -> AppResult<git2::Diff<'a>> {
     let mut opts = DiffOptions::new();
     opts.pathspec(file)
@@ -479,10 +513,7 @@ pub fn stage_hunk(path: &str, file: &str, hunk_index: usize) -> AppResult<()> {
     let hunk = hunks
         .get(hunk_index)
         .ok_or_else(|| AppError::other(format!("hunk {hunk_index} not found")))?;
-    let patch_text = format!("{header}{hunk}");
-    let patch = git2::Diff::from_buffer(patch_text.as_bytes())?;
-    repo.apply(&patch, ApplyLocation::Index, None)?;
-    Ok(())
+    apply_one_hunk(&repo, &header, hunk, ApplyLocation::Index)
 }
 
 pub fn unstage_hunk(path: &str, file: &str, hunk_index: usize) -> AppResult<()> {
@@ -495,8 +526,5 @@ pub fn unstage_hunk(path: &str, file: &str, hunk_index: usize) -> AppResult<()> 
     let hunk = hunks
         .get(hunk_index)
         .ok_or_else(|| AppError::other(format!("hunk {hunk_index} not found")))?;
-    let patch_text = format!("{header}{hunk}");
-    let patch = git2::Diff::from_buffer(patch_text.as_bytes())?;
-    repo.apply(&patch, ApplyLocation::Index, None)?;
-    Ok(())
+    apply_one_hunk(&repo, &header, hunk, ApplyLocation::Index)
 }

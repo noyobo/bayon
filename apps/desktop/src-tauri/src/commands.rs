@@ -782,6 +782,16 @@ pub async fn staged_patch(path: String) -> AppResult<String> {
 }
 
 #[tauri::command]
+pub async fn diff_file_text(
+    path: String,
+    file: String,
+    rev: Option<String>,
+    staged: bool,
+) -> AppResult<Option<String>> {
+    blocking(move || diff::file_text(&path, &file, rev.as_deref(), staged)).await
+}
+
+#[tauri::command]
 pub async fn file_blame(
     path: String,
     file: String,

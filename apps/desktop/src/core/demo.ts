@@ -167,7 +167,7 @@ export const demoStatus: StatusSummary = {
       staged: 'modified',
       unstaged: null,
     },
-    { path: 'src/core/ipc.ts', origPath: null, staged: null, unstaged: 'modified' },
+    { path: 'src/core/ipc.ts', origPath: null, staged: 'modified', unstaged: 'modified' },
     { path: 'src/data/palette-seed.sql', origPath: null, staged: null, unstaged: 'modified' },
     { path: 'docs/Architecture.md', origPath: null, staged: null, unstaged: 'untracked' },
     {
@@ -565,9 +565,27 @@ export const demoLargeFileDiff: FileDiff = {
   ],
 };
 
-export function demoFileDiffFor(path: string): FileDiff {
+export function demoFileDiffFor(path: string, staged = false): FileDiff {
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
+  if (path === 'src/core/ipc.ts') {
+    const hunks = staged ? demoFileDiff.hunks.slice(0, 1) : demoFileDiff.hunks.slice(1);
+    return { ...demoFileDiff, path, hunks };
+  }
   return { ...demoFileDiff, path };
+}
+
+export function demoFileText(path: string, staged = false): string | null {
+  const diff = demoFileDiffFor(path, staged);
+  let max = 0;
+  for (const hunk of diff.hunks) max = Math.max(max, hunk.newStart + hunk.newLines - 1);
+  max += 40;
+  const lines = Array.from({ length: max }, (_, i) => `// line ${i + 1}`);
+  for (const hunk of diff.hunks) {
+    for (const line of hunk.lines) {
+      if (line.newLineNo != null) lines[line.newLineNo - 1] = line.content;
+    }
+  }
+  return `${lines.join('\n')}\n`;
 }
 
 export function demoCommitDiff(): FileDiff[] {

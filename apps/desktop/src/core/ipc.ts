@@ -622,7 +622,7 @@ export const ipc = {
     staged: boolean,
     contextLines?: number,
   ): Promise<FileDiff> {
-    if (!isTauri()) return demo.demoFileDiffFor(file);
+    if (!isTauri()) return demo.demoFileDiffFor(file, staged);
     return invoke('diff_file', { path, file, staged, contextLines: contextLines ?? null });
   },
   async diffCommit(path: string, oid: string, contextLines?: number): Promise<FileDiff[]> {
@@ -662,6 +662,18 @@ export const ipc = {
       toOid,
       contextLines: contextLines ?? null,
     });
+  },
+  async diffFileText(
+    path: string,
+    file: string,
+    rev?: string | null,
+    staged?: boolean,
+  ): Promise<string | null> {
+    if (!isTauri()) {
+      await delay(50);
+      return demo.demoFileText(file, staged ?? false);
+    }
+    return invoke('diff_file_text', { path, file, rev: rev ?? null, staged: staged ?? false });
   },
   async stagedPatch(path: string): Promise<string> {
     if (!isTauri()) return '--- demo staged patch ---';

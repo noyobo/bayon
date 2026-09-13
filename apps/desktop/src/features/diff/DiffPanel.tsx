@@ -38,6 +38,7 @@ import {
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useRepo } from '@/features/repository/store';
@@ -50,7 +51,75 @@ import { DiffViewer } from './DiffViewer';
 import { useDiffSelectAll } from './diffCopy';
 import { useDiffFind } from './diffSearch';
 import { wrapUnavailable } from './diffShared';
+import { useExpandedDiff } from './textDiffExpansion';
 import type { LineMenuInfo } from './VirtualDiff';
+
+function nonemptyDiff(diff: FileDiff | null): FileDiff | null {
+  if (!diff) return null;
+  if (
+    diff.hunks.length === 0 &&
+    diff.additions === 0 &&
+    diff.deletions === 0 &&
+    !diff.isBinary &&
+    !diff.isImage
+  ) {
+    return null;
+  }
+  return diff;
+}
+
+function HunkAction({ staged, onClick }: { staged: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}
+      className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] leading-5 text-faint hover:text-foreground"
+      onClick={onClick}
+    >
+      <StageIcon staged={staged} className="size-3" />
+      {staged ? 'Unstage hunk' : 'Stage hunk'}
+    </button>
+  );
+}
+
+function DiffSide({
+  label,
+  shown,
+  scrollRef,
+  search,
+  onExpand,
+  lineCount,
+  hunkActions,
+  onLineContextMenu,
+}: {
+  label: string;
+  shown: FileDiff;
+  scrollRef: React.RefObject<HTMLDivElement>;
+  search?: ReturnType<typeof useDiffFind>['search'];
+  onExpand?: (hunkIndex: number, kind: 'up' | 'down') => void;
+  lineCount: number | null;
+  hunkActions?: (hunkIndex: number) => React.ReactNode;
+  onLineContextMenu: (event: React.MouseEvent, info: LineMenuInfo) => void;
+}) {
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-border-subtle last:border-b-0">
+      <div className="flex h-6 shrink-0 items-center bg-surface-raised/60 px-3 font-mono text-[10px] leading-5 text-faint">
+        {label}
+      </div>
+      <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <DiffViewer
+          diff={shown}
+          scrollRef={scrollRef}
+          search={search}
+          onExpand={onExpand}
+          newLineCount={lineCount}
+          hunkActions={hunkActions}
+          onLineContextMenu={onLineContextMenu}
+        />
+      </div>
+    </div>
+  );
+}
 
 export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const repo = useRepo((s) => s.repo);
@@ -72,27 +141,65 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const wrapLines = useUi((s) => s.wrapLines);
   const setWrapLines = useUi((s) => s.setWrapLines);
   const [diff, setDiff] = useState<FileDiff | null>(null);
+  const [fileText, setFileText] = useState<string | null>(null);
+  const [unstagedDiff, setUnstagedDiff] = useState<FileDiff | null>(null);
+  const [stagedDiff, setStagedDiff] = useState<FileDiff | null>(null);
+  const [unstagedText, setUnstagedText] = useState<string | null>(null);
+  const [stagedText, setStagedText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const loadedKey = useRef<string | null>(null);
   const requestSeq = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null!);
+  const unstagedScrollRef = useRef<HTMLDivElement>(null!);
+  const stagedScrollRef = useRef<HTMLDivElement>(null!);
   const [lineMenu, setLineMenu] = useState<{
     x: number;
     y: number;
     info: LineMenuInfo;
     selection: string;
     ranges: Range[];
+    staged: boolean;
   } | null>(null);
   useKeepSelection(lineMenu?.ranges ?? null);
-  const textDiff = diff && !diff.isBinary && !diff.isImage ? diff : null;
-  const { findBar, search } = useDiffFind(textDiff, scrollRef);
-  const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
-
   const path = repo?.path ?? '';
   const isWorkingCopy = target.oid === undefined && !target.fromOid;
   const isRange = !!(target.fromOid && target.toOid);
+  const commitExp = useExpandedDiff(isWorkingCopy ? null : diff, fileText, fullFileDiff);
+  const unstagedExp = useExpandedDiff(
+    isWorkingCopy ? unstagedDiff : null,
+    unstagedText,
+    fullFileDiff,
+  );
+  const stagedExp = useExpandedDiff(isWorkingCopy ? stagedDiff : null, stagedText, fullFileDiff);
+  const mixed = isWorkingCopy && !!unstagedExp.shown && !!stagedExp.shown;
+  const shown = isWorkingCopy
+    ? ((target.staged ? stagedExp.shown : unstagedExp.shown) ??
+      unstagedExp.shown ??
+      stagedExp.shown)
+    : commitExp.shown;
+  const expandable = isWorkingCopy
+    ? unstagedExp.expandable || stagedExp.expandable
+    : commitExp.expandable;
+  const expand = isWorkingCopy
+    ? target.staged
+      ? stagedExp.expand
+      : unstagedExp.expand
+    : commitExp.expand;
+  const lineCount = isWorkingCopy
+    ? ((target.staged ? stagedExp.lineCount : unstagedExp.lineCount) ??
+      unstagedExp.lineCount ??
+      stagedExp.lineCount)
+    : commitExp.lineCount;
+  const findScrollRef = mixed ? (target.staged ? stagedScrollRef : unstagedScrollRef) : scrollRef;
+  const textDiff = shown && !shown.isBinary && !shown.isImage ? shown : null;
+  const { findBar, search } = useDiffFind(
+    textDiff,
+    findScrollRef,
+    expandable && !fullFileDiff ? lineCount : null,
+  );
+  const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, findScrollRef);
   const [commitFileList, setCommitFileList] = useState<CommitFileInfo[]>([]);
   const commitFiles = useMemo(() => commitFileList.map((f) => f.path), [commitFileList]);
 
@@ -195,16 +302,16 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   }, [status, isWorkingCopy, target.path, target.staged, openCenterDiff, closeCenterDiff]);
 
   const blocks = useMemo(
-    () => (diff && !diff.isBinary && !diff.isImage ? changeBlocks(diff, diffView) : []),
-    [diff, diffView],
+    () => (shown && !shown.isBinary && !shown.isImage ? changeBlocks(shown, diffView) : []),
+    [shown, diffView],
   );
 
   const autoJumpKey = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!diff || loading) return;
+    if (!shown || loading) return;
     const key = `${path}|${target.path}|${target.oid ?? ''}|${target.staged ?? false}`;
     if (autoJumpKey.current === key) return;
-    const el = scrollRef.current;
+    const el = findScrollRef.current;
     if (!el) return;
     autoJumpKey.current = key;
     const apply = () => {
@@ -217,10 +324,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       if (autoJumpKey.current === key && applied > 0 && el.scrollTop === 0) apply();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diff, loading, blocks]);
+  }, [shown, loading, blocks]);
 
   const jumpChange = (direction: 1 | -1) => {
-    const el = scrollRef.current;
+    const el = findScrollRef.current;
     if (!el || blocks.length === 0 || el.scrollHeight === 0) return;
     const current = (el.scrollTop + el.clientHeight * 0.35) / el.scrollHeight;
     const epsilon = 0.002;
@@ -242,63 +349,103 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     if (!path) return;
     let cancelled = false;
     const seq = ++requestSeq.current;
-    const key = `${path}|${target.path}|${target.oid ?? ''}|${target.fromOid ?? ''}|${target.toOid ?? ''}|${target.staged ?? false}|${fullFileDiff}|${reloadToken}`;
+    const key = `${path}|${target.path}|${target.oid ?? ''}|${target.fromOid ?? ''}|${target.toOid ?? ''}|${target.staged ?? false}|${reloadToken}`;
     if (loadedKey.current !== key) setLoading(true);
-    const context = fullFileDiff ? 10_000_000 : undefined;
-    const load = async (): Promise<FileDiff | null> => {
-      if (isRange && target.fromOid && target.toOid) {
-        const diffs = await ipc.rangeDiff(path, target.fromOid, target.toOid, context);
-        const match = diffs.find((d) => d.path === target.path);
-        if (!match) return null;
-        const untouched =
-          match.hunks.length === 0 &&
-          match.additions === 0 &&
-          match.deletions === 0 &&
-          !match.isBinary &&
-          !match.isImage;
-        return untouched ? null : match;
-      }
-      if (target.oid) {
-        const result = await ipc.commitFileDiff(
-          path,
-          target.oid,
-          target.path,
-          target.oldPath ?? null,
-          context,
-        );
-        const untouched =
-          result.hunks.length === 0 &&
-          result.additions === 0 &&
-          result.deletions === 0 &&
-          !result.isBinary &&
-          !result.isImage;
-        return untouched ? null : result;
-      }
-      return ipc.diffFile(path, target.path, target.staged ?? false, context);
-    };
-    void load()
-      .then((result) => {
-        if (!cancelled && seq === requestSeq.current) {
-          setDiff(result);
-          setLoadError(null);
-          loadedKey.current = key;
+    const run = async () => {
+      try {
+        if (isWorkingCopy) {
+          const [unstaged, staged] = await Promise.all([
+            ipc.diffFile(path, target.path, false).then(nonemptyDiff),
+            ipc.diffFile(path, target.path, true).then(nonemptyDiff),
+          ]);
+          if (cancelled || seq !== requestSeq.current) return;
+          setUnstagedDiff(unstaged);
+          setStagedDiff(staged);
+          setDiff((target.staged ? staged : unstaged) ?? unstaged ?? staged);
+        } else {
+          let next: FileDiff | null = null;
+          if (isRange && target.fromOid && target.toOid) {
+            const diffs = await ipc.rangeDiff(path, target.fromOid, target.toOid);
+            const match = diffs.find((d) => d.path === target.path);
+            next = match ? nonemptyDiff(match) : null;
+          } else if (target.oid) {
+            next = nonemptyDiff(
+              await ipc.commitFileDiff(path, target.oid, target.path, target.oldPath ?? null),
+            );
+          }
+          if (cancelled || seq !== requestSeq.current) return;
+          setUnstagedDiff(null);
+          setStagedDiff(null);
+          setDiff(next);
         }
-      })
-      .catch((error) => {
+        if (cancelled || seq !== requestSeq.current) return;
+        setLoadError(null);
+        loadedKey.current = key;
+      } catch (error) {
         if (!cancelled && seq === requestSeq.current) {
           setLoadError(String((error as { message?: string }).message ?? error));
           setDiff(null);
+          setUnstagedDiff(null);
+          setStagedDiff(null);
           loadedKey.current = key;
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled && seq === requestSeq.current) setLoading(false);
-      });
+      }
+    };
+    void run();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, target.path, target.oid, target.staged, fullFileDiff, reloadToken, statusSignature]);
+  }, [path, target.path, target.oid, target.staged, reloadToken, statusSignature]);
+
+  useEffect(() => {
+    if (!path) {
+      setFileText(null);
+      setUnstagedText(null);
+      setStagedText(null);
+      return;
+    }
+    let cancelled = false;
+    if (isWorkingCopy) {
+      setFileText(null);
+      void Promise.all([
+        ipc.diffFileText(path, target.path, null, false),
+        ipc.diffFileText(path, target.path, null, true),
+      ])
+        .then(([unstaged, staged]) => {
+          if (cancelled) return;
+          setUnstagedText(unstaged);
+          setStagedText(staged);
+          setFileText((target.staged ? staged : unstaged) ?? unstaged ?? staged);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setUnstagedText(null);
+          setStagedText(null);
+          setFileText(null);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+    setUnstagedText(null);
+    setStagedText(null);
+    setFileText(null);
+    const rev = target.oid ?? target.toOid ?? null;
+    void ipc
+      .diffFileText(path, target.path, rev, target.staged ?? false)
+      .then((text) => {
+        if (!cancelled) setFileText(text);
+      })
+      .catch(() => {
+        if (!cancelled) setFileText(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [path, target.path, target.oid, target.toOid, target.staged, reloadToken, statusSignature]);
 
   const runStage = async (op: () => Promise<unknown>, label: string) => {
     try {
@@ -309,6 +456,36 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     }
   };
 
+  const openLineMenu = (event: React.MouseEvent, info: LineMenuInfo, staged: boolean) => {
+    event.preventDefault();
+    setLineMenu({
+      x: event.clientX,
+      y: event.clientY,
+      info,
+      selection: window.getSelection()?.toString() ?? '',
+      ranges: captureSelectionRanges(),
+      staged,
+    });
+  };
+
+  const hunkActionsFor = (staged: boolean, original: FileDiff | null, current: FileDiff | null) =>
+    isWorkingCopy && current === original && !fullFileDiff
+      ? (hunkIndex: number) => (
+          <HunkAction
+            staged={staged}
+            onClick={() =>
+              void runStage(
+                () =>
+                  staged
+                    ? ipc.unstageHunk(path, target.path, hunkIndex)
+                    : ipc.stageHunk(path, target.path, hunkIndex),
+                'Hunk operation',
+              )
+            }
+          />
+        )
+      : undefined;
+
   return (
     <motion.section
       className="flex h-full flex-col bg-background"
@@ -318,18 +495,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       aria-label={`Diff for ${target.path}`}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Back to graph <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button variant="ghost" size="icon-sm" aria-label="Close diff" onClick={closeCenterDiff}>
-            <X className="size-4" />
-          </Button>
-        </Hint>
-        <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">{target.path}</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label="File actions">
@@ -359,16 +524,15 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           <Badge tone="neutral" className="font-mono">
             {target.oid.slice(0, 8)}
           </Badge>
+        ) : mixed ? (
+          <Fragment>
+            <Badge tone="info">unstaged</Badge>
+            <Badge tone="success">staged</Badge>
+          </Fragment>
         ) : (
           <Badge tone={target.staged ? 'success' : 'info'}>
             {target.staged ? 'staged' : 'unstaged'}
           </Badge>
-        )}
-        {diff && !diff.isBinary && !diff.isImage && (
-          <span className="shrink-0 text-xs">
-            <span className="text-success">+{diff.additions}</span>{' '}
-            <span className="text-danger">−{diff.deletions}</span>
-          </span>
         )}
         <Separator orientation="vertical" className="mx-1 h-4" />
         <Hint label="Inline diff">
@@ -425,12 +589,19 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           </Button>
         </Hint>
         <Hint
-          label={fullFileDiff ? 'Whole file shown — click for changes only' : 'Show whole file'}
+          label={
+            !expandable
+              ? 'Whole file is unavailable for this diff'
+              : fullFileDiff
+                ? 'Whole file shown — click for changes only'
+                : 'Show whole file'
+          }
         >
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="Toggle whole file view"
+            disabled={!expandable}
             className={cn(fullFileDiff && 'bg-surface-raised text-primary')}
             onClick={() => setFullFileDiff(!fullFileDiff)}
           >
@@ -492,9 +663,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 <ChevronDown className="size-4" />
               </Button>
             </Hint>
-            <span className="text-[10px] text-faint">
-              {blocks.length} change{blocks.length === 1 ? '' : 's'}
-            </span>
           </Fragment>
         )}
         {siblings.length > 1 && fileIndex >= 0 && (
@@ -540,99 +708,133 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           </Fragment>
         )}
         {isWorkingCopy && (
-          <Fragment>
-            <Separator orientation="vertical" className="mx-1 h-4" />
-            {target.staged ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void runStage(() => ipc.unstageFile(path, target.path), 'Unstage')}
-              >
-                <Minus className="size-3" /> Unstage file
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void runStage(() => ipc.stageFile(path, target.path), 'Stage')}
-              >
-                <Plus className="size-3" /> Stage file
-              </Button>
-            )}
-          </Fragment>
-        )}
-      </div>
-
-      <div className="relative flex min-h-0 flex-1">
-        {findBar}
-        {selectAllOverlay}
-        <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="flex h-full items-center justify-center">
-              <Spinner className="size-5" />
-            </div>
-          ) : loadError ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
-              <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
-                Could not load the diff: {loadError}
-              </p>
-              <Button variant="ghost" size="sm" onClick={() => setReloadToken((t) => t + 1)}>
-                Retry
-              </Button>
-            </div>
-          ) : diff ? (
-            <DiffViewer
-              diff={diff}
-              scrollRef={scrollRef}
-              search={search}
-              onLineContextMenu={(e, info) => {
-                e.preventDefault();
-                setLineMenu({
-                  x: e.clientX,
-                  y: e.clientY,
-                  info,
-                  selection: window.getSelection()?.toString() ?? '',
-                  ranges: captureSelectionRanges(),
-                });
-              }}
-              hunkActions={
-                isWorkingCopy && !fullFileDiff
-                  ? (hunkIndex) => (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-5 px-1.5 text-[10px]"
-                        onClick={() =>
-                          void runStage(
-                            () =>
-                              target.staged
-                                ? ipc.unstageHunk(path, target.path, hunkIndex)
-                                : ipc.stageHunk(path, target.path, hunkIndex),
-                            'Hunk operation',
-                          )
-                        }
-                      >
-                        {target.staged ? (
-                          <Fragment>
-                            <Minus className="size-3" /> Unstage hunk
-                          </Fragment>
-                        ) : (
-                          <Fragment>
-                            <Plus className="size-3" /> Stage hunk
-                          </Fragment>
-                        )}
-                      </Button>
-                    )
-                  : undefined
+          <div className="ml-auto flex items-center gap-2">
+            <Separator orientation="vertical" className="h-4" />
+            <StageButton
+              staged={!!target.staged}
+              onClick={() =>
+                void runStage(
+                  () =>
+                    target.staged
+                      ? ipc.unstageFile(path, target.path)
+                      : ipc.stageFile(path, target.path),
+                  target.staged ? 'Unstage' : 'Stage',
+                )
               }
             />
-          ) : (
-            <p className="py-16 text-center text-sm text-faint">
-              No diff to show — the change may already be staged or resolved.
-            </p>
-          )}
-        </div>
-        {diff && !loading && <DiffMinimap diff={diff} view={diffView} scrollRef={scrollRef} />}
+          </div>
+        )}
+      </div>
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+        <FileText className="size-3.5 shrink-0 text-muted" aria-hidden />
+        <span className="min-w-0 flex-1 select-none truncate font-mono text-xs" title={target.path}>
+          {target.path}
+        </span>
+        {diff && !diff.isBinary && !diff.isImage && (
+          <span className="shrink-0 tabular-nums text-xs">
+            <span className="text-danger">−{diff.deletions}</span>{' '}
+            <span className="text-success">+{diff.additions}</span>
+          </span>
+        )}
+        {blocks.length > 0 && (
+          <span className="shrink-0 text-xs text-faint">
+            {blocks.length} change{blocks.length === 1 ? '' : 's'}
+          </span>
+        )}
+        <Hint
+          label={
+            <span className="flex items-center gap-1">
+              Back to graph <Kbd>Esc</Kbd>
+            </span>
+          }
+        >
+          <Button variant="ghost" size="icon-sm" aria-label="Close diff" onClick={closeCenterDiff}>
+            <X className="size-4" />
+          </Button>
+        </Hint>
+      </div>
+
+      <div className={cn('relative flex min-h-0 flex-1', mixed && 'flex-col')}>
+        {findBar}
+        {selectAllOverlay}
+        {mixed && unstagedExp.shown && stagedExp.shown ? (
+          <Fragment>
+            <DiffSide
+              label="Unstaged"
+              shown={unstagedExp.shown}
+              scrollRef={unstagedScrollRef}
+              search={target.staged ? undefined : search}
+              onExpand={unstagedExp.expandable && !fullFileDiff ? unstagedExp.expand : undefined}
+              lineCount={unstagedExp.expandable && !fullFileDiff ? unstagedExp.lineCount : null}
+              hunkActions={hunkActionsFor(false, unstagedDiff, unstagedExp.shown)}
+              onLineContextMenu={(e, info) => openLineMenu(e, info, false)}
+            />
+            <DiffSide
+              label="Staged"
+              shown={stagedExp.shown}
+              scrollRef={stagedScrollRef}
+              search={target.staged ? search : undefined}
+              onExpand={stagedExp.expandable && !fullFileDiff ? stagedExp.expand : undefined}
+              lineCount={stagedExp.expandable && !fullFileDiff ? stagedExp.lineCount : null}
+              hunkActions={hunkActionsFor(true, stagedDiff, stagedExp.shown)}
+              onLineContextMenu={(e, info) => openLineMenu(e, info, true)}
+            />
+          </Fragment>
+        ) : (
+          <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+            {loading ? (
+              <div className="flex h-full items-center justify-center">
+                <Spinner className="size-5" />
+              </div>
+            ) : loadError ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
+                <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
+                  Could not load the diff: {loadError}
+                </p>
+                <Button variant="ghost" size="sm" onClick={() => setReloadToken((t) => t + 1)}>
+                  Retry
+                </Button>
+              </div>
+            ) : shown ? (
+              <DiffViewer
+                diff={shown}
+                scrollRef={scrollRef}
+                search={search}
+                onExpand={
+                  (isWorkingCopy
+                    ? target.staged
+                      ? stagedExp.expandable
+                      : unstagedExp.expandable
+                    : expandable) && !fullFileDiff
+                    ? expand
+                    : undefined
+                }
+                newLineCount={
+                  (isWorkingCopy
+                    ? target.staged
+                      ? stagedExp.expandable
+                      : unstagedExp.expandable
+                    : expandable) && !fullFileDiff
+                    ? lineCount
+                    : null
+                }
+                onLineContextMenu={(e, info) => openLineMenu(e, info, target.staged ?? false)}
+                hunkActions={hunkActionsFor(
+                  target.staged ?? false,
+                  isWorkingCopy ? (target.staged ? stagedDiff : unstagedDiff) : diff,
+                  shown,
+                )}
+              />
+            ) : (
+              <p className="py-16 text-center text-sm text-faint">
+                No diff to show — the change may already be staged or resolved.
+              </p>
+            )}
+          </div>
+        )}
+        {shown && !loading && !mixed && (
+          <DiffMinimap diff={shown} view={diffView} scrollRef={scrollRef} />
+        )}
       </div>
 
       {lineMenu && (
@@ -647,7 +849,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           >
             {isWorkingCopy && lineMenu.info.line.kind !== 'context' && (
               <Fragment>
-                {target.staged ? (
+                {lineMenu.staged ? (
                   <DropdownMenuItem
                     onClick={() =>
                       void runStage(

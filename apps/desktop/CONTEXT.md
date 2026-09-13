@@ -22,6 +22,10 @@ _Avoid_: right panel（右侧面板）, details pane（详情栏）
 A file comparison. In Standard it covers the Graph and hides the Sidebar; in Preview it docks beside the Graph.
 _Avoid_: DiffPanel, center view（中间视图）
 
+**Hunk**:
+One `@@` region of a Diff: the changed lines plus whatever context is currently visible.
+_Avoid_: chunk, change, 片段（口头）
+
 **Range diff**:
 A Diff between two commits, from a Graph multi-select or from Preview diff on a pull request.
 _Avoid_: Preview Pull Request（作为独立工作面）, PR 预览（当指一块新界面）
@@ -122,6 +126,14 @@ _Avoid_: Fetch（获取）, Sync（同步）
 **Push** (from tip):
 Publishing a local branch whose tip is the selected commit, via that branch's upstream Remote.
 _Avoid_: Sync（同步）
+
+**Expand**:
+Growing a Hunk by a block of unchanged lines above or below it. Not showing the whole file. Binary and oversized files have no text to splice, so they get neither Expand nor Show whole file.
+_Avoid_: Show whole file（整文件）, unfold, 展开全部
+
+**Show whole file**:
+Replacing trimmed Hunks with the entire file in the Diff, then back to those original Hunks.
+_Avoid_: Expand（那是按方向长一块）, 展开全部（口头时容易和 Expand 混）
 
 **Preview diff**:
 Opening a Range diff of the current branch against the pull-request base, from the create-PR Panel. Same surface as a Graph multi-select Range diff.

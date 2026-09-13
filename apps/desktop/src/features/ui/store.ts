@@ -341,6 +341,7 @@ export const useUi = create<UiState>()(
           ...current,
           ...saved,
           layout: saved.layout === 'preview' ? 'preview' : 'standard',
+          fullFileDiff: false,
           graphColumns: { ...DEFAULT_GRAPH_COLUMNS, ...(saved.graphColumns ?? {}) },
         };
       },
@@ -349,7 +350,6 @@ export const useUi = create<UiState>()(
         sidebarOpen: state.sidebarOpen,
         diffView: state.diffView,
         wordDiff: state.wordDiff,
-        fullFileDiff: state.fullFileDiff,
         wrapLines: state.wrapLines,
         repoTabs: state.repoTabs,
         worktreeTabs: state.worktreeTabs,

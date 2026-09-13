@@ -26,7 +26,7 @@ pub mod test_api {
     pub use crate::core::conflict::{
         list as conflict_list, read as conflict_read, resolve as conflict_resolve,
     };
-    pub use crate::core::diff::{commit_file_diff, commit_files, file_diff};
+    pub use crate::core::diff::{commit_file_diff, commit_files, file_diff, file_text};
     pub use crate::core::history::{
         file_history, list as history, position as history_position, search as history_search,
     };
@@ -174,6 +174,7 @@ pub fn run() {
             commands::diff_commit_files,
             commands::diff_commit_file,
             commands::diff_range,
+            commands::diff_file_text,
             commands::staged_patch,
             commands::file_blame,
             commands::conflict_list,

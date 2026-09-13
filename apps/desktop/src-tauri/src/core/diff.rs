@@ -365,3 +365,60 @@ pub fn staged_patch_text(path: &str) -> AppResult<String> {
     })?;
     Ok(text)
 }
+
+const MAX_EXPAND_BYTES: usize = 1024 * 1024;
+
+fn looks_binary(bytes: &[u8]) -> bool {
+    bytes.iter().take(8000).any(|b| *b == 0)
+}
+
+fn decode_expand_text(bytes: &[u8]) -> Option<String> {
+    if bytes.len() > MAX_EXPAND_BYTES || looks_binary(bytes) {
+        return None;
+    }
+    String::from_utf8(bytes.to_vec()).ok()
+}
+
+fn blob_text(repo: &Repository, oid: git2::Oid) -> Option<String> {
+    let blob = repo.find_blob(oid).ok()?;
+    if blob.is_binary() {
+        return None;
+    }
+    decode_expand_text(blob.content())
+}
+
+/// New-side file text for Expand / Show whole file. `None` if missing, binary, or >1MB.
+pub fn file_text(
+    path: &str,
+    file: &str,
+    rev: Option<&str>,
+    staged: bool,
+) -> AppResult<Option<String>> {
+    let repo = super::repo::open(path)?;
+    if let Some(rev) = rev {
+        let commit = repo.find_commit(git2::Oid::from_str(rev)?)?;
+        let Ok(entry) = commit.tree()?.get_path(std::path::Path::new(file)) else {
+            return Ok(None);
+        };
+        return Ok(blob_text(&repo, entry.id()));
+    }
+    if staged {
+        let index = repo.index()?;
+        let Some(entry) = index.get_path(std::path::Path::new(file), 0) else {
+            return Ok(None);
+        };
+        return Ok(blob_text(&repo, entry.id));
+    }
+    let Some(workdir) = repo.workdir() else {
+        return Ok(None);
+    };
+    let full = workdir.join(file);
+    let Ok(meta) = std::fs::metadata(&full) else {
+        return Ok(None);
+    };
+    if meta.len() > MAX_EXPAND_BYTES as u64 {
+        return Ok(None);
+    }
+    let bytes = std::fs::read(&full)?;
+    Ok(decode_expand_text(&bytes))
+}

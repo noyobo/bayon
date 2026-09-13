@@ -1,17 +1,40 @@
 import type { DiffLine, FileDiff } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import { cn, Hint, overlayTint } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared';
+import {
+  attachesToHunkHeader,
+  type ExpandButton,
+  type ExpansionKind,
+  expansionRows,
+  unmodifiedLabel,
+} from './textDiffExpansion';
 
 export const LINE_H = 20;
 export const HEADER_H = 28;
+export const EXPAND_H = 28;
+export const EXPAND_BOTH_H = 40;
 const CHAR_W = 7.3;
+
+export function expandRowHeight(buttons: ExpandButton[]): number {
+  return buttons.length > 1 ? EXPAND_BOTH_H : EXPAND_H;
+}
+
+export function flatRowHeight(row: FlatRow): number {
+  if (row.kind === 'expand') return expandRowHeight(row.buttons);
+  if (row.kind === 'header') {
+    return row.buttons?.length ? expandRowHeight(row.buttons) : HEADER_H;
+  }
+  return LINE_H;
+}
 
 interface HeaderRow {
   kind: 'header';
   hunkIndex: number;
   header: string;
+  buttons?: ExpandButton[];
 }
 interface LineRow {
   kind: 'line';
@@ -24,16 +47,45 @@ interface PairRow {
   kind: 'pair';
   left: DiffLine | null;
   right: DiffLine | null;
+  hunkIndex: number;
 }
-export type FlatRow = HeaderRow | LineRow | PairRow;
+interface ExpandRow {
+  kind: 'expand';
+  hunkIndex: number;
+  buttons: ExpandButton[];
+  hidden: number;
+}
+export type FlatRow = HeaderRow | LineRow | PairRow | ExpandRow;
 
-export function flattenDiff(diff: FileDiff, split: boolean): FlatRow[] {
+export function flattenDiff(
+  diff: FileDiff,
+  split: boolean,
+  newLineCount?: number | null,
+): FlatRow[] {
   const rows: FlatRow[] = [];
+  const gaps = newLineCount != null ? expansionRows(diff, newLineCount) : [];
+  const gapAt = new Map(gaps.map((g) => [g.at, g]));
   diff.hunks.forEach((hunk, hunkIndex) => {
-    rows.push({ kind: 'header', hunkIndex, header: hunk.header });
+    const gap = gapAt.get(hunkIndex);
+    if (gap && !attachesToHunkHeader(gap.buttons)) {
+      rows.push({
+        kind: 'expand',
+        hunkIndex: gap.hunkIndex,
+        buttons: gap.buttons,
+        hidden: gap.hidden,
+      });
+    }
+    rows.push({
+      kind: 'header',
+      hunkIndex,
+      header: hunk.header,
+      buttons: gap && attachesToHunkHeader(gap.buttons) ? gap.buttons : undefined,
+    });
     const pairs = pairHunkLines(hunk);
     if (split) {
-      for (const pair of pairs) rows.push({ kind: 'pair', left: pair.left, right: pair.right });
+      for (const pair of pairs) {
+        rows.push({ kind: 'pair', left: pair.left, right: pair.right, hunkIndex });
+      }
     } else {
       const counterpart = new Map<DiffLine, DiffLine>();
       for (const p of pairs) {
@@ -53,6 +105,15 @@ export function flattenDiff(diff: FileDiff, split: boolean): FlatRow[] {
       });
     }
   });
+  const end = gapAt.get(diff.hunks.length);
+  if (end) {
+    rows.push({
+      kind: 'expand',
+      hunkIndex: end.hunkIndex,
+      buttons: end.buttons,
+      hidden: end.hidden,
+    });
+  }
   return rows;
 }
 
@@ -160,6 +221,84 @@ interface CommonProps {
   hunkActions?: (hunkIndex: number) => React.ReactNode;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
+  onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
+  hoverHunk?: number | null;
+}
+
+const EXPAND_LABEL: Record<ExpandButton, string> = {
+  up: 'Expand Up',
+  down: 'Expand Down',
+  all: 'Expand All',
+};
+
+function ExpandIcon({ button }: { button: ExpandButton }) {
+  if (button === 'down') return <ChevronDown className="size-3" />;
+  if (button === 'up') return <ChevronUp className="size-3" />;
+  return <ChevronsUpDown className="size-3" />;
+}
+
+export function ExpandBar({
+  hunkIndex,
+  buttons,
+  onExpand,
+  labeled = true,
+}: {
+  hunkIndex: number;
+  buttons: ExpandButton[];
+  onExpand: (hunkIndex: number, kind: ExpansionKind) => void;
+  labeled?: boolean;
+}) {
+  return (
+    <div className="flex h-full w-10 shrink-0 select-none flex-col bg-transparent">
+      {buttons.map((button, i) => {
+        const label = EXPAND_LABEL[button];
+        const handle = () => onExpand(hunkIndex, button === 'down' ? 'down' : 'up');
+        const control = (
+          <button
+            type="button"
+            aria-label={labeled ? label : undefined}
+            aria-hidden={labeled ? undefined : true}
+            tabIndex={labeled ? undefined : -1}
+            onClick={handle}
+            className={cn(
+              'flex min-h-0 flex-1 items-center justify-center text-faint hover:bg-surface-overlay hover:text-muted',
+              i < buttons.length - 1 && 'border-b border-border-subtle',
+            )}
+          >
+            <ExpandIcon button={button} />
+          </button>
+        );
+        return labeled ? (
+          <Hint key={button} label={label} side="right">
+            {control}
+          </Hint>
+        ) : (
+          <Fragment key={button}>{control}</Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+function ExpandCaption({ hidden }: { hidden: number }) {
+  return (
+    <div className="flex h-full items-center px-3 font-mono text-[10px] leading-5 text-faint">
+      {unmodifiedLabel(hidden)}
+    </div>
+  );
+}
+
+function rowShell(row: FlatRow, hoverHunk: number | null): string {
+  const tint = overlayTint(row.kind !== 'expand' && row.hunkIndex === hoverHunk);
+  if (row.kind === 'header' || row.kind === 'expand') {
+    return cn('border-y border-border-subtle bg-surface-raised/60', tint);
+  }
+  if (row.kind === 'line') return cn(lineBg(row.line.kind), tint);
+  return tint;
+}
+
+function rowSize(row: FlatRow): number {
+  return flatRowHeight(row);
 }
 
 function rangeRect(
@@ -257,7 +396,7 @@ function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivE
   return useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => (rows[index].kind === 'header' ? HEADER_H : LINE_H),
+    estimateSize: (index) => rowSize(rows[index]),
     overscan: 24,
   });
 }
@@ -327,8 +466,8 @@ function HeaderContent({
   hunkActions?: (hunkIndex: number) => React.ReactNode;
 }) {
   return (
-    <div className="flex h-7 w-fit max-w-full items-center gap-2 px-3">
-      <span className="truncate font-mono text-[10px] text-info">{header}</span>
+    <div className="flex h-full w-full max-w-full items-center gap-2 px-3">
+      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-info">{header}</span>
       {hunkActions?.(hunkIndex)}
     </div>
   );
@@ -342,6 +481,8 @@ export function VirtualInlineDiff({
   hunkActions,
   onLineContextMenu,
   search,
+  onExpand,
+  hoverHunk = null,
 }: CommonProps) {
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
   const items = virtualizer.getVirtualItems();
@@ -366,16 +507,11 @@ export function VirtualInlineDiff({
           return (
             <div
               key={item.key}
-              className={cn(
-                'absolute left-0 flex w-full',
-                row.kind === 'header'
-                  ? 'border-y border-border-subtle bg-surface-raised/60'
-                  : lineBg(row.kind === 'line' ? row.line.kind : 'context'),
-              )}
+              className={cn('absolute left-0 flex w-full', rowShell(row, hoverHunk))}
               style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
             >
               {row.kind === 'line' && (
-                <>
+                <Fragment>
                   <GutterCell
                     text={row.line.oldLineNo?.toString() ?? ''}
                     className="border-r border-border-subtle"
@@ -392,7 +528,13 @@ export function VirtualInlineDiff({
                   >
                     {marker(row.line.kind).char}
                   </span>
-                </>
+                </Fragment>
+              )}
+              {row.kind === 'header' && row.buttons && onExpand && (
+                <ExpandBar hunkIndex={row.hunkIndex} buttons={row.buttons} onExpand={onExpand} />
+              )}
+              {row.kind === 'expand' && onExpand && (
+                <ExpandBar hunkIndex={row.hunkIndex} buttons={row.buttons} onExpand={onExpand} />
               )}
             </div>
           );
@@ -411,12 +553,7 @@ export function VirtualInlineDiff({
             return (
               <div
                 key={item.key}
-                className={cn(
-                  'absolute left-0 w-full',
-                  row.kind === 'header'
-                    ? 'border-y border-border-subtle bg-surface-raised/60'
-                    : lineBg(row.kind === 'line' ? row.line.kind : 'context'),
-                )}
+                className={cn('absolute left-0 w-full', rowShell(row, hoverHunk))}
                 style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
               />
             );
@@ -461,20 +598,33 @@ export function VirtualInlineDiff({
         </div>
         {items.map((item) => {
           const row = rows[item.index];
-          if (row.kind !== 'header') return null;
-          return (
-            <div
-              key={item.key}
-              className="absolute left-0 w-full"
-              style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
-            >
-              <HeaderContent
-                header={row.header}
-                hunkIndex={row.hunkIndex}
-                hunkActions={hunkActions}
-              />
-            </div>
-          );
+          if (row.kind === 'header') {
+            return (
+              <div
+                key={item.key}
+                className={cn('absolute left-0 w-full', overlayTint(row.hunkIndex === hoverHunk))}
+                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+              >
+                <HeaderContent
+                  header={row.header}
+                  hunkIndex={row.hunkIndex}
+                  hunkActions={hunkActions}
+                />
+              </div>
+            );
+          }
+          if (row.kind === 'expand') {
+            return (
+              <div
+                key={item.key}
+                className="absolute left-0 w-full"
+                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+              >
+                <ExpandCaption hidden={row.hidden} />
+              </div>
+            );
+          }
+          return null;
         })}
       </div>
     </div>
@@ -494,6 +644,8 @@ function SplitHalf({
   paneRef,
   layerRef,
   search,
+  onExpand,
+  hoverHunk = null,
 }: CommonProps & {
   items: ReturnType<ReturnType<typeof useDiffVirtualizer>['getVirtualItems']>;
   total: number;
@@ -503,11 +655,23 @@ function SplitHalf({
   layerRef: React.RefObject<HTMLDivElement>;
 }) {
   const bgOf = (row: FlatRow): string => {
-    if (row.kind === 'header') return 'border-y border-border-subtle bg-surface-raised/60';
-    if (row.kind !== 'pair') return '';
-    const line = side === 'old' ? row.left : row.right;
+    const hovered = row.kind !== 'expand' && row.hunkIndex === hoverHunk;
+    const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
+    const tint = overlayTint(
+      hovered &&
+        (row.kind === 'header'
+          ? side === 'old'
+          : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition')),
+    );
+    if (row.kind === 'header' || row.kind === 'expand') {
+      return cn('border-y border-border-subtle bg-surface-raised/60', tint);
+    }
+    if (row.kind !== 'pair') return tint;
     if (!line) return 'bg-surface-raised/40';
-    return lineBg(line.kind === 'context' ? 'context' : side === 'old' ? 'deletion' : 'addition');
+    return cn(
+      lineBg(line.kind === 'context' ? 'context' : side === 'old' ? 'deletion' : 'addition'),
+      tint,
+    );
   };
 
   return (
@@ -533,6 +697,22 @@ function SplitHalf({
               {line && (
                 <GutterCell
                   text={(side === 'old' ? line.oldLineNo : line.newLineNo)?.toString() ?? ''}
+                />
+              )}
+              {row.kind === 'header' && row.buttons && onExpand && (
+                <ExpandBar
+                  hunkIndex={row.hunkIndex}
+                  buttons={row.buttons}
+                  onExpand={onExpand}
+                  labeled={side === 'old'}
+                />
+              )}
+              {row.kind === 'expand' && onExpand && (
+                <ExpandBar
+                  hunkIndex={row.hunkIndex}
+                  buttons={row.buttons}
+                  onExpand={onExpand}
+                  labeled={side === 'old'}
                 />
               )}
             </div>
@@ -597,22 +777,38 @@ function SplitHalf({
         </div>
         {items.map((item) => {
           const row = rows[item.index];
-          if (row.kind !== 'header') return null;
-          return (
-            <div
-              key={item.key}
-              className="absolute left-0 w-full"
-              style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
-            >
-              {side === 'old' ? (
-                <HeaderContent
-                  header={row.header}
-                  hunkIndex={row.hunkIndex}
-                  hunkActions={hunkActions}
-                />
-              ) : null}
-            </div>
-          );
+          if (row.kind === 'header') {
+            return (
+              <div
+                key={item.key}
+                className={cn(
+                  'absolute left-0 w-full',
+                  overlayTint(side === 'old' && row.hunkIndex === hoverHunk),
+                )}
+                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+              >
+                {side === 'old' ? (
+                  <HeaderContent
+                    header={row.header}
+                    hunkIndex={row.hunkIndex}
+                    hunkActions={hunkActions}
+                  />
+                ) : null}
+              </div>
+            );
+          }
+          if (row.kind === 'expand') {
+            return (
+              <div
+                key={item.key}
+                className="absolute left-0 w-full"
+                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+              >
+                {side === 'old' ? <ExpandCaption hidden={row.hidden} /> : null}
+              </div>
+            );
+          }
+          return null;
         })}
       </div>
     </div>

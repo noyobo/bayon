@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Diff file identity sits on its own row.** The path, −/+ line counts, change count, and close button live under the tool row so a long path is no longer squeezed next to the view toggles.
 - **Preview layout is a Settings preference.** Switch it in Settings → Appearance
   (or the command palette), not the status bar. In Preview, ⌘L slides the Sidebar
   over the graph for this session instead of switching back to Standard. Escape or
@@ -15,12 +16,19 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Diff Expand grows one block at a time.** Click Expand Up / Down / All to splice about 20 lines of file text into a hunk (GitHub Desktop's model). Show whole file uses the same splice and turns off back to the original hunks. Binary and oversized files have neither control.
 - **Quality Checklist and Testing Guide.** New comprehensive documentation at
   `docs/Quality-Checklist.md` and `docs/Testing-Guide.md` capturing lessons from
   production issues: accessibility-first design, test pyramid principles, pre-commit
   hook best practices, and debugging strategies. The PR template now includes
   accessibility and testing checklists. Pre-commit hook upgraded to match CI checks
   (includes import organization).
+
+### Fixed
+
+- **Stage / Unstage on a later hunk no longer fails with `hunk at line N did not apply`.** Isolated apply now locates the hunk at the current file’s line numbers, the same way line staging already did.
+- **A partially staged file keeps both sides visible.** Stage hunk no longer hides the staged hunk until the rest of the file is staged — Unstage stays on that hunk in the same diff.
+- **Hovering Stage or Unstage lights up that hunk.** The wash fills the @@ header too. Split only marks the control’s header and the +/− lines on each side.
 
 ### Added (from v0.13.0)
 

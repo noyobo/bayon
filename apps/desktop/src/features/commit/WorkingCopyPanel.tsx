@@ -31,8 +31,6 @@ import {
   FileText,
   FolderGit2,
   Maximize2,
-  Minus,
-  Plus,
   SearchCheck,
   Sparkles,
   Trash2,
@@ -51,6 +49,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { StageButton, StageIcon } from '@/components/StageButton';
 import { FileFilterInput } from '@/components/FileFilterInput';
 import {
   FileTree,
@@ -1040,13 +1039,11 @@ export function WorkingCopyPanel() {
                       onFold={(mode) => setUnstagedFold((f) => nextFold(f, mode))}
                     />
                   )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <StageButton
+                    staged={false}
+                    scope="all"
                     onClick={() => void run(() => ipc.stageAll(path), 'Stage all failed')}
-                  >
-                    <Plus className="size-3" /> Stage all
-                  </Button>
+                  />
                   <Hint label="Discard all changes">
                     <Button
                       variant="ghost"
@@ -1106,13 +1103,11 @@ export function WorkingCopyPanel() {
                       onFold={(mode) => setStagedFold((f) => nextFold(f, mode))}
                     />
                   )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <StageButton
+                    staged
+                    scope="all"
                     onClick={() => void run(() => ipc.unstageAll(path), 'Unstage all failed')}
-                  >
-                    <Minus className="size-3" /> Unstage all
-                  </Button>
+                  />
                   <Hint label="Discard all staged changes">
                     <Button
                       variant="ghost"
@@ -1174,7 +1169,7 @@ export function WorkingCopyPanel() {
               <Fragment>
                 <DropdownMenuLabel>{menuMulti.paths.length} files selected</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => void stageMany(menuMulti.paths, menuMulti.staged)}>
-                  {menuMulti.staged ? <Minus /> : <Plus />}
+                  <StageIcon staged={menuMulti.staged} />
                   {menuMulti.staged
                     ? `Unstage ${menuMulti.paths.length} files`
                     : `Stage ${menuMulti.paths.length} files`}
@@ -1229,7 +1224,7 @@ export function WorkingCopyPanel() {
                         void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Unstage failed')
                       }
                     >
-                      <Minus /> Unstage file
+                      <StageIcon staged /> Unstage file
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       destructive
@@ -1245,7 +1240,7 @@ export function WorkingCopyPanel() {
                         void run(() => ipc.stageFile(path, fileMenu.file.path), 'Stage failed')
                       }
                     >
-                      <Plus /> Stage file
+                      <StageIcon staged={false} /> Stage file
                     </DropdownMenuItem>
                     <DropdownMenuItem destructive onClick={() => requestDiscard(fileMenu.file)}>
                       <Trash2 /> Discard changes…
