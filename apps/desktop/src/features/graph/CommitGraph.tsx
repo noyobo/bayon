@@ -558,7 +558,7 @@ export function CommitGraph() {
                 <DropdownMenuLabel>Show in graph</DropdownMenuLabel>
                 {(
                   [
-                    ['refs', 'Branches and tags'],
+                    ['refs', 'Branches'],
                     ['message', 'Commit message'],
                     ['author', 'Author'],
                     ['hash', 'Hash'],
@@ -596,7 +596,7 @@ export function CommitGraph() {
       >
         {graphColumns.refs && (
           <span className="-mr-2 shrink-0 truncate" style={{ width: REF_COL_WIDTH }}>
-            Branch / tag
+            Branch
           </span>
         )}
         <span className="shrink-0 truncate" style={{ width: gutterWidth, marginRight: GUTTER_GAP }}>

@@ -1,4 +1,5 @@
 import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@angkorgit/core';
+import { sortCommitTags } from '@angkorgit/core';
 import { Badge, cn } from '@angkorgit/design-system';
 import { Archive, Check, Cloud, FolderTree, GitMerge, Monitor, Tag as TagIcon } from 'lucide-react';
 import { memo } from 'react';
@@ -294,15 +295,6 @@ export function groupRefs(refs: RefInfo[]): RefGroup[] {
         detachedHead: false,
         stash: true,
       });
-    } else {
-      out.push({
-        label: ref.shorthand,
-        primary: ref,
-        local: false,
-        remote: false,
-        tag: true,
-        detachedHead: false,
-      });
     }
   }
   return out.sort((a, b) => groupRank(a) - groupRank(b));
@@ -435,6 +427,49 @@ function RefCell({
   );
 }
 
+function CommitTags({
+  refs,
+  onRefMenu,
+}: {
+  refs: RefInfo[];
+  onRefMenu: (event: React.MouseEvent, ref: RefInfo) => void;
+}) {
+  const tags = sortCommitTags(refs);
+  if (tags.length === 0) return null;
+  const top = tags[0];
+  const extra = Math.min(tags.length - 1, 2);
+  const names = tags.map((tag) => tag.shorthand);
+  return (
+    <span
+      className="relative mr-0.5 shrink-0 pr-1"
+      title={names.join('\n')}
+      aria-label={tags.length === 1 ? `Tag ${top.shorthand}` : `Tags ${names.join(', ')}`}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onRefMenu(event, top);
+      }}
+    >
+      {extra >= 2 && (
+        <span
+          aria-hidden
+          className="absolute inset-0 translate-x-1 translate-y-0.5 rounded-full border border-primary/30 bg-primary/10"
+        />
+      )}
+      {extra >= 1 && (
+        <span
+          aria-hidden
+          className="absolute inset-0 translate-x-0.5 translate-y-px rounded-full border border-primary/30 bg-primary/10"
+        />
+      )}
+      <Badge tone="primary" className="relative">
+        <TagIcon className="size-2.5 shrink-0" />
+        <span className="max-w-[12ch] truncate">{top.shorthand}</span>
+      </Badge>
+    </span>
+  );
+}
+
 interface Props {
   commit: CommitInfo;
   row: GraphRowData;
@@ -505,7 +540,7 @@ export const CommitRow = memo(function CommitRow({
           width={gutterWidth}
           laneWidth={laneWidth}
           author={commit.author}
-          hasRefs={columns.refs && commit.refs.length > 0}
+          hasRefs={columns.refs && commit.refs.some((ref) => ref.kind !== 'tag')}
           isStash={isStash}
           showTail={showTail}
         />
@@ -521,6 +556,7 @@ export const CommitRow = memo(function CommitRow({
           </span>
         </>
       ) : null}
+      <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
       {columns.author && (
         <span
           className="shrink-0 truncate text-[11px] text-muted"
