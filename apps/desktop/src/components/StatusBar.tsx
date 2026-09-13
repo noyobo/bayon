@@ -6,8 +6,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Hint,
+  Kbd,
 } from '@angkorgit/design-system';
-import { Check, GitBranch, GitPullRequest, Pencil, Sparkles, ZoomIn } from 'lucide-react';
+import { Check, GitBranch, GitPullRequest, Pencil, Settings, Sparkles, ZoomIn } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { appVersion, openExternal } from '@/core/ipc';
@@ -15,7 +16,7 @@ import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { currentPullRequestUrl, formatDate, timeAgo } from '@/shared/utils';
+import { currentPullRequestUrl, formatDate, modKey, timeAgo } from '@/shared/utils';
 
 const ZOOM_LEVELS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
 
@@ -153,6 +154,23 @@ export function StatusBar() {
           }}
         >
           {version ? `v${version} · ${__GIT_HASH__}` : 'AngKorGit'}
+        </button>
+      </Hint>
+      <Hint
+        label={
+          <span className="flex items-center gap-1">
+            Settings <Kbd>{modKey()}</Kbd>
+            <Kbd>,</Kbd>
+          </span>
+        }
+      >
+        <button
+          type="button"
+          className="flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground"
+          aria-label="Settings"
+          onClick={() => openDialog('settings')}
+        >
+          <Settings className="size-3" />
         </button>
       </Hint>
     </footer>

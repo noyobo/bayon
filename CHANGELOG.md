@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Settings lives on the status bar.** The gear is at the far right of the status bar, not the toolbar.
 - **Hints wait 400ms and stay off the title bar.** Sweeping the toolbar no longer pops the next tooltip instantly, and a Hint flips instead of covering Open in editor.
 - **SplitButton is a design-system control.** Fetch, Push, and Open in editor share one primary-action + menu.
 - **File menus use the editor mark.** Open in {editor} in the file context menu shows the same brand icon as the title bar.

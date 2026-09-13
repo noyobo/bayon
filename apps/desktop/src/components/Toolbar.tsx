@@ -27,7 +27,6 @@ import {
   PanelLeft,
   Redo2,
   RefreshCw,
-  Settings,
   SquareTerminal,
   Tag,
   Undo2,
@@ -702,26 +701,6 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             }}
           >
             <RefreshCw className={spinning ? 'animate-spin' : ''} />
-          </Button>
-        </Hint>
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Settings <Kbd>{modKey()}</Kbd>
-              <Kbd>,</Kbd>
-            </span>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Settings"
-            onClick={() => {
-              void logger.click('settings', 'toolbar-button');
-              openDialog('settings');
-            }}
-          >
-            <Settings />
           </Button>
         </Hint>
       </div>
