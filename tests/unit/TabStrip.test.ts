@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type {
   TabStripItem,
   TabStripProps,
 } from '../../packages/design-system/src/components/TabStrip';
+
+const tabStripSrc = readFileSync(
+  join(import.meta.dir, '../../packages/design-system/src/components/TabStrip.tsx'),
+  'utf8',
+);
+const titleBarSrc = readFileSync(
+  join(import.meta.dir, '../../apps/desktop/src/components/TitleBarOverlay.tsx'),
+  'utf8',
+);
 
 describe('TabStrip types', () => {
   it('TabStripItem has correct structure', () => {
@@ -143,5 +154,19 @@ describe('TabStrip types', () => {
     };
 
     props.renderExtraContent?.(props.items[0], 0);
+  });
+});
+
+describe('TabStrip layout contract', () => {
+  it('fills parent height so title-bar tabs are not content-sized', () => {
+    expect(tabStripSrc).toContain('flex h-full min-w-0 items-stretch');
+    expect(tabStripSrc).toContain('data-tab-id={item.id}');
+    expect(tabStripSrc).toContain('no-drag');
+  });
+
+  it('title bar keeps the + next to tabs; remaining space is the drag region', () => {
+    expect(titleBarSrc).toContain('ref={stripRef} className="h-full min-w-0"');
+    expect(titleBarSrc).not.toMatch(/ref=\{stripRef\} className="[^"]*flex-1/);
+    expect(titleBarSrc).toContain('min-w-4 h-full flex-1');
   });
 });

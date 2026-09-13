@@ -48,7 +48,7 @@ export function TitleBarOverlay() {
     const strip = stripRef.current;
     if (!strip || !activePath) return;
     strip
-      .querySelector(`[data-tab-path="${CSS.escape(activePath)}"]`)
+      .querySelector(`[data-tab-id="${CSS.escape(activePath)}"]`)
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [activePath, tabs]);
 
@@ -147,7 +147,7 @@ export function TitleBarOverlay() {
           style={{ width: TRAFFIC_LIGHT_INSET }}
         />
       )}
-      <div ref={stripRef} className="min-w-0 flex-1">
+      <div ref={stripRef} className="h-full min-w-0">
         <TabStrip
           items={tabs.map((path) => ({
             id: path,

@@ -63,7 +63,10 @@ export function TabStrip<T extends string>({
 
   return (
     <div
-      className={cn('scrollbar-none flex min-w-0 items-stretch gap-0.5 overflow-x-auto', className)}
+      className={cn(
+        'scrollbar-none flex h-full min-w-0 items-stretch gap-0.5 overflow-x-auto',
+        className,
+      )}
       data-tab-hints={showHints || undefined}
       onWheel={onWheel}
     >
@@ -74,6 +77,7 @@ export function TabStrip<T extends string>({
             key={item.id}
             role="tab"
             aria-selected={active}
+            data-tab-id={item.id}
             title={item.title}
             draggable={draggable}
             onDragStart={(e) => onDragStart?.(item.id, e)}
@@ -84,7 +88,7 @@ export function TabStrip<T extends string>({
             onClick={() => onSelect(item.id)}
             onAuxClick={(e) => onAuxClick?.(item.id, e)}
             className={cn(
-              'group relative flex h-full min-w-0 shrink-0 cursor-default items-center gap-1.5 overflow-hidden rounded-md',
+              'no-drag group relative flex h-full min-w-0 shrink-0 cursor-default items-center gap-1.5 overflow-hidden rounded-md',
               textSize,
               padding,
               maxTabWidth,
