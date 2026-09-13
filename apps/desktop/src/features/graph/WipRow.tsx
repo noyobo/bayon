@@ -34,8 +34,9 @@ export function WipRow({
   if (counts.total === 0) return null;
 
   const focusWorkingCopy = () => {
-    select(null); // inspector falls back to the working-copy panel
-    closeCenterDiff();
+    select(null);
+    const ui = useUi.getState();
+    if (!ui.centerBlame && !ui.centerFileHistory) closeCenterDiff();
   };
 
   return (

@@ -1,4 +1,4 @@
-import type { BlameHunk, FileBlame } from '@angkorgit/core';
+import { type BlameHunk, blameEmptyReason, type FileBlame } from '@angkorgit/core';
 import {
   Badge,
   Button,
@@ -15,8 +15,16 @@ import {
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { motion } from 'framer-motion';
-import { Copy, GitCommitHorizontal, History, UserRoundSearch, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Copy,
+  GitCommitHorizontal,
+  History,
+  UserRoundSearch,
+  X,
+} from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { ipc } from '@/core/ipc';
@@ -28,34 +36,52 @@ import { basename, dirname, formatDate, timeAgo } from '@/shared/utils';
 
 const ROW_HEIGHT = 22;
 
-export function BlamePanel({ target }: { target: BlameTarget }) {
+export function BlamePanel({ target }: { target: BlameTarget | null }) {
   const path = useRepo((s) => s.repo?.path ?? '');
+  const statusFile = useRepo((s) =>
+    target ? (s.status?.files.find((f) => f.path === target.file) ?? undefined) : undefined,
+  );
   const closeBlame = useUi((s) => s.closeBlame);
-  const openBlame = useUi((s) => s.openBlame);
+  const closeCenterDiff = useUi((s) => s.closeCenterDiff);
   const openFileHistory = useUi((s) => s.openFileHistory);
   const [blame, setBlame] = useState<FileBlame | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; hunk: BlameHunk } | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const metaScrollRef = useRef<HTMLDivElement>(null);
+  const codeScrollRef = useRef<HTMLDivElement>(null);
+  const syncingScroll = useRef(false);
   const seq = useRef(0);
+  const splitLayout = useDefaultLayout({
+    id: 'angkorgit-blame-cols-v1',
+    storage: localStorage,
+    onlySaveAfterUserInteractions: true,
+    panelIds: ['blame-meta', 'blame-code'],
+  });
+  const empty = target ? blameEmptyReason(statusFile, target.rev) : 'Select a file to blame.';
 
+  const file = target?.file;
+  const targetRev = target?.rev ?? null;
   useEffect(() => {
-    if (!path) return;
+    if (!path || !file || empty) {
+      setBlame(null);
+      setError(null);
+      return;
+    }
     const mine = ++seq.current;
     setBlame(null);
     setError(null);
     ipc
-      .fileBlame(path, target.file, target.rev)
+      .fileBlame(path, file, targetRev)
       .then((result) => {
         if (seq.current === mine) setBlame(result);
       })
       .catch((e) => {
         if (seq.current === mine) setError((e as { message?: string }).message ?? String(e));
       });
-  }, [path, target.file, target.rev]);
+  }, [path, file, targetRev, empty]);
 
-  const language = useMemo(() => languageOf(target.file), [target.file]);
+  const language = useMemo(() => (target ? languageOf(target.file) : ''), [target]);
   const hunkOfLine = useMemo(() => {
     const map: (BlameHunk | undefined)[] = [];
     for (const hunk of blame?.hunks ?? []) {
@@ -65,23 +91,34 @@ export function BlamePanel({ target }: { target: BlameTarget }) {
   }, [blame]);
   const virtualizer = useVirtualizer({
     count: blame?.lines.length ?? 0,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => codeScrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 24,
   });
+  const syncScroll = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
+    if (!from || !to || syncingScroll.current || to.scrollTop === from.scrollTop) return;
+    syncingScroll.current = true;
+    to.scrollTop = from.scrollTop;
+    syncingScroll.current = false;
+  };
 
-  const openCommit = (hunk: BlameHunk) => {
-    if (!hunk.committed || !path) return;
-    closeBlame();
+  const reveal = (rev: string, label: string) => {
+    if (!path) return;
     void useGraph
       .getState()
-      .revealCommit(path, hunk.oid)
+      .revealCommit(path, rev)
       .then((found) => {
-        if (!found) toast.error(`${hunk.shortOid} is not in the current graph`);
+        if (!found) toast.error(`${label} is not in the current graph`);
       });
   };
-  const rev = blame?.rev ?? target.rev;
-  const dir = dirname(target.file);
+  const openCommit = (hunk: BlameHunk) => {
+    if (!hunk.committed) return;
+    closeBlame();
+    closeCenterDiff();
+    reveal(hunk.oid, hunk.shortOid);
+  };
+  const rev = blame?.rev ?? target?.rev ?? null;
+  const dir = target ? dirname(target.file) : '';
 
   return (
     <motion.section
@@ -89,13 +126,13 @@ export function BlamePanel({ target }: { target: BlameTarget }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      aria-label={`Blame of ${target.file}`}
+      aria-label={target ? `Blame of ${target.file}` : 'Blame'}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
         <Hint
           label={
             <span className="flex items-center gap-1">
-              Back to graph <Kbd>Esc</Kbd>
+              Back to diff <Kbd>Esc</Kbd>
             </span>
           }
         >
@@ -106,113 +143,202 @@ export function BlamePanel({ target }: { target: BlameTarget }) {
         <UserRoundSearch className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate text-xs">
           <span className="text-muted">Blame:</span>{' '}
-          <span className="font-medium text-foreground">{basename(target.file)}</span>
-          {dir && <span className="ml-1.5 text-faint">{dir}</span>}
+          {target ? (
+            <Fragment>
+              <span className="font-medium text-foreground">{basename(target.file)}</span>
+              {dir && <span className="ml-1.5 text-faint">{dir}</span>}
+            </Fragment>
+          ) : (
+            <span className="text-muted">no file selected</span>
+          )}
         </span>
-        {rev ? (
-          <Fragment>
-            <Badge tone="info" className="font-mono">
-              at {rev.slice(0, 7)}
-            </Badge>
-            <Button variant="ghost" size="sm" onClick={() => openBlame(target.file, null)}>
-              Back to working copy
+        {target &&
+          (rev ? (
+            <Hint
+              label={
+                target.rev && blame?.rev && target.rev !== blame.rev
+                  ? 'File is gone in that revision — last commit that still had it'
+                  : `Blame at ${rev.slice(0, 7)}`
+              }
+            >
+              <span>
+                <Badge tone="info" className="font-mono">
+                  at {rev.slice(0, 7)}
+                </Badge>
+              </span>
+            </Hint>
+          ) : (
+            <Badge>Working copy</Badge>
+          ))}
+        {target && (
+          <Hint label="File history">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="File history"
+              onClick={() => openFileHistory(target.file)}
+            >
+              <History className="size-3.5" />
             </Button>
-          </Fragment>
-        ) : (
-          <Badge>Working copy</Badge>
+          </Hint>
         )}
-        <Hint label="File history">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="File history"
-            onClick={() => openFileHistory(target.file)}
-          >
-            <History className="size-3.5" />
-          </Button>
-        </Hint>
       </div>
-      {error ? (
-        <div className="p-6 text-sm text-danger">{error}</div>
+      {empty ? (
+        <div className="flex flex-1 items-center justify-center px-6 text-sm text-muted">
+          {empty}
+        </div>
+      ) : error ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6">
+          <AlertTriangle className="size-5 text-danger" aria-hidden />
+          <p className="text-sm font-medium text-foreground">Could not load blame</p>
+          <div className="flex w-full max-w-lg items-start gap-2 rounded-md border border-border-subtle bg-surface-raised px-3 py-2">
+            <pre className="min-w-0 flex-1 select-text whitespace-pre-wrap font-mono text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
+              {error}
+            </pre>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Copy error"
+              onClick={() => {
+                void navigator.clipboard.writeText(error);
+                toast.success('Copied');
+              }}
+            >
+              <Copy className="size-3.5" />
+            </Button>
+          </div>
+        </div>
       ) : !blame ? (
         <div className="flex flex-1 items-center justify-center">
           <Spinner />
         </div>
       ) : (
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto font-mono text-xs">
-          <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-            {virtualizer.getVirtualItems().map((item) => {
-              const hunk = hunkOfLine[item.index];
-              const first = hunk?.startLine === item.index + 1;
-              const active = !!hunk && hovered === hunk.oid;
-              return (
-                <div
-                  key={item.index}
-                  data-blame-line={item.index + 1}
-                  className={cn(
-                    'absolute left-0 flex w-full items-stretch whitespace-pre',
-                    first && item.index > 0 && 'border-t border-border-subtle',
-                    active && 'bg-primary/5',
-                  )}
-                  style={{ top: item.start, height: ROW_HEIGHT }}
-                  onMouseEnter={() => setHovered(hunk?.oid ?? null)}
-                  onMouseLeave={() => setHovered(null)}
-                  onContextMenu={(e) => {
-                    if (!hunk) return;
-                    e.preventDefault();
-                    setMenu({ x: e.clientX, y: e.clientY, hunk });
-                  }}
-                >
-                  <div className="flex w-72 shrink-0 items-center border-r border-border-subtle bg-surface/60 px-2">
-                    {first && hunk && (
-                      <button
-                        type="button"
-                        data-testid="blame-hunk"
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left font-sans disabled:cursor-default"
-                        title={`${hunk.summary}\n${hunk.authorName} · ${formatDate(hunk.time)}`}
-                        aria-label={
-                          hunk.committed ? `Open commit ${hunk.shortOid}` : 'Not committed yet'
-                        }
-                        disabled={!hunk.committed}
-                        onClick={() => openCommit(hunk)}
-                      >
-                        {hunk.committed ? (
-                          <Avatar name={hunk.authorName} email={hunk.authorEmail} size={16} />
-                        ) : (
-                          <span className="size-4 shrink-0 rounded-full bg-primary/30" />
-                        )}
-                        <span
-                          data-testid="author-name"
-                          className={cn(
-                            'min-w-0 flex-1 truncate',
-                            hunk.committed ? 'text-foreground' : 'text-primary',
-                          )}
+        <Group
+          orientation="horizontal"
+          id="angkorgit-blame-cols-v1"
+          className="min-h-0 min-w-0 flex-1"
+          defaultLayout={splitLayout.defaultLayout}
+          onLayoutChanged={splitLayout.onLayoutChanged}
+        >
+          <Panel id="blame-meta" defaultSize="38%" minSize="18%" maxSize="70%" className="min-w-0">
+            <div
+              ref={metaScrollRef}
+              className="h-full overflow-auto bg-surface/60 font-mono text-xs"
+              onScroll={() => syncScroll(metaScrollRef.current, codeScrollRef.current)}
+            >
+              <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+                {virtualizer.getVirtualItems().map((item) => {
+                  const hunk = hunkOfLine[item.index];
+                  const first = hunk?.startLine === item.index + 1;
+                  const active = !!hunk && hovered === hunk.oid;
+                  return (
+                    <div
+                      key={item.index}
+                      className={cn(
+                        'absolute left-0 flex w-full items-stretch',
+                        first && item.index > 0 && 'border-t border-border-subtle',
+                        active && 'bg-primary/5',
+                      )}
+                      style={{ top: item.start, height: ROW_HEIGHT }}
+                      onMouseEnter={() => setHovered(hunk?.oid ?? null)}
+                      onMouseLeave={() => setHovered(null)}
+                      onContextMenu={(e) => {
+                        if (!hunk) return;
+                        e.preventDefault();
+                        setMenu({ x: e.clientX, y: e.clientY, hunk });
+                      }}
+                    >
+                      {first && hunk && (
+                        <button
+                          type="button"
+                          data-testid="blame-hunk"
+                          className="flex min-w-0 flex-1 items-center gap-2 px-2 text-left font-sans disabled:cursor-default"
+                          title={`${hunk.summary}\n${hunk.authorName} · ${formatDate(hunk.time)}`}
+                          aria-label={
+                            hunk.committed ? `Open commit ${hunk.shortOid}` : 'Not committed yet'
+                          }
+                          disabled={!hunk.committed}
+                          onClick={() => openCommit(hunk)}
                         >
-                          {hunk.authorName}
-                        </span>
-                        <span className="w-14 shrink-0 text-right text-faint">
-                          {hunk.committed ? timeAgo(hunk.time) : ''}
-                        </span>
-                        <span className="w-14 shrink-0 font-mono text-faint">
-                          {hunk.committed ? hunk.shortOid : ''}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                  <span className="w-12 shrink-0 select-none pr-2 text-right tabular-nums text-faint">
-                    {item.index + 1}
-                  </span>
-                  <span
-                    className="min-w-0 flex-1 overflow-hidden pl-2"
-                    dangerouslySetInnerHTML={{
-                      __html: highlightLine(blame.lines[item.index], language),
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                          {hunk.committed ? (
+                            <Avatar name={hunk.authorName} email={hunk.authorEmail} size={16} />
+                          ) : (
+                            <span className="size-4 shrink-0 rounded-full bg-primary/30" />
+                          )}
+                          <span
+                            data-testid="author-name"
+                            className={cn(
+                              'min-w-0 flex-1 truncate',
+                              hunk.committed ? 'text-foreground' : 'text-primary',
+                            )}
+                          >
+                            {hunk.authorName}
+                          </span>
+                          <span className="w-14 shrink-0 text-right text-faint">
+                            {hunk.committed ? timeAgo(hunk.time) : ''}
+                          </span>
+                          <span className="w-14 shrink-0 font-mono text-faint">
+                            {hunk.committed ? hunk.shortOid : ''}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </Panel>
+          <Separator
+            className="group relative w-1.5 shrink-0 cursor-col-resize"
+            aria-label="Resize blame columns"
+          >
+            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border-subtle transition-colors group-hover:bg-primary/60 group-data-[resize-handle-state=drag]:bg-primary" />
+          </Separator>
+          <Panel id="blame-code" minSize="30%" className="min-w-0">
+            <div
+              ref={codeScrollRef}
+              className="h-full overflow-auto font-mono text-xs"
+              onScroll={() => syncScroll(codeScrollRef.current, metaScrollRef.current)}
+            >
+              <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+                {virtualizer.getVirtualItems().map((item) => {
+                  const hunk = hunkOfLine[item.index];
+                  const first = hunk?.startLine === item.index + 1;
+                  const active = !!hunk && hovered === hunk.oid;
+                  return (
+                    <div
+                      key={item.index}
+                      data-blame-line={item.index + 1}
+                      className={cn(
+                        'absolute left-0 flex w-full items-stretch whitespace-pre',
+                        first && item.index > 0 && 'border-t border-border-subtle',
+                        active && 'bg-primary/5',
+                      )}
+                      style={{ top: item.start, height: ROW_HEIGHT }}
+                      onMouseEnter={() => setHovered(hunk?.oid ?? null)}
+                      onMouseLeave={() => setHovered(null)}
+                      onContextMenu={(e) => {
+                        if (!hunk) return;
+                        e.preventDefault();
+                        setMenu({ x: e.clientX, y: e.clientY, hunk });
+                      }}
+                    >
+                      <span className="w-12 shrink-0 select-none pr-2 text-right tabular-nums text-faint">
+                        {item.index + 1}
+                      </span>
+                      <span
+                        className="min-w-0 flex-1 overflow-hidden pl-2"
+                        dangerouslySetInnerHTML={{
+                          __html: highlightLine(blame.lines[item.index], language),
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </Panel>
+        </Group>
       )}
       {menu && (
         <DropdownMenu open onOpenChange={(o) => !o && setMenu(null)}>
@@ -226,13 +352,13 @@ export function BlamePanel({ target }: { target: BlameTarget }) {
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!menu.hunk.committed}
-              onClick={() => openBlame(target.file, menu.hunk.oid)}
+              onClick={() => reveal(menu.hunk.oid, menu.hunk.shortOid)}
             >
               <UserRoundSearch /> Blame at this commit
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!menu.hunk.committed}
-              onClick={() => openBlame(target.file, `${menu.hunk.oid}^`)}
+              onClick={() => reveal(`${menu.hunk.oid}^`, `${menu.hunk.shortOid}^`)}
             >
               <UserRoundSearch /> Blame before this commit
             </DropdownMenuItem>

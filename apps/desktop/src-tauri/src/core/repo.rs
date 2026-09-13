@@ -146,6 +146,7 @@ pub fn status(path: &str) -> AppResult<StatusSummary> {
     opts.include_untracked(true)
         .recurse_untracked_dirs(true)
         .renames_head_to_index(true)
+        .renames_index_to_workdir(true)
         .include_ignored(false);
 
     let statuses = repo.statuses(Some(&mut opts))?;
@@ -161,6 +162,7 @@ pub fn status(path: &str) -> AppResult<StatusSummary> {
         let orig_path = entry
             .head_to_index()
             .and_then(|d| d.old_file().path())
+            .or_else(|| entry.index_to_workdir().and_then(|d| d.old_file().path()))
             .map(|p| p.to_string_lossy().to_string())
             .filter(|old| *old != path);
 

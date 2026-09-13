@@ -32,6 +32,8 @@ export interface FileActionsMenuProps {
    * If true, renders a separator before the file actions section
    */
   separatorBefore?: boolean;
+  /** Set when the path has no commits to blame (new / untracked). */
+  blameDisabled?: boolean;
 }
 
 /**
@@ -63,6 +65,7 @@ export function FileActionsMenu({
   headBranch,
   children,
   separatorBefore = false,
+  blameDisabled = false,
 }: FileActionsMenuProps) {
   const ctx: FileActionContext = { repoPath, filePath, source };
   const forgeFileUrl = buildFileRemoteUrl(filePath, remotes, headBranch);
@@ -72,7 +75,7 @@ export function FileActionsMenu({
     <>
       {children}
       {separatorBefore && <DropdownMenuSeparator />}
-      <DropdownMenuItem onClick={() => ui.openBlame(filePath)}>
+      <DropdownMenuItem disabled={blameDisabled} onClick={() => ui.openBlame(filePath)}>
         <UserRoundSearch /> Blame
       </DropdownMenuItem>
       <DropdownMenuItem onClick={() => ui.openFileHistory(filePath)}>

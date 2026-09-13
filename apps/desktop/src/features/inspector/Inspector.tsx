@@ -8,6 +8,7 @@ import { WorkingCopyPanel } from '@/features/commit/WorkingCopyPanel';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
+import { followFileSubject } from '@/features/ui/workspace';
 import { CommitDetails } from './CommitDetails';
 
 export function Inspector() {
@@ -24,8 +25,15 @@ export function Inspector() {
   const [retrySeq, setRetrySeq] = useState(0);
 
   useEffect(() => {
-    const { centerDiff, closeCenterDiff } = useUi.getState();
-    if (centerDiff?.oid && centerDiff.oid !== selectedOid) closeCenterDiff();
+    const { centerDiff, centerBlame, centerFileHistory, closeCenterDiff, openCenterDiff } =
+      useUi.getState();
+    const follow = followFileSubject(
+      centerBlame || centerFileHistory,
+      centerDiff ? { path: centerDiff.path, oid: centerDiff.oid } : null,
+      selectedOid,
+    );
+    if (follow.action === 'close') closeCenterDiff();
+    else if (follow.action === 'update') openCenterDiff({ path: follow.path, oid: follow.oid });
 
     if (!selectedOid || !repoPath) {
       setCommit(null);
@@ -129,8 +137,9 @@ export function Inspector() {
                   size="icon-sm"
                   aria-label="Back to working copy"
                   onClick={() => {
-                    useUi.getState().closeCenterDiff();
+                    const ui = useUi.getState();
                     useGraph.getState().select(null);
+                    if (!ui.centerBlame && !ui.centerFileHistory) ui.closeCenterDiff();
                   }}
                 >
                   <X className="size-3.5" />

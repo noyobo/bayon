@@ -22,11 +22,11 @@ export interface WorkspaceView {
 }
 
 export function workspaceView(s: WorkspaceInput): WorkspaceView {
-  const takeover = !!(s.centerEditor || s.centerFileHistory || s.centerBlame);
-  const hasDiff = !!s.centerDiff;
+  const takeover = !!s.centerEditor;
+  const fileView = !!(s.centerDiff || s.centerBlame || s.centerFileHistory);
   const preview = s.layout === 'preview';
-  const focusMode = !!(s.centerFileHistory || s.centerBlame) && !s.centerEditor && !s.centerDiff;
-  const diffInCenter = hasDiff && !takeover && !preview;
+  const focusMode = false;
+  const diffInCenter = fileView && !takeover && !preview;
   const showDiffDock = preview && !takeover;
   return {
     layout: s.layout,
@@ -52,19 +52,39 @@ export function sidebarToggle(s: {
   previewSidebarOpen: boolean;
   conflictFile: unknown;
   centerDiff: unknown;
+  centerBlame?: unknown;
+  centerFileHistory?: unknown;
 }):
   | { previewSidebarOpen: boolean }
-  | { centerDiff: null; sidebarOpen: boolean }
+  | { centerDiff: null; centerBlame: false; centerFileHistory: false; sidebarOpen: boolean }
   | { sidebarOpen: boolean }
   | Record<string, never> {
   if (s.layout === 'preview') {
     if (s.conflictFile) return {};
     return { previewSidebarOpen: !s.previewSidebarOpen };
   }
-  if (s.centerDiff) {
-    return { centerDiff: null, sidebarOpen: true };
+  if (s.centerDiff || s.centerBlame || s.centerFileHistory) {
+    return { centerDiff: null, centerBlame: false, centerFileHistory: false, sidebarOpen: true };
   }
   return { sidebarOpen: !s.sidebarOpen };
+}
+
+/** When the Inspector subject changes, Blame / File history keep the path; Diff still closes. */
+export function followFileSubject(
+  fileViewOn: boolean,
+  file: { path: string; oid?: string } | null,
+  selectedOid: string | null,
+): { action: 'keep' } | { action: 'update'; path: string; oid?: string } | { action: 'close' } {
+  if (fileViewOn && file) {
+    if (selectedOid) {
+      return file.oid === selectedOid
+        ? { action: 'keep' }
+        : { action: 'update', path: file.path, oid: selectedOid };
+    }
+    return file.oid ? { action: 'update', path: file.path } : { action: 'keep' };
+  }
+  if (file?.oid && file.oid !== selectedOid) return { action: 'close' };
+  return { action: 'keep' };
 }
 
 export function sidebarSetOpen(

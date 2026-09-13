@@ -78,7 +78,7 @@ function VirtualCommitList({
   );
 }
 
-export function FileHistoryPanel({ file }: { file: string }) {
+export function FileHistoryPanel({ file }: { file: string | null }) {
   const repo = useRepo((s) => s.repo);
   const closeFileHistory = useUi((s) => s.closeFileHistory);
   const diffView = useUi((s) => s.diffView);
@@ -134,7 +134,14 @@ export function FileHistoryPanel({ file }: { file: string }) {
   useKeepSelection(lineMenu?.ranges ?? null);
 
   useEffect(() => {
-    if (!path) return;
+    if (!path || !file) {
+      setCommits(null);
+      setHistoryError(null);
+      setSelected(null);
+      setHasMore(false);
+      setLoadingMore(false);
+      return;
+    }
     const seq = ++historySeq.current;
     setCommits(null);
     setHistoryError(null);
@@ -159,7 +166,7 @@ export function FileHistoryPanel({ file }: { file: string }) {
   }, [path, file, historyAttempt]);
 
   const loadOlder = () => {
-    if (!path || !commits || loadingMore) return;
+    if (!path || !file || !commits || loadingMore) return;
     const seq = historySeq.current;
     setLoadingMore(true);
     void ipc
@@ -179,17 +186,17 @@ export function FileHistoryPanel({ file }: { file: string }) {
   };
 
   useEffect(() => {
-    if (!path || !selected) {
+    if (!path || !file || !selected) {
       setDiff(null);
       return;
     }
     let cancelled = false;
     setDiffLoading(true);
     void ipc
-      .diffCommit(path, selected)
-      .then((diffs) => {
+      .commitFileDiff(path, selected, file)
+      .then((next) => {
         if (cancelled) return;
-        setDiff(diffs.find((d) => d.path === file) ?? null);
+        setDiff(next);
         scrollRef.current?.scrollTo({ top: 0 });
       })
       .catch((error) => {
@@ -206,7 +213,7 @@ export function FileHistoryPanel({ file }: { file: string }) {
   }, [path, selected, file]);
 
   useEffect(() => {
-    if (!path || !selected) {
+    if (!path || !file || !selected) {
       setFileText(null);
       return;
     }
@@ -231,13 +238,13 @@ export function FileHistoryPanel({ file }: { file: string }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      aria-label={`History of ${file}`}
+      aria-label={file ? `History of ${file}` : 'File history'}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
         <Hint
           label={
             <span className="flex items-center gap-1">
-              Back to graph <Kbd>Esc</Kbd>
+              Back to diff <Kbd>Esc</Kbd>
             </span>
           }
         >
@@ -251,7 +258,9 @@ export function FileHistoryPanel({ file }: { file: string }) {
           </Button>
         </Hint>
         <History className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">{file}</span>
+        <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">
+          {file ?? 'Select a file'}
+        </span>
         {diff && !diff.isBinary && !diff.isImage && (
           <span className="shrink-0 text-xs">
             <span className="text-success">+{diff.additions}</span>{' '}
@@ -324,135 +333,141 @@ export function FileHistoryPanel({ file }: { file: string }) {
         </Hint>
       </div>
 
-      <div className="flex min-h-0 flex-1">
-        <div
-          ref={listScrollRef}
-          className="w-72 shrink-0 overflow-y-auto border-r border-border-subtle bg-surface"
-        >
-          {historyError ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
-              <p className="text-sm text-danger">Could not load file history: {historyError}</p>
-              <Button variant="ghost" size="sm" onClick={() => setHistoryAttempt((n) => n + 1)}>
-                Retry
-              </Button>
-            </div>
-          ) : commits === null ? (
-            <div className="flex h-full items-center justify-center">
-              <Spinner className="size-5" />
-            </div>
-          ) : commits.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-faint">
-              No commits touch this file on the current branch.
-            </p>
-          ) : (
-            <>
-              <VirtualCommitList
-                commits={commits}
-                scrollRef={listScrollRef}
-                renderRow={(commit) => (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    className={cn(
-                      'group flex w-full cursor-pointer items-start gap-2.5 border-b border-border-subtle px-3 py-2.5 text-left',
-                      selected === commit.oid
-                        ? 'border-l-2 border-l-primary bg-surface-raised'
-                        : 'border-l-2 border-l-transparent hover:bg-surface-raised/60',
-                    )}
-                    onClick={() => setSelected(commit.oid)}
-                    onDoubleClick={() => openCommit(commit)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelected(commit.oid);
-                      }
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setCommitMenu({ x: e.clientX, y: e.clientY, commit });
-                    }}
-                  >
-                    <Avatar name={commit.author.name} email={commit.author.email} size={24} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs text-foreground">
-                        {commit.summary}
-                      </span>
-                      <span className="block truncate text-[11px] text-muted">
-                        {commit.author.name} · {timeAgo(commit.author.time)}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <Badge tone="neutral" className="font-mono text-[10px]">
-                        {commit.shortOid}
-                      </Badge>
-                      <Hint label="Open this commit in the graph with all its files">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="h-5 w-5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                          aria-label={`Open commit ${commit.shortOid}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openCommit(commit);
-                          }}
-                        >
-                          <GitCommitHorizontal className="size-3.5" />
-                        </Button>
-                      </Hint>
-                    </span>
-                  </div>
-                )}
-              />
-              {hasMore && (
-                <div className="py-2 text-center">
-                  <Button variant="ghost" size="sm" disabled={loadingMore} onClick={loadOlder}>
-                    {loadingMore ? <Spinner className="size-3.5" /> : 'Show older changes'}
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
+      {!file ? (
+        <div className="flex flex-1 items-center justify-center px-6 text-sm text-muted">
+          Select a file to see its history.
         </div>
-
-        <div className="relative flex min-h-0 min-w-0 flex-1">
-          {findBar}
-          {selectAllOverlay}
-          <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-            {diffLoading ? (
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          <div
+            ref={listScrollRef}
+            className="w-72 shrink-0 overflow-y-auto border-r border-border-subtle bg-surface"
+          >
+            {historyError ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+                <p className="text-sm text-danger">Could not load file history: {historyError}</p>
+                <Button variant="ghost" size="sm" onClick={() => setHistoryAttempt((n) => n + 1)}>
+                  Retry
+                </Button>
+              </div>
+            ) : commits === null ? (
               <div className="flex h-full items-center justify-center">
                 <Spinner className="size-5" />
               </div>
-            ) : shown ? (
-              <DiffViewer
-                diff={shown}
-                scrollRef={scrollRef}
-                search={search}
-                onExpand={expandable && !fullFileDiff ? expand : undefined}
-                newLineCount={expandable && !fullFileDiff ? lineCount : null}
-                onLineContextMenu={(e, info) => {
-                  e.preventDefault();
-                  setLineMenu({
-                    x: e.clientX,
-                    y: e.clientY,
-                    info,
-                    selection: window.getSelection()?.toString() ?? '',
-                    ranges: captureSelectionRanges(),
-                  });
-                }}
-              />
-            ) : (
-              <p className="py-16 text-center text-sm text-faint">
-                {selected
-                  ? 'No changes for this file in that commit (it may have been renamed).'
-                  : 'Select a commit to see its changes.'}
+            ) : commits.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-faint">
+                No commits touch this file on the current branch.
               </p>
+            ) : (
+              <>
+                <VirtualCommitList
+                  commits={commits}
+                  scrollRef={listScrollRef}
+                  renderRow={(commit) => (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      className={cn(
+                        'group flex w-full cursor-pointer items-start gap-2.5 border-b border-border-subtle px-3 py-2.5 text-left',
+                        selected === commit.oid
+                          ? 'border-l-2 border-l-primary bg-surface-raised'
+                          : 'border-l-2 border-l-transparent hover:bg-surface-raised/60',
+                      )}
+                      onClick={() => setSelected(commit.oid)}
+                      onDoubleClick={() => openCommit(commit)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelected(commit.oid);
+                        }
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setCommitMenu({ x: e.clientX, y: e.clientY, commit });
+                      }}
+                    >
+                      <Avatar name={commit.author.name} email={commit.author.email} size={24} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs text-foreground">
+                          {commit.summary}
+                        </span>
+                        <span className="block truncate text-[11px] text-muted">
+                          {commit.author.name} · {timeAgo(commit.author.time)}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge tone="neutral" className="font-mono text-[10px]">
+                          {commit.shortOid}
+                        </Badge>
+                        <Hint label="Open this commit in the graph with all its files">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="h-5 w-5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                            aria-label={`Open commit ${commit.shortOid}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openCommit(commit);
+                            }}
+                          >
+                            <GitCommitHorizontal className="size-3.5" />
+                          </Button>
+                        </Hint>
+                      </span>
+                    </div>
+                  )}
+                />
+                {hasMore && (
+                  <div className="py-2 text-center">
+                    <Button variant="ghost" size="sm" disabled={loadingMore} onClick={loadOlder}>
+                      {loadingMore ? <Spinner className="size-3.5" /> : 'Show older changes'}
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </div>
-          {shown && !diffLoading && (
-            <DiffMinimap diff={shown} view={diffView} scrollRef={scrollRef} />
-          )}
+
+          <div className="relative flex min-h-0 min-w-0 flex-1">
+            {findBar}
+            {selectAllOverlay}
+            <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+              {diffLoading ? (
+                <div className="flex h-full items-center justify-center">
+                  <Spinner className="size-5" />
+                </div>
+              ) : shown ? (
+                <DiffViewer
+                  diff={shown}
+                  scrollRef={scrollRef}
+                  search={search}
+                  onExpand={expandable && !fullFileDiff ? expand : undefined}
+                  newLineCount={expandable && !fullFileDiff ? lineCount : null}
+                  onLineContextMenu={(e, info) => {
+                    e.preventDefault();
+                    setLineMenu({
+                      x: e.clientX,
+                      y: e.clientY,
+                      info,
+                      selection: window.getSelection()?.toString() ?? '',
+                      ranges: captureSelectionRanges(),
+                    });
+                  }}
+                />
+              ) : (
+                <p className="py-16 text-center text-sm text-faint">
+                  {selected
+                    ? 'No changes for this file in that commit (it may have been renamed).'
+                    : 'Select a commit to see its changes.'}
+                </p>
+              )}
+            </div>
+            {shown && !diffLoading && (
+              <DiffMinimap diff={shown} view={diffView} scrollRef={scrollRef} />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {commitMenu && (
         <DropdownMenu open onOpenChange={(o) => !o && setCommitMenu(null)}>

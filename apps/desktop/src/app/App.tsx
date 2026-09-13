@@ -23,7 +23,10 @@ import { handleMenuEvent } from '@/features/menu/menuHandler';
 import { useRepo } from '@/features/repository/store';
 import { applyTheme, themeBase, useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
+import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
+
+installToastCopy();
 
 function Shell() {
   const [splash, setSplash] = useState(true);

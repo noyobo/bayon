@@ -1,4 +1,4 @@
-import type { CommitFileInfo, FileDiff } from '@angkorgit/core';
+import { type CommitFileInfo, canBlameWorkingCopy, type FileDiff } from '@angkorgit/core';
 import {
   Badge,
   Button,
@@ -174,6 +174,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   );
   const stagedExp = useExpandedDiff(isWorkingCopy ? stagedDiff : null, stagedText, fullFileDiff);
   const mixed = isWorkingCopy && !!unstagedExp.shown && !!stagedExp.shown;
+  const statusFile = status?.files.find((f) => f.path === target.path);
+  const canBlame = !isWorkingCopy || !statusFile || canBlameWorkingCopy(statusFile);
   const shown = isWorkingCopy
     ? ((target.staged ? stagedExp.shown : unstagedExp.shown) ??
       unstagedExp.shown ??
@@ -513,6 +515,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               externalEditor={externalEditor}
               remotes={remotes}
               headBranch={repo?.headBranch ?? null}
+              blameDisabled={!canBlame}
             />
           </DropdownMenuContent>
         </DropdownMenu>
@@ -618,11 +621,16 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             <History className="size-3.5" />
           </Button>
         </Hint>
-        <Hint label={target.oid ? 'Blame at this commit' : 'Blame'}>
+        <Hint
+          label={
+            !canBlame ? 'No commits to blame yet' : target.oid ? 'Blame at this commit' : 'Blame'
+          }
+        >
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="Blame"
+            disabled={!canBlame}
             onClick={() => openBlame(target.path, target.oid ?? null)}
           >
             <UserRoundSearch className="size-3.5" />

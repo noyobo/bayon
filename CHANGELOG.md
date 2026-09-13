@@ -8,9 +8,12 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Blame stays next to the file list.** In Preview it occupies the right dock, not the whole workspace. The Inspector stays, so ↑↓ walks files while Blame follows. New or untracked files keep Blame open and say why. Escape returns to the Diff of the same file.
+- **File history stays next to the file list.** Same as Blame: Preview docks it on the right; Standard covers the Graph; the Inspector stays so ↑↓ walks files. Escape returns to the Diff of the same file.
+- **Blame author column is resizable.** Drag the seam beside the line numbers; the width is remembered like the other workspace splits.
 - **Commit inspector leads with the file list.** Author, hash, parents/refs, and the
-  message sit in a fixed footer. Subject and body share a 4-line scroll box;
-  there is no expand-in-place.
+  message sit below a drag handle. Pull the handle to give the message more or
+  less room; the split is remembered. There is no expand-in-place.
 - **AI actions stay hidden until a Test connection succeeds.** Explain, generate
   commit message, review, conflict help, and PR description all use that gate.
   Changing provider, key, URL, model, or CLI agent clears the result. Explanations

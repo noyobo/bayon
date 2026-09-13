@@ -315,7 +315,7 @@ export const ipc = {
   ): Promise<HistoryPage> {
     if (!isTauri()) {
       await delay(60);
-      return demo.demoHistory({ skip: skip ?? 0, limit: limit ?? 25 });
+      return demo.demoFileHistory(file, limit ?? 25, skip ?? 0);
     }
     return invoke('history_file', { path, file, limit, skip });
   },
@@ -640,7 +640,7 @@ export const ipc = {
     oldPath?: string | null,
     contextLines?: number,
   ): Promise<FileDiff> {
-    if (!isTauri()) return demo.demoFileDiffFor(file);
+    if (!isTauri()) return demo.demoFileDiffFor(file, false, oid);
     return invoke('diff_commit_file', {
       path,
       oid,

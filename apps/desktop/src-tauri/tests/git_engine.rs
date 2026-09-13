@@ -3101,6 +3101,147 @@ fn blame_file_working_copy_with_uncommitted_changes() {
 }
 
 #[test]
+fn blame_file_uncommitted_edit_in_the_middle_does_not_abort() {
+    let repo = TempRepo::new();
+    repo.write("file.txt", "line 1\nline 2\nline 3\nline 4\nline 5\n");
+    commit_all(&repo, "Initial commit");
+
+    // Editing a middle line makes libgit2 split a hunk: it copies the commit
+    // id onto the new piece and leaves final_signature NULL.
+    repo.write(
+        "file.txt",
+        "line 1\nline 2\nline 3 changed\nline 4\nline 5\n",
+    );
+    core::stage_file(repo.path(), "file.txt").unwrap();
+
+    let blame = core::blame_file(repo.path(), "file.txt", None).expect("blame uncommitted edit");
+    assert_eq!(blame.lines[2], "line 3 changed");
+    assert!(blame
+        .hunks
+        .iter()
+        .any(|h| h.committed && !h.author_name.is_empty()));
+    assert!(blame.hunks.iter().any(|h| !h.committed));
+}
+
+#[test]
+fn blame_file_at_a_deleting_commit_uses_the_parent_that_still_had_it() {
+    let repo = TempRepo::new();
+    repo.write("gone.txt", "keep me\n");
+    let added = commit_all(&repo, "add gone.txt");
+    std::fs::remove_file(std::path::Path::new(repo.path()).join("gone.txt")).unwrap();
+    let deleted = commit_all(&repo, "delete gone.txt");
+
+    let blame = core::blame_file(repo.path(), "gone.txt", Some(&deleted)).unwrap();
+    assert_eq!(blame.lines, vec!["keep me".to_string()]);
+    assert_eq!(blame.rev.as_deref(), Some(added.as_str()));
+    assert!(blame.hunks.iter().all(|h| h.committed));
+}
+
+#[test]
+fn blame_file_follows_a_committed_rename() {
+    let repo = TempRepo::new();
+    repo.write("old.txt", "keep me\nsecond\n");
+    commit_all(&repo, "add old.txt");
+    std::fs::rename(
+        std::path::Path::new(repo.path()).join("old.txt"),
+        std::path::Path::new(repo.path()).join("new.txt"),
+    )
+    .unwrap();
+    commit_all(&repo, "rename to new.txt");
+
+    let blame = core::blame_file(repo.path(), "new.txt", None).unwrap();
+    assert_eq!(
+        blame.lines,
+        vec!["keep me".to_string(), "second".to_string()]
+    );
+    assert!(blame.hunks.iter().any(|h| h.summary == "add old.txt"));
+    assert!(blame.hunks.iter().all(|h| h.summary != "rename to new.txt"));
+}
+
+#[test]
+fn blame_file_follows_a_staged_rename() {
+    let repo = TempRepo::new();
+    repo.write("old.txt", "keep me\nsecond\n");
+    commit_all(&repo, "add old.txt");
+    std::fs::rename(
+        std::path::Path::new(repo.path()).join("old.txt"),
+        std::path::Path::new(repo.path()).join("new.txt"),
+    )
+    .unwrap();
+    core::stage_all(repo.path()).unwrap();
+
+    let blame = core::blame_file(repo.path(), "new.txt", None).unwrap();
+    assert_eq!(blame.path, "new.txt");
+    assert_eq!(
+        blame.lines,
+        vec!["keep me".to_string(), "second".to_string()]
+    );
+    assert!(blame.hunks.iter().any(|h| h.summary == "add old.txt"));
+    assert!(blame.hunks.iter().all(|h| h.committed));
+}
+
+#[test]
+fn blame_file_follows_an_unstaged_rename() {
+    let repo = TempRepo::new();
+    repo.write("old.txt", "keep me\nsecond\n");
+    commit_all(&repo, "add old.txt");
+    std::fs::rename(
+        std::path::Path::new(repo.path()).join("old.txt"),
+        std::path::Path::new(repo.path()).join("new.txt"),
+    )
+    .unwrap();
+
+    let blame = core::blame_file(repo.path(), "new.txt", None).unwrap();
+    assert_eq!(blame.path, "new.txt");
+    assert_eq!(
+        blame.lines,
+        vec!["keep me".to_string(), "second".to_string()]
+    );
+    assert!(blame.hunks.iter().any(|h| h.summary == "add old.txt"));
+
+    let status = core::status(repo.path()).unwrap();
+    let moved = status.files.iter().find(|f| f.path == "new.txt").unwrap();
+    assert_eq!(moved.orig_path.as_deref(), Some("old.txt"));
+}
+
+#[test]
+fn blame_file_at_commit_before_rename_follows_old_path() {
+    let repo = TempRepo::new();
+    repo.write("old.txt", "keep me\nsecond\n");
+    let added = commit_all(&repo, "add old.txt");
+    std::fs::rename(
+        std::path::Path::new(repo.path()).join("old.txt"),
+        std::path::Path::new(repo.path()).join("new.txt"),
+    )
+    .unwrap();
+    let renamed = commit_all(&repo, "rename to new.txt");
+
+    let at_add = core::blame_file(repo.path(), "new.txt", Some(&added)).unwrap();
+    assert_eq!(
+        at_add.lines,
+        vec!["keep me".to_string(), "second".to_string()]
+    );
+    assert_eq!(at_add.rev.as_deref(), Some(added.as_str()));
+    assert!(at_add.hunks.iter().any(|h| h.summary == "add old.txt"));
+
+    let before = core::blame_file(repo.path(), "new.txt", Some(&format!("{renamed}^"))).unwrap();
+    assert_eq!(before.rev.as_deref(), Some(added.as_str()));
+    assert!(before.hunks.iter().any(|h| h.summary == "add old.txt"));
+}
+
+#[test]
+fn blame_file_working_copy_deleted_uses_head() {
+    let repo = TempRepo::new();
+    repo.write("gone.txt", "still in head\n");
+    let head = commit_all(&repo, "add gone.txt");
+    std::fs::remove_file(std::path::Path::new(repo.path()).join("gone.txt")).unwrap();
+
+    let blame = core::blame_file(repo.path(), "gone.txt", None).unwrap();
+    assert_eq!(blame.lines, vec!["still in head".to_string()]);
+    assert_eq!(blame.rev.as_deref(), Some(head.as_str()));
+}
+
+#[test]
 fn blame_file_nonexistent_file() {
     let repo = TempRepo::new();
     repo.write("other.txt", "content\n");

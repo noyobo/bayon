@@ -853,6 +853,8 @@ export function WorkingCopyPanel() {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       e.stopPropagation();
+      useUi.getState().closeFileHistory();
+      useUi.getState().closeBlame();
       useUi.getState().closeCenterDiff();
       useUi.getState().focusGraph();
       return;

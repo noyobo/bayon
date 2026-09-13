@@ -1,6 +1,12 @@
 import { cn } from '@angkorgit/design-system';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
-import { Group, Panel, type PanelImperativeHandle, Separator } from 'react-resizable-panels';
+import {
+  Group,
+  Panel,
+  type PanelImperativeHandle,
+  Separator,
+  useDefaultLayout,
+} from 'react-resizable-panels';
 import { BlamePanel } from '@/features/blame/BlamePanel';
 import { DiffPanel } from '@/features/diff/DiffPanel';
 import { RangeDiffPanel } from '@/features/diff/RangeDiffPanel';
@@ -12,6 +18,10 @@ import { Sidebar } from '@/features/sidebar/Sidebar';
 import { type BlameTarget, type CenterDiffTarget, type RangeDiffTarget, useUi } from './store';
 import { workspaceView } from './workspace';
 
+function blameTarget(diff: CenterDiffTarget | null): BlameTarget | null {
+  return diff ? { file: diff.path, rev: diff.oid ?? null } : null;
+}
+
 const TerminalPanel = lazy(() =>
   import('@/features/terminal/TerminalPanel').then((m) => ({ default: m.TerminalPanel })),
 );
@@ -22,6 +32,15 @@ const INSPECTOR_DEFAULT_SIZE = '28%';
 const INSPECTOR_MIN_SIZE = '20%';
 const DIFF_DOCK_DEFAULT_SIZE = '48%';
 
+function useSavedLayout(id: string, panelIds?: string[]) {
+  return useDefaultLayout({
+    id,
+    storage: localStorage,
+    onlySaveAfterUserInteractions: true,
+    panelIds,
+  });
+}
+
 function GraphPane({
   repoPath,
   covered,
@@ -29,8 +48,8 @@ function GraphPane({
   centerDiff,
   rangeDiff,
   centerEditor,
-  centerFileHistory,
-  centerBlame,
+  historyOn,
+  blameOn,
 }: {
   repoPath: string;
   covered: boolean;
@@ -38,9 +57,10 @@ function GraphPane({
   centerDiff: CenterDiffTarget | null;
   rangeDiff: RangeDiffTarget | null;
   centerEditor: string | null;
-  centerFileHistory: string | null;
-  centerBlame: BlameTarget | null;
+  historyOn: boolean;
+  blameOn: boolean;
 }) {
+  const target = blameTarget(centerDiff);
   return (
     <>
       <div className={covered ? 'hidden' : 'h-full'}>
@@ -55,20 +75,31 @@ function GraphPane({
           fromLabel={rangeDiff.fromLabel}
           toLabel={rangeDiff.toLabel}
         />
-      ) : diffInCenter && centerDiff ? (
-        <DiffPanel target={centerDiff} />
-      ) : centerFileHistory ? (
-        <FileHistoryPanel key={centerFileHistory} file={centerFileHistory} />
+      ) : diffInCenter && historyOn ? (
+        <FileHistoryPanel file={centerDiff?.path ?? null} />
+      ) : diffInCenter && blameOn ? (
+        <BlamePanel target={target} />
       ) : (
-        centerBlame && (
-          <BlamePanel key={`${centerBlame.file}@${centerBlame.rev ?? ''}`} target={centerBlame} />
-        )
+        diffInCenter && centerDiff && <DiffPanel target={centerDiff} />
       )}
     </>
   );
 }
 
-function DiffDock({ target }: { target: CenterDiffTarget | null }) {
+function DiffDock({
+  target,
+  historyOn,
+  blameOn,
+}: {
+  target: CenterDiffTarget | null;
+  historyOn: boolean;
+  blameOn: boolean;
+}) {
+  if (historyOn) return <FileHistoryPanel file={target?.path ?? null} />;
+  if (blameOn) {
+    const blame = blameTarget(target);
+    return <BlamePanel target={blame} />;
+  }
   if (!target) {
     return (
       <div className="flex h-full items-center justify-center bg-background px-6 text-sm text-muted">
@@ -144,6 +175,16 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const sidebarPanel = useRef<PanelImperativeHandle>(null);
   const inspectorPanel = useRef<PanelImperativeHandle>(null);
   const inspectorSizeBeforeFocus = useRef<number | null>(null);
+  const mainLayout = useSavedLayout('angkorgit-main-v3');
+  const centerLayout = useSavedLayout(
+    'angkorgit-center-v3',
+    terminalOpen ? ['graph', 'terminal'] : ['graph'],
+  );
+  const previewLayout = useSavedLayout(
+    'angkorgit-preview-v3',
+    terminalOpen ? ['main', 'terminal'] : ['main'],
+  );
+  const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v3');
 
   useEffect(() => {
     const panel = sidebarPanel.current;
@@ -178,19 +219,29 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       centerDiff={centerDiff}
       rangeDiff={rangeDiff}
       centerEditor={centerEditor}
-      centerFileHistory={centerFileHistory}
-      centerBlame={centerBlame}
+      historyOn={centerFileHistory}
+      blameOn={centerBlame}
     />
   );
 
   if (view.layout === 'preview') {
     return (
       <div className="h-full" data-workspace-layout="preview">
-        <Group orientation="vertical" id="angkorgit-preview-v3" autoSave="angkorgit-preview-v3">
-          <Panel minSize="30%">
+        <Group
+          orientation="vertical"
+          id="angkorgit-preview-v3"
+          defaultLayout={previewLayout.defaultLayout}
+          onLayoutChanged={previewLayout.onLayoutChanged}
+        >
+          <Panel id="main" minSize="30%">
             <div className="relative isolate h-full min-h-0 w-full">
               {view.showDiffDock ? (
-                <Group orientation="horizontal" id="angkorgit-preview-cols-v3">
+                <Group
+                  orientation="horizontal"
+                  id="angkorgit-preview-cols-v3"
+                  defaultLayout={previewColsLayout.defaultLayout}
+                  onLayoutChanged={previewColsLayout.onLayoutChanged}
+                >
                   <Panel id="graph" defaultSize="28%" minSize="18%">
                     {graph}
                   </Panel>
@@ -208,7 +259,11 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
                   </Panel>
                   <Separator className="w-px bg-border-subtle" />
                   <Panel id="diff" defaultSize={DIFF_DOCK_DEFAULT_SIZE} minSize="22%">
-                    <DiffDock target={centerDiff} />
+                    <DiffDock
+                      target={centerDiff}
+                      historyOn={centerFileHistory}
+                      blameOn={centerBlame}
+                    />
                   </Panel>
                 </Group>
               ) : (
@@ -232,7 +287,12 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
 
   return (
     <div className="h-full" data-workspace-layout="standard">
-      <Group orientation="horizontal" id="angkorgit-main-v3">
+      <Group
+        orientation="horizontal"
+        id="angkorgit-main-v3"
+        defaultLayout={mainLayout.defaultLayout}
+        onLayoutChanged={mainLayout.onLayoutChanged}
+      >
         <Panel
           panelRef={sidebarPanel}
           id="sidebar"
@@ -246,8 +306,15 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         </Panel>
         <Separator className={cn('w-px bg-border-subtle', !view.showSidebar && 'hidden')} />
         <Panel id="center" defaultSize="54%" minSize="30%">
-          <Group orientation="vertical" id="angkorgit-center-v3" autoSave="angkorgit-center-v3">
-            <Panel minSize="30%">{graph}</Panel>
+          <Group
+            orientation="vertical"
+            id="angkorgit-center-v3"
+            defaultLayout={centerLayout.defaultLayout}
+            onLayoutChanged={centerLayout.onLayoutChanged}
+          >
+            <Panel id="graph" minSize="30%">
+              {graph}
+            </Panel>
             {terminalOpen && (
               <>
                 <Separator className="h-px bg-border-subtle" />

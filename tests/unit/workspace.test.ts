@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
   applyLayout,
+  followFileSubject,
   sidebarSetOpen,
   sidebarToggle,
   type WorkspaceInput,
@@ -14,8 +15,8 @@ const base: WorkspaceInput = {
   conflictFile: null,
   centerDiff: null,
   centerEditor: null,
-  centerFileHistory: null,
-  centerBlame: null,
+  centerFileHistory: false,
+  centerBlame: false,
 };
 
 describe('workspace view', () => {
@@ -64,31 +65,74 @@ describe('workspace view', () => {
     );
   });
 
-  it('covers the graph for the editor and file history in both layouts', () => {
+  it('covers the graph for the editor in both layouts', () => {
     expect(workspaceView({ ...base, centerEditor: 'a.ts' }).graphCovered).toBe(true);
     expect(workspaceView({ ...base, layout: 'preview', centerEditor: 'a.ts' })).toMatchObject({
       graphCovered: true,
       showDiffDock: false,
     });
-    expect(workspaceView({ ...base, centerFileHistory: 'a.ts' })).toMatchObject({
-      showSidebar: false,
+  });
+
+  it('docks file history like a diff and keeps the inspector', () => {
+    expect(
+      workspaceView({
+        ...base,
+        layout: 'preview',
+        centerDiff: { path: 'a.ts' },
+        centerFileHistory: true,
+      }),
+    ).toMatchObject({
+      graphCovered: false,
+      showDiffDock: true,
+      focusMode: false,
+    });
+    expect(
+      workspaceView({ ...base, centerDiff: { path: 'a.ts' }, centerFileHistory: true }),
+    ).toMatchObject({
       graphCovered: true,
-      focusMode: true,
+      diffInCenter: true,
+      focusMode: false,
+      showSidebar: false,
     });
   });
 
-  it('shows the preview sidebar over file history without docking a column', () => {
+  it('docks blame like a diff and keeps the inspector', () => {
+    expect(
+      workspaceView({
+        ...base,
+        layout: 'preview',
+        centerDiff: { path: 'a.ts' },
+        centerBlame: true,
+      }),
+    ).toMatchObject({
+      graphCovered: false,
+      showDiffDock: true,
+      focusMode: false,
+    });
+    expect(
+      workspaceView({ ...base, centerDiff: { path: 'a.ts' }, centerBlame: true }),
+    ).toMatchObject({
+      graphCovered: true,
+      diffInCenter: true,
+      focusMode: false,
+      showSidebar: false,
+    });
+  });
+
+  it('shows the preview sidebar over file history while the dock stays', () => {
     expect(
       workspaceView({
         ...base,
         layout: 'preview',
         previewSidebarOpen: true,
-        centerFileHistory: 'a.ts',
+        centerDiff: { path: 'a.ts' },
+        centerFileHistory: true,
       }),
     ).toMatchObject({
       showSidebar: false,
       showPreviewSidebar: true,
-      graphCovered: true,
+      graphCovered: false,
+      showDiffDock: true,
     });
   });
 
@@ -142,6 +186,8 @@ describe('sidebar toggle', () => {
       }),
     ).toEqual({
       centerDiff: null,
+      centerBlame: false,
+      centerFileHistory: false,
       sidebarOpen: true,
     });
   });
@@ -158,6 +204,31 @@ describe('sidebar toggle', () => {
     ).toEqual({
       sidebarOpen: false,
     });
+  });
+});
+
+describe('followFileSubject', () => {
+  it('keeps the path when blame is on and the subject changes', () => {
+    expect(followFileSubject(true, { path: 'a.ts', oid: 'abc' }, 'def')).toEqual({
+      action: 'update',
+      path: 'a.ts',
+      oid: 'def',
+    });
+    expect(followFileSubject(true, { path: 'a.ts', oid: 'abc' }, null)).toEqual({
+      action: 'update',
+      path: 'a.ts',
+    });
+    expect(followFileSubject(true, { path: 'a.ts' }, null)).toEqual({ action: 'keep' });
+  });
+
+  it('closes a commit diff when blame is off', () => {
+    expect(followFileSubject(false, { path: 'a.ts', oid: 'abc' }, 'def')).toEqual({
+      action: 'close',
+    });
+    expect(followFileSubject(false, { path: 'a.ts', oid: 'abc' }, null)).toEqual({
+      action: 'close',
+    });
+    expect(followFileSubject(false, { path: 'a.ts' }, null)).toEqual({ action: 'keep' });
   });
 });
 

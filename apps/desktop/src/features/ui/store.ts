@@ -115,8 +115,8 @@ interface UiState {
   centerDiff: CenterDiffTarget | null;
   rangeDiff: RangeDiffTarget | null;
   centerEditor: string | null;
-  centerFileHistory: string | null;
-  centerBlame: BlameTarget | null;
+  centerFileHistory: boolean;
+  centerBlame: boolean;
   conflictFile: string | null;
   repoTabs: string[];
   worktreeTabs: string[];
@@ -219,8 +219,8 @@ export const useUi = create<UiState>()(
       centerDiff: null,
       rangeDiff: null,
       centerEditor: null,
-      centerFileHistory: null,
-      centerBlame: null,
+      centerFileHistory: false,
+      centerBlame: false,
       conflictFile: null,
       repoTabs: [],
       worktreeTabs: [],
@@ -260,16 +260,60 @@ export const useUi = create<UiState>()(
       selectFile: (selectedFile) => set({ selectedFile }),
       openCenterDiff: (centerDiff) => set({ centerDiff, rangeDiff: null }),
       closeCenterDiff: () => set({ centerDiff: null }),
-      openRangeDiff: (rangeDiff) => set({ rangeDiff, centerDiff: null }),
+      openRangeDiff: (rangeDiff) =>
+        set({ rangeDiff, centerDiff: null, centerBlame: false, centerFileHistory: false }),
       closeRangeDiff: () => set({ rangeDiff: null }),
       openEditor: (centerEditor) => set({ centerEditor }),
       closeEditor: () => set({ centerEditor: null }),
-      openFileHistory: (centerFileHistory) =>
-        set({ centerFileHistory, centerBlame: null, centerDiff: null }),
-      closeFileHistory: () => set({ centerFileHistory: null }),
+      openFileHistory: (file) =>
+        set((s) => ({
+          centerFileHistory: true,
+          centerBlame: false,
+          centerDiff: {
+            path: file,
+            oid: s.centerDiff?.path === file ? s.centerDiff.oid : undefined,
+            staged:
+              s.centerDiff?.path === file
+                ? s.centerDiff.staged
+                : s.selectedFile?.path === file
+                  ? s.selectedFile.staged
+                  : undefined,
+          },
+          selectedFile: {
+            path: file,
+            staged:
+              s.selectedFile?.path === file
+                ? s.selectedFile.staged
+                : (s.centerDiff?.path === file && s.centerDiff.staged) || false,
+          },
+        })),
+      closeFileHistory: () => set({ centerFileHistory: false }),
       openBlame: (file, rev = null) =>
-        set({ centerBlame: { file, rev }, centerFileHistory: null, centerDiff: null }),
-      closeBlame: () => set({ centerBlame: null }),
+        set((s) => ({
+          centerBlame: true,
+          centerFileHistory: false,
+          centerDiff: {
+            path: file,
+            oid: rev ?? undefined,
+            staged: rev
+              ? undefined
+              : s.centerDiff?.path === file
+                ? s.centerDiff.staged
+                : s.selectedFile?.path === file
+                  ? s.selectedFile.staged
+                  : undefined,
+          },
+          selectedFile: rev
+            ? s.selectedFile
+            : {
+                path: file,
+                staged:
+                  s.selectedFile?.path === file
+                    ? s.selectedFile.staged
+                    : (s.centerDiff?.path === file && s.centerDiff.staged) || false,
+              },
+        })),
+      closeBlame: () => set({ centerBlame: false }),
       openConflict: (conflictFile) =>
         set(conflictFile ? { conflictFile, previewSidebarOpen: false } : { conflictFile }),
       addRepoTab: (path) =>

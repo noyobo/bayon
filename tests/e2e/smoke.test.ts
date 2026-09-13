@@ -142,9 +142,8 @@ test('closes blame view with Escape key', async ({ page }) => {
   // Press Escape to close
   await page.keyboard.press('Escape');
 
-  // Verify blame panel closed and commit graph visible again
+  // Verify blame closed; the same file's Diff remains
   await expect(page.getByText(/Blame:/)).not.toBeVisible({ timeout: CI_TIMEOUT });
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 });
 
 test('displays blame hunks with author and commit info', async ({ page }) => {

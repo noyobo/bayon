@@ -33,11 +33,22 @@ pub struct FileBlame {
 
 pub fn blame_file(path: &str, file: &str, rev: Option<&str>) -> AppResult<FileBlame> {
     let repo = super::repo::open(path)?;
-    let newest = match rev {
-        Some(rev) => Some(repo.revparse_single(rev)?.peel_to_commit()?.id()),
-        None => None,
+    let (newest, blame_path, content) = match rev {
+        Some(rev) => {
+            let start = repo.revparse_single(rev)?.peel_to_commit()?;
+            let (oid, blame_path, bytes) = last_commit_with_file(&repo, file, start)?;
+            (Some(oid), blame_path, bytes)
+        }
+        None => match file_on_disk(&repo, file) {
+            Ok(bytes) => (None, path_in_head_or_rename_source(&repo, file), bytes),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                let head = repo.head()?.peel_to_commit()?;
+                let (oid, blame_path, bytes) = last_commit_with_file(&repo, file, head)?;
+                (Some(oid), blame_path, bytes)
+            }
+            Err(err) => return Err(err.into()),
+        },
     };
-    let content = file_content(&repo, file, newest)?;
 
     // Empty files have no lines to blame
     if content.is_empty() {
@@ -63,7 +74,7 @@ pub fn blame_file(path: &str, file: &str, rev: Option<&str>) -> AppResult<FileBl
     if let Some(oid) = newest {
         opts.newest_commit(oid);
     }
-    let committed_blame = repo.blame_file(Path::new(file), Some(&mut opts))?;
+    let committed_blame = repo.blame_file(Path::new(&blame_path), Some(&mut opts))?;
     let blame = if newest.is_none() {
         committed_blame.blame_buffer(&content)?
     } else {
@@ -76,41 +87,33 @@ pub fn blame_file(path: &str, file: &str, rev: Option<&str>) -> AppResult<FileBl
         lines.pop();
     }
 
-    let mut summaries: HashMap<Oid, String> = HashMap::new();
+    // libgit2's blame_buffer splits hunks by copying the commit id and leaving
+    // final_signature NULL. git2 then panics in Signature::name_bytes. Author
+    // comes from the commit object instead.
+    let mut authors: HashMap<Oid, (String, String, i64, String)> = HashMap::new();
     let mut hunks: Vec<BlameHunk> = blame
         .iter()
         .map(|hunk| {
             let oid = hunk.final_commit_id();
             let committed = !oid.is_zero();
-            let (author_name, author_email, time) = if committed {
-                let signature = hunk.final_signature();
-                (
-                    signature.name().unwrap_or("").to_string(),
-                    signature.email().unwrap_or("").to_string(),
-                    signature.when().seconds(),
-                )
-            } else {
-                (
-                    "Not committed yet".to_string(),
-                    String::new(),
-                    std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map(|d| d.as_secs() as i64)
-                        .unwrap_or_default(),
-                )
-            };
-            let summary = if committed {
-                summaries
+            let (author_name, author_email, time, summary) = if committed {
+                authors
                     .entry(oid)
-                    .or_insert_with(|| {
-                        repo.find_commit(oid)
-                            .ok()
-                            .and_then(|commit| commit.summary().map(str::to_string))
-                            .unwrap_or_default()
+                    .or_insert_with(|| match repo.find_commit(oid) {
+                        Ok(commit) => {
+                            let signature = commit.author();
+                            (
+                                signature.name().unwrap_or("").to_string(),
+                                signature.email().unwrap_or("").to_string(),
+                                signature.when().seconds(),
+                                commit.summary().unwrap_or("").to_string(),
+                            )
+                        }
+                        Err(_) => uncommitted_meta(),
                     })
                     .clone()
             } else {
-                "Uncommitted changes".to_string()
+                uncommitted_meta()
             };
             let oid_text = oid.to_string();
             BlameHunk {
@@ -136,19 +139,169 @@ pub fn blame_file(path: &str, file: &str, rev: Option<&str>) -> AppResult<FileBl
     })
 }
 
-fn file_content(repo: &Repository, file: &str, newest: Option<Oid>) -> AppResult<Vec<u8>> {
-    match newest {
-        Some(oid) => {
-            let commit = repo.find_commit(oid)?;
-            let entry = commit.tree()?.get_path(Path::new(file))?;
-            let blob = repo.find_blob(entry.id())?;
-            Ok(blob.content().to_vec())
+fn uncommitted_meta() -> (String, String, i64, String) {
+    (
+        "Not committed yet".to_string(),
+        String::new(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or_default(),
+        "Uncommitted changes".to_string(),
+    )
+}
+
+fn path_in_head_or_rename_source(repo: &Repository, file: &str) -> String {
+    let Ok(head) = repo.head().and_then(|h| h.peel_to_commit()) else {
+        return file.to_string();
+    };
+    if blob_at(repo, &head, file).is_some() {
+        return file.to_string();
+    }
+    rename_source_from_head(repo, &head, file).unwrap_or_else(|| file.to_string())
+}
+
+fn rename_source_from_head(
+    repo: &Repository,
+    head: &git2::Commit<'_>,
+    file: &str,
+) -> Option<String> {
+    let tree = head.tree().ok()?;
+    let mut opts = git2::DiffOptions::new();
+    opts.include_untracked(true).show_untracked_content(true);
+    let mut diff = repo
+        .diff_tree_to_workdir_with_index(Some(&tree), Some(&mut opts))
+        .ok()?;
+    find_rename_source(&mut diff, file, true)
+}
+
+fn rename_source_in_commit(
+    repo: &Repository,
+    commit: &git2::Commit<'_>,
+    file: &str,
+) -> Option<String> {
+    if commit.parent_count() == 0 {
+        return None;
+    }
+    let parent = commit.parent(0).ok()?;
+    if blob_at(repo, &parent, file).is_some() || blob_at(repo, commit, file).is_none() {
+        return None;
+    }
+    let old_tree = parent.tree().ok()?;
+    let new_tree = commit.tree().ok()?;
+    let mut diff = repo
+        .diff_tree_to_tree(Some(&old_tree), Some(&new_tree), None)
+        .ok()?;
+    find_rename_source(&mut diff, file, false)
+}
+
+fn find_rename_source(diff: &mut git2::Diff<'_>, file: &str, untracked: bool) -> Option<String> {
+    let mut find = git2::DiffFindOptions::new();
+    find.renames(true);
+    if untracked {
+        find.for_untracked(true);
+    }
+    diff.find_similar(Some(&mut find)).ok()?;
+    for delta in diff.deltas() {
+        let new_path = delta.new_file().path()?;
+        if new_path != Path::new(file) {
+            continue;
         }
-        None => {
-            let workdir = repo.workdir().ok_or_else(|| {
-                AppError::other("bare repositories have no working copy to blame")
-            })?;
-            Ok(std::fs::read(workdir.join(file))?)
+        let old_path = delta.old_file().path()?;
+        if old_path != new_path {
+            return Some(old_path.to_string_lossy().into_owned());
         }
+    }
+    None
+}
+
+fn file_on_disk(repo: &Repository, file: &str) -> std::io::Result<Vec<u8>> {
+    let workdir = repo.workdir().ok_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "bare repositories have no working copy to blame",
+        )
+    })?;
+    std::fs::read(workdir.join(file))
+}
+
+fn blob_at(repo: &Repository, commit: &git2::Commit<'_>, file: &str) -> Option<Vec<u8>> {
+    let entry = commit.tree().ok()?.get_path(Path::new(file)).ok()?;
+    repo.find_blob(entry.id())
+        .ok()
+        .map(|blob| blob.content().to_vec())
+}
+
+/// First-parent walk from `start` to the last commit whose tree still has `file`.
+/// A deleting commit does not contain the path; its parent usually does.
+/// If `file` is a later name, follow whole-file renames back from a tip that still has it.
+fn last_commit_with_file(
+    repo: &Repository,
+    file: &str,
+    start: git2::Commit<'_>,
+) -> AppResult<(Oid, String, Vec<u8>)> {
+    if let Some(found) = walk_exact_path(repo, file, start.clone()) {
+        return Ok(found);
+    }
+    let tip = tip_with_path(repo, file)
+        .ok_or_else(|| AppError::other(format!("{file} does not exist")))?;
+    let mapped = map_path_back(repo, file, &tip, &start).unwrap_or_else(|| file.to_string());
+    walk_exact_path(repo, &mapped, start)
+        .ok_or_else(|| AppError::other(format!("{file} does not exist")))
+}
+
+fn walk_exact_path(
+    repo: &Repository,
+    file: &str,
+    start: git2::Commit<'_>,
+) -> Option<(Oid, String, Vec<u8>)> {
+    let mut commit = start;
+    loop {
+        if let Some(bytes) = blob_at(repo, &commit, file) {
+            return Some((commit.id(), file.to_string(), bytes));
+        }
+        if commit.parent_count() == 0 {
+            return None;
+        }
+        commit = commit.parent(0).ok()?;
+    }
+}
+
+fn tip_with_path<'repo>(repo: &'repo Repository, file: &str) -> Option<git2::Commit<'repo>> {
+    if let Ok(head) = repo.head().and_then(|h| h.peel_to_commit()) {
+        if blob_at(repo, &head, file).is_some() {
+            return Some(head);
+        }
+    }
+    for reference in repo.references().ok()?.flatten() {
+        let Ok(commit) = reference.peel_to_commit() else {
+            continue;
+        };
+        if blob_at(repo, &commit, file).is_some() {
+            return Some(commit);
+        }
+    }
+    None
+}
+
+fn map_path_back(
+    repo: &Repository,
+    file: &str,
+    tip: &git2::Commit<'_>,
+    target: &git2::Commit<'_>,
+) -> Option<String> {
+    let mut path = file.to_string();
+    let mut commit = tip.clone();
+    loop {
+        if commit.id() == target.id() {
+            return Some(path);
+        }
+        if commit.parent_count() == 0 {
+            return None;
+        }
+        if let Some(old) = rename_source_in_commit(repo, &commit, &path) {
+            path = old;
+        }
+        commit = commit.parent(0).ok()?;
     }
 }

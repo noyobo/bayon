@@ -161,6 +161,77 @@ export const demoRecents: RecentRepository[] = [
   { path: '/Users/demo/work/api-gateway', name: 'api-gateway', lastOpenedAt: 1753900000 },
 ];
 
+const HISTORY_SCRIPTS: Record<
+  string,
+  { count: number; start: number; stride?: number; summaries?: string[] }
+> = {
+  'src/core/ipc.ts': {
+    count: 7,
+    start: 0,
+    summaries: [
+      'feat(ipc): blame command + demo stub',
+      'fix(ipc): camelCase file_blame args',
+      'feat(ipc): file history page',
+      'refactor(ipc): thin invoke wrappers',
+      'fix(ipc): demo delay for blame',
+      'feat(ipc): commitFileDiff',
+      'docs(ipc): dual-path comment',
+    ],
+  },
+  'src/data/palette-seed.sql': {
+    count: 3,
+    start: 11,
+    summaries: [
+      'feat(data): seed temple dusk palette',
+      'fix(data): correct ochre hex',
+      'docs(data): palette source notes',
+    ],
+  },
+  'src/features/graph/CommitGraph.tsx': {
+    count: 16,
+    start: 1,
+    stride: 2,
+  },
+  'src/features/graph/GraphCanvas.tsx': {
+    count: 4,
+    start: 8,
+    summaries: [
+      'feat(graph): add GraphView canvas',
+      'refactor(graph): rename GraphView → GraphCanvas',
+      'fix(graph): keep lane x after rename',
+      'style(graph): tighten svg viewBox',
+    ],
+  },
+  'src/old-layout.tsx': {
+    count: 1,
+    start: 40,
+    summaries: ['chore: remove OldLayout after Preview'],
+  },
+};
+
+function fileHistoryCommits(file: string): CommitInfo[] {
+  const wc = demoStatus.files.find((f) => f.path === file);
+  if (wc?.unstaged === 'untracked' || wc?.staged === 'new') return [];
+  const script = HISTORY_SCRIPTS[file];
+  const seed = script?.start ?? hashPath(file) % 40;
+  const count = script?.count ?? 3 + (hashPath(file) % 12);
+  const stride = script?.stride ?? 1 + (hashPath(file) % 3);
+  return Array.from({ length: count }, (_, i) => {
+    const base = ALL_COMMITS[(seed + i * stride) % ALL_COMMITS.length];
+    const summary = script?.summaries?.[i];
+    return summary ? { ...base, summary } : base;
+  });
+}
+
+export function demoFileHistory(file: string, limit = 25, skip = 0): HistoryPage {
+  const commits = fileHistoryCommits(file);
+  return {
+    commits: commits.slice(skip, skip + limit),
+    hasMore: skip + limit < commits.length,
+    total: commits.length,
+  };
+}
+
 export function demoHistory(query: HistoryQuery): HistoryPage {
   let commits = ALL_COMMITS;
   if (query.search) {
@@ -209,6 +280,12 @@ export const demoStatus: StatusSummary = {
     },
     { path: 'src/core/ipc.ts', origPath: null, staged: 'modified', unstaged: 'modified' },
     { path: 'src/data/palette-seed.sql', origPath: null, staged: null, unstaged: 'modified' },
+    {
+      path: 'src/features/graph/GraphCanvas.tsx',
+      origPath: 'src/features/graph/GraphView.tsx',
+      staged: null,
+      unstaged: 'renamed',
+    },
     { path: 'docs/Architecture.md', origPath: null, staged: null, unstaged: 'untracked' },
     {
       path: 'src/features/repository/components/working-copy/deeply/nested/WorkingCopyFileListItemContainerFactory.tsx',
@@ -611,7 +688,8 @@ export const demoLargeFileDiff: FileDiff = {
   ],
 };
 
-export function demoFileDiffFor(path: string, staged = false): FileDiff {
+export function demoFileDiffFor(path: string, staged = false, oid?: string): FileDiff {
+  if (oid) return generatedHistoryDiff(path, oid);
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
   if (path === 'src/core/ipc.ts') {
     const hunks = staged ? demoFileDiff.hunks.slice(0, 1) : demoFileDiff.hunks.slice(1);
@@ -638,45 +716,47 @@ export function demoCommitDiff(): FileDiff[] {
   return [demoFileDiff];
 }
 
+const DEMO_COMMIT_FILE_PATHS = [
+  'src/features/graph/GraphRow.tsx',
+  'src/features/graph/store.ts',
+  'src/features/graph/laneColors.ts',
+  'src/features/inspector/CommitDetails.tsx',
+  'src/features/inspector/Inspector.tsx',
+  'src/features/diff/DiffPanel.tsx',
+  'src/features/diff/diffCopy.tsx',
+  'src/features/commit/WorkingCopyPanel.tsx',
+  'src/features/conflicts/ConflictResolver.tsx',
+  'src/features/sidebar/Sidebar.tsx',
+  'src/features/ui/WorkspaceLayout.tsx',
+  'src/features/settings/SettingsDialog.tsx',
+  'src/core/ipc.ts',
+  'src/core/demo.ts',
+  'src/components/StatusBar.tsx',
+  'packages/core/src/git/types.ts',
+  'packages/core/src/git/blame.ts',
+  'packages/core/src/ai/reachability.ts',
+  'packages/design-system/src/tokens.css',
+  'apps/desktop/src-tauri/src/core/blame.rs',
+  'apps/desktop/src-tauri/src/lib.rs',
+  'docs/Architecture.md',
+  'docs/Testing-Guide.md',
+  'tests/unit/graphLayout.test.ts',
+  'tests/unit/accessibility.test.ts',
+  'tests/e2e/smoke.test.ts',
+  'CHANGELOG.md',
+];
+
 export function demoCommitFiles(): CommitFileInfo[] {
-  const extra: CommitFileInfo[] = [
-    {
-      path: 'src/features/graph/GraphRow.tsx',
-      oldPath: null,
-      status: 'modified',
-      isBinary: false,
-      isImage: false,
-      additions: 12,
-      deletions: 4,
-    },
-    {
-      path: 'src/features/graph/store.ts',
-      oldPath: null,
-      status: 'modified',
-      isBinary: false,
-      isImage: false,
-      additions: 3,
-      deletions: 1,
-    },
-    {
-      path: 'docs/Architecture.md',
-      oldPath: null,
-      status: 'modified',
-      isBinary: false,
-      isImage: false,
-      additions: 9,
-      deletions: 0,
-    },
-    {
-      path: 'tests/unit/graphLayout.test.ts',
-      oldPath: null,
-      status: 'new',
-      isBinary: false,
-      isImage: false,
-      additions: 40,
-      deletions: 0,
-    },
-  ];
+  const statuses = ['modified', 'new', 'deleted', 'modified'] as const;
+  const extra = DEMO_COMMIT_FILE_PATHS.map((path, i) => ({
+    path,
+    oldPath: null,
+    status: statuses[i % statuses.length],
+    isBinary: false,
+    isImage: false,
+    additions: i % 5 === 3 ? 0 : (i % 7) * 6 + 4,
+    deletions: i % 4 === 1 ? 0 : (i % 5) + 1,
+  }));
   return [
     ...demoCommitDiff().map((diff) => ({
       path: diff.path,
@@ -847,14 +927,178 @@ export function demoCliRun(): CliRunResult {
   };
 }
 
-export function demoFileBlame(file: string, rev?: string | null): FileBlame {
-  const lines = demoConflictContent.split('\n');
+const BLAME_SCRIPTS: Record<string, { text: string; sizes: number[]; seed: number }> = {
+  'src/core/ipc.ts': {
+    seed: 0,
+    sizes: [2, 3, 2, 1],
+    text: `import { invoke } from '@tauri-apps/api/core';
+
+export async function fileBlame(path: string, file: string, rev?: string | null) {
+  if (!isTauri()) return demo.demoFileBlame(file, rev ?? null);
+  return invoke('file_blame', { path, file, rev });
+}
+
+export async function commitFiles(path: string, oid: string) {
+  return invoke('commit_files', { path, oid });
+}`,
+  },
+  'src/data/palette-seed.sql': {
+    seed: 1,
+    sizes: [8, 8, 8],
+    text: `-- temple dusk palette
+INSERT INTO palette (id, hex) VALUES (1, '#1a1510');
+INSERT INTO palette (id, hex) VALUES (2, '#c45c26');
+INSERT INTO palette (id, hex) VALUES (3, '#e8d5b5');
+INSERT INTO palette (id, hex) VALUES (4, '#3d6b4f');
+INSERT INTO palette (id, hex) VALUES (5, '#8b4513');
+INSERT INTO palette (id, hex) VALUES (6, '#2c1810');
+INSERT INTO palette (id, hex) VALUES (7, '#d4a574');
+INSERT INTO palette (id, hex) VALUES (8, '#5c4033');
+INSERT INTO palette (id, hex) VALUES (9, '#f4e4c1');
+INSERT INTO palette (id, hex) VALUES (10, '#1f3a2e');
+INSERT INTO palette (id, hex) VALUES (11, '#b8956a');
+INSERT INTO palette (id, hex) VALUES (12, '#4a3728');
+INSERT INTO palette (id, hex) VALUES (13, '#c9a227');
+INSERT INTO palette (id, hex) VALUES (14, '#2a241c');
+INSERT INTO palette (id, hex) VALUES (15, '#7a9e7e');
+INSERT INTO palette (id, hex) VALUES (16, '#e07a3d');
+INSERT INTO palette (id, hex) VALUES (17, '#3f2a1e');
+INSERT INTO palette (id, hex) VALUES (18, '#f2efe6');
+INSERT INTO palette (id, hex) VALUES (19, '#6b2d1a');
+INSERT INTO palette (id, hex) VALUES (20, '#9caf88');
+INSERT INTO palette (id, hex) VALUES (21, '#d9c4a0');
+INSERT INTO palette (id, hex) VALUES (22, '#2e4057');
+INSERT INTO palette (id, hex) VALUES (23, '#c73e1d');`,
+  },
+  'src/features/graph/CommitGraph.tsx': {
+    seed: 2,
+    sizes: [4, 5, 3],
+    text: `export function CommitGraph() {
+  const rows = useGraph((s) => s.rows);
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    estimateSize: () => 36,
+    overscan: 12,
+  });
+
+  return (
+    <div ref={scrollRef} className="h-full overflow-auto">
+      {virtualizer.getVirtualItems().map((item) => (
+        <GraphRow key={rows[item.index].oid} row={rows[item.index]} />
+      ))}
+    </div>
+  );
+}`,
+  },
+  'src/old-layout.tsx': {
+    seed: 3,
+    sizes: [6],
+    text: `// last revision that still had this file
+export function OldLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[220px_1fr_280px] h-full">
+      {children}
+    </div>
+  );
+}`,
+  },
+  'src/features/graph/GraphCanvas.tsx': {
+    seed: 4,
+    sizes: [3, 4],
+    text: `// moved from src/features/graph/GraphView.tsx
+export function GraphCanvas({ rows }: { rows: GraphRow[] }) {
+  return (
+    <svg viewBox="0 0 240 800" className="h-full">
+      {rows.map((row) => (
+        <lane key={row.oid} x={row.lane * 16} y={row.index * 36} />
+      ))}
+    </svg>
+  );
+}`,
+  },
+};
+
+function generatedHistoryDiff(path: string, oid: string): FileDiff {
+  const name = path.split('/').pop() ?? path;
+  const n = hashPath(`${path}:${oid}`);
+  const add = 1 + (n % 4);
+  const commit = fileHistoryCommits(path).find((c) => c.oid === oid);
+  const renamed = path === 'src/features/graph/GraphCanvas.tsx';
+  const deleted = path === 'src/old-layout.tsx';
+  const lines: FileDiff['hunks'][number]['lines'] = [
+    { kind: 'context', oldLineNo: 1, newLineNo: 1, content: `// ${path}` },
+    {
+      kind: 'deletion',
+      oldLineNo: 2,
+      newLineNo: null,
+      content: deleted
+        ? `export function OldLayout() { return null; }`
+        : `// before ${oid.slice(0, 7)}`,
+    },
+    ...Array.from({ length: deleted ? 0 : add }, (_, i) => ({
+      kind: 'addition' as const,
+      oldLineNo: null,
+      newLineNo: 2 + i,
+      content:
+        i === 0 ? `// ${commit?.summary ?? name} @ ${oid.slice(0, 7)}` : `  ${name} change ${i}`,
+    })),
+  ];
+  return {
+    path,
+    oldPath: renamed ? 'src/features/graph/GraphView.tsx' : null,
+    status: deleted ? 'deleted' : renamed ? 'renamed' : 'modified',
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+    additions: deleted ? 0 : add,
+    deletions: 1,
+    hunks: [
+      {
+        header: `@@ -1,2 +1,${deleted ? 1 : 1 + add} @@`,
+        oldStart: 1,
+        oldLines: 2,
+        newStart: 1,
+        newLines: deleted ? 1 : 1 + add,
+        lines,
+      },
+    ],
+  };
+}
+
+function hashPath(file: string): number {
+  let n = 0;
+  for (const ch of file) n = (n * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(n);
+}
+
+function generatedBlameLines(file: string): string[] {
+  const name = file.split('/').pop() ?? file;
+  const n = 8 + (hashPath(file) % 16);
+  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : '';
+  return Array.from({ length: n }, (_, i) => {
+    if (i === 0) return `${ext === '.md' ? '#' : '//'} ${name} — ${n} demo lines`;
+    if (ext === '.sql') return `INSERT INTO t VALUES (${i}, '${name}');`;
+    if (ext === '.md') return `${i === 1 ? '##' : '-'} ${name} ${i}`;
+    if (ext === '.css')
+      return i === 1 ? `.${name.replace(/\W/g, '')} {` : `  --step-${i}: ${i * 8}%;`;
+    if (ext === '.rs') return `    // ${name} arm ${i}`;
+    return `  ${name} line ${i + 1}`;
+  });
+}
+
+function paintBlameHunks(
+  lines: string[],
+  sizes: number[],
+  seed: number,
+  uncommittedLast: boolean,
+): BlameHunk[] {
   const hunks: BlameHunk[] = [];
   let line = 1;
   let i = 0;
   while (line <= lines.length) {
-    const commit = ALL_COMMITS[(i * 3) % 7];
-    const count = Math.min(lines.length - line + 1, 2 + (i % 4));
+    const count = Math.min(lines.length - line + 1, sizes[i % sizes.length]);
+    const commit = ALL_COMMITS[(seed + i * 5) % 21];
     hunks.push({
       oid: commit.oid,
       shortOid: commit.shortOid,
@@ -869,7 +1113,7 @@ export function demoFileBlame(file: string, rev?: string | null): FileBlame {
     line += count;
     i += 1;
   }
-  if (!rev && hunks.length > 0) {
+  if (uncommittedLast && hunks.length > 0) {
     const last = hunks[hunks.length - 1];
     hunks[hunks.length - 1] = {
       ...last,
@@ -879,10 +1123,27 @@ export function demoFileBlame(file: string, rev?: string | null): FileBlame {
       authorName: 'Not committed yet',
       authorEmail: '',
       time: Date.now() / 1000,
-      startLine: last.startLine,
-      lineCount: last.lineCount,
       committed: false,
     };
   }
-  return { path: file, rev: rev ?? null, lines, hunks };
+  return hunks;
+}
+
+export function demoFileBlame(file: string, rev?: string | null): FileBlame {
+  const wc = demoStatus.files.find((f) => f.path === file);
+  const atCommit = demoCommitFiles().find((f) => f.path === file);
+  const script = BLAME_SCRIPTS[file];
+  const lines = script?.text.split('\n') ?? generatedBlameLines(file);
+  const deleted =
+    wc?.staged === 'deleted' || wc?.unstaged === 'deleted' || atCommit?.status === 'deleted';
+  const addedAtCommit = !!rev && atCommit?.status === 'new';
+  const sizes = addedAtCommit ? [lines.length] : (script?.sizes ?? [2 + (hashPath(file) % 5)]);
+  const seed = script?.seed ?? hashPath(file);
+  const uncommittedLast = !rev && !deleted && wc?.unstaged !== 'untracked' && wc?.staged !== 'new';
+  return {
+    path: file,
+    rev: rev ?? null,
+    lines,
+    hunks: paintBlameHunks(lines, sizes, seed, uncommittedLast),
+  };
 }

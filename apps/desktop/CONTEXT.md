@@ -19,8 +19,12 @@ The right-hand region. It shows the Working copy, or Commit details when a commi
 _Avoid_: right panel（右侧面板）, details pane（详情栏）
 
 **Diff**:
-A file comparison. In Standard it covers the Graph and hides the Sidebar; in Preview it docks beside the Graph.
+A file comparison of the selected file. In Standard it covers the Graph and hides the Sidebar; in Preview it docks beside the Graph.
 _Avoid_: DiffPanel, center view（中间视图）
+
+**Blame**:
+A line-authorship view of the selected file at the Inspector's current subject — the Working copy, or a commit. Same family as Diff: in Preview it docks on the right; in Standard it covers the Graph and hides the Sidebar. The Inspector stays.
+_Avoid_: Blame panel（当指一块独立工作面）, Blame target（一份独立的 file+rev）, 注解, 追溯（口头）
 
 **Hunk**:
 One `@@` region of a Diff: the changed lines plus whatever context is currently visible.
@@ -39,8 +43,8 @@ A full-window editor for one conflicted file, with sides A, B, and Result.
 _Avoid_: merge-tool overlay（合并工具浮层）, conflict dialog（冲突对话框）
 
 **File history**:
-The commits that touched one file. Leaving it via Open commit selects that commit on the Graph with all of its files in the Inspector.
-_Avoid_: blame（注解 / 追溯 — 未做）
+The commits that touched one file — a file view, same family as Diff and Blame. In Preview it docks on the right; in Standard it covers the Graph; the Inspector stays. Path follows the Inspector. Esc returns to Diff of the same path. Leaving it via Open commit selects that commit on the Graph with all of its files in the Inspector.
+_Avoid_: Blame（那是选中文件的看法，不是这段历史）
 
 **Repo switcher**:
 The toolbar control that shows the current Repository, Worktree, Branch, and Profile together.
@@ -82,7 +86,7 @@ Graph-centered. Opening a Diff covers the Graph and hides the Sidebar.
 _Avoid_: immersive（沉浸式）
 
 **Preview**:
-The Graph stays visible as the current branch's single-lane commit list; the Diff docks on the right. The Sidebar is not a column here. Graph display columns are a Standard preference and do not apply here.
+The Graph stays visible as the current branch's single-lane commit list; Diff or Blame docks on the right. The Sidebar is not a column here. Graph display columns are a Standard preference and do not apply here.
 _Avoid_: Preview Layer（那是 Layout，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）
 
 ## Operations

@@ -45,6 +45,8 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).toContain('Blame:');
     expect(content).toContain('select-text');
     expect(content).toContain('aria-label="Copy error"');
+    expect(content).toContain('aria-label="Resize blame columns"');
+    expect(content).toContain('useDefaultLayout');
   });
 
   it('FileActionsMenu has Blame and File history items', () => {
@@ -178,15 +180,18 @@ describe('Accessibility - Diff hunk expand bars', () => {
 });
 
 describe('Accessibility - Commit inspector footer and AI status', () => {
-  it('lists files first and keeps the message in a 4-line footer', () => {
+  it('lists files first and splits the message on a saved drag handle', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
       'utf8',
     );
-    expect(src.indexOf('aria-label="Commit files"')).toBeLessThan(src.indexOf('h-[6.5em]'));
-    expect(src).toContain('h-[6.5em]');
+    expect(src.indexOf('aria-label="Commit files"')).toBeLessThan(
+      src.indexOf('aria-label="Commit message"'),
+    );
+    expect(src).toContain('angkorgit-commit-details');
+    expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');
     expect(src).not.toContain('Show full message');
     expect(src).toContain(
