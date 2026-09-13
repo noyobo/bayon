@@ -5,6 +5,7 @@ export * from './components/Icon';
 export * from './components/Input';
 export * from './components/Logo';
 export * from './components/misc';
+export * from './components/SplitButton';
 export * from './components/TabStrip';
 export * from './components/Tabs';
 export * from './components/TemplePattern';

@@ -62,6 +62,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
 import { confirmDialog } from '@/components/confirm';
+import { EditorIcon } from '@/components/EditorIcon';
 import { type CliToolStatus, type HostingAccount, ipc, pickFile } from '@/core/ipc';
 import { getAiProvider } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
@@ -69,12 +70,13 @@ import { useUi } from '@/features/ui/store';
 import { modKey } from '@/shared/utils';
 import { AccountsTab, providerIcon } from './AccountsTab';
 import { installCliTool } from './cliTool';
+import { isStaleEditor, useEditors } from './editors';
 import { applyProfileToRepo } from './profiles';
 import { Field, SettingCard, SettingEmpty, SettingRow } from './SettingCard';
 import {
   ACCENTS,
-  EXTERNAL_EDITORS,
   type ExternalEditor,
+  externalEditorLabel,
   type IdentityProfile,
   THEME_PAIRS,
   THEMES,
@@ -737,6 +739,7 @@ export function SettingsDialog() {
   const setLayout = useUi((s) => s.setLayout);
   const open = dialog === 'settings';
   const settings = useSettings();
+  const { editors: installedEditors } = useEditors();
 
   const [section, setSection] = useState<SectionId>('appearance');
   const [gitName, setGitName] = useState('');
@@ -1474,7 +1477,7 @@ export function SettingsDialog() {
                 <div className="flex flex-col gap-4">
                   <SettingCard
                     title="External Editor"
-                    description="Opens files when you select 'Open in {editor}' from the file context menu."
+                    description="Opens the repository from the title bar, and files from the file menu. Only editors found on this machine are listed."
                   >
                     <Field label="Editor">
                       <Select
@@ -1483,12 +1486,23 @@ export function SettingsDialog() {
                           settings.setExternalEditor(value as ExternalEditor)
                         }
                       >
-                        <SelectTrigger className="h-9 w-full">
+                        <SelectTrigger className="h-9 w-full [&>span]:flex [&>span]:items-center [&>span]:gap-2 [&>span]:truncate">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {EXTERNAL_EDITORS.map((editor) => (
-                            <SelectItem key={editor.id} value={editor.id}>
+                          <SelectItem value="none" indicator={false}>
+                            <EditorIcon id="none" />
+                            None
+                          </SelectItem>
+                          {isStaleEditor(installedEditors, settings.externalEditor) && (
+                            <SelectItem value={settings.externalEditor} indicator={false}>
+                              <EditorIcon id={settings.externalEditor} />
+                              {externalEditorLabel(settings.externalEditor)} — not installed
+                            </SelectItem>
+                          )}
+                          {installedEditors.map((editor) => (
+                            <SelectItem key={editor.id} value={editor.id} indicator={false}>
+                              <EditorIcon id={editor.id} />
                               {editor.label}
                             </SelectItem>
                           ))}

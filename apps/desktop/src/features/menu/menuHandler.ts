@@ -12,6 +12,8 @@ import {
   viewOnRemoteOperation,
 } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
+import { openInChosenEditor } from '@/features/settings/editors';
+import { useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useUi } from '@/features/ui/store';
 
@@ -207,7 +209,7 @@ export async function handleMenuEvent(
 
       case 'open-in-editor':
         if (repoPath) {
-          await ipc.openPath(repoPath);
+          await openInChosenEditor(repoPath, useSettings.getState().externalEditor);
         }
         break;
 

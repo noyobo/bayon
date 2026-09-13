@@ -2,6 +2,7 @@ import { Button, cn, Hint, TabStrip } from '@angkorgit/design-system';
 import { FolderTree, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { pickDirectory, startWindowDrag } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
@@ -210,6 +211,7 @@ export function TitleBarOverlay() {
         </Button>
       </Hint>
       <div data-tauri-drag-region className="min-w-4 h-full flex-1" />
+      <OpenInEditorButton />
     </div>
   );
 }

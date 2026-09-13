@@ -5,6 +5,7 @@ mod ai_cli;
 mod cli;
 mod commands;
 mod core;
+mod editors;
 mod error;
 mod forge;
 mod http;
@@ -122,6 +123,7 @@ pub fn run() {
             commands::discard_line,
             commands::open_path,
             commands::open_in_editor,
+            commands::editors_detect,
             commands::read_file,
             commands::write_file,
             commands::reveal_path,

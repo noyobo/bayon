@@ -1,6 +1,7 @@
 import type { RemoteInfo } from '@angkorgit/core';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@angkorgit/design-system';
-import { Clock, Copy, ExternalLink, Folder, Globe, Pencil, UserRoundSearch } from 'lucide-react';
+import { Clock, Copy, ExternalLink, Folder, Globe, UserRoundSearch } from 'lucide-react';
+import { EditorIcon } from '@/components/EditorIcon';
 import type { ExternalEditor } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import {
@@ -89,7 +90,7 @@ export function FileActionsMenu({
         disabled={externalEditor === 'none'}
         onClick={() => void openInEditorAction(ctx, externalEditor)}
       >
-        <Pencil /> {getOpenInEditorLabel(externalEditor)}
+        <EditorIcon id={externalEditor} /> {getOpenInEditorLabel(externalEditor)}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={() => void openWithDefaultAction(ctx)}>
         <ExternalLink /> Open with Default Program

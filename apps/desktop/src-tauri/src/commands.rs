@@ -215,94 +215,15 @@ pub async fn open_path(path: String) -> AppResult<()> {
 #[tauri::command]
 pub async fn open_in_editor(path: String, editor: String) -> AppResult<()> {
     blocking(move || {
-        let status = {
-            #[cfg(target_os = "macos")]
-            {
-                match editor.as_str() {
-                    "cursor" => crate::proc::hidden("open")
-                        .args(["-a", "Cursor", &path])
-                        .status(),
-                    "vscode" => crate::proc::hidden("open")
-                        .args(["-a", "Visual Studio Code", &path])
-                        .status(),
-                    "vscode-insiders" => crate::proc::hidden("open")
-                        .args(["-a", "Visual Studio Code - Insiders", &path])
-                        .status(),
-                    "vscodium" => crate::proc::hidden("open")
-                        .args(["-a", "VSCodium", &path])
-                        .status(),
-                    "sublime" => crate::proc::hidden("open")
-                        .args(["-a", "Sublime Text", &path])
-                        .status(),
-                    "atom" => crate::proc::hidden("open")
-                        .args(["-a", "Atom", &path])
-                        .status(),
-                    "zed" => crate::proc::hidden("open")
-                        .args(["-a", "Zed", &path])
-                        .status(),
-                    "fleet" => crate::proc::hidden("open")
-                        .args(["-a", "Fleet", &path])
-                        .status(),
-                    "webstorm" => crate::proc::hidden("open")
-                        .args(["-a", "WebStorm", &path])
-                        .status(),
-                    "phpstorm" => crate::proc::hidden("open")
-                        .args(["-a", "PhpStorm", &path])
-                        .status(),
-                    "idea" => crate::proc::hidden("open")
-                        .args(["-a", "IntelliJ IDEA", &path])
-                        .status(),
-                    _ => crate::proc::hidden("open").arg(&path).status(),
-                }
-            }
-            #[cfg(target_os = "windows")]
-            {
-                match editor.as_str() {
-                    "cursor" => crate::proc::hidden("Cursor.exe").arg(&path).status(),
-                    "vscode" => crate::proc::hidden("Code.exe").arg(&path).status(),
-                    "vscode-insiders" => crate::proc::hidden("Code - Insiders.exe")
-                        .arg(&path)
-                        .status(),
-                    "vscodium" => crate::proc::hidden("VSCodium.exe").arg(&path).status(),
-                    "sublime" => crate::proc::hidden("sublime_text.exe").arg(&path).status(),
-                    "atom" => crate::proc::hidden("atom.exe").arg(&path).status(),
-                    "zed" => crate::proc::hidden("zed.exe").arg(&path).status(),
-                    "fleet" => crate::proc::hidden("fleet.exe").arg(&path).status(),
-                    "webstorm" => crate::proc::hidden("webstorm64.exe").arg(&path).status(),
-                    "phpstorm" => crate::proc::hidden("phpstorm64.exe").arg(&path).status(),
-                    "idea" => crate::proc::hidden("idea64.exe").arg(&path).status(),
-                    _ => crate::proc::hidden("cmd")
-                        .args(["/C", "start", "", &path])
-                        .status(),
-                }
-            }
-            #[cfg(all(unix, not(target_os = "macos")))]
-            {
-                let cmd = match editor.as_str() {
-                    "cursor" => "cursor",
-                    "vscode" => "code",
-                    "vscode-insiders" => "code-insiders",
-                    "vscodium" => "codium",
-                    "sublime" => "subl",
-                    "atom" => "atom",
-                    "zed" => "zed",
-                    "fleet" => "fleet",
-                    "webstorm" => "webstorm",
-                    "phpstorm" => "phpstorm",
-                    "idea" => "idea",
-                    _ => "xdg-open",
-                };
-                crate::proc::hidden(cmd).arg(&path).status()
-            }
-        }?;
-        if !status.success() {
-            return Err(crate::error::AppError::other(
-                "could not open file in editor",
-            ));
-        }
+        crate::editors::open(&editor, &path)?;
         Ok(())
     })
     .await
+}
+
+#[tauri::command]
+pub async fn editors_detect() -> AppResult<Vec<crate::editors::EditorInfo>> {
+    blocking(|| Ok(crate::editors::detect())).await
 }
 
 #[tauri::command]

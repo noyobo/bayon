@@ -44,7 +44,7 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 | Repo state | `apps/desktop/src/features/repository/store.ts` |
 | Pure logic | `packages/core/src/` — unit-test here, not in JSX |
 
-Reuse: `FileActionsMenu`, `PaletteShell`, `confirm.tsx`, `useListFocus`, `useShortcuts`. Grep before adding a menu item.
+Reuse: `FileActionsMenu`, `PaletteShell`, `confirm.tsx`, `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu). Grep before adding a menu item.
 
 ## Accessibility (required)
 
@@ -70,7 +70,7 @@ Prove it with a **unit** test that reads the source (`tests/unit/accessibility.t
 ## Visual
 
 - Colors via tokens only (`bg-surface`, `bg-surface-raised`, `text-foreground`, `text-muted`, `border-border`). Tokens: `packages/design-system/src/tokens.css`
-- No hex in components. File type icons are the exception: `FileTypeIcon` from `@/components/FileTypeIcon` (Material, baked fills).
+- No hex in components. Exceptions: `FileTypeIcon` (Material, baked fills) and `EditorIcon` (Simple Icons subset plus an in-repo three-tone VS Code ribbon; dark theme plates near-black marks). See ADR 0004 and 0005.
 - Explicit `<Fragment>` / `import { Fragment } from 'react'` — no `<>`
 - Large lists: `@tanstack/react-virtual` (see `VirtualDiff`, commit graph)
 - `.no-drag` on interactive controls inside the title-bar drag region

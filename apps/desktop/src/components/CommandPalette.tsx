@@ -38,6 +38,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { EditorIcon } from '@/components/EditorIcon';
 import { ipc, openExternal, pickDirectory } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useCommitDraft } from '@/features/commit/draftStore';
@@ -55,7 +56,14 @@ import {
 } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { installCliTool } from '@/features/settings/cliTool';
-import { applyTheme, THEMES, type Theme, useSettings } from '@/features/settings/store';
+import { isStaleEditor, openInChosenEditor, useEditors } from '@/features/settings/editors';
+import {
+  applyTheme,
+  externalEditorLabel,
+  THEMES,
+  type Theme,
+  useSettings,
+} from '@/features/settings/store';
 import { SIDEBAR_SECTIONS } from '@/features/sidebar/Sidebar';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { sidebarVisible, useUi } from '@/features/ui/store';
@@ -80,6 +88,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const sidebarOpen = useUi(sidebarVisible);
   const openDialog = useUi((s) => s.openDialog);
   const theme = useSettings((s) => s.theme);
+  const externalEditor = useSettings((s) => s.externalEditor);
+  const { editors: installedEditors, loading: editorsLoading } = useEditors();
   const setTheme = useSettings((s) => s.setTheme);
   const zoomIn = useSettings((s) => s.zoomIn);
   const zoomOut = useSettings((s) => s.zoomOut);
@@ -672,6 +682,19 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 label="Open repository…"
                 onSelect={openRepository}
               />
+              {repo &&
+                externalEditor !== 'none' &&
+                !editorsLoading &&
+                !isStaleEditor(installedEditors, externalEditor) && (
+                  <PaletteItem
+                    icon={<EditorIcon id={externalEditor} />}
+                    label={`Open repository in ${externalEditorLabel(externalEditor)}`}
+                    onSelect={() => {
+                      close();
+                      void openInChosenEditor(repo.path, externalEditor);
+                    }}
+                  />
+                )}
               <PaletteItem
                 icon={<FolderGit2 />}
                 label="Clone repository…"

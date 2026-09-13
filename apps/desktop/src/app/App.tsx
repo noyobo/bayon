@@ -191,7 +191,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
-      <TooltipProvider>
+      <TooltipProvider delayDuration={400} skipDelayDuration={0}>
         <MemoryRouter initialEntries={['/']}>
           <div className="h-full">
             <ErrorBoundary>

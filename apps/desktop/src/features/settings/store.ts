@@ -249,6 +249,13 @@ export type ExternalEditor =
   | 'webstorm'
   | 'phpstorm'
   | 'idea'
+  | 'windsurf'
+  | 'pycharm'
+  | 'rider'
+  | 'nova'
+  | 'xcode'
+  | 'gnome-builder'
+  | 'kate'
   | 'none';
 
 export interface ExternalEditorInfo {
@@ -259,7 +266,7 @@ export interface ExternalEditorInfo {
 export const EXTERNAL_EDITORS: ExternalEditorInfo[] = [
   { id: 'cursor', label: 'Cursor' },
   { id: 'vscode', label: 'Visual Studio Code' },
-  { id: 'vscode-insiders', label: 'Visual Studio Code Insiders' },
+  { id: 'vscode-insiders', label: 'VS Code Insiders' },
   { id: 'vscodium', label: 'VSCodium' },
   { id: 'sublime', label: 'Sublime Text' },
   { id: 'atom', label: 'Atom' },
@@ -268,6 +275,13 @@ export const EXTERNAL_EDITORS: ExternalEditorInfo[] = [
   { id: 'webstorm', label: 'WebStorm' },
   { id: 'phpstorm', label: 'PhpStorm' },
   { id: 'idea', label: 'IntelliJ IDEA' },
+  { id: 'windsurf', label: 'Windsurf' },
+  { id: 'pycharm', label: 'PyCharm' },
+  { id: 'rider', label: 'Rider' },
+  { id: 'nova', label: 'Nova' },
+  { id: 'xcode', label: 'Xcode' },
+  { id: 'gnome-builder', label: 'GNOME Builder' },
+  { id: 'kate', label: 'Kate' },
   { id: 'none', label: 'None' },
 ];
 

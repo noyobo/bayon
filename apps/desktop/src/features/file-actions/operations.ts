@@ -2,6 +2,7 @@ import { pickForgeRemote, type RemoteInfo, webUrl } from '@angkorgit/core';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
+import { openInChosenEditor } from '@/features/settings/editors';
 import { type ExternalEditor, externalEditorLabel } from '@/features/settings/store';
 import { fileManagerLabel } from '@/shared/utils';
 
@@ -46,17 +47,8 @@ export async function openInEditorAction(
   const { repoPath, filePath, source } = ctx;
   void logger.click('open-in-editor', source);
 
-  if (externalEditor === 'none') {
-    toast.error('Configure an external editor in Settings first');
-    return;
-  }
-
   const fullPath = `${repoPath}/${filePath}`;
-  try {
-    await ipc.openInEditor(fullPath, externalEditor);
-  } catch (error) {
-    toast.error(`Could not open in editor: ${(error as { message?: string }).message ?? error}`);
-  }
+  await openInChosenEditor(fullPath, externalEditor);
 }
 
 /**

@@ -1129,6 +1129,28 @@ function paintBlameHunks(
   return hunks;
 }
 
+export function demoEditors(): Array<{
+  id: string;
+  label: string;
+  path: string;
+  launch: string;
+}> {
+  return [
+    {
+      id: 'cursor',
+      label: 'Cursor',
+      path: '/Applications/Cursor.app',
+      launch: 'app',
+    },
+    {
+      id: 'vscode',
+      label: 'Visual Studio Code',
+      path: '/usr/local/bin/code',
+      launch: 'binary',
+    },
+  ];
+}
+
 export function demoFileBlame(file: string, rev?: string | null): FileBlame {
   const wc = demoStatus.files.find((f) => f.path === file);
   const atCommit = demoCommitFiles().find((f) => f.path === file);

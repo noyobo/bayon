@@ -12,6 +12,7 @@ import {
   Kbd,
   Separator,
   Spinner,
+  SplitButton,
 } from '@angkorgit/design-system';
 import {
   Archive,
@@ -32,7 +33,7 @@ import {
   Undo2,
   UserRound,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BranchChip } from '@/components/BranchChip';
@@ -435,63 +436,44 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
 
       <Separator orientation="vertical" className="mx-2 h-6" />
 
-      <div className="flex items-center">
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Fetch <Kbd>{modKey()}</Kbd>
-              <Kbd>⇧</Kbd>
-              <Kbd>T</Kbd>
-            </span>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="rounded-r-none"
-            disabled={!!busy}
+      <SplitButton
+        aria-label="Fetch"
+        menuLabel="Fetch options"
+        disabled={!!busy}
+        hint={
+          <span className="flex items-center gap-1">
+            Fetch <Kbd>{modKey()}</Kbd>
+            <Kbd>⇧</Kbd>
+            <Kbd>T</Kbd>
+          </span>
+        }
+        onClick={() => {
+          if (busy) return;
+          setBusy('Fetch');
+          void fetchOperation(makeContext()).finally(() => setBusy(null));
+        }}
+        menu={
+          <DropdownMenuItem
             onClick={() => {
               if (busy) return;
-              setBusy('Fetch');
-              void fetchOperation(makeContext()).finally(() => setBusy(null));
+              setBusy('Fetch and clear');
+              const ctx = makeContext();
+              void fetchAndClearLocalBranches(
+                ctx.path,
+                ctx.remotes[0]?.name ?? 'origin',
+                onRefresh,
+              ).finally(() => setBusy(null));
             }}
           >
-            <RefreshCw
-              className={busy === 'Fetch' || busy === 'Fetch and clear' ? 'animate-spin' : ''}
-            />
-            <span className="select-none">Fetch</span>
-          </Button>
-        </Hint>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="rounded-l-none"
-              aria-label="Fetch options"
-              disabled={!!busy}
-            >
-              <ChevronDown className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem
-              onClick={() => {
-                if (busy) return;
-                setBusy('Fetch and clear');
-                const ctx = makeContext();
-                void fetchAndClearLocalBranches(
-                  ctx.path,
-                  ctx.remotes[0]?.name ?? 'origin',
-                  onRefresh,
-                ).finally(() => setBusy(null));
-              }}
-            >
-              Fetch and clear local branches…
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+            Fetch and clear local branches…
+          </DropdownMenuItem>
+        }
+      >
+        <RefreshCw
+          className={busy === 'Fetch' || busy === 'Fetch and clear' ? 'animate-spin' : ''}
+        />
+        <span className="select-none">Fetch</span>
+      </SplitButton>
       <Hint
         label={
           <span className="flex items-center gap-1">
@@ -517,45 +499,24 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           {status && status.behind > 0 && <Badge tone="info">{capCount(status.behind)}</Badge>}
         </Button>
       </Hint>
-      <div className="flex items-center">
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Push
-              {status?.ahead ? ` (${status.ahead} ahead)` : ''} <Kbd>{modKey()}</Kbd>
-              <Kbd>P</Kbd>
-            </span>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="rounded-r-none"
-            disabled={!!busy}
-            onClick={() => {
-              if (busy) return;
-              setBusy('Push');
-              void pushOperation(makeContext()).finally(() => setBusy(null));
-            }}
-          >
-            <ArrowUpFromLine />
-            <span className="select-none">Push</span>
-            {status && status.ahead > 0 && <Badge tone="primary">{capCount(status.ahead)}</Badge>}
-          </Button>
-        </Hint>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="rounded-l-none"
-              aria-label="Push options"
-              disabled={!!busy}
-            >
-              <ChevronDown className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
+      <SplitButton
+        aria-label="Push"
+        menuLabel="Push options"
+        disabled={!!busy}
+        hint={
+          <span className="flex items-center gap-1">
+            Push
+            {status?.ahead ? ` (${status.ahead} ahead)` : ''} <Kbd>{modKey()}</Kbd>
+            <Kbd>P</Kbd>
+          </span>
+        }
+        onClick={() => {
+          if (busy) return;
+          setBusy('Push');
+          void pushOperation(makeContext()).finally(() => setBusy(null));
+        }}
+        menu={
+          <Fragment>
             <DropdownMenuItem
               onClick={() => {
                 if (busy) return;
@@ -593,9 +554,13 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             >
               Fetch tags
             </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+          </Fragment>
+        }
+      >
+        <ArrowUpFromLine />
+        <span className="select-none">Push</span>
+        {status && status.ahead > 0 && <Badge tone="primary">{capCount(status.ahead)}</Badge>}
+      </SplitButton>
 
       <Separator orientation="vertical" className="mx-2 h-6" />
 

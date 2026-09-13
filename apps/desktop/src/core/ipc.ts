@@ -61,6 +61,13 @@ export interface CliToolStatus {
   path: string;
 }
 
+export interface EditorInfo {
+  id: string;
+  label: string;
+  path: string;
+  launch: string;
+}
+
 export type CliRequest =
   | { kind: 'open'; path: string }
   | { kind: 'clone'; url: string; into: string; branch?: string };
@@ -256,6 +263,13 @@ export const ipc = {
   async openInEditor(target: string, editor: string): Promise<void> {
     if (!isTauri()) return;
     return invoke('open_in_editor', { path: target, editor });
+  },
+  async editorsDetect(): Promise<EditorInfo[]> {
+    if (!isTauri()) {
+      await delay(80);
+      return demo.demoEditors();
+    }
+    return invoke('editors_detect');
   },
   async pathsExist(paths: string[]): Promise<boolean[]> {
     if (!isTauri()) return paths.map((p) => !p.includes('api-gateway'));

@@ -64,6 +64,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
 
     // Verify File history menu item exists
     expect(content).toMatch(/<Clock.*File history/s);
+    expect(content).toContain('<EditorIcon id={externalEditor} />');
   });
 
   it('WorkingCopyPanel does not duplicate Blame menu items', () => {
@@ -245,5 +246,34 @@ describe('Accessibility - List items need proper structure', () => {
           'This would cause E2E test "opens file history from blame panel" to fail.',
       );
     }
+  });
+});
+
+describe('Accessibility - SplitButton', () => {
+  it('labels the primary action and the menu trigger', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const source = fs.readFileSync(
+      path.join(__dirname, '../../packages/design-system/src/components/SplitButton.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('aria-label={ariaLabel}');
+    expect(source).toContain('menuLabel ??');
+    expect(source).toContain('rounded-r-none');
+    expect(source).toContain('rounded-l-none');
+  });
+});
+
+describe('Accessibility - Open in editor title-bar control', () => {
+  it('split button has labels for the default editor and the chooser', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const source = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/OpenInEditorButton.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('aria-label={`Open repository in ${label}`}');
+    expect(source).toContain('menuLabel="Choose editor"');
+    expect(source).toContain('no-drag');
   });
 });
