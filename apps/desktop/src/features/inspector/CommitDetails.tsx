@@ -1,5 +1,5 @@
 import type { CommitFileInfo, CommitInfo, FileDiff } from '@angkorgit/core';
-import { aiCapabilities, filterFiles } from '@angkorgit/core';
+import { aiCapabilities, filterFiles, groupFilesByStatus, listFilesByPath } from '@angkorgit/core';
 import {
   Badge,
   Button,
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
   Hint,
   Logo,
+  Switch,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -177,6 +178,8 @@ export function CommitDetails({
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
   const centerDiff = useUi((s) => s.centerDiff);
   const fileTree = useUi((s) => s.fileTree);
+  const fileGroup = useUi((s) => s.fileGroup);
+  const setFileGroup = useUi((s) => s.setFileGroup);
   const repo = useRepo((s) => s.repo);
   const repoPath = repo?.path ?? '';
   const remotes = useRepo((s) => s.remotes);
@@ -198,6 +201,15 @@ export function CommitDetails({
   }, [fileFilterOpen]);
   const filtering = fileQuery.trim().length > 0;
   const shownDiffs = useMemo(() => filterFiles(diffs, diffPath, fileQuery), [diffs, fileQuery]);
+  const grouped = fileGroup && !fileTree;
+  const listedDiffs = useMemo(
+    () => listFilesByPath(shownDiffs, diffPath, (d) => d.status, grouped),
+    [shownDiffs, grouped],
+  );
+  const fileGroups = useMemo(
+    () => (grouped ? groupFilesByStatus(listedDiffs, (d) => d.status) : null),
+    [grouped, listedDiffs],
+  );
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const pickAnchor = useRef<string | null>(null);
   useEffect(() => {
@@ -216,7 +228,7 @@ export function CommitDetails({
     setPicked((prev) => {
       const next = new Set(prev);
       if (range && pickAnchor.current) {
-        const order = shownDiffs.map((d) => d.path);
+        const order = listedDiffs.map((d) => d.path);
         const from = order.indexOf(pickAnchor.current);
         const to = order.indexOf(file);
         if (from >= 0 && to >= 0) {
@@ -232,19 +244,19 @@ export function CommitDetails({
     });
   };
   const filesRef = useRef<HTMLDivElement>(null!);
-  const activeIndex = shownDiffs.findIndex(
+  const activeIndex = listedDiffs.findIndex(
     (d) => centerDiff?.path === d.path && centerDiff.oid === (d.sourceOid ?? commit.oid),
   );
   const openFileAt = useCallback(
     (index: number) => {
-      const d = shownDiffs[index];
+      const d = listedDiffs[index];
       if (!d) return;
       openCenterDiff({ path: d.path, oid: d.sourceOid ?? commit.oid, oldPath: d.oldPath });
       requestAnimationFrame(() => {
         filesRef.current?.querySelector('[data-active-file]')?.scrollIntoView({ block: 'nearest' });
       });
     },
-    [shownDiffs, openCenterDiff, commit.oid],
+    [listedDiffs, openCenterDiff, commit.oid],
   );
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
   const wantFirstFile = useRef(false);
@@ -253,20 +265,20 @@ export function CommitDetails({
     focusRequests.inspectorConsumed = inspectorFocusSeq;
     filesRef.current?.focus();
     if (activeIndex >= 0) return;
-    if (!loading && shownDiffs.length > 0) openFileAt(0);
+    if (!loading && listedDiffs.length > 0) openFileAt(0);
     else wantFirstFile.current = true;
-  }, [inspectorFocusSeq, activeIndex, loading, shownDiffs, openFileAt]);
+  }, [inspectorFocusSeq, activeIndex, loading, listedDiffs, openFileAt]);
   useEffect(() => {
-    if (!wantFirstFile.current || loading || shownDiffs.length === 0) return;
+    if (!wantFirstFile.current || loading || listedDiffs.length === 0) return;
     wantFirstFile.current = false;
     openFileAt(0);
-  }, [loading, shownDiffs, openFileAt]);
+  }, [loading, listedDiffs, openFileAt]);
   useEffect(() => {
     wantFirstFile.current = false;
   }, [commit.oid]);
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (shownDiffs.length === 0) return;
+      if (listedDiffs.length === 0) return;
       e.preventDefault();
       e.stopPropagation();
       const step = e.key === 'ArrowDown' ? 1 : -1;
@@ -274,13 +286,13 @@ export function CommitDetails({
         activeIndex < 0
           ? step === 1
             ? 0
-            : shownDiffs.length - 1
-          : Math.min(shownDiffs.length - 1, Math.max(0, activeIndex + step));
+            : listedDiffs.length - 1
+          : Math.min(listedDiffs.length - 1, Math.max(0, activeIndex + step));
       openFileAt(next);
       return;
     }
     if (e.key === 'ArrowRight' || e.key === 'Enter') {
-      if (shownDiffs.length === 0) return;
+      if (listedDiffs.length === 0) return;
       e.preventDefault();
       e.stopPropagation();
       openFileAt(activeIndex < 0 ? 0 : activeIndex);
@@ -462,9 +474,9 @@ export function CommitDetails({
             tabIndex={0}
             aria-label="Commit files"
             onKeyDown={onFilesKeyDown}
-            className="h-full overflow-y-auto rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+            className="h-full overflow-y-auto rounded-md px-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
           >
-            <p className="flex items-center justify-between gap-2 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+            <p className="sticky top-0 z-20 flex h-9 items-center justify-between gap-2 bg-surface px-2 text-xs font-semibold uppercase tracking-wide text-muted">
               <span className="shrink-0">
                 Files
                 {!loading && !error && (
@@ -482,7 +494,19 @@ export function CommitDetails({
                   </span>
                 )}
               </span>
-              <span className="flex min-w-0 items-center gap-1 text-[11px] font-normal normal-case tracking-normal">
+              <span className="flex min-w-0 items-center gap-3 text-[11px] font-normal normal-case tracking-normal">
+                {!fileTree && !loading && !error && diffs.length > 0 && (
+                  <Hint label="Group by change">
+                    <span className="flex items-center gap-1">
+                      <Switch
+                        size="sm"
+                        checked={fileGroup}
+                        onCheckedChange={setFileGroup}
+                        aria-label="Group files by change"
+                      />
+                    </span>
+                  </Hint>
+                )}
                 {loading ? 'Loading…' : error ? '' : <ChangeSummary diffs={diffs} />}
                 {fileTree && !loading && !error && (
                   <FileTreeFoldButton
@@ -503,7 +527,7 @@ export function CommitDetails({
                       variant="ghost"
                       size="sm"
                       className="h-6 shrink-0 px-2 text-[11px]"
-                      onClick={() => setPicked(new Set(shownDiffs.map((d) => d.path)))}
+                      onClick={() => setPicked(new Set(listedDiffs.map((d) => d.path)))}
                     >
                       Select all
                     </Button>
@@ -559,20 +583,34 @@ export function CommitDetails({
                   Retry
                 </Button>
               </div>
-            ) : shownDiffs.length === 0 && filtering ? (
+            ) : listedDiffs.length === 0 && filtering ? (
               <p className="px-2 py-1.5 text-xs text-faint">No files match the filter.</p>
             ) : fileTree ? (
               <FileTree
-                items={shownDiffs}
+                items={listedDiffs}
                 pathOf={diffPath}
                 renderFile={renderDiffRow}
                 fold={fold}
                 onFoldState={setFoldState}
               />
-            ) : shownDiffs.length > VIRTUAL_FILE_THRESHOLD ? (
-              <VirtualFileRows diffs={shownDiffs} scrollRef={filesRef} renderRow={renderDiffRow} />
+            ) : fileGroups ? (
+              // ponytail: grouped lists skip the 200-row virtualizer. Flatten header+file
+              // rows into one virtualizer if a grouped commit ever feels slow.
+              fileGroups.map((group, index) => (
+                <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
+                  <p className="sticky top-9 z-10 bg-surface px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    {statusMeta[group.status].label}
+                    <span className="ml-1 font-normal normal-case tracking-normal text-faint">
+                      {group.files.length}
+                    </span>
+                  </p>
+                  {group.files.map((diff) => renderDiffRow(diff))}
+                </div>
+              ))
+            ) : listedDiffs.length > VIRTUAL_FILE_THRESHOLD ? (
+              <VirtualFileRows diffs={listedDiffs} scrollRef={filesRef} renderRow={renderDiffRow} />
             ) : (
-              shownDiffs.map((diff) => renderDiffRow(diff))
+              listedDiffs.map((diff) => renderDiffRow(diff))
             )}
           </div>
         </Panel>

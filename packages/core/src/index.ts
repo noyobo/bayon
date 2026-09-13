@@ -24,6 +24,7 @@ export * from './git/blame';
 export * from './git/branchEligibility';
 export * from './git/commitMessage';
 export * from './git/fileFilter';
+export * from './git/fileList';
 export * from './git/repoMark';
 export * from './git/tags';
 export * from './git/types';

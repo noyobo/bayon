@@ -193,11 +193,16 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('angkorgit-commit-details');
     expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');
+    expect(src).toContain('sticky top-0');
+    expect(src).toContain('sticky top-9');
     expect(src).not.toContain('Show full message');
     expect(src).toContain(
       "aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}",
     );
     expect(src).toContain('AiResultDialog');
+    expect(src).toContain('aria-label="Group files by change"');
+    expect(src).toContain('size="sm"');
+    expect(src).toContain('!fileTree && !loading && !error && diffs.length > 0');
     expect(src).toContain('aria-label="Commit message"');
     expect(src).toContain('data-select-scope');
     expect(src).toContain('contentEditable');

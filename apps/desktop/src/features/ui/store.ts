@@ -121,6 +121,7 @@ interface UiState {
   repoTabs: string[];
   worktreeTabs: string[];
   fileTree: boolean;
+  fileGroup: boolean;
   fileFilterOpen: boolean;
   fileFilterFocusSeq: number;
   inspectorFocusSeq: number;
@@ -170,6 +171,7 @@ interface UiState {
   setGraphColumn: (column: keyof GraphColumns, on: boolean) => void;
   setGraphTail: (on: boolean) => void;
   setFileTree: (on: boolean) => void;
+  setFileGroup: (on: boolean) => void;
   setFileFilterOpen: (on: boolean) => void;
   focusInspector: () => void;
   focusGraph: () => void;
@@ -225,6 +227,7 @@ export const useUi = create<UiState>()(
       repoTabs: [],
       worktreeTabs: [],
       fileTree: false,
+      fileGroup: false,
       fileFilterOpen: false,
       fileFilterFocusSeq: 0,
       inspectorFocusSeq: 0,
@@ -367,6 +370,7 @@ export const useUi = create<UiState>()(
         set((s) => ({ graphColumns: { ...s.graphColumns, [column]: on } })),
       setGraphTail: (graphTail) => set({ graphTail }),
       setFileTree: (fileTree) => set({ fileTree }),
+      setFileGroup: (fileGroup) => set({ fileGroup }),
       setFileFilterOpen: (on) =>
         set((s) => ({
           fileFilterOpen: on,
@@ -398,6 +402,7 @@ export const useUi = create<UiState>()(
         repoTabs: state.repoTabs,
         worktreeTabs: state.worktreeTabs,
         fileTree: state.fileTree,
+        fileGroup: state.fileGroup,
         sidebarSections: state.sidebarSections,
         commitBoxHeight: state.commitBoxHeight,
         graphColumns: state.graphColumns,

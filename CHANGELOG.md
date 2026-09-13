@@ -26,6 +26,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Commit files sort by path, with an optional group-by-change switch.** The Files header switch stacks modified / added / deleted / renamed headings on that path order. It hides while the folder tree is on, and the preference is remembered with the other workspace settings.
 - **Commit rows show tags next to the message.** Multiple tags stack into one chip (newest semver on top); hover lists the rest. The branch column no longer repeats them.
 - **Status bar shows AI reachability.** A dot plus last-used time (first successful
   test, then each Explain click). No polling. Click opens Settings → AI.
