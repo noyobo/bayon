@@ -1,4 +1,5 @@
 import { cn } from '@angkorgit/design-system';
+import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Group,
@@ -38,17 +39,30 @@ function useSavedLayout(id: string, panelIds?: string[]) {
 }
 
 function FileViewHost({ fileView, empty }: { fileView: FileView | null; empty: boolean }) {
-  if (fileView?.kind === 'history') return <FileHistoryPanel file={fileView.target.path} />;
-  if (fileView?.kind === 'blame') return <BlamePanel target={fileView.target} />;
-  if (fileView) return <DiffPanel target={fileView.target} />;
-  if (empty) {
-    return (
+  const inner =
+    fileView?.kind === 'history' ? (
+      <FileHistoryPanel file={fileView.target.path} />
+    ) : fileView?.kind === 'blame' ? (
+      <BlamePanel target={fileView.target} />
+    ) : fileView ? (
+      <DiffPanel target={fileView.target} />
+    ) : empty ? (
       <div className="flex h-full items-center justify-center bg-background px-6 text-sm text-muted">
         Select a file to preview
       </div>
-    );
-  }
-  return null;
+    ) : null;
+  if (!inner) return null;
+  if (!fileView) return inner;
+  return (
+    <motion.div
+      className="h-full"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+    >
+      {inner}
+    </motion.div>
+  );
 }
 
 function GraphPane({

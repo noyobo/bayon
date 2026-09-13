@@ -12,7 +12,6 @@ import {
   Spinner,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { motion } from 'framer-motion';
 import {
   Columns2,
   Copy,
@@ -234,11 +233,8 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   }, [path, selected, file]);
 
   return (
-    <motion.section
+    <section
       className="flex h-full flex-col bg-background"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
       aria-label={file ? `History of ${file}` : 'File history'}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
@@ -526,6 +522,6 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-    </motion.section>
+    </section>
   );
 }

@@ -13,7 +13,6 @@ import {
   Separator,
   Spinner,
 } from '@angkorgit/design-system';
-import { motion } from 'framer-motion';
 import {
   ChevronDown,
   ChevronLeft,
@@ -490,13 +489,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       : undefined;
 
   return (
-    <motion.section
-      className="flex h-full flex-col bg-background"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      aria-label={`Diff for ${target.path}`}
-    >
+    <section className="flex h-full flex-col bg-background" aria-label={`Diff for ${target.path}`}>
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -952,6 +945,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-    </motion.section>
+    </section>
   );
 }
