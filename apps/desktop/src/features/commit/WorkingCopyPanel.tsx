@@ -7,6 +7,7 @@ import {
   hashText,
   joinCommitMessage,
   PROJECT_REVIEW_FILE,
+  sortFilesByPath,
   splitCommitMessage,
 } from '@angkorgit/core';
 import {
@@ -369,13 +370,14 @@ export function WorkingCopyPanel() {
     [files, conflictedPaths],
   );
   const stagedFiles = useMemo(
-    () => filterFiles(allStaged, fileStatusPath, fileQuery),
+    () => sortFilesByPath(filterFiles(allStaged, fileStatusPath, fileQuery), fileStatusPath),
     [allStaged, fileQuery],
   );
   const unstagedFiles = useMemo(
-    () => filterFiles(allUnstaged, fileStatusPath, fileQuery),
+    () => sortFilesByPath(filterFiles(allUnstaged, fileStatusPath, fileQuery), fileStatusPath),
     [allUnstaged, fileQuery],
   );
+  const conflictedFiles = useMemo(() => sortFilesByPath(conflicts, (file) => file), [conflicts]);
   const stagedSignature = useMemo(() => buildStagedReviewSignature(files), [files]);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
@@ -837,8 +839,6 @@ export function WorkingCopyPanel() {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       e.stopPropagation();
-      useUi.getState().closeFileHistory();
-      useUi.getState().closeBlame();
       useUi.getState().closeCenterDiff();
       useUi.getState().focusGraph();
       return;
@@ -967,7 +967,7 @@ export function WorkingCopyPanel() {
                     variant="ghost"
                     size="sm"
                     className="text-danger hover:text-danger"
-                    onClick={() => openConflict(conflicts[0])}
+                    onClick={() => openConflict(conflictedFiles[0])}
                   >
                     Resolve
                   </Button>
@@ -982,7 +982,7 @@ export function WorkingCopyPanel() {
                   .
                 </p>
                 <div className="mb-3 flex flex-col">
-                  {conflicts.map((file) => (
+                  {conflictedFiles.map((file) => (
                     <button
                       key={`c-${file}`}
                       type="button"

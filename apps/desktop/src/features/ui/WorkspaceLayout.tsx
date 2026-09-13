@@ -15,12 +15,8 @@ import { CommitGraph } from '@/features/graph/CommitGraph';
 import { FileHistoryPanel } from '@/features/history/FileHistoryPanel';
 import { Inspector } from '@/features/inspector/Inspector';
 import { Sidebar } from '@/features/sidebar/Sidebar';
-import { type BlameTarget, type CenterDiffTarget, type RangeDiffTarget, useUi } from './store';
-import { workspaceView } from './workspace';
-
-function blameTarget(diff: CenterDiffTarget | null): BlameTarget | null {
-  return diff ? { file: diff.path, rev: diff.oid ?? null } : null;
-}
+import { type RangeDiffTarget, useUi } from './store';
+import { type FileView, workspaceView } from './workspace';
 
 const TerminalPanel = lazy(() =>
   import('@/features/terminal/TerminalPanel').then((m) => ({ default: m.TerminalPanel })),
@@ -41,26 +37,35 @@ function useSavedLayout(id: string, panelIds?: string[]) {
   });
 }
 
+function FileViewHost({ fileView, empty }: { fileView: FileView | null; empty: boolean }) {
+  if (fileView?.kind === 'history') return <FileHistoryPanel file={fileView.target.path} />;
+  if (fileView?.kind === 'blame') return <BlamePanel target={fileView.target} />;
+  if (fileView) return <DiffPanel target={fileView.target} />;
+  if (empty) {
+    return (
+      <div className="flex h-full items-center justify-center bg-background px-6 text-sm text-muted">
+        Select a file to preview
+      </div>
+    );
+  }
+  return null;
+}
+
 function GraphPane({
   repoPath,
   covered,
   diffInCenter,
-  centerDiff,
+  fileView,
   rangeDiff,
   centerEditor,
-  historyOn,
-  blameOn,
 }: {
   repoPath: string;
   covered: boolean;
   diffInCenter: boolean;
-  centerDiff: CenterDiffTarget | null;
+  fileView: FileView | null;
   rangeDiff: RangeDiffTarget | null;
   centerEditor: string | null;
-  historyOn: boolean;
-  blameOn: boolean;
 }) {
-  const target = blameTarget(centerDiff);
   return (
     <>
       <div className={covered ? 'hidden' : 'h-full'}>
@@ -75,39 +80,11 @@ function GraphPane({
           fromLabel={rangeDiff.fromLabel}
           toLabel={rangeDiff.toLabel}
         />
-      ) : diffInCenter && historyOn ? (
-        <FileHistoryPanel file={centerDiff?.path ?? null} />
-      ) : diffInCenter && blameOn ? (
-        <BlamePanel target={target} />
       ) : (
-        diffInCenter && centerDiff && <DiffPanel target={centerDiff} />
+        diffInCenter && <FileViewHost fileView={fileView} empty={false} />
       )}
     </>
   );
-}
-
-function DiffDock({
-  target,
-  historyOn,
-  blameOn,
-}: {
-  target: CenterDiffTarget | null;
-  historyOn: boolean;
-  blameOn: boolean;
-}) {
-  if (historyOn) return <FileHistoryPanel file={target?.path ?? null} />;
-  if (blameOn) {
-    const blame = blameTarget(target);
-    return <BlamePanel target={blame} />;
-  }
-  if (!target) {
-    return (
-      <div className="flex h-full items-center justify-center bg-background px-6 text-sm text-muted">
-        Select a file to preview
-      </div>
-    );
-  }
-  return <DiffPanel target={target} />;
 }
 
 function TerminalSlot() {
@@ -154,20 +131,16 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const previewSidebarOpen = useUi((s) => s.previewSidebarOpen);
   const conflictFile = useUi((s) => s.conflictFile);
   const terminalOpen = useUi((s) => s.terminalOpen);
-  const centerDiff = useUi((s) => s.centerDiff);
+  const fileView = useUi((s) => s.fileView);
   const rangeDiff = useUi((s) => s.rangeDiff);
   const centerEditor = useUi((s) => s.centerEditor);
-  const centerFileHistory = useUi((s) => s.centerFileHistory);
-  const centerBlame = useUi((s) => s.centerBlame);
   const view = workspaceView({
     layout,
     sidebarOpen: sidebarOpenPref,
     previewSidebarOpen,
     conflictFile,
-    centerDiff,
+    fileView,
     centerEditor,
-    centerFileHistory,
-    centerBlame,
   });
 
   const showSidebarRef = useRef(view.showSidebar);
@@ -216,11 +189,9 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       repoPath={repoPath}
       covered={view.graphCovered}
       diffInCenter={view.diffInCenter}
-      centerDiff={centerDiff}
+      fileView={fileView}
       rangeDiff={rangeDiff}
       centerEditor={centerEditor}
-      historyOn={centerFileHistory}
-      blameOn={centerBlame}
     />
   );
 
@@ -259,11 +230,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
                   </Panel>
                   <Separator className="w-px bg-border-subtle" />
                   <Panel id="diff" defaultSize={DIFF_DOCK_DEFAULT_SIZE} minSize="22%">
-                    <DiffDock
-                      target={centerDiff}
-                      historyOn={centerFileHistory}
-                      blameOn={centerBlame}
-                    />
+                    <FileViewHost fileView={fileView} empty />
                   </Panel>
                 </Group>
               ) : (

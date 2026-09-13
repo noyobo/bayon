@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { groupFilesByStatus, listFilesByPath, sortFilesByPath } from '@angkorgit/core';
+
+const desktop = join(import.meta.dir, '../../apps/desktop/src');
 
 const files = [
   { path: 'src/z.ts', status: 'modified' as const },
@@ -55,5 +59,14 @@ describe('file list', () => {
       'src/a.ts',
       'src/b.ts',
     ]);
+  });
+
+  it('Working copy and Commit details both sort by path', () => {
+    expect(readFileSync(join(desktop, 'features/commit/WorkingCopyPanel.tsx'), 'utf8')).toContain(
+      'sortFilesByPath',
+    );
+    expect(readFileSync(join(desktop, 'features/inspector/CommitDetails.tsx'), 'utf8')).toContain(
+      'listFilesByPath',
+    );
   });
 });

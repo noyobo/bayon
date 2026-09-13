@@ -18,12 +18,16 @@ _Avoid_: Changes tab（更改标签）, status（状态）, WorkingCopyPanel, �
 The right-hand region. It shows the Working copy, or Commit details when a commit is selected — one region, two modes, never two tabs.
 _Avoid_: right panel（右侧面板）, details pane（详情栏）
 
+**File view**:
+The family of looking at one selected file: Diff, Blame, and File history. In Preview it docks on the right; in Standard it covers the Graph and hides the Sidebar; the Inspector stays. Path follows the Inspector's current subject.
+_Avoid_: center view（中间视图）, file preview（口头）, Blame target（一份独立的 file+rev）
+
 **Diff**:
-A file comparison of the selected file. In Standard it covers the Graph and hides the Sidebar; in Preview it docks beside the Graph.
+A File view: a comparison of the selected file.
 _Avoid_: DiffPanel, center view（中间视图）
 
 **Blame**:
-A line-authorship view of the selected file at the Inspector's current subject — the Working copy, or a commit. Same family as Diff: in Preview it docks on the right; in Standard it covers the Graph and hides the Sidebar. The Inspector stays.
+A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit.
 _Avoid_: Blame panel（当指一块独立工作面）, Blame target（一份独立的 file+rev）, 注解, 追溯（口头）
 
 **Hunk**:
@@ -31,11 +35,11 @@ One `@@` region of a Diff: the changed lines plus whatever context is currently 
 _Avoid_: chunk, change, 片段（口头）
 
 **Range diff**:
-A Diff between two commits, from a Graph multi-select or from Preview diff on a pull request.
+A Diff between two commits, from a Graph multi-select or from Preview diff on a pull request. Not a File view: the subject is the two commits, not the Inspector's current file.
 _Avoid_: Preview Pull Request（作为独立工作面）, PR 预览（当指一块新界面）
 
 **Sidebar**:
-The left region of repository refs: Branches, Worktrees, Pull requests, Tags, Stashes, Remotes, Submodules. In Standard it is a column; in Preview it covers the left of the workspace above the Terminal without resizing other surfaces, and is closed unless asked for in that session — including over File history, Blame, and the editor. It does not cover the Conflict resolver. Leaving it for another surface closes it; choosing a ref does not. Same Surface, not a Panel.
+The left region of repository refs: Branches, Worktrees, Pull requests, Tags, Stashes, Remotes, Submodules. In Standard it is a column; in Preview it covers the left of the workspace above the Terminal without resizing other surfaces, and is closed unless asked for in that session — including over a File view and the editor. It does not cover the Conflict resolver. Leaving it for another surface closes it; choosing a ref does not. Same Surface, not a Panel.
 _Avoid_: repository list（仓库列表 — 那是标签栏）, 分支栏（Sidebar 不只分支）, Sidebar overlay（那还是 Sidebar）
 
 **Conflict resolver**:
@@ -43,7 +47,7 @@ A full-window editor for one conflicted file, with sides A, B, and Result.
 _Avoid_: merge-tool overlay（合并工具浮层）, conflict dialog（冲突对话框）
 
 **File history**:
-The commits that touched one file — a file view, same family as Diff and Blame. In Preview it docks on the right; in Standard it covers the Graph; the Inspector stays. Path follows the Inspector. Esc returns to Diff of the same path. Leaving it via Open commit selects that commit on the Graph with all of its files in the Inspector.
+A File view: the commits that touched one file. Esc returns to Diff of the same path. Leaving it via Open commit selects that commit on the Graph with all of its files in the Inspector.
 _Avoid_: Blame（那是选中文件的看法，不是这段历史）
 
 **Repo switcher**:
@@ -92,7 +96,7 @@ _Avoid_: Preview Layer（那是 Layout，不是一层）, Preview diff（预览 
 ## Chrome
 
 **File type icon**:
-The glyph for what kind of file a path is, keyed by the current path's filename. It sits next to the path on Diff, Blame, and File history, and on file lists in the Working copy, Commit details, Range diff, and Conflict resolver. It does not replace the Surface's own icon.
+The glyph for what kind of file a path is, keyed by the current path's filename. It sits next to the path on a File view, and on file lists in the Working copy, Commit details, Range diff, and Conflict resolver. It does not replace the Surface's own icon.
 _Avoid_: language icon（那是高亮的 languageOf）, editor icon（那是 External Editor）, folder icon（目录仍是 lucide Folder）, vscode-icons, file preview icon
 
 ## Operations

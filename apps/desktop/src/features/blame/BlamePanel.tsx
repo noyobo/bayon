@@ -31,16 +31,16 @@ import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
-import { type BlameTarget, useUi } from '@/features/ui/store';
+import { type FileViewTarget, useUi } from '@/features/ui/store';
 import { highlightLine, languageOf } from '@/shared/highlight';
 import { basename, dirname, formatDate, timeAgo } from '@/shared/utils';
 
 const ROW_HEIGHT = 22;
 
-export function BlamePanel({ target }: { target: BlameTarget | null }) {
+export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   const path = useRepo((s) => s.repo?.path ?? '');
   const statusFile = useRepo((s) =>
-    target ? (s.status?.files.find((f) => f.path === target.file) ?? undefined) : undefined,
+    target ? (s.status?.files.find((f) => f.path === target.path) ?? undefined) : undefined,
   );
   const closeBlame = useUi((s) => s.closeBlame);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
@@ -59,10 +59,12 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
     onlySaveAfterUserInteractions: true,
     panelIds: ['blame-meta', 'blame-code'],
   });
-  const empty = target ? blameEmptyReason(statusFile, target.rev) : 'Select a file to blame.';
+  const empty = target
+    ? blameEmptyReason(statusFile, target.oid ?? null)
+    : 'Select a file to blame.';
 
-  const file = target?.file;
-  const targetRev = target?.rev ?? null;
+  const file = target?.path;
+  const targetRev = target?.oid ?? null;
   useEffect(() => {
     if (!path || !file || empty) {
       setBlame(null);
@@ -82,7 +84,7 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
       });
   }, [path, file, targetRev, empty]);
 
-  const language = useMemo(() => (target ? languageOf(target.file) : ''), [target]);
+  const language = useMemo(() => (target ? languageOf(target.path) : ''), [target]);
   const hunkOfLine = useMemo(() => {
     const map: (BlameHunk | undefined)[] = [];
     for (const hunk of blame?.hunks ?? []) {
@@ -118,8 +120,8 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
     closeCenterDiff();
     reveal(hunk.oid, hunk.shortOid);
   };
-  const rev = blame?.rev ?? target?.rev ?? null;
-  const dir = target ? dirname(target.file) : '';
+  const rev = blame?.rev ?? target?.oid ?? null;
+  const dir = target ? dirname(target.path) : '';
 
   return (
     <motion.section
@@ -127,7 +129,7 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      aria-label={target ? `Blame of ${target.file}` : 'Blame'}
+      aria-label={target ? `Blame of ${target.path}` : 'Blame'}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
         <Hint
@@ -146,9 +148,9 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
           <span className="text-muted">Blame:</span>
           {target ? (
             <Fragment>
-              <FileTypeIcon path={target.file} className="size-3.5" />
+              <FileTypeIcon path={target.path} className="size-3.5" />
               <span className="min-w-0 truncate">
-                <span className="font-medium text-foreground">{basename(target.file)}</span>
+                <span className="font-medium text-foreground">{basename(target.path)}</span>
                 {dir && <span className="ml-1.5 text-faint">{dir}</span>}
               </span>
             </Fragment>
@@ -160,7 +162,7 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
           (rev ? (
             <Hint
               label={
-                target.rev && blame?.rev && target.rev !== blame.rev
+                target.oid && blame?.rev && target.oid !== blame.rev
                   ? 'File is gone in that revision — last commit that still had it'
                   : `Blame at ${rev.slice(0, 7)}`
               }
@@ -180,7 +182,7 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
               variant="ghost"
               size="icon-sm"
               aria-label="File history"
-              onClick={() => openFileHistory(target.file)}
+              onClick={() => openFileHistory(target.path)}
             >
               <History className="size-3.5" />
             </Button>

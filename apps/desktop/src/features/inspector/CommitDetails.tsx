@@ -178,7 +178,7 @@ export function CommitDetails({
   const select = useGraph((s) => s.select);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
-  const centerDiff = useUi((s) => s.centerDiff);
+  const fileView = useUi((s) => s.fileView);
   const fileTree = useUi((s) => s.fileTree);
   const fileGroup = useUi((s) => s.fileGroup);
   const setFileGroup = useUi((s) => s.setFileGroup);
@@ -247,7 +247,7 @@ export function CommitDetails({
   };
   const filesRef = useRef<HTMLDivElement>(null!);
   const activeIndex = listedDiffs.findIndex(
-    (d) => centerDiff?.path === d.path && centerDiff.oid === (d.sourceOid ?? commit.oid),
+    (d) => fileView?.target.path === d.path && fileView.target.oid === (d.sourceOid ?? commit.oid),
   );
   const openFileAt = useCallback(
     (index: number) => {
@@ -304,8 +304,6 @@ export function CommitDetails({
       e.preventDefault();
       e.stopPropagation();
       closeCenterDiff();
-      useUi.getState().closeBlame();
-      useUi.getState().closeFileHistory();
       useUi.getState().focusGraph();
     }
   };
@@ -333,7 +331,7 @@ export function CommitDetails({
 
   const renderDiffRow = (diff: CommitFileInfo, depth?: number) => {
     const diffOid = diff.sourceOid ?? commit.oid;
-    const active = centerDiff?.path === diff.path && centerDiff.oid === diffOid;
+    const active = fileView?.target.path === diff.path && fileView.target.oid === diffOid;
     return (
       <Hint key={diff.path} label={diff.path} side="left" className="max-w-[34rem] font-mono">
         <div

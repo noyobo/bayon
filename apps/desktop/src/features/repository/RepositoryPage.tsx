@@ -92,7 +92,6 @@ export function RepositoryPage() {
     const ui = useUi.getState();
     ui.closeCenterDiff();
     ui.closeEditor();
-    ui.closeFileHistory();
     ui.selectFile(null);
     ui.openConflict(null);
     void reload(repoPath);
@@ -364,9 +363,9 @@ export function RepositoryPage() {
           }
           if (ui.centerEditor) editorCloseShortcut.current?.();
           else if (ui.rangeDiff) closeRangeDiff();
-          else if (ui.centerFileHistory) ui.closeFileHistory();
-          else if (ui.centerBlame) ui.closeBlame();
-          else if (ui.centerDiff) closeCenterDiff();
+          else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
+          else if (ui.fileView?.kind === 'blame') ui.closeBlame();
+          else if (ui.fileView) closeCenterDiff();
         },
       },
     ],

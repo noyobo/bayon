@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'bun:test';
 import {
   applyLayout,
+  type FileView,
+  fileViewOpen,
   followFileSubject,
+  keepWholeFile,
   sidebarSetOpen,
   sidebarToggle,
   type WorkspaceInput,
   workspaceView,
 } from '../../apps/desktop/src/features/ui/workspace';
 
+const diff = (path = 'a.ts'): FileView => ({ kind: 'diff', target: { path } });
+const blame = (path = 'a.ts'): FileView => ({ kind: 'blame', target: { path } });
+const history = (path = 'a.ts'): FileView => ({ kind: 'history', target: { path } });
+
 const base: WorkspaceInput = {
   layout: 'standard',
   sidebarOpen: true,
   previewSidebarOpen: false,
   conflictFile: null,
-  centerDiff: null,
+  fileView: null,
   centerEditor: null,
-  centerFileHistory: false,
-  centerBlame: false,
 };
 
 describe('workspace view', () => {
@@ -31,7 +36,7 @@ describe('workspace view', () => {
   });
 
   it('covers the graph with an immersive diff in standard layout', () => {
-    expect(workspaceView({ ...base, centerDiff: { path: 'a.ts' } })).toMatchObject({
+    expect(workspaceView({ ...base, fileView: diff() })).toMatchObject({
       showSidebar: false,
       graphCovered: true,
       diffInCenter: true,
@@ -40,9 +45,7 @@ describe('workspace view', () => {
   });
 
   it('docks the diff beside the graph in preview', () => {
-    expect(
-      workspaceView({ ...base, layout: 'preview', centerDiff: { path: 'a.ts' } }),
-    ).toMatchObject({
+    expect(workspaceView({ ...base, layout: 'preview', fileView: diff() })).toMatchObject({
       showSidebar: false,
       showPreviewSidebar: false,
       graphCovered: false,
@@ -74,21 +77,12 @@ describe('workspace view', () => {
   });
 
   it('docks file history like a diff and keeps the inspector', () => {
-    expect(
-      workspaceView({
-        ...base,
-        layout: 'preview',
-        centerDiff: { path: 'a.ts' },
-        centerFileHistory: true,
-      }),
-    ).toMatchObject({
+    expect(workspaceView({ ...base, layout: 'preview', fileView: history() })).toMatchObject({
       graphCovered: false,
       showDiffDock: true,
       focusMode: false,
     });
-    expect(
-      workspaceView({ ...base, centerDiff: { path: 'a.ts' }, centerFileHistory: true }),
-    ).toMatchObject({
+    expect(workspaceView({ ...base, fileView: history() })).toMatchObject({
       graphCovered: true,
       diffInCenter: true,
       focusMode: false,
@@ -97,21 +91,12 @@ describe('workspace view', () => {
   });
 
   it('docks blame like a diff and keeps the inspector', () => {
-    expect(
-      workspaceView({
-        ...base,
-        layout: 'preview',
-        centerDiff: { path: 'a.ts' },
-        centerBlame: true,
-      }),
-    ).toMatchObject({
+    expect(workspaceView({ ...base, layout: 'preview', fileView: blame() })).toMatchObject({
       graphCovered: false,
       showDiffDock: true,
       focusMode: false,
     });
-    expect(
-      workspaceView({ ...base, centerDiff: { path: 'a.ts' }, centerBlame: true }),
-    ).toMatchObject({
+    expect(workspaceView({ ...base, fileView: blame() })).toMatchObject({
       graphCovered: true,
       diffInCenter: true,
       focusMode: false,
@@ -125,8 +110,7 @@ describe('workspace view', () => {
         ...base,
         layout: 'preview',
         previewSidebarOpen: true,
-        centerDiff: { path: 'a.ts' },
-        centerFileHistory: true,
+        fileView: history(),
       }),
     ).toMatchObject({
       showSidebar: false,
@@ -156,7 +140,7 @@ describe('sidebar toggle', () => {
         sidebarOpen: false,
         previewSidebarOpen: false,
         conflictFile: null,
-        centerDiff: { path: 'a.ts' },
+        fileView: diff(),
       }),
     ).toEqual({
       previewSidebarOpen: true,
@@ -170,24 +154,22 @@ describe('sidebar toggle', () => {
         sidebarOpen: true,
         previewSidebarOpen: false,
         conflictFile: 'a.ts',
-        centerDiff: null,
+        fileView: null,
       }),
     ).toEqual({});
   });
 
-  it('closes an immersive diff and shows the sidebar', () => {
+  it('closes an immersive file view and shows the sidebar', () => {
     expect(
       sidebarToggle({
         layout: 'standard',
         sidebarOpen: true,
         previewSidebarOpen: false,
         conflictFile: null,
-        centerDiff: { path: 'a.ts' },
+        fileView: diff(),
       }),
     ).toEqual({
-      centerDiff: null,
-      centerBlame: false,
-      centerFileHistory: false,
+      fileView: null,
       sidebarOpen: true,
     });
   });
@@ -199,7 +181,7 @@ describe('sidebar toggle', () => {
         sidebarOpen: true,
         previewSidebarOpen: false,
         conflictFile: null,
-        centerDiff: null,
+        fileView: null,
       }),
     ).toEqual({
       sidebarOpen: false,
@@ -209,26 +191,99 @@ describe('sidebar toggle', () => {
 
 describe('followFileSubject', () => {
   it('keeps the path when blame is on and the subject changes', () => {
-    expect(followFileSubject(true, { path: 'a.ts', oid: 'abc' }, 'def')).toEqual({
+    expect(
+      followFileSubject({ kind: 'blame', target: { path: 'a.ts', oid: 'abc' } }, 'def'),
+    ).toEqual({
       action: 'update',
       path: 'a.ts',
       oid: 'def',
     });
-    expect(followFileSubject(true, { path: 'a.ts', oid: 'abc' }, null)).toEqual({
+    expect(
+      followFileSubject({ kind: 'history', target: { path: 'a.ts', oid: 'abc' } }, null),
+    ).toEqual({
       action: 'update',
       path: 'a.ts',
     });
-    expect(followFileSubject(true, { path: 'a.ts' }, null)).toEqual({ action: 'keep' });
+    expect(followFileSubject({ kind: 'blame', target: { path: 'a.ts' } }, null)).toEqual({
+      action: 'keep',
+    });
   });
 
-  it('closes a commit diff when blame is off', () => {
-    expect(followFileSubject(false, { path: 'a.ts', oid: 'abc' }, 'def')).toEqual({
+  it('closes a commit diff when the file view is a Diff', () => {
+    expect(
+      followFileSubject({ kind: 'diff', target: { path: 'a.ts', oid: 'abc' } }, 'def'),
+    ).toEqual({
       action: 'close',
     });
-    expect(followFileSubject(false, { path: 'a.ts', oid: 'abc' }, null)).toEqual({
-      action: 'close',
+    expect(followFileSubject({ kind: 'diff', target: { path: 'a.ts', oid: 'abc' } }, null)).toEqual(
+      {
+        action: 'close',
+      },
+    );
+    expect(followFileSubject({ kind: 'diff', target: { path: 'a.ts' } }, null)).toEqual({
+      action: 'keep',
     });
-    expect(followFileSubject(false, { path: 'a.ts' }, null)).toEqual({ action: 'keep' });
+  });
+});
+
+describe('fileViewOpen', () => {
+  it('keeps oid and staged when File history opens the same path', () => {
+    expect(
+      fileViewOpen(
+        'history',
+        'a.ts',
+        { kind: 'diff', target: { path: 'a.ts', oid: 'abc', staged: true } },
+        null,
+      ),
+    ).toEqual({
+      fileView: { kind: 'history', target: { path: 'a.ts', oid: 'abc', staged: true } },
+      selectedFile: { path: 'a.ts', staged: true },
+    });
+  });
+
+  it('takes staged from the selected file when opening a new path', () => {
+    expect(fileViewOpen('history', 'b.ts', diff(), { path: 'b.ts', staged: true })).toEqual({
+      fileView: { kind: 'history', target: { path: 'b.ts', oid: undefined, staged: true } },
+      selectedFile: { path: 'b.ts', staged: true },
+    });
+  });
+
+  it('uses the given rev for Blame and leaves the selected file alone', () => {
+    expect(
+      fileViewOpen('blame', 'a.ts', diff(), { path: 'other.ts', staged: true }, 'abc'),
+    ).toEqual({
+      fileView: { kind: 'blame', target: { path: 'a.ts', oid: 'abc', staged: undefined } },
+      selectedFile: { path: 'other.ts', staged: true },
+    });
+  });
+
+  it('infers staged for working-copy Blame', () => {
+    expect(
+      fileViewOpen('blame', 'a.ts', { kind: 'diff', target: { path: 'a.ts', staged: true } }, null),
+    ).toEqual({
+      fileView: { kind: 'blame', target: { path: 'a.ts', oid: undefined, staged: true } },
+      selectedFile: { path: 'a.ts', staged: true },
+    });
+  });
+});
+
+describe('keepWholeFile', () => {
+  const a = { path: 'a.ts', oid: 'abc', staged: true };
+
+  it('keeps Show whole file when path, oid, and staged stay', () => {
+    expect(keepWholeFile(a, { ...a }, true)).toBe(true);
+    expect(keepWholeFile(a, { ...a, oldPath: 'was.ts' }, true)).toBe(true);
+  });
+
+  it('turns it off when the Diff identity changes', () => {
+    expect(keepWholeFile(a, { ...a, path: 'b.ts' }, true)).toBe(false);
+    expect(keepWholeFile(a, { ...a, oid: 'def' }, true)).toBe(false);
+    expect(keepWholeFile(a, { ...a, staged: false }, true)).toBe(false);
+    expect(keepWholeFile(a, { path: 'a.ts' }, true)).toBe(false);
+  });
+
+  it('stays off when it was already off', () => {
+    expect(keepWholeFile(a, { ...a }, false)).toBe(false);
   });
 });
 

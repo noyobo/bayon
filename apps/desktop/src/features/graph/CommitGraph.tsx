@@ -198,15 +198,7 @@ export function CommitGraph() {
   const moveSelection = useCallback(
     (step: 1 | -1 | 'home' | 'end') => {
       const ui = useUi.getState();
-      if (
-        ui.centerDiff ||
-        ui.centerEditor ||
-        ui.centerFileHistory ||
-        ui.paletteOpen ||
-        ui.dialog ||
-        ui.conflictFile
-      )
-        return;
+      if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
       if (commits.length === 0) return;
       const current = commits.findIndex((c) => c.oid === selectedOid);
       const next =
@@ -235,14 +227,7 @@ export function CommitGraph() {
         combo: 'arrowright',
         handler: () => {
           const ui = useUi.getState();
-          if (
-            ui.centerDiff ||
-            ui.centerEditor ||
-            ui.centerFileHistory ||
-            ui.paletteOpen ||
-            ui.dialog ||
-            ui.conflictFile
-          )
+          if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile)
             return;
           ui.focusInspector();
         },
@@ -251,14 +236,7 @@ export function CommitGraph() {
         combo: 'mod+f',
         handler: () => {
           const ui = useUi.getState();
-          if (
-            ui.centerDiff ||
-            ui.centerEditor ||
-            ui.centerFileHistory ||
-            ui.paletteOpen ||
-            ui.dialog ||
-            ui.conflictFile
-          )
+          if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile)
             return;
           searchInputRef.current?.select();
         },

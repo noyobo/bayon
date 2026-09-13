@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react';
 import { useMemo } from 'react';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
+import { fileViewFollowsSubject } from '@/features/ui/workspace';
 import { GUTTER_GAP, laneX, REF_COL_WIDTH } from './GraphRow';
 import { useGraph } from './store';
 
@@ -36,7 +37,7 @@ export function WipRow({
   const focusWorkingCopy = () => {
     select(null);
     const ui = useUi.getState();
-    if (!ui.centerBlame && !ui.centerFileHistory) closeCenterDiff();
+    if (!fileViewFollowsSubject(ui.fileView)) closeCenterDiff();
   };
 
   return (

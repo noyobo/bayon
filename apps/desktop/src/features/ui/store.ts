@@ -2,13 +2,18 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
   applyLayout,
+  type FileView,
+  type FileViewTarget,
+  fileViewOpen,
+  keepWholeFile,
   sidebarSetOpen,
   sidebarToggle,
   type WorkspaceLayout,
   workspaceView,
 } from './workspace';
 
-export type { WorkspaceLayout };
+export type { FileView, FileViewTarget, WorkspaceLayout };
+export type CenterDiffTarget = FileViewTarget;
 
 export type DiffViewMode = 'inline' | 'split';
 
@@ -41,15 +46,6 @@ export type DialogKind =
   | 'createWorktree'
   | null;
 
-export interface CenterDiffTarget {
-  path: string;
-  staged?: boolean;
-  oid?: string;
-  oldPath?: string | null;
-  fromOid?: string;
-  toOid?: string;
-}
-
 export interface RangeDiffTarget {
   fromOid: string;
   toOid: string;
@@ -74,11 +70,6 @@ export interface CreateWorktreePreset {
 
 export interface StashPreset {
   paths: string[];
-}
-
-export interface BlameTarget {
-  file: string;
-  rev: string | null;
 }
 
 export interface ClonePreset {
@@ -112,11 +103,9 @@ interface UiState {
   fullFileDiff: boolean;
   wrapLines: boolean;
   selectedFile: { path: string; staged: boolean } | null;
-  centerDiff: CenterDiffTarget | null;
+  fileView: FileView | null;
   rangeDiff: RangeDiffTarget | null;
   centerEditor: string | null;
-  centerFileHistory: boolean;
-  centerBlame: boolean;
   conflictFile: string | null;
   repoTabs: string[];
   worktreeTabs: string[];
@@ -149,7 +138,7 @@ interface UiState {
   setFullFileDiff: (on: boolean) => void;
   setWrapLines: (on: boolean) => void;
   selectFile: (file: { path: string; staged: boolean } | null) => void;
-  openCenterDiff: (target: CenterDiffTarget) => void;
+  openCenterDiff: (target: FileViewTarget) => void;
   closeCenterDiff: () => void;
   openRangeDiff: (target: RangeDiffTarget) => void;
   closeRangeDiff: () => void;
@@ -218,11 +207,9 @@ export const useUi = create<UiState>()(
       fullFileDiff: false,
       wrapLines: false,
       selectedFile: null,
-      centerDiff: null,
+      fileView: null,
       rangeDiff: null,
       centerEditor: null,
-      centerFileHistory: false,
-      centerBlame: false,
       conflictFile: null,
       repoTabs: [],
       worktreeTabs: [],
@@ -261,62 +248,37 @@ export const useUi = create<UiState>()(
       setFullFileDiff: (fullFileDiff) => set({ fullFileDiff }),
       setWrapLines: (wrapLines) => set({ wrapLines }),
       selectFile: (selectedFile) => set({ selectedFile }),
-      openCenterDiff: (centerDiff) => set({ centerDiff, rangeDiff: null }),
-      closeCenterDiff: () => set({ centerDiff: null }),
-      openRangeDiff: (rangeDiff) =>
-        set({ rangeDiff, centerDiff: null, centerBlame: false, centerFileHistory: false }),
+      openCenterDiff: (target) =>
+        set((s) => ({
+          fileView: { kind: s.fileView?.kind ?? 'diff', target },
+          rangeDiff: null,
+          fullFileDiff: keepWholeFile(s.fileView?.target, target, s.fullFileDiff),
+        })),
+      closeCenterDiff: () => set({ fileView: null }),
+      openRangeDiff: (rangeDiff) => set({ rangeDiff, fileView: null }),
       closeRangeDiff: () => set({ rangeDiff: null }),
       openEditor: (centerEditor) => set({ centerEditor }),
       closeEditor: () => set({ centerEditor: null }),
       openFileHistory: (file) =>
-        set((s) => ({
-          centerFileHistory: true,
-          centerBlame: false,
-          centerDiff: {
-            path: file,
-            oid: s.centerDiff?.path === file ? s.centerDiff.oid : undefined,
-            staged:
-              s.centerDiff?.path === file
-                ? s.centerDiff.staged
-                : s.selectedFile?.path === file
-                  ? s.selectedFile.staged
-                  : undefined,
-          },
-          selectedFile: {
-            path: file,
-            staged:
-              s.selectedFile?.path === file
-                ? s.selectedFile.staged
-                : (s.centerDiff?.path === file && s.centerDiff.staged) || false,
-          },
-        })),
-      closeFileHistory: () => set({ centerFileHistory: false }),
+        set((s) => {
+          const next = fileViewOpen('history', file, s.fileView, s.selectedFile);
+          return {
+            ...next,
+            fullFileDiff: keepWholeFile(s.fileView?.target, next.fileView.target, s.fullFileDiff),
+          };
+        }),
+      closeFileHistory: () =>
+        set((s) => (s.fileView ? { fileView: { ...s.fileView, kind: 'diff' } } : s)),
       openBlame: (file, rev = null) =>
-        set((s) => ({
-          centerBlame: true,
-          centerFileHistory: false,
-          centerDiff: {
-            path: file,
-            oid: rev ?? undefined,
-            staged: rev
-              ? undefined
-              : s.centerDiff?.path === file
-                ? s.centerDiff.staged
-                : s.selectedFile?.path === file
-                  ? s.selectedFile.staged
-                  : undefined,
-          },
-          selectedFile: rev
-            ? s.selectedFile
-            : {
-                path: file,
-                staged:
-                  s.selectedFile?.path === file
-                    ? s.selectedFile.staged
-                    : (s.centerDiff?.path === file && s.centerDiff.staged) || false,
-              },
-        })),
-      closeBlame: () => set({ centerBlame: false }),
+        set((s) => {
+          const next = fileViewOpen('blame', file, s.fileView, s.selectedFile, rev);
+          return {
+            ...next,
+            fullFileDiff: keepWholeFile(s.fileView?.target, next.fileView.target, s.fullFileDiff),
+          };
+        }),
+      closeBlame: () =>
+        set((s) => (s.fileView ? { fileView: { ...s.fileView, kind: 'diff' } } : s)),
       openConflict: (conflictFile) =>
         set(conflictFile ? { conflictFile, previewSidebarOpen: false } : { conflictFile }),
       addRepoTab: (path) =>
