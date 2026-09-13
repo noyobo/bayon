@@ -36,6 +36,7 @@ import {
 import {
   Check,
   ChevronDown,
+  Columns3,
   Copy,
   FolderOpen,
   Keyboard,
@@ -44,6 +45,7 @@ import {
   Moon,
   MoreHorizontal,
   Palette,
+  PanelLeft,
   Plus,
   RefreshCw,
   Sparkles,
@@ -92,7 +94,7 @@ const SECTIONS: Array<{
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, accent color, zoom and motion',
+    description: 'Theme, accent color, layout, zoom and motion',
     icon: Palette,
   },
   {
@@ -709,7 +711,7 @@ const SHORTCUTS: Array<[string, string[]]> = [
   ['Command palette', ['mod', 'K / P']],
   ['Switch repository tab', ['mod', '1–9']],
   ['Toggle terminal', ['Ctrl', '`']],
-  ['Toggle sidebar', ['mod', 'B']],
+  ['Toggle sidebar', ['mod', 'L']],
   ['Undo / redo operation', ['mod', 'Z / ⇧Z']],
   ['Refresh repository', ['mod', 'R']],
   ['Settings', ['mod', ',']],
@@ -731,6 +733,8 @@ const SHORTCUTS: Array<[string, string[]]> = [
 export function SettingsDialog() {
   const repo = useRepo((s) => s.repo);
   const { dialog, closeDialog } = useUi();
+  const layout = useUi((s) => s.layout);
+  const setLayout = useUi((s) => s.setLayout);
   const open = dialog === 'settings';
   const settings = useSettings();
 
@@ -1054,6 +1058,51 @@ export function SettingsDialog() {
                       ))}
                     </div>
                   </SettingCard>
+
+                  <SettingCard
+                    title="Layout"
+                    description={
+                      <span>
+                        Standard covers the graph with a Diff. Preview keeps a single-lane graph and
+                        docks the Diff. In Preview, <Kbd>{modKey()}</Kbd> <Kbd>L</Kbd> slides the
+                        Sidebar.
+                      </span>
+                    }
+                    action={
+                      <div className="flex items-center rounded-md border border-border p-0.5">
+                        <button
+                          type="button"
+                          className={cn(
+                            'flex items-center gap-1.5 rounded px-2 py-1 text-xs',
+                            layout === 'standard'
+                              ? 'bg-surface-raised text-foreground'
+                              : 'text-muted hover:text-foreground',
+                          )}
+                          aria-label="Standard layout"
+                          aria-pressed={layout === 'standard'}
+                          onClick={() => setLayout('standard')}
+                        >
+                          <PanelLeft className="size-3.5" />
+                          Standard
+                        </button>
+                        <button
+                          type="button"
+                          className={cn(
+                            'flex items-center gap-1.5 rounded px-2 py-1 text-xs',
+                            layout === 'preview'
+                              ? 'bg-surface-raised text-foreground'
+                              : 'text-muted hover:text-foreground',
+                          )}
+                          aria-label="Preview layout"
+                          aria-pressed={layout === 'preview'}
+                          onClick={() => setLayout('preview')}
+                        >
+                          <Columns3 className="size-3.5" />
+                          Preview
+                        </button>
+                      </div>
+                    }
+                  />
 
                   <SettingCard
                     title="Zoom"

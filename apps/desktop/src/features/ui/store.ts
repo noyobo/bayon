@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { sidebarToggle, type WorkspaceLayout, workspaceView } from './workspace';
+import {
+  applyLayout,
+  sidebarSetOpen,
+  sidebarToggle,
+  type WorkspaceLayout,
+  workspaceView,
+} from './workspace';
 
 export type { WorkspaceLayout };
 
@@ -93,6 +99,7 @@ export type DialogContext =
 interface UiState {
   layout: WorkspaceLayout;
   sidebarOpen: boolean;
+  previewSidebarOpen: boolean;
   terminalOpen: boolean;
   paletteOpen: boolean;
   recentReposOpen: boolean;
@@ -128,6 +135,7 @@ interface UiState {
   setLayout: (layout: WorkspaceLayout) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
+  setPreviewSidebarOpen: (open: boolean) => void;
   toggleTerminal: () => void;
   setPaletteOpen: (open: boolean) => void;
   setRecentReposOpen: (open: boolean) => void;
@@ -168,7 +176,10 @@ interface UiState {
   focusCommitSummary: () => void;
 }
 
-export const sidebarVisible = (s: UiState) => workspaceView(s).showSidebar;
+export const sidebarVisible = (s: UiState) => {
+  const view = workspaceView(s);
+  return view.showSidebar || view.showPreviewSidebar;
+};
 
 export const focusRequests = { inspectorConsumed: 0, commitSummaryConsumed: 0 };
 
@@ -192,6 +203,7 @@ export const useUi = create<UiState>()(
     (set) => ({
       layout: 'standard',
       sidebarOpen: true,
+      previewSidebarOpen: false,
       terminalOpen: false,
       paletteOpen: false,
       recentReposOpen: false,
@@ -224,9 +236,10 @@ export const useUi = create<UiState>()(
       graphColumns: DEFAULT_GRAPH_COLUMNS,
       graphTail: true,
 
-      setLayout: (layout) => set({ layout }),
+      setLayout: (layout) => set(applyLayout(layout)),
       toggleSidebar: () => set((s) => sidebarToggle(s)),
-      setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+      setSidebarOpen: (open) => set((s) => sidebarSetOpen(s, open)),
+      setPreviewSidebarOpen: (previewSidebarOpen) => set({ previewSidebarOpen }),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setRecentReposOpen: (recentReposOpen) => set({ recentReposOpen }),
@@ -257,7 +270,8 @@ export const useUi = create<UiState>()(
       openBlame: (file, rev = null) =>
         set({ centerBlame: { file, rev }, centerFileHistory: null, centerDiff: null }),
       closeBlame: () => set({ centerBlame: null }),
-      openConflict: (conflictFile) => set({ conflictFile }),
+      openConflict: (conflictFile) =>
+        set(conflictFile ? { conflictFile, previewSidebarOpen: false } : { conflictFile }),
       addRepoTab: (path) =>
         set((s) => (s.repoTabs.includes(path) ? s : { repoTabs: [...s.repoTabs, path] })),
       closeRepoTab: (path) =>

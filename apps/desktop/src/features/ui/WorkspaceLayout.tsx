@@ -87,9 +87,41 @@ function TerminalSlot() {
   );
 }
 
+function PreviewSidebar() {
+  const close = useUi((s) => s.setPreviewSidebarOpen);
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        close(false);
+        return;
+      }
+      if (target.closest('[data-preview-sidebar]')) return;
+      if (target.closest('[data-sidebar-toggle]')) return;
+      if (target.closest('[data-radix-popper-content-wrapper]')) return;
+      if (target.closest('[role="dialog"]')) return;
+      if (target.closest('[data-command-palette-open]')) return;
+      close(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [close]);
+
+  return (
+    <div
+      data-preview-sidebar
+      className="absolute inset-y-0 left-0 z-50 w-64 border-r border-border bg-surface shadow-soft"
+    >
+      <Sidebar />
+    </div>
+  );
+}
+
 export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const layout = useUi((s) => s.layout);
   const sidebarOpenPref = useUi((s) => s.sidebarOpen);
+  const previewSidebarOpen = useUi((s) => s.previewSidebarOpen);
+  const conflictFile = useUi((s) => s.conflictFile);
   const terminalOpen = useUi((s) => s.terminalOpen);
   const centerDiff = useUi((s) => s.centerDiff);
   const rangeDiff = useUi((s) => s.rangeDiff);
@@ -99,6 +131,8 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const view = workspaceView({
     layout,
     sidebarOpen: sidebarOpenPref,
+    previewSidebarOpen,
+    conflictFile,
     centerDiff,
     centerEditor,
     centerFileHistory,
@@ -154,31 +188,34 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       <div className="h-full" data-workspace-layout="preview">
         <Group orientation="vertical" id="angkorgit-preview-v3" autoSave="angkorgit-preview-v3">
           <Panel minSize="30%">
-            {view.showDiffDock ? (
-              <Group orientation="horizontal" id="angkorgit-preview-cols-v3">
-                <Panel id="graph" defaultSize="28%" minSize="18%">
-                  {graph}
-                </Panel>
-                <Separator className={cn('w-px bg-border-subtle', view.focusMode && 'hidden')} />
-                <Panel
-                  panelRef={inspectorPanel}
-                  id="inspector"
-                  defaultSize="24%"
-                  minSize={INSPECTOR_MIN_SIZE}
-                  maxSize="40%"
-                  collapsible={view.focusMode}
-                  collapsedSize={0}
-                >
-                  {!view.focusMode && <Inspector />}
-                </Panel>
-                <Separator className="w-px bg-border-subtle" />
-                <Panel id="diff" defaultSize={DIFF_DOCK_DEFAULT_SIZE} minSize="22%">
-                  <DiffDock target={centerDiff} />
-                </Panel>
-              </Group>
-            ) : (
-              graph
-            )}
+            <div className="relative isolate h-full min-h-0 w-full">
+              {view.showDiffDock ? (
+                <Group orientation="horizontal" id="angkorgit-preview-cols-v3">
+                  <Panel id="graph" defaultSize="28%" minSize="18%">
+                    {graph}
+                  </Panel>
+                  <Separator className={cn('w-px bg-border-subtle', view.focusMode && 'hidden')} />
+                  <Panel
+                    panelRef={inspectorPanel}
+                    id="inspector"
+                    defaultSize="24%"
+                    minSize={INSPECTOR_MIN_SIZE}
+                    maxSize="40%"
+                    collapsible={view.focusMode}
+                    collapsedSize={0}
+                  >
+                    {!view.focusMode && <Inspector />}
+                  </Panel>
+                  <Separator className="w-px bg-border-subtle" />
+                  <Panel id="diff" defaultSize={DIFF_DOCK_DEFAULT_SIZE} minSize="22%">
+                    <DiffDock target={centerDiff} />
+                  </Panel>
+                </Group>
+              ) : (
+                graph
+              )}
+              {view.showPreviewSidebar && <PreviewSidebar />}
+            </div>
           </Panel>
           {terminalOpen && (
             <>

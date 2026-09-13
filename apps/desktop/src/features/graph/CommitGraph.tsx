@@ -443,8 +443,8 @@ export function CommitGraph() {
   return (
     <section className="relative flex h-full flex-col bg-background" aria-label="Commit history">
       {!compact && <GraphTailDefs />}
-      <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3 py-2">
-        <div className="relative w-64">
+      <div className="flex h-10 shrink-0 items-center gap-2 overflow-hidden border-b border-border-subtle bg-surface px-3">
+        <div className="relative min-w-0 w-64 shrink">
           <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
           <Input
             ref={searchInputRef}
@@ -493,7 +493,7 @@ export function CommitGraph() {
               </Hint>
             </span>
           ))}
-        <div className="relative w-44">
+        <div className="relative min-w-0 w-44 shrink">
           <User className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
           <Input
             value={authorDraft}
@@ -539,9 +539,9 @@ export function CommitGraph() {
             View {selectedOids.length} commits diff
           </Button>
         )}
-        <div className="ml-auto flex items-center gap-2 text-xs text-faint">
-          {loading && <Spinner className="size-3.5" />}
-          <span>
+        <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-faint">
+          {loading && <Spinner className="size-3.5 shrink-0" />}
+          <span className="min-w-0 truncate whitespace-nowrap">
             {commits.length.toLocaleString()}
             {hasMore ? '+' : ''} commit{commits.length === 1 && !hasMore ? '' : 's'}
           </span>

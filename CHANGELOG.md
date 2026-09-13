@@ -6,6 +6,13 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Preview layout is a Settings preference.** Switch it in Settings → Appearance
+  (or the command palette), not the status bar. In Preview, ⌘L slides the Sidebar
+  over the graph for this session instead of switching back to Standard. Escape or
+  clicking outside dismisses it; choosing a ref does not.
+
 ### Added
 
 - **Quality Checklist and Testing Guide.** New comprehensive documentation at

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  applyLayout,
+  sidebarSetOpen,
   sidebarToggle,
   type WorkspaceInput,
   workspaceView,
@@ -8,15 +10,19 @@ import {
 const base: WorkspaceInput = {
   layout: 'standard',
   sidebarOpen: true,
+  previewSidebarOpen: false,
+  conflictFile: null,
   centerDiff: null,
   centerEditor: null,
   centerFileHistory: null,
+  centerBlame: null,
 };
 
 describe('workspace view', () => {
   it('keeps the standard three panes when nothing is open', () => {
     expect(workspaceView(base)).toMatchObject({
       showSidebar: true,
+      showPreviewSidebar: false,
       graphCovered: false,
       diffInCenter: false,
       showDiffDock: false,
@@ -37,6 +43,7 @@ describe('workspace view', () => {
       workspaceView({ ...base, layout: 'preview', centerDiff: { path: 'a.ts' } }),
     ).toMatchObject({
       showSidebar: false,
+      showPreviewSidebar: false,
       graphCovered: false,
       diffInCenter: false,
       showDiffDock: true,
@@ -69,22 +76,70 @@ describe('workspace view', () => {
       focusMode: true,
     });
   });
+
+  it('shows the preview sidebar over file history without docking a column', () => {
+    expect(
+      workspaceView({
+        ...base,
+        layout: 'preview',
+        previewSidebarOpen: true,
+        centerFileHistory: 'a.ts',
+      }),
+    ).toMatchObject({
+      showSidebar: false,
+      showPreviewSidebar: true,
+      graphCovered: true,
+    });
+  });
+
+  it('hides the preview sidebar while the conflict resolver is open', () => {
+    expect(
+      workspaceView({
+        ...base,
+        layout: 'preview',
+        previewSidebarOpen: true,
+        conflictFile: 'a.ts',
+      }).showPreviewSidebar,
+    ).toBe(false);
+  });
 });
 
 describe('sidebar toggle', () => {
-  it('leaves preview and clears the diff so the sidebar can actually show', () => {
+  it('slides the preview sidebar without leaving preview or clearing the diff', () => {
     expect(
-      sidebarToggle({ layout: 'preview', sidebarOpen: false, centerDiff: { path: 'a.ts' } }),
+      sidebarToggle({
+        layout: 'preview',
+        sidebarOpen: false,
+        previewSidebarOpen: false,
+        conflictFile: null,
+        centerDiff: { path: 'a.ts' },
+      }),
     ).toEqual({
-      layout: 'standard',
-      sidebarOpen: true,
-      centerDiff: null,
+      previewSidebarOpen: true,
     });
+  });
+
+  it('does nothing in preview while the conflict resolver is open', () => {
+    expect(
+      sidebarToggle({
+        layout: 'preview',
+        sidebarOpen: true,
+        previewSidebarOpen: false,
+        conflictFile: 'a.ts',
+        centerDiff: null,
+      }),
+    ).toEqual({});
   });
 
   it('closes an immersive diff and shows the sidebar', () => {
     expect(
-      sidebarToggle({ layout: 'standard', sidebarOpen: true, centerDiff: { path: 'a.ts' } }),
+      sidebarToggle({
+        layout: 'standard',
+        sidebarOpen: true,
+        previewSidebarOpen: false,
+        conflictFile: null,
+        centerDiff: { path: 'a.ts' },
+      }),
     ).toEqual({
       centerDiff: null,
       sidebarOpen: true,
@@ -92,7 +147,31 @@ describe('sidebar toggle', () => {
   });
 
   it('otherwise flips the persisted sidebar preference', () => {
-    expect(sidebarToggle({ layout: 'standard', sidebarOpen: true, centerDiff: null })).toEqual({
+    expect(
+      sidebarToggle({
+        layout: 'standard',
+        sidebarOpen: true,
+        previewSidebarOpen: false,
+        conflictFile: null,
+        centerDiff: null,
+      }),
+    ).toEqual({
+      sidebarOpen: false,
+    });
+  });
+});
+
+describe('layout and sidebar open', () => {
+  it('clears the preview sidebar when switching layout', () => {
+    expect(applyLayout('preview')).toEqual({ layout: 'preview', previewSidebarOpen: false });
+    expect(applyLayout('standard')).toEqual({ layout: 'standard', previewSidebarOpen: false });
+  });
+
+  it('opens the preview sidebar without writing the standard preference', () => {
+    expect(sidebarSetOpen({ layout: 'preview', conflictFile: null }, true)).toEqual({
+      previewSidebarOpen: true,
+    });
+    expect(sidebarSetOpen({ layout: 'standard', conflictFile: null }, false)).toEqual({
       sidebarOpen: false,
     });
   });

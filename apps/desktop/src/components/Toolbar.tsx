@@ -408,13 +408,14 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
         label={
           <span className="flex items-center gap-1">
             {sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} <Kbd>{modKey()}</Kbd>
-            <Kbd>B</Kbd>
+            <Kbd>L</Kbd>
           </span>
         }
       >
         <Button
           variant="ghost"
           size="icon"
+          data-sidebar-toggle=""
           aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
           className={!sidebarOpen ? 'text-primary' : undefined}
           onClick={() => {

@@ -27,8 +27,8 @@ A Diff between two commits, from a Graph multi-select or from Preview diff on a 
 _Avoid_: Preview Pull Request（作为独立工作面）, PR 预览（当指一块新界面）
 
 **Sidebar**:
-The left region of repository refs: Branches, Worktrees, Pull requests, Tags, Stashes, Remotes, Submodules.
-_Avoid_: repository list（仓库列表 — 那是标签栏）, 分支栏（Sidebar 不只分支）
+The left region of repository refs: Branches, Worktrees, Pull requests, Tags, Stashes, Remotes, Submodules. In Standard it is a column; in Preview it covers the left of the workspace above the Terminal without resizing other surfaces, and is closed unless asked for in that session — including over File history, Blame, and the editor. It does not cover the Conflict resolver. Leaving it for another surface closes it; choosing a ref does not. Same Surface, not a Panel.
+_Avoid_: repository list（仓库列表 — 那是标签栏）, 分支栏（Sidebar 不只分支）, Sidebar overlay（那还是 Sidebar）
 
 **Conflict resolver**:
 A full-window editor for one conflicted file, with sides A, B, and Result.
@@ -78,8 +78,8 @@ Graph-centered. Opening a Diff covers the Graph and hides the Sidebar.
 _Avoid_: immersive（沉浸式）
 
 **Preview**:
-The Graph stays visible as the current branch's single-lane commit list; the Diff docks on the right. Graph display columns are a Standard preference and do not apply here.
-_Avoid_: Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）
+The Graph stays visible as the current branch's single-lane commit list; the Diff docks on the right. The Sidebar is not a column here. Graph display columns are a Standard preference and do not apply here.
+_Avoid_: Preview Layer（那是 Layout，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）
 
 ## Operations
 

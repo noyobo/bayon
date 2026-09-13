@@ -358,6 +358,10 @@ export function RepositoryPage() {
         handler: () => {
           const ui = useUi.getState();
           if (ui.conflictFile) return;
+          if (ui.previewSidebarOpen) {
+            ui.setPreviewSidebarOpen(false);
+            return;
+          }
           if (ui.centerEditor) editorCloseShortcut.current?.();
           else if (ui.rangeDiff) closeRangeDiff();
           else if (ui.centerDiff) closeCenterDiff();

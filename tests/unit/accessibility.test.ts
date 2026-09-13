@@ -81,6 +81,36 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
   });
 });
 
+describe('Accessibility - Preview layout entry and overlay', () => {
+  it('Settings layout toggle has pressed state, StatusBar does not', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const settings = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/settings/SettingsDialog.tsx'),
+      'utf8',
+    );
+    const statusBar = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
+      'utf8',
+    );
+    expect(settings).toContain('aria-label="Standard layout"');
+    expect(settings).toContain('aria-label="Preview layout"');
+    expect(settings).toContain("aria-pressed={layout === 'standard'}");
+    expect(statusBar).not.toContain('aria-label="Preview layout"');
+  });
+
+  it('Preview sidebar overlay is marked for dismiss handling', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const layout = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
+      'utf8',
+    );
+    expect(layout).toContain('data-preview-sidebar');
+    expect(layout).toContain('shadow-soft');
+  });
+});
+
 describe('Accessibility - List items need proper structure', () => {
   it('FileHistoryPanel commit rows should have semantic structure', () => {
     const fs = require('fs');

@@ -80,7 +80,7 @@ export function Inspector() {
 
   return (
     <aside className="flex h-full flex-col bg-surface" aria-label="Inspector">
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border-subtle px-2">
+      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border-subtle px-2">
         <span className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
           {commit || commitError ? (isStash ? 'Stash' : 'Commit') : 'Working copy'}
         </span>

@@ -20,6 +20,7 @@
 ### 规范
 
 1. **[编码规范](./Coding-Standards-zh.md)** — Fragment、无障碍、commit 格式
+2. **[决策记录](./adr/)** — 难改的决定。[Preview 是偏好](./adr/0001-preview-layout-is-a-preference.md)（英文）
 
 ---
 

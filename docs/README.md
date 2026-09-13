@@ -20,6 +20,7 @@
 ### 📖 Standards
 
 1. **[Coding Standards](./Coding-Standards.md)** — Fragment, a11y, commit messages
+2. **[ADRs](./adr/)** — Hard-to-reverse calls. [Preview is a preference](./adr/0001-preview-layout-is-a-preference.md)
 
 ---
 
@@ -76,6 +77,7 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 | [E2E-TESTING.md](./E2E-TESTING.md) | Guide | Developers | ⭐⭐ High |
 | [Development.md](./Development.md) | Guide | Developers | ⭐ Medium |
 | [Coding-Standards.md](./Coding-Standards.md) | Reference | Developers | ⭐ Medium |
+| [adr/](./adr/) | Decisions | Developers | ⭐ Medium |
 | [../README.md](../README.md) | Overview | All | ⭐ Medium |
 | [../TESTING_STRATEGY.md](../TESTING_STRATEGY.md) | Overview | Developers | Medium |
 | [README-zh.md](./README-zh.md) | 中文索引 | 人 | — |
