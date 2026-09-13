@@ -47,6 +47,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).toContain('aria-label="Copy error"');
     expect(content).toContain('aria-label="Resize blame columns"');
     expect(content).toContain('useDefaultLayout');
+    expect(content).not.toContain('y: 6');
   });
 
   it('FileActionsMenu has Blame and File history items', () => {
@@ -107,6 +108,9 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(src).toContain('blameAtOid={commit.oid}');
     expect(src).not.toMatch(/<History \/> File history/);
     expect(src).not.toMatch(/Blame at this commit/);
+    expect(src).not.toContain('transition-transform');
+    expect(src).not.toContain('transition-opacity');
+    expect(src).toContain('<ChevronDown');
   });
 });
 
@@ -140,6 +144,8 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     expect(layout).toContain('useDefaultLayout');
     expect(layout).toContain('onlySaveAfterUserInteractions');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
+    expect(layout).toContain('if (!fileView) return inner');
+    expect(layout).toContain('initial={{ opacity: 0, y: 6 }}');
   });
 });
 
@@ -219,6 +225,9 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('overflow-y-auto');
     expect(src).toContain('sticky top-0');
     expect(src).toContain('sticky top-9');
+    expect(src).toContain('peer-focus-visible:ring-2');
+    expect(src).toContain('peer-focus-visible:ring-inset');
+    expect(src).toContain('z-30');
     expect(src).not.toContain('Show full message');
     expect(src).toContain(
       "aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}",

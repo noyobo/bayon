@@ -171,6 +171,7 @@ const FileRow = memo(function FileRow({
           </button>
         ) : null
       }
+      actionHint={onDiscard ? `Delete ${file.path}` : undefined}
     />
   );
   if (treeMode) return row;
@@ -979,6 +980,7 @@ export function WorkingCopyPanel() {
                       className="group w-full text-left transition-colors hover:bg-danger/10"
                       onClick={() => openConflict(file)}
                       action={<span className={fileRowActionClass}>Resolve</span>}
+                      actionHint={`Resolve ${file}`}
                     />
                   ))}
                 </div>
