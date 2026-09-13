@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'bun:test';
+import { compactTime } from '@/shared/utils';
+
+const now = 1_800_000_000;
+
+describe('compactTime', () => {
+  it('is number, space, then a pluralized unit', () => {
+    expect(compactTime(now - 20, now)).toBe('just now');
+    expect(compactTime(now - 60, now)).toBe('1 min');
+    expect(compactTime(now - 5 * 60, now)).toBe('5 mins');
+    expect(compactTime(now - 3600, now)).toBe('1 hour');
+    expect(compactTime(now - 3 * 3600, now)).toBe('3 hours');
+    expect(compactTime(now - 86400, now)).toBe('1 day');
+    expect(compactTime(now - 2 * 86400, now)).toBe('2 days');
+    expect(compactTime(now - 40 * 86400, now)).toBe('1 month');
+    expect(compactTime(now - 80 * 86400, now)).toBe('2 months');
+    expect(compactTime(now - 400 * 86400, now)).toBe('1 year');
+    expect(compactTime(now - 800 * 86400, now)).toBe('2 years');
+  });
+});

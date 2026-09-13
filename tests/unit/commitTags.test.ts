@@ -56,4 +56,8 @@ describe('CommitRow tag chip', () => {
   it('does not put tags in the branch column', () => {
     expect(source).not.toMatch(/else \{[\s\S]*tag: true/);
   });
+
+  it('hints the full timestamp on the date cell', () => {
+    expect(source).toContain('<Hint label={formatDate(commit.author.time)} side="right">');
+  });
 });

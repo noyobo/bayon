@@ -10,6 +10,21 @@ export function timeAgo(unixSeconds: number): string {
   return `${Math.floor(diff / (86400 * 365))}y ago`;
 }
 
+function countWord(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+/** Same buckets as `timeAgo`, without the repeated “ago”: `5 mins`, `3 days`. */
+export function compactTime(unixSeconds: number, now = Date.now() / 1000): string {
+  const diff = Math.max(0, now - unixSeconds);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return countWord(Math.floor(diff / 60), 'min');
+  if (diff < 86400) return countWord(Math.floor(diff / 3600), 'hour');
+  if (diff < 86400 * 30) return countWord(Math.floor(diff / 86400), 'day');
+  if (diff < 86400 * 365) return countWord(Math.floor(diff / (86400 * 30)), 'month');
+  return countWord(Math.floor(diff / (86400 * 365)), 'year');
+}
+
 export function formatDate(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleString(undefined, {
     year: 'numeric',
