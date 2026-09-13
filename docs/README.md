@@ -20,7 +20,7 @@
 ### 📖 Standards
 
 1. **[Coding Standards](./Coding-Standards.md)** — Fragment, a11y, commit messages
-2. **[ADRs](./adr/)** — Hard-to-reverse calls. [Preview is a preference](./adr/0001-preview-layout-is-a-preference.md)
+2. **[ADRs](./adr/)** — Hard-to-reverse calls. [Preview is a preference](./adr/0001-preview-layout-is-a-preference.md), [File type icons are Material](./adr/0004-file-type-icons-are-material.md)
 
 ---
 

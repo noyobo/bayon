@@ -38,6 +38,7 @@ import {
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
@@ -734,7 +735,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         )}
       </div>
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
-        <FileText className="size-3.5 shrink-0 text-muted" aria-hidden />
+        <FileTypeIcon path={target.path} className="size-3.5" />
         <span className="min-w-0 flex-1 select-none truncate font-mono text-xs" title={target.path}>
           {target.path}
         </span>

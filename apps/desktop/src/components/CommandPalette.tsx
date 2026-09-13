@@ -673,7 +673,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 onSelect={openRepository}
               />
               <PaletteItem
-                icon={<GitBranchPlus />}
+                icon={<FolderGit2 />}
                 label="Clone repository…"
                 onSelect={() => {
                   close();

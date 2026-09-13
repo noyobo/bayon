@@ -1,6 +1,7 @@
 import { Command } from 'cmdk';
 import {
   Archive,
+  FolderGit2,
   FolderOpen,
   FolderTree,
   GitBranchPlus,
@@ -157,7 +158,7 @@ export function PanelsDialog() {
     },
     {
       id: 'clone',
-      icon: <GitBranchPlus />,
+      icon: <FolderGit2 />,
       label: 'Clone repository…',
       action: () => {
         setPanelsOpen(false);

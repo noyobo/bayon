@@ -89,6 +89,12 @@ _Avoid_: immersive（沉浸式）
 The Graph stays visible as the current branch's single-lane commit list; Diff or Blame docks on the right. The Sidebar is not a column here. Graph display columns are a Standard preference and do not apply here.
 _Avoid_: Preview Layer（那是 Layout，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）
 
+## Chrome
+
+**File type icon**:
+The glyph for what kind of file a path is, keyed by the current path's filename. It sits next to the path on Diff, Blame, and File history, and on file lists in the Working copy, Commit details, Range diff, and Conflict resolver. It does not replace the Surface's own icon.
+_Avoid_: language icon（那是高亮的 languageOf）, editor icon（那是 External Editor）, folder icon（目录仍是 lucide Folder）, vscode-icons, file preview icon
+
 ## Operations
 
 **Find**:

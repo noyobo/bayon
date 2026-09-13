@@ -49,6 +49,8 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
+import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { StatusBadge } from '@/components/StatusBadge';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -332,7 +334,6 @@ export function CommitDetails({
   const renderDiffRow = (diff: CommitFileInfo, depth?: number) => {
     const diffOid = diff.sourceOid ?? commit.oid;
     const active = centerDiff?.path === diff.path && centerDiff.oid === diffOid;
-    const meta = statusMeta[diff.status];
     return (
       <Hint key={diff.path} label={diff.path} side="left" className="max-w-[34rem] font-mono">
         <div
@@ -377,12 +378,8 @@ export function CommitDetails({
               else openCenterDiff({ path: diff.path, oid: diffOid, oldPath: diff.oldPath });
             }}
           >
-            <Badge
-              tone={meta?.tone ?? 'neutral'}
-              className="w-5 shrink-0 justify-center px-0 font-mono"
-            >
-              {meta?.mark ?? '?'}
-            </Badge>
+            <StatusBadge kind={diff.status} />
+            <FileTypeIcon path={diff.path} />
             <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
               <span className="max-w-full shrink-0 truncate">{basename(diff.path)}</span>
               {!fileTree && dirname(diff.path) && (

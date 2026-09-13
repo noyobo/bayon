@@ -21,7 +21,6 @@ import {
   Copy,
   FolderGit2,
   FolderOpen,
-  GitBranchPlus,
   MoreHorizontal,
   Search,
   Settings,
@@ -179,7 +178,7 @@ export function WelcomePage() {
             className="group flex items-center gap-4 rounded-lg border border-border bg-surface p-4 text-left shadow-soft transition-colors hover:border-primary/50 hover:bg-surface-raised"
           >
             <span className="rounded-lg bg-info/15 p-2.5 text-info">
-              <GitBranchPlus className="size-5" />
+              <FolderGit2 className="size-5" />
             </span>
             <span>
               <span className="block font-medium">Clone repository</span>
@@ -221,7 +220,7 @@ export function WelcomePage() {
                       <FolderOpen className="size-3.5" /> Open
                     </Button>
                     <Button variant="secondary" size="sm" onClick={() => openDialog('clone')}>
-                      <GitBranchPlus className="size-3.5" /> Clone
+                      <FolderGit2 className="size-3.5" /> Clone
                     </Button>
                   </span>
                 }

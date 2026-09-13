@@ -1,6 +1,6 @@
 import { Badge, cn, Kbd, Spinner } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
-import { AlertTriangle, Clock, FolderOpen, FolderTree, GitBranchPlus } from 'lucide-react';
+import { AlertTriangle, Clock, FolderGit2, FolderOpen, FolderTree } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -273,7 +273,7 @@ export function RecentReposDialog() {
               className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-surface-raised"
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-info/15 text-info">
-                <GitBranchPlus className="size-4" />
+                <FolderGit2 className="size-4" />
               </span>
               <span className="flex-1">
                 <span className="block font-medium">Clone repository…</span>

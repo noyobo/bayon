@@ -10,7 +10,6 @@ import {
   splitCommitMessage,
 } from '@angkorgit/core';
 import {
-  Badge,
   Button,
   Checkbox,
   cn,
@@ -60,7 +59,9 @@ import {
   nextFold,
   treeIndent as sharedTreeIndent,
 } from '@/components/FileTree';
+import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
+import { StatusBadge } from '@/components/StatusBadge';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { AiText } from '@/features/ai/AiText';
@@ -76,24 +77,6 @@ import { useSettings } from '@/features/settings/store';
 import { focusRequests, useUi } from '@/features/ui/store';
 import { basename, dirname } from '@/shared/utils';
 import { useCommitDraft } from './draftStore';
-
-function statusBadge(kind: string | null) {
-  switch (kind) {
-    case 'new':
-    case 'untracked':
-      return <Badge tone="success">A</Badge>;
-    case 'modified':
-      return <Badge tone="info">M</Badge>;
-    case 'deleted':
-      return <Badge tone="danger">D</Badge>;
-    case 'renamed':
-      return <Badge tone="primary">R</Badge>;
-    case 'conflicted':
-      return <Badge tone="danger">!</Badge>;
-    default:
-      return null;
-  }
-}
 
 const FileRow = memo(function FileRow({
   file,
@@ -145,7 +128,8 @@ const FileRow = memo(function FileRow({
         onCheckedChange={() => onPrimary(file, staged)}
         onClick={(e) => e.stopPropagation()}
       />
-      {statusBadge(conflicted && !staged ? 'conflicted' : kind)}
+      <StatusBadge kind={conflicted && !staged ? 'conflicted' : kind} />
+      <FileTypeIcon path={file.path} />
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
         <span className="max-w-full shrink-0 truncate text-foreground">{basename(file.path)}</span>
         {file.isSubmodule && (
@@ -1005,9 +989,8 @@ export function WorkingCopyPanel() {
                       className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-danger/10"
                       onClick={() => openConflict(file)}
                     >
-                      <Badge tone="danger" className="w-5 shrink-0 justify-center px-0 font-mono">
-                        !
-                      </Badge>
+                      <StatusBadge kind="conflicted" />
+                      <FileTypeIcon path={file} />
                       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
                         <span className="max-w-full shrink-0 truncate font-medium text-foreground">
                           {basename(file)}

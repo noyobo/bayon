@@ -1,6 +1,6 @@
 import type { CommitFileInfo, FileDiff } from '@angkorgit/core';
 import { filterFiles } from '@angkorgit/core';
-import { Badge, Button, cn, Hint, Kbd, Spinner } from '@angkorgit/design-system';
+import { Button, cn, Hint, Kbd, Spinner } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +12,8 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
+import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { StatusBadge } from '@/components/StatusBadge';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
@@ -169,7 +171,6 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   const scrollRef = useRef<HTMLDivElement>(null!);
 
   const renderRow = (diff: CommitFileInfo) => {
-    const meta = statusMeta[diff.status];
     return (
       <button
         key={diff.path}
@@ -183,9 +184,8 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           });
         }}
       >
-        <Badge tone={meta.tone} className="shrink-0 font-mono text-[10px]">
-          {meta.mark}
-        </Badge>
+        <StatusBadge kind={diff.status} />
+        <FileTypeIcon path={diff.path} />
         <span className="max-w-full shrink-0 truncate font-medium">{basename(diff.path)}</span>
         <span className="min-w-0 flex-1 truncate text-faint">{dirname(diff.path)}</span>
         {!diff.oldPath && (
@@ -199,7 +199,6 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   };
 
   const renderTreeRow = (diff: CommitFileInfo, depth: number) => {
-    const meta = statusMeta[diff.status];
     return (
       <button
         key={diff.path}
@@ -214,9 +213,8 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           });
         }}
       >
-        <Badge tone={meta.tone} className="shrink-0 font-mono text-[10px]">
-          {meta.mark}
-        </Badge>
+        <StatusBadge kind={diff.status} />
+        <FileTypeIcon path={diff.path} />
         <span className="max-w-full shrink-0 truncate font-medium">{basename(diff.path)}</span>
         <span className="min-w-0 flex-1" />
         {!diff.oldPath && (

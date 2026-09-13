@@ -27,6 +27,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
@@ -141,12 +142,15 @@ export function BlamePanel({ target }: { target: BlameTarget | null }) {
           </Button>
         </Hint>
         <UserRoundSearch className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate text-xs">
-          <span className="text-muted">Blame:</span>{' '}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
+          <span className="text-muted">Blame:</span>
           {target ? (
             <Fragment>
-              <span className="font-medium text-foreground">{basename(target.file)}</span>
-              {dir && <span className="ml-1.5 text-faint">{dir}</span>}
+              <FileTypeIcon path={target.file} className="size-3.5" />
+              <span className="min-w-0 truncate">
+                <span className="font-medium text-foreground">{basename(target.file)}</span>
+                {dir && <span className="ml-1.5 text-faint">{dir}</span>}
+              </span>
             </Fragment>
           ) : (
             <span className="text-muted">no file selected</span>

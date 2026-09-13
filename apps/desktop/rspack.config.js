@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@rspack/cli';
@@ -6,6 +7,11 @@ import { rspack } from '@rspack/core';
 import { ReactRefreshRspackPlugin } from '@rspack/plugin-react-refresh';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const materialIconsDir = path.join(
+  path.dirname(require.resolve('material-icon-theme/package.json')),
+  'icons',
+);
 
 // Get git commit hash at build time
 const getGitHash = () => {
@@ -100,6 +106,9 @@ export default defineConfig({
     new rspack.HtmlRspackPlugin({
       template: './index.html',
       filename: 'index.html',
+    }),
+    new rspack.CopyRspackPlugin({
+      patterns: [{ from: materialIconsDir, to: 'material-icons' }],
     }),
     isDev && !isCi && new ReactRefreshRspackPlugin(),
     new rspack.DefinePlugin({

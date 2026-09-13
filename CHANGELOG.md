@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **File status letters sit in a fixed circle.** A / M / D / R / ! on file rows are the same 16px round badge, not a pill that grows with the letter.
 - **Blame stays next to the file list.** In Preview it occupies the right dock, not the whole workspace. The Inspector stays, so ↑↓ walks files while Blame follows. New or untracked files keep Blame open and say why. Escape returns to the Diff of the same file.
 - **File history stays next to the file list.** Same as Blame: Preview docks it on the right; Standard covers the Graph; the Inspector stays so ↑↓ walks files. Escape returns to the Diff of the same file.
 - **Blame author column is resizable.** Drag the seam beside the line numbers; the width is remembered like the other workspace splits.
@@ -26,6 +27,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **File type icons on paths.** Diff, Blame, File history, and file lists show a Material Icon Theme glyph for the current filename. Status badges and Surface icons stay. Folders are still the outline folder mark.
 - **Commit files sort by path, with an optional group-by-change switch.** The Files header switch stacks modified / added / deleted / renamed headings on that path order. It hides while the folder tree is on, and the preference is remembered with the other workspace settings.
 - **Commit rows show tags next to the message.** Multiple tags stack into one chip (newest semver on top); hover lists the rest. The branch column no longer repeats them.
 - **Status bar shows AI reachability.** A dot plus last-used time (first successful

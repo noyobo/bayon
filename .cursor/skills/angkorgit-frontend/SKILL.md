@@ -70,7 +70,7 @@ Prove it with a **unit** test that reads the source (`tests/unit/accessibility.t
 ## Visual
 
 - Colors via tokens only (`bg-surface`, `bg-surface-raised`, `text-foreground`, `text-muted`, `border-border`). Tokens: `packages/design-system/src/tokens.css`
-- No hex in components
+- No hex in components. File type icons are the exception: `FileTypeIcon` from `@/components/FileTypeIcon` (Material, baked fills).
 - Explicit `<Fragment>` / `import { Fragment } from 'react'` — no `<>`
 - Large lists: `@tanstack/react-virtual` (see `VirtualDiff`, commit graph)
 - `.no-drag` on interactive controls inside the title-bar drag region

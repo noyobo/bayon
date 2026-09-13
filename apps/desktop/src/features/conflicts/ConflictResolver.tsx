@@ -26,6 +26,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -1224,7 +1225,8 @@ export function ConflictResolver({
           <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">
             Resolve conflicts
           </p>
-          <p className="flex min-w-0 items-baseline gap-1.5 text-sm">
+          <p className="flex min-w-0 items-center gap-1.5 text-sm">
+            <FileTypeIcon path={file} />
             <span className="max-w-full shrink-0 truncate font-semibold text-foreground">
               {basename(file)}
             </span>
