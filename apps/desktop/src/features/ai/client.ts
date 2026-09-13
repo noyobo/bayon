@@ -1,4 +1,4 @@
-import { type AiProvider, createAiProvider } from '@angkorgit/core';
+import { type AiProvider, aiReady, createAiProvider, isAiConfigured } from '@angkorgit/core';
 import { ipc } from '@/core/ipc';
 import { useSettings } from '@/features/settings/store';
 
@@ -14,9 +14,6 @@ export function getAiProvider(): AiProvider {
   );
 }
 
-export function aiConfigured(): boolean {
-  const { ai } = useSettings.getState();
-  if (ai.provider === 'cli') return !!ai.cliAgent;
-  if (ai.provider === 'ollama' || ai.provider === 'lmstudio') return !!ai.model;
-  return !!ai.apiKey && !!ai.model;
+export function useAiReady(): boolean {
+  return useSettings((s) => aiReady(isAiConfigured(s.ai), s.aiReachable));
 }

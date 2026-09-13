@@ -732,7 +732,7 @@ const SHORTCUTS: Array<[string, string[]]> = [
 
 export function SettingsDialog() {
   const repo = useRepo((s) => s.repo);
-  const { dialog, closeDialog } = useUi();
+  const { dialog, dialogContext, closeDialog } = useUi();
   const layout = useUi((s) => s.layout);
   const setLayout = useUi((s) => s.setLayout);
   const open = dialog === 'settings';
@@ -742,7 +742,6 @@ export function SettingsDialog() {
   const [gitName, setGitName] = useState('');
   const [gitEmail, setGitEmail] = useState('');
   const [testing, setTesting] = useState(false);
-  const [aiStatus, setAiStatus] = useState<'unknown' | 'ok' | 'fail'>('unknown');
   const [profileLabel, setProfileLabel] = useState('');
   const [profileName, setProfileName] = useState('');
   const [profileEmail, setProfileEmail] = useState('');
@@ -836,16 +835,16 @@ export function SettingsDialog() {
     setTesting(true);
     try {
       const ok = await getAiProvider().ping();
-      setAiStatus(ok ? 'ok' : 'fail');
+      settings.setAiReachable(ok ? 'ok' : 'fail');
     } catch {
-      setAiStatus('fail');
+      settings.setAiReachable('fail');
     } finally {
       setTesting(false);
     }
   };
   useEffect(() => {
-    setAiStatus('unknown');
-  }, [settings.ai.provider, settings.ai.baseUrl, settings.ai.apiKey, settings.ai.cliAgent]);
+    if (open && dialogContext === 'ai') setSection('ai');
+  }, [open, dialogContext]);
 
   const preset = AI_PROVIDER_PRESETS[settings.ai.provider];
   const active = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
@@ -1577,13 +1576,13 @@ export function SettingsDialog() {
                       )}
                       <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3">
                         <span className="flex items-center gap-1.5 text-xs">
-                          {aiStatus === 'ok' && (
+                          {settings.aiReachable === 'ok' && (
                             <>
                               <span className="size-1.5 rounded-full bg-success" />
                               <span className="text-success">Reachable</span>
                             </>
                           )}
-                          {aiStatus === 'fail' && (
+                          {settings.aiReachable === 'fail' && (
                             <>
                               <span className="size-1.5 rounded-full bg-danger" />
                               <span className="text-danger">
@@ -1592,7 +1591,7 @@ export function SettingsDialog() {
                               </span>
                             </>
                           )}
-                          {aiStatus === 'unknown' && (
+                          {settings.aiReachable === 'unknown' && (
                             <span className="text-faint">Connection not tested yet</span>
                           )}
                         </span>

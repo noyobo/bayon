@@ -8,6 +8,13 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Commit inspector leads with the file list.** Author, hash, parents/refs, and the
+  message sit in a fixed footer. Subject and body share a 4-line scroll box;
+  there is no expand-in-place.
+- **AI actions stay hidden until a Test connection succeeds.** Explain, generate
+  commit message, review, conflict help, and PR description all use that gate.
+  Changing provider, key, URL, model, or CLI agent clears the result. Explanations
+  open in the existing dialog, not inline.
 - **Diff file identity sits on its own row.** The path, −/+ line counts, change count, and close button live under the tool row so a long path is no longer squeezed next to the view toggles.
 - **Preview layout is a Settings preference.** Switch it in Settings → Appearance
   (or the command palette), not the status bar. In Preview, ⌘L slides the Sidebar
@@ -16,6 +23,10 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Commit rows show tags next to the message.** Multiple tags stack into one chip (newest semver on top); hover lists the rest. The branch column no longer repeats them.
+- **Status bar shows AI reachability.** A dot plus last-used time (first successful
+  test, then each Explain click). No polling. Click opens Settings → AI.
+- **Window size, position, and pane widths persist.** Resize or move the desktop window, or drag a workspace/conflict splitter, and the next start restores them. Browser demo (`bun run dev`) still does not control the browser window.
 - **Diff Expand grows one block at a time.** Click Expand Up / Down / All to splice about 20 lines of file text into a hunk (GitHub Desktop's model). Show whole file uses the same splice and turns off back to the original hunks. Binary and oversized files have neither control.
 - **Quality Checklist and Testing Guide.** New comprehensive documentation at
   `docs/Quality-Checklist.md` and `docs/Testing-Guide.md` capturing lessons from
@@ -29,6 +40,9 @@ All notable changes to AngKorGit are documented here. The format follows
 - **Stage / Unstage on a later hunk no longer fails with `hunk at line N did not apply`.** Isolated apply now locates the hunk at the current file’s line numbers, the same way line staging already did.
 - **A partially staged file keeps both sides visible.** Stage hunk no longer hides the staged hunk until the rest of the file is staged — Unstage stays on that hunk in the same diff.
 - **Hovering Stage or Unstage lights up that hunk.** The wash fills the @@ header too. Split only marks the control’s header and the +/− lines on each side.
+- **Blame of an uncommitted edit no longer aborts the app.** libgit2 splits working-copy hunks with a commit id and a null author; we read the author from the commit instead. Blame stays disabled on a brand-new file that has never been committed.
+- **Blame on a deleted file uses the last commit that still had it.** A deleting commit (or a working-copy delete) no longer errors that the path is missing.
+- **Blame follows a moved file.** A committed rename keeps the original line authors. Staged or unstaged `mv` blames through the old path on HEAD. Blame at a commit from before the rename (or “Blame before this commit”) maps the current name back instead of reporting the file missing.
 
 ### Added (from v0.13.0)
 

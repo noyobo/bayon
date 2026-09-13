@@ -33,7 +33,13 @@ function copySide(diff: FileDiff, side: DiffSide): void {
 
 const isEditableTarget = (): boolean => {
   const el = document.activeElement as HTMLElement | null;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+  if (!el) return false;
+  return (
+    el.tagName === 'INPUT' ||
+    el.tagName === 'TEXTAREA' ||
+    el.isContentEditable ||
+    !!el.closest('[data-select-scope]')
+  );
 };
 
 export function useDiffSelectAll(

@@ -41,6 +41,40 @@ const SUBJECTS = [
   'feat(ai): provider registry + adapters',
 ];
 
+const BODIES = [
+  `Unify workspace scripts and the release flow on bun, and add
+workspace:* resolutions so leftover packages stop pinning
+their own copies.
+
+Yarn Classic and Yarn Berry were both in the tree. The
+install path now goes through bun.lock. Scripts that called
+yarn workspace now call bun run --filter.
+
+Co-authored-by: Cursor <cursoragent@cursor.com>
+Co-authored-by: Maly Sok <maly@angkorgit.dev>`,
+  `Word diff treated a rename as a delete plus an add, so the
+minimap painted the whole file red/green and Find skipped
+the new path.
+
+Walk the rename header first, then map old-line hits onto
+the new file. Binary and copy detections stay unchanged.
+
+Fixes the case where a file moved across two directories
+in the same commit and the side-by-side view went blank.`,
+  `The lane allocator lived in CommitGraph and ran again on
+every scroll tick. Pull it into a pure function so the
+virtualizer can ask for a window without rebuilding the
+whole graph.
+
+Also drops the unused lane-color cache that grew with
+history size and never evicted.`,
+];
+
+function demoBody(i: number): string {
+  if (i === 1 || i === 3 || i % 6 === 0) return BODIES[i % BODIES.length];
+  return '';
+}
+
 function makeCommits(count: number): CommitInfo[] {
   const commits: CommitInfo[] = [];
   const now = 1754200000;
@@ -56,7 +90,7 @@ function makeCommits(count: number): CommitInfo[] {
       oid,
       shortOid: oid.slice(0, 8),
       summary: isMerge ? `Merge branch 'feature/lane-${i % 5}'` : SUBJECTS[i % SUBJECTS.length],
-      body: i % 6 === 0 ? 'Detailed explanation of the change,\nwrapped at 72 columns.' : '',
+      body: demoBody(i),
       author: { ...author, time: now - i * 5400 },
       committer: { ...author, time: now - i * 5400 },
       parents: i === count - 1 ? [] : parents,
@@ -70,7 +104,13 @@ function makeCommits(count: number): CommitInfo[] {
                   name: 'refs/remotes/origin/main',
                   shorthand: 'origin/main',
                 },
+                { kind: 'tag', name: 'refs/tags/v0.3.0', shorthand: 'v0.3.0' },
                 { kind: 'tag', name: 'refs/tags/v0.4.0', shorthand: 'v0.4.0' },
+                {
+                  kind: 'tag',
+                  name: 'refs/tags/release-candidate-for-the-big-migration',
+                  shorthand: 'release-candidate-for-the-big-migration',
+                },
               ]
             : i === 5
               ? [
@@ -268,7 +308,13 @@ export const demoBranches: BranchInfo[] = [
 
 export const demoTags: TagInfo[] = [
   { name: 'v0.4.0', targetOid: ALL_COMMITS[2].oid, message: 'Release 0.4.0', isAnnotated: true },
-  { name: 'v0.3.0', targetOid: ALL_COMMITS[40].oid, message: null, isAnnotated: false },
+  { name: 'v0.3.0', targetOid: ALL_COMMITS[2].oid, message: null, isAnnotated: false },
+  {
+    name: 'release-candidate-for-the-big-migration',
+    targetOid: ALL_COMMITS[2].oid,
+    message: null,
+    isAnnotated: false,
+  },
 ];
 
 export const demoWorktrees: WorktreeInfo[] = [

@@ -1,4 +1,4 @@
-import { forgeNoun, pickForgeRemote } from '@angkorgit/core';
+import { forgeNoun, isAiConfigured, pickForgeRemote } from '@angkorgit/core';
 import {
   cn,
   DropdownMenu,
@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
   Hint,
 } from '@angkorgit/design-system';
-import { Check, GitBranch, GitPullRequest, Pencil, ZoomIn } from 'lucide-react';
+import { Check, GitBranch, GitPullRequest, Pencil, Sparkles, ZoomIn } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { appVersion, openExternal } from '@/core/ipc';
@@ -15,7 +15,7 @@ import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { currentPullRequestUrl } from '@/shared/utils';
+import { currentPullRequestUrl, formatDate, timeAgo } from '@/shared/utils';
 
 const ZOOM_LEVELS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
 
@@ -25,6 +25,10 @@ export function StatusBar() {
   const remotes = useRepo((s) => s.remotes);
   const zoom = useSettings((s) => s.zoom);
   const setZoom = useSettings((s) => s.setZoom);
+  const ai = useSettings((s) => s.ai);
+  const aiReachable = useSettings((s) => s.aiReachable);
+  const aiLastUsedAt = useSettings((s) => s.aiLastUsedAt);
+  const aiConfigured = isAiConfigured(ai);
   const [version, setVersion] = useState('');
 
   useEffect(() => {
@@ -84,6 +88,38 @@ export function StatusBar() {
       )}
 
       <span className="flex-1" />
+
+      {aiConfigured && (
+        <Hint label={aiLastUsedAt ? `Last used ${formatDate(aiLastUsedAt)}` : 'Open AI settings'}>
+          <button
+            type="button"
+            className="flex select-none items-center gap-1.5 rounded px-1 hover:bg-surface-raised hover:text-foreground"
+            aria-label={
+              aiReachable === 'ok'
+                ? `AI reachable${aiLastUsedAt ? `, last used ${timeAgo(aiLastUsedAt)}` : ''}`
+                : aiReachable === 'fail'
+                  ? `AI not reachable${aiLastUsedAt ? `, last used ${timeAgo(aiLastUsedAt)}` : ''}`
+                  : 'AI connection not tested'
+            }
+            onClick={() => openDialog('settings', 'ai')}
+          >
+            <span
+              className={cn(
+                'size-1.5 shrink-0 rounded-full',
+                aiReachable === 'ok' && 'bg-success',
+                aiReachable === 'fail' && 'bg-danger',
+                aiReachable === 'unknown' && 'bg-border',
+              )}
+            />
+            <Sparkles className="size-3 shrink-0" />
+            {aiReachable === 'ok' && aiLastUsedAt
+              ? timeAgo(aiLastUsedAt)
+              : aiReachable === 'fail'
+                ? 'Not reachable'
+                : 'Not tested'}
+          </button>
+        </Hint>
+      )}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

@@ -43,6 +43,8 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
 
     // Verify header contains "Blame:" text
     expect(content).toContain('Blame:');
+    expect(content).toContain('select-text');
+    expect(content).toContain('aria-label="Copy error"');
   });
 
   it('FileActionsMenu has Blame and File history items', () => {
@@ -56,6 +58,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
 
     // Verify Blame menu item exists
     expect(content).toMatch(/<UserRoundSearch.*Blame/s);
+    expect(content).toContain('disabled={blameDisabled}');
 
     // Verify File history menu item exists
     expect(content).toMatch(/<Clock.*File history/s);
@@ -108,6 +111,9 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     );
     expect(layout).toContain('data-preview-sidebar');
     expect(layout).toContain('shadow-soft');
+    expect(layout).toContain('useDefaultLayout');
+    expect(layout).toContain('onlySaveAfterUserInteractions');
+    expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
   });
 });
 
@@ -168,6 +174,41 @@ describe('Accessibility - Diff hunk expand bars', () => {
     expect(src).toContain('ChevronUp');
     expect(src).toContain('unmodified');
     expect(src).toContain('aria-label={labeled ? label : undefined}');
+  });
+});
+
+describe('Accessibility - Commit inspector footer and AI status', () => {
+  it('lists files first and keeps the message in a 4-line footer', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    expect(src.indexOf('aria-label="Commit files"')).toBeLessThan(src.indexOf('h-[6.5em]'));
+    expect(src).toContain('h-[6.5em]');
+    expect(src).toContain('overflow-y-auto');
+    expect(src).not.toContain('Show full message');
+    expect(src).toContain(
+      "aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}",
+    );
+    expect(src).toContain('AiResultDialog');
+    expect(src).toContain('aria-label="Commit message"');
+    expect(src).toContain('data-select-scope');
+    expect(src).toContain('contentEditable');
+    expect(src).toContain('aria-readonly="true"');
+  });
+
+  it('status bar AI chip is a labeled button that opens Settings', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('AI connection not tested');
+    expect(src).toContain("openDialog('settings', 'ai')");
+    expect(src).toContain('type="button"');
   });
 });
 

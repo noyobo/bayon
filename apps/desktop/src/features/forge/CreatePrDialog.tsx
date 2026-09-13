@@ -28,7 +28,7 @@ import { ArrowRight, Eye, GitPullRequest, Sparkles, Square, Users } from 'lucide
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
-import { aiConfigured, getAiProvider } from '@/features/ai/client';
+import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { forgeProviderFor, useForge } from './store';
@@ -68,6 +68,7 @@ export function CreatePrDialog() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const aiReady = useAiReady();
   const aiRun = useRef(0);
   const baseTouched = useRef(false);
 
@@ -304,7 +305,7 @@ export function CreatePrDialog() {
               }}
               className="min-h-32 pr-9 font-mono text-xs"
             />
-            {aiConfigured() && (
+            {(aiReady || generating) && (
               <Hint label={generating ? 'Stop generating' : 'Generate a description with AI'}>
                 <Button
                   variant="ghost"

@@ -17,13 +17,10 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArchiveRestore,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Cloud,
   Copy,
   History,
-  Maximize2,
   Monitor,
   Sparkles,
   Tag as TagIcon,
@@ -52,8 +49,7 @@ import {
 } from '@/components/FileTree';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
-import { AiText } from '@/features/ai/AiText';
-import { aiConfigured, getAiProvider } from '@/features/ai/client';
+import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { explainKeyFor, useAiWork } from '@/features/ai/workStore';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
@@ -190,7 +186,7 @@ export function CommitDetails({
   const aiText = useAiWork((s) => s.explains[explainKey] ?? null);
   const aiBusy = useAiWork((s) => !!s.explainBusy[explainKey]);
   const [aiExpanded, setAiExpanded] = useState(false);
-  const [bodyExpanded, setBodyExpanded] = useState(false);
+  const aiReady = useAiReady();
   const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
   const [foldState, setFoldState] = useState<FileTreeFoldState | null>(null);
   const [fileQuery, setFileQuery] = useState('');
@@ -234,8 +230,6 @@ export function CommitDetails({
       return next;
     });
   };
-  const longBody = commit.body.split('\n').length > 8 || commit.body.length > 600;
-  const scrollRef = useRef<HTMLDivElement>(null!);
   const filesRef = useRef<HTMLDivElement>(null!);
   const activeIndex = shownDiffs.findIndex(
     (d) => centerDiff?.path === d.path && centerDiff.oid === (d.sourceOid ?? commit.oid),
@@ -417,17 +411,18 @@ export function CommitDetails({
       useAiWork.getState().stopExplain(key);
       return;
     }
-    if (!aiConfigured()) {
-      toast.info('Configure an AI provider in Settings first');
-      return;
-    }
+    if (!aiReady) return;
+    useSettings.getState().markAiUsed();
     const run = useAiWork.getState().startExplain(key);
     const stillRunning = () => useAiWork.getState().isExplainRun(key, run);
     try {
       const fullDiffs = await ipc.diffCommit(repoPath, commit.oid);
       if (!stillRunning()) return;
       const text = await aiCapabilities.explainDiff(getAiProvider(), diffToText(fullDiffs));
-      if (stillRunning()) useAiWork.getState().setExplain(key, text);
+      if (stillRunning()) {
+        useAiWork.getState().setExplain(key, text);
+        setAiExpanded(true);
+      }
     } catch (error) {
       if (stillRunning()) {
         toast.error(
@@ -439,170 +434,19 @@ export function CommitDetails({
     }
   };
 
+  const committerNote =
+    commit.committer.email !== commit.author.email
+      ? `Committed by ${commit.committer.name}`
+      : undefined;
+
   return (
-    <div ref={scrollRef} className="flex h-full flex-col overflow-y-auto">
-      <div className="select-text border-b border-border-subtle px-4 pb-4 pt-3">
-        <h2 className="text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
-          {commit.summary}
-        </h2>
-        {commit.body && (
-          <div className="mt-2">
-            <pre
-              className={cn(
-                'whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-muted',
-                longBody && !bodyExpanded && 'line-clamp-[8]',
-              )}
-            >
-              {commit.body}
-            </pre>
-            {longBody && (
-              <button
-                type="button"
-                className="mt-1.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
-                onClick={() => setBodyExpanded((v) => !v)}
-              >
-                {bodyExpanded ? (
-                  <ChevronUp className="size-3" />
-                ) : (
-                  <ChevronDown className="size-3" />
-                )}
-                {bodyExpanded ? 'Show less' : 'Show full message'}
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="mt-3 rounded-md border border-border-subtle bg-surface-raised/50 p-2.5">
-          <div className="flex items-center gap-2.5">
-            <Avatar name={commit.author.name} email={commit.author.email} size={28} />
-            <span className="flex min-w-0 flex-1 select-none flex-col leading-tight">
-              <span className="truncate text-xs font-medium text-foreground">
-                {commit.author.name}
-              </span>
-              <span
-                className="truncate text-[11px] text-faint"
-                title={formatDate(commit.author.time)}
-              >
-                {timeAgo(commit.author.time)} · {formatDate(commit.author.time)}
-                {commit.committer.email !== commit.author.email &&
-                  ` · committed by ${commit.committer.name}`}
-              </span>
-            </span>
-            <Hint label="Copy full hash">
-              <button
-                className="flex h-6 shrink-0 items-center gap-1 rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] text-muted hover:text-foreground"
-                aria-label="Copy commit hash"
-                onClick={() => {
-                  void navigator.clipboard.writeText(commit.oid);
-                  toast.success('Commit hash copied');
-                }}
-              >
-                {commit.shortOid} <Copy className="size-2.5" />
-              </button>
-            </Hint>
-          </div>
-          {(commit.parents.length > 0 || commit.refs.length > 0) && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border-subtle pt-2">
-              {commit.parents.length > 0 && (
-                <span className="text-[11px] text-faint">
-                  {commit.parents.length > 1 ? 'Parents' : 'Parent'}
-                </span>
-              )}
-              {commit.parents.map((parent) => (
-                <button
-                  key={parent}
-                  className="flex h-5 items-center rounded border border-border-subtle bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
-                  onClick={() => select(parent)}
-                  title="Show this commit"
-                >
-                  {parent.slice(0, 7)}
-                </button>
-              ))}
-              {commit.refs.length > 0 && commit.parents.length > 0 && (
-                <span className="mx-0.5 h-3 w-px bg-border-subtle" />
-              )}
-              {commit.refs.map((ref) => (
-                <Badge
-                  key={ref.name}
-                  tone={
-                    ref.kind === 'tag'
-                      ? 'primary'
-                      : ref.kind === 'remoteBranch'
-                        ? 'info'
-                        : 'success'
-                  }
-                  className="max-w-48"
-                >
-                  {ref.kind === 'tag' && <TagIcon className="size-2.5 shrink-0" />}
-                  {ref.kind === 'remoteBranch' && <Cloud className="size-2.5 shrink-0" />}
-                  {(ref.kind === 'localBranch' || ref.kind === 'head') && (
-                    <Monitor className="size-2.5 shrink-0" />
-                  )}
-                  <span className="truncate">{ref.shorthand}</span>
-                </Badge>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-2 flex justify-end">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted"
-            onClick={() => void explain()}
-            disabled={loading}
-          >
-            {aiBusy ? (
-              <Fragment>
-                <Logo size={14} animated="loop" className="logo-draw-loop" />
-                Stop explaining
-              </Fragment>
-            ) : (
-              <Fragment>
-                <Sparkles className="text-primary" />
-                Explain with AI
-              </Fragment>
-            )}
-          </Button>
-        </div>
-        {aiText && (
-          <div className="mt-1 rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
-            <div className="flex items-center justify-between pl-3 pr-1.5 pt-1.5">
-              <span className="flex items-center gap-1.5 font-medium text-primary">
-                <Sparkles className="size-3.5" /> AI explanation
-              </span>
-              <Hint label="Open explanation in full view">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Open AI explanation in full view"
-                  onClick={() => setAiExpanded(true)}
-                >
-                  <Maximize2 className="size-3" />
-                </Button>
-              </Hint>
-            </div>
-            <div className="px-3 pb-2.5 pt-1">
-              <AiText text={aiText} />
-            </div>
-          </div>
-        )}
-        <AiResultDialog
-          open={aiExpanded && !!aiText}
-          onOpenChange={(open) => !open && setAiExpanded(false)}
-          title="AI explanation"
-          icon={<Sparkles className="size-4 text-primary" />}
-          text={aiText ?? ''}
-        />
-      </div>
-
+    <div className="flex h-full flex-col">
       <div
         ref={filesRef}
         tabIndex={0}
         aria-label="Commit files"
         onKeyDown={onFilesKeyDown}
-        className="rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+        className="min-h-0 flex-1 overflow-y-auto rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
       >
         <p className="flex items-center justify-between gap-2 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
           <span className="shrink-0">
@@ -710,11 +554,107 @@ export function CommitDetails({
             onFoldState={setFoldState}
           />
         ) : shownDiffs.length > VIRTUAL_FILE_THRESHOLD ? (
-          <VirtualFileRows diffs={shownDiffs} scrollRef={scrollRef} renderRow={renderDiffRow} />
+          <VirtualFileRows diffs={shownDiffs} scrollRef={filesRef} renderRow={renderDiffRow} />
         ) : (
           shownDiffs.map((diff) => renderDiffRow(diff))
         )}
       </div>
+      <div className="shrink-0 border-t border-border-subtle px-3 py-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto">
+          <Avatar name={commit.author.name} email={commit.author.email} size={20} />
+          <span
+            className="shrink-0 truncate text-[11px] font-medium text-foreground"
+            title={committerNote}
+          >
+            {commit.author.name}
+          </span>
+          <span className="shrink-0 text-[11px] text-faint" title={formatDate(commit.author.time)}>
+            {timeAgo(commit.author.time)}
+          </span>
+          <Hint label="Copy full hash">
+            <button
+              type="button"
+              className="flex h-5 shrink-0 items-center gap-1 rounded border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
+              aria-label="Copy commit hash"
+              onClick={() => {
+                void navigator.clipboard.writeText(commit.oid);
+                toast.success('Commit hash copied');
+              }}
+            >
+              {commit.shortOid} <Copy className="size-2.5" />
+            </button>
+          </Hint>
+          {commit.parents.map((parent) => (
+            <button
+              key={parent}
+              type="button"
+              className="flex h-5 shrink-0 items-center rounded border border-border-subtle bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
+              onClick={() => select(parent)}
+              title="Show this commit"
+            >
+              {parent.slice(0, 7)}
+            </button>
+          ))}
+          {commit.refs.map((ref) => (
+            <Badge
+              key={ref.name}
+              tone={
+                ref.kind === 'tag' ? 'primary' : ref.kind === 'remoteBranch' ? 'info' : 'success'
+              }
+              className="max-w-36 shrink-0"
+            >
+              {ref.kind === 'tag' && <TagIcon className="size-2.5 shrink-0" />}
+              {ref.kind === 'remoteBranch' && <Cloud className="size-2.5 shrink-0" />}
+              {(ref.kind === 'localBranch' || ref.kind === 'head') && (
+                <Monitor className="size-2.5 shrink-0" />
+              )}
+              <span className="truncate">{ref.shorthand}</span>
+            </Badge>
+          ))}
+          {(aiReady || aiBusy) && (
+            <Hint label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="ml-auto h-6 w-6 shrink-0"
+                aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}
+                onClick={() => void explain()}
+                disabled={loading && !aiBusy}
+              >
+                {aiBusy ? (
+                  <Logo size={14} animated="loop" className="logo-draw-loop" />
+                ) : (
+                  <Sparkles className="size-3.5 text-primary" />
+                )}
+              </Button>
+            </Hint>
+          )}
+        </div>
+        <pre
+          tabIndex={0}
+          data-select-scope
+          aria-label="Commit message"
+          aria-readonly="true"
+          contentEditable
+          suppressContentEditableWarning
+          spellCheck={false}
+          className="mt-1.5 h-[6.5em] overflow-y-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-muted caret-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+          onBeforeInput={(e) => e.preventDefault()}
+          onCut={(e) => e.preventDefault()}
+          onPaste={(e) => e.preventDefault()}
+          onDrop={(e) => e.preventDefault()}
+        >
+          <span className="font-semibold text-foreground">{commit.summary}</span>
+          {commit.body ? `\n${commit.body}` : ''}
+        </pre>
+      </div>
+      <AiResultDialog
+        open={aiExpanded && !!aiText}
+        onOpenChange={(open) => !open && setAiExpanded(false)}
+        title="AI explanation"
+        icon={<Sparkles className="size-4 text-primary" />}
+        text={aiText ?? ''}
+      />
       {stashFileMenu && (
         <DropdownMenu open onOpenChange={(o) => !o && setStashFileMenu(null)}>
           <DropdownMenuTrigger asChild>

@@ -2,10 +2,13 @@ import {
   AI_PROVIDER_PRESETS,
   type AiConfig,
   type AiProviderKind,
+  type AiReachability,
   type AiStyleConfig,
+  aiConfigFingerprint,
   type CommitStyle,
   DEFAULT_AI_STYLE,
   type ReviewStyle,
+  seedAiLastUsedAt,
 } from '@angkorgit/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -292,6 +295,8 @@ interface SettingsState {
   aiProfiles: Partial<Record<AiProviderKind, AiProfile>>;
   aiKeysMigrated: boolean;
   aiStyle: AiStyleConfig;
+  aiReachable: AiReachability;
+  aiLastUsedAt: number | null;
   setTheme: (theme: Theme) => void;
   setFollowSystem: (value: boolean) => void;
   setAccent: (accent: AccentId) => void;
@@ -313,6 +318,8 @@ interface SettingsState {
   removeProfile: (id: string) => void;
   setAi: (config: Partial<AiConfig>) => void;
   setAiProvider: (provider: AiProviderKind) => void;
+  setAiReachable: (reachable: AiReachability) => void;
+  markAiUsed: () => void;
   setCommitStyle: (style: Partial<CommitStyle>) => void;
   setReviewStyle: (style: Partial<ReviewStyle>) => void;
 }
@@ -369,6 +376,8 @@ export const useSettings = create<SettingsState>()(
       aiProfiles: {},
       aiKeysMigrated: false,
       aiStyle: DEFAULT_AI_STYLE,
+      aiReachable: 'unknown',
+      aiLastUsedAt: null,
       setTheme: (theme) => {
         applyTheme(theme);
         const pair = findThemePair(theme);
@@ -432,7 +441,12 @@ export const useSettings = create<SettingsState>()(
         if (config.apiKey !== undefined && config.apiKey !== s.ai.apiKey) {
           void ipc.aiKeySet(provider, config.apiKey);
         }
-        set({ ai, aiProfiles: { ...s.aiProfiles, [provider]: profile } });
+        const reset = aiConfigFingerprint(s.ai) !== aiConfigFingerprint(ai);
+        set({
+          ai,
+          aiProfiles: { ...s.aiProfiles, [provider]: profile },
+          ...(reset ? { aiReachable: 'unknown' as const, aiLastUsedAt: null } : {}),
+        });
       },
       setAiProvider: (provider) => {
         const s = get();
@@ -446,9 +460,19 @@ export const useSettings = create<SettingsState>()(
             [current.provider]: current.profile,
             [provider]: next,
           },
+          aiReachable: 'unknown',
+          aiLastUsedAt: null,
         });
         if (!next.apiKey) void loadAiKey(provider);
       },
+      setAiReachable: (aiReachable) => {
+        const now = Math.floor(Date.now() / 1000);
+        set((s) => ({
+          aiReachable,
+          aiLastUsedAt: seedAiLastUsedAt(aiReachable, s.aiLastUsedAt, now),
+        }));
+      },
+      markAiUsed: () => set({ aiLastUsedAt: Math.floor(Date.now() / 1000) }),
       setCommitStyle: (style) =>
         set((s) => ({ aiStyle: { ...s.aiStyle, commit: { ...s.aiStyle.commit, ...style } } })),
       setReviewStyle: (style) =>
@@ -467,6 +491,8 @@ export const useSettings = create<SettingsState>()(
           ...current,
           ...stored,
           ai: { ...current.ai, ...(stored.ai ?? {}) },
+          aiReachable: stored.aiReachable ?? current.aiReachable,
+          aiLastUsedAt: stored.aiLastUsedAt ?? current.aiLastUsedAt,
           aiStyle: {
             ...current.aiStyle,
             ...(stored.aiStyle ?? {}),

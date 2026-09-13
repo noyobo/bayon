@@ -2,6 +2,7 @@ import type { FileStatus } from '@angkorgit/core';
 import {
   aiCapabilities,
   buildStagedReviewSignature,
+  canBlameWorkingCopy,
   filterFiles,
   hashText,
   joinCommitMessage,
@@ -49,7 +50,6 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { StageButton, StageIcon } from '@/components/StageButton';
 import { FileFilterInput } from '@/components/FileFilterInput';
 import {
   FileTree,
@@ -60,10 +60,11 @@ import {
   nextFold,
   treeIndent as sharedTreeIndent,
 } from '@/components/FileTree';
+import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { AiText } from '@/features/ai/AiText';
-import { aiConfigured, getAiProvider } from '@/features/ai/client';
+import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useAiWork } from '@/features/ai/workStore';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
@@ -320,6 +321,7 @@ export function WorkingCopyPanel() {
   const setAmend = (value: boolean) => useCommitDraft.getState().setAmend(path, value);
   const [committing, setCommitting] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const aiReady = useAiReady();
   const aiRunRef = useRef(0);
   const [reviewExpanded, setReviewExpanded] = useState(false);
   const [waitIndex, setWaitIndex] = useState(0);
@@ -393,6 +395,7 @@ export function WorkingCopyPanel() {
   const stagedSignature = useMemo(() => buildStagedReviewSignature(files), [files]);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
+  const showAi = aiReady || aiBusy || reviewBusy;
   const reviewCurrent = review !== null && review.stagedSignature === stagedSignature;
 
   useEffect(() => {
@@ -626,10 +629,7 @@ export function WorkingCopyPanel() {
       setAiBusy(false);
       return;
     }
-    if (!aiConfigured()) {
-      toast.info('Configure an AI provider in Settings first');
-      return;
-    }
+    if (!aiReady) return;
     if (stagedFiles.length === 0) {
       toast.info('Stage some changes first');
       return;
@@ -658,10 +658,7 @@ export function WorkingCopyPanel() {
   };
 
   const reviewStaged = async () => {
-    if (!aiConfigured()) {
-      toast.info('Configure an AI provider in Settings first');
-      return;
-    }
+    if (!aiReady) return;
     if (stagedFiles.length === 0) {
       toast.info('Stage some changes first');
       return;
@@ -1201,6 +1198,7 @@ export function WorkingCopyPanel() {
                   externalEditor={externalEditor}
                   remotes={remotes}
                   headBranch={repo?.headBranch ?? null}
+                  blameDisabled={!canBlameWorkingCopy(fileMenu.file)}
                 >
                   {fileMenu.file.isSubmodule && (
                     <Fragment>
@@ -1407,26 +1405,28 @@ export function WorkingCopyPanel() {
                   {summary.length}/72
                 </span>
               )}
-              <Hint label={aiBusy ? 'Stop generating' : 'Generate message with AI'}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={
-                    aiBusy
-                      ? 'Stop generating the commit message'
-                      : 'Generate commit message with AI'
-                  }
-                  className="absolute right-1.5"
-                  disabled={reviewBusy}
-                  onClick={() => void generateMessage()}
-                >
-                  {aiBusy ? (
-                    <Logo size={14} animated="loop" className="logo-draw-loop" />
-                  ) : (
-                    <Sparkles className="size-3.5 text-primary" />
-                  )}
-                </Button>
-              </Hint>
+              {showAi && (
+                <Hint label={aiBusy ? 'Stop generating' : 'Generate message with AI'}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={
+                      aiBusy
+                        ? 'Stop generating the commit message'
+                        : 'Generate commit message with AI'
+                    }
+                    className="absolute right-1.5"
+                    disabled={reviewBusy}
+                    onClick={() => void generateMessage()}
+                  >
+                    {aiBusy ? (
+                      <Logo size={14} animated="loop" className="logo-draw-loop" />
+                    ) : (
+                      <Sparkles className="size-3.5 text-primary" />
+                    )}
+                  </Button>
+                </Hint>
+              )}
             </div>
             <div className="mx-3 h-px bg-border-subtle" />
             <Textarea
@@ -1452,21 +1452,23 @@ export function WorkingCopyPanel() {
               <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />
               <Undo2 className="size-3" /> Amend
             </label>
-            <Hint label="Review staged changes with AI before committing">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={reviewBusy || committing || aiBusy}
-                onClick={() => void reviewStaged()}
-              >
-                {reviewBusy ? (
-                  <Logo size={14} animated="loop" className="logo-draw-loop" />
-                ) : (
-                  <SearchCheck className="size-3 text-primary" />
-                )}
-                Review
-              </Button>
-            </Hint>
+            {showAi && (
+              <Hint label="Review staged changes with AI before committing">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={reviewBusy || committing || aiBusy}
+                  onClick={() => void reviewStaged()}
+                >
+                  {reviewBusy ? (
+                    <Logo size={14} animated="loop" className="logo-draw-loop" />
+                  ) : (
+                    <SearchCheck className="size-3 text-primary" />
+                  )}
+                  Review
+                </Button>
+              </Hint>
+            )}
             {repo?.state === 'merge' && (
               <Hint label="Reset the working copy to the state before the merge started">
                 <Button

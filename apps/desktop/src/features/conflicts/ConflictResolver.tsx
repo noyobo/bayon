@@ -23,12 +23,12 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Group, Panel, Separator } from 'react-resizable-panels';
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
-import { aiConfigured, getAiProvider } from '@/features/ai/client';
+import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
@@ -213,6 +213,7 @@ export function ConflictResolver({
   const [saving, setSaving] = useState(false);
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const aiReady = useAiReady();
   const aiRunRef = useRef(0);
   const [blockEdits, setBlockEdits] = useState<Map<number, string>>(new Map());
   const [editingBlock, setEditingBlock] = useState<number | null>(null);
@@ -230,6 +231,11 @@ export function ConflictResolver({
   const topListRef = useRef<HTMLDivElement>(null!);
   const outputScrollRef = useRef<HTMLDivElement>(null!);
   const outputListRef = useRef<HTMLDivElement>(null!);
+  const splitLayout = useDefaultLayout({
+    id: 'angkorgit-conflict-v2',
+    storage: localStorage,
+    onlySaveAfterUserInteractions: true,
+  });
 
   const path = repo?.path ?? '';
   const repoState = repo?.state;
@@ -700,10 +706,7 @@ export function ConflictResolver({
   };
 
   const explain = async (current: string, incoming: string) => {
-    if (!aiConfigured()) {
-      toast.info('Configure an AI provider in Settings first');
-      return;
-    }
+    if (!aiReady) return;
     const run = ++aiRunRef.current;
     const stillRunning = () => aiRunRef.current === run;
     setAiBusy(true);
@@ -1153,22 +1156,24 @@ export function ConflictResolver({
               </span>
             )}
           </div>
-          <Hint label="Explain this conflict with AI">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="absolute right-1 top-0.5 z-10 h-6 w-6"
-              disabled={aiBusy}
-              aria-label="Explain this conflict with AI"
-              onClick={() => void explain(block.current.join('\n'), block.incoming.join('\n'))}
-            >
-              {aiBusy ? (
-                <Logo size={14} animated="loop" className="logo-draw-loop" />
-              ) : (
-                <Sparkles className="size-3 text-primary" />
-              )}
-            </Button>
-          </Hint>
+          {(aiReady || aiBusy) && (
+            <Hint label="Explain this conflict with AI">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="absolute right-1 top-0.5 z-10 h-6 w-6"
+                disabled={aiBusy}
+                aria-label="Explain this conflict with AI"
+                onClick={() => void explain(block.current.join('\n'), block.incoming.join('\n'))}
+              >
+                {aiBusy ? (
+                  <Logo size={14} animated="loop" className="logo-draw-loop" />
+                ) : (
+                  <Sparkles className="size-3 text-primary" />
+                )}
+              </Button>
+            </Hint>
+          )}
         </div>
       );
     }
@@ -1322,8 +1327,14 @@ export function ConflictResolver({
           <Spinner className="size-6" />
         </div>
       ) : (
-        <Group orientation="vertical" id="angkorgit-conflict-v2" className="min-h-0 flex-1">
-          <Panel defaultSize="60%" minSize="25%" className="relative">
+        <Group
+          orientation="vertical"
+          id="angkorgit-conflict-v2"
+          className="min-h-0 flex-1"
+          defaultLayout={splitLayout.defaultLayout}
+          onLayoutChanged={splitLayout.onLayoutChanged}
+        >
+          <Panel id="sides" defaultSize="60%" minSize="25%" className="relative">
             <div ref={topScrollRef} className="relative h-full overflow-y-auto pb-6">
               <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-border-subtle bg-surface">
                 <label className="flex cursor-pointer items-center gap-2 border-r border-t-2 border-border-subtle border-t-info/60 px-3 py-1.5">
@@ -1425,7 +1436,7 @@ export function ConflictResolver({
           <Separator className="group relative h-1.5 shrink-0 cursor-row-resize">
             <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border transition-colors group-hover:bg-primary/60 group-data-[resize-handle-state=drag]:bg-primary" />
           </Separator>
-          <Panel defaultSize="40%" minSize="20%" className="relative flex flex-col">
+          <Panel id="result" defaultSize="40%" minSize="20%" className="relative flex flex-col">
             <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-1.5">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
                 Result
