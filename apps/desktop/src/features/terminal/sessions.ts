@@ -35,6 +35,11 @@ export function getTab(repoPath: string, tabId: string): TerminalTab | undefined
   return repoSessions.get(repoPath)?.get(tabId);
 }
 
+/** True until `terminal.open()` has run. Detaching the container does not reset this. */
+export function needsTerminalOpen(session: TerminalSession): boolean {
+  return session.terminal.element == null;
+}
+
 export function addTab(repoPath: string, tab: TerminalTab): void {
   let tabs = repoSessions.get(repoPath);
   if (!tabs) {

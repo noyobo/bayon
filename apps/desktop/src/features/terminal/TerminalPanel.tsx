@@ -1,4 +1,4 @@
-import { Button, Hint, TabStrip } from '@angkorgit/design-system';
+import { Button, Hint, Kbd, TabStrip } from '@angkorgit/design-system';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { Plus, X } from 'lucide-react';
@@ -14,6 +14,7 @@ import {
   createTabId,
   getRepoTabs,
   getTab,
+  needsTerminalOpen,
   removeTab,
   type TerminalSession,
   type TerminalTab,
@@ -177,7 +178,7 @@ export function TerminalPanel() {
       return;
     }
 
-    const fresh = !session.container.parentElement;
+    const fresh = needsTerminalOpen(session);
     host.appendChild(session.container);
 
     if (fresh) {
@@ -187,6 +188,7 @@ export function TerminalPanel() {
     } else {
       session.terminal.options.theme = terminalThemeFromTokens();
       session.fit.fit();
+      session.terminal.refresh(0, Math.max(0, session.terminal.rows - 1));
       session.terminal.focus();
     }
 
@@ -226,11 +228,28 @@ export function TerminalPanel() {
     panel.addEventListener('focusout', onBlur);
     updateFocusState();
 
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Escape' ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      toggleTerminal();
+    };
+    panel.addEventListener('keydown', onKeyDown, true);
+
     return () => {
       panel.removeEventListener('focusin', onFocus);
       panel.removeEventListener('focusout', onBlur);
+      panel.removeEventListener('keydown', onKeyDown, true);
     };
-  }, []);
+  }, [toggleTerminal]);
 
   const tabShortcuts = Array.from({ length: 9 }, (_, i) => ({
     combo: `mod+${i + 1}`,
@@ -294,7 +313,7 @@ export function TerminalPanel() {
       className="flex h-full flex-col bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
       tabIndex={-1}
     >
-      <div className="flex h-7 shrink-0 items-center border-b border-border-subtle bg-surface">
+      <div className="flex h-8 py-1 px-1 shrink-0 items-center border-b border-border-subtle bg-surface">
         <TabStrip
           items={tabItems}
           activeId={activeTabId}
@@ -318,11 +337,17 @@ export function TerminalPanel() {
         <span className="ml-2 mr-2 min-w-0 flex-shrink truncate font-mono text-[10px] text-faint">
           {repoPath}
         </span>
-        <Hint label="Close terminal">
+        <Hint
+          label={
+            <span className="flex items-center gap-1">
+              Close terminal <Kbd>Esc</Kbd>
+            </span>
+          }
+        >
           <Button
             variant="ghost"
             size="icon-sm"
-            className="mr-2 shrink-0"
+            className="mr-2 h-full w-6 shrink-0"
             aria-label="Close terminal"
             onClick={toggleTerminal}
           >

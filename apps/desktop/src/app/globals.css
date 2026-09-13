@@ -109,6 +109,7 @@ pre,
 /* xterm fills its panel */
 .terminal-host {
   position: relative;
+  padding: 8px;
 }
 .terminal-host .xterm {
   height: 100%;
@@ -117,6 +118,7 @@ pre,
 .terminal-host .xterm .xterm-viewport {
   width: 100% !important;
   overflow-y: auto;
+  background: transparent;
 }
 
 /* macOS-style scrollbar for terminal */

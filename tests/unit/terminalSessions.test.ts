@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   addTab,
   createTabId,
   getRepoTabs,
   getTab,
   killTerminalSession,
+  needsTerminalOpen,
   removeTab,
   repoSessions,
   type TerminalSession,
@@ -195,6 +198,35 @@ describe('terminal sessions', () => {
 
     it('does nothing when repo does not exist', () => {
       expect(() => removeTab('/nonexistent', 'tab-1')).not.toThrow();
+    });
+  });
+
+  describe('needsTerminalOpen', () => {
+    it('is true before open() and false after, even if the container is detached', () => {
+      const session = createMockSession();
+      expect(needsTerminalOpen(session)).toBe(true);
+      (session.terminal as { element?: HTMLElement }).element = {} as HTMLElement;
+      expect(needsTerminalOpen(session)).toBe(false);
+    });
+
+    it('panel close does not look like a new session', () => {
+      const src = readFileSync(
+        join(import.meta.dir, '../../apps/desktop/src/features/terminal/TerminalPanel.tsx'),
+        'utf8',
+      );
+      expect(src).toContain('needsTerminalOpen(session)');
+      expect(src).not.toContain('!session.container.parentElement');
+      expect(src).toContain('terminal.refresh(');
+    });
+
+    it('Escape closes the panel only while the terminal is focused', () => {
+      const src = readFileSync(
+        join(import.meta.dir, '../../apps/desktop/src/features/terminal/TerminalPanel.tsx'),
+        'utf8',
+      );
+      expect(src).toContain("event.key !== 'Escape'");
+      expect(src).toContain("addEventListener('keydown', onKeyDown, true)");
+      expect(src).not.toContain("combo: 'escape'");
     });
   });
 
