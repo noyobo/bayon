@@ -8,7 +8,7 @@ describe('StatusBadge', () => {
       join(import.meta.dir, '../../apps/desktop/src/components/StatusBadge.tsx'),
       'utf8',
     );
-    expect(src).toContain('size-4');
+    expect(src).toContain('size-3.5');
     expect(src).toContain('p-0');
     expect(src).toContain("mark: 'A'");
     expect(src).toContain("mark: 'M'");
@@ -24,7 +24,31 @@ describe('StatusBadge', () => {
       'features/inspector/CommitDetails.tsx',
       'features/diff/RangeDiffPanel.tsx',
     ]) {
-      expect(readFileSync(join(root, file), 'utf8')).toContain('<StatusBadge');
+      const src = readFileSync(join(root, file), 'utf8');
+      expect(src).toContain('<FileListRow');
     }
+    const row = readFileSync(join(root, 'components/FileListRow.tsx'), 'utf8');
+    expect(row).toContain('FILE_ROW_HEIGHT = 24');
+    expect(row).toContain('FILE_ROW_STRIDE = 26');
+    expect(row).toContain('[.file-list-row+&]:mt-[2px]');
+    expect(row).toContain('fileRowActionClass');
+    const working = readFileSync(join(root, 'features/commit/WorkingCopyPanel.tsx'), 'utf8');
+    expect(working).not.toContain('max-w-[34rem]');
+    expect(readFileSync(join(root, 'features/inspector/CommitDetails.tsx'), 'utf8')).not.toContain(
+      'max-w-[34rem]',
+    );
+    expect(
+      readFileSync(
+        join(import.meta.dir, '../../packages/design-system/src/components/Tooltip.tsx'),
+        'utf8',
+      ),
+    ).toContain('max-w-[min(20rem,calc(100vw-16px))]');
+    expect(working).toContain('fileRowActionClass');
+    expect(working).toContain('aria-label={`Delete ${file.path}`}');
+    expect(working).toContain('action={<span className={fileRowActionClass}>Resolve</span>}');
+    expect(working).not.toContain('<Trash2 className="size-3 text-danger" />');
+    expect(row).toContain('before:bg-gradient-to-l');
+    expect(row).toContain('before:right-full');
+    expect(row).toContain('action?:');
   });
 });

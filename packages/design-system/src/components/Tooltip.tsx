@@ -9,27 +9,32 @@ export const TooltipTrigger = TooltipPrimitive.Trigger;
 export const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({
-  className,
-  sideOffset = 6,
-  // Title bar is 38px; keep a Hint from covering the row above (e.g. Open in editor).
-  collisionPadding = { top: 40, right: 8, bottom: 24, left: 8 },
-  ...props
-}, ref) => (
-  <TooltipPrimitive.Portal>
-    <TooltipPrimitive.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      avoidCollisions
-      collisionPadding={collisionPadding}
-      className={cn(
-        'pointer-events-none z-50 max-w-xs rounded-md border border-border bg-surface-overlay px-2.5 py-1.5 text-xs text-foreground shadow-soft animate-fade-in [overflow-wrap:anywhere]',
-        className,
-      )}
-      {...props}
-    />
-  </TooltipPrimitive.Portal>
-));
+>(
+  (
+    {
+      className,
+      sideOffset = 6,
+      // Title bar is 38px; keep a Hint from covering the row above (e.g. Open in editor).
+      collisionPadding = { top: 40, right: 8, bottom: 24, left: 8 },
+      ...props
+    },
+    ref,
+  ) => (
+    <TooltipPrimitive.Portal>
+      <TooltipPrimitive.Content
+        ref={ref}
+        sideOffset={sideOffset}
+        avoidCollisions
+        collisionPadding={collisionPadding}
+        className={cn(
+          'pointer-events-none z-50 max-w-[min(20rem,calc(100vw-16px))] rounded-md border border-border bg-surface-overlay px-2.5 py-1.5 text-xs text-foreground shadow-soft animate-fade-in [overflow-wrap:anywhere]',
+          className,
+        )}
+        {...props}
+      />
+    </TooltipPrimitive.Portal>
+  ),
+);
 TooltipContent.displayName = 'TooltipContent';
 
 export function Hint({

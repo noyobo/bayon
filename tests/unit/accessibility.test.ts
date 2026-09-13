@@ -65,6 +65,17 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Verify File history menu item exists
     expect(content).toMatch(/<Clock.*File history/s);
     expect(content).toContain('<EditorIcon id={externalEditor} />');
+    expect(content).toContain('Blame at this commit');
+    expect(content.indexOf('Blame at this commit')).toBeLessThan(
+      content.indexOf('<Clock /> File history'),
+    );
+    expect(content.indexOf('<Clock /> File history')).toBeLessThan(
+      content.indexOf('getRevealLabel()'),
+    );
+    expect(content.indexOf('Copy Relative File Path')).toBeLessThan(
+      content.indexOf('View on Remote'),
+    );
+    expect(content).not.toContain('separatorBefore');
   });
 
   it('WorkingCopyPanel does not duplicate Blame menu items', () => {
@@ -84,6 +95,18 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Should not have standalone Blame menu items
     // (all should be through FileActionsMenu)
     expect(matches).toBeFalsy();
+  });
+
+  it('CommitDetails file menu does not duplicate Inspect items', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('blameAtOid={commit.oid}');
+    expect(src).not.toMatch(/<History \/> File history/);
+    expect(src).not.toMatch(/Blame at this commit/);
   });
 });
 
@@ -220,6 +243,11 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('AI connection not tested');
     expect(src).toContain("openDialog('settings', 'ai')");
     expect(src).toContain('type="button"');
+    expect(src).toContain('aria-label="Settings"');
+    expect(src.lastIndexOf('aria-label="Settings"')).toBeGreaterThan(src.lastIndexOf('UI zoom'));
+    expect(src.lastIndexOf('aria-label="Settings"')).toBeGreaterThan(
+      src.lastIndexOf('Check for updates'),
+    );
   });
 });
 

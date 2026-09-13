@@ -8,7 +8,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Hint,
@@ -21,11 +20,9 @@ import {
   ChevronRight,
   Cloud,
   Copy,
-  History,
   Monitor,
   Sparkles,
   Tag as TagIcon,
-  UserRoundSearch,
 } from 'lucide-react';
 import {
   Fragment,
@@ -40,6 +37,8 @@ import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panel
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { FileFilterInput } from '@/components/FileFilterInput';
+import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
+import { FileMenuLabel, fileMenuContentClass } from '@/components/FileMenuLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -49,8 +48,6 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
-import { FileTypeIcon } from '@/components/FileTypeIcon';
-import { StatusBadge } from '@/components/StatusBadge';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -60,12 +57,11 @@ import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { focusRequests, useUi } from '@/features/ui/store';
-import { basename, dirname, formatDate, timeAgo } from '@/shared/utils';
+import { basename, formatDate, timeAgo } from '@/shared/utils';
 
 const diffPath = (diff: CommitFileInfo) => diff.path;
 
 const VIRTUAL_FILE_THRESHOLD = 200;
-const FILE_ROW_HEIGHT = 34;
 
 const statusMeta: Record<
   CommitFileInfo['status'],
@@ -138,7 +134,7 @@ function VirtualFileRows({
   const virtualizer = useVirtualizer({
     count: diffs.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => FILE_ROW_HEIGHT,
+    estimateSize: () => FILE_ROW_STRIDE,
     getItemKey: (index) => diffs[index].path,
     overscan: 12,
     scrollMargin,
@@ -333,11 +329,14 @@ export function CommitDetails({
     const diffOid = diff.sourceOid ?? commit.oid;
     const active = fileView?.target.path === diff.path && fileView.target.oid === diffOid;
     return (
-      <Hint key={diff.path} label={diff.path} side="left" className="max-w-[34rem] font-mono">
-        <div
+      <Hint key={diff.path} label={diff.path} side="left" className="font-mono">
+        <FileListRow
+          path={diff.path}
+          kind={diff.status}
+          showDir={!fileTree}
           data-active-file={active || undefined}
           className={cn(
-            'group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors',
+            'group w-full text-left transition-colors',
             active ? 'bg-primary/10 text-foreground' : 'hover:bg-surface-raised',
             stash && picked.has(diff.path) && !active && 'bg-primary/5',
           )}
@@ -350,67 +349,62 @@ export function CommitDetails({
               setFileMenu({ x: e.clientX, y: e.clientY, path: diff.path });
             }
           }}
-        >
-          {stash && (
-            <Checkbox
-              checked={picked.has(diff.path)}
-              aria-label={`Select ${diff.path} to apply`}
-              onCheckedChange={() => togglePick(diff.path, false)}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (e.shiftKey) {
-                  e.preventDefault();
-                  togglePick(diff.path, true);
-                }
-              }}
-            />
-          )}
-          <button
-            className="flex min-w-0 flex-1 items-center gap-2 text-left"
-            onClick={(e) => {
-              if (stash && (e.shiftKey || e.metaKey || e.ctrlKey)) {
-                togglePick(diff.path, e.shiftKey);
-                return;
-              }
-              if (active) closeCenterDiff();
-              else openCenterDiff({ path: diff.path, oid: diffOid, oldPath: diff.oldPath });
-            }}
-          >
-            <StatusBadge kind={diff.status} />
-            <FileTypeIcon path={diff.path} />
-            <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-              <span className="max-w-full shrink-0 truncate">{basename(diff.path)}</span>
-              {!fileTree && dirname(diff.path) && (
-                <span className="min-w-0 flex-1 truncate text-[11px] text-faint">
-                  {dirname(diff.path)}
+          onClick={(e) => {
+            if (stash && (e.shiftKey || e.metaKey || e.ctrlKey)) {
+              togglePick(diff.path, e.shiftKey);
+              return;
+            }
+            if (active) closeCenterDiff();
+            else openCenterDiff({ path: diff.path, oid: diffOid, oldPath: diff.oldPath });
+          }}
+          leading={
+            stash ? (
+              <Checkbox
+                checked={picked.has(diff.path)}
+                aria-label={`Select ${diff.path} to apply`}
+                className="size-3.5"
+                onCheckedChange={() => togglePick(diff.path, false)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.shiftKey) {
+                    e.preventDefault();
+                    togglePick(diff.path, true);
+                  }
+                }}
+              />
+            ) : null
+          }
+          trailing={
+            <Fragment>
+              {diff.additions > 0 && (
+                <span className="shrink-0 font-mono text-[11px] text-success">
+                  +{diff.additions}
                 </span>
               )}
-            </span>
-            {diff.additions > 0 && (
-              <span className="shrink-0 font-mono text-[11px] text-success">+{diff.additions}</span>
-            )}
-            {diff.deletions > 0 && (
-              <span className="shrink-0 font-mono text-[11px] text-danger">−{diff.deletions}</span>
-            )}
-            <ChevronRight
-              className={cn(
-                'size-3.5 shrink-0 text-faint transition-transform',
-                active && 'rotate-90',
+              {diff.deletions > 0 && (
+                <span className="shrink-0 font-mono text-[11px] text-danger">
+                  −{diff.deletions}
+                </span>
               )}
-            />
-          </button>
-          {stash && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Apply ${diff.path} from the stash`}
-              className="-my-1 -mr-1 shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-              onClick={() => void restoreFromStash([diff.path])}
-            >
-              <ArchiveRestore className="size-3.5 text-primary" />
-            </Button>
-          )}
-        </div>
+              <ChevronRight
+                className={cn(
+                  'size-3.5 shrink-0 text-faint transition-transform',
+                  active && 'rotate-90',
+                )}
+              />
+              {stash && (
+                <Button
+                  variant="ghost"
+                  aria-label={`Apply ${diff.path} from the stash`}
+                  className="h-3.5 w-3.5 shrink-0 p-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                  onClick={() => void restoreFromStash([diff.path])}
+                >
+                  <ArchiveRestore className="size-3.5 text-primary" />
+                </Button>
+              )}
+            </Fragment>
+          }
+        />
       </Hint>
     );
   };
@@ -726,10 +720,8 @@ export function CommitDetails({
           <DropdownMenuTrigger asChild>
             <span style={{ position: 'fixed', left: stashFileMenu.x, top: stashFileMenu.y }} />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate font-mono">
-              {stashFileMenu.path}
-            </DropdownMenuLabel>
+          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
+            <FileMenuLabel path={stashFileMenu.path} />
             <DropdownMenuItem onClick={() => void restoreFromStash([stashFileMenu.path])}>
               <ArchiveRestore /> Apply this file to the working copy
             </DropdownMenuItem>
@@ -755,10 +747,8 @@ export function CommitDetails({
           <DropdownMenuTrigger asChild>
             <span style={{ position: 'fixed', left: fileMenu.x, top: fileMenu.y }} />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate font-mono">
-              {fileMenu.path}
-            </DropdownMenuLabel>
+          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
+            <FileMenuLabel path={fileMenu.path} />
             <FileActionsMenu
               repoPath={repoPath}
               filePath={fileMenu.path}
@@ -766,17 +756,8 @@ export function CommitDetails({
               externalEditor={externalEditor}
               remotes={remotes}
               headBranch={repo?.headBranch ?? null}
-            >
-              <DropdownMenuItem onClick={() => useUi.getState().openFileHistory(fileMenu.path)}>
-                <History /> File history
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => useUi.getState().openBlame(fileMenu.path, commit.oid)}
-              >
-                <UserRoundSearch /> Blame at this commit
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </FileActionsMenu>
+              blameAtOid={commit.oid}
+            />
           </DropdownMenuContent>
         </DropdownMenu>
       )}

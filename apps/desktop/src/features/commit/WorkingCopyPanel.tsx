@@ -51,6 +51,8 @@ import {
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileFilterInput } from '@/components/FileFilterInput';
+import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
+import { FileMenuLabel, fileMenuContentClass } from '@/components/FileMenuLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -60,9 +62,7 @@ import {
   nextFold,
   treeIndent as sharedTreeIndent,
 } from '@/components/FileTree';
-import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
-import { StatusBadge } from '@/components/StatusBadge';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { AiText } from '@/features/ai/AiText';
@@ -76,7 +76,6 @@ import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
 import { focusRequests, useUi } from '@/features/ui/store';
-import { basename, dirname } from '@/shared/utils';
 import { useCommitDraft } from './draftStore';
 
 const FileRow = memo(function FileRow({
@@ -103,14 +102,17 @@ const FileRow = memo(function FileRow({
   const kind = staged ? file.staged : file.unstaged;
   const conflicted = file.unstaged === 'conflicted';
   const row = (
-    <div
+    <FileListRow
+      path={file.path}
+      kind={conflicted && !staged ? 'conflicted' : kind}
+      showDir={!treeMode}
       role="button"
       tabIndex={0}
       aria-label={file.path}
       data-selected-file-row={selected || undefined}
       title={treeMode ? file.path : undefined}
       className={cn(
-        'group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-xs transition-colors',
+        'group transition-colors',
         selected ? 'bg-primary/10' : 'hover:bg-surface-raised',
       )}
       style={indent !== undefined ? { paddingLeft: indent } : undefined}
@@ -122,18 +124,8 @@ const FileRow = memo(function FileRow({
           onClick(file, staged, e as unknown as React.MouseEvent);
         }
       }}
-    >
-      <Checkbox
-        checked={staged}
-        aria-label={staged ? `Unstage ${file.path}` : `Stage ${file.path}`}
-        onCheckedChange={() => onPrimary(file, staged)}
-        onClick={(e) => e.stopPropagation()}
-      />
-      <StatusBadge kind={conflicted && !staged ? 'conflicted' : kind} />
-      <FileTypeIcon path={file.path} />
-      <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-        <span className="max-w-full shrink-0 truncate text-foreground">{basename(file.path)}</span>
-        {file.isSubmodule && (
+      extra={
+        file.isSubmodule ? (
           <Hint
             label={
               file.submodulePointerChanged && file.submoduleHasChanges
@@ -153,30 +145,37 @@ const FileRow = memo(function FileRow({
               )}
             />
           </Hint>
-        )}
-        {!treeMode && dirname(file.path) && (
-          <span className="min-w-0 flex-1 truncate text-faint">{dirname(file.path)}</span>
-        )}
-      </span>
-      {onDiscard && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Discard ${file.path}`}
-          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDiscard(file);
-          }}
-        >
-          <Trash2 className="size-3 text-danger" />
-        </Button>
-      )}
-    </div>
+        ) : null
+      }
+      leading={
+        <Checkbox
+          checked={staged}
+          aria-label={staged ? `Unstage ${file.path}` : `Stage ${file.path}`}
+          className="size-3.5"
+          onCheckedChange={() => onPrimary(file, staged)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      }
+      action={
+        onDiscard ? (
+          <button
+            type="button"
+            aria-label={`Delete ${file.path}`}
+            className={fileRowActionClass}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDiscard(file);
+            }}
+          >
+            Delete
+          </button>
+        ) : null
+      }
+    />
   );
   if (treeMode) return row;
   return (
-    <Hint label={file.path} side="left" className="max-w-[34rem] font-mono">
+    <Hint label={file.path} side="left" className="font-mono">
       {row}
     </Hint>
   );
@@ -198,18 +197,13 @@ const REVIEW_WAIT_MESSAGES = [
   'Polishing the feedback…',
 ];
 
-const UNSTAGED_ROW_HEIGHT = 36;
-const STAGED_ROW_HEIGHT = 30;
-
 function VirtualFileList({
   files,
   scrollRef,
-  rowHeight,
   renderRow,
 }: {
   files: FileStatus[];
   scrollRef: React.RefObject<HTMLDivElement>;
-  rowHeight: (file: FileStatus) => number;
   renderRow: (file: FileStatus) => React.ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement>(null!);
@@ -221,15 +215,12 @@ function VirtualFileList({
   const virtualizer = useVirtualizer({
     count: files.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => rowHeight(files[index]),
+    estimateSize: () => FILE_ROW_STRIDE,
     getItemKey: (index) => files[index].path,
     overscan: 12,
     scrollMargin,
   });
-  const sizeSignature = useMemo(
-    () => files.map((file) => rowHeight(file)).join(','),
-    [files, rowHeight],
-  );
+  const sizeSignature = files.length;
   useEffect(() => {
     virtualizer.measure();
   }, [virtualizer, sizeSignature]);
@@ -745,9 +736,6 @@ export function WorkingCopyPanel() {
     };
   });
 
-  const unstagedRowHeight = useCallback(() => UNSTAGED_ROW_HEIGHT, []);
-  const stagedRowHeight = useCallback(() => STAGED_ROW_HEIGHT, []);
-
   const visibleOrder = useMemo(
     () => [
       ...unstagedFiles.map((file) => ({ file, staged: false })),
@@ -983,28 +971,15 @@ export function WorkingCopyPanel() {
                 </p>
                 <div className="mb-3 flex flex-col">
                   {conflictedFiles.map((file) => (
-                    <button
+                    <FileListRow
                       key={`c-${file}`}
-                      type="button"
-                      className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-danger/10"
+                      as="button"
+                      path={file}
+                      kind="conflicted"
+                      className="group w-full text-left transition-colors hover:bg-danger/10"
                       onClick={() => openConflict(file)}
-                    >
-                      <StatusBadge kind="conflicted" />
-                      <FileTypeIcon path={file} />
-                      <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                        <span className="max-w-full shrink-0 truncate font-medium text-foreground">
-                          {basename(file)}
-                        </span>
-                        {dirname(file) && (
-                          <span className="min-w-0 flex-1 truncate text-[11px] text-faint">
-                            {dirname(file)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-[11px] text-danger opacity-0 transition-opacity group-hover:opacity-100">
-                        Resolve
-                      </span>
-                    </button>
+                      action={<span className={fileRowActionClass}>Resolve</span>}
+                    />
                   ))}
                 </div>
               </Fragment>
@@ -1069,7 +1044,6 @@ export function WorkingCopyPanel() {
               <VirtualFileList
                 files={unstagedFiles}
                 scrollRef={listScrollRef}
-                rowHeight={unstagedRowHeight}
                 renderRow={renderUnstaged}
               />
             )}
@@ -1133,7 +1107,6 @@ export function WorkingCopyPanel() {
               <VirtualFileList
                 files={stagedFiles}
                 scrollRef={listScrollRef}
-                rowHeight={stagedRowHeight}
                 renderRow={renderStaged}
               />
             )}
@@ -1146,7 +1119,7 @@ export function WorkingCopyPanel() {
           <DropdownMenuTrigger asChild>
             <span style={{ position: 'fixed', left: fileMenu.x, top: fileMenu.y }} />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
+          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
             {menuMulti ? (
               <Fragment>
                 <DropdownMenuLabel>{menuMulti.paths.length} files selected</DropdownMenuLabel>
@@ -1173,9 +1146,7 @@ export function WorkingCopyPanel() {
               </Fragment>
             ) : (
               <Fragment>
-                <DropdownMenuLabel className="max-w-64 truncate font-mono">
-                  {fileMenu.file.path}
-                </DropdownMenuLabel>
+                <FileMenuLabel path={fileMenu.file.path} />
                 <FileActionsMenu
                   repoPath={path}
                   filePath={fileMenu.file.path}
@@ -1184,51 +1155,41 @@ export function WorkingCopyPanel() {
                   remotes={remotes}
                   headBranch={repo?.headBranch ?? null}
                   blameDisabled={!canBlameWorkingCopy(fileMenu.file)}
-                >
-                  {fileMenu.file.isSubmodule && (
+                  openExtra={
                     <Fragment>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          const subPath = `${path}/${fileMenu.file.path}`;
-                          useRepo.getState().open(subPath);
-                        }}
-                      >
-                        <FolderGit2 /> Open submodule
+                      {fileMenu.file.isSubmodule && (
+                        <DropdownMenuItem
+                          onClick={() => {
+                            const subPath = `${path}/${fileMenu.file.path}`;
+                            useRepo.getState().open(subPath);
+                          }}
+                        >
+                          <FolderGit2 /> Open submodule
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem onClick={() => openEditor(fileMenu.file.path)}>
+                        <FileText /> Edit in app
                       </DropdownMenuItem>
-                      <DropdownMenuSeparator />
                     </Fragment>
-                  )}
-                </FileActionsMenu>
+                  }
+                />
                 <DropdownMenuSeparator />
                 {fileMenu.staged ? (
-                  <Fragment>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Unstage failed')
-                      }
-                    >
-                      <StageIcon staged /> Unstage file
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      destructive
-                      onClick={() => requestDiscard(fileMenu.file, true)}
-                    >
-                      <Trash2 /> Discard changes…
-                    </DropdownMenuItem>
-                  </Fragment>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Unstage failed')
+                    }
+                  >
+                    <StageIcon staged /> Unstage file
+                  </DropdownMenuItem>
                 ) : (
-                  <Fragment>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        void run(() => ipc.stageFile(path, fileMenu.file.path), 'Stage failed')
-                      }
-                    >
-                      <StageIcon staged={false} /> Stage file
-                    </DropdownMenuItem>
-                    <DropdownMenuItem destructive onClick={() => requestDiscard(fileMenu.file)}>
-                      <Trash2 /> Discard changes…
-                    </DropdownMenuItem>
-                  </Fragment>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      void run(() => ipc.stageFile(path, fileMenu.file.path), 'Stage failed')
+                    }
+                  >
+                    <StageIcon staged={false} /> Stage file
+                  </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
                   onClick={() =>
@@ -1238,10 +1199,12 @@ export function WorkingCopyPanel() {
                   <Archive /> Stash this file…
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => openEditor(fileMenu.file.path)}>
-                  <FileText /> Edit in app
+                <DropdownMenuItem
+                  destructive
+                  onClick={() => requestDiscard(fileMenu.file, fileMenu.staged)}
+                >
+                  <Trash2 /> Discard changes…
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   destructive
                   onClick={() => {

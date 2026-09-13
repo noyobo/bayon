@@ -1,6 +1,7 @@
 import { Button, cn, Hint } from '@angkorgit/design-system';
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Folder } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { fileRowAdjacentClass, fileRowClass } from './FileListRow';
 
 interface TreeFolder<T> {
   name: string;
@@ -76,10 +77,10 @@ function TreeLevel<T>({
   return (
     <>
       {folder.folders.map((child) => (
-        <div key={child.path}>
+        <div key={child.path} className={fileRowAdjacentClass}>
           <button
             type="button"
-            className="flex w-full items-center gap-1.5 rounded-md py-1 pr-2 text-xs text-muted hover:bg-surface-raised"
+            className={cn(fileRowClass, 'w-full text-muted hover:bg-surface-raised')}
             style={{ paddingLeft: 8 + depth * 14 }}
             onClick={() => onToggle(child.path)}
           >

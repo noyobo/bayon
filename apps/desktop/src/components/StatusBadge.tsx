@@ -17,7 +17,7 @@ export function StatusBadge({ kind }: { kind: string | null | undefined }) {
   return (
     <Badge
       tone={meta.tone}
-      className="size-4 shrink-0 justify-center p-0 font-mono text-[10px] leading-none"
+      className="size-3.5 shrink-0 justify-center p-0 font-mono text-[10px] leading-none"
     >
       {meta.mark}
     </Badge>

@@ -75,9 +75,34 @@ function demoBody(i: number): string {
   return '';
 }
 
-function makeCommits(count: number): CommitInfo[] {
+const MIN = 60;
+const HOUR = 3600;
+const DAY = 86400;
+
+/** Seconds behind HEAD. Tight near the tip, then a real-repo stretch. */
+function demoCommitAge(i: number): number {
+  const recent = [
+    11 * MIN,
+    47 * MIN,
+    2 * HOUR + 15 * MIN,
+    5 * HOUR + 40 * MIN,
+    9 * HOUR,
+    18 * HOUR + 20 * MIN,
+    1 * DAY + 4 * HOUR,
+    2 * DAY + 6 * HOUR,
+    3 * DAY + 2 * HOUR,
+    5 * DAY + 8 * HOUR,
+    6 * DAY + 19 * HOUR,
+  ];
+  if (i < recent.length) return recent[i];
+  const drift = ((i * 17) % 20) * HOUR;
+  if (i < 28) return 8 * DAY + (i - 10) * (2 * DAY + 3 * HOUR) + drift;
+  if (i < 90) return 8 * DAY + 17 * (2 * DAY + 3 * HOUR) + (i - 27) * 6 * DAY + drift;
+  return 8 * DAY + 17 * (2 * DAY + 3 * HOUR) + 62 * 6 * DAY + (i - 89) * 7 * DAY + drift;
+}
+
+function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): CommitInfo[] {
   const commits: CommitInfo[] = [];
-  const now = 1754200000;
   for (let i = 0; i < count; i++) {
     const oid = `${(count - i).toString(16).padStart(6, '0')}${'a'.repeat(34)}`;
     const author = AUTHORS[i % AUTHORS.length];
@@ -86,13 +111,14 @@ function makeCommits(count: number): CommitInfo[] {
     if (isMerge) {
       parents.push(`${(count - i - 3).toString(16).padStart(6, '0')}${'a'.repeat(34)}`);
     }
+    const time = now - demoCommitAge(i);
     commits.push({
       oid,
       shortOid: oid.slice(0, 8),
       summary: isMerge ? `Merge branch 'feature/lane-${i % 5}'` : SUBJECTS[i % SUBJECTS.length],
       body: demoBody(i),
-      author: { ...author, time: now - i * 5400 },
-      committer: { ...author, time: now - i * 5400 },
+      author: { ...author, time },
+      committer: { ...author, time },
       parents: i === count - 1 ? [] : parents,
       refs:
         i === 0
@@ -155,10 +181,12 @@ export function demoRepoAt(path: string): RepositoryInfo {
   return { ...demoRepo, path, name };
 }
 
+const DEMO_NOW = Math.floor(Date.now() / 1000);
+
 export const demoRecents: RecentRepository[] = [
-  { path: '/Users/demo/projects/angkorgit', name: 'angkorgit', lastOpenedAt: 1754200000 },
-  { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: 1754100000 },
-  { path: '/Users/demo/work/api-gateway', name: 'api-gateway', lastOpenedAt: 1753900000 },
+  { path: '/Users/demo/projects/angkorgit', name: 'angkorgit', lastOpenedAt: DEMO_NOW - 40 * MIN },
+  { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: DEMO_NOW - 2 * DAY },
+  { path: '/Users/demo/work/api-gateway', name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
 ];
 
 const HISTORY_SCRIPTS: Record<

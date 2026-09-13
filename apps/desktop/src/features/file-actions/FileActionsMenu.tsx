@@ -1,6 +1,7 @@
 import type { RemoteInfo } from '@angkorgit/core';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@angkorgit/design-system';
 import { Clock, Copy, ExternalLink, Folder, Globe, UserRoundSearch } from 'lucide-react';
+import { Fragment } from 'react';
 import { EditorIcon } from '@/components/EditorIcon';
 import type { ExternalEditor } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
@@ -24,38 +25,16 @@ export interface FileActionsMenuProps {
   externalEditor: ExternalEditor;
   remotes: RemoteInfo[];
   headBranch: string | null;
-  /**
-   * Optional children to render before the file actions
-   * (e.g., context-specific actions like Stage, Discard)
-   */
-  children?: React.ReactNode;
-  /**
-   * If true, renders a separator before the file actions section
-   */
-  separatorBefore?: boolean;
+  /** Extra items in the Open group (submodule, Edit in app). */
+  openExtra?: React.ReactNode;
+  /** Blame this path at a commit (Inspector). */
+  blameAtOid?: string;
   /** Set when the path has no commits to blame (new / untracked). */
   blameDisabled?: boolean;
 }
 
 /**
- * FileActionsMenu - Reusable file action menu items
- *
- * Provides the standard file chrome actions (Reveal, Open in editor, View on remote, Copy path)
- * for use in dropdown menus across Working Copy, Diff Panel, and Inspector.
- *
- * Usage:
- * ```tsx
- * <DropdownMenuContent>
- *   <FileActionsMenu
- *     repoPath={path}
- *     filePath={file.path}
- *     source="working-copy"
- *     externalEditor={externalEditor}
- *     remotes={remotes}
- *     headBranch={headBranch}
- *   />
- * </DropdownMenuContent>
- * ```
+ * Shared file chrome: Inspect, Open, then Copy / remote.
  */
 export function FileActionsMenu({
   repoPath,
@@ -64,8 +43,8 @@ export function FileActionsMenu({
   externalEditor,
   remotes,
   headBranch,
-  children,
-  separatorBefore = false,
+  openExtra,
+  blameAtOid,
   blameDisabled = false,
 }: FileActionsMenuProps) {
   const ctx: FileActionContext = { repoPath, filePath, source };
@@ -73,9 +52,12 @@ export function FileActionsMenu({
   const ui = useUi();
 
   return (
-    <>
-      {children}
-      {separatorBefore && <DropdownMenuSeparator />}
+    <Fragment>
+      {blameAtOid && (
+        <DropdownMenuItem onClick={() => ui.openBlame(filePath, blameAtOid)}>
+          <UserRoundSearch /> Blame at this commit
+        </DropdownMenuItem>
+      )}
       <DropdownMenuItem disabled={blameDisabled} onClick={() => ui.openBlame(filePath)}>
         <UserRoundSearch /> Blame
       </DropdownMenuItem>
@@ -95,6 +77,7 @@ export function FileActionsMenu({
       <DropdownMenuItem onClick={() => void openWithDefaultAction(ctx)}>
         <ExternalLink /> Open with Default Program
       </DropdownMenuItem>
+      {openExtra}
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => void copyAbsolutePathAction(ctx)}>
         <Copy /> Copy File Path
@@ -102,13 +85,12 @@ export function FileActionsMenu({
       <DropdownMenuItem onClick={() => void copyRelativePathAction(ctx)}>
         <Copy /> Copy Relative File Path
       </DropdownMenuItem>
-      <DropdownMenuSeparator />
       <DropdownMenuItem
         disabled={!forgeFileUrl}
         onClick={() => void viewOnRemoteAction(ctx, remotes, headBranch)}
       >
         <Globe /> View on Remote
       </DropdownMenuItem>
-    </>
+    </Fragment>
   );
 }

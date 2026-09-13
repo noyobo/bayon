@@ -6,7 +6,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Hint,
@@ -38,6 +37,7 @@ import {
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { FileMenuLabel, fileMenuContentClass } from '@/components/FileMenuLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
@@ -504,11 +504,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               <Menu className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate font-mono">
-              {target.path}
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
+          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
+            <FileMenuLabel path={target.path} />
             <FileActionsMenu
               repoPath={path}
               filePath={target.path}

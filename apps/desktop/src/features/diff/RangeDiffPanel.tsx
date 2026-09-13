@@ -5,6 +5,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileFilterInput } from '@/components/FileFilterInput';
+import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import {
   FileTree,
   type FileTreeFold,
@@ -12,18 +13,14 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
-import { FileTypeIcon } from '@/components/FileTypeIcon';
-import { StatusBadge } from '@/components/StatusBadge';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
-import { basename, dirname } from '@/shared/utils';
 
 const diffPath = (diff: CommitFileInfo) => diff.path;
 
 const VIRTUAL_FILE_THRESHOLD = 200;
-const FILE_ROW_HEIGHT = 34;
 
 const statusMeta: Record<
   CommitFileInfo['status'],
@@ -76,7 +73,7 @@ function VirtualFileRows({
   const virtualizer = useVirtualizer({
     count: diffs.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => FILE_ROW_HEIGHT,
+    estimateSize: () => FILE_ROW_STRIDE,
     scrollMargin: 0,
     overscan: 10,
   });
@@ -172,9 +169,12 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
 
   const renderRow = (diff: CommitFileInfo) => {
     return (
-      <button
+      <FileListRow
         key={diff.path}
-        className="flex h-[34px] w-full items-center gap-1.5 border-b border-border-subtle px-3 text-left text-xs hover:bg-surface-raised"
+        as="button"
+        path={diff.path}
+        kind={diff.status}
+        className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
         onClick={() => {
           openCenterDiff({
             path: diff.path,
@@ -183,26 +183,27 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             oldPath: diff.oldPath,
           });
         }}
-      >
-        <StatusBadge kind={diff.status} />
-        <FileTypeIcon path={diff.path} />
-        <span className="max-w-full shrink-0 truncate font-medium">{basename(diff.path)}</span>
-        <span className="min-w-0 flex-1 truncate text-faint">{dirname(diff.path)}</span>
-        {!diff.oldPath && (
-          <span className="shrink-0 tabular-nums text-faint">
-            <span className="text-success">+{diff.additions}</span>{' '}
-            <span className="text-danger">−{diff.deletions}</span>
-          </span>
-        )}
-      </button>
+        trailing={
+          !diff.oldPath ? (
+            <span className="shrink-0 tabular-nums text-faint">
+              <span className="text-success">+{diff.additions}</span>{' '}
+              <span className="text-danger">−{diff.deletions}</span>
+            </span>
+          ) : null
+        }
+      />
     );
   };
 
   const renderTreeRow = (diff: CommitFileInfo, depth: number) => {
     return (
-      <button
+      <FileListRow
         key={diff.path}
-        className="flex h-[34px] w-full items-center gap-1.5 border-b border-border-subtle text-left text-xs hover:bg-surface-raised"
+        as="button"
+        path={diff.path}
+        kind={diff.status}
+        showDir={false}
+        className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
         style={{ paddingLeft: treeIndent(depth) }}
         onClick={() => {
           openCenterDiff({
@@ -212,18 +213,15 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             oldPath: diff.oldPath,
           });
         }}
-      >
-        <StatusBadge kind={diff.status} />
-        <FileTypeIcon path={diff.path} />
-        <span className="max-w-full shrink-0 truncate font-medium">{basename(diff.path)}</span>
-        <span className="min-w-0 flex-1" />
-        {!diff.oldPath && (
-          <span className="shrink-0 tabular-nums text-faint">
-            <span className="text-success">+{diff.additions}</span>{' '}
-            <span className="text-danger">−{diff.deletions}</span>
-          </span>
-        )}
-      </button>
+        trailing={
+          !diff.oldPath ? (
+            <span className="shrink-0 tabular-nums text-faint">
+              <span className="text-success">+{diff.additions}</span>{' '}
+              <span className="text-danger">−{diff.deletions}</span>
+            </span>
+          ) : null
+        }
+      />
     );
   };
 

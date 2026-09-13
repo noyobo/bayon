@@ -8,11 +8,12 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Commit list dates drop the repeated “ago”.** Relative buckets stay (`5 mins`, `3 hours`, `2 days`, `1 month`, `2 years`), with a space and English plurals, in the hash column’s mono face. Hover uses the same Hint as the rest of the app for the full timestamp.
 - **Settings lives on the status bar.** The gear is at the far right of the status bar, not the toolbar.
-- **Hints wait 400ms and stay off the title bar.** Sweeping the toolbar no longer pops the next tooltip instantly, and a Hint flips instead of covering Open in editor.
+- **Hints wait 400ms and stay off the title bar.** Sweeping the toolbar no longer pops the next tooltip instantly, and a Hint flips instead of covering Open in editor. Long file paths wrap inside the viewport instead of stretching off-screen.
 - **SplitButton is a design-system control.** Fetch, Push, and Open in editor share one primary-action + menu.
 - **File menus use the editor mark.** Open in {editor} in the file context menu shows the same brand icon as the title bar.
-- **File status letters sit in a fixed circle.** A / M / D / R / ! on file rows are the same 16px round badge, not a pill that grows with the letter.
+- **File lists share one 24px row.** Working copy, commit files, range diff, and folder-tree headings use the same height, 14px marks, and 6px gaps. Adjacent rows sit 2px apart. Hover actions on the right are the words Delete and Resolve, floating over a fade so they do not steal path width. A / M / D / R / ! stay a fixed circle.
 - **Blame stays next to the file list.** In Preview it occupies the right dock, not the whole workspace. The Inspector stays, so ↑↓ walks files while Blame follows. New or untracked files keep Blame open and say why. Escape returns to the Diff of the same file.
 - **File history stays next to the file list.** Same as Blame: Preview docks it on the right; Standard covers the Graph; the Inspector stays so ↑↓ walks files. Escape returns to the Diff of the same file.
 - **Blame author column is resizable.** Drag the seam beside the line numbers; the width is remembered like the other workspace splits.
@@ -32,7 +33,7 @@ All notable changes to AngKorGit are documented here. The format follows
 ### Added
 
 - **Open the repository in a detected editor.** The title bar’s right edge is a split button: the Settings default’s brand mark opens the current tab’s root, and the chevron only changes that default. ⌘K has one matching command. Settings → Integrations lists only installed editors plus None. VS Code / Insiders use an in-repo three-tone ribbon (Simple Icons dropped Microsoft icons).
-- **File type icons on paths.** Diff, Blame, File history, and file lists show a Material Icon Theme glyph for the current filename. Status badges and Surface icons stay. Folders are still the outline folder mark.
+- **File type icons on paths.** Diff, Blame, File history, file lists, and file context menus show a Material Icon Theme glyph for the current filename. A long menu path keeps the filename and fades under the icon. File menus group Inspect / Open / Copy / working-tree / destructive, with a rule under the path. Status badges and Surface icons stay. Folders are still the outline folder mark.
 - **Commit files sort by path, with an optional group-by-change switch.** The Files header switch stacks modified / added / deleted / renamed headings on that path order. It hides while the folder tree is on, and the preference is remembered with the other workspace settings.
 - **Commit rows show tags next to the message.** Multiple tags stack into one chip (newest semver on top); hover lists the rest. The branch column no longer repeats them.
 - **Status bar shows AI reachability.** A dot plus last-used time (first successful

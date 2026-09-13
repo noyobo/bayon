@@ -51,8 +51,22 @@ describe('File type icon chrome', () => {
       'features/conflicts/ConflictResolver.tsx',
     ];
     for (const file of files) {
-      expect(readFileSync(join(root, file), 'utf8')).toContain('<FileTypeIcon');
+      const src = readFileSync(join(root, file), 'utf8');
+      expect(src.includes('<FileTypeIcon') || src.includes('<FileListRow')).toBe(true);
     }
+    const menus = [
+      'features/diff/DiffPanel.tsx',
+      'features/commit/WorkingCopyPanel.tsx',
+      'features/inspector/CommitDetails.tsx',
+    ];
+    for (const file of menus) {
+      expect(readFileSync(join(root, file), 'utf8')).toContain('<FileMenuLabel');
+    }
+    const label = readFileSync(join(root, 'components/FileMenuLabel.tsx'), 'utf8');
+    expect(label).toContain('<FileTypeIcon path={path}');
+    expect(label).toContain('scrollLeft');
+    expect(label).toContain('from-surface-overlay');
+    expect(label).toContain('DropdownMenuSeparator');
     const blame = readFileSync(join(root, 'features/blame/BlamePanel.tsx'), 'utf8');
     expect(blame).toContain('UserRoundSearch');
     expect(blame.indexOf('UserRoundSearch')).toBeLessThan(blame.indexOf('<FileTypeIcon'));
