@@ -35,6 +35,7 @@ import {
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { IssueText } from '@/components/IssueText';
 import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
@@ -731,8 +732,15 @@ export function CommitDetails({
               onPaste={(e) => e.preventDefault()}
               onDrop={(e) => e.preventDefault()}
             >
-              <span className="font-semibold text-foreground">{commit.summary}</span>
-              {commit.body ? `\n${commit.body}` : ''}
+              <span className="font-semibold text-foreground">
+                <IssueText text={commit.summary} />
+              </span>
+              {commit.body ? (
+                <Fragment>
+                  {'\n'}
+                  <IssueText text={commit.body} />
+                </Fragment>
+              ) : null}
             </pre>
           </div>
         </Panel>

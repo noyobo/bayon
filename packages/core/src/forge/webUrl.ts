@@ -6,7 +6,8 @@ import { type ForgeRemote, parseForgeRemote } from './remote';
 export type WebUrlOptions =
   | { kind: 'browse'; branch?: string | null }
   | { kind: 'file'; filePath: string; branch: string | null }
-  | { kind: 'pr'; branch: string };
+  | { kind: 'pr'; branch: string }
+  | { kind: 'issue'; number: number };
 
 /**
  * Build a forge web URL - unified URL builder for all forge link types.
@@ -54,6 +55,8 @@ export function webUrl(remoteUrl: string, options: WebUrlOptions): string | null
       return buildFileUrl(remote, options.filePath, options.branch);
     case 'pr':
       return buildPullRequestUrl(remote, options.branch);
+    case 'issue':
+      return buildIssueUrl(remote, options.number);
   }
 }
 
@@ -150,4 +153,17 @@ function buildPullRequestUrl(remote: ForgeRemote, branch: string): string | null
       // Unknown forge: no PR URL
       return null;
   }
+}
+
+function buildIssueUrl(remote: ForgeRemote, number: number): string | null {
+  if (!Number.isInteger(number) || number <= 0) return null;
+  if (remote.kind === 'gitlab') return `${remote.webUrl}/-/issues/${number}`;
+  return `${remote.webUrl}/issues/${number}`;
+}
+
+/** Null only when there is no remote URL we can turn into a web host. */
+export function issueHref(remoteUrl: string | null | undefined, number: number): string | null {
+  const url = remoteUrl?.trim();
+  if (!url) return null;
+  return webUrl(url, { kind: 'issue', number });
 }

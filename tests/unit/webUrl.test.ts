@@ -329,6 +329,37 @@ describe('webUrl - unified forge URL builder', () => {
       expect(webUrl(badUrl, { kind: 'browse' })).toBeNull();
       expect(webUrl(badUrl, { kind: 'file', filePath: 'file.ts', branch: 'main' })).toBeNull();
       expect(webUrl(badUrl, { kind: 'pr', branch: 'main' })).toBeNull();
+      expect(webUrl(badUrl, { kind: 'issue', number: 1 })).toBeNull();
+    });
+  });
+
+  describe('issue URLs', () => {
+    test('GitHub', () => {
+      expect(webUrl('git@github.com:user/repo.git', { kind: 'issue', number: 64 })).toBe(
+        'https://github.com/user/repo/issues/64',
+      );
+    });
+
+    test('GitLab', () => {
+      expect(webUrl('https://gitlab.com/group/project.git', { kind: 'issue', number: 12 })).toBe(
+        'https://gitlab.com/group/project/-/issues/12',
+      );
+    });
+
+    test('Bitbucket Cloud', () => {
+      expect(webUrl('git@bitbucket.org:team/repo.git', { kind: 'issue', number: 3 })).toBe(
+        'https://bitbucket.org/team/repo/issues/3',
+      );
+    });
+
+    test('unknown forges still get a generic /issues/N link', () => {
+      expect(webUrl('https://gitea.example.com/owner/repo.git', { kind: 'issue', number: 1 })).toBe(
+        'https://gitea.example.com/owner/repo/issues/1',
+      );
+      expect(
+        webUrl('https://bitbucket.company.com/scm/proj/repo.git', { kind: 'issue', number: 1 }),
+      ).toBe('https://bitbucket.company.com/scm/proj/repo/issues/1');
+      expect(webUrl('git@github.com:user/repo.git', { kind: 'issue', number: 0 })).toBeNull();
     });
   });
 });

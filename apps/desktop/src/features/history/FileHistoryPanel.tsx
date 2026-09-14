@@ -1,4 +1,4 @@
-import type { CommitInfo, FileDiff } from '@angkorgit/core';
+import { type CommitInfo, type FileDiff, stripTrailingIssueParens } from '@angkorgit/core';
 import {
   Badge,
   Button,
@@ -26,6 +26,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { IssueChips, IssueText } from '@/components/IssueText';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { RelativeTime } from '@/components/RelativeTime';
@@ -400,8 +401,14 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                     >
                       <Avatar name={commit.author.name} email={commit.author.email} size={24} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs text-foreground">
-                          {commit.summary}
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className="min-w-0 flex-1 truncate text-xs text-foreground"
+                            title={commit.summary || undefined}
+                          >
+                            <IssueText text={stripTrailingIssueParens(commit.summary)} />
+                          </span>
+                          <IssueChips summary={commit.summary} body={commit.body} />
                         </span>
                         <span className="block truncate text-[11px] text-muted">
                           {commit.author.name} · <RelativeTime time={commit.author.time} />

@@ -1,10 +1,11 @@
 import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@angkorgit/core';
-import { sortCommitTags } from '@angkorgit/core';
+import { sortCommitTags, stripTrailingIssueParens } from '@angkorgit/core';
 import { Badge, cn } from '@angkorgit/design-system';
 import { Archive, Check, Cloud, FolderTree, GitMerge, Monitor, Tag as TagIcon } from 'lucide-react';
 import { memo } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { DEFAULT_GRAPH_COLUMNS, type GraphColumns } from '@/features/ui/store';
 
@@ -550,9 +551,20 @@ export const CommitRow = memo(function CommitRow({
         <>
           {isMergeCommit && <GitMerge className="size-3.5 shrink-0 text-faint" />}
           <span
-            className={cn('min-w-0 flex-1 truncate', isMergeCommit && !selected && 'text-muted')}
+            className={cn(
+              'flex min-w-0 flex-1 items-center gap-1.5',
+              isMergeCommit && !selected && 'text-muted',
+            )}
+            title={commit.summary || undefined}
           >
-            {commit.summary || <span className="text-faint">(no message)</span>}
+            <span className="min-w-0 truncate">
+              {commit.summary ? (
+                <IssueText text={stripTrailingIssueParens(commit.summary)} />
+              ) : (
+                <span className="text-faint">(no message)</span>
+              )}
+            </span>
+            <IssueChips summary={commit.summary} body={commit.body} />
           </span>
         </>
       ) : null}

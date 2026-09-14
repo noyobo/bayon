@@ -42,6 +42,9 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **`#12` in a commit message opens the issue in the browser.** Graph rows, the
+  inspector message, and file history turn `#N` into a link on the current
+  remote. A 404 after click is the host's problem.
 - **Status bar shows last fetch time.** `Fetched 2 mins ago` after Fetch, Pull, or
   auto-fetch. Hover has the exact time and the auto-fetch interval; click opens
   Settings → Git. Per-repo, in memory for the session.
