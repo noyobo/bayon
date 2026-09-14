@@ -44,6 +44,11 @@ describe('workspace view', () => {
     });
   });
 
+  it('keeps the sidebar hidden when leaving preview with a file still open', () => {
+    expect(workspaceView({ ...base, layout: 'preview', fileView: diff() }).showSidebar).toBe(false);
+    expect(workspaceView({ ...base, fileView: diff() }).showSidebar).toBe(false);
+  });
+
   it('docks the diff beside the graph in preview', () => {
     expect(workspaceView({ ...base, layout: 'preview', fileView: diff() })).toMatchObject({
       showSidebar: false,

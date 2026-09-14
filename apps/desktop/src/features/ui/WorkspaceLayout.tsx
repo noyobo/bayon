@@ -152,8 +152,6 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     centerEditor,
   });
 
-  const showSidebarRef = useRef(view.showSidebar);
-  showSidebarRef.current = view.showSidebar;
   const sidebarPanel = useRef<PanelImperativeHandle>(null);
   const inspectorPanel = useRef<PanelImperativeHandle>(null);
   const inspectorSizeBeforeFocus = useRef<number | null>(null);
@@ -168,7 +166,10 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   );
   const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v3');
 
+  // Preview remounts a different Group. showSidebar can stay false (file still
+  // open), so collapse must also run when layout becomes standard.
   useEffect(() => {
+    if (layout !== 'standard') return;
     const panel = sidebarPanel.current;
     if (!panel) return;
     if (view.showSidebar) {
@@ -176,7 +177,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     } else if (!panel.isCollapsed()) {
       panel.collapse();
     }
-  }, [view.showSidebar, repoPath]);
+  }, [layout, view.showSidebar, repoPath]);
 
   useLayoutEffect(() => {
     const panel = inspectorPanel.current;

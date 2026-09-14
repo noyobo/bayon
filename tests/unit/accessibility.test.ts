@@ -184,6 +184,7 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     expect(layout).toContain('onlySaveAfterUserInteractions');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
     expect(layout).not.toContain('framer-motion');
+    expect(layout).toMatch(/\[layout, view\.showSidebar, repoPath\]/);
   });
 });
 
