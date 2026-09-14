@@ -7,8 +7,9 @@ import { toast } from 'sonner';
 import { pickDirectory } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
-import { modKey, timeAgo } from '@/shared/utils';
+import { modKey } from '@/shared/utils';
 import { PaletteShell } from './PaletteShell';
+import { RelativeTime } from './RelativeTime';
 import { RepoMark } from './RepoMark';
 
 function shortenHome(path: string): string {
@@ -239,9 +240,10 @@ export function RecentReposDialog() {
                     <Spinner className="size-3.5 shrink-0 text-primary" />
                   ) : (
                     <>
-                      <span className="shrink-0 text-xs text-faint">
-                        {timeAgo(repo.lastOpenedAt)}
-                      </span>
+                      <RelativeTime
+                        time={repo.lastOpenedAt}
+                        className="shrink-0 text-xs text-faint"
+                      />
                       {showKbd && !gone && (
                         <span className="flex shrink-0 items-center gap-0.5 opacity-60">
                           <Kbd className="text-[10px]">{modKey()}</Kbd>

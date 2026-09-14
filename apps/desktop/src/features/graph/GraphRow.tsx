@@ -1,12 +1,12 @@
 import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@angkorgit/core';
 import { sortCommitTags } from '@angkorgit/core';
-import { Badge, cn, Hint } from '@angkorgit/design-system';
+import { Badge, cn } from '@angkorgit/design-system';
 import { Archive, Check, Cloud, FolderTree, GitMerge, Monitor, Tag as TagIcon } from 'lucide-react';
 import { memo } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { RelativeTime } from '@/components/RelativeTime';
 import { DEFAULT_GRAPH_COLUMNS, type GraphColumns } from '@/features/ui/store';
-import { compactTime, formatDate } from '@/shared/utils';
 
 export const ROW_HEIGHT = 32;
 export const REF_COL_WIDTH = 150;
@@ -584,16 +584,14 @@ export const CommitRow = memo(function CommitRow({
         </button>
       )}
       {columns.date && (
-        <Hint label={formatDate(commit.author.time)} side="right">
-          <span
-            className={cn(
-              'w-[5.25rem] shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-faint',
-              columns.message ? 'text-right' : 'text-left',
-            )}
-          >
-            {compactTime(commit.author.time)}
-          </span>
-        </Hint>
+        <RelativeTime
+          time={commit.author.time}
+          side="right"
+          className={cn(
+            'w-[5.25rem] shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-faint',
+            columns.message ? 'text-right' : 'text-left',
+          )}
+        />
       )}
       {!columns.message && <span className="min-w-0 flex-1" />}
     </div>

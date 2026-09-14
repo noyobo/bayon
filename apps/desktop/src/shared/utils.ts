@@ -1,20 +1,10 @@
 import { pullRequestUrl } from '@angkorgit/core';
 
-export function timeAgo(unixSeconds: number): string {
-  const diff = Math.max(0, Date.now() / 1000 - unixSeconds);
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 86400 * 30) return `${Math.floor(diff / 86400)}d ago`;
-  if (diff < 86400 * 365) return `${Math.floor(diff / (86400 * 30))}mo ago`;
-  return `${Math.floor(diff / (86400 * 365))}y ago`;
-}
-
 function countWord(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
-/** Same buckets as `timeAgo`, without the repeated “ago”: `5 mins`, `3 days`. */
+/** Relative buckets: `5 mins`, `3 days`. */
 export function compactTime(unixSeconds: number, now = Date.now() / 1000): string {
   const diff = Math.max(0, now - unixSeconds);
   if (diff < 60) return 'just now';
@@ -23,6 +13,12 @@ export function compactTime(unixSeconds: number, now = Date.now() / 1000): strin
   if (diff < 86400 * 30) return countWord(Math.floor(diff / 86400), 'day');
   if (diff < 86400 * 365) return countWord(Math.floor(diff / (86400 * 30)), 'month');
   return countWord(Math.floor(diff / (86400 * 365)), 'year');
+}
+
+/** Same buckets as `compactTime`, for sentences: `5 mins ago`. */
+export function timeAgo(unixSeconds: number, now = Date.now() / 1000): string {
+  const compact = compactTime(unixSeconds, now);
+  return compact === 'just now' ? compact : `${compact} ago`;
 }
 
 export function formatDate(unixSeconds: number): string {

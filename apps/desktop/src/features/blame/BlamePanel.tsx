@@ -37,7 +37,7 @@ import {
   MONO_CHAR_W,
   windowedLineContent,
 } from '@/shared/highlight';
-import { basename, dirname, formatDate, timeAgo } from '@/shared/utils';
+import { basename, compactTime, dirname, formatDate } from '@/shared/utils';
 
 const ROW_HEIGHT = 22;
 
@@ -320,8 +320,8 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                           >
                             {hunk.authorName}
                           </span>
-                          <span className="w-14 shrink-0 text-right text-faint">
-                            {hunk.committed ? timeAgo(hunk.time) : ''}
+                          <span className="w-[4.75rem] shrink-0 text-right text-faint">
+                            {hunk.committed ? compactTime(hunk.time) : ''}
                           </span>
                           <span className="w-14 shrink-0 font-mono text-faint">
                             {hunk.committed ? hunk.shortOid : ''}

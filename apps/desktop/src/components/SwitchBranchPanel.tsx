@@ -9,8 +9,8 @@ import { useUndo } from '@/features/history/undoStore';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
-import { formatDate, timeAgo } from '@/shared/utils';
 import { PaletteShell } from './PaletteShell';
+import { RelativeTime } from './RelativeTime';
 
 export function SwitchBranchPanel() {
   const repo = useRepo((s) => s.repo);
@@ -147,12 +147,10 @@ export function SwitchBranchPanel() {
                   />
                 )}
                 {branch.targetTime > 0 && (
-                  <span
+                  <RelativeTime
+                    time={branch.targetTime}
                     className="shrink-0 text-[10px] tabular-nums text-faint"
-                    title={formatDate(branch.targetTime)}
-                  >
-                    {timeAgo(branch.targetTime)}
-                  </span>
+                  />
                 )}
               </Command.Item>
             );

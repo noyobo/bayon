@@ -38,6 +38,7 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
+import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -48,7 +49,7 @@ import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileViewFollow';
 import { focusRequests, useUi } from '@/features/ui/store';
-import { basename, formatDate, timeAgo } from '@/shared/utils';
+import { basename } from '@/shared/utils';
 
 const diffPath = (diff: CommitFileInfo) => diff.path;
 
@@ -639,12 +640,7 @@ export function CommitDetails({
               >
                 {commit.author.name}
               </span>
-              <span
-                className="shrink-0 text-[11px] text-faint"
-                title={formatDate(commit.author.time)}
-              >
-                {timeAgo(commit.author.time)}
-              </span>
+              <RelativeTime time={commit.author.time} className="shrink-0 text-[11px] text-faint" />
               <Hint label="Copy full hash">
                 <button
                   type="button"

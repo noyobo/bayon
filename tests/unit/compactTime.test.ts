@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { compactTime } from '@/shared/utils';
+import { compactTime, timeAgo } from '@/shared/utils';
 
 const now = 1_800_000_000;
 
@@ -16,5 +16,13 @@ describe('compactTime', () => {
     expect(compactTime(now - 80 * 86400, now)).toBe('2 months');
     expect(compactTime(now - 400 * 86400, now)).toBe('1 year');
     expect(compactTime(now - 800 * 86400, now)).toBe('2 years');
+  });
+});
+
+describe('timeAgo', () => {
+  it('reuses compactTime buckets and adds ago', () => {
+    expect(timeAgo(now - 20, now)).toBe('just now');
+    expect(timeAgo(now - 5 * 60, now)).toBe('5 mins ago');
+    expect(timeAgo(now - 2 * 86400, now)).toBe('2 days ago');
   });
 });

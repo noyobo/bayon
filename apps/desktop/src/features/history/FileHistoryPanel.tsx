@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { wrapUnavailable } from '@/features/diff/diffShared';
@@ -39,7 +40,6 @@ import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
-import { timeAgo } from '@/shared/utils';
 
 const HISTORY_PAGE = 500;
 const COMMIT_ROW_ESTIMATE = 54;
@@ -399,7 +399,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                           {commit.summary}
                         </span>
                         <span className="block truncate text-[11px] text-muted">
-                          {commit.author.name} · {timeAgo(commit.author.time)}
+                          {commit.author.name} · <RelativeTime time={commit.author.time} />
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">

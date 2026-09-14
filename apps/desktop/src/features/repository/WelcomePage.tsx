@@ -28,13 +28,14 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { RelativeTime } from '@/components/RelativeTime';
 import { RepoMark } from '@/components/RepoMark';
 import { appVersion, ipc, pickDirectory, startWindowDrag } from '@/core/ipc';
 import { SettingEmpty } from '@/features/settings/SettingCard';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useUi } from '@/features/ui/store';
 import { useListFocus } from '@/shared/useListFocus';
-import { isMac, timeAgo } from '@/shared/utils';
+import { isMac } from '@/shared/utils';
 import { CloneDialog } from './CloneDialog';
 import { useRepo } from './store';
 
@@ -274,9 +275,10 @@ export function WelcomePage() {
                     {opening === repo.path ? (
                       <Spinner className="size-3.5 shrink-0 text-primary" />
                     ) : (
-                      <span className="shrink-0 text-xs text-faint">
-                        {timeAgo(repo.lastOpenedAt)}
-                      </span>
+                      <RelativeTime
+                        time={repo.lastOpenedAt}
+                        className="shrink-0 text-xs text-faint"
+                      />
                     )}
                     <button
                       type="button"

@@ -58,6 +58,6 @@ describe('CommitRow tag chip', () => {
   });
 
   it('hints the full timestamp on the date cell', () => {
-    expect(source).toContain('<Hint label={formatDate(commit.author.time)} side="right">');
+    expect(source).toContain('<RelativeTime time={commit.author.time} side="right"');
   });
 });
