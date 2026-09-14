@@ -21,6 +21,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **↑/↓ through the Graph no longer loads Inspector / Diff on every step.** The commit highlight moves immediately; Inspector (and Preview’s first file) follow after a short idle, same as Files. Click and → still open now.
 - **File context menus use FilePathLabel.** The subject row keeps the type icon and faint `{dirname}/` + bright `{basename}` instead of a left-fade full path.
 - **Destructive and create actions name the object (a11y).** Menus / confirms use `Delete tag`, `Delete branch`, `Drop stash`, `Delete file` instead of bare `Delete`; icons follow (`TagMinus`, `GitBranchMinus`, `ArchiveX`, `FileX`, `Eraser`, …) instead of blanket `Trash2` / `Plus`. Documented in Quality Checklist + `angkorgit-frontend` Accessibility (#3).
 - **File paths read like GitHub Changes.** Shared `FilePathLabel`: faint `{dirname}/` + bright `{basename}`, middle-ellipsis the directory when narrow. Full path stays in `sr-only` (visual `aria-hidden`); hover uses `Hint`, not native `title`. File lists (including Range Diff and Stash) sort by relative path (#80).

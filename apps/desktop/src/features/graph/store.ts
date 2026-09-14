@@ -3,6 +3,7 @@ import { GraphLayout, type GraphRow } from '@angkorgit/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
+import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
 
 const PAGE_SIZE = 200;
@@ -36,6 +37,8 @@ interface GraphState {
   find: FindState | null;
   locatedOid: string | null;
   selectedOid: string | null;
+  /** Inspector / Diff subject. Trails `selectedOid` on keyboard idle; click and → flush now. */
+  inspectorOid: string | null;
   selectedOids: string[];
   layout: GraphLayout;
   lastPath: string | null;
@@ -49,7 +52,8 @@ interface GraphState {
   goToMatch: (path: string, index: number) => Promise<string | null>;
   stepFind: (path: string, direction: 1 | -1) => Promise<string | null>;
   revealCommit: (path: string, oid: string) => Promise<boolean>;
-  select: (oid: string | null) => void;
+  select: (oid: string | null, mode?: FileViewFollowMode) => void;
+  flushInspector: () => void;
   toggleSelect: (oid: string) => void;
   rangeSelect: (oid: string) => void;
   clearPendingScroll: () => void;
@@ -57,6 +61,7 @@ interface GraphState {
 
 let requestSeq = 0;
 let findSeq = 0;
+const inspectorFollow = createFileViewFollower();
 
 const errorText = (error: unknown) =>
   (error as { message?: string } | undefined)?.message ?? String(error);
@@ -124,6 +129,7 @@ export const useGraph = create<GraphState>((set, get) => {
     find: null,
     locatedOid: null,
     selectedOid: null,
+    inspectorOid: null,
     selectedOids: [],
     layout: new GraphLayout(),
     lastPath: null,
@@ -139,6 +145,7 @@ export const useGraph = create<GraphState>((set, get) => {
       }
       if (!samePath) {
         findSeq += 1;
+        inspectorFollow.dispose();
         set({
           commits: [],
           rows: [],
@@ -147,6 +154,7 @@ export const useGraph = create<GraphState>((set, get) => {
           total: null,
           error: null,
           selectedOid: null,
+          inspectorOid: null,
           selectedOids: [],
           filters: emptyFilters(),
           find: null,
@@ -293,7 +301,7 @@ export const useGraph = create<GraphState>((set, get) => {
       );
     },
 
-    select: (oid) =>
+    select: (oid, mode = 'now') => {
       set((s) => {
         const base = {
           selectedOid: oid,
@@ -308,20 +316,37 @@ export const useGraph = create<GraphState>((set, get) => {
           locatedOid: oid,
           find: { ...s.find, active },
         };
-      }),
+      });
+      inspectorFollow.follow(() => {
+        if (get().selectedOid !== oid) return;
+        if (get().inspectorOid === oid) return;
+        set({ inspectorOid: oid });
+      }, mode);
+    },
+
+    flushInspector: () => {
+      const oid = get().selectedOid;
+      inspectorFollow.follow(() => {
+        if (get().selectedOid !== oid) return;
+        if (get().inspectorOid === oid) return;
+        set({ inspectorOid: oid });
+      }, 'now');
+    },
 
     clearPendingScroll: () => set({ pendingScrollIndex: null }),
 
-    toggleSelect: (oid) =>
+    toggleSelect: (oid) => {
       set((s) => ({
         selectedOid: oid,
         locatedOid: null,
         selectedOids: s.selectedOids.includes(oid)
           ? s.selectedOids.filter((o) => o !== oid)
           : [...s.selectedOids, oid],
-      })),
+      }));
+      get().flushInspector();
+    },
 
-    rangeSelect: (oid) =>
+    rangeSelect: (oid) => {
       set((s) => {
         const anchorIdx = s.selectedOid ? s.commits.findIndex((c) => c.oid === s.selectedOid) : -1;
         const clickedIdx = s.commits.findIndex((c) => c.oid === oid);
@@ -330,7 +355,9 @@ export const useGraph = create<GraphState>((set, get) => {
         const [lo, hi] =
           anchorIdx <= clickedIdx ? [anchorIdx, clickedIdx] : [clickedIdx, anchorIdx];
         return { selectedOids: s.commits.slice(lo, hi + 1).map((c) => c.oid) };
-      }),
+      });
+      get().flushInspector();
+    },
   };
 });
 

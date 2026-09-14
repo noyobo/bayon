@@ -207,6 +207,7 @@ export function CommitGraph() {
 
   const applyGraphSelection = useCallback((selectedOid: string | null, selectedOids: string[]) => {
     useGraph.setState({ selectedOid, selectedOids, locatedOid: null });
+    useGraph.getState().flushInspector();
   }, []);
 
   const clearReorderDrag = useCallback(() => {
@@ -541,18 +542,21 @@ export function CommitGraph() {
       const focus = document.activeElement;
       if (focus?.closest('[aria-label="Commit files"], [aria-label="Changed files"]')) return;
       listFocusRef.current?.focus({ preventScroll: true });
+      const g = useGraph.getState();
+      const find = g.find;
+      const findRestricts = Boolean(find && (find.text || find.author));
       const next = nextGraphCursor(
-        selectedOid,
-        commits.map((c) => c.oid),
+        g.selectedOid,
+        g.commits.map((c) => c.oid),
         step,
-        hasWip,
-        findRestricts ? matchOids : null,
+        (useRepo.getState().status?.files.length ?? 0) > 0,
+        findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null,
       );
       if (!next) return;
-      select(next.oid);
+      g.select(next.oid, 'idle');
       if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
     },
-    [commits, selectedOid, select, virtualizer, hasWip, findRestricts, matchOids],
+    [virtualizer],
   );
 
   const keyNav = useMemo(
@@ -566,6 +570,7 @@ export function CommitGraph() {
         handler: () => {
           const ui = useUi.getState();
           if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
+          useGraph.getState().flushInspector();
           ui.focusInspector();
         },
       },

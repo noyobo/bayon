@@ -585,7 +585,7 @@ export const CommitRow = memo(function CommitRow({
       aria-disabled={rowInactive || undefined}
       data-graph-oid={commit.oid}
       className={cn(
-        'relative flex h-8 select-none items-center gap-1.5 pr-3 text-sm transition-colors',
+        'relative flex h-8 select-none items-center gap-1.5 pr-3 text-sm',
         columns.refs ? 'pl-1' : 'pl-4',
         rowInactive ? 'cursor-default opacity-40' : 'cursor-pointer',
         reorderSquashTarget

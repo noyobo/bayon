@@ -363,6 +363,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     );
     expect(inspector).toContain('followFileSubject(fileView, null)');
     expect(inspector).not.toContain('followFileSubject(fileView, selectedOid)');
+    expect(inspector).toContain('const inspectorOid = useGraph((s) => s.inspectorOid)');
     expect(graph).toContain(
       'if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
     );
@@ -374,6 +375,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     );
     expect(graph).toContain('[aria-label="Commit files"], [aria-label="Changed files"]');
     expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
+    expect(graph).toContain("g.select(next.oid, 'idle')");
+    expect(graph).toContain('flushInspector()');
   });
 
   it('Reorder mode toggle and grip-only drag handles are named', () => {

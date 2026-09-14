@@ -12,7 +12,7 @@ import { fileViewFollowsSubject, followFileSubject } from '@/features/ui/workspa
 import { CommitDetails } from './CommitDetails';
 
 export function Inspector() {
-  const selectedOid = useGraph((s) => s.selectedOid);
+  const inspectorOid = useGraph((s) => s.inspectorOid);
   const repoPath = useRepo((s) => s.repo?.path);
   const fileTree = useUi((s) => s.fileTree);
   const setFileTree = useUi((s) => s.setFileTree);
@@ -25,21 +25,21 @@ export function Inspector() {
   const [retrySeq, setRetrySeq] = useState(0);
 
   useEffect(() => {
-    if (!selectedOid) {
+    if (!inspectorOid) {
       const { fileView, closeCenterDiff, openCenterDiff } = useUi.getState();
       const follow = followFileSubject(fileView, null);
       if (follow.action === 'close') closeCenterDiff();
       else if (follow.action === 'update') openCenterDiff({ path: follow.path, oid: follow.oid });
     }
 
-    if (!selectedOid || !repoPath) {
+    if (!inspectorOid || !repoPath) {
       setCommit(null);
       setDiffs([]);
       setCommitError(null);
       setDiffsError(null);
       return;
     }
-    const local = useGraph.getState().commits.find((c) => c.oid === selectedOid) ?? null;
+    const local = useGraph.getState().commits.find((c) => c.oid === inspectorOid) ?? null;
     setCommit(local);
     setDiffs([]);
     setCommitError(null);
@@ -48,7 +48,7 @@ export function Inspector() {
     let cancelled = false;
     if (!local) {
       void ipc
-        .commitInfo(repoPath, selectedOid)
+        .commitInfo(repoPath, inspectorOid)
         .then((info) => {
           if (!cancelled) setCommit(info);
         })
@@ -59,8 +59,8 @@ export function Inspector() {
           setCommitError(message);
         });
     }
-    const stash = useRepo.getState().stashes.find((s) => s.oid === selectedOid);
-    void (stash ? ipc.stashFiles(repoPath, stash.index) : ipc.commitFiles(repoPath, selectedOid))
+    const stash = useRepo.getState().stashes.find((s) => s.oid === inspectorOid);
+    void (stash ? ipc.stashFiles(repoPath, stash.index) : ipc.commitFiles(repoPath, inspectorOid))
       .then((result) => {
         if (!cancelled) setDiffs(result);
       })
@@ -74,13 +74,13 @@ export function Inspector() {
     return () => {
       cancelled = true;
     };
-  }, [selectedOid, repoPath, retrySeq]);
+  }, [inspectorOid, repoPath, retrySeq]);
 
   const retry = () => setRetrySeq((n) => n + 1);
   const fileFilterOpen = useUi((s) => s.fileFilterOpen);
   const setFileFilterOpen = useUi((s) => s.setFileFilterOpen);
   const isStash = useRepo(
-    (s) => !!selectedOid && s.stashes.some((entry) => entry.oid === selectedOid),
+    (s) => !!inspectorOid && s.stashes.some((entry) => entry.oid === inspectorOid),
   );
 
   return (
