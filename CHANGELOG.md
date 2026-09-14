@@ -42,13 +42,17 @@ All notable changes to AngKorGit are documented here. The format follows
   open in the existing dialog, not inline.
 - **↑ past the first commit selects WIP** when the working copy has changes.
 - **List focus ring marks which pane owns the arrows.** Commits and Files share one keyboard cursor (WCAG 2.4.7): ↑/↓ move in the focused list, → goes Commits → Files, ← returns. The inset ring appears on keyboard focus, not on mouse selection.
-- **Clicking a commit opens its first file.** Like GitHub Desktop, the current view (diff / blame / history) follows that file. Switching commits does the same.
+- **In Preview, clicking a commit opens its first file.** The dock shows Diff / Blame / History for that file. Standard keeps the graph visible; open a file from the inspector when you want the center view.
 - **Previous/next change highlights the hunk and stops at the ends.** P / N and the chevrons tint the jumped-to hunk like Stage hunk hover, only after you start moving. The first press lands on the first change. Up is disabled until you leave it, down on the last.
 - **Diff file identity sits on its own row.** The path, −/+ line counts, change count, and close button live under the tool row so a long path is no longer squeezed next to the view toggles.
 - **Preview layout is a Settings preference.** Switch it in Settings → Appearance
   (or the command palette), not the status bar. In Preview, ⌘L slides the Sidebar
   over the graph for this session instead of switching back to Standard. Escape or
   clicking outside dismisses it; choosing a ref does not.
+
+### Fixed
+
+- **Selecting a commit no longer covers the graph in Standard layout.** Auto-opening the first file only runs in Preview (right dock). Standard keeps the graph; open a file from the inspector when you want Diff (#79).
 
 ### Added
 

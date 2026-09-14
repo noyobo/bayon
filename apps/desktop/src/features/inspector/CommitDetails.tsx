@@ -180,6 +180,7 @@ export function CommitDetails({
   const select = useGraph((s) => s.select);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
+  const layout = useUi((s) => s.layout);
   const fileView = useUi((s) => s.fileView);
   const fileTree = useUi((s) => s.fileTree);
   const fileGroup = useUi((s) => s.fileGroup);
@@ -278,20 +279,23 @@ export function CommitDetails({
     [listedDiffs, openCenterDiff, commit.oid, followFileView],
   );
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
+  // Preview dock can show the first file without covering the graph; Standard's
+  // center File view would hide it (#79).
+  const autoOpenFirstFile = layout === 'preview';
   const wantFirstFile = useRef(true);
   useEffect(() => {
     if (inspectorFocusSeq === focusRequests.inspectorConsumed) return;
     focusRequests.inspectorConsumed = inspectorFocusSeq;
     filesRef.current?.focus();
     if (activeIndex >= 0) return;
-    if (!loading && listedDiffs.length > 0) openFileAt(0);
+    if (autoOpenFirstFile && !loading && listedDiffs.length > 0) openFileAt(0);
     else wantFirstFile.current = true;
-  }, [inspectorFocusSeq, activeIndex, loading, listedDiffs, openFileAt]);
+  }, [inspectorFocusSeq, activeIndex, loading, listedDiffs, openFileAt, autoOpenFirstFile]);
   useEffect(() => {
-    if (!wantFirstFile.current || loading || listedDiffs.length === 0) return;
+    if (!autoOpenFirstFile || !wantFirstFile.current || loading || listedDiffs.length === 0) return;
     wantFirstFile.current = false;
     openFileAt(0);
-  }, [loading, listedDiffs, openFileAt]);
+  }, [autoOpenFirstFile, loading, listedDiffs, openFileAt]);
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (listedDiffs.length === 0) return;

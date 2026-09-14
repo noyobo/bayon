@@ -344,7 +344,14 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       src.indexOf('aria-label="Commit message"'),
     );
     expect(src).toContain('angkorgit-commit-details');
+    expect(src).toContain("const autoOpenFirstFile = layout === 'preview'");
     expect(src).toContain('const wantFirstFile = useRef(true)');
+    expect(src).toContain(
+      'if (autoOpenFirstFile && !loading && listedDiffs.length > 0) openFileAt(0)',
+    );
+    expect(src).toContain(
+      'if (!autoOpenFirstFile || !wantFirstFile.current || loading || listedDiffs.length === 0) return',
+    );
     expect(src).toContain('openFileAt(0)');
     expect(src).not.toContain('if (active) closeCenterDiff()');
     expect(src).toContain('setCursor(null)');

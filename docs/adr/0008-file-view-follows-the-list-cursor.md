@@ -1,6 +1,6 @@
 # File view follows the list cursor after idle
 
-↑/↓ in Files (and Changed files) moves the list cursor immediately. The File view — Diff, Blame, or File history — follows after a short idle (80ms), not on every step. Click, the first file of a commit, and Enter / → open now.
+↑/↓ in Files (and Changed files) moves the list cursor immediately. The File view — Diff, Blame, or File history — follows after a short idle (80ms), not on every step. Click and Enter / → open now. Selecting a commit auto-opens its first file only in Preview layout (dock does not cover the graph); Standard leaves the graph visible until the user opens a file (#79).
 
 A large JS Diff runs highlight.js on the main thread. If that work shares a turn with the key that moved the cursor, later keys starve. A Worker would only move tokenize; React commit and the virtual list still block, and walking would start and cancel a Worker per file.
 
@@ -9,5 +9,5 @@ While the cursor is moving, the File view may still show the previous file. Comm
 ## Considered options
 
 - **Eager File view** — cursor and Diff are one fact. Requires making every Diff cheap (Worker, skip highlight). Keys still wait on the first paint of a large file.
-- **Enter-only File view** — walking never updates Diff. Fights “click a commit, see its first file.”
+- **Enter-only File view** — walking never updates Diff. Fights “click a commit, see its first file” in Preview.
 - **highlight.js Worker** — helps a settled large file. Does not keep ↑/↓ alive if Diff still opens on every step.
