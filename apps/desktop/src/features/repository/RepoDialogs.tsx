@@ -20,7 +20,7 @@ import {
   Input,
   Textarea,
 } from '@angkorgit/design-system';
-import { Plus, Trash2 } from 'lucide-react';
+import { Cloud, CloudOff } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
@@ -467,7 +467,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                       )
                     }
                   >
-                    <Trash2 className="size-3.5" />
+                    <CloudOff className="size-3.5" />
                   </Button>
                 </div>
               );
@@ -482,7 +482,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                 setRemoteDrafts((rows) => [...rows, emptyRemoteDraft(key)]);
               }}
             >
-              <Plus className="size-3.5" /> Add remote
+              <Cloud className="size-3.5" /> Add remote
             </Button>
             {!remotePlan.ok && <p className="text-xs text-danger">{remotePlan.error}</p>}
           </div>

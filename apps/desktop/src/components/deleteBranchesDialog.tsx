@@ -185,14 +185,14 @@ export function DeleteBranchesHost() {
                   description:
                     'Removes the local branches and their remotes. This cannot be undone from AngKorGit.',
                   list: names,
-                  confirmLabel: 'Delete both',
+                  confirmLabel: 'Delete branches locally and remotely',
                   destructive: true,
                 }).then((ok) => {
                   if (ok) settle({ names, remote: true });
                 });
               }}
             >
-              <span className="min-w-0 truncate">Delete local and remote…</span>
+              <span className="min-w-0 truncate">Delete branches locally and remotely…</span>
             </Button>
           )}
           <Button
@@ -202,7 +202,9 @@ export function DeleteBranchesHost() {
             disabled={count === 0}
             onClick={() => settle({ names: [...picked], remote: false })}
           >
-            <span className="min-w-0 truncate">Delete {count}</span>
+            <span className="min-w-0 truncate">
+              Delete {count} branch{count === 1 ? '' : 'es'}
+            </span>
           </Button>
         </DialogFooter>
       </DialogContent>

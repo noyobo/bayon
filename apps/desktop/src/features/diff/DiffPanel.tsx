@@ -22,6 +22,7 @@ import {
   ChevronUp,
   Columns2,
   Copy,
+  Eraser,
   FileText,
   History,
   Menu,
@@ -29,7 +30,6 @@ import {
   Plus,
   Rows3,
   TextSelect,
-  Trash2,
   UserRoundSearch,
   WholeWord,
   WrapText,
@@ -929,7 +929,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                       });
                     }}
                   >
-                    <Trash2 /> Discard this line…
+                    <Eraser /> Discard this line…
                   </DropdownMenuItem>
                 </Fragment>
               )}

@@ -25,7 +25,7 @@ import {
   Plus,
   RefreshCw,
   Star,
-  Trash2,
+  UserMinus,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -493,7 +493,7 @@ export function AccountsTab() {
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem destructive onClick={() => void confirmRemove(account)}>
-                      <Trash2 /> Remove account…
+                      <UserMinus /> Remove account…
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

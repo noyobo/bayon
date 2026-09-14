@@ -22,7 +22,6 @@ import {
   MoreHorizontal,
   Search,
   Settings,
-  Trash2,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -347,7 +346,7 @@ export function WelcomePage() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem destructive onClick={() => void removeRecent(menu.repo.path)}>
-            {missing.has(menu.repo.path) ? <Trash2 /> : <X />} Remove from recents
+            <X /> Remove from recents
           </DropdownMenuItem>
         </ContextMenu>
       )}

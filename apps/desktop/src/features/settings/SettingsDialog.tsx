@@ -36,6 +36,7 @@ import {
 import {
   Check,
   ChevronDown,
+  CircleMinus,
   Columns3,
   Copy,
   FolderOpen,
@@ -51,8 +52,8 @@ import {
   Sparkles,
   SquareTerminal,
   Sun,
-  Trash2,
   User,
+  UserMinus,
   UserRound,
   UsersRound,
   Wifi,
@@ -581,7 +582,7 @@ function CommitStyleCard() {
                     aria-label="Remove rule"
                     onClick={() => removeRule(index)}
                   >
-                    <Trash2 className="size-3.5 text-danger" />
+                    <CircleMinus className="size-3.5 text-danger" />
                   </Button>
                 </div>
               ))}
@@ -1312,7 +1313,7 @@ export function SettingsDialog() {
                                     destructive
                                     onClick={() => void removeProfile(profile)}
                                   >
-                                    <Trash2 /> Remove profile…
+                                    <UserMinus /> Remove profile…
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>

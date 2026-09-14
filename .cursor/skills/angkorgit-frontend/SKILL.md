@@ -69,11 +69,16 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 >
 ```
 
+**Named actions (a11y, not polish).** Screen readers and menu lists that only say "Delete" / "Add" are ambiguous when every row has one. Visible label, `aria-label`, confirm title, and confirm button must **name the object**: `Delete tag`, `Delete branch`, `Drop stash`, `Delete file` — not lone `Delete`. Same for create: `Create tag` with `TagPlus`, not a bare `+`.
+
+**Icons follow the same rule:** prefer noun+verb lucide marks (`GitBranchPlus`, `TagPlus` / `TagMinus`, `FolderPlus` / `FolderMinus`, `ArchiveX`, `CloudOff`, `Eraser`, `FileX`, `UserMinus`) over bare `Plus` / `Trash2`. Custom `TagPlus` / `TagMinus` live in `components/` because lucide has no tag± pair.
+
 **Truncated text** (paths, long labels): AT must hear the full string, not `…`.
 
 | Layer | Do | Don't |
 | --- | --- | --- |
 | Screen reader | `sr-only` full string, or `aria-label` on the control; clipped visual `aria-hidden` | Expect native `title` to save you |
+| Named delete/create | `Delete tag`, `aria-label="Delete README.md"` | Bare `Delete` / `aria-label="Delete"` on every row |
 | Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`) | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows |
 | Repo paths | `FilePathLabel` (SR) + caller `Hint` (hover) + row `aria-label={path}` | Hand-roll basename/dirname in the row |
 
@@ -85,6 +90,7 @@ List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 00
 
 - Colors via tokens only (`bg-surface`, `bg-surface-raised`, `text-foreground`, `text-muted`, `border-border`). Tokens: `packages/design-system/src/tokens.css`
 - No hex in components. Exceptions: `FileTypeIcon` (Material, baked fills) and `EditorIcon` (Simple Icons subset plus an in-repo three-tone VS Code ribbon; dark theme plates near-black marks). See ADR 0004 and 0005.
+- **Icons + destructive copy:** see Accessibility § Named actions (a11y requirement, not decoration).
 - **Faces:** paths / OIDs / refs / code → `font-mono` (bake into shared primitives). Repo-relative file paths use `FilePathLabel` (`dirname/` faint + `basename` bright, middle-ellipsis the dir; `sr-only` full path, visual `aria-hidden`). Hover tip = caller `Hint`, never native `title` under that Hint. Commit prose / author name / relative time → Inter+ss02. See [ADR 0010](../../../docs/adr/0010-identifiers-jetbrains-prose-inter-ss02.md).
 - Explicit `<Fragment>` / `import { Fragment } from 'react'` — no `<>`
 - Large lists: `@tanstack/react-virtual` (see `VirtualDiff`, commit graph)

@@ -17,6 +17,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Destructive and create actions name the object (a11y).** Menus / confirms use `Delete tag`, `Delete branch`, `Drop stash`, `Delete file` instead of bare `Delete`; icons follow (`TagMinus`, `GitBranchMinus`, `ArchiveX`, `FileX`, `Eraser`, …) instead of blanket `Trash2` / `Plus`. Documented in Quality Checklist + `angkorgit-frontend` Accessibility (#3).
 - **File paths read like GitHub Changes.** Shared `FilePathLabel`: faint `{dirname}/` + bright `{basename}`, middle-ellipsis the directory when narrow. Full path stays in `sr-only` (visual `aria-hidden`); hover uses `Hint`, not native `title`. File lists (including Range Diff and Stash) sort by relative path (#80).
 - **Status bar marks unpublished branches.** With no upstream, the divergence chip shows warning-colored `Not published` (disabled) instead of a meaningless `0↑ 0↓`. Branches with an upstream still show ahead/behind and Fetch (#77).
 - **Inter ss02 for readable glyphs.** Self-host full `InterVariable.woff2` (fontsource strips OpenType sets) so `I` / `l` / `1` / `O` / `0` stay distinct in commit messages. `.font-sans` re-applies `ss02` because Tailwind Preflight resets features on `pre` / `code` (#73).

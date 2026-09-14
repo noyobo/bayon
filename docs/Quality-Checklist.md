@@ -56,6 +56,7 @@ Every interactive element needs:
 - [ ] Interactive elements have `role` attribute
 - [ ] Keyboard navigation works (`tabIndex`, `onKeyDown`)
 - [ ] Screen reader friendly (`aria-label`, `aria-describedby`)
+- [ ] **Named actions** — menus / confirms / icon-button `aria-label` say *what* (`Delete tag`, `Delete file`), not bare `Delete` / `Add`. Semantic icons (`TagMinus`, `GitBranchPlus`, …) over bare `Trash2` / `Plus` (a11y: identical "Delete" on every row is unusable). See `angkorgit-frontend` Accessibility.
 - [ ] Truncated text exposes the full string to AT (`sr-only` / `aria-label`); clipped visual is `aria-hidden`
 - [ ] Mouse tip uses `Hint`, not native `title` on the same node (no double tip)
 - [ ] Focus visible (`:focus-visible` styles). List panes (Commits, Files) use the pane ring from [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) — not a border on the selected row. File view follows the cursor after idle ([ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)). Large text Diffs and Blame wait for Show Diff / Show Blame ([ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)).
@@ -240,6 +241,7 @@ The PR template checklist should include:
 - [ ] Keyboard navigation works (Tab, Enter, Escape)
 - [ ] Focus management is correct
 - [ ] Works with screen readers (tested or reviewed)
+- [ ] Destructive / create actions name the object (`Delete tag`, not bare `Delete`); icons match (no blanket Trash2 / Plus)
 
 ## Testing
 - [ ] Unit tests cover new logic and edge cases

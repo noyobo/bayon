@@ -56,6 +56,12 @@ cd apps/desktop/src-tauri && cargo test
 | 常量 | UPPER_SNAKE_CASE | `MAX_FILE_SIZE` |
 | 类型 | PascalCase | `FileBlame` |
 
+## 图标与破坏性文案（也是无障碍）
+
+读屏和菜单里通篇 `Delete` / `Add` 分不清删的是谁。可见文案、`aria-label`、确认框标题与按钮都要**带上对象**：`Delete tag`、`Delete branch`、`Drop stash`、`Delete file`。
+
+图标同样：优先 lucide「名词+动作」（`GitBranchPlus`、`TagPlus`/`TagMinus`、`FolderPlus`/`FolderMinus`、`ArchiveX`、`CloudOff`、`Eraser`、`FileX`、`UserMinus`），少用裸 `Plus` / `Trash2`。细节见英文 [Coding-Standards.md](./Coding-Standards.md) 与 `angkorgit-frontend` Accessibility。
+
 ## 注释
 
 能靠代码说清就别写。写就写 **为什么**，不写「是什么」。公开 API 用 JSDoc。

@@ -20,11 +20,13 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,
   ArchiveRestore,
+  ArchiveX,
   ArrowDownToLine,
   ArrowUpFromLine,
   Check,
   ChevronDown,
   ChevronUp,
+  CircleMinus,
   Combine,
   Copy,
   Filter,
@@ -38,13 +40,13 @@ import {
   Search,
   Settings2,
   Tag as TagIcon,
-  Trash2,
   Undo2,
   User,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { TagPlus } from '@/components/TagPlus';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { confirmDialog } from '@/components/confirm';
 import { RelativeTimeColumnLabel } from '@/components/RelativeTime';
@@ -780,7 +782,7 @@ export function CommitGraph() {
                   });
                 }}
               >
-                <Trash2 /> Drop stash…
+                <ArchiveX /> Drop stash…
               </DropdownMenuItem>
               <DropdownMenuSeparator />
             </>
@@ -865,7 +867,7 @@ export function CommitGraph() {
             <GitBranchPlus /> Create branch here…
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => openDialog('createTag', menu.commit.oid)}>
-            <TagIcon /> Create tag here…
+            <TagPlus /> Create tag here…
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => openDialog('createWorktree', { oid: menu.commit.oid })}>
             <FolderTree /> New worktree from here…
@@ -929,7 +931,7 @@ export function CommitGraph() {
                 })
               }
             >
-              <Trash2 /> Drop {multiSelection.count} commits
+              <CircleMinus /> Drop {multiSelection.count} commits
             </DropdownMenuItem>
           )}
           {!menu.commit.isHead && (

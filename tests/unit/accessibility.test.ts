@@ -288,9 +288,9 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
       'utf8',
     );
-    expect(viewer).toContain('isLargeTextDiff');
+    expect(viewer).toContain('isGatedLargeTextDiff');
     expect(viewer).toContain('Show Diff');
-    expect(viewer).toContain('The diff is too large to be displayed by default.');
+    expect(viewer).toContain('The {noun} is too large to be displayed by default.');
     expect(viewer).toContain('<Button variant="outline" onClick={onShow}>');
   });
 
@@ -542,5 +542,37 @@ describe('Accessibility - Open in editor title-bar control', () => {
     expect(source).toContain('aria-label={`Open repository in ${label}`}');
     expect(source).toContain('menuLabel="Choose editor"');
     expect(source).toContain('no-drag');
+  });
+});
+
+describe('Accessibility - destructive actions name the object', () => {
+  const read = (rel: string) => {
+    const fs = require('fs');
+    const path = require('path');
+    return fs.readFileSync(path.join(__dirname, '../../apps/desktop/src', rel), 'utf8');
+  };
+
+  it('sidebar and tag panel say Delete tag / branch / Drop stash, not bare Delete', () => {
+    const sidebar = read('features/sidebar/Sidebar.tsx');
+    expect(sidebar).toContain('<TagMinus /> Delete tag');
+    expect(sidebar).toContain('Delete tag locally and remotely');
+    expect(sidebar).toContain('<GitBranchMinus /> Delete branch');
+    expect(sidebar).toContain('<ArchiveX /> Drop stash');
+    expect(sidebar).not.toContain('<Trash2');
+    // Lone menu label "Delete" (icon then Delete with no noun) must not remain.
+    expect(sidebar).not.toMatch(/<\/[A-Za-z0-9]+>\s*Delete\s*\n/);
+
+    const tags = read('components/ManageTagsPanel.tsx');
+    expect(tags).toContain('Delete tag…');
+    expect(tags).toContain("confirmLabel: 'Delete tag'");
+    expect(tags).not.toContain('Trash2');
+  });
+
+  it('working copy confirm names the file action', () => {
+    const working = read('features/commit/WorkingCopyPanel.tsx');
+    expect(working).toContain("confirmLabel: 'Delete file'");
+    expect(working).toContain('<FileX /> Delete file…');
+    expect(working).toContain('<Eraser /> Discard changes…');
+    expect(working).not.toContain('<Trash2');
   });
 });

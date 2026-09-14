@@ -119,6 +119,28 @@ cd apps/desktop/src-tauri && cargo test
 - Constants: UPPER_SNAKE_CASE (`MAX_FILE_SIZE`, `DEFAULT_TIMEOUT`)
 - Types and interfaces: PascalCase (`BlameHunk`, `FileBlame`)
 
+## Icons and destructive copy (also accessibility)
+
+Prefer **semantic lucide marks** (noun + action) over bare `Plus` / `Trash2`. Menu / confirm / `aria-label` text must **name the object** (`Delete tag`, not `Delete`) — identical "Delete" on every row fails screen-reader users.
+
+| Action | Icon |
+| --- | --- |
+| Create branch | `GitBranchPlus` |
+| Create tag | `TagPlus` (`apps/desktop/src/components/TagPlus.tsx`) |
+| New worktree | `FolderPlus` |
+| Create PR | `GitPullRequestCreate` |
+| Add remote | `Cloud` |
+| Delete branch | `GitBranchMinus` |
+| Delete tag | `TagMinus` (`TagMinus.tsx`) |
+| Drop stash | `ArchiveX` |
+| Remove worktree | `FolderMinus` |
+| Remove remote | `CloudOff` |
+| Discard changes / line | `Eraser` |
+| Delete file | `FileX` |
+| Remove account / profile | `UserMinus` |
+
+See `.cursor/skills/angkorgit-frontend/SKILL.md` Accessibility § Named actions.
+
 ## Comment Guidelines
 
 - Code should be self-explanatory; add comments only when necessary

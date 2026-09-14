@@ -28,12 +28,13 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   AlertTriangle,
   Archive,
+  Eraser,
   FileText,
+  FileX,
   FolderGit2,
   Maximize2,
   SearchCheck,
   Sparkles,
-  Trash2,
   Undo2,
   X,
 } from 'lucide-react';
@@ -1020,7 +1021,7 @@ export function WorkingCopyPanel() {
                         });
                       }}
                     >
-                      <Trash2 className="size-3.5" />
+                      <Eraser className="size-3.5" />
                     </Button>
                   </Hint>
                 </span>
@@ -1083,7 +1084,7 @@ export function WorkingCopyPanel() {
                         });
                       }}
                     >
-                      <Trash2 className="size-3.5" />
+                      <Eraser className="size-3.5" />
                     </Button>
                   </Hint>
                 </span>
@@ -1138,7 +1139,7 @@ export function WorkingCopyPanel() {
                 destructive
                 onClick={() => requestDiscardMany(menuMulti.paths, menuMulti.staged)}
               >
-                <Trash2 /> Discard changes in {menuMulti.paths.length} files…
+                <Eraser /> Discard changes in {menuMulti.paths.length} files…
               </DropdownMenuItem>
             </Fragment>
           ) : (
@@ -1200,7 +1201,7 @@ export function WorkingCopyPanel() {
                 destructive
                 onClick={() => requestDiscard(fileMenu.file, fileMenu.staged)}
               >
-                <Trash2 /> Discard changes…
+                <Eraser /> Discard changes…
               </DropdownMenuItem>
               <DropdownMenuItem
                 destructive
@@ -1213,14 +1214,14 @@ export function WorkingCopyPanel() {
                         ? 'The file is untracked — deleting it cannot be undone.'
                         : 'The file will be removed from your working tree. It can be restored with Discard (the deletion shows as a change).',
                     path: file.path,
-                    confirmLabel: 'Delete',
+                    confirmLabel: 'Delete file',
                     destructive: true,
                   }).then((ok) => {
-                    if (ok) void run(() => ipc.deleteFile(path, file.path), 'Delete failed');
+                    if (ok) void run(() => ipc.deleteFile(path, file.path), 'Delete file failed');
                   });
                 }}
               >
-                <Trash2 /> Delete file…
+                <FileX /> Delete file…
               </DropdownMenuItem>
             </Fragment>
           )}
