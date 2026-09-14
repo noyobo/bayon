@@ -10,7 +10,7 @@
 - **Priority**: ⭐⭐ High (AI: read for all code changes)
 - **Related Docs**: [Testing Guide](./Testing-Guide.md), [Development](./Development.md), [Skills](./README.md#skills)
 - **Last Updated**: 2026-09-14
-- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter
+- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter, adjacent Hint grace area
 ---
 
 > **Purpose**: Systematic quality gates learned from production issues. Follow these to ship reliable features faster.
@@ -378,6 +378,12 @@ After a feature ships, review:
 - **Root cause**: WKWebView focus-scrolls a newly focused row by a subpixel, and composites a semi-transparent hover fade over the selected wash. Chromium no-ops both.
 - **Fix**: Rows are not tab stops (the Files pane is). `pointerdown` `preventDefault` on the row itself (not inner controls; `mousedown` is too late in WKWebView). Lock 28px + `overflow-anchor: none`, paint the action fade with the same selected/hover token, `Math.round` virtualizer `offsetTop` and `translateY`.
 - **Prevention**: Sign off file-list / selection chrome in `bun tauri:dev`. Demo passing is not enough. See [#52](https://github.com/noyobo/angkorgit/issues/52).
+
+### Lesson 7: Adjacent Hints need `disableHoverableContent` + skip delay
+- **Issue**: Hovering Create tag still showed the Stash tip; after closing grace area, adjacent icons waited a full 400ms again
+- **Root cause**: Radix grace area kept the previous tip open sideways; `skipDelayDuration={0}` then blocked instant open of the *new* tip
+- **Fix**: `disableHoverableContent` on `TooltipProvider` and `Hint`, plus `skipDelayDuration={300}` so the next tip opens immediately while the first hover still waits 400ms. Content stays `pointer-events-none`
+- **Prevention**: Keep both settings together for icon rows. See [#81](https://github.com/noyobo/angkorgit/issues/81).
 
 ---
 

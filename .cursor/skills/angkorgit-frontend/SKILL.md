@@ -74,7 +74,7 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 | Layer | Do | Don't |
 | --- | --- | --- |
 | Screen reader | `sr-only` full string, or `aria-label` on the control; clipped visual `aria-hidden` | Expect native `title` to save you |
-| Mouse hover | Wrap with `Hint` | Put `title={same}` under that `Hint` (double tip) |
+| Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`) | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows |
 | Repo paths | `FilePathLabel` (SR) + caller `Hint` (hover) + row `aria-label={path}` | Hand-roll basename/dirname in the row |
 
 Prove it with a **unit** test that reads the source (`tests/unit/accessibility.test.ts` pattern), not a new E2E.

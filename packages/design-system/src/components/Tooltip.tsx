@@ -48,8 +48,11 @@ export function Hint({
   side?: 'top' | 'bottom' | 'left' | 'right';
   className?: string;
 }) {
+  // disableHoverableContent: Radix's grace area keeps the previous tip open when
+  // the pointer moves sideways onto an adjacent trigger (toolbar icons). Content
+  // is already pointer-events-none, so hoverable content adds no value.
   return (
-    <Tooltip delayDuration={400}>
+    <Tooltip delayDuration={400} disableHoverableContent>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side={side} className={className}>
         {label}
