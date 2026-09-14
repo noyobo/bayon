@@ -8,6 +8,7 @@ import {
   ArrowUpFromLine,
   Check,
   ChevronsDownUp,
+  Cloud,
   Columns3,
   Download,
   FileClock,
@@ -492,6 +493,25 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                     void pullOperation(makeContext());
                   }}
                 />
+                {remotes.length > 1 &&
+                  remotes.map((remote) => (
+                    <PaletteItem
+                      key={`pull-${remote.name}`}
+                      icon={<ArrowDownToLine />}
+                      label={`Pull from ${remote.name}`}
+                      onSelect={() => {
+                        if (busy) {
+                          toast.info('Pull already in progress');
+                          return;
+                        }
+                        close();
+                        void pullOperation(makeContext(), {
+                          remote: remote.name,
+                          label: `Pull from ${remote.name}`,
+                        });
+                      }}
+                    />
+                  ))}
                 <PaletteItem
                   icon={<ArrowUpFromLine />}
                   label="Push"
@@ -505,6 +525,25 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                     void pushOperation(makeContext());
                   }}
                 />
+                {remotes.length > 1 &&
+                  remotes.map((remote) => (
+                    <PaletteItem
+                      key={`push-${remote.name}`}
+                      icon={<ArrowUpFromLine />}
+                      label={`Push to ${remote.name}`}
+                      onSelect={() => {
+                        if (busy) {
+                          toast.info('Push already in progress');
+                          return;
+                        }
+                        close();
+                        void pushOperation(makeContext(), {
+                          remote: remote.name,
+                          label: `Push to ${remote.name}`,
+                        });
+                      }}
+                    />
+                  ))}
                 <PaletteItem
                   icon={<Download />}
                   label="View on remote"
@@ -512,6 +551,14 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   onSelect={() => {
                     close();
                     void viewOnRemoteOperation(makeContext());
+                  }}
+                />
+                <PaletteItem
+                  icon={<Cloud />}
+                  label="Edit remotes…"
+                  onSelect={() => {
+                    close();
+                    openDialog('editRemotes');
                   }}
                 />
                 {(() => {
@@ -544,6 +591,21 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                     void fetchOperation(makeContext());
                   }}
                 />
+                {remotes.length > 1 &&
+                  remotes.map((remote) => (
+                    <PaletteItem
+                      key={`fetch-${remote.name}`}
+                      icon={<RefreshCw />}
+                      label={`Fetch from ${remote.name}`}
+                      onSelect={() => {
+                        close();
+                        void fetchOperation(makeContext(), {
+                          remote: remote.name,
+                          label: `Fetch from ${remote.name}`,
+                        });
+                      }}
+                    />
+                  ))}
                 <PaletteItem
                   icon={<RefreshCw />}
                   label="Fetch and clear local branches…"

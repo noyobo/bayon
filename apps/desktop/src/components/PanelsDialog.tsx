@@ -1,6 +1,7 @@
 import { Command } from 'cmdk';
 import {
   Archive,
+  Cloud,
   FolderGit2,
   FolderOpen,
   FolderTree,
@@ -163,6 +164,15 @@ export function PanelsDialog() {
       action: () => {
         setPanelsOpen(false);
         openDialog('clone');
+      },
+    },
+    {
+      id: 'edit-remotes',
+      icon: <Cloud />,
+      label: 'Edit remotes…',
+      action: () => {
+        setPanelsOpen(false);
+        openDialog('editRemotes');
       },
     },
   ];

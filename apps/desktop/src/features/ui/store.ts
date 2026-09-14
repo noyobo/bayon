@@ -44,6 +44,7 @@ export type DialogKind =
   | 'createPullRequest'
   | 'cherryPick'
   | 'createWorktree'
+  | 'editRemotes'
   | null;
 
 export interface RangeDiffTarget {

@@ -79,6 +79,7 @@ export async function pushOperation(
   ctx: OperationContext,
   options: {
     branch?: string;
+    remote?: string;
     force?: boolean;
     tags?: boolean;
     label?: string;
@@ -92,8 +93,8 @@ export async function pushOperation(
   // Step 1: Ensure profile (ADR 0002 - profile stamp stays inside push)
   await ensureRepoProfile(path);
 
-  // Step 2: Select remote (unified policy)
-  const remote = selectRemoteForPush(branch, branches, remotes);
+  // Step 2: Select remote (explicit, else upstream-aware)
+  const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);
 
   // Step 3: Execute push
   try {
@@ -122,18 +123,22 @@ export async function pushOperation(
  * 3. Refresh repo state
  * 4. Reload graph
  */
-export async function pullOperation(ctx: OperationContext): Promise<void> {
+export async function pullOperation(
+  ctx: OperationContext,
+  options: { remote?: string; label?: string } = {},
+): Promise<void> {
   const { path, remotes, source } = ctx;
+  const label = options.label ?? 'Pull';
 
-  void logger.click('pull', source);
+  void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
-  const remote = selectRemoteForFetch(remotes);
+  const remote = options.remote ?? selectRemoteForFetch(remotes);
 
   try {
     const result = await ipc.pull(path, remote);
-    toastOutcome(result, 'Pull complete');
+    toastOutcome(result, `${label} complete`);
   } catch (error) {
-    toast.error(`Pull failed: ${(error as { message?: string }).message ?? error}`);
+    toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
     throw error;
   }
 
@@ -155,6 +160,7 @@ export async function pullOperation(ctx: OperationContext): Promise<void> {
 export async function fetchOperation(
   ctx: OperationContext,
   options: {
+    remote?: string;
     prune?: boolean;
     tags?: boolean;
     label?: string;
@@ -165,7 +171,7 @@ export async function fetchOperation(
 
   void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
-  const remote = selectRemoteForFetch(remotes);
+  const remote = options.remote ?? selectRemoteForFetch(remotes);
 
   try {
     await ipc.fetch(path, remote, tags, prune);

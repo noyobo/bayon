@@ -15,6 +15,7 @@ import type {
   HttpRequest,
   HttpResponse,
   RecentRepository,
+  RemoteInfo,
   RepositoryInfo,
   StashInfo,
   StatusSummary,
@@ -423,7 +424,38 @@ export const demoBranches: BranchInfo[] = [
     targetOid: ALL_COMMITS[20].oid,
     targetTime: ALL_COMMITS[20].author.time,
   },
+  {
+    name: 'upstream/main',
+    isHead: false,
+    isRemote: true,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: ALL_COMMITS[4].oid,
+    targetTime: ALL_COMMITS[4].author.time,
+  },
 ];
+
+/** origin is HTTPS, upstream is SSH — Edit remotes and Push to / Pull from need both. */
+export const demoRemotes: RemoteInfo[] = [
+  { name: 'origin', url: 'https://github.com/demo/angkorgit.git' },
+  { name: 'upstream', url: 'git@github.com:cheat2001/angkorgit.git' },
+];
+
+export function demoRemoteList(): RemoteInfo[] {
+  return demoRemotes.map((remote) => ({ ...remote }));
+}
+
+export function demoRemoteEdit(name: string, newName: string, url: string): void {
+  const index = demoRemotes.findIndex((remote) => remote.name === name);
+  if (index >= 0) demoRemotes[index] = { name: newName, url };
+  else demoRemotes.push({ name: newName, url });
+}
+
+export function demoRemoteRemove(name: string): void {
+  const index = demoRemotes.findIndex((remote) => remote.name === name);
+  if (index >= 0) demoRemotes.splice(index, 1);
+}
 
 export const demoTags: TagInfo[] = [
   { name: 'v0.4.0', targetOid: ALL_COMMITS[2].oid, message: 'Release 0.4.0', isAnnotated: true },

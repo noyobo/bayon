@@ -298,13 +298,6 @@ export function Sidebar() {
   );
   const [tagMenu, setTagMenu] = useState<{ x: number; y: number; tag: TagInfo } | null>(null);
   const [prMenu, setPrMenu] = useState<{ x: number; y: number; pr: PullRequestInfo } | null>(null);
-  const [editRemote, setEditRemote] = useState<{
-    original: string;
-    name: string;
-    url: string;
-  } | null>(null);
-  const [savingRemote, setSavingRemote] = useState(false);
-
   const openSubmodule = (sub: SubmoduleInfo) => {
     void useRepo
       .getState()
@@ -600,17 +593,6 @@ export function Sidebar() {
     filteredTags.length === 0 &&
     stashes.length === 0;
   const hasRemoteBranches = branches.some((b) => b.isRemote);
-
-  const submitEditRemote = async () => {
-    const edit = editRemote;
-    if (!edit || !edit.name.trim() || !edit.url.trim() || savingRemote) return;
-    setSavingRemote(true);
-    await act(`Update remote ${edit.original}`, () =>
-      ipc.remoteEdit(path, edit.original, edit.name, edit.url),
-    );
-    setSavingRemote(false);
-    setEditRemote(null);
-  };
 
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -1251,12 +1233,34 @@ export function Sidebar() {
           icon={<Cloud className="size-3.5" />}
           title="Remotes"
           count={remoteBranches.length}
+          action={
+            <Hint label="Edit remotes">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Edit remotes"
+                onClick={() => openDialog('editRemotes')}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+            </Hint>
+          }
         >
           {remotes.length === 0 && !hasRemoteBranches && !repoRefreshing && (
             <SidebarEmpty
               icon={<Cloud />}
               title="No remotes"
               description="This repository lives only on this machine. Add a remote to push, pull and open pull requests."
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full justify-center"
+                  onClick={() => openDialog('editRemotes')}
+                >
+                  <Plus className="size-3.5" /> Add remote
+                </Button>
+              }
             />
           )}
           {q
@@ -1649,13 +1653,8 @@ export function Sidebar() {
           >
             <ArrowDownToLine /> Fetch {remoteMenu.remote.name}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              const r = remoteMenu.remote;
-              setEditRemote({ original: r.name, name: r.name, url: r.url });
-            }}
-          >
-            <Pencil /> Edit remote…
+          <DropdownMenuItem onClick={() => openDialog('editRemotes')}>
+            <Pencil /> Edit remotes…
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -1677,52 +1676,6 @@ export function Sidebar() {
           </DropdownMenuItem>
         </ContextMenu>
       )}
-
-      <Dialog open={editRemote !== null} onOpenChange={(o) => !o && setEditRemote(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit remote</DialogTitle>
-            <DialogDescription>Rename the remote or point it at a different URL.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1.5 text-xs text-muted">
-              Name
-              <Input
-                value={editRemote?.name ?? ''}
-                onChange={(e) => setEditRemote((s) => (s ? { ...s, name: e.target.value } : s))}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void submitEditRemote();
-                }}
-                placeholder="origin"
-                autoFocus
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs text-muted">
-              URL
-              <Input
-                value={editRemote?.url ?? ''}
-                onChange={(e) => setEditRemote((s) => (s ? { ...s, url: e.target.value } : s))}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void submitEditRemote();
-                }}
-                placeholder="https://github.com/user/repo.git"
-                className="font-mono"
-              />
-            </label>
-          </div>
-          <DialogFooter>
-            <Button variant="secondary" onClick={() => setEditRemote(null)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={savingRemote || !editRemote?.name.trim() || !editRemote?.url.trim()}
-              onClick={() => void submitEditRemote()}
-            >
-              Save changes
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {branchSectionMenu && (
         <ContextMenu

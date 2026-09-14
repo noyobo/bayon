@@ -28,6 +28,7 @@ async fileBlame(path: string, file: string, rev?: string | null): Promise<FileBl
 ```
 
 - `isTauri()` false → `demo.ts` synthetic data (Playwright + `bun run dev`)
+- Repo-shaped UI (extra remotes, large diffs) needs a fixture in `demo.ts`. Remotes: `demoRemotes` is `origin` (https) + `upstream` (ssh) so Edit remotes and Push to / Pull from show up without Tauri.
 - Command name = Rust fn name (`file_blame`)
 - Args camelCase, match `#[tauri::command]` params (`path`, `file`, `rev`)
 - Pausable git ops return `OpOutcome` (`ok` | `conflicts` | `up_to_date` | `fast_forward`), not thrown errors. Surface with existing `toastOutcome()` from `@/shared/toastOutcome`

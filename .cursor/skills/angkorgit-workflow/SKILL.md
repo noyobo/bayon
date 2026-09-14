@@ -72,6 +72,17 @@ tests/e2e/smoke.test.ts      critical user flows only
 
 Aliases: `@/` → `apps/desktop/src`, `@angkorgit/core`, `@angkorgit/design-system`.
 
+## Demo fixtures (`bun run dev`)
+
+Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). New chrome that depends on repo shape needs a fixture here — do not only verify on `tauri:dev`.
+
+| Need to see | Fixture |
+| --- | --- |
+| Edit remotes, protocol chip, **Push to / Pull from** | `demoRemotes`: `origin` (https) + `upstream` (ssh), plus `upstream/main` in `demoBranches` |
+| Large Diff / Show Diff | `demoLargeFileDiff` / the Yarn delete commit |
+
+New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
+
 ## Issue first (this repo)
 
 Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. No ticket, no `feat` / `fix`.

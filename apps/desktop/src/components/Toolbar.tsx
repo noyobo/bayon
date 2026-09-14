@@ -452,20 +452,42 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           void fetchOperation(makeContext()).finally(() => setBusy(null));
         }}
         menu={
-          <DropdownMenuItem
-            onClick={() => {
-              if (busy) return;
-              setBusy('Fetch and clear');
-              const ctx = makeContext();
-              void fetchAndClearLocalBranches(
-                ctx.path,
-                ctx.remotes[0]?.name ?? 'origin',
-                onRefresh,
-              ).finally(() => setBusy(null));
-            }}
-          >
-            Fetch and clear local branches…
-          </DropdownMenuItem>
+          <Fragment>
+            {remotes.length > 1 && (
+              <Fragment>
+                {remotes.map((remote) => (
+                  <DropdownMenuItem
+                    key={remote.name}
+                    onClick={() => {
+                      if (busy) return;
+                      setBusy(`Fetch from ${remote.name}`);
+                      void fetchOperation(makeContext(), {
+                        remote: remote.name,
+                        label: `Fetch from ${remote.name}`,
+                      }).finally(() => setBusy(null));
+                    }}
+                  >
+                    Fetch from {remote.name}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+              </Fragment>
+            )}
+            <DropdownMenuItem
+              onClick={() => {
+                if (busy) return;
+                setBusy('Fetch and clear');
+                const ctx = makeContext();
+                void fetchAndClearLocalBranches(
+                  ctx.path,
+                  ctx.remotes[0]?.name ?? 'origin',
+                  onRefresh,
+                ).finally(() => setBusy(null));
+              }}
+            >
+              Fetch and clear local branches…
+            </DropdownMenuItem>
+          </Fragment>
         }
       >
         <RefreshCw
@@ -473,8 +495,11 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
         />
         <span className="select-none">Fetch</span>
       </SplitButton>
-      <Hint
-        label={
+      <SplitButton
+        aria-label="Pull"
+        menuLabel="Pull options"
+        disabled={!!busy}
+        hint={
           <span className="flex items-center gap-1">
             Pull
             {status?.behind ? ` (${status.behind} behind)` : ''} <Kbd>{modKey()}</Kbd>
@@ -482,22 +507,37 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             <Kbd>P</Kbd>
           </span>
         }
+        onClick={() => {
+          if (busy) return;
+          setBusy('Pull');
+          void pullOperation(makeContext()).finally(() => setBusy(null));
+        }}
+        menu={
+          remotes.length > 1 ? (
+            <Fragment>
+              {remotes.map((remote) => (
+                <DropdownMenuItem
+                  key={remote.name}
+                  onClick={() => {
+                    if (busy) return;
+                    setBusy(`Pull from ${remote.name}`);
+                    void pullOperation(makeContext(), {
+                      remote: remote.name,
+                      label: `Pull from ${remote.name}`,
+                    }).finally(() => setBusy(null));
+                  }}
+                >
+                  Pull from {remote.name}
+                </DropdownMenuItem>
+              ))}
+            </Fragment>
+          ) : undefined
+        }
       >
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!!busy}
-          onClick={() => {
-            if (busy) return;
-            setBusy('Pull');
-            void pullOperation(makeContext()).finally(() => setBusy(null));
-          }}
-        >
-          <ArrowDownToLine />
-          <span className="select-none">Pull</span>
-          {status && status.behind > 0 && <Badge tone="info">{capCount(status.behind)}</Badge>}
-        </Button>
-      </Hint>
+        <ArrowDownToLine />
+        <span className="select-none">Pull</span>
+        {status && status.behind > 0 && <Badge tone="info">{capCount(status.behind)}</Badge>}
+      </SplitButton>
       <SplitButton
         aria-label="Push"
         menuLabel="Push options"
@@ -539,6 +579,26 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             >
               Push with tags
             </DropdownMenuItem>
+            {remotes.length > 1 && (
+              <Fragment>
+                <DropdownMenuSeparator />
+                {remotes.map((remote) => (
+                  <DropdownMenuItem
+                    key={remote.name}
+                    onClick={() => {
+                      if (busy) return;
+                      setBusy(`Push to ${remote.name}`);
+                      void pushOperation(makeContext(), {
+                        remote: remote.name,
+                        label: `Push to ${remote.name}`,
+                      }).finally(() => setBusy(null));
+                    }}
+                  >
+                    Push to {remote.name}
+                  </DropdownMenuItem>
+                ))}
+              </Fragment>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {

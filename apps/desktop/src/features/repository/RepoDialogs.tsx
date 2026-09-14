@@ -1,6 +1,14 @@
 import {
+  draftsFromRemotes,
+  emptyRemoteDraft,
+  planRemoteEdits,
+  remoteUrlProtocol,
+  type RemoteDraft,
+} from '@angkorgit/core';
+import {
   Button,
   Checkbox,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -10,9 +18,12 @@ import {
   Input,
   Textarea,
 } from '@angkorgit/design-system';
+import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/components/confirm';
 import { ipc, type OpOutcome } from '@/core/ipc';
+import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
 import { useSettings } from '@/features/settings/store';
@@ -56,11 +67,16 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
     [dialog, rawContext],
   );
 
+  const remotes = useRepo((s) => s.remotes);
+  const remotesOpen = dialog === 'editRemotes';
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const [checkout, setCheckout] = useState(true);
   const [includeUntracked, setIncludeUntracked] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [remoteDrafts, setRemoteDrafts] = useState<RemoteDraft[]>([]);
+  const [remoteDraftKey, setRemoteDraftKey] = useState(1);
+  const remotePlan = useMemo(() => planRemoteEdits(remotes, remoteDrafts), [remotes, remoteDrafts]);
 
   useEffect(() => {
     setName(dialog === 'rename' ? (dialogContext ?? '') : '');
@@ -69,6 +85,51 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
     setIncludeUntracked(true);
     setBusy(false);
   }, [dialog, dialogContext]);
+
+  useEffect(() => {
+    if (!remotesOpen) return;
+    setRemoteDrafts(draftsFromRemotes(useRepo.getState().remotes));
+    setRemoteDraftKey(1);
+  }, [remotesOpen]);
+
+  const submitEditRemotes = async () => {
+    if (!remotePlan.ok || busy) return;
+    if (remotePlan.ops.length === 0) {
+      closeDialog();
+      return;
+    }
+    const removed = remotePlan.ops.filter((op) => op.kind === 'remove').map((op) => op.name);
+    if (removed.length > 0) {
+      const ok = await confirmDialog({
+        title:
+          removed.length === 1
+            ? `Remove remote "${removed[0]}"?`
+            : `Remove ${removed.length} remotes?`,
+        description:
+          'The remotes and their remote-tracking branches are removed from this repository. Nothing is deleted on the server.',
+        list: removed.length > 1 ? removed : undefined,
+        confirmLabel: removed.length === 1 ? 'Remove remote' : 'Remove remotes',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      for (const op of remotePlan.ops) {
+        if (op.kind === 'remove') await ipc.remoteRemove(path, op.name);
+        else if (op.kind === 'add') await ipc.remoteEdit(path, '', op.name, op.url);
+        else await ipc.remoteEdit(path, op.from, op.name, op.url);
+      }
+      toast.success('Remotes updated');
+      closeDialog();
+      await onDone();
+      void useForge.getState().load(true);
+    } catch (error) {
+      toast.error(`Could not update remotes: ${(error as { message?: string }).message ?? error}`);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (label: string, op: () => Promise<unknown>) => {
     if (busy) return;
@@ -316,6 +377,120 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               onClick={submitRename}
             >
               Rename
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={remotesOpen} onOpenChange={(o) => !o && closeDialog()}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Edit remotes</DialogTitle>
+            <DialogDescription>
+              HTTPS or SSH. The mark on each URL is detected from what you type, not a requirement —
+              https://… and git@… are both fine. HTTPS uses saved accounts; SSH uses your agent and
+              keys.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-[8rem_minmax(0,1fr)_1.75rem] items-center gap-2 px-0.5 text-xs text-muted">
+              <span>Name</span>
+              <span>URL</span>
+              <span className="sr-only">Remove</span>
+            </div>
+            {remoteDrafts.map((row, index) => {
+              const protocol = remoteUrlProtocol(row.url);
+              const invalid = row.url.trim() !== '' && protocol == null;
+              return (
+                <div
+                  key={row.key}
+                  className="grid grid-cols-[8rem_minmax(0,1fr)_1.75rem] items-center gap-2"
+                >
+                  <Input
+                    value={row.name}
+                    onChange={(e) =>
+                      setRemoteDrafts((rows) =>
+                        rows.map((item) =>
+                          item.key === row.key ? { ...item, name: e.target.value } : item,
+                        ),
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void submitEditRemotes();
+                    }}
+                    placeholder="origin"
+                    aria-label={`Remote name ${index + 1}`}
+                    autoFocus={index === 0}
+                  />
+                  <div
+                    className={cn(
+                      'flex h-8 min-w-0 items-center rounded-md border bg-surface shadow-sm',
+                      invalid ? 'border-danger/60' : 'border-border',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'flex h-full w-12 shrink-0 items-center justify-center border-r text-[10px] font-medium uppercase',
+                        invalid ? 'border-danger/40 text-danger' : 'border-border text-muted',
+                      )}
+                    >
+                      {protocol ?? 'url'}
+                    </span>
+                    <Input
+                      value={row.url}
+                      onChange={(e) =>
+                        setRemoteDrafts((rows) =>
+                          rows.map((item) =>
+                            item.key === row.key ? { ...item, url: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void submitEditRemotes();
+                      }}
+                      placeholder="https://github.com/user/repo.git"
+                      className="h-full border-0 font-mono shadow-none focus-visible:ring-0"
+                      aria-label={`Remote URL ${index + 1}`}
+                      aria-invalid={invalid || undefined}
+                    />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove remote row ${index + 1}`}
+                    onClick={() =>
+                      setRemoteDrafts((rows) =>
+                        rows.length === 1
+                          ? [emptyRemoteDraft(row.key)]
+                          : rows.filter((item) => item.key !== row.key),
+                      )
+                    }
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+              );
+            })}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="self-start"
+              onClick={() => {
+                const key = `new-${remoteDraftKey}`;
+                setRemoteDraftKey((n) => n + 1);
+                setRemoteDrafts((rows) => [...rows, emptyRemoteDraft(key)]);
+              }}
+            >
+              <Plus className="size-3.5" /> Add remote
+            </Button>
+            {!remotePlan.ok && <p className="text-xs text-danger">{remotePlan.error}</p>}
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={closeDialog}>
+              Cancel
+            </Button>
+            <Button disabled={busy || !remotePlan.ok} onClick={() => void submitEditRemotes()}>
+              Save changes
             </Button>
           </DialogFooter>
         </DialogContent>

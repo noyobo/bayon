@@ -459,15 +459,21 @@ export const ipc = {
   },
 
   async remotes(path: string): Promise<RemoteInfo[]> {
-    if (!isTauri()) return [{ name: 'origin', url: 'git@github.com:demo/angkorgit.git' }];
+    if (!isTauri()) return demo.demoRemoteList();
     return invoke('remote_list', { path });
   },
   async remoteEdit(path: string, name: string, newName: string, url: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoRemoteEdit(name, newName, url);
+      return;
+    }
     return invoke('remote_edit', { path, name, newName, url });
   },
   async remoteRemove(path: string, name: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoRemoteRemove(name);
+      return;
+    }
     return invoke('remote_remove', { path, name });
   },
   async fetch(path: string, remote: string, tags: boolean, prune: boolean): Promise<OpOutcome> {

@@ -33,7 +33,7 @@
 
 ## Demo 模式
 
-`apps/desktop/src/core/ipc.ts` 用 `isTauri()` 判断是否在桌面里。浏览器里每一条 IPC 都由 `demo.ts` 回答：一份确定的合成仓库（约 400 commit、分支、合并、脏工作区、冲突样例）。**做 UI 用这个**；CI 的 Playwright 也走这条路。
+`apps/desktop/src/core/ipc.ts` 用 `isTauri()` 判断是否在桌面里。浏览器里每一条 IPC 都由 `demo.ts` 回答：一份确定的合成仓库（约 400 commit、分支、合并、脏工作区、冲突样例、两条 remote：`origin` 为 HTTPS、`upstream` 为 SSH，用来看 Edit remotes 和 Push to / Pull from）。**做 UI 用这个**；CI 的 Playwright 也走这条路。
 
 ## 改 Rust 引擎
 

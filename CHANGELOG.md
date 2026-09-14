@@ -42,6 +42,14 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Push to / Pull from / Fetch from a named remote.** When the repo has more
+  than one remote, the toolbar menus and ⌘K list **Push to {name}**, **Pull
+  from {name}**, and **Fetch from {name}**. The main buttons still follow the
+  existing remote policy. One remote keeps Pull as a single button.
+- **Edit remotes from the command palette.** ⌘K → Edit remotes… opens the existing
+  remotes dialog as a multi-row list (name + URL, add / remove). The URL field
+  shows the detected protocol (`https`, `ssh`, …) and rejects a host with no
+  scheme. The sidebar Remotes `+` and empty state open the same dialog.
 - **`#12` in a commit message opens the issue in the browser.** Graph rows, the
   inspector message, and file history turn `#N` into a link on the current
   remote. A 404 after click is the host's problem.
