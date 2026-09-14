@@ -1,10 +1,19 @@
-import { Badge, cn } from '@angkorgit/design-system';
-import { Pencil } from 'lucide-react';
+import { Badge, Button, cn, Hint } from '@angkorgit/design-system';
+import { Pencil, TextCursorInput } from 'lucide-react';
 import { useMemo } from 'react';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
-import { GUTTER_GAP, laneX, REF_COL_WIDTH } from './GraphRow';
+import { modKey } from '@/shared/utils';
+import {
+  AVATAR_SIZE,
+  GUTTER_GAP,
+  laneX,
+  NODE_HALO,
+  NODE_RING,
+  REF_COL_WIDTH,
+  ROW_HEIGHT,
+} from './GraphRow';
 import { useGraph } from './store';
 
 export function WipRow({
@@ -42,61 +51,74 @@ export function WipRow({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      aria-label={`${counts.total} uncommitted file change${counts.total === 1 ? '' : 's'} — view working copy`}
+      role="row"
+      aria-selected={selectedOid === null}
+      aria-label={`${counts.total} uncommitted file change${counts.total === 1 ? '' : 's'}`}
       onClick={focusWorkingCopy}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') focusWorkingCopy();
-      }}
       className={cn(
-        'sticky top-0 z-10 flex h-9 cursor-pointer select-none items-center gap-2 border-b border-dashed border-primary/40 pr-4 text-sm',
+        'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-hidden border-b border-dashed border-primary/40 pr-4 text-sm',
         showRefs ? 'pl-1' : 'pl-4',
         'bg-surface/95 backdrop-blur-sm transition-colors hover:bg-primary/10',
         selectedOid === null && 'bg-primary/10',
       )}
+      style={{ height: ROW_HEIGHT }}
     >
       {showRefs && <span className="h-full shrink-0" style={{ width: REF_COL_WIDTH }} />}
       {showGutter && (
-        <svg
-          width={gutterWidth}
-          height={36}
-          className="shrink-0"
-          style={{ marginRight: GUTTER_GAP }}
-          aria-hidden
+        <div
+          className="relative shrink-0"
+          style={{ width: gutterWidth + GUTTER_GAP, height: ROW_HEIGHT }}
         >
-          <line
-            x1={laneX(0)}
-            y1={18}
-            x2={laneX(0)}
-            y2={36}
-            stroke="hsl(var(--primary))"
-            strokeWidth={2}
-            strokeDasharray="3 3"
-          />
-          <circle
-            cx={laneX(0)}
-            cy={18}
-            r={4.5}
-            fill="hsl(var(--surface))"
-            stroke="hsl(var(--primary))"
-            strokeWidth={2}
-            strokeDasharray="3 2.5"
-          />
-        </svg>
+          <svg width={gutterWidth + GUTTER_GAP} height={ROW_HEIGHT} aria-hidden>
+            <line
+              x1={laneX(0)}
+              y1={ROW_HEIGHT / 2}
+              x2={laneX(0)}
+              y2={ROW_HEIGHT}
+              stroke="hsl(var(--primary))"
+              strokeWidth={2}
+              strokeDasharray="3 3"
+            />
+          </svg>
+          <span
+            aria-hidden
+            className="absolute flex items-center justify-center overflow-hidden rounded-full text-primary"
+            style={{
+              left: laneX(0) - AVATAR_SIZE / 2,
+              top: ROW_HEIGHT / 2 - AVATAR_SIZE / 2,
+              width: AVATAR_SIZE,
+              height: AVATAR_SIZE,
+              boxShadow: `0 0 0 ${NODE_HALO}px hsl(var(--background)), 0 0 0 ${NODE_HALO + NODE_RING}px hsl(var(--primary))`,
+              background: 'hsl(var(--surface))',
+              outline: '1.5px dashed hsl(var(--primary))',
+              outlineOffset: -1.5,
+            }}
+          >
+            <Pencil className="size-3" />
+          </span>
+        </div>
       )}
-      <Pencil className="size-3.5 shrink-0 text-primary" />
-      <span className="font-mono text-xs text-primary">// WIP</span>
-      <span className="min-w-0 truncate text-muted">
-        {counts.total} uncommitted change{counts.total === 1 ? '' : 's'}
-      </span>
+      <span className="shrink-0 font-mono text-xs text-primary">// WIP</span>
       <span className="ml-auto flex shrink-0 items-center gap-1">
         {counts.conflicted > 0 && <Badge tone="danger">{counts.conflicted} conflicted</Badge>}
         {counts.staged > 0 && <Badge tone="success">{counts.staged} staged</Badge>}
         {counts.unstaged > 0 && <Badge tone="info">{counts.unstaged} modified</Badge>}
-        <span className="rounded-md border border-primary/40 px-2 py-0.5 text-[11px] font-medium text-primary">
-          View changes
-        </span>
+        <Hint label={`Focus commit message (${modKey()}G)`}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Focus commit message"
+            onClick={(event) => {
+              event.stopPropagation();
+              focusWorkingCopy();
+              useUi.getState().focusCommitSummary();
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <TextCursorInput className="size-3.5" />
+          </Button>
+        </Hint>
       </span>
     </div>
   );

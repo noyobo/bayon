@@ -21,10 +21,10 @@ export const LANE_WIDTH_MIN = 11;
 export const GUTTER_MAX_WIDTH = 190;
 export const GUTTER_BASE = 18;
 const NODE_RADIUS = 4;
-const AVATAR_SIZE = 20;
+export const AVATAR_SIZE = 20;
 const TAIL_HEIGHT = 22;
-const NODE_RING = 2;
-const NODE_HALO = 1.5;
+export const NODE_RING = 2;
+export const NODE_HALO = 1.5;
 
 export function laneColor(color: number): string {
   return `hsl(var(--graph-${color % 10}))`;
