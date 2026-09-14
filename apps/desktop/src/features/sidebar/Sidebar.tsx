@@ -29,25 +29,31 @@ import {
 import {
   AlertTriangle,
   Archive,
+  ArchiveX,
   ArrowDownToLine,
+  ArrowUp,
   ArrowUpFromLine,
   Boxes,
   Check,
   ChevronRight,
   ChevronsDownUp,
   Cloud,
+  CloudOff,
   Copy,
   Eraser,
   FastForward,
   Folder,
   FolderGit2,
+  FolderMinus,
   FolderOpen,
+  FolderPlus,
   FolderTree,
   GitBranch,
   GitBranchMinus,
   GitBranchPlus,
   GitMerge,
   GitPullRequest,
+  GitPullRequestCreate,
   Home,
   ListRestart,
   Lock,
@@ -55,16 +61,16 @@ import {
   MoveRight,
   Pencil,
   Play,
-  Plus,
   RefreshCw,
   Search,
   Tag as TagIcon,
-  Trash2,
   Undo2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { TagMinus } from '@/components/TagMinus';
+import { TagPlus } from '@/components/TagPlus';
 import { ipc, openExternal } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
@@ -238,6 +244,7 @@ export function Sidebar() {
   const busy = useRepo((s) => s.busy);
   const branches = useRepo((s) => s.branches);
   const tags = useRepo((s) => s.tags);
+  const unpushedTags = useRepo((s) => s.unpushedTags);
   const stashes = useRepo((s) => s.stashes);
   const remotes = useRepo((s) => s.remotes);
   const submodules = useRepo((s) => s.submodules);
@@ -398,7 +405,7 @@ export function Sidebar() {
         title: `This ${input.kind} is not on the remote`,
         path: input.name,
         description: `${input.remote} has no ${input.remoteName}. You can still remove the local ${input.kind}.`,
-        confirmLabel: 'Delete locally',
+        confirmLabel: `Delete ${input.kind} locally`,
         cancelLabel: 'Close',
         destructive: true,
       });
@@ -417,7 +424,7 @@ export function Sidebar() {
       title: `Delete this ${input.kind} on the remote too?`,
       path: input.name,
       description: `Removes the local ${input.kind} and ${input.remote}/${input.remoteName}. This cannot be undone from AngKorGit.`,
-      confirmLabel: 'Delete both',
+      confirmLabel: `Delete ${input.kind} locally and remotely`,
       destructive: true,
     });
     if (!ok) return;
@@ -564,6 +571,7 @@ export function Sidebar() {
     () => tags.filter((t) => !q || t.name.toLowerCase().includes(q)),
     [tags, q],
   );
+  const unpushedTagSet = useMemo(() => new Set(unpushedTags), [unpushedTags]);
   const filteredWorktrees = useMemo(
     () =>
       worktrees.filter(
@@ -1039,7 +1047,7 @@ export function Sidebar() {
                   aria-label="New branch"
                   onClick={() => openDialog('createBranch')}
                 >
-                  <Plus className="size-3.5" />
+                  <GitBranchPlus className="size-3.5" />
                 </Button>
               </Hint>
             </span>
@@ -1094,7 +1102,7 @@ export function Sidebar() {
                   aria-label="New worktree"
                   onClick={() => openDialog('createWorktree')}
                 >
-                  <Plus className="size-3.5" />
+                  <FolderPlus className="size-3.5" />
                 </Button>
               </Hint>
             </span>
@@ -1119,7 +1127,7 @@ export function Sidebar() {
                   className="w-full justify-center"
                   onClick={() => openDialog('createWorktree')}
                 >
-                  <Plus className="size-3.5" /> New worktree
+                  <FolderPlus className="size-3.5" /> New worktree
                 </Button>
               }
             />
@@ -1157,7 +1165,7 @@ export function Sidebar() {
                       aria-label="Create pull request"
                       onClick={() => openDialog('createPullRequest')}
                     >
-                      <Plus className="size-3.5" />
+                      <GitPullRequestCreate className="size-3.5" />
                     </Button>
                   </Hint>
                 </span>
@@ -1258,7 +1266,7 @@ export function Sidebar() {
                   className="w-full justify-center"
                   onClick={() => openDialog('editRemotes')}
                 >
-                  <Plus className="size-3.5" /> Add remote
+                  <Cloud className="size-3.5" /> Add remote
                 </Button>
               }
             />
@@ -1286,16 +1294,28 @@ export function Sidebar() {
           count={filteredTags.length}
           {...section('tags')}
           action={
-            <Hint label="New tag">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="New tag"
-                onClick={() => openDialog('createTag')}
-              >
-                <Plus className="size-3.5" />
-              </Button>
-            </Hint>
+            <span className="flex items-center gap-0.5">
+              <Hint label="Manage tags">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Manage tags"
+                  onClick={() => useUi.getState().setTagsPanelOpen(true)}
+                >
+                  <Search className="size-3.5" />
+                </Button>
+              </Hint>
+              <Hint label="New tag">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="New tag"
+                  onClick={() => openDialog('createTag')}
+                >
+                  <TagPlus className="size-3.5" />
+                </Button>
+              </Hint>
+            </span>
           }
         >
           {tags.length === 0 && !repoRefreshing && (
@@ -1310,42 +1330,57 @@ export function Sidebar() {
                   className="w-full justify-center"
                   onClick={() => openDialog('createTag')}
                 >
-                  <Plus className="size-3.5" /> New tag
+                  <TagPlus className="size-3.5" /> New tag
                 </Button>
               }
             />
           )}
-          {filteredTags.map((tag) => (
-            <div
-              key={tag.name}
-              className="group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 pl-7 text-sm hover:bg-surface-raised"
-              onClick={() => useGraph.getState().select(tag.targetOid)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setTagMenu({ x: e.clientX, y: e.clientY, tag });
-              }}
-            >
-              <span
-                className="min-w-0 flex-1 truncate"
-                title={`${tag.message ?? tag.name} — click to show the commit, right-click for actions`}
-              >
-                {tag.name}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-                aria-label={`${tag.name} actions`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setTagMenu({ x: rect.left, y: rect.bottom + 4, tag });
+          {filteredTags.map((tag) => {
+            const toPush = unpushedTagSet.has(tag.name);
+            const unpushedLabel = 'This tag has not been pushed to the remote repository';
+            return (
+              <div
+                key={tag.name}
+                className="group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 pl-7 text-sm hover:bg-surface-raised"
+                onClick={() => useGraph.getState().select(tag.targetOid)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setTagMenu({ x: e.clientX, y: e.clientY, tag });
                 }}
               >
-                <MoreHorizontal className="size-3.5" />
-              </Button>
-            </div>
-          ))}
+                <span
+                  className="min-w-0 flex-1 truncate"
+                  title={`${tag.message ?? tag.name} — click to show the commit, right-click for actions`}
+                >
+                  {tag.name}
+                </span>
+                {toPush ? (
+                  <Hint label={unpushedLabel} side="right">
+                    <span
+                      role="img"
+                      aria-label={unpushedLabel}
+                      className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted/25 text-foreground"
+                    >
+                      <ArrowUp className="size-2.5" strokeWidth={2.75} aria-hidden />
+                    </span>
+                  </Hint>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                  aria-label={`${tag.name} actions`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setTagMenu({ x: rect.left, y: rect.bottom + 4, tag });
+                  }}
+                >
+                  <MoreHorizontal className="size-3.5" />
+                </Button>
+              </div>
+            );
+          })}
         </Section>
         {spacerAfter('tags')}
 
@@ -1362,7 +1397,7 @@ export function Sidebar() {
                 aria-label="New stash"
                 onClick={() => openDialog('createStash')}
               >
-                <Plus className="size-3.5" />
+                <Archive className="size-3.5" />
               </Button>
             </Hint>
           }
@@ -1379,7 +1414,7 @@ export function Sidebar() {
                   className="w-full justify-center"
                   onClick={() => openDialog('createStash')}
                 >
-                  <Plus className="size-3.5" /> Stash changes
+                  <Archive className="size-3.5" /> Stash changes
                 </Button>
               }
             />
@@ -1538,7 +1573,7 @@ export function Sidebar() {
               void act(`Delete tag ${tag.name}`, () => ipc.tagDelete(path, tag.name));
             }}
           >
-            <Trash2 /> Delete
+            <TagMinus /> Delete tag
           </DropdownMenuItem>
           {remotes[0] && (
             <DropdownMenuItem
@@ -1556,7 +1591,7 @@ export function Sidebar() {
                 });
               }}
             >
-              <GitBranchMinus /> Delete local and remote…
+              <TagMinus /> Delete tag locally and remotely…
             </DropdownMenuItem>
           )}
         </ContextMenu>
@@ -1571,7 +1606,7 @@ export function Sidebar() {
               void act('Apply stash', () => ipc.stashApply(path, stash.index));
             }}
           >
-            <Play /> Apply
+            <Play /> Apply stash
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
@@ -1579,7 +1614,7 @@ export function Sidebar() {
               void act('Pop stash', () => ipc.stashPop(path, stash.index));
             }}
           >
-            <Undo2 /> Pop
+            <Undo2 /> Pop stash
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -1589,7 +1624,7 @@ export function Sidebar() {
               void act('Drop stash', () => ipc.stashDrop(path, stash.index));
             }}
           >
-            <Trash2 /> Delete
+            <ArchiveX /> Drop stash
           </DropdownMenuItem>
         </ContextMenu>
       )}
@@ -1633,7 +1668,7 @@ export function Sidebar() {
                   </>
                 ) : (
                   <>
-                    <Trash2 /> Remove worktree…
+                    <FolderMinus /> Remove worktree…
                   </>
                 )}
               </DropdownMenuItem>
@@ -1672,7 +1707,7 @@ export function Sidebar() {
               });
             }}
           >
-            <Trash2 /> Remove remote…
+            <CloudOff /> Remove remote…
           </DropdownMenuItem>
         </ContextMenu>
       )}
@@ -1684,7 +1719,7 @@ export function Sidebar() {
           onClose={() => setBranchSectionMenu(null)}
         >
           <DropdownMenuItem destructive onClick={() => void openDeleteBranches(refreshAll)}>
-            <Trash2 /> Delete branches…
+            <GitBranchMinus /> Delete branches…
           </DropdownMenuItem>
         </ContextMenu>
       )}
@@ -1810,7 +1845,7 @@ export function Sidebar() {
                   )
                 }
               >
-                <Trash2 /> Delete
+                <GitBranchMinus /> Delete branch
               </DropdownMenuItem>
               {deleteRemoteFor(branchMenu.branch.name, branchMenu.branch.upstream) && (
                 <DropdownMenuItem
@@ -1830,7 +1865,7 @@ export function Sidebar() {
                     });
                   }}
                 >
-                  <GitBranchMinus /> Delete local and remote…
+                  <GitBranchMinus /> Delete branch locally and remotely…
                 </DropdownMenuItem>
               )}
             </>

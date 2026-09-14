@@ -6,6 +6,7 @@ import { Toaster, toast } from 'sonner';
 import { ConfirmHost } from '@/components/confirm';
 import { DeleteBranchesHost } from '@/components/deleteBranchesDialog';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ManageTagsPanel } from '@/components/ManageTagsPanel';
 import { PanelsDialog } from '@/components/PanelsDialog';
 import { ProfilePromptHost } from '@/components/profilePrompt';
 import { RecentReposDialog } from '@/components/RecentReposDialog';
@@ -204,6 +205,7 @@ export function App() {
           <DeleteBranchesHost />
           <RecentReposDialog />
           <SwitchBranchPanel />
+          <ManageTagsPanel />
           <PanelsDialog />
         </MemoryRouter>
         <Toaster

@@ -5,6 +5,7 @@ import {
   FolderGit2,
   FolderOpen,
   FolderTree,
+  GitBranchMinus,
   GitBranchPlus,
   GitPullRequest,
   Layers,
@@ -14,12 +15,12 @@ import {
   Pencil,
   Settings,
   Tag as TagIcon,
-  Trash2,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { modKey } from '@/shared/utils';
 import { PaletteItem, PaletteShell } from './PaletteShell';
+import { TagPlus } from './TagPlus';
 
 interface PanelEntry {
   id: string;
@@ -94,7 +95,7 @@ export function PanelsDialog() {
     },
     {
       id: 'delete-branches',
-      icon: <Trash2 />,
+      icon: <GitBranchMinus />,
       label: 'Delete branches…',
       action: () => {
         setPanelsOpen(false);
@@ -105,11 +106,20 @@ export function PanelsDialog() {
     },
     {
       id: 'create-tag',
-      icon: <TagIcon />,
+      icon: <TagPlus />,
       label: 'Create tag…',
       action: () => {
         setPanelsOpen(false);
         openDialog('createTag');
+      },
+    },
+    {
+      id: 'manage-tags',
+      icon: <TagIcon />,
+      label: 'Manage tags…',
+      action: () => {
+        setPanelsOpen(false);
+        useUi.getState().setTagsPanelOpen(true);
       },
     },
     {

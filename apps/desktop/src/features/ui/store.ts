@@ -96,6 +96,7 @@ interface UiState {
   paletteOpen: boolean;
   recentReposOpen: boolean;
   branchSwitcherOpen: boolean;
+  tagsPanelOpen: boolean;
   panelsOpen: boolean;
   dialog: DialogKind;
   dialogContext: DialogContext;
@@ -131,6 +132,7 @@ interface UiState {
   setPaletteOpen: (open: boolean) => void;
   setRecentReposOpen: (open: boolean) => void;
   setBranchSwitcherOpen: (open: boolean) => void;
+  setTagsPanelOpen: (open: boolean) => void;
   setPanelsOpen: (open: boolean) => void;
   openDialog: (dialog: DialogKind, context?: DialogContext) => void;
   closeDialog: () => void;
@@ -200,6 +202,7 @@ export const useUi = create<UiState>()(
       paletteOpen: false,
       recentReposOpen: false,
       branchSwitcherOpen: false,
+      tagsPanelOpen: false,
       panelsOpen: false,
       dialog: null,
       dialogContext: null,
@@ -235,6 +238,7 @@ export const useUi = create<UiState>()(
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setRecentReposOpen: (recentReposOpen) => set({ recentReposOpen }),
       setBranchSwitcherOpen: (branchSwitcherOpen) => set({ branchSwitcherOpen }),
+      setTagsPanelOpen: (tagsPanelOpen) => set({ tagsPanelOpen }),
       setPanelsOpen: (panelsOpen) => set({ panelsOpen }),
       openDialog: (dialog, context = null) => {
         captureDialogFocus();

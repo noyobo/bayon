@@ -15,6 +15,7 @@ import {
   FolderGit2,
   FolderOpen,
   FolderTree,
+  GitBranchMinus,
   GitBranchPlus,
   GitPullRequest,
   History,
@@ -28,7 +29,6 @@ import {
   SquareTerminal,
   Sun,
   Tag as TagIcon,
-  Trash2,
   Undo2,
   UserRoundSearch,
   X,
@@ -70,6 +70,7 @@ import { killTerminalSession } from '@/features/terminal/sessions';
 import { sidebarVisible, useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { currentPullRequestUrl, modKey } from '@/shared/utils';
+import { TagPlus } from './TagPlus';
 
 export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const repo = useRepo((s) => s.repo);
@@ -470,6 +471,14 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   }}
                 />
                 <PaletteItem
+                  icon={<TagIcon />}
+                  label="Manage tags…"
+                  onSelect={() => {
+                    close();
+                    useUi.getState().setTagsPanelOpen(true);
+                  }}
+                />
+                <PaletteItem
                   icon={<History />}
                   label="File history…"
                   hint={`${modKey()}F`}
@@ -630,7 +639,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 />
               </QuickKeyItems>
               <PaletteItem
-                icon={<Trash2 />}
+                icon={<GitBranchMinus />}
                 label="Delete branches…"
                 onSelect={() => {
                   close();
@@ -646,7 +655,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 }}
               />
               <PaletteItem
-                icon={<TagIcon />}
+                icon={<TagPlus />}
                 label="Create tag…"
                 onSelect={() => {
                   close();

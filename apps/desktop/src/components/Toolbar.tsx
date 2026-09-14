@@ -28,13 +28,13 @@ import {
   Redo2,
   RefreshCw,
   SquareTerminal,
-  Tag,
   Undo2,
   UserRound,
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { TagPlus } from '@/components/TagPlus';
 import { BranchChip } from '@/components/BranchChip';
 import { confirmDialog } from '@/components/confirm';
 import { RepoMark } from '@/components/RepoMark';
@@ -670,7 +670,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             openDialog('createTag');
           }}
         >
-          <Tag />
+          <TagPlus />
         </Button>
       </Hint>
       <Hint
