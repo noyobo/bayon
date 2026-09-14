@@ -159,18 +159,37 @@ Public re-exports: `app/src/lib/git/index.ts`.
 
 ---
 
-## 6. Follow-ups (AngKorGit)
+## 6. What AngKorGit should borrow (2026-09-14)
 
-Use this doc when comparing feature gaps. Suggested comparison axes (not done yet):
+Context: Unpushed commit markers on the Graph (`history_unpushed`, `packages/core/src/git/unpushed.ts` demo helper) sparked this review. We use **libgit2**, so borrow **product patterns**, not dugite wrappers.
 
-1. Status / conflict state machine vs our Rust status path  
-2. Selective + line-level stage/discard  
-3. Merge preview without touching the worktree  
-4. Auth / LFS / hooks story  
-5. Commit path: does UI selection always equal the commit tree?  
-6. Ahead/behind, unpushed tags, stash markers  
+### Worth borrowing (priority)
 
-When a pattern is adopted, link the PR/issue here and prefer an ADR if the choice is hard to reverse.
+| Priority | Pattern | Desktop | AngKorGit gap | Product tie |
+| --- | --- | --- | --- | --- |
+| **High** | Tags still local | `push --dry-run --porcelain --follow-tags` inventory | Push one tag exists; **no** “tags to push” set | Completes Unpushed: commits ↑ but tags stay silent |
+| **High** | Fetch then FF tracking locals | `git fetch .` stdin refspecs | Fetch updates remotes only | After Fetch, ahead/behind / Unpushed lag until Pull or checkout |
+| **High** | Merge preview without touching WD | `merge-tree --write-tree -z` | Only `merge_can_ff` | “Will this conflict?” before merge/rebase of unpushed work |
+| **Med** | Conflict state depth | porcelain v2 + `*_HEAD` + `diff --check` markers | State names + conflicted files; weak leftover-marker / ours-theirs / squash | Multi-step merge/rebase UX next to Graph |
+| **Med** | Pull when `pull.ff` unset | Inject `--ff` only if unset | Handles `only`; no default-ff-when-unset | Diverges from Desktop / common CLI expectation |
+| **Med** | Auto-stash on dirty switch | Message marker `!!GitHub_Desktop<branch>` | Safe checkout refuses; pull has `rebase.autostash` | Not Unpushed-critical; quality-of-life |
+
+### Already good enough — do not copy dugite
+
+- **Unpushed OID set** — engine `history_unpushed` (`upstream..HEAD`, cap 500) + Graph/Toolbar/StatusBar (“Not published”).
+- **Ahead/behind** — `graph_ahead_behind` on status and branches.
+- **Line/hunk stage & discard** — libgit2 apply in `stage.rs`.
+- **Hooks** — pre-commit / commit-msg / pre-push hard-fail (no trampoline theater).
+- **Stash CRUD** — present; only missing Desktop’s *switch-branch* auto-stash convention.
+- **Force-with-lease-ish** — advertised tip vs upstream oid on force push.
+
+### Suggested next slices (issue-sized)
+
+1. ~~**Unpushed tags**~~ — done: `remote_unpushed_tags` + Sidebar ↑ + Push-with-tags count + Manage tags panel ([#3](https://github.com/noyobo/angkorgit/issues/3)).
+2. ~~**Post-fetch FF of tracking branches**~~ — done: `fetch` calls `fast_forward_tracking_branches` (skips HEAD / other worktrees).
+3. **Mergeability preview** — libgit2 merge analysis / merge trees into a throwaway index; surface conflict file count before `merge`/`rebase`.
+
+When a pattern ships, link the issue/PR here. Hard-to-reverse UX → ADR.
 
 ---
 

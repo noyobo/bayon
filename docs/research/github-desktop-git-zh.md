@@ -159,18 +159,37 @@ Desktop **产品路径不用 libgit2**，用 **[dugite](https://github.com/deskt
 
 ---
 
-## 6. 后续（对照 AngKorGit）
+## 6. AngKorGit 该借鉴什么（2026-09-14）
 
-做能力差距对比时用本文。建议对照轴（尚未做）：
+背景：Graph 上的 Unpushed 标记（`history_unpushed`，demo 用 `packages/core/src/git/unpushed.ts`）引出这次对照。我们用 **libgit2**，借的是**产品模式**，不是 dugite 包装。
 
-1. Status / 冲突状态机 vs 我们的 Rust status  
-2. 选择性 + 行级暂存/丢弃  
-3. 不碰工作区的 merge 预览  
-4. Auth / LFS / hooks  
-5. Commit 路径：UI 勾选是否总等于提交树  
-6. Ahead/behind、未推 tag、stash 标记  
+### 值得借（优先级）
 
-某模式落地后，在此链 issue/PR；难改的决定再开 ADR。
+| 优先级 | 模式 | Desktop | AngKorGit 缺口 | 和产品的关系 |
+| --- | --- | --- | --- | --- |
+| **高** | 仍在本地的 tag | `push --dry-run --porcelain --follow-tags` 清单 | 能推单个 tag；**没有**「待推 tag」集合 | 补全 Unpushed：提交 ↑ 了，tag 却一声不响 |
+| **高** | Fetch 后 FF 本地 tracking | `git fetch .` stdin refspec | Fetch 只更新远程 refs | Fetch 之后 ahead/behind / Unpushed 会滞后，直到 Pull 或 checkout |
+| **高** | 不碰 WD 的 merge 预览 | `merge-tree --write-tree -z` | 只有 `merge_can_ff` | 合未推送工作前先问「会不会冲突」 |
+| **中** | 冲突状态深度 | porcelain v2 + `*_HEAD` + `diff --check` | 有状态名 + 冲突文件；残留标记 / ours-theirs / squash 弱 | Graph 旁边的多步 merge/rebase UX |
+| **中** | `pull.ff` 未设置时 | 仅 unset 时注入 `--ff` | 处理了 `only`；无「未设置则默认 ff」 | 与 Desktop / 常见 CLI 预期可能不一致 |
+| **中** | 脏工作区切分支自动 stash | 消息标记 `!!GitHub_Desktop<branch>` | 安全 checkout 直接拒绝；pull 有 `rebase.autostash` | 与 Unpushed 无关；体验加分 |
+
+### 已经够好 — 别抄 dugite
+
+- **Unpushed OID 集合** — 引擎 `history_unpushed`（`upstream..HEAD`，上限 500）+ Graph / Toolbar / StatusBar（「Not published」）。
+- **Ahead/behind** — status 与分支上的 `graph_ahead_behind`。
+- **行/hunk 暂存与丢弃** — `stage.rs` 的 libgit2 apply。
+- **Hooks** — pre-commit / commit-msg / pre-push 硬失败（无需 trampoline 戏法）。
+- **Stash CRUD** — 已有；缺的只是 Desktop 那种切分支自动 stash 约定。
+- **近似 force-with-lease** — force push 时用 advertised tip 对照 upstream oid。
+
+### 建议的下一刀（issue 粒度）
+
+1. ~~**Unpushed tags**~~ — 已做：`remote_unpushed_tags` + 侧栏 ↑ + Push with tags 计数 + Manage tags 面板（[#3](https://github.com/noyobo/angkorgit/issues/3)）。
+2. ~~**Fetch 后 FF tracking 分支**~~ — 已做：`fetch` 调用 `fast_forward_tracking_branches`（跳过 HEAD / 其他 worktree）。
+3. **可合并性预览** — libgit2 merge analysis / 丢弃用 index 上的 merge tree；在真正 `merge`/`rebase` 前给出冲突文件数。
+
+落地后在此链 issue/PR。难改的 UX → ADR。
 
 ---
 
