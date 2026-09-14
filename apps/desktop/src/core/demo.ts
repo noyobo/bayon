@@ -611,6 +611,8 @@ export const demoFileDiff: FileDiff = {
   newImage: null,
   additions: 16,
   deletions: 8,
+  oldBytes: 4200,
+  newBytes: 5100,
   hunks: [
     {
       header: '@@ -1,8 +1,12 @@',
@@ -840,6 +842,8 @@ export const demoLargeFileDiff: FileDiff = {
   newImage: null,
   additions: 3,
   deletions: 2,
+  oldBytes: 48_000,
+  newBytes: 48_200,
   hunks: [
     {
       header: '@@ -1,520 +1,521 @@',
@@ -855,6 +859,7 @@ export const demoLargeFileDiff: FileDiff = {
 export function wholeFileDeletion(path: string, text: string): FileDiff {
   const raw = text.split('\n');
   const lines = raw.at(-1) === '' ? raw.slice(0, -1) : raw;
+  const bytes = new TextEncoder().encode(text).length;
   return {
     path,
     oldPath: null,
@@ -865,6 +870,8 @@ export function wholeFileDeletion(path: string, text: string): FileDiff {
     newImage: null,
     additions: 0,
     deletions: lines.length,
+    oldBytes: bytes,
+    newBytes: null,
     hunks: [
       {
         header: `@@ -1,${lines.length} +0,0 @@`,
@@ -1032,6 +1039,8 @@ function demoPartialFileDiff(staged: boolean): FileDiff {
     isImage: false,
     oldImage: null,
     newImage: null,
+    oldBytes: 2800,
+    newBytes: 2950,
     ...hunkLineCounts(hunks),
     hunks,
   };
@@ -1050,6 +1059,8 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
         newImage: null,
         additions: 0,
         deletions: 0,
+        oldBytes: 512_000,
+        newBytes: null,
         hunks: [],
       }
     );
@@ -1428,6 +1439,8 @@ function generatedHistoryDiff(path: string, oid: string): FileDiff {
     newImage: null,
     additions: deleted ? 0 : add,
     deletions: 1,
+    oldBytes: 1200 + (n % 800),
+    newBytes: deleted ? null : 1300 + (n % 900),
     hunks: [
       {
         header: `@@ -1,2 +1,${deleted ? 1 : 1 + add} @@`,

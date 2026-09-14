@@ -48,6 +48,7 @@ import { useSettings } from '@/features/settings/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { DiffFileSize } from './DiffFileSize';
 import { changeBlocks, DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffViewer } from './DiffViewer';
 import { useDiffSelectAll } from './diffCopy';
@@ -739,6 +740,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         <span className="min-w-0 flex-1 select-none truncate font-mono text-xs" title={target.path}>
           {target.path}
         </span>
+        {diff && <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />}
         {diff && !diff.isBinary && !diff.isImage && (
           <span className="shrink-0 tabular-nums text-xs">
             <span className="text-danger">−{diff.deletions}</span>{' '}

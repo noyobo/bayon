@@ -143,6 +143,24 @@ fn delta_summary(delta: &git2::DiffDelta) -> (String, Option<String>, String) {
     (new_path, old_path, status)
 }
 
+/// Bytes for one side of a delta. Workdir side reads the file on disk; otherwise blob/size.
+fn side_bytes(repo: &Repository, file: &git2::DiffFile, from_workdir: bool) -> Option<u64> {
+    if from_workdir {
+        let path = file.path()?;
+        return std::fs::metadata(repo.workdir()?.join(path))
+            .ok()
+            .map(|m| m.len());
+    }
+    if file.id().is_zero() {
+        return None;
+    }
+    let reported = file.size();
+    if reported > 0 {
+        return Some(reported);
+    }
+    repo.find_blob(file.id()).ok().map(|b| b.size() as u64)
+}
+
 fn file_diff_from(
     repo: &Repository,
     diff: &Diff,
@@ -178,6 +196,9 @@ fn file_diff_from(
         (None, None)
     };
 
+    let old_bytes = side_bytes(repo, &delta.old_file(), false);
+    let new_bytes = side_bytes(repo, &delta.new_file(), workdir_new);
+
     Ok(FileDiff {
         path: new_path,
         old_path,
@@ -189,6 +210,8 @@ fn file_diff_from(
         new_image,
         additions,
         deletions,
+        old_bytes,
+        new_bytes,
     })
 }
 
@@ -212,6 +235,8 @@ pub fn file_diff(path: &str, file: &str, staged: bool, context_lines: u32) -> Ap
             new_image: None,
             additions: 0,
             deletions: 0,
+            old_bytes: None,
+            new_bytes: None,
         });
     }
     file_diff_from(&repo, &diff, 0, !staged)
@@ -325,6 +350,8 @@ pub fn commit_file_diff(
         new_image: None,
         additions: 0,
         deletions: 0,
+        old_bytes: None,
+        new_bytes: None,
     })
 }
 

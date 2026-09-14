@@ -4,7 +4,13 @@
 
 ### 1. Issue, then branch
 
-Search this repo. No ticket → `gh issue create` (Chinese title/body OK). Then:
+Search this repo. No ticket → `gh issue create` (Chinese title/body OK). End the issue body with:
+
+```
+> Co-authored-by: Cursor <cursoragent@cursor.com>
+```
+
+Then:
 
 ```bash
 git checkout -b cursor/<feature-name>-b130

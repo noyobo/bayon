@@ -197,7 +197,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /FileTypeIcon path=\{target\.path\}[\s\S]*\{target\.path\}[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*aria-label="Close diff"/,
+      /FileTypeIcon path=\{target\.path\}[\s\S]*\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*aria-label="Close diff"/,
     );
     expect(src.indexOf('aria-label="Inline diff"')).toBeLessThan(
       src.indexOf('aria-label="Close diff"'),

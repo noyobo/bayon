@@ -42,6 +42,8 @@ function file(hunks: DiffHunk[], status: FileDiff['status'] = 'modified'): FileD
     newImage: null,
     additions: 0,
     deletions: 0,
+    oldBytes: null,
+    newBytes: null,
   };
 }
 

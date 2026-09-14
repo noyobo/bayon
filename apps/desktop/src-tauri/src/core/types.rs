@@ -234,6 +234,8 @@ pub struct FileDiff {
     pub new_image: Option<String>,
     pub additions: u32,
     pub deletions: u32,
+    pub old_bytes: Option<u64>,
+    pub new_bytes: Option<u64>,
 }
 
 #[derive(Serialize, Clone)]

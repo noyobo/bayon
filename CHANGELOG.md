@@ -6,6 +6,10 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Diff path bar shows file size.** After the path (before −/+), with `old → new` when both sides differ. Grew uses primary (warning), shrank success, deleted danger. Binary and image diffs show size too (#75).
+
 ### Changed
 
 - **Inter ss02 for readable glyphs.** Self-host full `InterVariable.woff2` (fontsource strips OpenType sets) so `I` / `l` / `1` / `O` / `0` stay distinct in commit messages.

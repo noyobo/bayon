@@ -155,6 +155,10 @@ export interface FileDiff {
   newImage: string | null;
   additions: number;
   deletions: number;
+  /** Bytes on the old side; null when added / unknown. */
+  oldBytes: number | null;
+  /** Bytes on the new side; null when deleted / unknown. */
+  newBytes: number | null;
 }
 
 export interface CommitFileInfo {

@@ -38,6 +38,8 @@ function file(lines: string[], extra: Partial<FileDiff> = {}): FileDiff {
     newImage: null,
     additions: lines.length,
     deletions: 0,
+    oldBytes: null,
+    newBytes: null,
     ...extra,
   };
 }

@@ -33,6 +33,8 @@ function file(hunks: DiffHunk[]): FileDiff {
     newImage: null,
     additions: 0,
     deletions: 0,
+    oldBytes: null,
+    newBytes: null,
   };
 }
 

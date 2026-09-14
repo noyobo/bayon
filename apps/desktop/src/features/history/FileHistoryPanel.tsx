@@ -34,6 +34,7 @@ import { ipc } from '@/core/ipc';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { wrapUnavailable } from '@/features/diff/diffShared';
 import { useDiffFind } from '@/features/diff/diffSearch';
+import { DiffFileSize } from '@/features/diff/DiffFileSize';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
 import { DiffViewer } from '@/features/diff/DiffViewer';
 import { useExpandedDiff } from '@/features/diff/textDiffExpansion';
@@ -319,6 +320,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
         <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">
           {file ?? 'Select a file'}
         </span>
+        {diff && <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />}
         {diff && !diff.isBinary && !diff.isImage && (
           <span className="shrink-0 tabular-nums text-xs">
             <span className="text-danger">−{diff.deletions}</span>{' '}

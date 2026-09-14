@@ -91,7 +91,12 @@ Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. N
 
 1. Search. Hit → comment, do not open a second one.
    `gh issue list --state all --search "KEYWORDS"`
-2. Miss → create here (`gh issue create`). Chinese title/body OK. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`).
+2. Miss → create here (`gh issue create`). Chinese title/body OK. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`). End the body with the same Cursor trailer as commits:
+
+   ```
+   > Co-authored-by: Cursor <cursoragent@cursor.com>
+   ```
+
 3. Then code. Every commit subject ends with `(#N)`.
 4. Local-only: add `unpushed`. After push, drop it.
 
