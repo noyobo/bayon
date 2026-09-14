@@ -27,15 +27,18 @@ export function RelativeTime({
   side,
   /** Equal-width column sized to `COMPACT_TIME_WIDTH_SAMPLES` (Graph date). */
   equalWidth = false,
+  hintDisabled = false,
 }: {
   time: number;
   className?: string;
   side?: 'top' | 'bottom' | 'left' | 'right';
   equalWidth?: boolean;
+  /** Force the absolute-time tip closed (e.g. while dragging). */
+  hintDisabled?: boolean;
 }) {
   const label = compactTime(time);
   return (
-    <Hint label={formatDate(time)} side={side}>
+    <Hint label={formatDate(time)} side={side} disabled={hintDisabled}>
       {equalWidth ? (
         <CompactTimeSlot className={className}>{label}</CompactTimeSlot>
       ) : (

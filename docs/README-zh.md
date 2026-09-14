@@ -26,6 +26,10 @@
 
 1. **[GitHub Desktop Git 命令](./research/github-desktop-git-zh.md)** — dugite 场景 / argv 对照，供 AngKorGit 借鉴
 
+### React 19.x
+
+1. **[react/](./react/README.md)**（英文）— React 19 / 19.2 / 19.3 发行说明本地镜像 + 本仓用法（View Transitions 等）。改相关 API 前先读；挂在 [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md)。
+
 ---
 
 ## Skills
@@ -35,7 +39,7 @@ Cursor 在任务匹配时加载 [`.cursor/skills/`](../.cursor/skills/)（英文
 | Skill | 何时用 | 要点 |
 | --- | --- | --- |
 | **angkorgit-workflow** | 功能 / bug / PR | bun 命令、测试金字塔、husky 只管 format 不管 import |
-| **angkorgit-frontend** | 改 UI / IPC | `ipc.ts` 必须同时写 demo 分支；颜色只用 token；交互元素四件套 |
+| **angkorgit-frontend** | 改 UI / IPC / React 19.x | `ipc.ts` 必须同时写 demo 分支；颜色只用 token；交互元素四件套；[`docs/react`](./react/README.md) |
 | **angkorgit-engine** | 改 Rust git | command 保持薄、阻塞走 `blocking()`、冲突返回 `OpOutcome` |
 
 新 git 操作要前后端一起改：Rust `core/` → 薄 command → `generate_handler` → `ipc.ts` + `demo.ts` → `git_engine.rs` 测试。

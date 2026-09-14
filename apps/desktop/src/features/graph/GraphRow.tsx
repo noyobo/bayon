@@ -4,6 +4,7 @@ import { Badge, cn, Hint } from '@angkorgit/design-system';
 import {
   Archive,
   ArrowUp,
+  BookKey,
   Check,
   Cloud,
   FolderTree,
@@ -507,10 +508,16 @@ interface Props {
   onResetToRemote: (ref: RefInfo, commit: CommitInfo) => void;
   reorderMode?: boolean;
   canReorder?: boolean;
-  /** This row is the one being dragged — dim in place (ghost follows the pointer). */
+  /** Dim while this oid is in the active drag set. */
   reorderDragging?: boolean;
-  /** Show an insertion line above this row while dragging. */
+  /** Insert line above this row. */
   reorderInsertBefore?: boolean;
+  /** Insert line below this row. */
+  reorderInsertAfter?: boolean;
+  /** Highlight as squash drop target. */
+  reorderSquashTarget?: boolean;
+  /** Close row Hints while a Graph drag is in progress. */
+  suppressHints?: boolean;
   onReorderPointerDown?: (event: ReactPointerEvent, oid: string) => void;
 }
 
@@ -536,6 +543,9 @@ export const CommitRow = memo(function CommitRow({
   canReorder = false,
   reorderDragging = false,
   reorderInsertBefore = false,
+  reorderInsertAfter = false,
+  reorderSquashTarget = false,
+  suppressHints = false,
   onReorderPointerDown,
 }: Props) {
   const isMergeCommit = commit.parents.length > 1;
@@ -562,9 +572,13 @@ export const CommitRow = memo(function CommitRow({
       className={cn(
         'relative flex h-8 cursor-pointer select-none items-center gap-2 pr-4 text-sm transition-colors',
         columns.refs ? 'pl-1' : 'pl-4',
-        selected ? 'bg-primary/10' : 'hover:bg-surface-raised',
+        reorderSquashTarget
+          ? 'bg-primary/20'
+          : selected
+            ? 'bg-primary/10'
+            : 'hover:bg-surface-raised',
         commit.isHead && 'font-medium',
-        reorderDragging && 'opacity-35',
+        reorderDragging && 'opacity-40',
       )}
       onClick={(e) => onSelect(commit.oid, e)}
       onContextMenu={(e) => onContextMenu(e, commit)}
@@ -573,6 +587,12 @@ export const CommitRow = memo(function CommitRow({
         <span
           aria-hidden
           className="pointer-events-none absolute inset-x-2 top-0 z-10 h-0.5 -translate-y-1/2 rounded-full bg-primary"
+        />
+      )}
+      {reorderInsertAfter && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 translate-y-1/2 rounded-full bg-primary"
         />
       )}
       {refCell}
@@ -611,7 +631,7 @@ export const CommitRow = memo(function CommitRow({
       ) : null}
       <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
       {unpushed ? (
-        <Hint label={UNPUSHED_LABEL} side="bottom">
+        <Hint label={UNPUSHED_LABEL} side="bottom" disabled={suppressHints}>
           <span
             role="img"
             aria-label={UNPUSHED_LABEL}
@@ -656,7 +676,7 @@ export const CommitRow = memo(function CommitRow({
             style={{ width: REORDER_HANDLE_WIDTH }}
           >
             {canReorder ? (
-              <Hint label="Drag to reorder" side="left">
+              <Hint label="Drag to reorder" side="left" disabled={suppressHints}>
                 <button
                   type="button"
                   aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
@@ -675,7 +695,7 @@ export const CommitRow = memo(function CommitRow({
                 className="inline-flex size-6 items-center justify-center text-faint/40"
                 aria-hidden
               >
-                <SeparatorHorizontal className="size-3.5" />
+                <BookKey className="size-3.5" />
               </span>
             )}
           </span>
@@ -684,6 +704,7 @@ export const CommitRow = memo(function CommitRow({
             time={commit.author.time}
             side="right"
             equalWidth
+            hintDisabled={suppressHints}
             className="text-[11px] text-faint"
           />
         ))}

@@ -1,15 +1,24 @@
 ---
 name: angkorgit-frontend
 description: >-
-  AngKorGit React/IPC/demo UI patterns: dual-path ipc.ts, demo.ts, design tokens,
-  accessibility, Zustand stores. Use when editing apps/desktop/src, packages/core,
-  packages/design-system, CommandPalette, Sidebar, DiffViewer, or adding a frontend
-  command/demo stub.
+  AngKorGit React 19.x / IPC / demo UI patterns: dual-path ipc.ts, demo.ts,
+  design tokens, accessibility, Zustand stores, View Transitions. Use when
+  editing apps/desktop/src, packages/core, packages/design-system, CommandPalette,
+  Sidebar, DiffViewer, adopting React 19 APIs, or adding a frontend command/demo stub.
+  Local React release notes: docs/react/.
 ---
 
 # AngKorGit frontend
 
 UI work in **demo mode** (`bun run dev`) unless the bug is Tauri/libgit2-only.
+
+## React 19.x
+
+Pinned: **`react@19.3`**. Before adopting a new 19.x API (View Transitions, Activity, `useEffectEvent`, Actions, …), read the local mirrors in [`docs/react/`](../../../docs/react/README.md) — start with that README’s **AngKorGit usage** table, then the matching release note (`19.3.0.md`, `19.2.0.md`, …). Do not invent patterns from memory when the note is in-tree.
+
+**View Transitions (in use):** Preview sidebar overlay uses `<ViewTransition enter/exit>` + Zustand `startTransition(() => set(…))` + `::view-transition-*` CSS. See `WorkspaceLayout` / `store.ts` / `globals.css`. Urgent `set` = no animation. Skip `framer-motion` in `WorkspaceLayout`. Check WKWebView via `bun tauri:dev` after browser demo.
+
+**Activity / useEffectEvent:** Available; use only when the 19.2 note’s problem matches (keep hidden UI state / Effect-event without re-subscribe). Not a default for every conditional pane.
 
 ## IPC is the seam
 

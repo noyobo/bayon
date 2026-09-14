@@ -18,7 +18,7 @@ import {
   Spinner,
   Textarea,
 } from '@angkorgit/design-system';
-import { GripVertical } from 'lucide-react';
+import { SeparatorHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
@@ -257,8 +257,8 @@ export function InteractiveRebaseDialog() {
               >
                 <div className="flex items-center gap-2">
                   <Hint label="Drag to reorder">
-                    <span className="shrink-0 cursor-grab text-faint">
-                      <GripVertical className="size-4" />
+                    <span className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing">
+                      <SeparatorHorizontal className="size-4" />
                     </span>
                   </Hint>
                   <Badge className="shrink-0 font-mono">{row.commit.shortOid.slice(0, 7)}</Badge>

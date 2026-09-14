@@ -30,8 +30,8 @@ export * from './git/fileSize';
 export * from './git/graphReorder';
 export * from './git/issueRef';
 export * from './git/remoteEdits';
-
 export * from './git/repoMark';
+export * from './git/squashMessage';
 export * from './git/tags';
 export * from './git/types';
 export * from './git/unpushed';

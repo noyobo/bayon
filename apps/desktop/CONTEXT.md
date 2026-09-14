@@ -174,7 +174,7 @@ Replacing the last commit from the Working copy, instead of creating a new one.
 _Avoid_: Undo（撤销）, 修改提交（过宽）
 
 **Reorder mode**:
-A session switch on the Graph: the date column becomes a drag handle so commits on the current branch first-parent chain can be rearranged. Dropping opens Interactive rebase with the new order — it does not rewrite history by itself.
+A session switch on the Graph (Hand). Dragging uses a Desktop-style floating card (stacked when multi-selected): drop on a commit opens a squash message dialog; drop on the row edge reorders. Interactive rebase stays for right-click plan editing.
 _Avoid_: drag mode（拖动模式）, History reorder（Desktop 的叫法）, 默认可拖
 
 **Fetch and clear local branches**:

@@ -225,7 +225,7 @@ pre,
   box-shadow: inset 3px 0 0 hsl(var(--primary));
 }
 
-@keyframes sidebar-in-left {
+@keyframes preview-sidebar-in-left {
   from {
     transform: translateX(-100%);
   }
@@ -234,8 +234,39 @@ pre,
   }
 }
 
-[data-preview-sidebar] {
-  animation: sidebar-in-left 180ms cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes preview-sidebar-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* React 19.3 <ViewTransition enter/exit> classes */
+::view-transition-new(.preview-sidebar-in) {
+  animation: preview-sidebar-in-left 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(.preview-sidebar-in) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-old(.preview-sidebar-out) {
+  animation: preview-sidebar-out-left 160ms cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+::view-transition-new(.preview-sidebar-out) {
+  animation: none;
+  opacity: 0;
+}
+
+.reduce-motion ::view-transition-old(.preview-sidebar-in),
+.reduce-motion ::view-transition-new(.preview-sidebar-in),
+.reduce-motion ::view-transition-old(.preview-sidebar-out),
+.reduce-motion ::view-transition-new(.preview-sidebar-out) {
+  animation: none !important;
 }
 
 .reduce-motion {

@@ -1,3 +1,4 @@
+import { startTransition } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
@@ -41,6 +42,7 @@ export type DialogKind =
   | 'settings'
   | 'rename'
   | 'interactiveRebase'
+  | 'squashCommits'
   | 'createPullRequest'
   | 'cherryPick'
   | 'createWorktree'
@@ -60,6 +62,13 @@ export interface InteractiveRebasePreset {
   dropOids?: string[];
   /** Oldest-first plan order (dialog top = oldest). */
   orderOids?: string[];
+}
+
+export interface SquashCommitsPreset {
+  baseOid: string;
+  squashOntoOid: string;
+  /** Folded commits — excludes squashOntoOid. */
+  toSquashOids: string[];
 }
 
 export interface CherryPickPreset {
@@ -84,6 +93,7 @@ export interface ClonePreset {
 export type DialogContext =
   | string
   | InteractiveRebasePreset
+  | SquashCommitsPreset
   | CherryPickPreset
   | CreateWorktreePreset
   | StashPreset
@@ -238,9 +248,10 @@ export const useUi = create<UiState>()(
 
       setLayout: (layout) => set(applyLayout(layout)),
       setReorderMode: (reorderMode) => set({ reorderMode }),
-      toggleSidebar: () => set((s) => sidebarToggle(s)),
+      toggleSidebar: () => startTransition(() => set((s) => sidebarToggle(s))),
       setSidebarOpen: (open) => set((s) => sidebarSetOpen(s, open)),
-      setPreviewSidebarOpen: (previewSidebarOpen) => set({ previewSidebarOpen }),
+      setPreviewSidebarOpen: (previewSidebarOpen) =>
+        startTransition(() => set({ previewSidebarOpen })),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setRecentReposOpen: (recentReposOpen) => set({ recentReposOpen }),

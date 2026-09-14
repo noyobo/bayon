@@ -463,7 +463,7 @@ export const ipc = {
   async rebaseInteractive(path: string, baseOid: string, todo: RebaseTodoEntry[]): Promise<string> {
     if (!isTauri()) {
       await delay(200);
-      return baseOid;
+      return demo.demoRebaseInteractive(baseOid, todo);
     }
     return invoke('rebase_interactive', { path, baseOid, todo });
   },

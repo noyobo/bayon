@@ -73,6 +73,7 @@ import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { CommitDragGhost } from './CommitDragGhost';
 import {
   AUTHOR_COL_WIDTH,
   CommitRow,
@@ -150,7 +151,6 @@ export function CommitGraph() {
   const graphColumns = compact ? PREVIEW_COLUMNS : storedColumns;
   const graphTail = compact ? false : storedTail;
   const displayColumns = reorderMode ? { ...graphColumns, date: true } : graphColumns;
-  const displayRows = compact ? flatGraphRows(commits, 0, hasMore) : rows;
   const setGraphTail = useUi((s) => s.setGraphTail);
   const setGraphColumn = useUi((s) => s.setGraphColumn);
   const scrollRef = useRef<HTMLDivElement>(null!);
@@ -166,25 +166,30 @@ export function CommitGraph() {
   const [searchDraft, setSearchDraft] = useState(find?.text ?? '');
   const [authorDraft, setAuthorDraft] = useState(find?.author ?? '');
   const [draggingOid, setDraggingOid] = useState<string | null>(null);
-  const [dropOid, setDropOid] = useState<string | null>(null);
+  const [dragOids, setDragOids] = useState<string[]>([]);
+  const [suppressHints, setSuppressHints] = useState(false);
   const [ghost, setGhost] = useState<{
-    oid: string;
     summary: string;
     shortOid: string;
+    count: number;
+    tip: string | null;
     x: number;
     y: number;
-    width: number;
+  } | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    oid: string;
+    mode: 'squash' | 'before' | 'after';
   } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<{
-    oid: string;
+    primaryOid: string;
+    oids: string[];
     started: boolean;
     originX: number;
     originY: number;
-    width: number;
     summary: string;
     shortOid: string;
-    dropOid: string | null;
+    drop: { oid: string; mode: 'squash' | 'before' | 'after' } | null;
   } | null>(null);
 
   const path = repo?.path ?? '';
@@ -194,73 +199,170 @@ export function CommitGraph() {
     return new Set(firstParentChainFromHead(commits, headOid));
   }, [reorderMode, headOid, commits]);
 
+  const listCommits = commits;
+  const listRows = compact ? flatGraphRows(commits, 0, hasMore) : rows;
+
+  const clearReorderDrag = useCallback(() => {
+    setDraggingOid(null);
+    setDragOids([]);
+    setSuppressHints(false);
+    setGhost(null);
+    setDropTarget(null);
+    dragRef.current = null;
+  }, []);
+
   const finishReorderDrag = useCallback(
-    (fromOid: string, toOid: string | null) => {
-      setDraggingOid(null);
-      setDropOid(null);
-      setGhost(null);
-      dragRef.current = null;
-      if (!toOid || !headOid || fromOid === toOid) return;
+    async (drag: NonNullable<typeof dragRef.current>) => {
+      const drop = drag.drop;
+      clearReorderDrag();
+      if (!drop || !path || !headOid) return;
+
+      if (drop.mode === 'squash') {
+        if (drag.oids.includes(drop.oid)) return;
+        const toSquashOids = drag.oids.filter((id) => id !== drop.oid);
+        const squashOids = [...toSquashOids, drop.oid];
+        const indices = squashOids.map((oid) => commits.findIndex((c) => c.oid === oid));
+        if (indices.some((i) => i < 0)) return;
+        if (indices.some((i) => commits[i].parents.length > 1)) {
+          toast.error('Cannot squash across a merge commit');
+          return;
+        }
+        const max = Math.max(...indices);
+        const baseOid = commits[max].parents[0];
+        if (!baseOid) {
+          toast.error('Cannot squash from the root commit');
+          return;
+        }
+        openDialog('squashCommits', {
+          baseOid,
+          squashOntoOid: drop.oid,
+          toSquashOids,
+        });
+        return;
+      }
+
+      const chain = firstParentChainFromHead(commits, headOid);
+      const targetIdx = chain.indexOf(drop.oid);
+      if (targetIdx < 0) return;
+      // newest-first: "before" = toward tip (smaller index), "after" = older (larger index).
+      const toOid =
+        drop.mode === 'before'
+          ? drop.oid
+          : targetIdx + 1 < chain.length
+            ? chain[targetIdx + 1]
+            : drop.oid;
+
+      const fromOid = drag.primaryOid;
+      if (fromOid === toOid) return;
       const plan = planGraphReorder(commits, headOid, fromOid, toOid);
       if (!plan.ok) {
         if (plan.reason !== 'unchanged') toast.error(plan.reason);
         return;
       }
-      openDialog('interactiveRebase', {
-        baseOid: plan.baseOid,
-        orderOids: plan.orderOids,
-      });
+      const todo = plan.orderOids.map((oid) => ({ oid, action: 'pick' as const }));
+      try {
+        await useUndo.getState().tracked({
+          path,
+          kind: 'rebase',
+          label: 'reorder commits',
+          action: () => ipc.rebaseInteractive(path, plan.baseOid, todo),
+        });
+        toast.success('Commits reordered');
+        await useRepo.getState().refresh();
+        await useGraph.getState().reload(path);
+      } catch (error) {
+        toast.error(`Reorder failed: ${(error as { message?: string }).message ?? error}`);
+      }
     },
-    [commits, headOid, openDialog],
+    [clearReorderDrag, commits, headOid, openDialog, path],
   );
 
   const onReorderPointerDown = useCallback(
     (e: ReactPointerEvent, oid: string) => {
       if (e.button !== 0 || e.shiftKey) return;
-      const commit = commits.find((c) => c.oid === oid);
-      if (!commit || !reorderChain.has(oid)) return;
+      if (!reorderChain.has(oid) || !headOid) return;
       e.preventDefault();
-      const row = (e.currentTarget as HTMLElement).closest('[data-graph-oid]');
-      const width = row?.getBoundingClientRect().width ?? 320;
+      const commit = commits.find((c) => c.oid === oid);
+      if (!commit) return;
+      setSuppressHints(true);
+
+      const selected =
+        selectedOids.includes(oid) && selectedOids.length > 1
+          ? selectedOids.filter((id) => reorderChain.has(id))
+          : [oid];
+      const oids = selected.length > 0 ? selected : [oid];
+
       dragRef.current = {
-        oid,
+        primaryOid: oid,
+        oids,
         started: false,
         originX: e.clientX,
         originY: e.clientY,
-        width,
         summary: commit.summary,
         shortOid: commit.shortOid.slice(0, 7),
-        dropOid: null,
+        drop: null,
+      };
+
+      const resolveDrop = (
+        overOid: string,
+        clientY: number,
+        rowTop: number,
+        rowHeight: number,
+      ): { oid: string; mode: 'squash' | 'before' | 'after' } | null => {
+        if (!reorderChain.has(overOid)) return null;
+        if (oids.includes(overOid) && oids.length === 1 && overOid === oid) return null;
+        const y = clientY - rowTop;
+        const edge = Math.min(10, rowHeight * 0.3);
+        if (y <= edge) return { oid: overOid, mode: 'before' };
+        if (y >= rowHeight - edge) return { oid: overOid, mode: 'after' };
+        if (oids.includes(overOid)) return null;
+        return { oid: overOid, mode: 'squash' };
+      };
+
+      const tipFor = (drop: { oid: string; mode: 'squash' | 'before' | 'after' } | null) => {
+        if (!drop) return null;
+        if (drop.mode === 'squash') return `Squash ${oids.length + 1} commits`;
+        return oids.length === 1 ? 'Move commit here' : `Move ${oids.length} commits here`;
       };
 
       const onMove = (ev: PointerEvent) => {
         const drag = dragRef.current;
-        if (!drag || drag.oid !== oid) return;
+        if (!drag || drag.primaryOid !== oid) return;
         const dx = ev.clientX - drag.originX;
         const dy = ev.clientY - drag.originY;
         if (!drag.started) {
           if (dx * dx + dy * dy < 25) return;
           drag.started = true;
           setDraggingOid(oid);
+          setDragOids(oids);
           setGhost({
-            oid,
             summary: drag.summary,
             shortOid: drag.shortOid,
+            count: oids.length,
+            tip: null,
             x: ev.clientX,
             y: ev.clientY,
-            width: drag.width,
           });
-        } else {
-          setGhost((g) => (g ? { ...g, x: ev.clientX, y: ev.clientY } : g));
         }
 
         const el = document.elementFromPoint(ev.clientX, ev.clientY);
         const target = el?.closest('[data-graph-oid]') as HTMLElement | null;
-        const overOid = target?.dataset.graphOid ?? null;
-        if (overOid && overOid !== oid && reorderChain.has(overOid)) {
-          drag.dropOid = overOid;
-          setDropOid(overOid);
+        const overOid = target?.dataset.graphOid;
+        let drop: typeof drag.drop = null;
+        if (overOid && target) {
+          const rect = target.getBoundingClientRect();
+          drop = resolveDrop(overOid, ev.clientY, rect.top, rect.height);
         }
+        drag.drop = drop;
+        setDropTarget(drop);
+        setGhost({
+          summary: drag.summary,
+          shortOid: drag.shortOid,
+          count: oids.length,
+          tip: tipFor(drop),
+          x: ev.clientX,
+          y: ev.clientY,
+        });
       };
 
       const onUp = () => {
@@ -268,10 +370,11 @@ export function CommitGraph() {
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
         const drag = dragRef.current;
-        if (!drag || drag.oid !== oid) return;
+        if (!drag || drag.primaryOid !== oid) return;
         if (drag.started) {
-          finishReorderDrag(oid, drag.dropOid);
+          void finishReorderDrag(drag);
         } else {
+          setSuppressHints(false);
           dragRef.current = null;
         }
       };
@@ -280,7 +383,7 @@ export function CommitGraph() {
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     },
-    [commits, finishReorderDrag, reorderChain],
+    [commits, finishReorderDrag, headOid, reorderChain, selectedOids],
   );
 
   useEffect(() => {
@@ -289,17 +392,14 @@ export function CommitGraph() {
       if (e.key !== 'Escape') return;
       if (dragRef.current?.started || draggingOid) {
         e.preventDefault();
-        setDraggingOid(null);
-        setDropOid(null);
-        setGhost(null);
-        dragRef.current = null;
+        clearReorderDrag();
         return;
       }
       setReorderMode(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [reorderMode, setReorderMode, draggingOid]);
+  }, [reorderMode, setReorderMode, draggingOid, clearReorderDrag]);
 
   const graphFocusSeq = useUi((s) => s.graphFocusSeq);
   useEffect(() => {
@@ -313,7 +413,7 @@ export function CommitGraph() {
   }, [worktrees]);
 
   const virtualizer = useVirtualizer({
-    count: rows.length,
+    count: listRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 20,
@@ -324,10 +424,10 @@ export function CommitGraph() {
   const items = virtualizer.getVirtualItems();
   useEffect(() => {
     const last = items[items.length - 1];
-    if (last && last.index >= rows.length - 40 && hasMore && !loading && !error && path) {
+    if (last && last.index >= listRows.length - 40 && hasMore && !loading && !error && path) {
       void loadMore(path);
     }
-  }, [items, rows.length, hasMore, loading, error, path, loadMore]);
+  }, [items, listRows.length, hasMore, loading, error, path, loadMore]);
 
   useEffect(() => {
     const text = searchDraft.trim();
@@ -695,6 +795,7 @@ export function CommitGraph() {
             {hasMore ? '+' : ''} commit{commits.length === 1 && !hasMore ? '' : 's'}
           </span>
           <Hint
+            disabled={suppressHints}
             label={
               reorderMode
                 ? 'Exit reorder mode (Esc)'
@@ -852,8 +953,8 @@ export function CommitGraph() {
                 style={{ height: virtualizer.getTotalSize() }}
               >
                 {items.map((item) => {
-                  const row = displayRows[item.index];
-                  const commit = commits[item.index];
+                  const row = listRows[item.index];
+                  const commit = listCommits[item.index];
                   if (!row || !commit) return null;
                   return (
                     <div
@@ -899,8 +1000,17 @@ export function CommitGraph() {
                         onResetToRemote={resetToRemote}
                         reorderMode={reorderMode}
                         canReorder={reorderChain.has(commit.oid)}
-                        reorderDragging={draggingOid === commit.oid}
-                        reorderInsertBefore={dropOid === commit.oid}
+                        reorderDragging={dragOids.includes(commit.oid)}
+                        reorderInsertBefore={
+                          dropTarget?.oid === commit.oid && dropTarget.mode === 'before'
+                        }
+                        reorderInsertAfter={
+                          dropTarget?.oid === commit.oid && dropTarget.mode === 'after'
+                        }
+                        reorderSquashTarget={
+                          dropTarget?.oid === commit.oid && dropTarget.mode === 'squash'
+                        }
+                        suppressHints={suppressHints}
                         onReorderPointerDown={onReorderPointerDown}
                       />
                     </div>
@@ -910,20 +1020,14 @@ export function CommitGraph() {
             )}
             {ghost &&
               createPortal(
-                <div
-                  aria-hidden
-                  className="pointer-events-none fixed z-[200] flex h-8 items-center gap-2 rounded-md border border-border bg-surface-raised px-3 text-sm shadow-soft"
-                  style={{
-                    left: ghost.x + 8,
-                    top: ghost.y + 12,
-                    width: Math.min(ghost.width, 420),
-                  }}
-                >
-                  <span className="shrink-0 font-mono text-[11px] text-faint">
-                    {ghost.shortOid}
-                  </span>
-                  <span className="min-w-0 truncate">{ghost.summary || '(no message)'}</span>
-                </div>,
+                <CommitDragGhost
+                  summary={ghost.summary}
+                  shortOid={ghost.shortOid}
+                  count={ghost.count}
+                  tip={ghost.tip}
+                  x={ghost.x}
+                  y={ghost.y}
+                />,
                 document.body,
               )}
             {error && rows.length > 0 && !loading && (

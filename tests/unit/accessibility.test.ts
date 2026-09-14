@@ -178,13 +178,22 @@ describe('Accessibility - Preview layout entry and overlay', () => {
       path.join(__dirname, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
     );
+    const store = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/ui/store.ts'),
+      'utf8',
+    );
     expect(layout).toContain('data-preview-sidebar');
     expect(layout).toContain('shadow-soft');
+    expect(layout).toContain('ViewTransition');
+    expect(layout).toContain('preview-sidebar-in');
+    expect(layout).toContain('preview-sidebar-out');
     expect(layout).toContain('useDefaultLayout');
     expect(layout).toContain('onlySaveAfterUserInteractions');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
     expect(layout).not.toContain('framer-motion');
     expect(layout).toMatch(/\[layout, view\.showSidebar, repoPath\]/);
+    expect(store).toContain('startTransition(() => set((s) => sidebarToggle(s)))');
+    expect(store).toContain('startTransition(() => set({ previewSidebarOpen }))');
   });
 });
 

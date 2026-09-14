@@ -8,6 +8,7 @@ import { Toolbar } from '@/components/Toolbar';
 import { commitShortcut } from '@/features/commit/WorkingCopyPanel';
 import { editorCloseShortcut } from '@/features/editor/EditorPanel';
 import { InteractiveRebaseDialog } from '@/features/graph/InteractiveRebaseDialog';
+import { SquashCommitsDialog } from '@/features/graph/SquashCommitsDialog';
 import { useGraph } from '@/features/graph/store';
 import { useUi } from '@/features/ui/store';
 import { WorkspaceLayout } from '@/features/ui/WorkspaceLayout';
@@ -396,6 +397,7 @@ export function RepositoryPage() {
       <CreatePrDialog />
       <CreateWorktreeDialog />
       <InteractiveRebaseDialog />
+      <SquashCommitsDialog />
       <CloneDialog onCloned={() => void refreshAll()} />
       {conflictFile && (
         <Suspense fallback={null}>

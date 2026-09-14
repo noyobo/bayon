@@ -14,6 +14,7 @@ import type {
   HistorySearchQuery,
   HttpRequest,
   HttpResponse,
+  RebaseTodoEntry,
   RecentRepository,
   RemoteInfo,
   RepositoryInfo,
@@ -201,7 +202,16 @@ function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): Commit
   return commits;
 }
 
-const ALL_COMMITS = makeCommits(400);
+/** Mutable tip history for demo rebase / reorder / squash. */
+let ALL_COMMITS = makeCommits(400);
+const INITIAL_ALL_COMMITS = ALL_COMMITS.map((c) => ({
+  ...c,
+  author: { ...c.author },
+  committer: { ...c.committer },
+  parents: [...c.parents],
+  refs: c.refs.map((r) => ({ ...r })),
+}));
+let demoOidSeq = 0x100000;
 
 export const demoRepo: RepositoryInfo = {
   path: '/Users/demo/projects/angkorgit',
@@ -402,6 +412,155 @@ export function demoHistory(query: HistoryQuery): HistoryPage {
     hasMore: query.skip + query.limit < commits.length,
     total: commits.length,
   };
+}
+
+function nextDemoOid(): string {
+  demoOidSeq += 1;
+  return `${demoOidSeq.toString(16).padStart(6, '0')}${'b'.repeat(34)}`;
+}
+
+function fullCommitMessage(c: CommitInfo): string {
+  return c.body ? `${c.summary}\n\n${c.body}` : c.summary;
+}
+
+function splitCommitMessage(message: string): { summary: string; body: string } {
+  const trimmed = message.replace(/\n+$/, '');
+  const blank = trimmed.indexOf('\n\n');
+  if (blank >= 0) {
+    const head = trimmed.slice(0, blank);
+    return { summary: head.split('\n')[0] ?? head, body: trimmed.slice(blank + 2) };
+  }
+  const nl = trimmed.indexOf('\n');
+  if (nl < 0) return { summary: trimmed, body: '' };
+  return { summary: trimmed.slice(0, nl), body: trimmed.slice(nl + 1) };
+}
+
+function setDemoHeadOid(oid: string, time: number): void {
+  demoRepo.headOid = oid;
+  for (const branch of demoBranches) {
+    if (!branch.isRemote && branch.name === demoRepo.headBranch) {
+      branch.targetOid = oid;
+      branch.targetTime = time;
+    }
+  }
+  for (const wt of demoWorktrees) {
+    if (wt.isMain) wt.headOid = oid;
+  }
+}
+
+/** Restore the seeded commit list after demo rebase mutations (tests). */
+export function resetDemoHistory(): void {
+  demoOidSeq = 0x100000;
+  ALL_COMMITS = INITIAL_ALL_COMMITS.map((c) => ({
+    ...c,
+    author: { ...c.author },
+    committer: { ...c.committer },
+    parents: [...c.parents],
+    refs: c.refs.map((r) => ({ ...r })),
+  }));
+  setDemoHeadOid(ALL_COMMITS[0].oid, ALL_COMMITS[0].author.time);
+}
+
+/**
+ * In-memory interactive rebase for demo mode: rewrites the tip above `baseOid`
+ * so Graph reload / reorder / squash show a real order change.
+ */
+export function demoRebaseInteractive(baseOid: string, todo: RebaseTodoEntry[]): string {
+  const baseIdx = ALL_COMMITS.findIndex((c) => c.oid === baseOid);
+  if (baseIdx < 0) throw new Error('rebase base commit not found');
+
+  const range = ALL_COMMITS.slice(0, baseIdx);
+  const allowed = new Set(range.map((c) => c.oid));
+  const seen = new Set<string>();
+  for (const entry of todo) {
+    if (!allowed.has(entry.oid)) {
+      throw new Error('the rebase plan contains a commit outside the rebase range');
+    }
+    if (seen.has(entry.oid)) throw new Error('the rebase plan lists a commit twice');
+    seen.add(entry.oid);
+  }
+
+  const byOid = new Map(ALL_COMMITS.map((c) => [c.oid, c]));
+  const oldTip = ALL_COMMITS[0];
+  const tipBranchRefs = (oldTip?.refs ?? []).filter((r) => r.kind === 'localBranch');
+
+  let parentOid = baseOid;
+  let builtAny = false;
+  const built: CommitInfo[] = [];
+
+  for (const entry of todo) {
+    if (entry.action === 'drop') continue;
+    const src = byOid.get(entry.oid);
+    if (!src) throw new Error(`missing commit ${entry.oid}`);
+
+    if (entry.action === 'squash' || entry.action === 'fixup') {
+      if (!builtAny || built.length === 0) {
+        throw new Error(
+          'cannot squash the first commit — there is no earlier commit to fold it into',
+        );
+      }
+      const prev = built[built.length - 1]!;
+      const message =
+        entry.action === 'fixup'
+          ? fullCommitMessage(prev)
+          : entry.message?.trim()
+            ? entry.message
+            : `${fullCommitMessage(prev).trimEnd()}\n\n${fullCommitMessage(src)}`;
+      const { summary, body } = splitCommitMessage(message);
+      const oid = nextDemoOid();
+      built[built.length - 1] = {
+        ...prev,
+        oid,
+        shortOid: oid.slice(0, 8),
+        summary,
+        body,
+        parents: [...prev.parents],
+        refs: [],
+        isHead: false,
+      };
+      parentOid = oid;
+      continue;
+    }
+
+    const message =
+      entry.action === 'reword' && entry.message?.trim() ? entry.message : fullCommitMessage(src);
+    const { summary, body } = splitCommitMessage(message);
+    const oid = nextDemoOid();
+    built.push({
+      ...src,
+      oid,
+      shortOid: oid.slice(0, 8),
+      summary,
+      body,
+      parents: [parentOid],
+      refs: [],
+      isHead: false,
+    });
+    parentOid = oid;
+    builtAny = true;
+  }
+
+  const rest = ALL_COMMITS.slice(baseIdx).map((c) => (c.isHead ? { ...c, isHead: false } : c));
+  const tipNewestFirst = [...built].reverse();
+
+  if (tipNewestFirst.length > 0) {
+    tipNewestFirst[0] = {
+      ...tipNewestFirst[0]!,
+      isHead: true,
+      refs: tipBranchRefs,
+    };
+    for (let i = 1; i < tipNewestFirst.length; i++) {
+      tipNewestFirst[i] = { ...tipNewestFirst[i]!, isHead: false, refs: [] };
+    }
+    ALL_COMMITS = [...tipNewestFirst, ...rest];
+  } else {
+    rest[0] = { ...rest[0]!, isHead: true, refs: tipBranchRefs };
+    ALL_COMMITS = rest;
+  }
+
+  const head = ALL_COMMITS[0]!;
+  setDemoHeadOid(head.oid, head.author.time);
+  return head.oid;
 }
 
 export function demoHistorySearch(query: HistorySearchQuery): HistorySearch {

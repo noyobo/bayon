@@ -26,6 +26,10 @@
 
 1. **[GitHub Desktop git commands](./research/github-desktop-git.md)** — dugite argv / scenario map for borrowing into AngKorGit
 
+### ⚛️ React 19.x
+
+1. **[react/](./react/README.md)** — Local mirrors of React 19 / 19.2 / 19.3 release posts + AngKorGit usage (View Transitions, Activity). Agents: read here before inventing 19.x patterns; linked from [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md).
+
 ---
 
 ## Skills
@@ -35,7 +39,7 @@ Agent playbooks in [`.cursor/skills/`](../.cursor/skills/). Cursor loads them wh
 | Skill | When | Path |
 | --- | --- | --- |
 | **angkorgit-workflow** | Feature, bug, PR, quality gates, toolchain | [SKILL.md](../.cursor/skills/angkorgit-workflow/SKILL.md) |
-| **angkorgit-frontend** | React, `ipc.ts` / `demo.ts`, tokens, a11y | [SKILL.md](../.cursor/skills/angkorgit-frontend/SKILL.md) |
+| **angkorgit-frontend** | React 19.x, `ipc.ts` / `demo.ts`, tokens, a11y | [SKILL.md](../.cursor/skills/angkorgit-frontend/SKILL.md) · [docs/react](./react/README.md) |
 | **angkorgit-engine** | `src-tauri`, libgit2, `commands.rs`, `git_engine.rs` | [SKILL.md](../.cursor/skills/angkorgit-engine/SKILL.md) |
 
 New git operation: follow **frontend** + **engine** (Rust `core/` → thin command → `generate_handler` → `ipc.ts` + `demo.ts` → `git_engine.rs` test).
@@ -84,6 +88,7 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 | [Coding-Standards.md](./Coding-Standards.md) | Reference | Developers | ⭐ Medium |
 | [adr/](./adr/) | Decisions | Developers | ⭐ Medium |
 | [research/github-desktop-git.md](./research/github-desktop-git.md) | Research | Developers / AI | Medium |
+| [react/](./react/README.md) | Reference | AI / Developers | ⭐⭐ High (when touching 19.x APIs) |
 | [../README.md](../README.md) | Overview | All | ⭐ Medium |
 | [../TESTING_STRATEGY.md](../TESTING_STRATEGY.md) | Overview | Developers | Medium |
 | [README-zh.md](./README-zh.md) | 中文索引 | 人 | — |

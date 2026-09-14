@@ -3,7 +3,7 @@
 ## Project Context
 
 AngKorGit is a modern, fast, beautiful cross-platform Git client (macOS/Windows/Linux) built with:
-- **Frontend**: React 18 + TypeScript (strict) + Vite + TailwindCSS
+- **Frontend**: React 19.3 + TypeScript (strict) + Rspack + TailwindCSS
 - **Backend**: Tauri v2 + Rust + libgit2
 - **Testing**: Vitest (unit) + Playwright (e2e) + Rust integration tests
 
@@ -13,7 +13,7 @@ AngKorGit is a modern, fast, beautiful cross-platform Git client (macOS/Windows/
 
 1. **[`.cursor/skills/`](./.cursor/skills/)** — **START HERE** (agent playbooks)
    - `angkorgit-workflow` — feature/bug/PR, bun toolchain, quality gates
-   - `angkorgit-frontend` — React, ipc.ts / demo.ts, tokens, a11y
+   - `angkorgit-frontend` — React 19.x, ipc.ts / demo.ts, tokens, a11y → also [docs/react/](./docs/react/README.md)
    - `angkorgit-engine` — Rust git engine, thin commands, git_engine.rs
    - `angkorgit-issue` — English discussion issue on cheat2001/angkorgit via `gh`
 

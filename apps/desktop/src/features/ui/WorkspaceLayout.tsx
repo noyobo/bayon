@@ -1,6 +1,6 @@
 import { cn, Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, ViewTransition } from 'react';
 import { Group, Panel, type PanelImperativeHandle, useDefaultLayout } from 'react-resizable-panels';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
@@ -119,13 +119,16 @@ function PreviewSidebar() {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [close]);
 
+  // ViewTransition must be the first child of the mount/unmount boundary.
   return (
-    <div
-      data-preview-sidebar
-      className="absolute inset-y-0 left-0 z-50 w-64 border-r border-border bg-surface shadow-soft"
-    >
-      <Sidebar />
-    </div>
+    <ViewTransition enter="preview-sidebar-in" exit="preview-sidebar-out" default="none">
+      <div
+        data-preview-sidebar
+        className="absolute inset-y-0 left-0 z-50 w-64 border-r border-border bg-surface shadow-soft"
+      >
+        <Sidebar />
+      </div>
+    </ViewTransition>
   );
 }
 
