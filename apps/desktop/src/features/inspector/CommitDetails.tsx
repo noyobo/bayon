@@ -13,7 +13,16 @@ import {
   Switch,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArchiveRestore, Cloud, Copy, Monitor, Sparkles, Tag as TagIcon } from 'lucide-react';
+import {
+  ArchiveRestore,
+  ChevronDown,
+  ChevronRight,
+  Cloud,
+  Copy,
+  Monitor,
+  Sparkles,
+  Tag as TagIcon,
+} from 'lucide-react';
 import {
   Fragment,
   useCallback,
@@ -27,7 +36,7 @@ import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panel
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { FileFilterInput } from '@/components/FileFilterInput';
-import { FILE_ROW_STRIDE, FileListRow, FileRowChevron } from '@/components/FileListRow';
+import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import {
   FileTree,
@@ -398,7 +407,11 @@ export function CommitDetails({
                   −{diff.deletions}
                 </span>
               )}
-              <FileRowChevron open={active} />
+              {active ? (
+                <ChevronDown className="size-3.5 shrink-0 text-faint" aria-hidden />
+              ) : (
+                <ChevronRight className="size-3.5 shrink-0 text-faint" aria-hidden />
+              )}
               {stash && (
                 <Button
                   variant="ghost"

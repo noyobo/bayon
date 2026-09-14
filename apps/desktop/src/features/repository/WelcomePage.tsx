@@ -129,12 +129,12 @@ export function WelcomePage() {
       {isMac && (
         <div
           data-tauri-drag-region
-          className="absolute left-0 right-0 top-0 h-16 bg-transparent"
+          className="absolute left-0 right-0 top-0 h-[38px] bg-transparent"
           onPointerDown={startWindowDrag}
         />
       )}
       <TemplePattern className="[mask-image:radial-gradient(ellipse_at_center,transparent_30%,black_75%)]" />
-      <div className="relative w-full max-w-3xl">
+      <div className="no-drag relative z-10 w-full max-w-3xl">
         <div className="mb-10 flex items-center gap-4">
           <div className="text-foreground">
             <Logo size={56} />

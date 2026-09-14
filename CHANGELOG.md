@@ -12,13 +12,13 @@ All notable changes to AngKorGit are documented here. The format follows
 - **The current repo / terminal tab uses the theme color.** Active TabStrip items are `bg-primary/15 text-primary`, not a raised surface.
 - **The empty Preview dock is no longer a lone sentence.** It keeps “Select a file to preview”, adds a file mark, a line that Diff / Blame / History open there, and ↑↓ for Files.
 - **A highlighted file is the preview.** Clicking the selected row again does not dismiss Diff / Blame / History. Escape, ←, and Close still dismiss the preview and clear the list highlight, so “Select a file to preview” never sits next to a selected row.
-- **File rows no longer jump when the selection moves in the desktop webview.** WKWebView focus-scrolls on `pointerdown` (not `mousedown`) when the row is a tab stop. Files owns the keyboard cursor; the row only suppresses focus-scroll on itself. Hover fade stays on the selected token, and virtualizer `translateY` is rounded.
+- **File rows keep a locked 28px height.** No chevron rotate, no focus-scroll `preventDefault`. The open file is a down mark, the rest point right.
 - **Relative times share one format.** Commit, blame, file history, branch switch, and recent repos use the same buckets as the graph (`5 mins`, `3 hours`, `2 days`), with a Hint for the full timestamp. Sentences keep “ago”: `Fetched 5 mins ago`.
 - **Settings lives on the status bar.** The gear is at the far right of the status bar, not the toolbar.
 - **Hints wait 400ms and stay off the title bar.** Sweeping the toolbar no longer pops the next tooltip instantly, and a Hint flips instead of covering Open in editor. Long file paths wrap inside the viewport instead of stretching off-screen.
 - **SplitButton is a design-system control.** Fetch, Push, and Open in editor share one primary-action + menu.
 - **File menus use the editor mark.** Open in {editor} in the file context menu shows the same brand icon as the title bar.
-- **File lists share one 28px row.** Working copy, commit files, range diff, and folder-tree headings use the same height, 14px marks, and 6px gaps, with no gap between rows. Hover actions on the right are the words Delete and Resolve, floating over a fade so they do not steal path width. A / M / D / R / ! stay a fixed circle. The FILES disclosure is a 14px CSS mask that rotates inside the box, so the row below does not jump.
+- **File lists share one 28px row.** Working copy, commit files, range diff, and folder-tree headings use the same height, 14px marks, and 6px gaps, with no gap between rows. Hover actions on the right are the words Delete and Resolve, floating over a fade so they do not steal path width. A / M / D / R / ! stay a fixed circle. The open file uses a down chevron, others a right chevron.
 - **Blame stays next to the file list.** In Preview it occupies the right dock, not the whole workspace. The Inspector stays, so ↑↓ walks files while Blame follows. New or untracked files keep Blame open and say why. Escape returns to the Diff of the same file.
 - **File history stays next to the file list.** Same as Blame: Preview docks it on the right; Standard covers the Graph; the Inspector stays so ↑↓ walks files. Escape returns to the Diff of the same file.
 - **Blame author column is resizable.** Drag the seam beside the line numbers; the width is remembered like the other workspace splits.
@@ -63,6 +63,10 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Clicks work again after launch and on file rows.** The splash fade no longer
+  sits on top of the UI. File rows no longer `preventDefault` on `pointerdown`
+  (that dropped the following `click` in WebKit). The list pane still takes
+  keyboard focus with `preventScroll`.
 - **↑/↓ through Files no longer freezes on a large JS Diff.** The list cursor moves immediately; the File view follows after a short idle. Click and the first file of a commit still open now. Comment highlighting warms after first paint.
 - **↑/↓ through a long commit or file list keeps the highlight on screen.** The commit virtualizer accounts for the sticky WIP row, and Commit files uses scroll padding under the sticky Files / group titles, so arrow keys no longer scroll one beat behind the selection.
 - **Commit file list focus ring stays visible over sticky headers.** Files / group titles no longer paint over the inset ring.

@@ -38,6 +38,32 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).toContain('onKeyDown');
   });
 
+  it('FileListRow does not cancel pointerdown (that drops click in WebKit)', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/FileListRow.tsx'),
+      'utf8',
+    );
+    expect(src).not.toContain('preventDefault');
+  });
+
+  it('splash and welcome do not steal clicks', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const splash = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/app/SplashScreen.tsx'),
+      'utf8',
+    );
+    const welcome = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/repository/WelcomePage.tsx'),
+      'utf8',
+    );
+    expect(splash).toContain('pointer-events-none');
+    expect(welcome).toContain('no-drag');
+    expect(welcome).toContain('h-[38px]');
+  });
+
   it('BlamePanel header includes "Blame:" text for visibility', () => {
     const fs = require('fs');
     const path = require('path');
@@ -119,10 +145,11 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(src).toContain('blameAtOid={commit.oid}');
     expect(src).not.toMatch(/<History \/> File history/);
     expect(src).not.toMatch(/Blame at this commit/);
-    expect(src).toContain('<FileRowChevron open={active} />');
+    expect(src).toContain('<ChevronDown');
+    expect(src).toContain('<ChevronRight');
     expect(src).not.toContain('transition-transform');
     expect(src).not.toContain('transition-opacity');
-    expect(src).not.toContain('<ChevronDown');
+    expect(src).not.toContain('FileRowChevron');
   });
 });
 
