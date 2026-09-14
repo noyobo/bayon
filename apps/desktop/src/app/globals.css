@@ -29,6 +29,17 @@ body {
     "ss02" 1;
 }
 
+/*
+ * Tailwind Preflight sets `pre, code { font-feature-settings: normal }`, which
+ * breaks inheritance from body. Re-apply ss02 whenever we opt into Inter (#73).
+ */
+.font-sans {
+  font-feature-settings:
+    "liga" 1,
+    "calt" 1,
+    "ss02" 1;
+}
+
 /* Desktop chrome is not a document: selection is off unless opted in. */
 html {
   -webkit-user-select: none;

@@ -13,7 +13,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
-- **Inter ss02 for readable glyphs.** Self-host full `InterVariable.woff2` (fontsource strips OpenType sets) so `I` / `l` / `1` / `O` / `0` stay distinct in commit messages.
+- **Inter ss02 for readable glyphs.** Self-host full `InterVariable.woff2` (fontsource strips OpenType sets) so `I` / `l` / `1` / `O` / `0` stay distinct in commit messages. `.font-sans` re-applies `ss02` because Tailwind Preflight resets features on `pre` / `code` (#73).
 - **RelativeTime uses tabular-nums on Inter.** No longer forces JetBrains Mono; alignment stays via `tabular-nums` (ADR 0010, #76).
 - **Amend commit stays off until it would change HEAD.** Empty message (keep current) with nothing staged disables the button; hover explains to stage files or edit the message (#74). The label always shows `N files`.
 - **Context menus share one compact chrome.** Right-click on commits, refs, files, the sidebar, and Welcome uses the same 11px items and a subject row (mark + name + rule). The graph commit menu shows the short hash and summary, and can copy the full hash.

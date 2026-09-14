@@ -16,4 +16,8 @@ describe('Inter ss02 (#73)', () => {
     expect(globals).toContain('"ss02" 1');
     expect(main).not.toContain('@fontsource-variable/inter');
   });
+
+  it('re-applies ss02 on .font-sans so pre/code Preflight cannot strip it', () => {
+    expect(globals).toMatch(/\.font-sans\s*\{[^}]*"ss02" 1/s);
+  });
 });
