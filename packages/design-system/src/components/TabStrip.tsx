@@ -93,7 +93,7 @@ export function TabStrip<T extends string>({
               padding,
               maxTabWidth,
               active
-                ? 'bg-surface-raised text-foreground'
+                ? 'bg-primary/15 text-primary'
                 : 'text-muted hover:bg-surface-raised/70 hover:text-foreground',
               draggingId === item.id && 'opacity-40',
               dropTargetId === item.id && 'ring-1 ring-inset ring-primary/60',
@@ -103,8 +103,7 @@ export function TabStrip<T extends string>({
               <span
                 aria-hidden
                 className={cn(
-                  'pointer-events-none absolute inset-y-0 left-0 z-[1] flex items-center whitespace-nowrap rounded-md bg-gradient-to-r from-surface-raised from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
-                  !active && 'from-surface',
+                  'pointer-events-none absolute inset-y-0 left-0 z-[1] flex items-center whitespace-nowrap rounded-md bg-gradient-to-r from-surface from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
                   showHints ? 'opacity-100' : 'opacity-0',
                   hintSize,
                   hintPadding,

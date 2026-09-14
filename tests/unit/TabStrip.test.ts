@@ -158,6 +158,10 @@ describe('TabStrip types', () => {
 });
 
 describe('TabStrip layout contract', () => {
+  it('active tab uses the theme color as background', () => {
+    expect(tabStripSrc).toContain('bg-primary/15 text-primary');
+  });
+
   it('fills parent height so title-bar tabs are not content-sized', () => {
     expect(tabStripSrc).toContain('flex h-full min-w-0 items-stretch');
     expect(tabStripSrc).toContain('data-tab-id={item.id}');
