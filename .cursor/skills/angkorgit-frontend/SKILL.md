@@ -28,7 +28,7 @@ async fileBlame(path: string, file: string, rev?: string | null): Promise<FileBl
 ```
 
 - `isTauri()` false → `demo.ts` synthetic data (Playwright + `bun run dev`)
-- Repo-shaped UI (extra remotes, large diffs) needs a fixture in `demo.ts`. Remotes: `demoRemotes` is `origin` (https) + `upstream` (ssh) so Edit remotes and Push to / Pull from show up without Tauri.
+- Repo-shaped UI needs a fixture in `demo.ts`. Remotes: `origin` (https) + `upstream` (ssh). Issue links / chips: HEAD summary `(#68)` and a body with `Fixes #12`. Large diffs: the Yarn delete commit. Recents: `angkorgit` 2↑0↓, `temple-ui` 4↑0↓, `api-gateway` 0↑4↓.
 - Command name = Rust fn name (`file_blame`)
 - Args camelCase, match `#[tauri::command]` params (`path`, `file`, `rev`)
 - Pausable git ops return `OpOutcome` (`ok` | `conflicts` | `up_to_date` | `fast_forward`), not thrown errors. Surface with existing `toastOutcome()` from `@/shared/toastOutcome`
@@ -81,6 +81,7 @@ List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 00
 - Large lists: `@tanstack/react-virtual` (see `VirtualDiff`, commit graph)
 - Large text Diffs and Blame (~4.4MB or a line longer than 5,000 characters) wait for Show Diff / Show Blame. Painted lines cap at 5,000 characters and window to the viewport (WKWebView). File history uses DiffViewer, so it already waits. See [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).
 - `.no-drag` on interactive controls inside the title-bar drag region
+- Status bar: left is the current repo (branch, ahead/behind, last fetch, working tree, create PR). Right is the app (AI, zoom, version, settings).
 
 ## Tests
 

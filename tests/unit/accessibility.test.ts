@@ -356,8 +356,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     );
     expect(src).toContain('data-testid="status-bar-divergence"');
     expect(src).toContain('{capCount(ahead)}↑ {capCount(behind)}↓');
-    expect(src).toContain('showDivergence');
-    expect(src).toContain('headUpstream');
+    expect(src).toContain('!repo.isDetached && repo.headBranch');
+    expect(src).toContain('no upstream');
     expect(src).toContain("source: 'status-bar'");
     expect(src).toContain('fetchOperation');
     expect(src).toContain('${ahead} ahead, ${behind} behind. Fetch');
@@ -375,6 +375,10 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('aria-label={');
     expect(src).toContain('fetchPeriod');
     expect(src).toContain('formatDate(lastFetchedAt)');
+    expect(src.indexOf('data-testid="status-bar-fetched"')).toBeGreaterThan(
+      src.indexOf('data-testid="status-bar-branch"'),
+    );
+    expect(src.indexOf('data-testid="status-bar-fetched"')).toBeLessThan(src.indexOf('flex-1'));
   });
 
   it('status bar AI chip is a labeled button that opens Settings', () => {

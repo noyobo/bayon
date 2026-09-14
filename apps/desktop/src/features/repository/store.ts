@@ -37,7 +37,7 @@ interface RepoState {
   refreshStatus: () => Promise<void>;
   setBusy: (label: string | null) => void;
   setProfileId: (profileId: string | null) => void;
-  markFetched: (path: string) => void;
+  markFetched: (path: string, at?: number) => void;
 }
 
 let openSeq = 0;
@@ -181,6 +181,6 @@ export const useRepo = create<RepoState>((set, get) => ({
 
   setBusy: (busy) => set({ busy }),
   setProfileId: (profileId) => set({ profileId }),
-  markFetched: (path) =>
-    set((state) => ({ lastFetchedAt: { ...state.lastFetchedAt, [path]: Date.now() / 1000 } })),
+  markFetched: (path, at = Date.now() / 1000) =>
+    set((state) => ({ lastFetchedAt: { ...state.lastFetchedAt, [path]: at } })),
 }));

@@ -133,6 +133,14 @@ function noteFetched(path: string) {
   });
 }
 
+function seedDemoFetched(path: string) {
+  void import('@/features/repository/store').then(({ useRepo }) => {
+    const repo = useRepo.getState();
+    if (repo.lastFetchedAt[path] != null) return;
+    repo.markFetched(path, demo.demoFetchedAt(path));
+  });
+}
+
 const DEMO_AI_KEYS = 'angkorgit-demo-ai-keys';
 let demoCli: CliToolStatus | null = null;
 
@@ -152,6 +160,7 @@ export const ipc = {
   async openRepository(path: string): Promise<RepositoryInfo> {
     if (!isTauri()) {
       await delay();
+      seedDemoFetched(path);
       return demo.demoRepoAt(path);
     }
     return invoke('repo_open', { path });
@@ -176,7 +185,7 @@ export const ipc = {
     return invoke('repo_clone', { url, into, branch: branch ?? null });
   },
   async status(path: string): Promise<StatusSummary> {
-    if (!isTauri()) return demo.demoStatus;
+    if (!isTauri()) return demo.demoStatusAt(path);
     return invoke('repo_status', { path });
   },
   async stateCleanup(path: string): Promise<void> {
@@ -353,7 +362,7 @@ export const ipc = {
   },
 
   async branches(path: string): Promise<BranchInfo[]> {
-    if (!isTauri()) return demo.demoBranches;
+    if (!isTauri()) return demo.demoBranchesAt(path);
     return invoke('branch_list', { path });
   },
   async createBranch(
@@ -394,7 +403,10 @@ export const ipc = {
     return invoke('branch_rename', { path, oldName, newName });
   },
   async checkout(path: string, name: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoCheckout(path, name);
+      return;
+    }
     return invoke('branch_checkout', { path, name });
   },
   async checkoutDetached(path: string, rev: string): Promise<void> {

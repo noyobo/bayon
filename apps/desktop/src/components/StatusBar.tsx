@@ -75,7 +75,7 @@ export function StatusBar() {
     ? `detached @ ${repo.headOid?.slice(0, 8) ?? '?'}`
     : repo?.headBranch;
   const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
-  const showDivergence = !repo?.isDetached && !!headUpstream && status != null;
+  const showDivergence = Boolean(repo && !repo.isDetached && repo.headBranch);
   const prUrl = currentPullRequestUrl(repo, pickForgeRemote(remotes, headUpstream)?.url);
   const forgeRepoPath = useForge((s) => s.repoPath);
   const forgeRemote = useForge((s) => s.remote);
@@ -102,9 +102,11 @@ export function StatusBar() {
         {showDivergence && (
           <Hint
             label={
-              remotes.length
-                ? `${ahead} ahead · ${behind} behind · Fetch`
-                : `${ahead} ahead · ${behind} behind`
+              !headUpstream
+                ? `${ahead} ahead · ${behind} behind · no upstream`
+                : remotes.length
+                  ? `${ahead} ahead · ${behind} behind · Fetch`
+                  : `${ahead} ahead · ${behind} behind`
             }
           >
             <button
@@ -136,6 +138,29 @@ export function StatusBar() {
             </button>
           </Hint>
         )}
+        {lastFetchedAt != null && (
+          <Hint
+            label={
+              fetchPeriod
+                ? `${formatDate(lastFetchedAt)} · ${fetchPeriod}`
+                : formatDate(lastFetchedAt)
+            }
+          >
+            <button
+              type="button"
+              className="flex shrink-0 select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground"
+              aria-label={
+                fetchPeriod
+                  ? `Fetched ${timeAgo(lastFetchedAt)}. ${fetchPeriod}`
+                  : `Fetched ${timeAgo(lastFetchedAt)}`
+              }
+              data-testid="status-bar-fetched"
+              onClick={() => openDialog('settings', 'git')}
+            >
+              Fetched {timeAgo(lastFetchedAt)}
+            </button>
+          </Hint>
+        )}
       </span>
       <span className={cn('flex select-none items-center gap-1.5', changes > 0 && 'text-primary')}>
         {changes > 0 ? <Pencil className="size-3" /> : <Check className="size-3 text-success" />}
@@ -163,30 +188,6 @@ export function StatusBar() {
       )}
 
       <span className="flex-1" />
-
-      {lastFetchedAt != null && (
-        <Hint
-          label={
-            fetchPeriod
-              ? `${formatDate(lastFetchedAt)} · ${fetchPeriod}`
-              : formatDate(lastFetchedAt)
-          }
-        >
-          <button
-            type="button"
-            className="flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground"
-            aria-label={
-              fetchPeriod
-                ? `Fetched ${timeAgo(lastFetchedAt)}. ${fetchPeriod}`
-                : `Fetched ${timeAgo(lastFetchedAt)}`
-            }
-            data-testid="status-bar-fetched"
-            onClick={() => openDialog('settings', 'git')}
-          >
-            Fetched {timeAgo(lastFetchedAt)}
-          </button>
-        </Hint>
-      )}
 
       {aiConfigured && (
         <Hint label={aiLastUsedAt ? `Last used ${formatDate(aiLastUsedAt)}` : 'Open AI settings'}>

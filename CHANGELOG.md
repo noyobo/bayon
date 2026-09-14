@@ -43,8 +43,10 @@ All notable changes to AngKorGit are documented here. The format follows
 ### Added
 
 - **Status bar shows ahead / behind.** Next to the branch name, Cursor-style
-  `N↑ N↓` (zeros included) against the current upstream. Click the sync mark to
-  Fetch. No upstream, nothing shown. Toolbar Push / Pull badges stay.
+  `N↑ N↓` (zeros included) on every local HEAD. Click the sync mark to Fetch.
+  No upstream still shows `0↑ 0↓`. Detached HEAD hides it. Toolbar Push / Pull
+  badges stay. Demo recents differ: `angkorgit` 2↑0↓, `temple-ui` 4↑0↓,
+  `api-gateway` 0↑4↓.
 - **Push to / Pull from / Fetch from a named remote.** When the repo has more
   than one remote, the toolbar menus and ⌘K list **Push to {name}**, **Pull
   from {name}**, and **Fetch from {name}**. The main buttons still follow the
@@ -55,10 +57,13 @@ All notable changes to AngKorGit are documented here. The format follows
   scheme. The sidebar Remotes `+` and empty state open the same dialog.
 - **`#12` in a commit message opens the issue in the browser.** Graph rows, the
   inspector message, and file history turn `#N` into a link on the current
-  remote. A 404 after click is the host's problem.
-- **Status bar shows last fetch time.** `Fetched 2 mins ago` after Fetch, Pull, or
-  auto-fetch. Hover has the exact time and the auto-fetch interval; click opens
-  Settings → Git. Per-repo, in memory for the session.
+  remote. Truncated graph / file-history rows pin `#N` chips from the summary
+  and body so a clipped subject or a body-only ref stays clickable. A 404 after
+  click is the host's problem.
+- **Status bar shows last fetch time.** `Fetched 2 mins ago` sits with the branch
+  and ahead/behind on the left after Fetch, Pull, or auto-fetch. Hover has the
+  exact time and the auto-fetch interval; click opens Settings → Git. Per-repo,
+  in memory for the session.
 - **Large diffs wait for Show Diff.** Like GitHub Desktop, a file over ~4.4MB or with a line longer than 5,000 characters starts as a blank slate. Showing it still paints at most 5,000 characters per line, and only the characters in the viewport, so Tauri/WebKit scroll stays on a narrow layer. Show Diff is remembered for that path until the app restarts. Blame uses the same gates (**Show Blame**); File history already goes through DiffViewer. Revealing a path once covers both for the session.
 - **Demo has a large JS deletion commit.** The second Graph row is `test(diff): delete yarn-4.12.0.js (full-file large JS)` — the Yarn 4.12.0 CLI bundle, removed as one hunk — so Files → Diff can be walked onto a multi-megabyte file.
 - **Open the repository in a detected editor.** The title bar’s right edge is a split button: the Settings default’s brand mark opens the current tab’s root, and the chevron only changes that default. ⌘K has one matching command. Settings → Integrations lists only installed editors plus None. VS Code / Insiders use an in-repo three-tone ribbon (Simple Icons dropped Microsoft icons).

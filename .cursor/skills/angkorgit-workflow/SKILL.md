@@ -78,7 +78,9 @@ Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). New
 
 | Need to see | Fixture |
 | --- | --- |
-| Edit remotes, protocol chip, **Push to / Pull from** | `demoRemotes`: `origin` (https) + `upstream` (ssh), plus `upstream/main` in `demoBranches` |
+| Edit remotes, protocol chip, **Push to / Pull from / Fetch from** | `demoRemotes`: `origin` (https) + `upstream` (ssh), plus `upstream/main` in `demoBranches` |
+| Status bar ahead/behind + last fetch | Recents: `angkorgit` `main` 2↑0↓, `temple-ui` `beta` 4↑0↓, `api-gateway` `develop` 0↑4↓. Checkout follows the branch. Last fetch is seeded. |
+| `#N` issue links / chips in the graph, inspector, file history | HEAD `DEMO_ISSUE_SUMMARY` (`#68`); some `SUBJECTS`; a body with `Closes #67` / `Fixes #12 and #13` |
 | Large Diff / Show Diff | `demoLargeFileDiff` / the Yarn delete commit |
 
 New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).

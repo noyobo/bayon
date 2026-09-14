@@ -30,22 +30,24 @@ const AUTHORS = [
 ];
 
 const SUBJECTS = [
-  'feat(graph): virtualize commit rows',
+  'feat(graph): virtualize commit rows (#56)',
   'fix(diff): handle renamed files in word diff',
-  'refactor(core): extract lane allocator',
+  'refactor(core): extract lane allocator (#64)',
   'perf(history): lazy-load decorations',
-  'feat(stash): quick apply from sidebar',
+  'feat(stash): quick apply from sidebar (#39)',
   'fix(remote): retry ssh agent auth once',
-  'docs: update architecture overview',
+  'docs: update architecture overview (#61)',
   'test(conflicts): cover diff3 markers',
-  'style(inspector): tighten spacing rhythm',
-  'feat(ai): provider registry + adapters',
+  'style(inspector): tighten spacing rhythm (#58)',
+  'feat(ai): provider registry + adapters (#33)',
 ];
 
 const BODIES = [
   `Unify workspace scripts and the release flow on bun, and add
 workspace:* resolutions so leftover packages stop pinning
 their own copies.
+
+Closes #67. Fixes #12 and #13.
 
 Yarn Classic and Yarn Berry were both in the tree. The
 install path now goes through bun.lock. Scripts that called
@@ -75,6 +77,9 @@ function demoBody(i: number): string {
   if (i === 1 || i === 3 || i % 6 === 0) return BODIES[i % BODIES.length];
   return '';
 }
+
+/** HEAD — first Graph row so `#N` issue links are visible without scrolling. */
+export const DEMO_ISSUE_SUMMARY = 'feat: edit remotes and pick a remote (#68)';
 
 /** Second commit on the Graph. Click it to open a full-file JS deletion. */
 export const DEMO_LARGE_DELETE_INDEX = 1;
@@ -126,11 +131,13 @@ function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): Commit
       oid,
       shortOid: oid.slice(0, 8),
       summary:
-        i === DEMO_LARGE_DELETE_INDEX
-          ? DEMO_LARGE_DELETE_SUMMARY
-          : isMerge
-            ? `Merge branch 'feature/lane-${i % 5}'`
-            : SUBJECTS[i % SUBJECTS.length],
+        i === 0
+          ? DEMO_ISSUE_SUMMARY
+          : i === DEMO_LARGE_DELETE_INDEX
+            ? DEMO_LARGE_DELETE_SUMMARY
+            : isMerge
+              ? `Merge branch 'feature/lane-${i % 5}'`
+              : SUBJECTS[i % SUBJECTS.length],
       body: i === DEMO_LARGE_DELETE_INDEX ? DEMO_LARGE_DELETE_BODY : demoBody(i),
       author: { ...author, time },
       committer: { ...author, time },
@@ -190,10 +197,55 @@ export const demoRepo: RepositoryInfo = {
   mainPath: null,
 };
 
+const DEMO_HEADS: Record<string, { headBranch: string; fetchedAgoSec: number }> = {
+  '/Users/demo/projects/angkorgit': { headBranch: 'main', fetchedAgoSec: 2 * 60 },
+  '/Users/demo/projects/temple-ui': { headBranch: 'beta', fetchedAgoSec: 12 * 60 },
+  '/Users/demo/work/api-gateway': { headBranch: 'develop', fetchedAgoSec: 2 * 3600 },
+};
+
+const demoHeadByPath: Record<string, string> = {};
+
+function demoName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? demoRepo.name;
+}
+
+function demoHead(path: string): string {
+  return demoHeadByPath[path] ?? DEMO_HEADS[path]?.headBranch ?? demoRepo.headBranch;
+}
+
+export function demoCheckout(path: string, name: string): void {
+  demoHeadByPath[path] = name;
+}
+
 export function demoRepoAt(path: string): RepositoryInfo {
-  if (path === demoRepo.path) return demoRepo;
-  const name = path.split(/[\\/]/).filter(Boolean).pop() ?? demoRepo.name;
-  return { ...demoRepo, path, name };
+  const name = demoName(path);
+  const headBranch = demoHead(path);
+  if (path === demoRepo.path && headBranch === demoRepo.headBranch) return demoRepo;
+  return { ...demoRepo, path, name, headBranch };
+}
+
+export function demoStatusAt(path: string): StatusSummary {
+  const head = demoHead(path);
+  const branch = demoBranches.find((b) => !b.isRemote && b.name === head);
+  return {
+    ...demoStatus,
+    branch: head,
+    ahead: branch?.ahead ?? 0,
+    behind: branch?.behind ?? 0,
+  };
+}
+
+export function demoBranchesAt(path: string): BranchInfo[] {
+  const head = demoHead(path);
+  return demoBranches.map((branch) => ({
+    ...branch,
+    isHead: !branch.isRemote && branch.name === head,
+  }));
+}
+
+export function demoFetchedAt(path: string): number {
+  const ago = DEMO_HEADS[path]?.fetchedAgoSec ?? 10 * 60;
+  return Date.now() / 1000 - ago;
 }
 
 const DEMO_NOW = Math.floor(Date.now() / 1000);
@@ -360,9 +412,19 @@ export const demoBranches: BranchInfo[] = [
     isRemote: false,
     upstream: 'origin/develop',
     ahead: 0,
-    behind: 0,
+    behind: 4,
     targetOid: ALL_COMMITS[20].oid,
     targetTime: ALL_COMMITS[20].author.time,
+  },
+  {
+    name: 'beta',
+    isHead: false,
+    isRemote: false,
+    upstream: 'origin/beta',
+    ahead: 4,
+    behind: 0,
+    targetOid: ALL_COMMITS[5].oid,
+    targetTime: ALL_COMMITS[5].author.time,
   },
   {
     name: 'feature/diff-viewer',
@@ -423,6 +485,16 @@ export const demoBranches: BranchInfo[] = [
     behind: 0,
     targetOid: ALL_COMMITS[20].oid,
     targetTime: ALL_COMMITS[20].author.time,
+  },
+  {
+    name: 'origin/beta',
+    isHead: false,
+    isRemote: true,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: ALL_COMMITS[5].oid,
+    targetTime: ALL_COMMITS[5].author.time,
   },
   {
     name: 'upstream/main',
