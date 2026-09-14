@@ -89,7 +89,7 @@ function VirtualFileRows({
             left: 0,
             width: '100%',
             height: `${item.size}px`,
-            transform: `translateY(${item.start}px)`,
+            transform: `translateY(${Math.round(item.start)}px)`,
           }}
         >
           {renderRow(diffs[item.index])}
