@@ -68,7 +68,7 @@ import { confirmDialog } from '@/components/confirm';
 import { ipc, openExternal } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
-import { type UndoKind, useUndo } from '@/features/history/undoStore';
+import { type UndoKind, useUndo } from '@/features/history/store';
 import { openDeleteBranches } from '@/features/repository/deleteBranches';
 import { pushOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';

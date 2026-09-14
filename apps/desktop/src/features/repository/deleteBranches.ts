@@ -3,7 +3,7 @@ import { eligibleLocals, remoteDeleteTarget } from '@angkorgit/core';
 import { toast } from 'sonner';
 import { pickDeleteBranches } from '@/components/deleteBranchesDialog';
 import { ipc } from '@/core/ipc';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useRepo } from './store';
 

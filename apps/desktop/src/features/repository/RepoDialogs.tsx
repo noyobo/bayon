@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, type OpOutcome } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -23,7 +23,9 @@ import { useRepo } from './store';
 
 export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
   const repo = useRepo((s) => s.repo);
-  const { dialog, dialogContext: rawContext, closeDialog } = useUi();
+  const dialog = useUi((s) => s.dialog);
+  const rawContext = useUi((s) => s.dialogContext);
+  const closeDialog = useUi((s) => s.closeDialog);
   const dialogContext = typeof rawContext === 'string' ? rawContext : null;
   const path = repo?.path ?? '';
   const cherryPickRecordOrigin = useSettings((s) => s.cherryPickRecordOrigin);

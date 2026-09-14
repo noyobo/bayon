@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';

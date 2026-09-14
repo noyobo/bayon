@@ -49,19 +49,21 @@ export function FileActionsMenu({
 }: FileActionsMenuProps) {
   const ctx: FileActionContext = { repoPath, filePath, source };
   const forgeFileUrl = buildFileRemoteUrl(filePath, remotes, headBranch);
-  const ui = useUi();
 
   return (
     <Fragment>
       {blameAtOid && (
-        <DropdownMenuItem onClick={() => ui.openBlame(filePath, blameAtOid)}>
+        <DropdownMenuItem onClick={() => useUi.getState().openBlame(filePath, blameAtOid)}>
           <UserRoundSearch /> Blame at this commit
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem disabled={blameDisabled} onClick={() => ui.openBlame(filePath)}>
+      <DropdownMenuItem
+        disabled={blameDisabled}
+        onClick={() => useUi.getState().openBlame(filePath)}
+      >
         <UserRoundSearch /> Blame
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => ui.openFileHistory(filePath)}>
+      <DropdownMenuItem onClick={() => useUi.getState().openFileHistory(filePath)}>
         <Clock /> File history
       </DropdownMenuItem>
       <DropdownMenuSeparator />

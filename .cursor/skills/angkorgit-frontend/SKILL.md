@@ -42,7 +42,10 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 | Shared chrome | `apps/desktop/src/components/` |
 | Global UI/workspace | `apps/desktop/src/features/ui/store.ts` (Zustand + persist) |
 | Repo state | `apps/desktop/src/features/repository/store.ts` |
+| Domain cache | `apps/desktop/src/features/<domain>/store.ts` (session, no persist) |
 | Pure logic | `packages/core/src/` — unit-test here, not in JSX |
+
+Zustand: read with a selector (`useUi((s) => s.dialog)`). Event handlers use `getState()`. Dialog forms and view-scoped fetch stay in `useState`. Do not subscribe to a whole store (`useUi()`). File name is `store.ts`, not `*Store.ts`. Shared IPC lists (editors, hosting accounts) are Zustand, not ad-hoc listener sets.
 
 Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell`, `confirm.tsx`, `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
 

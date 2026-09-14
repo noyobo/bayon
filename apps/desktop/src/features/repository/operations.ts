@@ -4,7 +4,7 @@ import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useGraph } from '../graph/store';
-import { useUndo } from '../history/undoStore';
+import { useUndo } from '../history/store';
 import { ensureRepoProfile } from '../settings/profiles';
 import { useRepo } from './store';
 

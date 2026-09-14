@@ -65,17 +65,17 @@ import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
-import { useAiWork } from '@/features/ai/workStore';
+import { useAiWork } from '@/features/ai/store';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { abortMergeFlow } from '@/features/repository/merge';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
 import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileViewFollow';
 import { focusRequests, useUi } from '@/features/ui/store';
-import { useCommitDraft } from './draftStore';
+import { useCommitDraft } from './store';
 
 const FileRow = memo(function FileRow({
   file,

@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
-import { useCommitDraft } from '@/features/commit/draftStore';
+import { useCommitDraft } from '@/features/commit/store';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 

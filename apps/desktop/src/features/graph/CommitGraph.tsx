@@ -48,7 +48,7 @@ import { toast } from 'sonner';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
-import { type UndoKind, useUndo } from '@/features/history/undoStore';
+import { type UndoKind, useUndo } from '@/features/history/store';
 import { type OperationContext, pushOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -99,29 +99,27 @@ export function CommitGraph() {
   const worktrees = useRepo((s) => s.worktrees);
   const branches = useRepo((s) => s.branches);
   const remotes = useRepo((s) => s.remotes);
-  const {
-    rows,
-    commits,
-    maxLane,
-    hasMore,
-    loading,
-    error,
-    filters,
-    find,
-    locatedOid,
-    selectedOid,
-    selectedOids,
-    pendingScrollIndex,
-    loadMore,
-    reload,
-    setFilters,
-    setFind,
-    stepFind,
-    select,
-    toggleSelect,
-    rangeSelect,
-    clearPendingScroll,
-  } = useGraph();
+  const rows = useGraph((s) => s.rows);
+  const commits = useGraph((s) => s.commits);
+  const maxLane = useGraph((s) => s.maxLane);
+  const hasMore = useGraph((s) => s.hasMore);
+  const loading = useGraph((s) => s.loading);
+  const error = useGraph((s) => s.error);
+  const filters = useGraph((s) => s.filters);
+  const find = useGraph((s) => s.find);
+  const locatedOid = useGraph((s) => s.locatedOid);
+  const selectedOid = useGraph((s) => s.selectedOid);
+  const selectedOids = useGraph((s) => s.selectedOids);
+  const pendingScrollIndex = useGraph((s) => s.pendingScrollIndex);
+  const loadMore = useGraph((s) => s.loadMore);
+  const reload = useGraph((s) => s.reload);
+  const setFilters = useGraph((s) => s.setFilters);
+  const setFind = useGraph((s) => s.setFind);
+  const stepFind = useGraph((s) => s.stepFind);
+  const select = useGraph((s) => s.select);
+  const toggleSelect = useGraph((s) => s.toggleSelect);
+  const rangeSelect = useGraph((s) => s.rangeSelect);
+  const clearPendingScroll = useGraph((s) => s.clearPendingScroll);
   const openDialog = useUi((s) => s.openDialog);
   const compact = useUi((s) => s.layout === 'preview');
   const storedColumns = useUi((s) => s.graphColumns);

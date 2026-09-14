@@ -21,7 +21,9 @@ function clonePreset(ctx: DialogContext): ClonePreset | null {
 }
 
 export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) {
-  const { dialog, dialogContext, closeDialog } = useUi();
+  const dialog = useUi((s) => s.dialog);
+  const dialogContext = useUi((s) => s.dialogContext);
+  const closeDialog = useUi((s) => s.closeDialog);
   const open = dialog === 'clone';
   const [url, setUrl] = useState('');
   const [into, setInto] = useState('');

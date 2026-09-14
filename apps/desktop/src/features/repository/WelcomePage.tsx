@@ -45,7 +45,10 @@ function shortenHome(path: string): string {
 
 export function WelcomePage() {
   const navigate = useNavigate();
-  const { recents, open, opening, loadRecents } = useRepo();
+  const recents = useRepo((s) => s.recents);
+  const open = useRepo((s) => s.open);
+  const opening = useRepo((s) => s.opening);
+  const loadRecents = useRepo((s) => s.loadRecents);
   const openDialog = useUi((s) => s.openDialog);
   const [query, setQuery] = useState('');
   const [missing, setMissing] = useState<Set<string>>(new Set());

@@ -1,44 +1,48 @@
-import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { create } from 'zustand';
 import { type EditorInfo, ipc, isTauri } from '@/core/ipc';
 import { type ExternalEditor, externalEditorLabel } from '@/features/settings/store';
 import { isStaleEditor, showOpenInEditorControl } from '@/shared/openInEditor';
 
 export { isStaleEditor, showOpenInEditorControl };
 
-let cache: Promise<EditorInfo[]> | null = null;
-const listeners = new Set<(editors: EditorInfo[]) => void>();
-
-export function loadEditors(force = false): Promise<EditorInfo[]> {
-  if (force || !cache) {
-    cache = ipc.editorsDetect().catch(() => []);
-    void cache.then((editors) => listeners.forEach((fn) => fn(editors)));
-  }
-  return cache;
-}
-
-export function useEditors(): {
+interface EditorsState {
   editors: EditorInfo[];
   loading: boolean;
-} {
-  const [editors, setEditors] = useState<EditorInfo[]>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let cancelled = false;
-    const apply = (found: EditorInfo[]) => {
-      if (cancelled) return;
-      setEditors(found);
-      setLoading(false);
-    };
-    listeners.add(apply);
-    void loadEditors().then(apply);
-    return () => {
-      cancelled = true;
-      listeners.delete(apply);
-    };
-  }, []);
-  return { editors, loading };
+  load: (force?: boolean) => Promise<EditorInfo[]>;
 }
+
+let inflight: Promise<EditorInfo[]> | null = null;
+let seq = 0;
+
+export const useEditors = create<EditorsState>((set, get) => ({
+  editors: [],
+  loading: true,
+  load: async (force = false) => {
+    if (!force && !get().loading) return get().editors;
+    if (inflight && !force) return inflight;
+    const token = ++seq;
+    const req = ipc
+      .editorsDetect()
+      .catch(() => [] as EditorInfo[])
+      .then((editors) => {
+        if (token !== seq) return get().editors;
+        set({ editors, loading: false });
+        return editors;
+      })
+      .finally(() => {
+        if (inflight === req) inflight = null;
+      });
+    inflight = req;
+    return req;
+  },
+}));
+
+export function loadEditors(force = false): Promise<EditorInfo[]> {
+  return useEditors.getState().load(force);
+}
+
+void loadEditors();
 
 export async function openInChosenEditor(target: string, editorId: string): Promise<void> {
   if (editorId === 'none') {

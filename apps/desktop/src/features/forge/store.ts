@@ -9,6 +9,7 @@ import {
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
+import { useAccounts } from '@/features/settings/accounts';
 
 const FRESH_MS = 60_000;
 
@@ -158,7 +159,7 @@ export const useForge = create<ForgeState>((set, get) => ({
     const base = { remoteName: origin.name, remoteUrl: origin.url, remote };
     try {
       const [accounts, outcome] = await Promise.all([
-        ipc.accountList(),
+        useAccounts.getState().load(),
         provider.listOpenPullRequests().then(
           (prs) => ({ prs, raw: null as string | null }),
           (error) => ({

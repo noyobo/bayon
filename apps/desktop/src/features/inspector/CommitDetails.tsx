@@ -51,7 +51,7 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
-import { explainKeyFor, useAiWork } from '@/features/ai/workStore';
+import { explainKeyFor, useAiWork } from '@/features/ai/store';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';

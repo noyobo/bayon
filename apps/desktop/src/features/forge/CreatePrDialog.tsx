@@ -30,6 +30,7 @@ import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
+import { useAccounts } from '@/features/settings/accounts';
 import { useUi } from '@/features/ui/store';
 import { forgeProviderFor, useForge } from './store';
 
@@ -114,8 +115,9 @@ export function CreatePrDialog() {
 
     setAccountLookupFailed(false);
     let cancelled = false;
-    void ipc
-      .accountList()
+    void useAccounts
+      .getState()
+      .load()
       .then((accounts) => {
         const match = accounts.find(
           (account) =>

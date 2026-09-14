@@ -68,6 +68,7 @@ import { getAiProvider } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { modKey } from '@/shared/utils';
+import { useAccounts } from './accounts';
 import { AccountsTab, providerIcon } from './AccountsTab';
 import { installCliTool } from './cliTool';
 import { isStaleEditor, useEditors } from './editors';
@@ -127,11 +128,14 @@ const SECTIONS: Array<{
 ];
 
 function SshCard() {
-  const settings = useSettings();
+  const sshKeyPath = useSettings((s) => s.sshKeyPath);
+  const setSshKeyPath = useSettings((s) => s.setSshKeyPath);
+  const sshUseAgent = useSettings((s) => s.sshUseAgent);
+  const setSshUseAgent = useSettings((s) => s.setSshUseAgent);
   const [publicKey, setPublicKey] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const keyPath = settings.sshKeyPath.trim() || '~/.ssh/id_ed25519';
+  const keyPath = sshKeyPath.trim() || '~/.ssh/id_ed25519';
 
   const showPublicKey = async () => {
     setBusy(true);
@@ -149,7 +153,7 @@ function SshCard() {
     setBusy(true);
     try {
       const created = await ipc.sshKeyGenerate('~/.ssh/angkorgit_ed25519', 'AngKorGit');
-      settings.setSshKeyPath(created.path);
+      setSshKeyPath(created.path);
       setPublicKey(created.publicKey);
       toast.success(`Created ${created.path} — add the public key to your host`, {
         description:
@@ -171,9 +175,7 @@ function SshCard() {
         <SettingRow
           title="Use the SSH agent"
           description="Tried before any key file, and the only way a passphrase-protected key can work."
-          control={
-            <Switch checked={settings.sshUseAgent} onCheckedChange={settings.setSshUseAgent} />
-          }
+          control={<Switch checked={sshUseAgent} onCheckedChange={setSshUseAgent} />}
         />
 
         <Field label="Private key">
@@ -182,8 +184,8 @@ function SshCard() {
               <KeyRound className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
               <Input
                 className="pl-8"
-                value={settings.sshKeyPath}
-                onChange={(e) => settings.setSshKeyPath(e.target.value)}
+                value={sshKeyPath}
+                onChange={(e) => setSshKeyPath(e.target.value)}
                 placeholder="~/.ssh/id_ed25519"
               />
             </div>
@@ -194,7 +196,7 @@ function SshCard() {
                 aria-label="Browse for a private key"
                 onClick={async () => {
                   const picked = await pickFile('Choose an SSH private key');
-                  if (picked) settings.setSshKeyPath(picked);
+                  if (picked) setSshKeyPath(picked);
                 }}
               >
                 <FolderOpen />
@@ -734,12 +736,15 @@ const SHORTCUTS: Array<[string, string[]]> = [
 
 export function SettingsDialog() {
   const repo = useRepo((s) => s.repo);
-  const { dialog, dialogContext, closeDialog } = useUi();
+  const dialog = useUi((s) => s.dialog);
+  const dialogContext = useUi((s) => s.dialogContext);
+  const closeDialog = useUi((s) => s.closeDialog);
   const layout = useUi((s) => s.layout);
   const setLayout = useUi((s) => s.setLayout);
   const open = dialog === 'settings';
   const settings = useSettings();
   const { editors: installedEditors } = useEditors();
+  const hostAccounts = useAccounts((s) => s.accounts);
 
   const [section, setSection] = useState<SectionId>('appearance');
   const [gitName, setGitName] = useState('');
@@ -748,7 +753,6 @@ export function SettingsDialog() {
   const [profileLabel, setProfileLabel] = useState('');
   const [profileName, setProfileName] = useState('');
   const [profileEmail, setProfileEmail] = useState('');
-  const [hostAccounts, setHostAccounts] = useState<HostingAccount[]>([]);
   const [addingProfile, setAddingProfile] = useState(false);
 
   useEffect(() => {
@@ -765,10 +769,7 @@ export function SettingsDialog() {
 
   useEffect(() => {
     if (!open) return;
-    void ipc
-      .accountList()
-      .then(setHostAccounts)
-      .catch(() => undefined);
+    void useAccounts.getState().load();
   }, [open, section]);
 
   const saveIdentity = async () => {

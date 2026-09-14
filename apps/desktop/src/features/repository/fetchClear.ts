@@ -2,7 +2,7 @@ import { eligibleLocals } from '@angkorgit/core';
 import { toast } from 'sonner';
 import { pickStaleLocals } from '@/components/staleLocalsDialog';
 import { ipc } from '@/core/ipc';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { useRepo } from './store';
 
 export async function fetchAndClearLocalBranches(

@@ -21,7 +21,7 @@ import { Logo } from '@angkorgit/design-system';
 import { ipc, listen } from '@/core/ipc';
 import { CreatePrDialog } from '@/features/forge/CreatePrDialog';
 import { useForge } from '@/features/forge/store';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';

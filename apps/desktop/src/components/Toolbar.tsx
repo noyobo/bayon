@@ -40,7 +40,7 @@ import { confirmDialog } from '@/components/confirm';
 import { RepoMark } from '@/components/RepoMark';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
 import { abortMergeFlow } from '@/features/repository/merge';
 import {

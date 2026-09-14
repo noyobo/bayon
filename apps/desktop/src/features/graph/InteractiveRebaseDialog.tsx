@@ -22,7 +22,7 @@ import { GripVertical } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
-import { useUndo } from '@/features/history/undoStore';
+import { useUndo } from '@/features/history/store';
 import { useRepo } from '@/features/repository/store';
 import { type DialogContext, useUi } from '@/features/ui/store';
 import { useGraph } from './store';

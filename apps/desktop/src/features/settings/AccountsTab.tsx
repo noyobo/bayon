@@ -32,7 +32,9 @@ import { toast } from 'sonner';
 import { GithubIcon, GitlabIcon } from '@/components/BrandIcons';
 import { confirmDialog } from '@/components/confirm';
 import { type AccountCheckStatus, type HostingAccount, ipc, openExternal } from '@/core/ipc';
+import { useForge } from '@/features/forge/store';
 import { timeAgo } from '@/shared/utils';
+import { useAccounts } from './accounts';
 import { Field, SettingCard } from './SettingCard';
 
 type ProviderKind = 'github' | 'gitlab' | 'gitlab-self' | 'bitbucket' | 'other';
@@ -229,15 +231,16 @@ function AccountStatus({
 }
 
 export function AccountsTab() {
-  const [accounts, setAccounts] = useState<HostingAccount[]>([]);
+  const accounts = useAccounts((s) => s.accounts);
+  const loading = useAccounts((s) => s.loading);
+  const loadFailed = useAccounts((s) => s.loadFailed);
+  const setAccounts = useAccounts((s) => s.setAccounts);
   const [checks, setChecks] = useState<Record<string, AccountCheckStatus | 'checking'>>({});
   const [provider, setProvider] = useState<ProviderKind>('github');
   const [host, setHost] = useState(PROVIDERS.github.defaultHost);
   const [username, setUsername] = useState('');
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const tokenInputRef = useRef<HTMLInputElement>(null);
   const focusTokenRef = useRef(false);
@@ -273,19 +276,13 @@ export function AccountsTab() {
 
   useEffect(() => {
     let cancelled = false;
-    void ipc
-      .accountList()
+    void useAccounts
+      .getState()
+      .load()
       .then((list) => {
-        if (cancelled) return;
-        setAccounts(list);
-        setLoading(false);
-        void runChecks(list);
+        if (!cancelled) void runChecks(list);
       })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-        setLoadFailed(true);
-      });
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -344,6 +341,7 @@ export function AccountsTab() {
         email,
       );
       setAccounts(updated);
+      void useForge.getState().load(true);
       setToken('');
       setUsername('');
       setAdding(false);
@@ -361,6 +359,7 @@ export function AccountsTab() {
   const remove = async (account: HostingAccount) => {
     try {
       setAccounts(await ipc.accountRemove(account.host, account.username));
+      void useForge.getState().load(true);
       toast.success(`Removed ${account.username} on ${account.host}`);
     } catch (error) {
       toast.error(`Remove failed: ${(error as { message?: string }).message ?? error}`);
@@ -370,6 +369,7 @@ export function AccountsTab() {
   const makeDefault = async (account: HostingAccount) => {
     try {
       setAccounts(await ipc.accountSetDefault(account.host, account.username));
+      void useForge.getState().load(true);
       toast.success(`${account.username} is now the default for ${account.host}`);
     } catch (error) {
       toast.error(`Could not set default: ${(error as { message?: string }).message ?? error}`);
