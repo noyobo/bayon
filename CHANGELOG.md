@@ -42,6 +42,9 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Status bar shows ahead / behind.** Next to the branch name, Cursor-style
+  `N↑ N↓` (zeros included) against the current upstream. Click the sync mark to
+  Fetch. No upstream, nothing shown. Toolbar Push / Pull badges stay.
 - **Push to / Pull from / Fetch from a named remote.** When the repo has more
   than one remote, the toolbar menus and ⌘K list **Push to {name}**, **Pull
   from {name}**, and **Fetch from {name}**. The main buttons still follow the

@@ -8,16 +8,27 @@ import {
   Hint,
   Kbd,
 } from '@angkorgit/design-system';
-import { Check, GitBranch, GitPullRequest, Pencil, Settings, Sparkles, ZoomIn } from 'lucide-react';
+import {
+  Check,
+  GitBranch,
+  GitPullRequest,
+  Pencil,
+  RefreshCw,
+  Settings,
+  Sparkles,
+  ZoomIn,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { appVersion, openExternal } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
+import { fetchOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import {
   autoFetchPeriodLabel,
+  capCount,
   currentPullRequestUrl,
   formatDate,
   modKey,
@@ -55,11 +66,16 @@ export function StatusBar() {
   }, [lastFetchedAt]);
 
   const branches = useRepo((s) => s.branches);
+  const busy = useRepo((s) => s.busy);
+  const setBusy = useRepo((s) => s.setBusy);
   const changes = status?.files.length ?? 0;
+  const ahead = status?.ahead ?? 0;
+  const behind = status?.behind ?? 0;
   const branch = repo?.isDetached
     ? `detached @ ${repo.headOid?.slice(0, 8) ?? '?'}`
     : repo?.headBranch;
   const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+  const showDivergence = !repo?.isDetached && !!headUpstream && status != null;
   const prUrl = currentPullRequestUrl(repo, pickForgeRemote(remotes, headUpstream)?.url);
   const forgeRepoPath = useForge((s) => s.repoPath);
   const forgeRemote = useForge((s) => s.remote);
@@ -72,16 +88,55 @@ export function StatusBar() {
 
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-border-subtle bg-surface px-3 text-[11px] text-muted">
-      <button
-        type="button"
-        className="flex min-w-0 max-w-56 items-center gap-1.5 rounded px-1 hover:bg-surface-raised hover:text-foreground"
-        aria-label="Switch branch"
-        data-testid="status-bar-branch"
-        onClick={() => useUi.getState().setBranchSwitcherOpen(true)}
-      >
-        <GitBranch className="size-3 shrink-0" />
-        <span className="select-none truncate font-mono">{branch ?? '—'}</span>
-      </button>
+      <span className="flex min-w-0 items-center">
+        <button
+          type="button"
+          className="flex min-w-0 max-w-56 items-center gap-1.5 rounded px-1 hover:bg-surface-raised hover:text-foreground"
+          aria-label="Switch branch"
+          data-testid="status-bar-branch"
+          onClick={() => useUi.getState().setBranchSwitcherOpen(true)}
+        >
+          <GitBranch className="size-3 shrink-0" />
+          <span className="select-none truncate font-mono">{branch ?? '—'}</span>
+        </button>
+        {showDivergence && (
+          <Hint
+            label={
+              remotes.length
+                ? `${ahead} ahead · ${behind} behind · Fetch`
+                : `${ahead} ahead · ${behind} behind`
+            }
+          >
+            <button
+              type="button"
+              className="flex shrink-0 items-center gap-0.5 rounded px-1 hover:bg-surface-raised hover:text-foreground disabled:opacity-50"
+              disabled={!remotes.length || !!busy}
+              aria-label={
+                remotes.length
+                  ? `${ahead} ahead, ${behind} behind. Fetch`
+                  : `${ahead} ahead, ${behind} behind`
+              }
+              data-testid="status-bar-divergence"
+              onClick={() => {
+                const path = repo?.path;
+                if (!path || !remotes.length || busy) return;
+                setBusy('Fetch');
+                void fetchOperation({
+                  path,
+                  branches,
+                  remotes,
+                  source: 'status-bar',
+                }).finally(() => setBusy(null));
+              }}
+            >
+              <RefreshCw className={cn('size-3', busy === 'Fetch' && 'animate-spin')} />
+              <span className="select-none tabular-nums">
+                {capCount(ahead)}↑ {capCount(behind)}↓
+              </span>
+            </button>
+          </Hint>
+        )}
+      </span>
       <span className={cn('flex select-none items-center gap-1.5', changes > 0 && 'text-primary')}>
         {changes > 0 ? <Pencil className="size-3" /> : <Check className="size-3 text-success" />}
         {changes > 0 ? `${changes} change${changes === 1 ? '' : 's'}` : 'Clean'}

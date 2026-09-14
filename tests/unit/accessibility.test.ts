@@ -347,6 +347,22 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('aria-readonly="true"');
   });
 
+  it('status bar shows Cursor-style ahead/behind next to the branch and Fetches on click', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('data-testid="status-bar-divergence"');
+    expect(src).toContain('{capCount(ahead)}↑ {capCount(behind)}↓');
+    expect(src).toContain('showDivergence');
+    expect(src).toContain('headUpstream');
+    expect(src).toContain("source: 'status-bar'");
+    expect(src).toContain('fetchOperation');
+    expect(src).toContain('${ahead} ahead, ${behind} behind. Fetch');
+  });
+
   it('status bar last-fetched chip is a labeled button that opens Git settings', () => {
     const fs = require('fs');
     const path = require('path');
