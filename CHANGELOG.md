@@ -9,11 +9,12 @@ All notable changes to AngKorGit are documented here. The format follows
 ### Added
 
 - **Diff path bar shows file size.** After the path (before −/+), with `old → new` when both sides differ. Grew uses primary (warning), shrank success, deleted danger. Binary and image diffs show size too (#75).
+- **Font face rule (ADR 0010).** Paths, OIDs, and refs use JetBrains Mono via shared primitives; commit prose stays Inter+ss02. Relative time drops the JetBrains lock and keeps `tabular-nums` (#76).
 
 ### Changed
 
 - **Inter ss02 for readable glyphs.** Self-host full `InterVariable.woff2` (fontsource strips OpenType sets) so `I` / `l` / `1` / `O` / `0` stay distinct in commit messages.
-- **RelativeTime uses JetBrains Mono.** Inline `fontFamily` so Graph / Inspector / Blame share the code face; Blame uses `RelativeTime` instead of bare `compactTime`.
+- **RelativeTime uses tabular-nums on Inter.** No longer forces JetBrains Mono; alignment stays via `tabular-nums` (ADR 0010, #76).
 - **Amend commit stays off until it would change HEAD.** Empty message (keep current) with nothing staged disables the button; hover explains to stage files or edit the message (#74). The label always shows `N files`.
 - **Context menus share one compact chrome.** Right-click on commits, refs, files, the sidebar, and Welcome uses the same 11px items and a subject row (mark + name + rule). The graph commit menu shows the short hash and summary, and can copy the full hash.
 - **The current repo / terminal tab uses the theme color.** Active TabStrip items are `bg-primary/15 text-primary`, not a raised surface.

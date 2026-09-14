@@ -406,7 +406,7 @@ function RefCell({
             {head && <Check className="size-2.5 shrink-0" />}
             {group.tag && <TagIcon className="size-2.5 shrink-0" />}
             {group.stash && <Archive className="size-2.5 shrink-0" />}
-            <span className="truncate">{group.label}</span>
+            <span className="truncate font-mono">{group.label}</span>
             {group.local && !worktree && <Monitor className="size-2.5 shrink-0" />}
             {worktree && <FolderTree className="size-2.5 shrink-0" />}
             {group.remote && <Cloud className="size-2.5 shrink-0" />}
@@ -465,7 +465,7 @@ function CommitTags({
       )}
       <Badge tone="primary" className="relative">
         <TagIcon className="size-2.5 shrink-0" />
-        <span className="max-w-[12ch] truncate">{top.shorthand}</span>
+        <span className="max-w-[12ch] truncate font-mono">{top.shorthand}</span>
       </Badge>
     </span>
   );

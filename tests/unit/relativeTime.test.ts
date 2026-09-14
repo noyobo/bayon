@@ -8,7 +8,9 @@ const src = readFileSync(
 );
 
 describe('RelativeTime', () => {
-  it('locks JetBrains Mono inline so caller className cannot override', () => {
-    expect(src).toContain('fontFamily: \'"JetBrains Mono", monospace\'');
+  it('stays on Inter with tabular-nums (ADR 0010)', () => {
+    expect(src).toContain('tabular-nums');
+    expect(src).not.toContain('JetBrains');
+    expect(src).not.toContain('fontFamily');
   });
 });

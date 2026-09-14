@@ -82,4 +82,4 @@ cd apps/desktop/src-tauri && cargo test
 
 可交互元素要有 `aria-label`、键盘可达、语义化 HTML、合适的 ARIA。完整四件套见 [质量清单](./Quality-Checklist-zh.md) § 1。
 
-列表之间共用一个键盘光标：焦点框画在**整列**（`:focus-visible`），选中行只留浅底。↑/↓ 在当前列里走，→ 从 Commits 进 Files，← 返回。见 [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)。File view 停住再跟上，不要每按一下就开 Diff。见 [ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)。大文本 Diff / Blame（约 4.4MB，或一行超过 5000 字符）先空白，等 Show Diff / Show Blame。见 [ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)。
+列表之间共用一个键盘光标：焦点框画在**整列**（`:focus-visible`），选中行只留浅底。↑/↓ 在当前列里走，→ 从 Commits 进 Files，← 返回。见 [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)。File view 停住再跟上，不要每按一下就开 Diff。见 [ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)。大文本 Diff / Blame（约 4.4MB，或一行超过 5000 字符）先空白，等 Show Diff / Show Blame。见 [ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)。路径 / OID / ref 用 JetBrains Mono；commit 句子留 Inter+ss02。见 [ADR 0010](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)。

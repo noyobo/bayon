@@ -52,7 +52,7 @@ export function FileListRow({
       {leading}
       <StatusBadge kind={kind} />
       <FileTypeIcon path={path} />
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 font-mono">
         <span className="max-w-full shrink-0 truncate">{basename(path)}</span>
         {extra}
         {showDir && dir ? <span className="min-w-0 flex-1 truncate text-faint">{dir}</span> : null}

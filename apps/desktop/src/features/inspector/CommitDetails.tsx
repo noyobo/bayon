@@ -696,7 +696,7 @@ export function CommitDetails({
                   {(ref.kind === 'localBranch' || ref.kind === 'head') && (
                     <Monitor className="size-2.5 shrink-0" />
                   )}
-                  <span className="truncate">{ref.shorthand}</span>
+                  <span className="truncate font-mono">{ref.shorthand}</span>
                 </Badge>
               ))}
               {(aiReady || aiBusy) && (
