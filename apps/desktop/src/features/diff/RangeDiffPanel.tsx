@@ -172,29 +172,30 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
 
   const renderRow = (diff: CommitFileInfo) => {
     return (
-      <FileListRow
-        key={diff.path}
-        as="button"
-        path={diff.path}
-        kind={diff.status}
-        className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
-        onClick={() => {
-          openCenterDiff({
-            path: diff.path,
-            fromOid,
-            toOid,
-            oldPath: diff.oldPath,
-          });
-        }}
-        trailing={
-          !diff.oldPath ? (
-            <span className="shrink-0 tabular-nums text-faint">
-              <span className="text-success">+{diff.additions}</span>{' '}
-              <span className="text-danger">−{diff.deletions}</span>
-            </span>
-          ) : null
-        }
-      />
+      <Hint key={diff.path} label={diff.path} side="left" className="font-mono">
+        <FileListRow
+          as="button"
+          path={diff.path}
+          kind={diff.status}
+          className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
+          onClick={() => {
+            openCenterDiff({
+              path: diff.path,
+              fromOid,
+              toOid,
+              oldPath: diff.oldPath,
+            });
+          }}
+          trailing={
+            !diff.oldPath ? (
+              <span className="shrink-0 tabular-nums text-faint">
+                <span className="text-success">+{diff.additions}</span>{' '}
+                <span className="text-danger">−{diff.deletions}</span>
+              </span>
+            ) : null
+          }
+        />
+      </Hint>
     );
   };
 
@@ -206,6 +207,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
         path={diff.path}
         kind={diff.status}
         showDir={false}
+        title={diff.path}
         className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
         style={{ paddingLeft: treeIndent(depth) }}
         onClick={() => {

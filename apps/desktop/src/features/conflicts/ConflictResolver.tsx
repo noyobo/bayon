@@ -1228,7 +1228,9 @@ export function ConflictResolver({
           </p>
           <p className="flex min-w-0 items-center gap-1.5 text-sm">
             <FileTypeIcon path={file} />
-            <FilePathLabel path={file} className="flex-1 text-sm" />
+            <Hint label={file} className="min-w-0 flex-1 font-mono">
+              <FilePathLabel path={file} className="flex-1 text-sm" />
+            </Hint>
           </p>
         </div>
         {conflicts.length > 1 && fileIndex >= 0 && (

@@ -56,6 +56,8 @@ Every interactive element needs:
 - [ ] Interactive elements have `role` attribute
 - [ ] Keyboard navigation works (`tabIndex`, `onKeyDown`)
 - [ ] Screen reader friendly (`aria-label`, `aria-describedby`)
+- [ ] Truncated text exposes the full string to AT (`sr-only` / `aria-label`); clipped visual is `aria-hidden`
+- [ ] Mouse tip uses `Hint`, not native `title` on the same node (no double tip)
 - [ ] Focus visible (`:focus-visible` styles). List panes (Commits, Files) use the pane ring from [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) — not a border on the selected row. File view follows the cursor after idle ([ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)). Large text Diffs and Blame wait for Show Diff / Show Blame ([ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)).
 
 ---

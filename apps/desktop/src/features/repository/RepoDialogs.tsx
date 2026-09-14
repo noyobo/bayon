@@ -16,6 +16,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Hint,
   Input,
   Textarea,
 } from '@angkorgit/design-system';
@@ -317,7 +318,9 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised/50 p-2 text-xs">
                 {stashPaths.map((file) => (
                   <li key={file} className="min-w-0">
-                    <FilePathLabel path={file} />
+                    <Hint label={file} className="font-mono">
+                      <FilePathLabel path={file} />
+                    </Hint>
                   </li>
                 ))}
               </ul>

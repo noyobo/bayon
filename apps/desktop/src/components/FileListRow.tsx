@@ -45,6 +45,7 @@ export function FileListRow({
   return (
     <Tag
       className={cn(fileRowClass, className)}
+      aria-label={path}
       {...(Tag === 'button' ? { type: 'button' as const, tabIndex: -1 } : {})}
       {...rest}
     >

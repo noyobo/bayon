@@ -48,6 +48,8 @@
 - [ ] 有 `role`
 - [ ] 键盘能到（`tabIndex`、`onKeyDown`）
 - [ ] 读屏友好（`aria-label` / `aria-describedby`）
+- [ ] 截断文本向 AT 暴露完整字符串（`sr-only` / `aria-label`）；可见截断部分 `aria-hidden`
+- [ ] 鼠标 tip 用 `Hint`，同一节点不要再挂原生 `title`（避免双 tip）
 - [ ] 焦点可见（`:focus-visible`）。Commits / Files 这类列表用 [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) 的**整列**焦点框，不要给选中行再描一圈。File view 停住再跟上（[ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)）。大文本 Diff / Blame 先等 Show Diff / Show Blame（[ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)）。
 
 ---

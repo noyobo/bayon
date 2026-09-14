@@ -188,6 +188,34 @@ describe('Accessibility - Preview layout entry and overlay', () => {
   });
 });
 
+describe('Accessibility - FilePathLabel truncated paths (#80)', () => {
+  it('keeps full path for AT and never uses native title on the label', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const label = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/FilePathLabel.tsx'),
+      'utf8',
+    );
+    expect(label).toContain('sr-only');
+    expect(label).toContain('aria-hidden');
+    expect(label).toContain('forwardRef');
+    expect(label).not.toContain('title={path}');
+
+    const row = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/FileListRow.tsx'),
+      'utf8',
+    );
+    expect(row).toContain('aria-label={path}');
+
+    const diff = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
+      'utf8',
+    );
+    expect(diff).toContain('Hint label={target.path}');
+    expect(diff).toContain('FilePathLabel');
+  });
+});
+
 describe('Accessibility - Diff panel file identity row', () => {
   it('keeps path, line stats, change count, and close on their own row', () => {
     const fs = require('fs');

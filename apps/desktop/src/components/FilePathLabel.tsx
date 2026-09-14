@@ -1,6 +1,6 @@
 import { truncateMiddle } from '@angkorgit/core';
 import { cn } from '@angkorgit/design-system';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 import { basename, dirname } from '@/shared/utils';
 
 type FilePathLabelProps = {
@@ -13,8 +13,16 @@ type FilePathLabelProps = {
 /**
  * Repo-relative path: faint `{dirname}/` + bright `{basename}`.
  * When space is tight, middle-ellipsis the directory; basename stays intact.
+ *
+ * A11y: full `path` is always exposed via `sr-only`. The truncated visual is
+ * `aria-hidden` so AT never hears `...`. Mouse tips stay on the caller (`Hint`);
+ * do not put native `title` here — it doubles with Hint. Forwards ref so `Hint`
+ * can wrap this node with `asChild`.
  */
-export function FilePathLabel({ path, showDir = true, className }: FilePathLabelProps) {
+export const FilePathLabel = forwardRef<HTMLSpanElement, FilePathLabelProps>(function FilePathLabel(
+  { path, showDir = true, className },
+  ref,
+) {
   const dir = dirname(path);
   const name = basename(path);
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -70,15 +78,18 @@ export function FilePathLabel({ path, showDir = true, className }: FilePathLabel
   }, [path, showDir, dir, name]);
 
   return (
-    <span
-      ref={rootRef}
-      className={cn('flex min-w-0 overflow-hidden font-mono whitespace-nowrap', className)}
-      title={path}
-    >
-      {showDir && dirText ? <span className="text-faint">{dirText}</span> : null}
-      <span ref={nameRef} className="shrink-0 text-foreground">
-        {name}
+    <span ref={ref} className={cn('min-w-0', className)}>
+      <span className="sr-only">{path}</span>
+      <span
+        ref={rootRef}
+        aria-hidden
+        className="flex min-w-0 overflow-hidden font-mono whitespace-nowrap"
+      >
+        {showDir && dirText ? <span className="text-faint">{dirText}</span> : null}
+        <span ref={nameRef} className="shrink-0 text-foreground">
+          {name}
+        </span>
       </span>
     </span>
   );
-}
+});

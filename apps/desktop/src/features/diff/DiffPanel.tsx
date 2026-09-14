@@ -738,7 +738,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       </div>
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
         <FileTypeIcon path={target.path} className="size-3.5" />
-        <FilePathLabel path={target.path} className="flex-1 select-none text-xs" />
+        <Hint label={target.path} className="min-w-0 flex-1 font-mono">
+          <FilePathLabel path={target.path} className="flex-1 select-none text-xs" />
+        </Hint>
         {diff && <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />}
         {diff && !diff.isBinary && !diff.isImage && (
           <span className="shrink-0 tabular-nums text-xs">

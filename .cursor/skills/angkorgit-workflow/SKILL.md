@@ -107,7 +107,12 @@ Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-iss
 
 0. Issue first (above).
 1. Grep first. Duplicate menu items / helpers already exist (`FileActionsMenu`, `toastOutcome`).
-2. Interactive UI: `role`, `tabIndex={0}`, `aria-label`, Enter/Space `onKeyDown` from day 1.
+2. **Accessibility from day 1** (details in `angkorgit-frontend` + Quality-Checklist §1):
+   - Interactive non-semantic nodes: `role`, `tabIndex`, `aria-label`, Enter/Space `onKeyDown`.
+   - Truncated / ellipsized text (paths, labels): expose the **full** string to AT (`sr-only` or `aria-label`). Hide the clipped visual with `aria-hidden`. Do **not** rely on native `title` for a11y — it is weak for keyboard/SR and doubles with `Hint`.
+   - Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node.
+   - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover) + `FileListRow` `aria-label={path}`.
+   - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.
 5. User-facing? `CHANGELOG.md`.
@@ -145,6 +150,8 @@ English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `d
 - Hex colors in components (tokens only: `bg-surface`, `text-foreground`)
 - `console.log` / `any` without a reason
 - Interactive `<div>` without role/aria/keyboard
+- Native `title` on a node that already has `Hint` for the same string (double tip; `title` is not an a11y substitute)
+- Truncated UI text with no full-string path for AT (`sr-only` / `aria-label`)
 - New E2E for non-critical paths
 - Inventing docs that are not in `docs/README.md`
 - Chinese in source (code, comments, UI copy). Issues/PRs on this repo may be Chinese.

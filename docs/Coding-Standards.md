@@ -160,4 +160,6 @@ cd apps/desktop/src-tauri && cargo test
 - Ensure keyboard accessibility
 - Use semantic HTML
 - Provide appropriate ARIA attributes
+- Truncated text: full string via `sr-only` / `aria-label`, clipped visual `aria-hidden`. Hover tip = `Hint`, not native `title` under the same `Hint`
+- Repo-relative paths: `FilePathLabel` + caller `Hint` + row `aria-label={path}`
 - List panes share one keyboard cursor: inset ring on the focused list (`:focus-visible`), wash on the selected row. → / ← move between Commits and Files. See [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md). The File view follows after idle — [ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md). Large text Diffs and Blame wait for Show Diff / Show Blame — [ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md). Paths / OIDs / refs use JetBrains Mono; commit prose stays Inter+ss02 — [ADR 0010](./adr/0010-identifiers-jetbrains-prose-inter-ss02.md).
