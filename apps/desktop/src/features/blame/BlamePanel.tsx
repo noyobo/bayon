@@ -167,35 +167,9 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
       className="relative flex h-full flex-col bg-background"
       aria-label={target ? `Blame of ${target.path}` : 'Blame'}
     >
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Back to diff <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button variant="ghost" size="icon-sm" aria-label="Close blame" onClick={closeBlame}>
-            <X className="size-4" />
-          </Button>
-        </Hint>
-        <UserRoundSearch className="size-4 shrink-0 text-muted" />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
-          <span className="text-muted">Blame:</span>
-          {target ? (
-            <Fragment>
-              <FileTypeIcon path={target.path} className="size-3.5" />
-              <span className="min-w-0 truncate">
-                <span className="font-medium text-foreground">{basename(target.path)}</span>
-                {dir && <span className="ml-1.5 text-faint">{dir}</span>}
-              </span>
-            </Fragment>
-          ) : (
-            <span className="text-muted">no file selected</span>
-          )}
-        </span>
-        {target &&
-          (rev ? (
+      {target && (
+        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+          {rev ? (
             <Hint
               label={
                 target.oid && blame?.rev && target.oid !== blame.rev
@@ -211,8 +185,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             </Hint>
           ) : (
             <Badge>Working copy</Badge>
-          ))}
-        {target && (
+          )}
           <Hint label="File history">
             <Button
               variant="ghost"
@@ -223,7 +196,35 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               <History className="size-3.5" />
             </Button>
           </Hint>
-        )}
+        </div>
+      )}
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+        <UserRoundSearch className="size-4 shrink-0 text-muted" />
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
+          <span className="text-muted">Blame:</span>
+          {target ? (
+            <Fragment>
+              <FileTypeIcon path={target.path} className="size-3.5" />
+              <span className="min-w-0 truncate">
+                <span className="font-medium text-foreground">{basename(target.path)}</span>
+                {dir && <span className="ml-1.5 text-faint">{dir}</span>}
+              </span>
+            </Fragment>
+          ) : (
+            <span className="text-muted">no file selected</span>
+          )}
+        </span>
+        <Hint
+          label={
+            <span className="flex items-center gap-1">
+              Back to diff <Kbd>Esc</Kbd>
+            </span>
+          }
+        >
+          <Button variant="ghost" size="icon-sm" aria-label="Close blame" onClick={closeBlame}>
+            <X className="size-4" />
+          </Button>
+        </Hint>
       </div>
       {empty ? (
         <PaneEmpty

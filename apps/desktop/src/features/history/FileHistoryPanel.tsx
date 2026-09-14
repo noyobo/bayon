@@ -240,33 +240,6 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       aria-label={file ? `History of ${file}` : 'File history'}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Back to diff <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close file history"
-            onClick={closeFileHistory}
-          >
-            <X className="size-4" />
-          </Button>
-        </Hint>
-        <History className="size-4 shrink-0 text-muted" />
-        {file && <FileTypeIcon path={file} className="size-3.5" />}
-        <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">
-          {file ?? 'Select a file'}
-        </span>
-        {diff && !diff.isBinary && !diff.isImage && (
-          <span className="shrink-0 text-xs">
-            <span className="text-success">+{diff.additions}</span>{' '}
-            <span className="text-danger">−{diff.deletions}</span>
-          </span>
-        )}
         <Hint label="Inline diff">
           <Button
             variant="ghost"
@@ -338,6 +311,34 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
             onClick={() => setFullFileDiff(!fullFileDiff)}
           >
             <FileText className="size-3.5" />
+          </Button>
+        </Hint>
+      </div>
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+        {file && <FileTypeIcon path={file} className="size-3.5" />}
+        <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">
+          {file ?? 'Select a file'}
+        </span>
+        {diff && !diff.isBinary && !diff.isImage && (
+          <span className="shrink-0 tabular-nums text-xs">
+            <span className="text-danger">−{diff.deletions}</span>{' '}
+            <span className="text-success">+{diff.additions}</span>
+          </span>
+        )}
+        <Hint
+          label={
+            <span className="flex items-center gap-1">
+              Back to diff <Kbd>Esc</Kbd>
+            </span>
+          }
+        >
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close file history"
+            onClick={closeFileHistory}
+          >
+            <X className="size-4" />
           </Button>
         </Hint>
       </div>

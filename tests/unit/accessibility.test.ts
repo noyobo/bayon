@@ -204,6 +204,31 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
   });
 
+  it('Blame and File history put Close on the identity row, like Diff', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const blame = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/blame/BlamePanel.tsx'),
+      'utf8',
+    );
+    const history = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/history/FileHistoryPanel.tsx'),
+      'utf8',
+    );
+    expect(blame.split('h-10 shrink-0').length - 1).toBe(2);
+    expect(history.split('h-10 shrink-0').length - 1).toBe(2);
+    expect(blame.indexOf('aria-label="File history"')).toBeLessThan(
+      blame.indexOf('aria-label="Close blame"'),
+    );
+    expect(history.indexOf('aria-label="Inline diff"')).toBeLessThan(
+      history.indexOf('aria-label="Close file history"'),
+    );
+    expect(blame.indexOf('<FileTypeIcon')).toBeLessThan(blame.indexOf('aria-label="Close blame"'));
+    expect(history.indexOf('<FileTypeIcon')).toBeLessThan(
+      history.indexOf('aria-label="Close file history"'),
+    );
+  });
+
   it('shows Stage and Unstage together when a file is partially staged', () => {
     const fs = require('fs');
     const path = require('path');

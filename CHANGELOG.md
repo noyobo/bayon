@@ -86,6 +86,8 @@ All notable changes to AngKorGit are documented here. The format follows
 - **Switching Preview → Standard no longer leaves an empty column on the left.**
   The sidebar panel remounts at its remembered width while a file is still open,
   so the collapse used to skip. It now collapses on that remount. (#71)
+- **Blame and File history close sit where Diff's does.** The X is on the file
+  identity row at the right, not the left of the tool row. (#72)
 - **Clicks work again after launch and on file rows.** The splash fade no longer
   sits on top of the UI. File rows no longer `preventDefault` on `pointerdown`
   (that dropped the following `click` in WebKit). The list pane still takes
