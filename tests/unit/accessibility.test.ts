@@ -381,9 +381,12 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       'utf8',
     );
     expect(src).toContain('data-testid="status-bar-divergence"');
-    expect(src).toContain('{capCount(ahead)}↑ {capCount(behind)}↓');
+    expect(src).toContain('`${capCount(ahead)}↑ ${capCount(behind)}↓`');
     expect(src).toContain('!repo.isDetached && repo.headBranch');
+    expect(src).toContain('Not published');
     expect(src).toContain('no upstream');
+    expect(src).toContain('text-primary');
+    expect(src).toContain('unpublished || !remotes.length || !!busy');
     expect(src).toContain("source: 'status-bar'");
     expect(src).toContain('fetchOperation');
     expect(src).toContain('${ahead} ahead, ${behind} behind. Fetch');

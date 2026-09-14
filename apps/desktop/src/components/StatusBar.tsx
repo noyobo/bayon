@@ -75,6 +75,7 @@ export function StatusBar() {
     ? `detached @ ${repo.headOid?.slice(0, 8) ?? '?'}`
     : repo?.headBranch;
   const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+  const unpublished = Boolean(repo && !repo.isDetached && repo.headBranch && !headUpstream);
   const showDivergence = Boolean(repo && !repo.isDetached && repo.headBranch);
   const prUrl = currentPullRequestUrl(repo, pickForgeRemote(remotes, headUpstream)?.url);
   const forgeRepoPath = useForge((s) => s.repoPath);
@@ -102,8 +103,8 @@ export function StatusBar() {
         {showDivergence && (
           <Hint
             label={
-              !headUpstream
-                ? `${ahead} ahead · ${behind} behind · no upstream`
+              unpublished
+                ? 'Not published — no upstream. Push from the toolbar to publish.'
                 : remotes.length
                   ? `${ahead} ahead · ${behind} behind · Fetch`
                   : `${ahead} ahead · ${behind} behind`
@@ -111,17 +112,24 @@ export function StatusBar() {
           >
             <button
               type="button"
-              className="flex shrink-0 items-center gap-0.5 rounded px-1 hover:bg-surface-raised hover:text-foreground disabled:opacity-50"
-              disabled={!remotes.length || !!busy}
+              className={cn(
+                'flex shrink-0 items-center gap-0.5 rounded px-1',
+                unpublished
+                  ? 'text-primary disabled:opacity-100'
+                  : 'hover:bg-surface-raised hover:text-foreground disabled:opacity-50',
+              )}
+              disabled={unpublished || !remotes.length || !!busy}
               aria-label={
-                remotes.length
-                  ? `${ahead} ahead, ${behind} behind. Fetch`
-                  : `${ahead} ahead, ${behind} behind`
+                unpublished
+                  ? 'Not published — no upstream'
+                  : remotes.length
+                    ? `${ahead} ahead, ${behind} behind. Fetch`
+                    : `${ahead} ahead, ${behind} behind`
               }
               data-testid="status-bar-divergence"
               onClick={() => {
                 const path = repo?.path;
-                if (!path || !remotes.length || busy) return;
+                if (!path || unpublished || !remotes.length || busy) return;
                 setBusy('Fetch');
                 void fetchOperation({
                   path,
@@ -131,9 +139,11 @@ export function StatusBar() {
                 }).finally(() => setBusy(null));
               }}
             >
-              <RefreshCw className={cn('size-3', busy === 'Fetch' && 'animate-spin')} />
-              <span className="select-none tabular-nums">
-                {capCount(ahead)}↑ {capCount(behind)}↓
+              {!unpublished && (
+                <RefreshCw className={cn('size-3', busy === 'Fetch' && 'animate-spin')} />
+              )}
+              <span className={cn('select-none', !unpublished && 'tabular-nums')}>
+                {unpublished ? 'Not published' : `${capCount(ahead)}↑ ${capCount(behind)}↓`}
               </span>
             </button>
           </Hint>
