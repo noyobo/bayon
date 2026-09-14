@@ -348,6 +348,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const remotes = useRepo((s) => s.remotes);
   const stashes = useRepo((s) => s.stashes);
   const unpushedOids = useRepo((s) => s.unpushedOids);
+  const unpushedTags = useRepo((s) => s.unpushedTags);
   const busy = useRepo((s) => s.busy);
   const setBusy = useRepo((s) => s.setBusy);
   const toggleTerminal = useUi((s) => s.toggleTerminal);
@@ -588,6 +589,11 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
               }}
             >
               Push with tags
+              {unpushedTags.length > 0 ? (
+                <Badge tone="primary" className="ml-auto">
+                  {capCount(unpushedTags.length)}
+                </Badge>
+              ) : null}
             </DropdownMenuItem>
             {remotes.length > 1 && (
               <Fragment>

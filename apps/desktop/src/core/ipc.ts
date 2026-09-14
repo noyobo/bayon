@@ -332,6 +332,11 @@ export const ipc = {
     if (!isTauri()) return demo.demoUnpushedOids(path);
     return invoke('history_unpushed', { path });
   },
+  /** Local tags missing on remote — Desktop tags-to-push inventory (one ls-remote). */
+  async unpushedTags(path: string, remote: string): Promise<string[]> {
+    if (!isTauri()) return demo.demoUnpushedTags(path);
+    return invoke('remote_unpushed_tags', { path, remote });
+  },
   async historyPosition(path: string, rev: string): Promise<HistoryPosition | null> {
     if (!isTauri()) return demo.demoHistoryPosition(rev);
     return invoke('history_position', { path, rev });

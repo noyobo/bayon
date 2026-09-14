@@ -38,7 +38,7 @@ pub mod test_api {
     };
     pub use crate::core::remote::{
         checkout_remote_ref, edit as remote_edit, fetch, pull, pull_branch, push, push_delete,
-        push_tag, remote_has_ref,
+        push_tag, remote_has_ref, unpushed_tags,
     };
     pub use crate::core::repo::{
         cleanup_state, discover, info as repo_info, init, ref_fingerprint, set_config, status,
@@ -167,6 +167,7 @@ pub fn run() {
             commands::remote_pull_branch,
             commands::remote_push,
             commands::remote_push_tag,
+            commands::remote_unpushed_tags,
             commands::remote_has_ref,
             commands::stash_list,
             commands::stash_create,

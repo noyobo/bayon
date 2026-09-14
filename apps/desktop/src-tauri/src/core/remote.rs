@@ -476,10 +476,18 @@ pub fn fetch(path: &str, remote_name: &str, tags: bool, prune: bool) -> AppResul
     }
     remote.fetch(&[] as &[&str], Some(&mut opts), None)?;
 
-    if received_objects.get() == 0 {
+    // Desktop: after fetch, FF non-HEAD tracking locals (`git fetch . upstream:local`).
+    let ff = fast_forward_tracking_branches(&repo)?;
+
+    if received_objects.get() == 0 && ff == 0 {
         Ok(OpOutcome {
             status: "up_to_date".into(),
             message: format!("Already up to date with {remote_name}"),
+        })
+    } else if ff > 0 {
+        Ok(OpOutcome {
+            status: "ok".into(),
+            message: format!("Fetched {remote_name} (fast-forwarded {ff} branch(es))"),
         })
     } else {
         Ok(OpOutcome {
@@ -487,6 +495,56 @@ pub fn fetch(path: &str, remote_name: &str, tags: bool, prune: bool) -> AppResul
             message: format!("Fetched {remote_name}"),
         })
     }
+}
+
+/// Fast-forward local tracking branches that are strictly behind their upstream.
+///
+/// Skips HEAD (Desktop `getBranchesDifferingFromUpstream`) and branches checked
+/// out in another worktree. Does not touch the worktree.
+fn fast_forward_tracking_branches(repo: &Repository) -> AppResult<usize> {
+    let head_branch = repo
+        .head()
+        .ok()
+        .filter(|h| h.is_branch())
+        .and_then(|h| h.shorthand().map(|s| s.to_string()));
+
+    let mut advanced = 0usize;
+    let branches: Vec<_> = repo
+        .branches(Some(git2::BranchType::Local))?
+        .filter_map(|entry| entry.ok())
+        .collect();
+
+    for (branch, _) in branches {
+        let Some(name) = branch.name()?.map(|s| s.to_string()) else {
+            continue;
+        };
+        if head_branch.as_deref() == Some(name.as_str()) {
+            continue;
+        }
+        if super::worktree::checked_out_elsewhere(repo, &name).is_some() {
+            continue;
+        }
+        let Ok(upstream) = branch.upstream() else {
+            continue;
+        };
+        let Some(local_oid) = branch.get().target() else {
+            continue;
+        };
+        let Some(up_oid) = upstream.get().target() else {
+            continue;
+        };
+        if local_oid == up_oid {
+            continue;
+        }
+        // Upstream tip is a descendant of local → pure fast-forward.
+        if !repo.graph_descendant_of(up_oid, local_oid)? {
+            continue;
+        }
+        let mut reference = branch.into_reference();
+        reference.set_target(up_oid, "pull: Fast-forward")?;
+        advanced += 1;
+    }
+    Ok(advanced)
 }
 
 struct PullPolicy {
@@ -1016,6 +1074,55 @@ pub fn push_tag(path: &str, remote_name: &str, tag: &str) -> AppResult<OpOutcome
         status: "ok".into(),
         message: format!("Pushed tag {tag} to {remote_name}"),
     })
+}
+
+/// Local tag names whose tip is missing or differs on `remote_name` (one ls-remote).
+///
+/// Matches GitHub Desktop's tags-to-push inventory (`push --dry-run --follow-tags`
+/// spirit): compare local `refs/tags/*` to advertised remote tips, not a commit walk.
+pub fn unpushed_tags(path: &str, remote_name: &str) -> AppResult<Vec<String>> {
+    let repo = super::repo::open(path)?;
+    repo.find_remote(remote_name)?;
+    prime_account_bindings(Some(&repo));
+
+    let mut remote = repo.find_remote(remote_name)?;
+    let connection = remote.connect_auth(Direction::Fetch, Some(make_callbacks()), None)?;
+    let mut advertised: HashMap<String, HashSet<git2::Oid>> = HashMap::new();
+    for head in connection.list()? {
+        let Some(rest) = head.name().strip_prefix("refs/tags/") else {
+            continue;
+        };
+        let name = rest.strip_suffix("^{}").unwrap_or(rest);
+        if name.is_empty() {
+            continue;
+        }
+        advertised.entry(name.to_string()).or_default().insert(head.oid());
+    }
+    drop(connection);
+
+    let mut out = Vec::new();
+    repo.tag_foreach(|oid, name_bytes| {
+        let full = String::from_utf8_lossy(name_bytes);
+        let Some(name) = full.strip_prefix("refs/tags/") else {
+            return true;
+        };
+        let mut local_oids = HashSet::from([oid]);
+        if let Ok(reference) = repo.find_reference(&format!("refs/tags/{name}")) {
+            if let Some(target) = reference.target() {
+                local_oids.insert(target);
+            }
+            if let Ok(commit) = reference.peel_to_commit() {
+                local_oids.insert(commit.id());
+            }
+        }
+        match advertised.get(name) {
+            Some(remote_oids) if remote_oids.intersection(&local_oids).next().is_some() => {}
+            _ => out.push(name.to_string()),
+        }
+        true
+    })?;
+    out.sort();
+    Ok(out)
 }
 
 pub fn clone(

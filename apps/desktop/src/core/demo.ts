@@ -278,6 +278,11 @@ export function demoUnpushedOids(path: string): string[] {
   return out;
 }
 
+/** Demo: newest release tag is local-only (Sidebar ↑ / Push with tags count). */
+export function demoUnpushedTags(_path: string): string[] {
+  return demoTags.length > 0 ? [demoTags[0].name] : [];
+}
+
 export function demoStatusAt(path: string): StatusSummary {
   const head = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === head);

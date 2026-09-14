@@ -579,6 +579,45 @@ fn checkout_remote_branch_fast_forwards_a_stale_local_branch() {
 }
 
 #[test]
+fn fetch_fast_forwards_non_head_tracking_branches() {
+    let origin = TempRepo::new();
+    origin.write("a.txt", "base\n");
+    commit_all(&origin, "base");
+    core::branch_create(origin.path(), "feature", None, true).unwrap();
+    origin.write("f.txt", "one\n");
+    commit_all(&origin, "feature one");
+
+    let local = TempRepo::new();
+    local.write("readme.md", "local\n");
+    commit_all(&local, "local base");
+    add_origin(&local, &origin);
+    core::fetch(local.path(), "origin", false, false).unwrap();
+    core::checkout_branch(local.path(), "origin/feature").unwrap();
+    core::checkout_branch(local.path(), "master").unwrap();
+
+    origin.write("f.txt", "two\n");
+    let newest = commit_all(&origin, "feature two");
+    let outcome = core::fetch(local.path(), "origin", false, false).unwrap();
+    assert!(
+        outcome.message.contains("fast-forwarded"),
+        "expected FF note, got {}",
+        outcome.message
+    );
+
+    let info = core::repo_info(local.path()).unwrap();
+    assert_eq!(info.head_branch.as_deref(), Some("master"));
+
+    let feature = core::branches(local.path())
+        .unwrap()
+        .into_iter()
+        .find(|b| b.name == "feature" && !b.is_remote)
+        .unwrap();
+    assert_eq!(feature.target_oid, newest);
+    assert_eq!(feature.behind, 0);
+    assert_eq!(feature.ahead, 0);
+}
+
+#[test]
 fn checkout_remote_branch_keeps_a_diverged_local_branch() {
     let origin = TempRepo::new();
     origin.write("a.txt", "base\n");
@@ -2592,6 +2631,25 @@ fn push_tag_is_up_to_date_when_already_on_remote() {
     core::push_tag(local.path(), "origin", "v1.0.0").unwrap();
     let outcome = core::push_tag(local.path(), "origin", "v1.0.0").unwrap();
     assert_eq!(outcome.status, "up_to_date");
+}
+
+#[test]
+fn unpushed_tags_lists_local_only_then_clears_after_push() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+
+    // Tag after bare clone so the remote does not already advertise it.
+    core::tag_create(local.path(), "v1.0.0", None, None).unwrap();
+    let before = core::unpushed_tags(local.path(), "origin").unwrap();
+    assert_eq!(before, vec!["v1.0.0".to_string()]);
+
+    core::push_tag(local.path(), "origin", "v1.0.0").unwrap();
+    let after = core::unpushed_tags(local.path(), "origin").unwrap();
+    assert!(after.is_empty());
 }
 
 #[test]

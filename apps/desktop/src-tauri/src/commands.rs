@@ -528,6 +528,11 @@ pub async fn remote_push_tag(path: String, remote: String, tag: String) -> AppRe
 }
 
 #[tauri::command]
+pub async fn remote_unpushed_tags(path: String, remote: String) -> AppResult<Vec<String>> {
+    blocking(move || remote::unpushed_tags(&path, &remote)).await
+}
+
+#[tauri::command]
 pub async fn stash_list(path: String) -> AppResult<Vec<StashInfo>> {
     blocking(move || misc::stash_list(&path)).await
 }

@@ -25,6 +25,8 @@ interface RepoState {
   conflicts: string[];
   /** HEAD commits not on upstream tip — Desktop `localCommitSHAs`. */
   unpushedOids: string[];
+  /** Local tag names missing or different on the default remote (ls-remote). */
+  unpushedTags: string[];
   recents: RecentRepository[];
   busy: string | null;
   opening: string | null;
@@ -58,6 +60,7 @@ export const useRepo = create<RepoState>((set, get) => ({
   worktrees: [],
   conflicts: [],
   unpushedOids: [],
+  unpushedTags: [],
   recents: [],
   busy: null,
   opening: null,
@@ -97,6 +100,7 @@ export const useRepo = create<RepoState>((set, get) => ({
         worktrees: [],
         conflicts: [],
         unpushedOids: [],
+        unpushedTags: [],
       });
     } else {
       set({ repo, profileId: null, opening: null, refreshing: true });
@@ -132,6 +136,7 @@ export const useRepo = create<RepoState>((set, get) => ({
       worktrees: [],
       conflicts: [],
       unpushedOids: [],
+      unpushedTags: [],
       opening: null,
       refreshing: false,
       profileId: null,
@@ -184,6 +189,18 @@ export const useRepo = create<RepoState>((set, get) => ({
     } else {
       set({ repo: info, branches, tags, stashes, remotes, submodules, worktrees, unpushedOids });
     }
+    // Network: don't block refresh. Offline / auth failure → empty list.
+    const remote = remotes[0]?.name ?? 'origin';
+    void ipc.unpushedTags(path, remote).then(
+      (unpushedTags) => {
+        if (get().repo?.path !== path || seq !== fullSeq) return;
+        set({ unpushedTags });
+      },
+      () => {
+        if (get().repo?.path !== path || seq !== fullSeq) return;
+        set({ unpushedTags: [] });
+      },
+    );
   },
 
   refreshStatus: async () => {
