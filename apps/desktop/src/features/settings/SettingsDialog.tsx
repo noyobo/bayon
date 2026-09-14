@@ -846,7 +846,7 @@ export function SettingsDialog() {
     }
   };
   useEffect(() => {
-    if (open && dialogContext === 'ai') setSection('ai');
+    if (open && (dialogContext === 'ai' || dialogContext === 'git')) setSection(dialogContext);
   }, [open, dialogContext]);
 
   const preset = AI_PROVIDER_PRESETS[settings.ai.provider];

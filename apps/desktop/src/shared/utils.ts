@@ -21,6 +21,11 @@ export function timeAgo(unixSeconds: number, now = Date.now() / 1000): string {
   return compact === 'just now' ? compact : `${compact} ago`;
 }
 
+export function autoFetchPeriodLabel(minutes: number): string | null {
+  if (minutes <= 0) return null;
+  return minutes === 1 ? 'Auto-fetch every minute' : `Auto-fetch every ${minutes} minutes`;
+}
+
 export function formatDate(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleString(undefined, {
     year: 'numeric',

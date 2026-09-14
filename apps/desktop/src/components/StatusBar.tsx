@@ -16,7 +16,13 @@ import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { currentPullRequestUrl, formatDate, modKey, timeAgo } from '@/shared/utils';
+import {
+  autoFetchPeriodLabel,
+  currentPullRequestUrl,
+  formatDate,
+  modKey,
+  timeAgo,
+} from '@/shared/utils';
 
 const ZOOM_LEVELS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
 
@@ -30,11 +36,23 @@ export function StatusBar() {
   const aiReachable = useSettings((s) => s.aiReachable);
   const aiLastUsedAt = useSettings((s) => s.aiLastUsedAt);
   const aiConfigured = isAiConfigured(ai);
+  const autoFetchMinutes = useSettings((s) => s.autoFetchMinutes);
+  const lastFetchedAt = useRepo((s) => {
+    const path = s.repo?.path;
+    return path ? (s.lastFetchedAt[path] ?? null) : null;
+  });
   const [version, setVersion] = useState('');
+  const [, setFetchedTick] = useState(0);
 
   useEffect(() => {
     void appVersion().then(setVersion);
   }, []);
+
+  useEffect(() => {
+    if (lastFetchedAt == null) return;
+    const id = window.setInterval(() => setFetchedTick((n) => n + 1), 30_000);
+    return () => window.clearInterval(id);
+  }, [lastFetchedAt]);
 
   const branches = useRepo((s) => s.branches);
   const changes = status?.files.length ?? 0;
@@ -50,6 +68,7 @@ export function StatusBar() {
   const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
   const createInApp = forgeCurrent && !!forgeRemote && forgeAccount;
   const prNoun = forgeNoun(forgeCurrent ? forgeRemote?.kind : null);
+  const fetchPeriod = autoFetchPeriodLabel(autoFetchMinutes);
 
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-border-subtle bg-surface px-3 text-[11px] text-muted">
@@ -89,6 +108,30 @@ export function StatusBar() {
       )}
 
       <span className="flex-1" />
+
+      {lastFetchedAt != null && (
+        <Hint
+          label={
+            fetchPeriod
+              ? `${formatDate(lastFetchedAt)} · ${fetchPeriod}`
+              : formatDate(lastFetchedAt)
+          }
+        >
+          <button
+            type="button"
+            className="flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground"
+            aria-label={
+              fetchPeriod
+                ? `Fetched ${timeAgo(lastFetchedAt)}. ${fetchPeriod}`
+                : `Fetched ${timeAgo(lastFetchedAt)}`
+            }
+            data-testid="status-bar-fetched"
+            onClick={() => openDialog('settings', 'git')}
+          >
+            Fetched {timeAgo(lastFetchedAt)}
+          </button>
+        </Hint>
+      )}
 
       {aiConfigured && (
         <Hint label={aiLastUsedAt ? `Last used ${formatDate(aiLastUsedAt)}` : 'Open AI settings'}>

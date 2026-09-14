@@ -320,6 +320,20 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('aria-readonly="true"');
   });
 
+  it('status bar last-fetched chip is a labeled button that opens Git settings', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('Fetched {timeAgo(lastFetchedAt)}');
+    expect(src).toContain("openDialog('settings', 'git')");
+    expect(src).toContain('aria-label={');
+    expect(src).toContain('fetchPeriod');
+    expect(src).toContain('formatDate(lastFetchedAt)');
+  });
+
   it('status bar AI chip is a labeled button that opens Settings', () => {
     const fs = require('fs');
     const path = require('path');

@@ -127,6 +127,12 @@ export async function listen(
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
+function noteFetched(path: string) {
+  void import('@/features/repository/store').then(({ useRepo }) => {
+    useRepo.getState().markFetched(path);
+  });
+}
+
 const DEMO_AI_KEYS = 'angkorgit-demo-ai-keys';
 let demoCli: CliToolStatus | null = null;
 
@@ -465,18 +471,26 @@ export const ipc = {
     return invoke('remote_remove', { path, name });
   },
   async fetch(path: string, remote: string, tags: boolean, prune: boolean): Promise<OpOutcome> {
+    let result: OpOutcome;
     if (!isTauri()) {
       await delay(400);
-      return { status: 'ok', message: `Fetched ${remote} (demo)` };
+      result = { status: 'ok', message: `Fetched ${remote} (demo)` };
+    } else {
+      result = await invoke<OpOutcome>('remote_fetch', { path, remote, tags, prune });
     }
-    return invoke('remote_fetch', { path, remote, tags, prune });
+    noteFetched(path);
+    return result;
   },
   async pull(path: string, remote: string): Promise<OpOutcome> {
+    let result: OpOutcome;
     if (!isTauri()) {
       await delay(400);
-      return { status: 'ok', message: 'Already up to date (demo)' };
+      result = { status: 'ok', message: 'Already up to date (demo)' };
+    } else {
+      result = await invoke<OpOutcome>('remote_pull', { path, remote });
     }
-    return invoke('remote_pull', { path, remote });
+    noteFetched(path);
+    return result;
   },
   async push(
     path: string,

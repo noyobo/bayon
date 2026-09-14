@@ -28,6 +28,7 @@ interface RepoState {
   opening: string | null;
   refreshing: boolean;
   profileId: string | null;
+  lastFetchedAt: Record<string, number>;
 
   loadRecents: () => Promise<void>;
   open: (path: string) => Promise<RepositoryInfo>;
@@ -36,6 +37,7 @@ interface RepoState {
   refreshStatus: () => Promise<void>;
   setBusy: (label: string | null) => void;
   setProfileId: (profileId: string | null) => void;
+  markFetched: (path: string) => void;
 }
 
 let openSeq = 0;
@@ -58,6 +60,7 @@ export const useRepo = create<RepoState>((set, get) => ({
   opening: null,
   refreshing: false,
   profileId: null,
+  lastFetchedAt: {},
 
   loadRecents: async () => {
     const recents = await ipc.recentRepositories();
@@ -178,4 +181,6 @@ export const useRepo = create<RepoState>((set, get) => ({
 
   setBusy: (busy) => set({ busy }),
   setProfileId: (profileId) => set({ profileId }),
+  markFetched: (path) =>
+    set((state) => ({ lastFetchedAt: { ...state.lastFetchedAt, [path]: Date.now() / 1000 } })),
 }));
