@@ -74,3 +74,7 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+
+## Related research
+
+When designing a new git op or comparing Desktop behavior: [docs/research/github-desktop-git.md](../../../docs/research/github-desktop-git.md) (dugite scenario / argv map). We use libgit2 — borrow patterns, not shell wrappers.

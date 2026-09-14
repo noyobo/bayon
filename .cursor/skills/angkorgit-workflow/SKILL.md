@@ -30,6 +30,7 @@ Upstream **cheat2001/angkorgit** is English only — `angkorgit-issue`.
 | `docs/Testing-Guide.md` | Pyramid: unit vs E2E |
 | `docs/E2E-TESTING.md` | E2E against production build, not `dev` |
 | `docs/Coding-Standards.md` | Fragment, commits, a11y |
+| `docs/research/github-desktop-git.md` | External: Desktop dugite argv / scenarios (borrow checklist) |
 | `CHANGELOG.md` | User-facing changes |
 
 ## Toolchain (trust `package.json`)

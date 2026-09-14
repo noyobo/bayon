@@ -22,6 +22,10 @@
 1. **[编码规范](./Coding-Standards-zh.md)** — Fragment、无障碍、commit 格式
 2. **[决策记录](./adr/)** — 难改的决定。[Preview 是偏好](./adr/0001-preview-layout-is-a-preference.md)、[Blame 是 file view](./adr/0003-blame-is-a-file-view.md)、[列表焦点框是键盘光标](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)、[File view 跟着列表光标走](./adr/0008-file-view-follows-the-list-cursor.md)、[大 Diff 先等 Show Diff](./adr/0009-large-diffs-wait-for-show-diff.md)、[标识符 JetBrains / 句子 Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)
 
+### 调研
+
+1. **[GitHub Desktop Git 命令](./research/github-desktop-git-zh.md)** — dugite 场景 / argv 对照，供 AngKorGit 借鉴
+
 ---
 
 ## Skills
@@ -82,6 +86,7 @@ tests/                     单元 + E2E
 | [Testing-Guide-zh.md](./Testing-Guide-zh.md) | [Testing-Guide.md](./Testing-Guide.md) |
 | [E2E-TESTING-zh.md](./E2E-TESTING-zh.md) | [E2E-TESTING.md](./E2E-TESTING.md) |
 | [Coding-Standards-zh.md](./Coding-Standards-zh.md) | [Coding-Standards.md](./Coding-Standards.md) |
+| [research/github-desktop-git-zh.md](./research/github-desktop-git-zh.md) | [research/github-desktop-git.md](./research/github-desktop-git.md) |
 | [TESTING_STRATEGY-zh.md](../TESTING_STRATEGY-zh.md) | [TESTING_STRATEGY.md](../TESTING_STRATEGY.md) |
 | [根 README-zh.md](../README-zh.md) | [根 README.md](../README.md) |
 
