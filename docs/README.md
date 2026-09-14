@@ -2,7 +2,7 @@
 
 [中文](./README-zh.md)
 
-> **For AI assistants**: Start with [Skills](#skills), then the docs in this folder. Do not look for `CLAUDE.md` — agent playbooks live in `.cursor/skills/`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)).
+> **For AI assistants**: Start with [Skills](#skills), then the docs in this folder. Do not look for `CLAUDE.md` — agent playbooks live in `.cursor/skills/`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs may be Chinese; source is English; docs stay bilingual.
 
 ## 📚 Document Categories
 
@@ -42,16 +42,17 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 
 ### Add a feature
 
-1. [angkorgit-workflow](../.cursor/skills/angkorgit-workflow/SKILL.md) + [Quality Checklist](./Quality-Checklist.md)
-2. UI? [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md). Git op? also [angkorgit-engine](../.cursor/skills/angkorgit-engine/SKILL.md)
+1. **Issue first** on this repo — search, or open one. See [angkorgit-workflow](../.cursor/skills/angkorgit-workflow/SKILL.md)
+2. [Quality Checklist](./Quality-Checklist.md). UI? [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md). Git op? also [angkorgit-engine](../.cursor/skills/angkorgit-engine/SKILL.md)
 3. Unit test first ([Testing Guide](./Testing-Guide.md)); E2E only for a critical user journey
-4. User-facing? `CHANGELOG.md`
+4. Commits end with `(#N)`. User-facing? `CHANGELOG.md`
 
 ### Fix a bug
 
-1. [Quality Checklist](./Quality-Checklist.md) § 6 — screenshot, then root cause (usually missing `role`, not timeout)
-2. Failing unit test first
-3. Recurring pattern → add a line to Quality Checklist
+1. **Issue first** (same as features). Duplicate → comment, do not open a second ticket
+2. [Quality Checklist](./Quality-Checklist.md) § 6 — screenshot, then root cause (usually missing `role`, not timeout)
+3. Failing unit test first. Commits end with `(#N)`
+4. Recurring pattern → add a line to Quality Checklist
 
 ### Review / PR
 
@@ -86,9 +87,9 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 
 ## 🤖 AI Assistant Guidelines
 
-**Code change**: matching skill → Quality Checklist design phase → tests per Testing Guide → Coding Standards.
+**Code change**: this-repo issue first → matching skill → Quality Checklist design phase → tests per Testing Guide → Coding Standards. Commits `(#N)`.
 
-**Bug**: Quality Checklist § 6 + Testing Guide debugging. Do not bump E2E timeouts.
+**Bug**: issue first, then Quality Checklist § 6 + Testing Guide debugging. Do not bump E2E timeouts.
 
 **Git engine**: [angkorgit-engine](../.cursor/skills/angkorgit-engine/SKILL.md). **UI / IPC**: [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md). **Commands**: Development.md (package manager is **bun**, not pnpm).
 
@@ -126,4 +127,4 @@ docs/Coding-Standards.md
 
 ---
 
-*Last Updated: 2026-09-13*
+*Last Updated: 2026-09-14*

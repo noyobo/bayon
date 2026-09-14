@@ -2,13 +2,16 @@
 
 ## Standard Process (Execute, Don't Explain)
 
-### 1. Branch & PR Management
+### 1. Issue, then branch
+
+Search this repo. No ticket → `gh issue create` (Chinese title/body OK). Then:
+
 ```bash
 git checkout -b cursor/<feature-name>-b130
 # Implement feature...
-git add -A && git commit -m "feat: ..."
+git add -A && git commit -m "feat: ... (#N)"
 git push -u origin cursor/<feature-name>-b130
-# Create draft PR → Add ci label when ready
+# Create draft PR → Add ci label when ready. PR body may be Chinese.
 ```
 
 ### 2. Code Change Order
@@ -52,8 +55,8 @@ git push -u origin cursor/<feature-name>-b130
 ### 5. Commit Conventions
 
 ```
-feat: new feature
-fix: bug fix
+feat: new feature (#N)
+fix: bug fix (#N)
 refactor: refactoring
 test: tests
 style: formatting/styling

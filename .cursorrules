@@ -120,6 +120,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Before Starting (Design Phase)
 
+- [ ] This-repo issue exists (`feat` / `fix`). Search first; Chinese title/body OK
 - [ ] Interactive elements need `role`, `tabIndex`, `aria-label`, `onKeyDown`
 - [ ] Grep codebase to avoid duplicating existing logic
 - [ ] Plan unit tests first (TDD approach)
@@ -142,19 +143,20 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Adding a New Feature
 
-1. **Check Quality-Checklist.md lessons + matching skill** — Has this been tried before?
-2. **Design with accessibility** — role/aria/keyboard from day 1
-3. **Write unit tests first** — Fast feedback, precise errors
-4. **Implement in small commits** — One logical change per commit
-5. **Add E2E test if critical path** — User flow, not implementation
-6. **Update docs** — CHANGELOG + matching skill if architectural
+1. **Issue first** — search this repo; miss → open one (Chinese OK). Then code. Commits `(#N)`
+2. **Check Quality-Checklist.md lessons + matching skill** — Has this been tried before?
+3. **Design with accessibility** — role/aria/keyboard from day 1
+4. **Write unit tests first** — Fast feedback, precise errors
+5. **Implement in small commits** — One logical change per commit
+6. **Add E2E test if critical path** — User flow, not implementation
+7. **Update docs** — CHANGELOG + matching skill if architectural. Docs stay bilingual
 
 ### Fixing a Bug
 
-1. **Check Quality-Checklist.md lessons** — Is this a known gotcha?
-2. **Write failing test** — Unit test preferred over E2E
-3. **Fix the bug** — Minimal change
-4. **Verify test passes** — Run full test suite
+1. **Issue first** — same as features. Duplicate → comment, do not open a second ticket
+2. **Check Quality-Checklist.md lessons** — Is this a known gotcha?
+3. **Write failing test** — Unit test preferred over E2E
+4. **Fix the bug** — Minimal change. Commits `(#N)`
 5. **Add to Quality-Checklist.md** — If it's a recurring pattern
 
 ### Debugging E2E Failures
@@ -246,6 +248,7 @@ Stages:
 - E2E tests for non-critical paths (use unit tests)
 - Pre-commit hook out of sync with CI
 - Duplicate menu items (consolidate into shared components)
+- Chinese in source (code, comments, UI copy). This-repo issues/PRs may be Chinese
 
 ## When in Doubt
 

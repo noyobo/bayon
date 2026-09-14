@@ -1,6 +1,6 @@
 ## What & why
 
-<!-- One paragraph: what this PR does and the problem it solves. Link issues with #123. -->
+<!-- Chinese OK. One paragraph: what this PR does and the problem it solves. Link the issue with #123. -->
 
 ## Screenshots
 

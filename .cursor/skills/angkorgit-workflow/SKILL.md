@@ -1,14 +1,25 @@
 ---
 name: angkorgit-workflow
 description: >-
-  AngKorGit daily ship workflow: real docs, bun commands, test pyramid, feature/bug/PR
-  gates. Use when working in the AngKorGit repo on features, bugs, PRs, tests, quality
-  checks, or when docs/README/.cursorrules conflict with the actual toolchain.
+  AngKorGit daily ship workflow: issue-first, real docs, bun commands, test pyramid,
+  feature/bug/PR gates. Use when working in the AngKorGit repo on features, bugs, PRs,
+  tests, quality checks, or when docs/README/.cursorrules conflict with the actual toolchain.
 ---
 
 # AngKorGit workflow
 
 Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exist.
+
+## Language (this repo)
+
+| Surface | Language |
+| --- | --- |
+| Issues, PRs, comments on **noyobo/angkorgit** | Chinese OK (titles and bodies) |
+| Source (`apps/`, `packages/`, `tests/`) | English only — no Chinese in code, comments, or user-facing UI strings unless the string is a demo fixture |
+| Repo docs | Bilingual: English `docs/*.md` + human `docs/*-zh.md` |
+| Commits | English subject: `<type>: <description> (#N)` |
+
+Upstream **cheat2001/angkorgit** is English only — `angkorgit-issue`.
 
 ## Docs
 
@@ -61,8 +72,21 @@ tests/e2e/smoke.test.ts      critical user flows only
 
 Aliases: `@/` → `apps/desktop/src`, `@angkorgit/core`, `@angkorgit/design-system`.
 
+## Issue first (this repo)
+
+Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. No ticket, no `feat` / `fix`.
+
+1. Search. Hit → comment, do not open a second one.
+   `gh issue list --state all --search "KEYWORDS"`
+2. Miss → create here (`gh issue create`). Chinese title/body OK. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`).
+3. Then code. Every commit subject ends with `(#N)`.
+4. Local-only: add `unpushed`. After push, drop it.
+
+Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-issue`. Typo / format-only `chore` may skip a ticket.
+
 ## Feature
 
+0. Issue first (above).
 1. Grep first. Duplicate menu items / helpers already exist (`FileActionsMenu`, `toastOutcome`).
 2. Interactive UI: `role`, `tabIndex={0}`, `aria-label`, Enter/Space `onKeyDown` from day 1.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
@@ -71,6 +95,7 @@ Aliases: `@/` → `apps/desktop/src`, `@angkorgit/core`, `@angkorgit/design-syst
 
 ## Bug
 
+0. Issue first (above).
 1. Root cause, not timeout/retry. E2E "not found" → missing `role` 99% of the time. Screenshot, then fix the attribute.
 2. Failing unit test first. Patch the shared function, not one caller.
 3. Recurring pattern → add a line to `docs/Quality-Checklist.md`.
@@ -83,7 +108,7 @@ E2E must hit a **production** build on `:1420` (`docs/E2E-TESTING.md`). Rspack l
 
 ## Commits
 
-English. `<type>: <description>` (`feat` `fix` `refactor` `style` `test` `docs` `chore`).
+English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `docs` `chore`). `#N` is this repo's issue. No issue number on a `feat` / `fix` means the ticket is missing.
 
 ## Forbidden
 
@@ -92,3 +117,4 @@ English. `<type>: <description>` (`feat` `fix` `refactor` `style` `test` `docs` 
 - Interactive `<div>` without role/aria/keyboard
 - New E2E for non-critical paths
 - Inventing docs that are not in `docs/README.md`
+- Chinese in source (code, comments, UI copy). Issues/PRs on this repo may be Chinese.

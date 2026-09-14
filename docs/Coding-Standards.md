@@ -136,7 +136,8 @@ cd apps/desktop/src-tauri && cargo test
 ## Git Commit Convention
 
 - Commit messages in English
-- Format: `<type>: <description>`
+- Format: `<type>: <description> (#N)` — `#N` is this repo's issue (`feat` / `fix` always)
+- This-repo issues and PRs may be Chinese. Source stays English. Docs are bilingual (`docs/*.md` + `docs/*-zh.md`)
 - Types:
   - `feat`: New feature
   - `fix`: Bug fix
