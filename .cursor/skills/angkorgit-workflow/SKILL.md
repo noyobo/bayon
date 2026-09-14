@@ -123,6 +123,17 @@ E2E must hit a **production** build on `:1420` (`docs/E2E-TESTING.md`). Rspack l
 
 English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `docs` `chore`). `#N` is this repo's issue. No issue number on a `feat` / `fix` means the ticket is missing.
 
+## Git remote (hard)
+
+`git push` and new branches need an explicit ask this turn. Issue comments and image uploads do not.
+
+- **Never** `git push` (including `--delete`, `-u`, force) unless this turn says push / open PR.
+- **Never** create a branch, local or remote (`git checkout -b`, `git switch -c`, `gh api …/git/refs`) unless this turn asks for that branch.
+- **Do** comment on this-repo issues (`gh issue comment`) and upload screenshots onto the issue. That is not a push.
+- **Do not** host those PNGs by putting them in git (`create_or_update_file`, `push_files`, a shots branch, Contents API). The issue attachment is enough.
+
+`unpushed` stays until **they** push.
+
 ## Forbidden
 
 - Hex colors in components (tokens only: `bg-surface`, `text-foreground`)
@@ -131,3 +142,4 @@ English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `d
 - New E2E for non-critical paths
 - Inventing docs that are not in `docs/README.md`
 - Chinese in source (code, comments, UI copy). Issues/PRs on this repo may be Chinese.
+- `git push` or a new branch without an explicit ask this turn. Issue comments and issue image uploads are fine.

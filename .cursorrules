@@ -249,6 +249,7 @@ Stages:
 - Pre-commit hook out of sync with CI
 - Duplicate menu items (consolidate into shared components)
 - Chinese in source (code, comments, UI copy). This-repo issues/PRs may be Chinese
+- `git push` or a new branch unless the user explicitly asked this turn. Issue comments and uploading images onto the issue are allowed.
 
 ## When in Doubt
 

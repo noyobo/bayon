@@ -1,0 +1,17 @@
+---
+description: Never git push or create branches unless this turn's message explicitly asks. Issue comments and image uploads are allowed.
+alwaysApply: true
+---
+
+# You git, not the agent
+
+**Never** unless this turn's message explicitly says so:
+
+- `git push` (including `--delete`, `-u`, force)
+- Creating a branch, local or remote (`git checkout -b`, `git switch -c`, `gh api …/git/refs`)
+
+**Allowed without extra ask:** `gh issue comment`, and uploading screenshots onto the issue (GitHub issue attachments).
+
+**Not** a substitute: putting PNGs in git (`create_or_update_file`, `push_files`, a shots branch) to host them.
+
+`unpushed` stays until they push.
