@@ -38,7 +38,8 @@ import {
   MONO_CHAR_W,
   windowedLineContent,
 } from '@/shared/highlight';
-import { basename, compactTime, dirname, formatDate } from '@/shared/utils';
+import { RelativeTime } from '@/components/RelativeTime';
+import { basename, dirname } from '@/shared/utils';
 
 const ROW_HEIGHT = 22;
 
@@ -311,7 +312,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                           type="button"
                           data-testid="blame-hunk"
                           className="flex min-w-0 flex-1 items-center gap-2 px-2 text-left font-sans disabled:cursor-default"
-                          title={`${hunk.summary}\n${hunk.authorName} · ${formatDate(hunk.time)}`}
+                          title={hunk.committed ? hunk.summary : undefined}
                           aria-label={
                             hunk.committed ? `Open commit ${hunk.shortOid}` : 'Not committed yet'
                           }
@@ -332,9 +333,14 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                           >
                             {hunk.authorName}
                           </span>
-                          <span className="w-[4.75rem] shrink-0 text-right text-faint">
-                            {hunk.committed ? compactTime(hunk.time) : ''}
-                          </span>
+                          {hunk.committed ? (
+                            <RelativeTime
+                              time={hunk.time}
+                              className="w-[4.75rem] shrink-0 text-right text-faint"
+                            />
+                          ) : (
+                            <span className="w-[4.75rem] shrink-0" />
+                          )}
                           <span className="w-14 shrink-0 font-mono text-faint">
                             {hunk.committed ? hunk.shortOid : ''}
                           </span>

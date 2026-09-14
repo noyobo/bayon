@@ -5,6 +5,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Full InterVariable — fontsource latin subset strips ss02 (#73) */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/InterVariable.woff2") format("woff2-variations");
+}
+
 html,
 body,
 #root {
@@ -14,6 +23,10 @@ body,
 
 body {
   @apply bg-background font-sans text-sm text-foreground antialiased;
+  font-feature-settings:
+    "liga" 1,
+    "calt" 1,
+    "ss02" 1;
 }
 
 /* Desktop chrome is not a document: selection is off unless opted in. */

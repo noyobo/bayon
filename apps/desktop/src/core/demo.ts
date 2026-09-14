@@ -81,6 +81,17 @@ function demoBody(i: number): string {
 /** HEAD — first Graph row so `#N` issue links are visible without scrolling. */
 export const DEMO_ISSUE_SUMMARY = 'feat: edit remotes and pick a remote (#68)';
 
+/** Fourth Graph row — Inter ss02 I / l / 1 / O / 0 glyph check (#73). */
+export const DEMO_GLYPH_INDEX = 3;
+export const DEMO_GLYPH_SUMMARY =
+  'fix: Illegal vs lIlegal — Ill / lll / 1ll / O0O / 0O0 (I l 1 O 0)';
+export const DEMO_GLYPH_BODY = `Glyph check for Inter ss02 (disambiguation + slashed zero).
+
+Pairs: I l 1 O 0  |  Il lI 11  |  Ill lll III 111  |  O0 0O OO 00
+Words: Illegal Illinois I'll fill File file
+       call caII  lint lInt  Init lnlt
+       OAuth 0Auth  LOOP 1000  ID 1D  OID 0ID`;
+
 /** Second commit on the Graph. Click it to open a full-file JS deletion. */
 export const DEMO_LARGE_DELETE_INDEX = 1;
 export const DEMO_LARGE_DELETE_PATH = 'vendor/yarn-4.12.0.js';
@@ -135,10 +146,17 @@ function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): Commit
           ? DEMO_ISSUE_SUMMARY
           : i === DEMO_LARGE_DELETE_INDEX
             ? DEMO_LARGE_DELETE_SUMMARY
-            : isMerge
-              ? `Merge branch 'feature/lane-${i % 5}'`
-              : SUBJECTS[i % SUBJECTS.length],
-      body: i === DEMO_LARGE_DELETE_INDEX ? DEMO_LARGE_DELETE_BODY : demoBody(i),
+            : i === DEMO_GLYPH_INDEX
+              ? DEMO_GLYPH_SUMMARY
+              : isMerge
+                ? `Merge branch 'feature/lane-${i % 5}'`
+                : SUBJECTS[i % SUBJECTS.length],
+      body:
+        i === DEMO_LARGE_DELETE_INDEX
+          ? DEMO_LARGE_DELETE_BODY
+          : i === DEMO_GLYPH_INDEX
+            ? DEMO_GLYPH_BODY
+            : demoBody(i),
       author: { ...author, time },
       committer: { ...author, time },
       parents: i === count - 1 ? [] : parents,

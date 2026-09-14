@@ -8,6 +8,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Inter ss02 for readable glyphs.** Self-host full `InterVariable.woff2` (fontsource strips OpenType sets) so `I` / `l` / `1` / `O` / `0` stay distinct in commit messages.
+- **RelativeTime uses JetBrains Mono.** Inline `fontFamily` so Graph / Inspector / Blame share the code face; Blame uses `RelativeTime` instead of bare `compactTime`.
 - **Context menus share one compact chrome.** Right-click on commits, refs, files, the sidebar, and Welcome uses the same 11px items and a subject row (mark + name + rule). The graph commit menu shows the short hash and summary, and can copy the full hash.
 - **The current repo / terminal tab uses the theme color.** Active TabStrip items are `bg-primary/15 text-primary`, not a raised surface.
 - **The empty Preview dock is no longer a lone sentence.** It keeps “Select a file to preview”, adds a file mark, a line that Diff / Blame / History open there, and ↑↓ for Files.

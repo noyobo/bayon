@@ -619,7 +619,7 @@ export function CommitGraph() {
             {graphColumns.date && (
               <span
                 className={cn(
-                  'w-[5.25rem] shrink-0 font-mono',
+                  'w-[5.25rem] shrink-0',
                   graphColumns.message ? 'text-right' : 'text-left',
                 )}
               >

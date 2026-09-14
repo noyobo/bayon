@@ -600,7 +600,7 @@ export const CommitRow = memo(function CommitRow({
           time={commit.author.time}
           side="right"
           className={cn(
-            'w-[5.25rem] shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-faint',
+            'w-[5.25rem] shrink-0 whitespace-nowrap text-[11px] tabular-nums text-faint',
             columns.message ? 'text-right' : 'text-left',
           )}
         />

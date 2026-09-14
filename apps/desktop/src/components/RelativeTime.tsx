@@ -13,7 +13,10 @@ export function RelativeTime({
 }) {
   return (
     <Hint label={formatDate(time)} side={side}>
-      <span className={className}>{compactTime(time)}</span>
+      {/* Inline JetBrains Mono — callers' className must not override the face (#58) */}
+      <span style={{ fontFamily: '"JetBrains Mono", monospace' }} className={className}>
+        {compactTime(time)}
+      </span>
     </Hint>
   );
 }
