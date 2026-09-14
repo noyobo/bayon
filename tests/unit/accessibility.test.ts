@@ -22,8 +22,14 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Verify FileRow has role="button"
     expect(content).toContain('role="button"');
 
-    // Verify it has tabIndex for keyboard navigation
+    // Pane owns the keyboard cursor (ADR 0007). Rows are not tab stops — WKWebView
+    // focus-scrolls a tabindex row by a subpixel.
+    expect(content).toContain('aria-label="Changed files"');
     expect(content).toContain('tabIndex={0}');
+    expect(content).toContain(
+      'onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}',
+    );
+    expect(content).not.toContain('tabIndex={0}\n      aria-label={file.path}');
 
     // Verify it has aria-label
     expect(content).toContain('aria-label');
@@ -48,6 +54,10 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).toContain('aria-label="Resize blame columns"');
     expect(content).toContain('useDefaultLayout');
     expect(content).not.toContain('y: 6');
+    expect(content).toContain('!empty && !error && !blame');
+    expect(content).toContain('isGatedLargeText');
+    expect(content).toContain('Show Blame');
+    expect(content).toContain('windowedLineContent');
   });
 
   it('FileActionsMenu has Blame and File history items', () => {
@@ -96,6 +106,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Should not have standalone Blame menu items
     // (all should be through FileActionsMenu)
     expect(matches).toBeFalsy();
+    expect(content).toContain("showDiff(next.file, next.staged, 'idle')");
   });
 
   it('CommitDetails file menu does not duplicate Inspect items', () => {
@@ -108,9 +119,10 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(src).toContain('blameAtOid={commit.oid}');
     expect(src).not.toMatch(/<History \/> File history/);
     expect(src).not.toMatch(/Blame at this commit/);
+    expect(src).toContain('<FileRowChevron open={active} />');
     expect(src).not.toContain('transition-transform');
     expect(src).not.toContain('transition-opacity');
-    expect(src).toContain('<ChevronDown');
+    expect(src).not.toContain('<ChevronDown');
   });
 });
 
@@ -144,8 +156,7 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     expect(layout).toContain('useDefaultLayout');
     expect(layout).toContain('onlySaveAfterUserInteractions');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
-    expect(layout).toContain('if (!fileView) return inner');
-    expect(layout).toContain('initial={{ opacity: 0, y: 6 }}');
+    expect(layout).not.toContain('framer-motion');
   });
 });
 
@@ -188,6 +199,39 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(viewer).toContain('onFocusCapture={() => setHoverHunk(i)}');
     expect(viewer).toContain('hoverHunk');
   });
+
+  it('large diffs wait for a Show Diff button', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const viewer = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
+      'utf8',
+    );
+    expect(viewer).toContain('isLargeTextDiff');
+    expect(viewer).toContain('Show Diff');
+    expect(viewer).toContain('The diff is too large to be displayed by default.');
+    expect(viewer).toContain('<Button variant="outline" onClick={onShow}>');
+  });
+
+  it('Previous/next change highlights the hunk and disables at the ends', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const panel = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
+      'utf8',
+    );
+    const viewer = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
+      'utf8',
+    );
+    expect(panel).toContain('disabled={!canPrevChange}');
+    expect(panel).toContain('disabled={!canNextChange}');
+    expect(panel).toContain('setHighlightHunk(blocks[next].hunkIndex)');
+    expect(panel).toContain('setHighlightHunk(null)');
+    expect(panel).toContain('changeIndex < 0 ? (direction === 1 ? 0 : -1)');
+    expect(viewer).toContain('highlightHunk');
+    expect(viewer).toContain('hoverHunk ?? highlightHunk');
+  });
 });
 
 describe('Accessibility - Diff hunk expand bars', () => {
@@ -210,6 +254,32 @@ describe('Accessibility - Diff hunk expand bars', () => {
 });
 
 describe('Accessibility - Commit inspector footer and AI status', () => {
+  it('opens the first file when a commit is selected', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const inspector = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/inspector/Inspector.tsx'),
+      'utf8',
+    );
+    const graph = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/graph/CommitGraph.tsx'),
+      'utf8',
+    );
+    expect(inspector).toContain('followFileSubject(fileView, null)');
+    expect(inspector).not.toContain('followFileSubject(fileView, selectedOid)');
+    expect(graph).toContain(
+      'if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
+    );
+    expect(graph).not.toContain(
+      'if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
+    );
+    expect(graph).toContain(
+      'peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-primary/40',
+    );
+    expect(graph).toContain('[aria-label="Commit files"], [aria-label="Changed files"]');
+    expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
+  });
+
   it('lists files first and splits the message on a saved drag handle', () => {
     const fs = require('fs');
     const path = require('path');
@@ -221,8 +291,16 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       src.indexOf('aria-label="Commit message"'),
     );
     expect(src).toContain('angkorgit-commit-details');
+    expect(src).toContain('const wantFirstFile = useRef(true)');
+    expect(src).toContain('openFileAt(0)');
+    expect(src).not.toContain('if (active) closeCenterDiff()');
+    expect(src).toContain('setCursor(null)');
+    expect(src).toContain("openFileAt(next, 'idle')");
+    expect(src).toContain('useFileViewFollow');
     expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');
+    expect(src).toContain('scroll-pt-9');
+    expect(src).toContain('scroll-pt-16');
     expect(src).toContain('sticky top-0');
     expect(src).toContain('sticky top-9');
     expect(src).toContain('peer-focus-visible:ring-2');
@@ -283,6 +361,8 @@ describe('Accessibility - List items need proper structure', () => {
           'This would cause E2E test "opens file history from blame panel" to fail.',
       );
     }
+    expect(content).toContain('wrapUnavailable');
+    expect(content).toContain('<DiffViewer');
   });
 });
 

@@ -25,10 +25,12 @@ export function Inspector() {
   const [retrySeq, setRetrySeq] = useState(0);
 
   useEffect(() => {
-    const { fileView, closeCenterDiff, openCenterDiff } = useUi.getState();
-    const follow = followFileSubject(fileView, selectedOid);
-    if (follow.action === 'close') closeCenterDiff();
-    else if (follow.action === 'update') openCenterDiff({ path: follow.path, oid: follow.oid });
+    if (!selectedOid) {
+      const { fileView, closeCenterDiff, openCenterDiff } = useUi.getState();
+      const follow = followFileSubject(fileView, null);
+      if (follow.action === 'close') closeCenterDiff();
+      else if (follow.action === 'update') openCenterDiff({ path: follow.path, oid: follow.oid });
+    }
 
     if (!selectedOid || !repoPath) {
       setCommit(null);

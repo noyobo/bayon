@@ -91,6 +91,7 @@ function DiffSide({
   lineCount,
   hunkActions,
   onLineContextMenu,
+  highlightHunk,
 }: {
   label: string;
   shown: FileDiff;
@@ -100,6 +101,7 @@ function DiffSide({
   lineCount: number | null;
   hunkActions?: (hunkIndex: number) => React.ReactNode;
   onLineContextMenu: (event: React.MouseEvent, info: LineMenuInfo) => void;
+  highlightHunk?: number | null;
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-border-subtle last:border-b-0">
@@ -115,6 +117,7 @@ function DiffSide({
           newLineCount={lineCount}
           hunkActions={hunkActions}
           onLineContextMenu={onLineContextMenu}
+          highlightHunk={highlightHunk}
         />
       </div>
     </div>
@@ -154,6 +157,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
   const unstagedScrollRef = useRef<HTMLDivElement>(null!);
   const stagedScrollRef = useRef<HTMLDivElement>(null!);
+  const [highlightHunk, setHighlightHunk] = useState<number | null>(null);
+  const [changeIndex, setChangeIndex] = useState(-1);
   const [lineMenu, setLineMenu] = useState<{
     x: number;
     y: number;
@@ -317,6 +322,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     if (!el) return;
     autoJumpKey.current = key;
     const apply = () => {
+      setChangeIndex(-1);
+      setHighlightHunk(null);
       if (blocks.length > 0) scrollToFraction(el, blocks[0].fraction, 'auto');
       else el.scrollTo({ top: 0 });
     };
@@ -330,17 +337,16 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
 
   const jumpChange = (direction: 1 | -1) => {
     const el = findScrollRef.current;
-    if (!el || blocks.length === 0 || el.scrollHeight === 0) return;
-    const current = (el.scrollTop + el.clientHeight * 0.35) / el.scrollHeight;
-    const epsilon = 0.002;
-    const next =
-      direction === 1
-        ? (blocks.find((b) => b.fraction > current + epsilon) ?? blocks[0])
-        : ([...blocks].reverse().find((b) => b.fraction < current - epsilon) ??
-          blocks[blocks.length - 1]);
-    scrollToFraction(el, next.fraction);
+    const next = changeIndex < 0 ? (direction === 1 ? 0 : -1) : changeIndex + direction;
+    if (!el || next < 0 || next >= blocks.length) return;
+    setChangeIndex(next);
+    setHighlightHunk(blocks[next].hunkIndex);
+    scrollToFraction(el, blocks[next].fraction);
   };
   jumpChangeRef.current = jumpChange;
+
+  const canPrevChange = changeIndex > 0;
+  const canNextChange = changeIndex < blocks.length - 1;
 
   const statusEntry = isWorkingCopy ? status?.files.find((f) => f.path === target.path) : undefined;
   const statusSignature = isWorkingCopy
@@ -641,6 +647,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Previous change"
+                disabled={!canPrevChange}
                 onClick={() => jumpChange(-1)}
               >
                 <ChevronUp className="size-4" />
@@ -657,6 +664,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Next change"
+                disabled={!canNextChange}
                 onClick={() => jumpChange(1)}
               >
                 <ChevronDown className="size-4" />
@@ -767,6 +775,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               lineCount={unstagedExp.expandable && !fullFileDiff ? unstagedExp.lineCount : null}
               hunkActions={hunkActionsFor(false, unstagedDiff, unstagedExp.shown)}
               onLineContextMenu={(e, info) => openLineMenu(e, info, false)}
+              highlightHunk={target.staged ? null : highlightHunk}
             />
             <DiffSide
               label="Staged"
@@ -777,6 +786,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               lineCount={stagedExp.expandable && !fullFileDiff ? stagedExp.lineCount : null}
               hunkActions={hunkActionsFor(true, stagedDiff, stagedExp.shown)}
               onLineContextMenu={(e, info) => openLineMenu(e, info, true)}
+              highlightHunk={target.staged ? highlightHunk : null}
             />
           </Fragment>
         ) : (
@@ -823,6 +833,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                   isWorkingCopy ? (target.staged ? stagedDiff : unstagedDiff) : diff,
                   shown,
                 )}
+                highlightHunk={highlightHunk}
               />
             ) : (
               <p className="py-16 text-center text-sm text-faint">

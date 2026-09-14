@@ -15,16 +15,7 @@ import {
   Switch,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import {
-  ArchiveRestore,
-  ChevronDown,
-  ChevronRight,
-  Cloud,
-  Copy,
-  Monitor,
-  Sparkles,
-  Tag as TagIcon,
-} from 'lucide-react';
+import { ArchiveRestore, Cloud, Copy, Monitor, Sparkles, Tag as TagIcon } from 'lucide-react';
 import {
   Fragment,
   useCallback,
@@ -38,7 +29,7 @@ import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panel
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { FileFilterInput } from '@/components/FileFilterInput';
-import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
+import { FILE_ROW_STRIDE, FileListRow, FileRowChevron } from '@/components/FileListRow';
 import { FileMenuLabel, fileMenuContentClass } from '@/components/FileMenuLabel';
 import {
   FileTree,
@@ -57,6 +48,7 @@ import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
+import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileViewFollow';
 import { focusRequests, useUi } from '@/features/ui/store';
 import { basename, formatDate, timeAgo } from '@/shared/utils';
 
@@ -130,7 +122,10 @@ function VirtualFileRows({
   const [scrollMargin, setScrollMargin] = useState(0);
   useLayoutEffect(() => {
     const el = listRef.current;
-    if (el) setScrollMargin((prev) => (prev === el.offsetTop ? prev : el.offsetTop));
+    if (el) {
+      const top = Math.round(el.offsetTop);
+      setScrollMargin((prev) => (prev === top ? prev : top));
+    }
   });
   const virtualizer = useVirtualizer({
     count: diffs.length,
@@ -139,6 +134,7 @@ function VirtualFileRows({
     getItemKey: (index) => diffs[index].path,
     overscan: 12,
     scrollMargin,
+    scrollPaddingStart: 36,
   });
   return (
     <div ref={listRef} className="relative" style={{ height: virtualizer.getTotalSize() }}>
@@ -149,7 +145,7 @@ function VirtualFileRows({
           style={{
             top: 0,
             height: item.size,
-            transform: `translateY(${item.start - scrollMargin}px)`,
+            transform: `translateY(${Math.round(item.start - scrollMargin)}px)`,
           }}
         >
           {renderRow(diffs[item.index])}
@@ -243,22 +239,37 @@ export function CommitDetails({
     });
   };
   const filesRef = useRef<HTMLDivElement>(null!);
+  const followFileView = useFileViewFollow();
+  const [cursor, setCursor] = useState<{ path: string; oid: string } | null>(null);
+  useEffect(() => {
+    const path = fileView?.target.path;
+    const oid = fileView?.target.oid;
+    if (!path) {
+      setCursor(null);
+      return;
+    }
+    setCursor((c) => (c?.path === path && c.oid === oid ? c : { path, oid: oid ?? '' }));
+  }, [fileView?.target.path, fileView?.target.oid]);
+  const cursorPath = cursor?.path ?? fileView?.target.path;
+  const cursorOid = cursor?.oid ?? fileView?.target.oid;
   const activeIndex = listedDiffs.findIndex(
-    (d) => fileView?.target.path === d.path && fileView.target.oid === (d.sourceOid ?? commit.oid),
+    (d) => cursorPath === d.path && cursorOid === (d.sourceOid ?? commit.oid),
   );
   const openFileAt = useCallback(
-    (index: number) => {
+    (index: number, mode: FileViewFollowMode = 'now') => {
       const d = listedDiffs[index];
       if (!d) return;
-      openCenterDiff({ path: d.path, oid: d.sourceOid ?? commit.oid, oldPath: d.oldPath });
+      const oid = d.sourceOid ?? commit.oid;
+      setCursor({ path: d.path, oid });
+      followFileView(() => openCenterDiff({ path: d.path, oid, oldPath: d.oldPath }), mode);
       requestAnimationFrame(() => {
         filesRef.current?.querySelector('[data-active-file]')?.scrollIntoView({ block: 'nearest' });
       });
     },
-    [listedDiffs, openCenterDiff, commit.oid],
+    [listedDiffs, openCenterDiff, commit.oid, followFileView],
   );
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
-  const wantFirstFile = useRef(false);
+  const wantFirstFile = useRef(true);
   useEffect(() => {
     if (inspectorFocusSeq === focusRequests.inspectorConsumed) return;
     focusRequests.inspectorConsumed = inspectorFocusSeq;
@@ -272,9 +283,6 @@ export function CommitDetails({
     wantFirstFile.current = false;
     openFileAt(0);
   }, [loading, listedDiffs, openFileAt]);
-  useEffect(() => {
-    wantFirstFile.current = false;
-  }, [commit.oid]);
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (listedDiffs.length === 0) return;
@@ -287,7 +295,7 @@ export function CommitDetails({
             ? 0
             : listedDiffs.length - 1
           : Math.min(listedDiffs.length - 1, Math.max(0, activeIndex + step));
-      openFileAt(next);
+      openFileAt(next, 'idle');
       return;
     }
     if (e.key === 'ArrowRight' || e.key === 'Enter') {
@@ -328,7 +336,7 @@ export function CommitDetails({
 
   const renderDiffRow = (diff: CommitFileInfo, depth?: number) => {
     const diffOid = diff.sourceOid ?? commit.oid;
-    const active = fileView?.target.path === diff.path && fileView.target.oid === diffOid;
+    const active = cursorPath === diff.path && cursorOid === diffOid;
     return (
       <Hint key={diff.path} label={diff.path} side="left" className="font-mono">
         <FileListRow
@@ -336,8 +344,9 @@ export function CommitDetails({
           kind={diff.status}
           showDir={!fileTree}
           data-active-file={active || undefined}
+          data-selected-file-row={active || undefined}
           className={cn(
-            'group w-full text-left transition-colors',
+            'group w-full text-left',
             active ? 'bg-primary/10 text-foreground' : 'hover:bg-surface-raised',
             stash && picked.has(diff.path) && !active && 'bg-primary/5',
           )}
@@ -355,8 +364,11 @@ export function CommitDetails({
               togglePick(diff.path, e.shiftKey);
               return;
             }
-            if (active) closeCenterDiff();
-            else openCenterDiff({ path: diff.path, oid: diffOid, oldPath: diff.oldPath });
+            setCursor({ path: diff.path, oid: diffOid });
+            followFileView(
+              () => openCenterDiff({ path: diff.path, oid: diffOid, oldPath: diff.oldPath }),
+              'now',
+            );
           }}
           leading={
             stash ? (
@@ -387,11 +399,7 @@ export function CommitDetails({
                   −{diff.deletions}
                 </span>
               )}
-              {active ? (
-                <ChevronDown className="size-3.5 shrink-0 text-faint" />
-              ) : (
-                <ChevronRight className="size-3.5 shrink-0 text-faint" />
-              )}
+              <FileRowChevron open={active} />
               {stash && (
                 <Button
                   variant="ghost"
@@ -464,7 +472,11 @@ export function CommitDetails({
               tabIndex={0}
               aria-label="Commit files"
               onKeyDown={onFilesKeyDown}
-              className="peer h-full overflow-y-auto rounded-md px-2 pb-2 focus-visible:outline-none"
+              onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
+              className={cn(
+                'peer relative h-full overflow-y-auto rounded-md px-2 pb-2 focus-visible:outline-none',
+                fileGroup && !fileTree ? 'scroll-pt-16' : 'scroll-pt-9',
+              )}
             >
               <p className="sticky top-0 z-20 flex h-9 items-center justify-between gap-2 bg-surface px-2 text-xs font-semibold uppercase tracking-wide text-muted">
                 <span className="shrink-0">

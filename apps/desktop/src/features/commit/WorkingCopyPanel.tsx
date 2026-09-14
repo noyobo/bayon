@@ -75,6 +75,7 @@ import { abortMergeFlow } from '@/features/repository/merge';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
+import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileViewFollow';
 import { focusRequests, useUi } from '@/features/ui/store';
 import { useCommitDraft } from './draftStore';
 
@@ -107,23 +108,13 @@ const FileRow = memo(function FileRow({
       kind={conflicted && !staged ? 'conflicted' : kind}
       showDir={!treeMode}
       role="button"
-      tabIndex={0}
       aria-label={file.path}
       data-selected-file-row={selected || undefined}
       title={treeMode ? file.path : undefined}
-      className={cn(
-        'group transition-colors',
-        selected ? 'bg-primary/10' : 'hover:bg-surface-raised',
-      )}
+      className={cn('group', selected ? 'bg-primary/10' : 'hover:bg-surface-raised')}
       style={indent !== undefined ? { paddingLeft: indent } : undefined}
       onClick={(e) => onClick(file, staged, e)}
       onContextMenu={onContextMenu ? (e) => onContextMenu(e, file, staged) : undefined}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick(file, staged, e as unknown as React.MouseEvent);
-        }
-      }}
       extra={
         file.isSubmodule ? (
           <Hint
@@ -211,7 +202,10 @@ function VirtualFileList({
   const [scrollMargin, setScrollMargin] = useState(0);
   useLayoutEffect(() => {
     const el = listRef.current;
-    if (el) setScrollMargin((prev) => (prev === el.offsetTop ? prev : el.offsetTop));
+    if (el) {
+      const top = Math.round(el.offsetTop);
+      setScrollMargin((prev) => (prev === top ? prev : top));
+    }
   });
   const virtualizer = useVirtualizer({
     count: files.length,
@@ -234,7 +228,7 @@ function VirtualFileList({
           style={{
             top: 0,
             height: item.size,
-            transform: `translateY(${item.start - scrollMargin}px)`,
+            transform: `translateY(${Math.round(item.start - scrollMargin)}px)`,
           }}
         >
           {renderRow(files[item.index])}
@@ -425,12 +419,13 @@ export function WorkingCopyPanel() {
     setMulti(kept.length > 1 ? { staged: multi.staged, paths: kept } : null);
   }, [status, multi]);
 
+  const followFileView = useFileViewFollow();
   const showDiff = useCallback(
-    (file: FileStatus, staged: boolean) => {
+    (file: FileStatus, staged: boolean, mode: FileViewFollowMode = 'now') => {
       selectFile({ path: file.path, staged });
-      openCenterDiff({ path: file.path, staged });
+      followFileView(() => openCenterDiff({ path: file.path, staged }), mode);
     },
-    [selectFile, openCenterDiff],
+    [selectFile, openCenterDiff, followFileView],
   );
 
   const isSubmodule = (file: string) => submodules.some((s) => s.path === file);
@@ -801,7 +796,7 @@ export function WorkingCopyPanel() {
     const next = visibleOrder[nextIndex];
     if (!next) return;
     setMulti(null);
-    showDiff(next.file, next.staged);
+    showDiff(next.file, next.staged, 'idle');
     requestAnimationFrame(() => {
       listScrollRef.current
         ?.querySelector('[data-selected-file-row]')
@@ -937,6 +932,7 @@ export function WorkingCopyPanel() {
         tabIndex={0}
         aria-label="Changed files"
         onKeyDown={onListKeyDown}
+        onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
         className="relative min-h-0 flex-1 overflow-y-auto p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
       >
         {status === null ? (
@@ -977,7 +973,7 @@ export function WorkingCopyPanel() {
                       as="button"
                       path={file}
                       kind="conflicted"
-                      className="group w-full text-left transition-colors hover:bg-danger/10"
+                      className="group w-full text-left hover:bg-danger/10"
                       onClick={() => openConflict(file)}
                       action={<span className={fileRowActionClass}>Resolve</span>}
                       actionHint={`Resolve ${file}`}

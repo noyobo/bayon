@@ -68,7 +68,7 @@ export function sidebarToggle(s: {
   fileView: FileView | null;
 }):
   | { previewSidebarOpen: boolean }
-  | { fileView: null; sidebarOpen: boolean }
+  | { fileView: null; selectedFile: null; sidebarOpen: boolean }
   | { sidebarOpen: boolean }
   | Record<string, never> {
   if (s.layout === 'preview') {
@@ -76,7 +76,7 @@ export function sidebarToggle(s: {
     return { previewSidebarOpen: !s.previewSidebarOpen };
   }
   if (s.fileView) {
-    return { fileView: null, sidebarOpen: true };
+    return { fileView: null, selectedFile: null, sidebarOpen: true };
   }
   return { sidebarOpen: !s.sidebarOpen };
 }
@@ -85,7 +85,7 @@ export function fileViewFollowsSubject(fileView: FileView | null | undefined): b
   return fileView?.kind === 'blame' || fileView?.kind === 'history';
 }
 
-/** When the Inspector subject changes, Blame / File history keep the path; Diff still closes. */
+/** Leaving a commit for the working copy: Blame / File history keep the path; Diff still closes. */
 export function followFileSubject(
   fileView: FileView | null,
   selectedOid: string | null,

@@ -1,5 +1,5 @@
-import { cn } from '@angkorgit/design-system';
-import { motion } from 'framer-motion';
+import { cn, Kbd, TemplePattern } from '@angkorgit/design-system';
+import { FileText } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Group,
@@ -39,30 +39,33 @@ function useSavedLayout(id: string, panelIds?: string[]) {
 }
 
 function FileViewHost({ fileView, empty }: { fileView: FileView | null; empty: boolean }) {
-  const inner =
-    fileView?.kind === 'history' ? (
-      <FileHistoryPanel file={fileView.target.path} />
-    ) : fileView?.kind === 'blame' ? (
-      <BlamePanel target={fileView.target} />
-    ) : fileView ? (
-      <DiffPanel target={fileView.target} />
-    ) : empty ? (
-      <div className="flex h-full items-center justify-center bg-background px-6 text-sm text-muted">
-        Select a file to preview
+  if (fileView?.kind === 'history') return <FileHistoryPanel file={fileView.target.path} />;
+  if (fileView?.kind === 'blame') return <BlamePanel target={fileView.target} />;
+  if (fileView) return <DiffPanel target={fileView.target} />;
+  if (empty) {
+    return (
+      <div className="relative flex h-full items-center justify-center overflow-hidden bg-background px-6">
+        <TemplePattern className="[mask-image:radial-gradient(ellipse_at_center,transparent_20%,black_75%)]" />
+        <div className="relative flex max-w-[16rem] flex-col items-center gap-3 text-center">
+          <span className="rounded-lg bg-primary/15 p-2.5 text-primary">
+            <FileText className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="text-sm font-medium text-foreground">Select a file to preview</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Diff, Blame, and History open in this dock.
+            </p>
+          </div>
+          <p className="flex items-center gap-1.5 text-[11px] text-faint">
+            <Kbd className="h-5 min-w-5 text-[10px]">↑</Kbd>
+            <Kbd className="h-5 min-w-5 text-[10px]">↓</Kbd>
+            <span>in Files</span>
+          </p>
+        </div>
       </div>
-    ) : null;
-  if (!inner) return null;
-  if (!fileView) return inner;
-  return (
-    <motion.div
-      className="h-full"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {inner}
-    </motion.div>
-  );
+    );
+  }
+  return null;
 }
 
 function GraphPane({

@@ -170,6 +170,7 @@ describe('sidebar toggle', () => {
       }),
     ).toEqual({
       fileView: null,
+      selectedFile: null,
       sidebarOpen: true,
     });
   });

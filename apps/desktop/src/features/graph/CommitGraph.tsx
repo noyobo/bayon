@@ -39,7 +39,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
@@ -60,6 +60,7 @@ import {
   REF_COL_WIDTH,
   ROW_HEIGHT,
 } from './GraphRow';
+import { nextGraphCursor } from './graphCursor';
 import { useGraph } from './store';
 import { WipRow } from './WipRow';
 
@@ -87,6 +88,7 @@ const PREVIEW_COLUMNS = {
 
 export function CommitGraph() {
   const repo = useRepo((s) => s.repo);
+  const hasWip = useRepo((s) => (s.status?.files.length ?? 0) > 0);
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const worktrees = useRepo((s) => s.worktrees);
@@ -125,6 +127,13 @@ export function CommitGraph() {
   const setGraphTail = useUi((s) => s.setGraphTail);
   const setGraphColumn = useUi((s) => s.setGraphColumn);
   const scrollRef = useRef<HTMLDivElement>(null!);
+  const listRef = useRef<HTMLDivElement>(null!);
+  const listFocusRef = useRef<HTMLDivElement>(null!);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (el) setScrollMargin((prev) => (prev === el.offsetTop ? prev : el.offsetTop));
+  });
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [refMenu, setRefMenu] = useState<RefMenuState | null>(null);
   const [searchDraft, setSearchDraft] = useState(find?.text ?? '');
@@ -134,7 +143,7 @@ export function CommitGraph() {
   const path = repo?.path ?? '';
   const graphFocusSeq = useUi((s) => s.graphFocusSeq);
   useEffect(() => {
-    if (graphFocusSeq > 0) scrollRef.current?.focus();
+    if (graphFocusSeq > 0) listFocusRef.current?.focus();
   }, [graphFocusSeq]);
 
   const worktreeBranches = useMemo(() => {
@@ -148,6 +157,8 @@ export function CommitGraph() {
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 20,
+    scrollMargin,
+    scrollPaddingStart: scrollMargin,
   });
 
   const items = virtualizer.getVirtualItems();
@@ -198,23 +209,21 @@ export function CommitGraph() {
   const moveSelection = useCallback(
     (step: 1 | -1 | 'home' | 'end') => {
       const ui = useUi.getState();
-      if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
-      if (commits.length === 0) return;
-      const current = commits.findIndex((c) => c.oid === selectedOid);
-      const next =
-        step === 'home'
-          ? 0
-          : step === 'end'
-            ? commits.length - 1
-            : current === -1
-              ? step === 1
-                ? 0
-                : commits.length - 1
-              : Math.min(commits.length - 1, Math.max(0, current + step));
-      select(commits[next].oid);
-      virtualizer.scrollToIndex(next, { align: 'auto' });
+      if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
+      const focus = document.activeElement;
+      if (focus?.closest('[aria-label="Commit files"], [aria-label="Changed files"]')) return;
+      listFocusRef.current?.focus({ preventScroll: true });
+      const next = nextGraphCursor(
+        selectedOid,
+        commits.map((c) => c.oid),
+        step,
+        hasWip,
+      );
+      if (!next) return;
+      select(next.oid);
+      if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
     },
-    [commits, selectedOid, select, virtualizer],
+    [commits, selectedOid, select, virtualizer, hasWip],
   );
 
   const keyNav = useMemo(
@@ -227,8 +236,7 @@ export function CommitGraph() {
         combo: 'arrowright',
         handler: () => {
           const ui = useUi.getState();
-          if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile)
-            return;
+          if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
           ui.focusInspector();
         },
       },
@@ -565,133 +573,162 @@ export function CommitGraph() {
         </div>
       </div>
 
-      <div
-        className={cn(
-          'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface pr-4 text-[10px] font-semibold uppercase tracking-wide text-faint',
-          graphColumns.refs ? 'pl-1' : 'pl-4',
-        )}
-        aria-hidden
-      >
-        {graphColumns.refs && (
-          <span className="-mr-2 shrink-0 truncate" style={{ width: REF_COL_WIDTH }}>
-            Branch
-          </span>
-        )}
-        <span className="shrink-0 truncate" style={{ width: gutterWidth, marginRight: GUTTER_GAP }}>
-          {compact ? null : 'Graph'}
-        </span>
-        {graphColumns.message && <span className="min-w-0 flex-1 truncate">Message</span>}
-        {graphColumns.author && (
-          <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
-            Author
-          </span>
-        )}
-        {graphColumns.hash && (
-          <span className={cn('w-14 shrink-0', graphColumns.message ? 'text-right' : 'text-left')}>
-            Hash
-          </span>
-        )}
-        {graphColumns.date && (
-          <span
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={listFocusRef}
+          tabIndex={0}
+          role="table"
+          aria-label="Commits"
+          className="peer flex h-full min-h-0 flex-col rounded-md focus-visible:outline-none"
+          onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
+        >
+          <div
             className={cn(
-              'w-[5.25rem] shrink-0 font-mono',
-              graphColumns.message ? 'text-right' : 'text-left',
+              'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface pr-4 text-[10px] font-semibold uppercase tracking-wide text-faint',
+              graphColumns.refs ? 'pl-1' : 'pl-4',
             )}
+            aria-hidden
           >
-            Date
-          </span>
-        )}
-        {!graphColumns.message && <span className="min-w-0 flex-1" />}
-      </div>
-      <div
-        ref={scrollRef}
-        tabIndex={-1}
-        className="min-h-0 flex-1 overflow-y-auto outline-none"
-        role="table"
-        aria-label="Commits"
-      >
-        <WipRow gutterWidth={gutterWidth} showRefs={graphColumns.refs} />
-        {rows.length === 0 && !loading ? (
-          error ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">
-              <span className="[overflow-wrap:anywhere]">Could not load the history: {error}</span>
-              <Button variant="ghost" size="sm" onClick={() => void reload(path)}>
-                Retry
-              </Button>
-            </div>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-faint">
-              <span>{filtersActive ? 'No commits match these filters' : 'No commits yet'}</span>
-              {filtersActive && (
-                <Button variant="ghost" size="sm" onClick={() => setFilters(path, { branch: '' })}>
-                  Clear filters
-                </Button>
-              )}
-            </div>
-          )
-        ) : (
-          <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-            {items.map((item) => {
-              const row = displayRows[item.index];
-              const commit = commits[item.index];
-              if (!row || !commit) return null;
-              return (
-                <div
-                  key={commit.oid}
-                  className={cn(
-                    locatedOid === commit.oid
-                      ? 'animate-locate rounded-md bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]'
-                      : matchOids.has(commit.oid) &&
-                          'shadow-[inset_2px_0_0_hsl(var(--primary)/0.45)]',
-                  )}
-                  data-search-match={
-                    matchOids.has(commit.oid)
-                      ? locatedOid === commit.oid
-                        ? 'active'
-                        : 'true'
-                      : undefined
-                  }
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: item.size,
-                    transform: `translateY(${item.start}px)`,
-                  }}
-                >
-                  <CommitRow
-                    commit={commit}
-                    row={row}
-                    gutterWidth={gutterWidth}
-                    selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
-                    laneWidth={laneWidth}
-                    columns={graphColumns}
-                    showTail={graphTail}
-                    worktrees={worktreeBranches}
-                    resettableBranches={localBranchNames}
-                    onSelect={onRowSelect}
-                    onContextMenu={onContextMenu}
-                    onCheckoutRef={checkoutRef}
-                    onRefMenu={onRefMenu}
-                    onResetToRemote={resetToRemote}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {error && rows.length > 0 && !loading && (
-          <div className="flex items-center justify-center gap-2 px-3 py-2 text-xs text-danger">
-            <span className="[overflow-wrap:anywhere]">Could not load more commits: {error}</span>
-            <button
-              className="shrink-0 underline underline-offset-2"
-              onClick={() => void reload(path)}
+            {graphColumns.refs && (
+              <span className="-mr-2 shrink-0 truncate" style={{ width: REF_COL_WIDTH }}>
+                Branch
+              </span>
+            )}
+            <span
+              className="shrink-0 truncate"
+              style={{ width: gutterWidth, marginRight: GUTTER_GAP }}
             >
-              Retry
-            </button>
+              {compact ? null : 'Graph'}
+            </span>
+            {graphColumns.message && <span className="min-w-0 flex-1 truncate">Message</span>}
+            {graphColumns.author && (
+              <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
+                Author
+              </span>
+            )}
+            {graphColumns.hash && (
+              <span
+                className={cn('w-14 shrink-0', graphColumns.message ? 'text-right' : 'text-left')}
+              >
+                Hash
+              </span>
+            )}
+            {graphColumns.date && (
+              <span
+                className={cn(
+                  'w-[5.25rem] shrink-0 font-mono',
+                  graphColumns.message ? 'text-right' : 'text-left',
+                )}
+              >
+                Date
+              </span>
+            )}
+            {!graphColumns.message && <span className="min-w-0 flex-1" />}
           </div>
-        )}
+          <div
+            ref={scrollRef}
+            className="relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none"
+          >
+            <WipRow gutterWidth={gutterWidth} showRefs={graphColumns.refs} />
+            {rows.length === 0 && !loading ? (
+              error ? (
+                <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">
+                  <span className="[overflow-wrap:anywhere]">
+                    Could not load the history: {error}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={() => void reload(path)}>
+                    Retry
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-faint">
+                  <span>{filtersActive ? 'No commits match these filters' : 'No commits yet'}</span>
+                  {filtersActive && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setFilters(path, { branch: '' })}
+                    >
+                      Clear filters
+                    </Button>
+                  )}
+                </div>
+              )
+            ) : (
+              <div
+                ref={listRef}
+                className="relative"
+                style={{ height: virtualizer.getTotalSize() }}
+              >
+                {items.map((item) => {
+                  const row = displayRows[item.index];
+                  const commit = commits[item.index];
+                  if (!row || !commit) return null;
+                  return (
+                    <div
+                      key={commit.oid}
+                      className={cn(
+                        locatedOid === commit.oid
+                          ? 'animate-locate rounded-md bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]'
+                          : matchOids.has(commit.oid) &&
+                              'shadow-[inset_2px_0_0_hsl(var(--primary)/0.45)]',
+                      )}
+                      data-search-match={
+                        matchOids.has(commit.oid)
+                          ? locatedOid === commit.oid
+                            ? 'active'
+                            : 'true'
+                          : undefined
+                      }
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: item.size,
+                        transform: `translateY(${item.start - scrollMargin}px)`,
+                      }}
+                    >
+                      <CommitRow
+                        commit={commit}
+                        row={row}
+                        gutterWidth={gutterWidth}
+                        selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
+                        laneWidth={laneWidth}
+                        columns={graphColumns}
+                        showTail={graphTail}
+                        worktrees={worktreeBranches}
+                        resettableBranches={localBranchNames}
+                        onSelect={onRowSelect}
+                        onContextMenu={onContextMenu}
+                        onCheckoutRef={checkoutRef}
+                        onRefMenu={onRefMenu}
+                        onResetToRemote={resetToRemote}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {error && rows.length > 0 && !loading && (
+              <div className="flex items-center justify-center gap-2 px-3 py-2 text-xs text-danger">
+                <span className="[overflow-wrap:anywhere]">
+                  Could not load more commits: {error}
+                </span>
+                <button
+                  className="shrink-0 underline underline-offset-2"
+                  onClick={() => void reload(path)}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-30 rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-primary/40"
+        />
       </div>
 
       {refMenu && (

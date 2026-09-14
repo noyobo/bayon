@@ -5,16 +5,16 @@ import type { DiffViewMode } from '@/features/ui/store';
 
 type RowKind = 'header' | 'context' | 'addition' | 'deletion' | 'mixed';
 
-function logicalRows(diff: FileDiff, view: DiffViewMode): RowKind[] {
-  const rows: RowKind[] = [];
-  for (const hunk of diff.hunks) {
-    rows.push('header');
+function logicalRows(diff: FileDiff, view: DiffViewMode): { kind: RowKind; hunkIndex: number }[] {
+  const rows: { kind: RowKind; hunkIndex: number }[] = [];
+  diff.hunks.forEach((hunk, hunkIndex) => {
+    rows.push({ kind: 'header', hunkIndex });
     if (view === 'inline') {
-      for (const line of hunk.lines) rows.push(line.kind);
+      for (const line of hunk.lines) rows.push({ kind: line.kind, hunkIndex });
     } else {
       let pendingDeletions = 0;
       const flush = () => {
-        for (let i = 0; i < pendingDeletions; i++) rows.push('deletion');
+        for (let i = 0; i < pendingDeletions; i++) rows.push({ kind: 'deletion', hunkIndex });
         pendingDeletions = 0;
       };
       for (const line of hunk.lines) {
@@ -23,24 +23,25 @@ function logicalRows(diff: FileDiff, view: DiffViewMode): RowKind[] {
         } else if (line.kind === 'addition') {
           if (pendingDeletions > 0) {
             pendingDeletions--;
-            rows.push('mixed');
+            rows.push({ kind: 'mixed', hunkIndex });
           } else {
-            rows.push('addition');
+            rows.push({ kind: 'addition', hunkIndex });
           }
         } else {
           flush();
-          rows.push('context');
+          rows.push({ kind: 'context', hunkIndex });
         }
       }
       flush();
     }
-  }
+  });
   return rows;
 }
 
 export interface ChangeBlock {
   fraction: number;
   kind: RowKind;
+  hunkIndex: number;
 }
 
 export function changeBlocks(diff: FileDiff, view: DiffViewMode): ChangeBlock[] {
@@ -48,10 +49,10 @@ export function changeBlocks(diff: FileDiff, view: DiffViewMode): ChangeBlock[] 
   const total = Math.max(rows.length, 1);
   const blocks: ChangeBlock[] = [];
   let inBlock = false;
-  rows.forEach((kind, index) => {
-    const changed = kind === 'addition' || kind === 'deletion' || kind === 'mixed';
+  rows.forEach((row, index) => {
+    const changed = row.kind === 'addition' || row.kind === 'deletion' || row.kind === 'mixed';
     if (changed && !inBlock) {
-      blocks.push({ fraction: index / total, kind });
+      blocks.push({ fraction: index / total, kind: row.kind, hunkIndex: row.hunkIndex });
       inBlock = true;
     } else if (!changed) {
       inBlock = false;
@@ -120,11 +121,11 @@ export function DiffMinimap({
   const total = Math.max(rows.length, 1);
   const markers = useMemo(() => {
     const blocks: MarkerBlock[] = [];
-    rows.forEach((kind, index) => {
-      if (kind !== 'addition' && kind !== 'deletion' && kind !== 'mixed') return;
+    rows.forEach((row, index) => {
+      if (row.kind !== 'addition' && row.kind !== 'deletion' && row.kind !== 'mixed') return;
       const last = blocks[blocks.length - 1];
-      if (last && last.kind === kind && last.end === index) last.end = index + 1;
-      else blocks.push({ start: index, end: index + 1, kind });
+      if (last && last.kind === row.kind && last.end === index) last.end = index + 1;
+      else blocks.push({ start: index, end: index + 1, kind: row.kind });
     });
     return bucketMarkers(blocks, total);
   }, [rows, total]);
