@@ -1,6 +1,6 @@
 import { cn, Hint } from '@angkorgit/design-system';
 import type { HTMLAttributes } from 'react';
-import { basename, dirname } from '@/shared/utils';
+import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';
 import { StatusBadge } from './StatusBadge';
 
@@ -42,7 +42,6 @@ export function FileListRow({
   className,
   ...rest
 }: FileListRowProps) {
-  const dir = dirname(path);
   return (
     <Tag
       className={cn(fileRowClass, className)}
@@ -52,10 +51,9 @@ export function FileListRow({
       {leading}
       <StatusBadge kind={kind} />
       <FileTypeIcon path={path} />
-      <span className="flex min-w-0 flex-1 items-center gap-1.5 font-mono">
-        <span className="max-w-full shrink-0 truncate">{basename(path)}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <FilePathLabel path={path} showDir={showDir} className="flex-1 text-xs" />
         {extra}
-        {showDir && dir ? <span className="min-w-0 flex-1 truncate text-faint">{dir}</span> : null}
       </span>
       {trailing}
       {action ? (

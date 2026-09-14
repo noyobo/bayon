@@ -10,8 +10,12 @@ function read(rel: string) {
 
 describe('ADR 0010 — identifier faces (#76)', () => {
   it('bakes JetBrains into shared path and ref primitives', () => {
+    const pathLabel = read('apps/desktop/src/components/FilePathLabel.tsx');
+    expect(pathLabel).toContain('font-mono');
+    expect(pathLabel).toContain('basename(path)');
+
     const row = read('apps/desktop/src/components/FileListRow.tsx');
-    expect(row).toMatch(/font-mono[\s\S]*basename\(path\)/);
+    expect(row).toContain('FilePathLabel');
 
     const graph = read('apps/desktop/src/features/graph/GraphRow.tsx');
     expect(graph).toContain('truncate font-mono">{group.label}');

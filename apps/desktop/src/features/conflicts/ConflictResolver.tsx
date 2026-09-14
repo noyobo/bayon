@@ -26,6 +26,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { FilePathLabel } from '@/components/FilePathLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
@@ -33,7 +34,7 @@ import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { basename, dirname, modKey } from '@/shared/utils';
+import { basename, modKey } from '@/shared/utils';
 
 type Side = 'current' | 'incoming';
 
@@ -1227,14 +1228,7 @@ export function ConflictResolver({
           </p>
           <p className="flex min-w-0 items-center gap-1.5 text-sm">
             <FileTypeIcon path={file} />
-            <span className="max-w-full shrink-0 truncate font-semibold text-foreground">
-              {basename(file)}
-            </span>
-            {dirname(file) && (
-              <span className="min-w-0 truncate font-mono text-[11px] text-faint">
-                {dirname(file)}
-              </span>
-            )}
+            <FilePathLabel path={file} className="flex-1 text-sm" />
           </p>
         </div>
         {conflicts.length > 1 && fileIndex >= 0 && (

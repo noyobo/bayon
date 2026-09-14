@@ -24,7 +24,9 @@ import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panel
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
+import { FilePathLabel } from '@/components/FilePathLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { LargeTextBlankslate } from '@/features/diff/DiffViewer';
 import { isGatedLargeText, revealLargeDiff } from '@/features/diff/largeTextDiff';
@@ -38,8 +40,6 @@ import {
   MONO_CHAR_W,
   windowedLineContent,
 } from '@/shared/highlight';
-import { RelativeTime } from '@/components/RelativeTime';
-import { basename, dirname } from '@/shared/utils';
 
 const ROW_HEIGHT = 22;
 
@@ -161,7 +161,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     reveal(hunk.oid, hunk.shortOid);
   };
   const rev = blame?.rev ?? target?.oid ?? null;
-  const dir = target ? dirname(target.path) : '';
 
   return (
     <section
@@ -206,10 +205,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
           {target ? (
             <Fragment>
               <FileTypeIcon path={target.path} className="size-3.5" />
-              <span className="min-w-0 truncate">
-                <span className="font-medium text-foreground">{basename(target.path)}</span>
-                {dir && <span className="ml-1.5 text-faint">{dir}</span>}
-              </span>
+              <FilePathLabel path={target.path} className="flex-1 text-xs" />
             </Fragment>
           ) : (
             <span className="text-muted">no file selected</span>

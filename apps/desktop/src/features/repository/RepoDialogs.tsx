@@ -4,6 +4,7 @@ import {
   planRemoteEdits,
   remoteUrlProtocol,
   type RemoteDraft,
+  sortFilesByPath,
 } from '@angkorgit/core';
 import {
   Button,
@@ -22,6 +23,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { FilePathLabel } from '@/components/FilePathLabel';
 import { ipc, type OpOutcome } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
@@ -29,7 +31,6 @@ import { useUndo } from '@/features/history/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
-import { basename, dirname } from '@/shared/utils';
 import { useRepo } from './store';
 
 export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
@@ -56,16 +57,16 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
     [pickOids, graphCommits],
   );
   const cherryPickRef = useRef<HTMLButtonElement>(null);
-  const stashPaths = useMemo(
-    () =>
+  const stashPaths = useMemo(() => {
+    const paths =
       dialog === 'createStash' &&
       rawContext &&
       typeof rawContext !== 'string' &&
       'paths' in rawContext
         ? rawContext.paths
-        : [],
-    [dialog, rawContext],
-  );
+        : [];
+    return sortFilesByPath(paths, (p) => p);
+  }, [dialog, rawContext]);
 
   const remotes = useRepo((s) => s.remotes);
   const remotesOpen = dialog === 'editRemotes';
@@ -313,13 +314,10 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
           </DialogHeader>
           <div className="flex flex-col gap-3">
             {stashPaths.length > 0 && (
-              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised/50 p-2 font-mono text-xs">
+              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised/50 p-2 text-xs">
                 {stashPaths.map((file) => (
-                  <li key={file} className="flex min-w-0 items-baseline gap-1.5">
-                    <span className="max-w-full shrink-0 truncate text-foreground">
-                      {basename(file)}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-muted">{dirname(file)}</span>
+                  <li key={file} className="min-w-0">
+                    <FilePathLabel path={file} />
                   </li>
                 ))}
               </ul>

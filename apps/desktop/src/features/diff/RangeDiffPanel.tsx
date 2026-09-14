@@ -1,5 +1,5 @@
 import type { CommitFileInfo, FileDiff } from '@angkorgit/core';
-import { filterFiles } from '@angkorgit/core';
+import { filterFiles, sortFilesByPath } from '@angkorgit/core';
 import { Button, cn, Hint, Kbd, PaneEmpty, Spinner } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, X } from 'lucide-react';
@@ -163,7 +163,10 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     [diffs],
   );
 
-  const filtered = useMemo(() => filterFiles(fileInfo, diffPath, filter), [fileInfo, filter]);
+  const filtered = useMemo(
+    () => sortFilesByPath(filterFiles(fileInfo, diffPath, filter), diffPath),
+    [fileInfo, filter],
+  );
 
   const scrollRef = useRef<HTMLDivElement>(null!);
 

@@ -77,7 +77,7 @@ List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 00
 
 - Colors via tokens only (`bg-surface`, `bg-surface-raised`, `text-foreground`, `text-muted`, `border-border`). Tokens: `packages/design-system/src/tokens.css`
 - No hex in components. Exceptions: `FileTypeIcon` (Material, baked fills) and `EditorIcon` (Simple Icons subset plus an in-repo three-tone VS Code ribbon; dark theme plates near-black marks). See ADR 0004 and 0005.
-- **Faces:** paths / OIDs / refs / code → `font-mono` (bake into shared primitives). Commit prose / author name / relative time → Inter+ss02. See [ADR 0010](../../../docs/adr/0010-identifiers-jetbrains-prose-inter-ss02.md).
+- **Faces:** paths / OIDs / refs / code → `font-mono` (bake into shared primitives). Repo-relative file paths use `FilePathLabel` (`dirname/` faint + `basename` bright, middle-ellipsis the dir). Commit prose / author name / relative time → Inter+ss02. See [ADR 0010](../../../docs/adr/0010-identifiers-jetbrains-prose-inter-ss02.md).
 - Explicit `<Fragment>` / `import { Fragment } from 'react'` — no `<>`
 - Large lists: `@tanstack/react-virtual` (see `VirtualDiff`, commit graph)
 - Large text Diffs and Blame (~4.4MB or a line longer than 5,000 characters) wait for Show Diff / Show Blame. Painted lines cap at 5,000 characters and window to the viewport (WKWebView). File history uses DiffViewer, so it already waits. See [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).

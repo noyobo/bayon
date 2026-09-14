@@ -14,6 +14,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **File paths read like GitHub Changes.** Shared `FilePathLabel`: faint `{dirname}/` + bright `{basename}`, middle-ellipsis the directory when narrow. File lists (including Range Diff and Stash) sort by relative path (#80).
 - **Status bar marks unpublished branches.** With no upstream, the divergence chip shows warning-colored `Not published` (disabled) instead of a meaningless `0↑ 0↓`. Branches with an upstream still show ahead/behind and Fetch (#77).
 - **Inter ss02 for readable glyphs.** Self-host full `InterVariable.woff2` (fontsource strips OpenType sets) so `I` / `l` / `1` / `O` / `0` stay distinct in commit messages. `.font-sans` re-applies `ss02` because Tailwind Preflight resets features on `pre` / `code` (#73).
 - **RelativeTime uses tabular-nums on Inter.** No longer forces JetBrains Mono; alignment stays via `tabular-nums` (ADR 0010, #76).

@@ -61,12 +61,15 @@ describe('file list', () => {
     ]);
   });
 
-  it('Working copy and Commit details both sort by path', () => {
+  it('Working copy, Commit details, and Range Diff sort by path', () => {
     expect(readFileSync(join(desktop, 'features/commit/WorkingCopyPanel.tsx'), 'utf8')).toContain(
       'sortFilesByPath',
     );
     expect(readFileSync(join(desktop, 'features/inspector/CommitDetails.tsx'), 'utf8')).toContain(
       'listFilesByPath',
+    );
+    expect(readFileSync(join(desktop, 'features/diff/RangeDiffPanel.tsx'), 'utf8')).toContain(
+      'sortFilesByPath',
     );
   });
 });
