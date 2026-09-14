@@ -1,0 +1,21 @@
+---
+description: Do not run the test suite. Tell the user how to verify and what to watch.
+alwaysApply: true
+---
+
+# You test, not the agent
+
+After a feature or fix, **do not** run `bun test`, `bun run test:e2e`, `cargo test`, `bun run typecheck`, or `bun run format:check` as a wrap-up. Do not start `bun run dev` / `tauri:dev` / browser automation to "verify" for the user.
+
+Write the tests the change needs (unit first). Then stop.
+
+## What to say instead
+
+A short **how to test** the user can run themselves:
+
+1. **Command** — `bun run dev` (demo) or `bun tauri:dev` (real git / WebKit). Say which, and why if they differ.
+2. **Path** — repo or demo row, pane, file, keyboard vs pointer.
+3. **Watch** — the one or two behaviors that prove the change; the regression next to it.
+4. **Pass / fail** — what "good" looks like in one line.
+
+No suite dump. No "I already ran the tests." They will run them.

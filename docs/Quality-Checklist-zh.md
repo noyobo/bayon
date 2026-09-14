@@ -6,7 +6,7 @@
 - **用途**：从线上问题总结出来的质量门禁
 - **读者**：所有开发者（开 PR 必看）
 - **相关**：[测试指南](./Testing-Guide-zh.md)、[开发](./Development-zh.md)、[Skills](./README-zh.md#skills)
-- **教训来源**：Blame 功能 E2E 失败、CI import 顺序
+- **教训来源**：Blame 功能 E2E 失败、CI import 顺序、FileListRow 在 WKWebView 里选中抖动
 ---
 
 ## 速查
@@ -47,7 +47,7 @@
 - [ ] 有 `role`
 - [ ] 键盘能到（`tabIndex`、`onKeyDown`）
 - [ ] 读屏友好（`aria-label` / `aria-describedby`）
-- [ ] 焦点可见（`:focus-visible`）
+- [ ] 焦点可见（`:focus-visible`）。Commits / Files 这类列表用 [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) 的**整列**焦点框，不要给选中行再描一圈。File view 停住再跟上（[ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)）。大文本 Diff / Blame 先等 Show Diff / Show Blame（[ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)）。
 
 ---
 
@@ -145,12 +145,13 @@ E2E 有没有抓到单元漏的？合入后有没有 bug（哪道门没拦住）
 
 ---
 
-## 五条血泪
+## 六条血泪
 
 1. **无障碍不是可选项** — 缺 `role` 导致 E2E 超时。预防：单元测试断言属性存在。
 2. **金字塔要守** — a11y 放单元（<1s、报错准），E2E 只留用户路径。
 3. **本地检查 ⊇ CI** — format 不管 import，check 管。
 4. **先截图再猜** — 超时信息几乎没用。
 5. **代码现状 ≠ git 史** — 标「没做」之前先 grep。
+6. **`bun run dev` ≠ Tauri** — 文件行选中在 Chromium 不抖、WKWebView 抖：focus 滚动亚像素 + 半透明 hover 叠在选中底上。行不要 `tabIndex`（焦点在 Files 整列）。`pointerdown` 拦住 focus 滚动（`mousedown` 在 WK 里已经晚了），淡出层跟选中/hover 同色，virtualizer 的 `offsetTop` / `translateY` 要 `Math.round`。列表 chrome 必须 `bun tauri:dev` 过一眼。
 
 完美 PR：设计就有 a11y、逻辑有单元、关键路径有 E2E、本地 CI 过、文档数字对、UI 有截图。前面多 30 分钟，后面少排两小时。

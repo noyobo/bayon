@@ -15,6 +15,7 @@ AngKorGit is a modern, fast, beautiful cross-platform Git client (macOS/Windows/
    - `angkorgit-workflow` — feature/bug/PR, bun toolchain, quality gates
    - `angkorgit-frontend` — React, ipc.ts / demo.ts, tokens, a11y
    - `angkorgit-engine` — Rust git engine, thin commands, git_engine.rs
+   - `angkorgit-issue` — English discussion issue on cheat2001/angkorgit via `gh`
 
 2. **[docs/Quality-Checklist.md](./docs/Quality-Checklist.md)** — Quality gates for every PR
    - Design → Implementation → Testing → PR → CI

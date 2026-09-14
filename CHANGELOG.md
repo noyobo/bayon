@@ -8,13 +8,16 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
-- **Diff → Blame (or File history) no longer slides in.** The 6px enter used to replay on every switch and read as a shake; it now plays only when a file view first opens.
+- **The current repo / terminal tab uses the theme color.** Active TabStrip items are `bg-primary/15 text-primary`, not a raised surface.
+- **The empty Preview dock is no longer a lone sentence.** It keeps “Select a file to preview”, adds a file mark, a line that Diff / Blame / History open there, and ↑↓ for Files.
+- **A highlighted file is the preview.** Clicking the selected row again does not dismiss Diff / Blame / History. Escape, ←, and Close still dismiss the preview and clear the list highlight, so “Select a file to preview” never sits next to a selected row.
+- **File rows no longer jump when the selection moves in the desktop webview.** WKWebView focus-scrolls on `pointerdown` (not `mousedown`) when the row is a tab stop. Files owns the keyboard cursor; the row only suppresses focus-scroll on itself. Hover fade stays on the selected token, and virtualizer `translateY` is rounded.
 - **Commit list dates drop the repeated “ago”.** Relative buckets stay (`5 mins`, `3 hours`, `2 days`, `1 month`, `2 years`), with a space and English plurals, in the hash column’s mono face. Hover uses the same Hint as the rest of the app for the full timestamp.
 - **Settings lives on the status bar.** The gear is at the far right of the status bar, not the toolbar.
 - **Hints wait 400ms and stay off the title bar.** Sweeping the toolbar no longer pops the next tooltip instantly, and a Hint flips instead of covering Open in editor. Long file paths wrap inside the viewport instead of stretching off-screen.
 - **SplitButton is a design-system control.** Fetch, Push, and Open in editor share one primary-action + menu.
 - **File menus use the editor mark.** Open in {editor} in the file context menu shows the same brand icon as the title bar.
-- **File lists share one 28px row.** Working copy, commit files, range diff, and folder-tree headings use the same height, 14px marks, and 6px gaps, with no gap between rows. Hover actions on the right are the words Delete and Resolve, floating over a fade so they do not steal path width. A / M / D / R / ! stay a fixed circle.
+- **File lists share one 28px row.** Working copy, commit files, range diff, and folder-tree headings use the same height, 14px marks, and 6px gaps, with no gap between rows. Hover actions on the right are the words Delete and Resolve, floating over a fade so they do not steal path width. A / M / D / R / ! stay a fixed circle. The FILES disclosure is a 14px CSS mask that rotates inside the box, so the row below does not jump.
 - **Blame stays next to the file list.** In Preview it occupies the right dock, not the whole workspace. The Inspector stays, so ↑↓ walks files while Blame follows. New or untracked files keep Blame open and say why. Escape returns to the Diff of the same file.
 - **File history stays next to the file list.** Same as Blame: Preview docks it on the right; Standard covers the Graph; the Inspector stays so ↑↓ walks files. Escape returns to the Diff of the same file.
 - **Blame author column is resizable.** Drag the seam beside the line numbers; the width is remembered like the other workspace splits.
@@ -25,6 +28,10 @@ All notable changes to AngKorGit are documented here. The format follows
   commit message, review, conflict help, and PR description all use that gate.
   Changing provider, key, URL, model, or CLI agent clears the result. Explanations
   open in the existing dialog, not inline.
+- **↑ past the first commit selects WIP** when the working copy has changes.
+- **List focus ring marks which pane owns the arrows.** Commits and Files share one keyboard cursor (WCAG 2.4.7): ↑/↓ move in the focused list, → goes Commits → Files, ← returns. The inset ring appears on keyboard focus, not on mouse selection.
+- **Clicking a commit opens its first file.** Like GitHub Desktop, the current view (diff / blame / history) follows that file. Switching commits does the same.
+- **Previous/next change highlights the hunk and stops at the ends.** P / N and the chevrons tint the jumped-to hunk like Stage hunk hover, only after you start moving. The first press lands on the first change. Up is disabled until you leave it, down on the last.
 - **Diff file identity sits on its own row.** The path, −/+ line counts, change count, and close button live under the tool row so a long path is no longer squeezed next to the view toggles.
 - **Preview layout is a Settings preference.** Switch it in Settings → Appearance
   (or the command palette), not the status bar. In Preview, ⌘L slides the Sidebar
@@ -33,6 +40,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Large diffs wait for Show Diff.** Like GitHub Desktop, a file over ~4.4MB or with a line longer than 5,000 characters starts as a blank slate. Showing it still paints at most 5,000 characters per line, and only the characters in the viewport, so Tauri/WebKit scroll stays on a narrow layer. Show Diff is remembered for that path until the app restarts. Blame uses the same gates (**Show Blame**); File history already goes through DiffViewer. Revealing a path once covers both for the session.
+- **Demo has a large JS deletion commit.** The second Graph row is `test(diff): delete yarn-4.12.0.js (full-file large JS)` — the Yarn 4.12.0 CLI bundle, removed as one hunk — so Files → Diff can be walked onto a multi-megabyte file.
 - **Open the repository in a detected editor.** The title bar’s right edge is a split button: the Settings default’s brand mark opens the current tab’s root, and the chevron only changes that default. ⌘K has one matching command. Settings → Integrations lists only installed editors plus None. VS Code / Insiders use an in-repo three-tone ribbon (Simple Icons dropped Microsoft icons).
 - **File type icons on paths.** Diff, Blame, File history, file lists, and file context menus show a Material Icon Theme glyph for the current filename. A long menu path keeps the filename and fades under the icon. File menus group Inspect / Open / Copy / working-tree / destructive, with a rule under the path. Status badges and Surface icons stay. Folders are still the outline folder mark.
 - **Commit files sort by path, with an optional group-by-change switch.** The Files header switch stacks modified / added / deleted / renamed headings on that path order. It hides while the folder tree is on, and the preference is remembered with the other workspace settings.
@@ -50,6 +59,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **↑/↓ through Files no longer freezes on a large JS Diff.** The list cursor moves immediately; the File view follows after a short idle. Click and the first file of a commit still open now. Comment highlighting warms after first paint.
+- **↑/↓ through a long commit or file list keeps the highlight on screen.** The commit virtualizer accounts for the sticky WIP row, and Commit files uses scroll padding under the sticky Files / group titles, so arrow keys no longer scroll one beat behind the selection.
 - **Commit file list focus ring stays visible over sticky headers.** Files / group titles no longer paint over the inset ring.
 - **Stage / Unstage on a later hunk no longer fails with `hunk at line N did not apply`.** Isolated apply now locates the hunk at the current file’s line numbers, the same way line staging already did.
 - **A partially staged file keeps both sides visible.** Stage hunk no longer hides the staged hunk until the rest of the file is staged — Unstage stays on that hunk in the same diff.

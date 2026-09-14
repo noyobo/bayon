@@ -19,15 +19,15 @@ The right-hand region. It shows the Working copy, or Commit details when a commi
 _Avoid_: right panel（右侧面板）, details pane（详情栏）
 
 **File view**:
-The family of looking at one selected file: Diff, Blame, and File history. In Preview it docks on the right; in Standard it covers the Graph and hides the Sidebar; the Inspector stays. Path follows the Inspector's current subject.
+The family of looking at one selected file: Diff, Blame, and File history. In Preview it docks on the right; in Standard it covers the Graph and hides the Sidebar; the Inspector stays. Path follows the Inspector's current file; while the Files keyboard cursor is moving it may still show the previous file.
 _Avoid_: center view（中间视图）, file preview（口头）, Blame target（一份独立的 file+rev）
 
 **Diff**:
-A File view: a comparison of the selected file.
+A File view: a comparison of the selected file. A large text Diff (about 4.4MB, or any line longer than 5,000 characters) stays a blank slate until Show Diff. File history uses that same Diff.
 _Avoid_: DiffPanel, center view（中间视图）
 
 **Blame**:
-A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit.
+A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit. A large file stays a blank slate until Show Blame, same gates as Diff.
 _Avoid_: Blame panel（当指一块独立工作面）, Blame target（一份独立的 file+rev）, 注解, 追溯（口头）
 
 **Hunk**:

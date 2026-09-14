@@ -9,8 +9,8 @@
 - **Type**: Process checklist
 - **Priority**: ⭐⭐ High (AI: read for all code changes)
 - **Related Docs**: [Testing Guide](./Testing-Guide.md), [Development](./Development.md), [Skills](./README.md#skills)
-- **Last Updated**: 2026-09-13
-- **Lessons From**: Blame feature E2E test failures, CI import order issues
+- **Last Updated**: 2026-09-14
+- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter
 ---
 
 > **Purpose**: Systematic quality gates learned from production issues. Follow these to ship reliable features faster.
@@ -55,7 +55,7 @@ Every interactive element needs:
 - [ ] Interactive elements have `role` attribute
 - [ ] Keyboard navigation works (`tabIndex`, `onKeyDown`)
 - [ ] Screen reader friendly (`aria-label`, `aria-describedby`)
-- [ ] Focus visible (`:focus-visible` styles)
+- [ ] Focus visible (`:focus-visible` styles). List panes (Commits, Files) use the pane ring from [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) — not a border on the selected row. File view follows the cursor after idle ([ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)). Large text Diffs and Blame wait for Show Diff / Show Blame ([ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)).
 
 ---
 
@@ -369,6 +369,12 @@ After a feature ships, review:
 - **Issue**: Marked CommandPalette as "deferred" when it was actually implemented
 - **Solution**: Grep codebase to verify before marking incomplete
 - **Rule**: Verify implementation reality, don't assume from git history
+
+### Lesson 6: `bun run dev` ≠ Tauri for list chrome
+- **Issue**: Switching `FileListRow` shook the file list in the desktop app, not in Chromium demo
+- **Root cause**: WKWebView focus-scrolls a newly focused row by a subpixel, and composites a semi-transparent hover fade over the selected wash. Chromium no-ops both.
+- **Fix**: Rows are not tab stops (the Files pane is). `pointerdown` `preventDefault` on the row itself (not inner controls; `mousedown` is too late in WKWebView). Lock 28px + `overflow-anchor: none`, paint the action fade with the same selected/hover token, `Math.round` virtualizer `offsetTop` and `translateY`.
+- **Prevention**: Sign off file-list / selection chrome in `bun tauri:dev`. Demo passing is not enough. See [#52](https://github.com/noyobo/angkorgit/issues/52).
 
 ---
 

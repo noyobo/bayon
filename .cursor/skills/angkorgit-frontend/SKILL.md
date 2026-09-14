@@ -67,12 +67,15 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 
 Prove it with a **unit** test that reads the source (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 
+List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 0007](../../../docs/adr/0007-list-focus-ring-is-the-keyboard-cursor.md). Ring the **pane** with the Files overlay (`peer` + `peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-primary/40`). Do not put a ring on the selected row. ↑/↓ stay in the focused pane; → Commits → Files; ← back. Pointer down focuses the pane without the ring. The File view follows that cursor after idle — [ADR 0008](../../../docs/adr/0008-file-view-follows-the-list-cursor.md). Do not open Diff on every arrow. Large text Diffs and Blame wait for Show Diff / Show Blame — [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).
+
 ## Visual
 
 - Colors via tokens only (`bg-surface`, `bg-surface-raised`, `text-foreground`, `text-muted`, `border-border`). Tokens: `packages/design-system/src/tokens.css`
 - No hex in components. Exceptions: `FileTypeIcon` (Material, baked fills) and `EditorIcon` (Simple Icons subset plus an in-repo three-tone VS Code ribbon; dark theme plates near-black marks). See ADR 0004 and 0005.
 - Explicit `<Fragment>` / `import { Fragment } from 'react'` — no `<>`
 - Large lists: `@tanstack/react-virtual` (see `VirtualDiff`, commit graph)
+- Large text Diffs and Blame (~4.4MB or a line longer than 5,000 characters) wait for Show Diff / Show Blame. Painted lines cap at 5,000 characters and window to the viewport (WKWebView). File history uses DiffViewer, so it already waits. See [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).
 - `.no-drag` on interactive controls inside the title-bar drag region
 
 ## Tests

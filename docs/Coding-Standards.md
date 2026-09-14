@@ -159,3 +159,4 @@ cd apps/desktop/src-tauri && cargo test
 - Ensure keyboard accessibility
 - Use semantic HTML
 - Provide appropriate ARIA attributes
+- List panes share one keyboard cursor: inset ring on the focused list (`:focus-visible`), wash on the selected row. → / ← move between Commits and Files. See [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md). The File view follows after idle — [ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md). Large text Diffs and Blame wait for Show Diff / Show Blame — [ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md).
