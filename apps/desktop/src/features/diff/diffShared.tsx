@@ -2,7 +2,11 @@ import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
 import { type WordSegment, wordDiff } from '@angkorgit/core';
 import { cn } from '@angkorgit/design-system';
 import { memo, useMemo } from 'react';
-import { highlightLineState, supportsBlockComments } from '@/shared/highlight';
+import {
+  highlightLineState,
+  MAX_HIGHLIGHT_LENGTH,
+  supportsBlockComments,
+} from '@/shared/highlight';
 
 const WRAP_LINE_LIMIT = 3000;
 
@@ -105,6 +109,8 @@ export const CodeLine = memo(function CodeLine({
   useWordDiff,
   side,
   wrap,
+  commentEpoch = 0,
+  paint,
 }: {
   line: DiffLine;
   pair?: DiffLine | null;
@@ -112,18 +118,29 @@ export const CodeLine = memo(function CodeLine({
   useWordDiff: boolean;
   side: 'old' | 'new';
   wrap: boolean;
+  commentEpoch?: number;
+  paint?: string;
 }) {
   const html = useMemo(() => {
+    const source = paint ?? line.content;
     const inComment = startsInComment(line);
-    if (useWordDiff && pair && line.kind !== 'context' && pair.content !== line.content) {
+    if (
+      !paint &&
+      useWordDiff &&
+      pair &&
+      line.kind !== 'context' &&
+      pair.content !== line.content &&
+      line.content.length <= MAX_HIGHLIGHT_LENGTH &&
+      pair.content.length <= MAX_HIGHLIGHT_LENGTH
+    ) {
       const diff =
         side === 'old'
           ? wordDiff(line.content, pair.content)
           : wordDiff(pair.content, line.content);
       return segmentsToHtml(side === 'old' ? diff.old : diff.new, language, side, inComment);
     }
-    return highlightLineState(line.content, language, inComment).html;
-  }, [line, pair, language, useWordDiff, side]);
+    return highlightLineState(source, language, inComment).html;
+  }, [line, pair, language, useWordDiff, side, commentEpoch, paint]);
 
   return (
     <span

@@ -1,6 +1,7 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { cn, overlayTint } from '@angkorgit/design-system';
-import { Fragment, useMemo, useState } from 'react';
+import { Button, cn, overlayTint } from '@angkorgit/design-system';
+import { CircleAlert } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
 import {
@@ -12,6 +13,7 @@ import {
   type SearchRanges,
   wrapUnavailable,
 } from './diffShared';
+import { isGatedLargeTextDiff, revealLargeDiff } from './largeTextDiff';
 import {
   attachesToHunkHeader,
   type ExpansionKind,
@@ -36,6 +38,7 @@ interface HunkProps {
   expand?: React.ReactNode;
   expandHeight?: number;
   hovered?: boolean;
+  commentEpoch?: number;
 }
 
 function HunkHeader({
@@ -90,6 +93,7 @@ function WrappedInlineHunk({
   expand,
   expandHeight,
   hovered,
+  commentEpoch,
 }: HunkProps) {
   const pairs = useMemo(() => pairHunkLines(hunk), [hunk]);
   const counterpart = useMemo(() => {
@@ -142,6 +146,7 @@ function WrappedInlineHunk({
               useWordDiff={useWordDiff}
               side={line.kind === 'deletion' ? 'old' : 'new'}
               wrap
+              commentEpoch={commentEpoch}
             />
           </div>
         </div>
@@ -159,6 +164,7 @@ function WrappedSplitHunk({
   expand,
   expandHeight,
   hovered,
+  commentEpoch,
 }: HunkProps) {
   const pairs = useMemo(() => pairHunkLines(hunk), [hunk]);
   return (
@@ -195,6 +201,7 @@ function WrappedSplitHunk({
                   useWordDiff={useWordDiff}
                   side="old"
                   wrap
+                  commentEpoch={commentEpoch}
                 />
               )}
             </div>
@@ -222,12 +229,40 @@ function WrappedSplitHunk({
                   useWordDiff={useWordDiff}
                   side="new"
                   wrap
+                  commentEpoch={commentEpoch}
                 />
               )}
             </div>
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+export function LargeTextBlankslate({
+  noun,
+  action,
+  onShow,
+}: {
+  noun: string;
+  action: string;
+  onShow: () => void;
+}) {
+  return (
+    <div className="flex h-full min-h-64 flex-col items-center justify-center gap-4 px-6">
+      <CircleAlert className="size-10 text-faint" aria-hidden />
+      <div className="max-w-md text-center">
+        <p className="text-sm text-foreground">
+          The {noun} is too large to be displayed by default.
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          You can try to show it anyway, but performance may be negatively impacted.
+        </p>
+      </div>
+      <Button variant="outline" onClick={onShow}>
+        {action}
+      </Button>
     </div>
   );
 }
@@ -271,6 +306,7 @@ export function DiffViewer({
   search,
   onExpand,
   newLineCount,
+  highlightHunk,
 }: {
   diff: FileDiff;
   scrollRef?: React.RefObject<HTMLDivElement>;
@@ -279,25 +315,53 @@ export function DiffViewer({
   search?: SearchRanges;
   onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
   newLineCount?: number | null;
+  highlightHunk?: number | null;
 }) {
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
   const language = useMemo(() => languageOf(diff.path), [diff.path]);
-  prepareCommentStates(diff, language);
+  const [, setRevealed] = useState(0);
+  const gated = isGatedLargeTextDiff(diff);
+  const [commentEpoch, setCommentEpoch] = useState(0);
+  useEffect(() => {
+    if (gated) return;
+    let cancelled = false;
+    const run = () => {
+      if (cancelled) return;
+      prepareCommentStates(diff, language);
+      setCommentEpoch((n) => n + 1);
+    };
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(run);
+      return () => {
+        cancelled = true;
+        cancelIdleCallback(id);
+      };
+    }
+    const id = window.setTimeout(run, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, [diff, language, gated]);
   const split = diffView === 'split';
   const wrap = wrapLines && !wrapUnavailable(diff);
   const showExpand = !!onExpand && newLineCount != null;
   const gaps = useMemo(
-    () => (showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : []),
-    [diff, showExpand, newLineCount],
+    () => (!gated && showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : []),
+    [diff, gated, showExpand, newLineCount],
   );
 
   const flatRows = useMemo(
-    () => (!wrap && scrollRef ? flattenDiff(diff, split, showExpand ? newLineCount : null) : []),
-    [diff, split, wrap, scrollRef, showExpand, newLineCount],
+    () =>
+      !gated && !wrap && scrollRef
+        ? flattenDiff(diff, split, showExpand ? newLineCount : null)
+        : [],
+    [diff, gated, split, wrap, scrollRef, showExpand, newLineCount],
   );
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
+  const tintHunk = hoverHunk ?? highlightHunk ?? null;
   const actions = hunkActions
     ? (i: number) => (
         <span
@@ -318,6 +382,18 @@ export function DiffViewer({
   if (diff.hunks.length === 0) {
     return <p className="py-8 text-center text-sm text-faint">No changes</p>;
   }
+  if (gated) {
+    return (
+      <LargeTextBlankslate
+        noun="diff"
+        action="Show Diff"
+        onShow={() => {
+          revealLargeDiff(diff.path);
+          setRevealed((n) => n + 1);
+        }}
+      />
+    );
+  }
 
   if (!wrap && scrollRef) {
     const props = {
@@ -329,7 +405,8 @@ export function DiffViewer({
       onLineContextMenu,
       search,
       onExpand: showExpand ? onExpand : undefined,
-      hoverHunk,
+      hoverHunk: tintHunk,
+      commentEpoch,
     };
     return split ? <VirtualSplitDiff {...props} /> : <VirtualInlineDiff {...props} />;
   }
@@ -345,7 +422,8 @@ export function DiffViewer({
           useWordDiff: useWord,
           actions: actions?.(i),
           search,
-          hovered: hoverHunk === i,
+          hovered: tintHunk === i,
+          commentEpoch,
           expand:
             onHeader && onExpand && gap ? (
               <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />

@@ -22,16 +22,24 @@ import {
   UserRoundSearch,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
+import { LargeTextBlankslate } from '@/features/diff/DiffViewer';
+import { isGatedLargeText, revealLargeDiff } from '@/features/diff/largeTextDiff';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
-import { highlightLine, languageOf } from '@/shared/highlight';
+import {
+  highlightLine,
+  languageOf,
+  MAX_HIGHLIGHT_LENGTH,
+  MONO_CHAR_W,
+  windowedLineContent,
+} from '@/shared/highlight';
 import { basename, dirname, formatDate, timeAgo } from '@/shared/utils';
 
 const ROW_HEIGHT = 22;
@@ -46,6 +54,9 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   const openFileHistory = useUi((s) => s.openFileHistory);
   const [blame, setBlame] = useState<FileBlame | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [, setRevealed] = useState(0);
+  const [panX, setPanX] = useState(0);
+  const [viewW, setViewW] = useState(960);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; hunk: BlameHunk } | null>(null);
   const metaScrollRef = useRef<HTMLDivElement>(null);
@@ -83,6 +94,37 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
       });
   }, [path, file, targetRev, empty]);
 
+  useEffect(() => {
+    setPanX(0);
+  }, [file]);
+
+  useLayoutEffect(() => {
+    if (!blame || gated) return;
+    const el = codeScrollRef.current;
+    if (!el) return;
+    const update = () => setViewW(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [blame, gated]);
+
+  useEffect(() => {
+    if (!blame || gated) return;
+    const el = codeScrollRef.current;
+    if (!el) return;
+    const maxX = MAX_HIGHLIGHT_LENGTH * MONO_CHAR_W;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+      e.preventDefault();
+      setPanX((x) => Math.min(Math.max(0, x + dx), maxX));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [blame, gated]);
+
+  const gated = blame ? isGatedLargeText(blame.path, blame.lines) : false;
   const language = useMemo(() => (target ? languageOf(target.path) : ''), [target]);
   const hunkOfLine = useMemo(() => {
     const map: (BlameHunk | undefined)[] = [];
@@ -124,7 +166,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
 
   return (
     <section
-      className="flex h-full flex-col bg-background"
+      className="relative flex h-full flex-col bg-background"
       aria-label={target ? `Blame of ${target.path}` : 'Blame'}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
@@ -189,6 +231,15 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
         <div className="flex flex-1 items-center justify-center px-6 text-sm text-muted">
           {empty}
         </div>
+      ) : gated && blame ? (
+        <LargeTextBlankslate
+          noun="blame"
+          action="Show Blame"
+          onShow={() => {
+            revealLargeDiff(blame.path);
+            setRevealed((n) => n + 1);
+          }}
+        />
       ) : error ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6">
           <AlertTriangle className="size-5 text-danger" aria-hidden />
@@ -209,10 +260,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               <Copy className="size-3.5" />
             </Button>
           </div>
-        </div>
-      ) : !blame ? (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner />
         </div>
       ) : (
         <Group
@@ -331,7 +378,10 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                       <span
                         className="min-w-0 flex-1 overflow-hidden pl-2"
                         dangerouslySetInnerHTML={{
-                          __html: highlightLine(blame.lines[item.index], language),
+                          __html: highlightLine(
+                            windowedLineContent(blame?.lines?.[item.index] ?? '', panX, viewW),
+                            language,
+                          ),
                         }}
                       />
                     </div>
@@ -341,6 +391,11 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             </div>
           </Panel>
         </Group>
+      )}
+      {!empty && !error && !blame && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 top-10 flex items-center justify-center">
+          <Spinner />
+        </div>
       )}
       {menu && (
         <DropdownMenu open onOpenChange={(o) => !o && setMenu(null)}>

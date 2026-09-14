@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { highlightLineState, supportsBlockComments } from '@/shared/highlight';
+import {
+  displayLineContent,
+  highlightLineState,
+  MAX_HIGHLIGHT_LENGTH,
+  MONO_CHAR_W,
+  supportsBlockComments,
+  windowedLineContent,
+} from '@/shared/highlight';
 
 const text = (html: string) => html.replace(/<[^>]+>/g, '');
 const wholeLineIsComment = (html: string) =>
@@ -71,6 +78,21 @@ describe('highlightLineState', () => {
     expect(inner.html).not.toContain('hljs-tag');
     expect(text(inner.html)).toBe('  still a comment &lt;b&gt;not a tag&lt;/b&gt;');
     expect(highlightLineState('done -->', 'xml', true).endsInComment).toBe(false);
+  });
+
+  it('paints only the first 5000 characters of a long line', () => {
+    const code = `x`.repeat(MAX_HIGHLIGHT_LENGTH + 2000);
+    const { html } = highlightLineState(code, 'javascript');
+    expect(text(html).length).toBe(MAX_HIGHLIGHT_LENGTH);
+    expect(displayLineContent(code).length).toBe(MAX_HIGHLIGHT_LENGTH);
+  });
+
+  it('windows a long line to the visible viewport', () => {
+    const code = 'abcdefghijklmnopqrstuvwxyz'.repeat(20);
+    const viewport = MONO_CHAR_W * 10;
+    expect(windowedLineContent(code, 0, viewport).length).toBe(14);
+    expect(windowedLineContent(code, MONO_CHAR_W * 10, viewport)).toBe(code.slice(10, 24));
+    expect(windowedLineContent('short', 0, 960)).toBe('short');
   });
 
   it('ignores the continuation flag for languages without block comments', () => {

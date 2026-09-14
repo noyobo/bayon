@@ -229,11 +229,17 @@ export const ipc = {
     return invoke('discard_staged_all', { path });
   },
   async stageHunk(path: string, file: string, hunkIndex: number): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoStageHunk(file, hunkIndex);
+      return;
+    }
     return invoke('stage_hunk', { path, file, hunkIndex });
   },
   async unstageHunk(path: string, file: string, hunkIndex: number): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoUnstageHunk(file, hunkIndex);
+      return;
+    }
     return invoke('unstage_hunk', { path, file, hunkIndex });
   },
   async stageLine(path: string, file: string, kind: string, lineNo: number): Promise<void> {
@@ -644,7 +650,7 @@ export const ipc = {
     return invoke('diff_commit', { path, oid, contextLines: contextLines ?? null });
   },
   async commitFiles(path: string, oid: string): Promise<CommitFileInfo[]> {
-    if (!isTauri()) return demo.demoCommitFiles();
+    if (!isTauri()) return demo.demoCommitFiles(oid);
     return invoke('diff_commit_files', { path, oid });
   },
   async commitFileDiff(
@@ -654,7 +660,10 @@ export const ipc = {
     oldPath?: string | null,
     contextLines?: number,
   ): Promise<FileDiff> {
-    if (!isTauri()) return demo.demoFileDiffFor(file, false, oid);
+    if (!isTauri()) {
+      if (file === demo.DEMO_LARGE_DELETE_PATH) return demo.demoYarnDeletionDiff();
+      return demo.demoFileDiffFor(file, false, oid);
+    }
     return invoke('diff_commit_file', {
       path,
       oid,

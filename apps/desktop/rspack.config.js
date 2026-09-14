@@ -108,7 +108,10 @@ export default defineConfig({
       filename: 'index.html',
     }),
     new rspack.CopyRspackPlugin({
-      patterns: [{ from: materialIconsDir, to: 'material-icons' }],
+      patterns: [
+        { from: materialIconsDir, to: 'material-icons' },
+        { from: path.resolve(__dirname, 'public/demo'), to: 'demo' },
+      ],
     }),
     isDev && !isCi && new ReactRefreshRspackPlugin(),
     new rspack.DefinePlugin({

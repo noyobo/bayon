@@ -82,7 +82,29 @@ export function languageOf(path: string): string | null {
   return EXT_TO_LANG[ext] ?? null;
 }
 
-const MAX_HIGHLIGHT_LENGTH = 5000;
+export const MAX_HIGHLIGHT_LENGTH = 5000;
+
+export function displayLineContent(content: string): string {
+  return content.length > MAX_HIGHLIGHT_LENGTH ? content.slice(0, MAX_HIGHLIGHT_LENGTH) : content;
+}
+
+/** Mono cell width used to window long lines to the visible viewport (WebKit). */
+export const MONO_CHAR_W = 7.3;
+
+export function windowedLineContent(
+  content: string,
+  scrollX: number,
+  viewportW: number,
+  charW = MONO_CHAR_W,
+): string {
+  const shown = displayLineContent(content);
+  const width = viewportW > 0 ? viewportW : 960;
+  const start = Math.max(0, Math.floor(Math.max(0, scrollX) / charW));
+  const count = Math.ceil(width / charW) + 4;
+  if (start === 0 && start + count >= shown.length) return shown;
+  return shown.slice(start, start + count);
+}
+
 const CACHE_MAX = 4000;
 
 const BLOCK_COMMENT_OPENERS: Record<string, string> = {
@@ -154,7 +176,7 @@ export function highlightLineState(
   startsInComment = false,
 ): HighlightedLine {
   if (!language || code.length > MAX_HIGHLIGHT_LENGTH) {
-    return { html: escapeHtml(code), endsInComment: false };
+    return { html: escapeHtml(displayLineContent(code)), endsInComment: false };
   }
   const opener = BLOCK_COMMENT_OPENERS[language];
   const continued = startsInComment && opener !== undefined;

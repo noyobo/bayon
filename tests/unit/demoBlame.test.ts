@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { demoCommitFiles, demoFileBlame } from '../../apps/desktop/src/core/demo';
+import {
+  DEMO_LARGE_DELETE_PATH,
+  demoCommitFiles,
+  demoFileBlame,
+} from '../../apps/desktop/src/core/demo';
+import { isLargeTextLines } from '../../apps/desktop/src/features/diff/largeTextDiff';
 
 describe('demoFileBlame', () => {
   it('gives each working-copy path a different first line and hunk shape', () => {
@@ -21,5 +26,10 @@ describe('demoFileBlame', () => {
     expect(blame.hunks).toHaveLength(1);
     expect(blame.hunks[0]?.committed).toBe(true);
     expect(blame.lines[0]).toContain(added?.path.split('/').pop() ?? '');
+  });
+
+  it('gates the yarn deletion like a large text diff', () => {
+    const blame = demoFileBlame(DEMO_LARGE_DELETE_PATH, 'abc');
+    expect(isLargeTextLines(blame.lines)).toBe(true);
   });
 });

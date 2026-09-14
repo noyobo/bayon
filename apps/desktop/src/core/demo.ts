@@ -75,6 +75,15 @@ function demoBody(i: number): string {
   return '';
 }
 
+/** Second commit on the Graph. Click it to open a full-file JS deletion. */
+export const DEMO_LARGE_DELETE_INDEX = 1;
+export const DEMO_LARGE_DELETE_PATH = 'vendor/yarn-4.12.0.js';
+export const DEMO_LARGE_DELETE_SUMMARY = 'test(diff): delete yarn-4.12.0.js (full-file large JS)';
+export const DEMO_LARGE_DELETE_BODY = `Demo fixture for File view follow.
+
+This commit removes the Yarn 4.12.0 CLI bundle as one deletion hunk
+so walking Files onto a multi-megabyte JS file cannot stall ↑/↓.`;
+
 const MIN = 60;
 const HOUR = 3600;
 const DAY = 86400;
@@ -115,8 +124,13 @@ function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): Commit
     commits.push({
       oid,
       shortOid: oid.slice(0, 8),
-      summary: isMerge ? `Merge branch 'feature/lane-${i % 5}'` : SUBJECTS[i % SUBJECTS.length],
-      body: demoBody(i),
+      summary:
+        i === DEMO_LARGE_DELETE_INDEX
+          ? DEMO_LARGE_DELETE_SUMMARY
+          : isMerge
+            ? `Merge branch 'feature/lane-${i % 5}'`
+            : SUBJECTS[i % SUBJECTS.length],
+      body: i === DEMO_LARGE_DELETE_INDEX ? DEMO_LARGE_DELETE_BODY : demoBody(i),
       author: { ...author, time },
       committer: { ...author, time },
       parents: i === count - 1 ? [] : parents,
@@ -716,17 +730,216 @@ export const demoLargeFileDiff: FileDiff = {
   ],
 };
 
+export function wholeFileDeletion(path: string, text: string): FileDiff {
+  const raw = text.split('\n');
+  const lines = raw.at(-1) === '' ? raw.slice(0, -1) : raw;
+  return {
+    path,
+    oldPath: null,
+    status: 'deleted',
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+    additions: 0,
+    deletions: lines.length,
+    hunks: [
+      {
+        header: `@@ -1,${lines.length} +0,0 @@`,
+        oldStart: 1,
+        oldLines: lines.length,
+        newStart: 0,
+        newLines: 0,
+        lines: lines.map((content, i) => ({
+          kind: 'deletion' as const,
+          oldLineNo: i + 1,
+          newLineNo: null,
+          content,
+        })),
+      },
+    ],
+  };
+}
+
+let yarnDeletion: FileDiff | null = null;
+
+async function loadYarnFixture(): Promise<string> {
+  const res = await fetch('/demo/yarn-4.12.0.js');
+  if (!res.ok) throw new Error(`yarn fixture HTTP ${res.status}`);
+  return res.text();
+}
+
+export async function demoYarnDeletionDiff(): Promise<FileDiff> {
+  if (!yarnDeletion)
+    yarnDeletion = wholeFileDeletion(DEMO_LARGE_DELETE_PATH, await loadYarnFixture());
+  return yarnDeletion;
+}
+
+export function isLargeDeleteCommit(oid?: string): boolean {
+  return oid === ALL_COMMITS[DEMO_LARGE_DELETE_INDEX].oid;
+}
+
+export function demoLargeDeleteCommit() {
+  return ALL_COMMITS[DEMO_LARGE_DELETE_INDEX];
+}
+
+/** Mixed WIP file: three isolated hunks. The later one starts staged so both Diff sides stay open. */
+export const DEMO_PARTIAL_HUNK_PATH = 'src/core/ipc.ts';
+
+function packHunk(
+  oldStart: number,
+  newStart: number,
+  rows: Array<readonly [' ' | '-' | '+', string]>,
+  label = '',
+): FileDiff['hunks'][number] {
+  let oldNo = oldStart;
+  let newNo = newStart;
+  let oldLines = 0;
+  let newLines = 0;
+  const lines = rows.map(([mark, content]) => {
+    if (mark === '-') {
+      oldLines += 1;
+      return { kind: 'deletion' as const, oldLineNo: oldNo++, newLineNo: null, content };
+    }
+    if (mark === '+') {
+      newLines += 1;
+      return { kind: 'addition' as const, oldLineNo: null, newLineNo: newNo++, content };
+    }
+    oldLines += 1;
+    newLines += 1;
+    return { kind: 'context' as const, oldLineNo: oldNo++, newLineNo: newNo++, content };
+  });
+  return {
+    header: `@@ -${oldStart},${oldLines} +${newStart},${newLines} @@${label ? ` ${label}` : ''}`,
+    oldStart,
+    oldLines,
+    newStart,
+    newLines,
+    lines,
+  };
+}
+
+function hunkLineCounts(hunks: FileDiff['hunks']): { additions: number; deletions: number } {
+  let additions = 0;
+  let deletions = 0;
+  for (const hunk of hunks) {
+    for (const line of hunk.lines) {
+      if (line.kind === 'addition') additions += 1;
+      else if (line.kind === 'deletion') deletions += 1;
+    }
+  }
+  return { additions, deletions };
+}
+
+const DEMO_PARTIAL_HUNKS: FileDiff['hunks'] = [
+  packHunk(128, 128, [
+    [' ', "const DEMO_AI_KEYS = 'angkorgit-demo-ai-keys';"],
+    ['-', 'const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));'],
+    ['+', 'const delay = (ms = 80) => new Promise((r) => setTimeout(r, ms));'],
+    [' ', 'let demoCli: CliToolStatus | null = null;'],
+  ]),
+  packHunk(
+    231,
+    231,
+    [
+      [' ', '  async stageHunk(path: string, file: string, hunkIndex: number): Promise<void> {'],
+      ['-', '    if (!isTauri()) return;'],
+      ['+', '    if (!isTauri()) {'],
+      ['+', '      demo.demoStageHunk(file, hunkIndex);'],
+      ['+', '      return;'],
+      ['+', '    }'],
+      [' ', "    return invoke('stage_hunk', { path, file, hunkIndex });"],
+    ],
+    'async stageHunk',
+  ),
+  packHunk(
+    633,
+    633,
+    [
+      [' ', '  async diffFile(path: string, file: string, staged: boolean): Promise<FileDiff> {'],
+      ['-', '    if (!isTauri()) return demo.demoFileDiffFor(file, staged);'],
+      ['+', '    if (!isTauri()) return demo.demoPartialFileDiff(file, staged);'],
+      [' ', "    return invoke('diff_file', { path, file, staged });"],
+    ],
+    'async diffFile',
+  ),
+];
+
+const DEMO_PARTIAL_STAGED_START = [1];
+let demoPartialStaged = new Set(DEMO_PARTIAL_STAGED_START);
+
+function syncPartialHunkStatus(): void {
+  const file = demoStatus.files.find((f) => f.path === DEMO_PARTIAL_HUNK_PATH);
+  if (!file) return;
+  file.staged = demoPartialStaged.size > 0 ? 'modified' : null;
+  file.unstaged = demoPartialStaged.size < DEMO_PARTIAL_HUNKS.length ? 'modified' : null;
+}
+
+export function resetDemoPartialHunks(): void {
+  demoPartialStaged = new Set(DEMO_PARTIAL_STAGED_START);
+  syncPartialHunkStatus();
+}
+
+export function demoStageHunk(file: string, hunkIndex: number): void {
+  if (file !== DEMO_PARTIAL_HUNK_PATH) return;
+  const unstaged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => !demoPartialStaged.has(i));
+  const original = unstaged[hunkIndex];
+  if (original === undefined) return;
+  demoPartialStaged.add(original);
+  syncPartialHunkStatus();
+}
+
+export function demoUnstageHunk(file: string, hunkIndex: number): void {
+  if (file !== DEMO_PARTIAL_HUNK_PATH) return;
+  const staged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => demoPartialStaged.has(i));
+  const original = staged[hunkIndex];
+  if (original === undefined) return;
+  demoPartialStaged.delete(original);
+  syncPartialHunkStatus();
+}
+
+function demoPartialFileDiff(staged: boolean): FileDiff {
+  const hunks = DEMO_PARTIAL_HUNKS.filter((_, i) =>
+    staged ? demoPartialStaged.has(i) : !demoPartialStaged.has(i),
+  );
+  return {
+    path: DEMO_PARTIAL_HUNK_PATH,
+    oldPath: null,
+    status: 'modified',
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+    ...hunkLineCounts(hunks),
+    hunks,
+  };
+}
+
 export function demoFileDiffFor(path: string, staged = false, oid?: string): FileDiff {
+  if (path === DEMO_LARGE_DELETE_PATH) {
+    return (
+      yarnDeletion ?? {
+        path,
+        oldPath: null,
+        status: 'deleted',
+        isBinary: false,
+        isImage: false,
+        oldImage: null,
+        newImage: null,
+        additions: 0,
+        deletions: 0,
+        hunks: [],
+      }
+    );
+  }
   if (oid) return generatedHistoryDiff(path, oid);
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
-  if (path === 'src/core/ipc.ts') {
-    const hunks = staged ? demoFileDiff.hunks.slice(0, 1) : demoFileDiff.hunks.slice(1);
-    return { ...demoFileDiff, path, hunks };
-  }
+  if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(staged);
   return { ...demoFileDiff, path };
 }
 
 export function demoFileText(path: string, staged = false): string | null {
+  if (path === DEMO_LARGE_DELETE_PATH) return null;
   const diff = demoFileDiffFor(path, staged);
   let max = 0;
   for (const hunk of diff.hunks) max = Math.max(max, hunk.newStart + hunk.newLines - 1);
@@ -774,7 +987,7 @@ const DEMO_COMMIT_FILE_PATHS = [
   'CHANGELOG.md',
 ];
 
-export function demoCommitFiles(): CommitFileInfo[] {
+export function demoCommitFiles(oid?: string): CommitFileInfo[] {
   const statuses = ['modified', 'new', 'deleted', 'modified'] as const;
   const extra = DEMO_COMMIT_FILE_PATHS.map((path, i) => ({
     path,
@@ -785,7 +998,7 @@ export function demoCommitFiles(): CommitFileInfo[] {
     additions: i % 5 === 3 ? 0 : (i % 7) * 6 + 4,
     deletions: i % 4 === 1 ? 0 : (i % 5) + 1,
   }));
-  return [
+  const files = [
     ...demoCommitDiff().map((diff) => ({
       path: diff.path,
       oldPath: diff.oldPath,
@@ -797,6 +1010,18 @@ export function demoCommitFiles(): CommitFileInfo[] {
     })),
     ...extra,
   ];
+  if (isLargeDeleteCommit(oid)) {
+    files.unshift({
+      path: DEMO_LARGE_DELETE_PATH,
+      oldPath: null,
+      status: 'deleted',
+      isBinary: false,
+      isImage: false,
+      additions: 0,
+      deletions: yarnDeletion?.deletions ?? 942,
+    });
+  }
+  return files;
 }
 
 const demoLaneColorsConflict = `import type { Lane } from './types';
@@ -1180,6 +1405,15 @@ export function demoEditors(): Array<{
 }
 
 export function demoFileBlame(file: string, rev?: string | null): FileBlame {
+  if (file === DEMO_LARGE_DELETE_PATH) {
+    const lines = [`/*! yarn 4.12.0 ${'x'.repeat(5001)} */`];
+    return {
+      path: file,
+      rev: rev ?? null,
+      lines,
+      hunks: paintBlameHunks(lines, [1], 0, false),
+    };
+  }
   const wc = demoStatus.files.find((f) => f.path === file);
   const atCommit = demoCommitFiles().find((f) => f.path === file);
   const script = BLAME_SCRIPTS[file];

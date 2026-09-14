@@ -3,6 +3,7 @@ import { cn, Hint, overlayTint } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { displayLineContent, MONO_CHAR_W, windowedLineContent } from '@/shared/highlight';
 import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared';
 import {
   attachesToHunkHeader,
@@ -16,7 +17,7 @@ export const LINE_H = 20;
 export const HEADER_H = 28;
 export const EXPAND_H = 28;
 export const EXPAND_BOTH_H = 40;
-const CHAR_W = 7.3;
+const CHAR_W = MONO_CHAR_W;
 
 export function expandRowHeight(buttons: ExpandButton[]): number {
   return buttons.length > 1 ? EXPAND_BOTH_H : EXPAND_H;
@@ -118,9 +119,10 @@ export function flattenDiff(
 }
 
 function visualLength(content: string): number {
+  const text = displayLineContent(content);
   let extra = 0;
-  for (let i = 0; i < content.length; i++) if (content[i] === '\t') extra += 3;
-  return content.length + extra;
+  for (let i = 0; i < text.length; i++) if (text[i] === '\t') extra += 3;
+  return text.length + extra;
 }
 
 let measureCtx: CanvasRenderingContext2D | null | undefined;
@@ -150,7 +152,7 @@ export function measureWidth(content: string): number {
   }
   if (!measureCtx) return visualLength(content) * CHAR_W;
   if (measureFont) measureCtx.font = measureFont;
-  return measureCtx.measureText(content.replace(/\t/g, '    ')).width;
+  return measureCtx.measureText(displayLineContent(content).replace(/\t/g, '    ')).width;
 }
 
 const MEASURE_CANDIDATES = 20;
@@ -181,7 +183,7 @@ function* rowContents(rows: FlatRow[]): Iterable<string> {
   }
 }
 
-const ROW_W: React.CSSProperties = { minWidth: '100%', width: 'max-content' };
+const ROW_W: React.CSSProperties = { width: '100%', overflow: 'hidden' };
 
 const GutterCell = memo(function GutterCell({
   text,
@@ -223,6 +225,7 @@ interface CommonProps {
   search?: SearchRanges;
   onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
   hoverHunk?: number | null;
+  commentEpoch?: number;
 }
 
 const EXPAND_LABEL: Record<ExpandButton, string> = {
@@ -397,7 +400,7 @@ function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivE
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => rowSize(rows[index]),
-    overscan: 24,
+    overscan: 8,
   });
 }
 
@@ -405,34 +408,30 @@ export const panControllers = new WeakMap<HTMLElement, (dx: number) => void>();
 
 function useHorizontalPan(
   panes: React.RefObject<HTMLDivElement>[],
-  layers: React.RefObject<HTMLDivElement>[],
   width: number,
+  onX: (x: number) => void,
 ) {
   const x = useRef(0);
+  const onXRef = useRef(onX);
+  onXRef.current = onX;
   useEffect(() => {
     let raf = 0;
     const maxX = () => {
       const pane = panes.find((p) => p.current)?.current;
       if (!pane) return 0;
-      let w = width;
-      for (const layer of layers) {
-        if (layer.current) w = Math.max(w, layer.current.scrollWidth);
-      }
-      return Math.max(0, w - pane.clientWidth);
+      return Math.max(0, width - pane.clientWidth);
     };
     const apply = () => {
       raf = 0;
       x.current = Math.min(x.current, maxX());
-      for (const layer of layers) {
-        if (layer.current) layer.current.style.transform = `translateX(${-x.current}px)`;
-      }
+      onXRef.current(x.current);
     };
     const panBy = (dx: number) => {
       x.current = Math.min(Math.max(0, x.current + dx), maxX());
       apply();
     };
     const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical → outer scroller
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
       const next = Math.min(Math.max(0, x.current + dx), maxX());
       e.preventDefault();
@@ -453,7 +452,21 @@ function useHorizontalPan(
         panControllers.delete(el);
       }
     };
-  }, [panes, layers, width]);
+  }, [panes, width]);
+}
+
+function usePaneWidth(pane: React.RefObject<HTMLDivElement>) {
+  const [w, setW] = useState(960);
+  useLayoutEffect(() => {
+    const el = pane.current;
+    if (!el) return;
+    const update = () => setW(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pane]);
+  return w;
 }
 
 function HeaderContent({
@@ -483,6 +496,7 @@ export function VirtualInlineDiff({
   search,
   onExpand,
   hoverHunk = null,
+  commentEpoch,
 }: CommonProps) {
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
   const items = virtualizer.getVirtualItems();
@@ -493,8 +507,10 @@ export function VirtualInlineDiff({
   const paneRef = useRef<HTMLDivElement>(null!);
   const layerRef = useRef<HTMLDivElement>(null!);
   const panes = useMemo(() => [paneRef], []);
-  const layers = useMemo(() => [layerRef], []);
-  useHorizontalPan(panes, layers, width);
+  const [panX, setPanX] = useState(0);
+  const viewW = usePaneWidth(paneRef);
+  useHorizontalPan(panes, width, setPanX);
+  const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
 
   return (
     <div className="flex items-start">
@@ -563,7 +579,7 @@ export function VirtualInlineDiff({
           ref={layerRef}
           data-diff-layer
           className="absolute inset-y-0 left-0"
-          style={{ width, minWidth: '100%', tabSize: 4 }}
+          style={{ width: '100%', minWidth: '100%', tabSize: 4 }}
         >
           {items.map((item) => {
             const row = rows[item.index];
@@ -590,6 +606,8 @@ export function VirtualInlineDiff({
                     useWordDiff={useWordDiff}
                     side={row.line.kind === 'deletion' ? 'old' : 'new'}
                     wrap={false}
+                    commentEpoch={commentEpoch}
+                    paint={paintOf(row.line.content)}
                   />
                 </LineContent>
               </div>
@@ -646,6 +664,8 @@ function SplitHalf({
   search,
   onExpand,
   hoverHunk = null,
+  commentEpoch,
+  paintOf,
 }: CommonProps & {
   items: ReturnType<ReturnType<typeof useDiffVirtualizer>['getVirtualItems']>;
   total: number;
@@ -653,6 +673,7 @@ function SplitHalf({
   side: 'old' | 'new';
   paneRef: React.RefObject<HTMLDivElement>;
   layerRef: React.RefObject<HTMLDivElement>;
+  paintOf: (content: string) => string;
 }) {
   const bgOf = (row: FlatRow): string => {
     const hovered = row.kind !== 'expand' && row.hunkIndex === hoverHunk;
@@ -741,7 +762,7 @@ function SplitHalf({
           ref={layerRef}
           data-diff-layer
           className="absolute inset-y-0 left-0"
-          style={{ width, minWidth: '100%', tabSize: 4 }}
+          style={{ width: '100%', minWidth: '100%', tabSize: 4 }}
         >
           {items.map((item) => {
             const row = rows[item.index];
@@ -769,6 +790,8 @@ function SplitHalf({
                     useWordDiff={useWordDiff}
                     side={side}
                     wrap={false}
+                    commentEpoch={commentEpoch}
+                    paint={paintOf(line.content)}
                   />
                 </LineContent>
               </div>
@@ -824,11 +847,11 @@ export function VirtualSplitDiff(props: CommonProps) {
   const layerL = useRef<HTMLDivElement>(null!);
   const layerR = useRef<HTMLDivElement>(null!);
   const panes = useMemo(() => [paneL, paneR], []);
-  const layers = useMemo(() => [layerL, layerR], []);
-
+  const [panX, setPanX] = useState(0);
+  const viewW = usePaneWidth(paneL);
   const width = useMemo(() => contentWidth(rowContents(props.rows)), [props.rows]);
-
-  useHorizontalPan(panes, layers, width);
+  useHorizontalPan(panes, width, setPanX);
+  const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
 
   return (
     <div className="flex items-start">
@@ -840,6 +863,7 @@ export function VirtualSplitDiff(props: CommonProps) {
         side="old"
         paneRef={paneL}
         layerRef={layerL}
+        paintOf={paintOf}
       />
       <SplitHalf
         {...props}
@@ -849,6 +873,7 @@ export function VirtualSplitDiff(props: CommonProps) {
         side="new"
         paneRef={paneR}
         layerRef={layerR}
+        paintOf={paintOf}
       />
     </div>
   );

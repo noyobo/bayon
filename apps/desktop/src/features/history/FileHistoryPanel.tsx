@@ -29,10 +29,11 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
+import { useDiffSelectAll } from '@/features/diff/diffCopy';
+import { wrapUnavailable } from '@/features/diff/diffShared';
+import { useDiffFind } from '@/features/diff/diffSearch';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
 import { DiffViewer } from '@/features/diff/DiffViewer';
-import { useDiffSelectAll } from '@/features/diff/diffCopy';
-import { useDiffFind } from '@/features/diff/diffSearch';
 import { useExpandedDiff } from '@/features/diff/textDiffExpansion';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
@@ -298,11 +299,20 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
             <WholeWord className="size-3.5" />
           </Button>
         </Hint>
-        <Hint label={wrapLines ? 'Lines wrapped — click for horizontal scroll' : 'Wrap long lines'}>
+        <Hint
+          label={
+            textDiff && wrapUnavailable(textDiff)
+              ? 'Wrapping is off for large files to keep scrolling smooth'
+              : wrapLines
+                ? 'Lines wrapped — click for horizontal scroll'
+                : 'Wrap long lines'
+          }
+        >
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="Toggle line wrapping"
+            disabled={!!textDiff && wrapUnavailable(textDiff)}
             className={cn(wrapLines && 'bg-surface-raised text-primary')}
             onClick={() => setWrapLines(!wrapLines)}
           >
