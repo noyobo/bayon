@@ -10,7 +10,7 @@ export const FILE_ROW_STRIDE = FILE_ROW_HEIGHT;
 
 export const fileRowAdjacentClass = 'file-list-row';
 
-export const fileRowClass = `${fileRowAdjacentClass} group relative flex h-7 shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs outline-none`;
+export const fileRowClass = `${fileRowAdjacentClass} group relative flex h-7 w-full min-w-0 shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs outline-none`;
 
 /** Label inside the overlay — Delete / Resolve. */
 export const fileRowActionClass =

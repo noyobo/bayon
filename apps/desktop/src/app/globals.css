@@ -81,22 +81,38 @@ pre,
   display: none;
 }
 
-/* Resizable panel handles */
-[data-panel-resize-handle-id] {
+/* Resizable panel handles (react-resizable-panels v4: data-separator).
+   Match Working Copy commit-box grip: short centered pill on hover/active. */
+[data-separator] {
   position: relative;
 }
-[data-panel-resize-handle-id]::after {
+[data-separator]::after {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: -4px;
 }
-[data-panel-resize-handle-id][data-resize-handle-state="hover"]::before,
-[data-panel-resize-handle-id][data-resize-handle-state="drag"]::before {
+[data-separator="hover"]::before,
+[data-separator="focus"]::before,
+[data-separator="active"]::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: hsl(var(--primary) / 0.5);
-  border-radius: 2px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.6);
+  pointer-events: none;
+}
+[data-separator="active"]::before {
+  background: hsl(var(--primary));
+}
+[data-separator][aria-orientation="horizontal"]::before {
+  width: 2.5rem; /* w-10 */
+  height: 0.125rem; /* h-0.5 */
+}
+[data-separator][aria-orientation="vertical"]::before {
+  width: 0.125rem;
+  height: 2.5rem;
 }
 
 /* Syntax palette flows from theme tokens (see design-system themes.css) */

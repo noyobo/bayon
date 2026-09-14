@@ -168,8 +168,10 @@ const FileRow = memo(function FileRow({
     />
   );
   if (treeMode) return row;
+  // Hint's default inline-flex sizes to content — pass w-full/min-w-0 or
+  // FilePathLabel measures an unconstrained width and never ellipsizes (#86).
   return (
-    <Hint label={file.path} side="left" className="font-mono">
+    <Hint label={file.path} side="left" className="font-mono" triggerClassName="min-w-0 w-full">
       {row}
     </Hint>
   );
@@ -226,7 +228,7 @@ function VirtualFileList({
       {virtualizer.getVirtualItems().map((item) => (
         <div
           key={item.key}
-          className="absolute left-0 w-full"
+          className="absolute left-0 w-full min-w-0"
           style={{
             top: 0,
             height: item.size,

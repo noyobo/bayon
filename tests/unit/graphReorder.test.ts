@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'bun:test';
+import { firstParentChainFromHead, planGraphReorder } from '@angkorgit/core';
+
+function commit(oid: string, parent?: string, merge?: string) {
+  return {
+    oid,
+    parents: merge ? [parent!, merge] : parent ? [parent] : [],
+  };
+}
+
+describe('firstParentChainFromHead', () => {
+  it('walks newest-first until missing or merge', () => {
+    const commits = [commit('h', 'a'), commit('a', 'b'), commit('b', 'm'), commit('m', 'x', 'y')];
+    expect(firstParentChainFromHead(commits, 'h')).toEqual(['h', 'a', 'b']);
+  });
+
+  it('stops before HEAD when HEAD is a merge', () => {
+    expect(firstParentChainFromHead([commit('h', 'a', 'b')], 'h')).toEqual([]);
+  });
+});
+
+describe('planGraphReorder', () => {
+  const commits = [
+    commit('h', 'a'),
+    commit('a', 'b'),
+    commit('b', 'c'),
+    commit('c', 'base'),
+    commit('other', 'x'),
+  ];
+
+  it('moves an older commit up and keeps base below the range', () => {
+    const plan = planGraphReorder(commits, 'h', 'c', 'a');
+    expect(plan).toEqual({
+      ok: true,
+      baseOid: 'base',
+      orderOids: ['b', 'a', 'c', 'h'],
+    });
+  });
+
+  it('rejects commits off the first-parent chain', () => {
+    const plan = planGraphReorder(commits, 'h', 'other', 'a');
+    expect(plan.ok).toBe(false);
+  });
+
+  it('rejects a no-op drop', () => {
+    expect(planGraphReorder(commits, 'h', 'a', 'a')).toEqual({
+      ok: false,
+      reason: 'unchanged',
+    });
+  });
+
+  it('rejects reordering when the oldest has no parent', () => {
+    const linearRoot = [commit('h', 'a'), commit('a')];
+    expect(planGraphReorder(linearRoot, 'h', 'a', 'h')).toEqual({
+      ok: false,
+      reason: 'Cannot reorder from the root commit',
+    });
+  });
+});

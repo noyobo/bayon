@@ -20,13 +20,14 @@ import {
   X,
 } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
+import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FilePathLabel } from '@/components/FilePathLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { RelativeTime } from '@/components/RelativeTime';
+import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { LargeTextBlankslate } from '@/features/diff/DiffViewer';
 import { isGatedLargeText, revealLargeDiff } from '@/features/diff/largeTextDiff';
@@ -350,12 +351,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               </div>
             </div>
           </Panel>
-          <Separator
-            className="group relative w-1.5 shrink-0 cursor-col-resize"
-            aria-label="Resize blame columns"
-          >
-            <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border-subtle transition-colors group-hover:bg-primary/60 group-data-[resize-handle-state=drag]:bg-primary" />
-          </Separator>
+          <ResizeSeparator className="w-px" aria-label="Resize blame columns" />
           <Panel id="blame-code" minSize="30%" className="min-w-0">
             <div
               ref={codeScrollRef}

@@ -97,8 +97,27 @@ export function InteractiveRebaseDialog() {
         const squashOids = new Set(preset?.squashOids ?? []);
         const dropOids = new Set(preset?.dropOids ?? []);
         const seenSquash = { current: false };
+        const newestFirst = [...commits];
+        const oldestFirst = newestFirst.reverse();
+        const orderOids = preset?.orderOids ?? [];
+        const ordered =
+          orderOids.length === 0
+            ? oldestFirst
+            : (() => {
+                const byOid = new Map(oldestFirst.map((c) => [c.oid, c]));
+                const picked: CommitInfo[] = [];
+                for (const oid of orderOids) {
+                  const commit = byOid.get(oid);
+                  if (commit) {
+                    picked.push(commit);
+                    byOid.delete(oid);
+                  }
+                }
+                for (const commit of byOid.values()) picked.push(commit);
+                return picked;
+              })();
         setRows(
-          [...commits].reverse().map((commit) => ({
+          ordered.map((commit) => ({
             commit,
             action: presetAction(commit, squashOids, dropOids, seenSquash),
             message: '',

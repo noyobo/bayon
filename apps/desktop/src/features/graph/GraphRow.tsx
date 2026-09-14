@@ -9,9 +9,10 @@ import {
   FolderTree,
   GitMerge,
   Monitor,
+  SeparatorHorizontal,
   Tag as TagIcon,
 } from 'lucide-react';
-import { memo } from 'react';
+import { memo, type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { IssueChips, IssueText } from '@/components/IssueText';
@@ -19,6 +20,9 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { DEFAULT_GRAPH_COLUMNS, type GraphColumns } from '@/features/ui/store';
 
 const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository';
+
+/** Reorder-mode handle column — fixed, not the date text width. */
+export const REORDER_HANDLE_WIDTH = 40;
 
 export const ROW_HEIGHT = 32;
 export const REF_COL_WIDTH = 150;
@@ -501,6 +505,13 @@ interface Props {
   onCheckoutRef: (ref: RefInfo) => void;
   onRefMenu: (event: React.MouseEvent, ref: RefInfo, commit: CommitInfo) => void;
   onResetToRemote: (ref: RefInfo, commit: CommitInfo) => void;
+  reorderMode?: boolean;
+  canReorder?: boolean;
+  /** This row is the one being dragged — dim in place (ghost follows the pointer). */
+  reorderDragging?: boolean;
+  /** Show an insertion line above this row while dragging. */
+  reorderInsertBefore?: boolean;
+  onReorderPointerDown?: (event: ReactPointerEvent, oid: string) => void;
 }
 
 export const CommitRow = memo(function CommitRow({
@@ -521,9 +532,15 @@ export const CommitRow = memo(function CommitRow({
   onCheckoutRef,
   onRefMenu,
   onResetToRemote,
+  reorderMode = false,
+  canReorder = false,
+  reorderDragging = false,
+  reorderInsertBefore = false,
+  onReorderPointerDown,
 }: Props) {
   const isMergeCommit = commit.parents.length > 1;
   const isStash = commit.refs.some((ref) => ref.kind === 'stash');
+  const showDateCol = columns.date || reorderMode;
   const refCell = columns.refs ? (
     <RefCell
       refs={commit.refs}
@@ -541,15 +558,23 @@ export const CommitRow = memo(function CommitRow({
     <div
       role="row"
       aria-selected={selected}
+      data-graph-oid={commit.oid}
       className={cn(
-        'flex h-8 cursor-pointer select-none items-center gap-2 pr-4 text-sm transition-colors',
+        'relative flex h-8 cursor-pointer select-none items-center gap-2 pr-4 text-sm transition-colors',
         columns.refs ? 'pl-1' : 'pl-4',
         selected ? 'bg-primary/10' : 'hover:bg-surface-raised',
         commit.isHead && 'font-medium',
+        reorderDragging && 'opacity-35',
       )}
       onClick={(e) => onSelect(commit.oid, e)}
       onContextMenu={(e) => onContextMenu(e, commit)}
     >
+      {reorderInsertBefore && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-2 top-0 z-10 h-0.5 -translate-y-1/2 rounded-full bg-primary"
+        />
+      )}
       {refCell}
       {showGutter && (
         <GraphGutter
@@ -624,14 +649,44 @@ export const CommitRow = memo(function CommitRow({
           {commit.shortOid.slice(0, 7)}
         </button>
       )}
-      {columns.date && (
-        <RelativeTime
-          time={commit.author.time}
-          side="right"
-          equalWidth
-          className="text-[11px] text-faint"
-        />
-      )}
+      {showDateCol &&
+        (reorderMode ? (
+          <span
+            className="flex shrink-0 items-center justify-center"
+            style={{ width: REORDER_HANDLE_WIDTH }}
+          >
+            {canReorder ? (
+              <Hint label="Drag to reorder" side="left">
+                <button
+                  type="button"
+                  aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
+                  className="inline-flex size-6 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing"
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    onReorderPointerDown?.(e, commit.oid);
+                  }}
+                >
+                  <SeparatorHorizontal className="size-3.5" aria-hidden />
+                </button>
+              </Hint>
+            ) : (
+              <span
+                className="inline-flex size-6 items-center justify-center text-faint/40"
+                aria-hidden
+              >
+                <SeparatorHorizontal className="size-3.5" />
+              </span>
+            )}
+          </span>
+        ) : (
+          <RelativeTime
+            time={commit.author.time}
+            side="right"
+            equalWidth
+            className="text-[11px] text-faint"
+          />
+        ))}
       {!columns.message && <span className="min-w-0 flex-1" />}
     </div>
   );

@@ -23,11 +23,12 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
+import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FilePathLabel } from '@/components/FilePathLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -1431,9 +1432,7 @@ export function ConflictResolver({
               </div>
             )}
           </Panel>
-          <Separator className="group relative h-1.5 shrink-0 cursor-row-resize">
-            <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border transition-colors group-hover:bg-primary/60 group-data-[resize-handle-state=drag]:bg-primary" />
-          </Separator>
+          <ResizeSeparator className="h-px" aria-label="Resize conflict panels" />
           <Panel id="result" defaultSize="40%" minSize="20%" className="relative flex flex-col">
             <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-1.5">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">

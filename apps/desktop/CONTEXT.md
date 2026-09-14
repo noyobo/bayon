@@ -173,6 +173,10 @@ _Avoid_: Open in editor（在编辑器中打开）
 Replacing the last commit from the Working copy, instead of creating a new one.
 _Avoid_: Undo（撤销）, 修改提交（过宽）
 
+**Reorder mode**:
+A session switch on the Graph: the date column becomes a drag handle so commits on the current branch first-parent chain can be rearranged. Dropping opens Interactive rebase with the new order — it does not rewrite history by itself.
+_Avoid_: drag mode（拖动模式）, History reorder（Desktop 的叫法）, 默认可拖
+
 **Fetch and clear local branches**:
 Fetch, then delete local branches whose upstream on that Remote is gone. Default Fetch does not do this.
 _Avoid_: Fetch（获取 — 默认 Fetch 不清分支）, 清理分支（过宽）

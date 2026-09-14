@@ -1,13 +1,8 @@
 import { cn, Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
-import {
-  Group,
-  Panel,
-  type PanelImperativeHandle,
-  Separator,
-  useDefaultLayout,
-} from 'react-resizable-panels';
+import { Group, Panel, type PanelImperativeHandle, useDefaultLayout } from 'react-resizable-panels';
+import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
 import { DiffPanel } from '@/features/diff/DiffPanel';
 import { RangeDiffPanel } from '@/features/diff/RangeDiffPanel';
@@ -226,7 +221,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
                   <Panel id="graph" defaultSize="28%" minSize="18%">
                     {graph}
                   </Panel>
-                  <Separator className={cn('w-px bg-border-subtle', view.focusMode && 'hidden')} />
+                  <ResizeSeparator className={cn('w-px', view.focusMode && 'hidden')} />
                   <Panel
                     panelRef={inspectorPanel}
                     id="inspector"
@@ -238,7 +233,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
                   >
                     {!view.focusMode && <Inspector />}
                   </Panel>
-                  <Separator className="w-px bg-border-subtle" />
+                  <ResizeSeparator className="w-px" />
                   <Panel id="diff" defaultSize={DIFF_DOCK_DEFAULT_SIZE} minSize="22%">
                     <FileViewHost fileView={fileView} empty />
                   </Panel>
@@ -251,7 +246,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
           </Panel>
           {terminalOpen && (
             <>
-              <Separator className="h-px bg-border-subtle" />
+              <ResizeSeparator className="h-px" />
               <Panel id="terminal" defaultSize="30%" minSize="12%" maxSize="60%">
                 <TerminalSlot />
               </Panel>
@@ -281,7 +276,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         >
           {view.showSidebar && <Sidebar />}
         </Panel>
-        <Separator className={cn('w-px bg-border-subtle', !view.showSidebar && 'hidden')} />
+        <ResizeSeparator className={cn('w-px', !view.showSidebar && 'hidden')} />
         <Panel id="center" defaultSize="54%" minSize="30%">
           <Group
             orientation="vertical"
@@ -294,7 +289,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
             </Panel>
             {terminalOpen && (
               <>
-                <Separator className="h-px bg-border-subtle" />
+                <ResizeSeparator className="h-px" />
                 <Panel id="terminal" defaultSize="30%" minSize="12%" maxSize="60%">
                   <TerminalSlot />
                 </Panel>
@@ -302,7 +297,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
             )}
           </Group>
         </Panel>
-        <Separator className={cn('w-px bg-border-subtle', view.focusMode && 'hidden')} />
+        <ResizeSeparator className={cn('w-px', view.focusMode && 'hidden')} />
         <Panel
           panelRef={inspectorPanel}
           id="inspector"

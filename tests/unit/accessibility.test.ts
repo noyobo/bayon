@@ -362,6 +362,28 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
   });
 
+  it('Reorder mode toggle and grip-only drag handles are named', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const graph = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/graph/CommitGraph.tsx'),
+      'utf8',
+    );
+    const row = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
+      'utf8',
+    );
+    expect(graph).toContain(
+      "aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}",
+    );
+    expect(graph).toContain('aria-pressed={reorderMode}');
+    expect(graph).toContain('Hand');
+    expect(row).toContain('aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}');
+    expect(row).toContain('onReorderPointerDown');
+    expect(row).toContain('hover:bg-surface-raised');
+    expect(row).toContain('SeparatorHorizontal');
+  });
+
   it('lists files first and splits the message on a saved drag handle', () => {
     const fs = require('fs');
     const path = require('path');

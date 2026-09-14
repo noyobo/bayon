@@ -8,6 +8,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Overlong filenames keep their extension.** When even the basename is too wide, `FilePathLabel` drops the directory and ellipsizes the stem (`VeryLongComp...tsx`) via shared `truncateFilename` (#87).
+- **Graph Reorder mode.** Toolbar grip toggles a session-only mode: the date column becomes a drag handle (grip only). Dropping a first-parent commit opens Interactive rebase with the new order pre-filled — confirm before history rewrites. Esc exits (#85).
 - **Disabled controls explain the next step on hover.** `Hint` wraps a hittable span so `disabled` buttons still tip. Commit mirrors its guards (`Stage files to commit`, then message, then amend); Blame / wrap / undo / AI / Create PR / zoom and similar chrome follow the same pattern (#83).
 - **Sticky list group headers.** Shared `StickyListHeader` keeps pane titles (Files, Changes, Staged, Conflicts) and nested group titles stuck while scrolling; Working Copy matches Commit Files. Scroll padding keeps ↑/↓ selection clear of the sticky chrome. Palette group headings (⌘K / ⌘O) are full-bleed with border-y, sticky, and drop the top border when flush under the search field. Sticky plates use the same frosted glass as the Graph WIP row (`bg-surface/95 backdrop-blur-sm`) (#82).
 - **Manage tags panel.** ⌘K / Go to Panel / Sidebar Tags → Manage tags. Filter, ↑ for unpushed, Enter for actions (go to commit, push, checkout detached, delete). Completes Tags next to Switch Branch (#3).
@@ -58,6 +60,10 @@ All notable changes to AngKorGit are documented here. The format follows
   clicking outside dismisses it; choosing a ref does not.
 
 ### Fixed
+
+- **Narrow file lists keep the basename visible.** `FilePathLabel` let a long directory win the flex fight and `overflow-hidden` clipped the filename. Working Copy Changes/Staged also wrapped each row in `Hint` without `triggerClassName="min-w-0 w-full"`, so the label measured an unconstrained width and never ellipsized (Conflicts looked fine because they skip that Hint). Directory spans shrink, font probes copy faces, and file-row Hints constrain width (#86).
+
+- **Panel drag seams look the same everywhere.** After `react-resizable-panels` v4, hover/active CSS still targeted the old handle attributes, and Blame / Commit / Conflict reinvented thicker seams. All library Separators share the Working Copy short centered primary pill plus “Drag to resize · double-click to reset” (#84).
 
 - **Selecting a commit no longer covers the graph in Standard layout.** Auto-opening the first file only runs in Preview (right dock). Standard keeps the graph; open a file from the inspector when you want Diff (#79).
 

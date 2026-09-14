@@ -1,8 +1,14 @@
-import { type CommitInfo, flatGraphRows, type RefInfo } from '@angkorgit/core';
+import {
+  type CommitInfo,
+  firstParentChainFromHead,
+  flatGraphRows,
+  planGraphReorder,
+  type RefInfo,
+} from '@angkorgit/core';
 import {
   Button,
-  cn,
   ContextMenu,
+  cn,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -34,6 +40,7 @@ import {
   GitBranchPlus,
   GitCommitHorizontal,
   GitMerge,
+  Hand,
   ListOrdered,
   ListRestart,
   RotateCcw,
@@ -44,12 +51,21 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
-import { TagPlus } from '@/components/TagPlus';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { confirmDialog } from '@/components/confirm';
 import { RelativeTimeColumnLabel } from '@/components/RelativeTime';
+import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { type UndoKind, useUndo } from '@/features/history/store';
 import { type OperationContext, pushOperation } from '@/features/repository/operations';
@@ -66,6 +82,7 @@ import {
   LANE_WIDTH,
   laneWidthFor,
   REF_COL_WIDTH,
+  REORDER_HANDLE_WIDTH,
   ROW_HEIGHT,
 } from './GraphRow';
 import { nextGraphCursor } from './graphCursor';
@@ -128,8 +145,11 @@ export function CommitGraph() {
   const compact = useUi((s) => s.layout === 'preview');
   const storedColumns = useUi((s) => s.graphColumns);
   const storedTail = useUi((s) => s.graphTail);
+  const reorderMode = useUi((s) => s.reorderMode);
+  const setReorderMode = useUi((s) => s.setReorderMode);
   const graphColumns = compact ? PREVIEW_COLUMNS : storedColumns;
   const graphTail = compact ? false : storedTail;
+  const displayColumns = reorderMode ? { ...graphColumns, date: true } : graphColumns;
   const displayRows = compact ? flatGraphRows(commits, 0, hasMore) : rows;
   const setGraphTail = useUi((s) => s.setGraphTail);
   const setGraphColumn = useUi((s) => s.setGraphColumn);
@@ -145,9 +165,142 @@ export function CommitGraph() {
   const [refMenu, setRefMenu] = useState<RefMenuState | null>(null);
   const [searchDraft, setSearchDraft] = useState(find?.text ?? '');
   const [authorDraft, setAuthorDraft] = useState(find?.author ?? '');
+  const [draggingOid, setDraggingOid] = useState<string | null>(null);
+  const [dropOid, setDropOid] = useState<string | null>(null);
+  const [ghost, setGhost] = useState<{
+    oid: string;
+    summary: string;
+    shortOid: string;
+    x: number;
+    y: number;
+    width: number;
+  } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const dragRef = useRef<{
+    oid: string;
+    started: boolean;
+    originX: number;
+    originY: number;
+    width: number;
+    summary: string;
+    shortOid: string;
+    dropOid: string | null;
+  } | null>(null);
 
   const path = repo?.path ?? '';
+  const headOid = repo?.headOid ?? commits.find((c) => c.isHead)?.oid ?? '';
+  const reorderChain = useMemo(() => {
+    if (!reorderMode || !headOid) return new Set<string>();
+    return new Set(firstParentChainFromHead(commits, headOid));
+  }, [reorderMode, headOid, commits]);
+
+  const finishReorderDrag = useCallback(
+    (fromOid: string, toOid: string | null) => {
+      setDraggingOid(null);
+      setDropOid(null);
+      setGhost(null);
+      dragRef.current = null;
+      if (!toOid || !headOid || fromOid === toOid) return;
+      const plan = planGraphReorder(commits, headOid, fromOid, toOid);
+      if (!plan.ok) {
+        if (plan.reason !== 'unchanged') toast.error(plan.reason);
+        return;
+      }
+      openDialog('interactiveRebase', {
+        baseOid: plan.baseOid,
+        orderOids: plan.orderOids,
+      });
+    },
+    [commits, headOid, openDialog],
+  );
+
+  const onReorderPointerDown = useCallback(
+    (e: ReactPointerEvent, oid: string) => {
+      if (e.button !== 0 || e.shiftKey) return;
+      const commit = commits.find((c) => c.oid === oid);
+      if (!commit || !reorderChain.has(oid)) return;
+      e.preventDefault();
+      const row = (e.currentTarget as HTMLElement).closest('[data-graph-oid]');
+      const width = row?.getBoundingClientRect().width ?? 320;
+      dragRef.current = {
+        oid,
+        started: false,
+        originX: e.clientX,
+        originY: e.clientY,
+        width,
+        summary: commit.summary,
+        shortOid: commit.shortOid.slice(0, 7),
+        dropOid: null,
+      };
+
+      const onMove = (ev: PointerEvent) => {
+        const drag = dragRef.current;
+        if (!drag || drag.oid !== oid) return;
+        const dx = ev.clientX - drag.originX;
+        const dy = ev.clientY - drag.originY;
+        if (!drag.started) {
+          if (dx * dx + dy * dy < 25) return;
+          drag.started = true;
+          setDraggingOid(oid);
+          setGhost({
+            oid,
+            summary: drag.summary,
+            shortOid: drag.shortOid,
+            x: ev.clientX,
+            y: ev.clientY,
+            width: drag.width,
+          });
+        } else {
+          setGhost((g) => (g ? { ...g, x: ev.clientX, y: ev.clientY } : g));
+        }
+
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        const target = el?.closest('[data-graph-oid]') as HTMLElement | null;
+        const overOid = target?.dataset.graphOid ?? null;
+        if (overOid && overOid !== oid && reorderChain.has(overOid)) {
+          drag.dropOid = overOid;
+          setDropOid(overOid);
+        }
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        const drag = dragRef.current;
+        if (!drag || drag.oid !== oid) return;
+        if (drag.started) {
+          finishReorderDrag(oid, drag.dropOid);
+        } else {
+          dragRef.current = null;
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [commits, finishReorderDrag, reorderChain],
+  );
+
+  useEffect(() => {
+    if (!reorderMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (dragRef.current?.started || draggingOid) {
+        e.preventDefault();
+        setDraggingOid(null);
+        setDropOid(null);
+        setGhost(null);
+        dragRef.current = null;
+        return;
+      }
+      setReorderMode(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reorderMode, setReorderMode, draggingOid]);
+
   const graphFocusSeq = useUi((s) => s.graphFocusSeq);
   useEffect(() => {
     if (graphFocusSeq > 0) listFocusRef.current?.focus();
@@ -541,6 +694,23 @@ export function CommitGraph() {
             {commits.length.toLocaleString()}
             {hasMore ? '+' : ''} commit{commits.length === 1 && !hasMore ? '' : 's'}
           </span>
+          <Hint
+            label={
+              reorderMode
+                ? 'Exit reorder mode (Esc)'
+                : 'Reorder commits — drag the handle on the date column'
+            }
+          >
+            <Button
+              variant={reorderMode ? 'secondary' : 'ghost'}
+              size="icon-sm"
+              aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}
+              aria-pressed={reorderMode}
+              onClick={() => setReorderMode(!reorderMode)}
+            >
+              <Hand className="size-3.5" />
+            </Button>
+          </Hint>
           {!compact && (
             <DropdownMenu>
               <Hint label="Graph display">
@@ -624,11 +794,19 @@ export function CommitGraph() {
                 Hash
               </span>
             )}
-            {graphColumns.date && (
-              <RelativeTimeColumnLabel className="text-[11px] text-faint">
-                <span className="text-[10px] font-semibold uppercase tracking-wide">Date</span>
-              </RelativeTimeColumnLabel>
-            )}
+            {displayColumns.date &&
+              (reorderMode ? (
+                <span
+                  className="flex shrink-0 items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-faint"
+                  style={{ width: REORDER_HANDLE_WIDTH }}
+                >
+                  Move
+                </span>
+              ) : (
+                <RelativeTimeColumnLabel className="text-[11px] text-faint">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide">Date</span>
+                </RelativeTimeColumnLabel>
+              ))}
             {!graphColumns.message && <span className="min-w-0 flex-1" />}
           </div>
           <div
@@ -708,7 +886,7 @@ export function CommitGraph() {
                         gutterWidth={gutterWidth}
                         selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
                         laneWidth={laneWidth}
-                        columns={graphColumns}
+                        columns={displayColumns}
                         showTail={graphTail}
                         showUnpushedSlot={showUnpushedSlot}
                         unpushed={unpushedOids.has(commit.oid)}
@@ -719,12 +897,35 @@ export function CommitGraph() {
                         onCheckoutRef={checkoutRef}
                         onRefMenu={onRefMenu}
                         onResetToRemote={resetToRemote}
+                        reorderMode={reorderMode}
+                        canReorder={reorderChain.has(commit.oid)}
+                        reorderDragging={draggingOid === commit.oid}
+                        reorderInsertBefore={dropOid === commit.oid}
+                        onReorderPointerDown={onReorderPointerDown}
                       />
                     </div>
                   );
                 })}
               </div>
             )}
+            {ghost &&
+              createPortal(
+                <div
+                  aria-hidden
+                  className="pointer-events-none fixed z-[200] flex h-8 items-center gap-2 rounded-md border border-border bg-surface-raised px-3 text-sm shadow-soft"
+                  style={{
+                    left: ghost.x + 8,
+                    top: ghost.y + 12,
+                    width: Math.min(ghost.width, 420),
+                  }}
+                >
+                  <span className="shrink-0 font-mono text-[11px] text-faint">
+                    {ghost.shortOid}
+                  </span>
+                  <span className="min-w-0 truncate">{ghost.summary || '(no message)'}</span>
+                </div>,
+                document.body,
+              )}
             {error && rows.length > 0 && !loading && (
               <div className="flex items-center justify-center gap-2 px-3 py-2 text-xs text-danger">
                 <span className="[overflow-wrap:anywhere]">

@@ -32,12 +32,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
+import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { IssueText } from '@/components/IssueText';
 import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
+import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import {
   FileTree,
@@ -352,7 +353,13 @@ export function CommitDetails({
     const diffOid = diff.sourceOid ?? commit.oid;
     const active = cursorPath === diff.path && cursorOid === diffOid;
     return (
-      <Hint key={diff.path} label={diff.path} side="left" className="font-mono">
+      <Hint
+        key={diff.path}
+        label={diff.path}
+        side="left"
+        className="font-mono"
+        triggerClassName="min-w-0 w-full"
+      >
         <FileListRow
           path={diff.path}
           kind={diff.status}
@@ -360,7 +367,7 @@ export function CommitDetails({
           data-active-file={active || undefined}
           data-selected-file-row={active || undefined}
           className={cn(
-            'group w-full text-left',
+            'group text-left',
             active ? 'bg-primary/10 text-foreground' : 'hover:bg-surface-raised',
             stash && picked.has(diff.path) && !active && 'bg-primary/5',
           )}
@@ -644,12 +651,7 @@ export function CommitDetails({
             />
           </div>
         </Panel>
-        <Separator
-          className="group relative h-1.5 shrink-0 cursor-row-resize"
-          aria-label="Resize commit message"
-        >
-          <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border transition-colors group-hover:bg-primary/60 group-data-[resize-handle-state=drag]:bg-primary" />
-        </Separator>
+        <ResizeSeparator className="h-px" aria-label="Resize commit message" />
         <Panel id="message" defaultSize="28%" minSize="16%" className="flex min-h-0 flex-col">
           <div className="flex h-full min-h-0 flex-col px-3 py-2">
             <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto">

@@ -58,6 +58,8 @@ export interface InteractiveRebasePreset {
   baseOid: string;
   squashOids?: string[];
   dropOids?: string[];
+  /** Oldest-first plan order (dialog top = oldest). */
+  orderOids?: string[];
 }
 
 export interface CherryPickPreset {
@@ -123,8 +125,11 @@ interface UiState {
   commitBoxHeight: number | null;
   graphColumns: GraphColumns;
   graphTail: boolean;
+  /** Session-only: Graph date column becomes a drag handle for reorder. */
+  reorderMode: boolean;
 
   setLayout: (layout: WorkspaceLayout) => void;
+  setReorderMode: (on: boolean) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setPreviewSidebarOpen: (open: boolean) => void;
@@ -229,8 +234,10 @@ export const useUi = create<UiState>()(
       commitBoxHeight: null,
       graphColumns: DEFAULT_GRAPH_COLUMNS,
       graphTail: true,
+      reorderMode: false,
 
       setLayout: (layout) => set(applyLayout(layout)),
+      setReorderMode: (reorderMode) => set({ reorderMode }),
       toggleSidebar: () => set((s) => sidebarToggle(s)),
       setSidebarOpen: (open) => set((s) => sidebarSetOpen(s, open)),
       setPreviewSidebarOpen: (previewSidebarOpen) => set({ previewSidebarOpen }),

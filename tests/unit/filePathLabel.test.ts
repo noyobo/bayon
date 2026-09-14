@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { truncateMiddle } from '@angkorgit/core';
+import { truncateFilename, truncateMiddle } from '@angkorgit/core';
 
 const desktop = join(import.meta.dir, '../../apps/desktop/src');
 
@@ -18,10 +18,31 @@ describe('truncateMiddle', () => {
   });
 });
 
+describe('truncateFilename (#87)', () => {
+  it('keeps the extension at the end while ellipsizing the stem', () => {
+    expect(truncateFilename('VeryLongComponentName.tsx', 18)).toBe('VeryLongComp...tsx');
+    expect(truncateFilename('short.ts', 20)).toBe('short.ts');
+    expect(truncateFilename('archive.tar.gz', 12)).toBe('archive...gz');
+  });
+
+  it('falls back to middle-ellipsis without a usable extension', () => {
+    expect(truncateFilename('LICENSE', 5)).toBe('L...E');
+    expect(truncateFilename('.gitignore', 8)).toBe('.gi...re');
+  });
+
+  it('handles tiny budgets without throwing', () => {
+    expect(truncateFilename('file.tsx', 0)).toBe('');
+    expect(truncateFilename('file.tsx', 4)).toBe('.tsx');
+    expect(truncateFilename('file.tsx', 6)).toBe('...tsx');
+    expect(truncateFilename('file.tsx', 7)).toBe('f...tsx');
+  });
+});
+
 describe('FilePathLabel (#80)', () => {
   it('exposes the full path to AT and hides the truncated visual', () => {
     const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
     expect(label).toContain('truncateMiddle');
+    expect(label).toContain('truncateFilename');
     expect(label).toContain('text-faint');
     expect(label).toContain('dirname(path)');
     expect(label).toContain('forwardRef');
@@ -43,6 +64,31 @@ describe('FilePathLabel (#80)', () => {
       expect(src).toContain('FilePathLabel');
       expect(src).toContain('Hint');
     }
+  });
+
+  it('keeps basename visible when the directory must shrink (#86)', () => {
+    const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
+    // Directory flex item must accept shrink; otherwise overflow clips the name.
+    expect(label).toMatch(/min-w-0 overflow-hidden text-faint/);
+    expect(label).toContain('shrink-0 text-foreground');
+    // WebKit often returns "" for the font shorthand — measure with faces.
+    expect(label).toContain('probe.style.fontFamily');
+    expect(label).not.toContain('probe.style.font =');
+
+    // Hint around a file row must constrain width or fit() never ellipsizes.
+    const wc = readFileSync(join(desktop, 'features/commit/WorkingCopyPanel.tsx'), 'utf8');
+    expect(wc).toContain('triggerClassName="min-w-0 w-full"');
+    expect(wc).toContain('label={file.path}');
+
+    const row = readFileSync(join(desktop, 'components/FileListRow.tsx'), 'utf8');
+    expect(row).toMatch(/w-full min-w-0/);
+  });
+
+  it('ellipsizes overlong basenames while keeping the extension (#87)', () => {
+    const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
+    expect(label).toContain('truncateFilename');
+    expect(label).toContain('fitName');
+    expect(label).toContain('Basename alone overflows');
   });
 
   it('Range Diff sorts by path like other file lists', () => {

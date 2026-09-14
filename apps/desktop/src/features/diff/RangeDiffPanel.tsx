@@ -172,12 +172,18 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
 
   const renderRow = (diff: CommitFileInfo) => {
     return (
-      <Hint key={diff.path} label={diff.path} side="left" className="font-mono">
+      <Hint
+        key={diff.path}
+        label={diff.path}
+        side="left"
+        className="font-mono"
+        triggerClassName="min-w-0 w-full"
+      >
         <FileListRow
           as="button"
           path={diff.path}
           kind={diff.status}
-          className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
+          className="border-b border-border-subtle text-left hover:bg-surface-raised"
           onClick={() => {
             openCenterDiff({
               path: diff.path,
