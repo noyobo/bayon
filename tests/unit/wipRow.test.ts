@@ -30,4 +30,9 @@ describe('WipRow', () => {
     expect(src).toContain('NODE_RING');
     expect(src).toContain('ROW_HEIGHT');
   });
+
+  it('uses the shared frosted sticky plate', () => {
+    expect(src).toContain('stickyGlassClass');
+    expect(src).toContain("from '@/components/StickyListHeader'");
+  });
 });

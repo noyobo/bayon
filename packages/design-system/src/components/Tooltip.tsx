@@ -42,18 +42,26 @@ export function Hint({
   children,
   side,
   className,
+  triggerClassName,
 }: {
   label: React.ReactNode;
   children: React.ReactNode;
   side?: 'top' | 'bottom' | 'left' | 'right';
   className?: string;
+  /** Layout on the hover target (e.g. `min-w-0 flex-1` for truncated path rows). */
+  triggerClassName?: string;
 }) {
   // disableHoverableContent: Radix's grace area keeps the previous tip open when
   // the pointer moves sideways onto an adjacent trigger (toolbar icons). Content
   // is already pointer-events-none, so hoverable content adds no value.
+  //
+  // Span wrapper: disabled buttons use pointer-events-none, so asChild on the
+  // button itself never receives hover. The span stays hittable (Radix pattern).
   return (
     <Tooltip delayDuration={400} disableHoverableContent>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger asChild>
+        <span className={cn('inline-flex max-w-full', triggerClassName)}>{children}</span>
+      </TooltipTrigger>
       <TooltipContent side={side} className={className}>
         {label}
       </TooltipContent>

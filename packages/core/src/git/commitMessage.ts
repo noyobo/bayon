@@ -30,3 +30,23 @@ export function amendHasWork(
   if (headMessage == null) return true;
   return next !== headMessage.trim();
 }
+
+/** Hover guidance for the Working Copy Commit button — mirrors its disabled reasons. */
+export function commitButtonHint(opts: {
+  committing: boolean;
+  summary: string;
+  amend: boolean;
+  amendReady: boolean;
+  stagedCount: number;
+  isMerge: boolean;
+}): string {
+  if (opts.committing) return 'Committing…';
+  // Same guards as the Commit button `disabled` expression, in the same spirit:
+  // tell the user the action that unlocks the button.
+  if (opts.amend && !opts.amendReady) return 'Stage files or edit the message to amend';
+  if (opts.stagedCount === 0 && !opts.amend && !opts.isMerge) return 'Stage files to commit';
+  if (!opts.summary.trim() && !opts.amend) return 'Enter a commit message';
+  if (opts.amend) return 'Amend the tip commit';
+  if (opts.isMerge) return 'Complete the merge';
+  return 'Commit staged changes';
+}

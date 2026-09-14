@@ -205,7 +205,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
           {target ? (
             <Fragment>
               <FileTypeIcon path={target.path} className="size-3.5" />
-              <Hint label={target.path} className="min-w-0 flex-1 font-mono">
+              <Hint label={target.path} triggerClassName="min-w-0 flex-1" className="font-mono">
                 <FilePathLabel path={target.path} className="flex-1 text-xs" />
               </Hint>
             </Fragment>

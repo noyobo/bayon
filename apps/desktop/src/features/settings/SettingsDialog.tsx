@@ -1118,15 +1118,19 @@ export function SettingsDialog() {
                     }
                     action={
                       <div className="flex items-center gap-1">
-                        <Button
-                          variant="secondary"
-                          size="icon-sm"
-                          aria-label="Zoom out"
-                          disabled={settings.zoom <= ZOOM_MIN}
-                          onClick={settings.zoomOut}
+                        <Hint
+                          label={settings.zoom <= ZOOM_MIN ? 'Already at minimum zoom' : 'Zoom out'}
                         >
-                          <Minus className="size-3.5" />
-                        </Button>
+                          <Button
+                            variant="secondary"
+                            size="icon-sm"
+                            aria-label="Zoom out"
+                            disabled={settings.zoom <= ZOOM_MIN}
+                            onClick={settings.zoomOut}
+                          >
+                            <Minus className="size-3.5" />
+                          </Button>
+                        </Hint>
                         <button
                           className="w-14 text-center font-mono text-xs text-muted hover:text-foreground"
                           title="Reset zoom"
@@ -1134,15 +1138,19 @@ export function SettingsDialog() {
                         >
                           {Math.round(settings.zoom * 100)}%
                         </button>
-                        <Button
-                          variant="secondary"
-                          size="icon-sm"
-                          aria-label="Zoom in"
-                          disabled={settings.zoom >= ZOOM_MAX}
-                          onClick={settings.zoomIn}
+                        <Hint
+                          label={settings.zoom >= ZOOM_MAX ? 'Already at maximum zoom' : 'Zoom in'}
                         >
-                          <Plus className="size-3.5" />
-                        </Button>
+                          <Button
+                            variant="secondary"
+                            size="icon-sm"
+                            aria-label="Zoom in"
+                            disabled={settings.zoom >= ZOOM_MAX}
+                            onClick={settings.zoomIn}
+                          >
+                            <Plus className="size-3.5" />
+                          </Button>
+                        </Hint>
                       </div>
                     }
                   />

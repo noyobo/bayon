@@ -49,6 +49,7 @@ import {
   treeIndent,
 } from '@/components/FileTree';
 import { RelativeTime } from '@/components/RelativeTime';
+import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -492,49 +493,50 @@ export function CommitDetails({
               onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
               className={cn(
                 'peer relative h-full overflow-y-auto rounded-md px-2 pb-2 focus-visible:outline-none',
-                fileGroup && !fileTree ? 'scroll-pt-16' : 'scroll-pt-9',
+                stickyListScrollPt(!!fileGroup && !fileTree),
               )}
             >
-              <p className="sticky top-0 z-20 flex h-9 items-center justify-between gap-2 bg-surface px-2 text-xs font-semibold uppercase tracking-wide text-muted">
-                <span className="shrink-0">
-                  Files
-                  {!loading && !error && (
-                    <span className="ml-1 text-faint">
-                      {filtering ? (
-                        <Fragment>
-                          {shownDiffs.length}{' '}
-                          <span className="font-normal normal-case tracking-normal">
-                            of {diffs.length}
-                          </span>
-                        </Fragment>
-                      ) : (
-                        diffs.length
-                      )}
-                    </span>
-                  )}
-                </span>
-                <span className="flex min-w-0 items-center gap-3 text-[11px] font-normal normal-case tracking-normal">
-                  {!fileTree && !loading && !error && diffs.length > 0 && (
-                    <Hint label="Group by change">
-                      <span className="flex items-center gap-1">
-                        <Switch
-                          size="sm"
-                          checked={fileGroup}
-                          onCheckedChange={setFileGroup}
-                          aria-label="Group files by change"
-                        />
-                      </span>
-                    </Hint>
-                  )}
-                  {loading ? 'Loading…' : error ? '' : <ChangeSummary diffs={diffs} />}
-                  {fileTree && !loading && !error && (
-                    <FileTreeFoldButton
-                      state={foldState}
-                      onFold={(mode) => setFold((f) => nextFold(f, mode))}
-                    />
-                  )}
-                </span>
-              </p>
+              <StickyListHeader
+                action={
+                  <span className="flex min-w-0 items-center gap-3 text-[11px] font-normal normal-case tracking-normal">
+                    {!fileTree && !loading && !error && diffs.length > 0 && (
+                      <Hint label="Group by change">
+                        <span className="flex items-center gap-1">
+                          <Switch
+                            size="sm"
+                            checked={fileGroup}
+                            onCheckedChange={setFileGroup}
+                            aria-label="Group files by change"
+                          />
+                        </span>
+                      </Hint>
+                    )}
+                    {loading ? 'Loading…' : error ? '' : <ChangeSummary diffs={diffs} />}
+                    {fileTree && !loading && !error && (
+                      <FileTreeFoldButton
+                        state={foldState}
+                        onFold={(mode) => setFold((f) => nextFold(f, mode))}
+                      />
+                    )}
+                  </span>
+                }
+              >
+                Files
+                {!loading && !error && (
+                  <span className="ml-1 text-faint">
+                    {filtering ? (
+                      <Fragment>
+                        {shownDiffs.length}{' '}
+                        <span className="font-normal normal-case tracking-normal">
+                          of {diffs.length}
+                        </span>
+                      </Fragment>
+                    ) : (
+                      diffs.length
+                    )}
+                  </span>
+                )}
+              </StickyListHeader>
               {stash && !loading && !error && diffs.length > 0 && (
                 <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-md border border-border-subtle bg-surface-raised/50 px-2 py-1 text-[11px]">
                   {picked.size === 0 ? (
@@ -617,12 +619,12 @@ export function CommitDetails({
                 // rows into one virtualizer if a grouped commit ever feels slow.
                 fileGroups.map((group, index) => (
                   <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
-                    <p className="sticky top-9 z-10 bg-surface px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <StickyListHeader level="group">
                       {statusMeta[group.status].label}
                       <span className="ml-1 font-normal normal-case tracking-normal text-faint">
                         {group.files.length}
                       </span>
-                    </p>
+                    </StickyListHeader>
                     {group.files.map((diff) => renderDiffRow(diff))}
                   </div>
                 ))

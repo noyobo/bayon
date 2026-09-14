@@ -1001,7 +1001,13 @@ export function Sidebar() {
             className="h-7 border-transparent bg-surface-raised pl-8 text-xs"
           />
         </div>
-        <Hint label="Collapse all sections">
+        <Hint
+          label={
+            !anySectionOpen && expandedFolders.size === 0
+              ? 'Nothing to collapse'
+              : 'Collapse all sections'
+          }
+        >
           <Button
             variant="ghost"
             size="icon-sm"

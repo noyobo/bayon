@@ -8,6 +8,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Disabled controls explain the next step on hover.** `Hint` wraps a hittable span so `disabled` buttons still tip. Commit mirrors its guards (`Stage files to commit`, then message, then amend); Blame / wrap / undo / AI / Create PR / zoom and similar chrome follow the same pattern (#83).
+- **Sticky list group headers.** Shared `StickyListHeader` keeps pane titles (Files, Changes, Staged, Conflicts) and nested group titles stuck while scrolling; Working Copy matches Commit Files. Scroll padding keeps ↑/↓ selection clear of the sticky chrome. Palette group headings (⌘K / ⌘O) are full-bleed with border-y, sticky, and drop the top border when flush under the search field. Sticky plates use the same frosted glass as the Graph WIP row (`bg-surface/95 backdrop-blur-sm`) (#82).
 - **Manage tags panel.** ⌘K / Go to Panel / Sidebar Tags → Manage tags. Filter, ↑ for unpushed, Enter for actions (go to commit, push, checkout detached, delete). Completes Tags next to Switch Branch (#3).
 - **Fetch fast-forwards non-HEAD tracking branches.** After fetch, local branches that are strictly behind their upstream advance without checkout (Desktop `git fetch .` FF). HEAD and other-worktree branches are skipped (#3).
 - **Sidebar marks Unpushed tags.** Local tags missing on the remote (one ls-remote) show ↑ like Unpushed commits; Push → Push with tags shows the count. Completes the Unpushed story next to Graph commit marks (#3).

@@ -105,9 +105,11 @@ export function StatusBar() {
             label={
               unpublished
                 ? 'Not published — no upstream. Push from the toolbar to publish.'
-                : remotes.length
-                  ? `${ahead} ahead · ${behind} behind · Fetch`
-                  : `${ahead} ahead · ${behind} behind`
+                : !remotes.length
+                  ? 'Add a remote before fetching'
+                  : busy
+                    ? `Busy: ${busy}`
+                    : `${ahead} ahead · ${behind} behind · Fetch`
             }
           >
             <button

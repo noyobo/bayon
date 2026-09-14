@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { amendHasWork, joinCommitMessage, splitCommitMessage } from '@angkorgit/core';
+import {
+  amendHasWork,
+  commitButtonHint,
+  joinCommitMessage,
+  splitCommitMessage,
+} from '@angkorgit/core';
 
 describe('splitCommitMessage', () => {
   it('separates the summary from a body after a blank line', () => {
@@ -54,5 +59,54 @@ describe('amendHasWork', () => {
     expect(amendHasWork('feat: other', 'feat: tip', 0)).toBe(true);
     expect(amendHasWork('', null, 0)).toBe(false);
     expect(amendHasWork('feat: tip', null, 0)).toBe(true);
+  });
+});
+
+describe('commitButtonHint', () => {
+  const base = {
+    committing: false,
+    summary: '',
+    amend: false,
+    amendReady: false,
+    stagedCount: 0,
+    isMerge: false,
+  };
+
+  it('asks to stage when nothing is staged (even with an empty message)', () => {
+    expect(commitButtonHint(base)).toBe('Stage files to commit');
+    expect(commitButtonHint({ ...base, summary: 'feat: done' })).toBe('Stage files to commit');
+  });
+
+  it('asks for a message only after something is staged', () => {
+    expect(commitButtonHint({ ...base, stagedCount: 1 })).toBe('Enter a commit message');
+  });
+
+  it('explains amend when it would not change HEAD', () => {
+    expect(
+      commitButtonHint({
+        ...base,
+        amend: true,
+        amendReady: false,
+        summary: 'feat: tip',
+      }),
+    ).toBe('Stage files or edit the message to amend');
+  });
+
+  it('names the ready action', () => {
+    expect(commitButtonHint({ ...base, summary: 'feat: done', stagedCount: 2 })).toBe(
+      'Commit staged changes',
+    );
+    expect(
+      commitButtonHint({
+        ...base,
+        amend: true,
+        amendReady: true,
+        summary: 'feat: tip',
+        stagedCount: 1,
+      }),
+    ).toBe('Amend the tip commit');
+    expect(commitButtonHint({ ...base, summary: 'Merge branch', isMerge: true })).toBe(
+      'Complete the merge',
+    );
   });
 });

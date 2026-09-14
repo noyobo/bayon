@@ -1,6 +1,24 @@
 import { Command } from 'cmdk';
 import type { ReactNode } from 'react';
 
+/**
+ * Shared cmdk list chrome.
+ * Group headings are full-bleed frosted sticky plates with a bottom border.
+ * Top border only on groups after the first (`~`), never on the first heading —
+ * so ACTIONS under the search field does not double the input's border-b.
+ * Later headings use `top: -1px` so their top border clips when stuck.
+ */
+export const paletteListClass =
+  'max-h-96 overflow-y-auto scroll-pt-7 pb-1.5 pt-0 ' +
+  '[&_[cmdk-item]]:mx-1.5 ' +
+  '[&_[cmdk-group-heading]]:sticky [&_[cmdk-group-heading]]:top-[-1px] [&_[cmdk-group-heading]]:z-10 ' +
+  '[&_[cmdk-group-heading]]:border-t-0 [&_[cmdk-group-heading]]:border-b [&_[cmdk-group-heading]]:border-border-subtle ' +
+  '[&_[cmdk-group]~[cmdk-group]>[cmdk-group-heading]]:border-t ' +
+  '[&_[cmdk-group-heading]]:bg-surface-overlay/95 [&_[cmdk-group-heading]]:backdrop-blur-sm ' +
+  '[&_[cmdk-group-heading]]:px-3.5 [&_[cmdk-group-heading]]:py-1.5 ' +
+  '[&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold ' +
+  '[&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-faint';
+
 interface PaletteShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -62,9 +80,7 @@ export function PaletteShell({
           className="h-11 w-full border-b border-border-subtle bg-transparent px-4 text-sm text-foreground outline-none placeholder:text-faint"
         />
       )}
-      <Command.List className="max-h-96 overflow-y-auto p-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-faint">
-        {children}
-      </Command.List>
+      <Command.List className={paletteListClass}>{children}</Command.List>
     </Command.Dialog>
   );
 }

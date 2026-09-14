@@ -48,7 +48,7 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 
 Zustand: read with a selector (`useUi((s) => s.dialog)`). Event handlers use `getState()`. Dialog forms and view-scoped fetch stay in `useState`. Do not subscribe to a whole store (`useUi()`). File name is `store.ts`, not `*Store.ts`. Shared IPC lists (editors, hosting accounts) are Zustand, not ad-hoc listener sets.
 
-Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell`, `confirm.tsx`, `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
+Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell` / `paletteListClass` (sticky full-bleed cmdk group headings), `confirm.tsx`, `StickyListHeader` / `stickyGlassClass` (frosted sticky pane/group titles + `stickyListScrollPt`, same plate as Graph WIP), `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
 
 ## Accessibility (required)
 
@@ -79,8 +79,8 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 | --- | --- | --- |
 | Screen reader | `sr-only` full string, or `aria-label` on the control; clipped visual `aria-hidden` | Expect native `title` to save you |
 | Named delete/create | `Delete tag`, `aria-label="Delete README.md"` | Bare `Delete` / `aria-label="Delete"` on every row |
-| Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`) | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows |
-| Repo paths | `FilePathLabel` (SR) + caller `Hint` (hover) + row `aria-label={path}` | Hand-roll basename/dirname in the row |
+| Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`). Hint wraps a span so **disabled** children still tip — put the unlock step in `label` (e.g. `Stage files to commit`) | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows |
+| Repo paths | `FilePathLabel` (SR) + caller `Hint` (hover; `triggerClassName="min-w-0 flex-1"` when the path is a flex child) + row `aria-label={path}` | Hand-roll basename/dirname in the row |
 
 Prove it with a **unit** test that reads the source (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 

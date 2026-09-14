@@ -642,9 +642,13 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             <Separator orientation="vertical" className="mx-1 h-4" />
             <Hint
               label={
-                <span className="flex items-center gap-1">
-                  Previous change <Kbd>P</Kbd>
-                </span>
+                !canPrevChange ? (
+                  'At the first change'
+                ) : (
+                  <span className="flex items-center gap-1">
+                    Previous change <Kbd>P</Kbd>
+                  </span>
+                )
               }
             >
               <Button
@@ -659,9 +663,13 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             </Hint>
             <Hint
               label={
-                <span className="flex items-center gap-1">
-                  Next change <Kbd>N</Kbd>
-                </span>
+                !canNextChange ? (
+                  'At the last change'
+                ) : (
+                  <span className="flex items-center gap-1">
+                    Next change <Kbd>N</Kbd>
+                  </span>
+                )
               }
             >
               <Button
@@ -681,9 +689,13 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             <Separator orientation="vertical" className="mx-1 h-4" />
             <Hint
               label={
-                <span className="flex items-center gap-1">
-                  Previous file <Kbd>[</Kbd>
-                </span>
+                fileIndex <= 0 ? (
+                  'At the first file'
+                ) : (
+                  <span className="flex items-center gap-1">
+                    Previous file <Kbd>[</Kbd>
+                  </span>
+                )
               }
             >
               <Button
@@ -701,9 +713,13 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             </span>
             <Hint
               label={
-                <span className="flex items-center gap-1">
-                  Next file <Kbd>]</Kbd>
-                </span>
+                fileIndex >= siblings.length - 1 ? (
+                  'At the last file'
+                ) : (
+                  <span className="flex items-center gap-1">
+                    Next file <Kbd>]</Kbd>
+                  </span>
+                )
               }
             >
               <Button
@@ -738,7 +754,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       </div>
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
         <FileTypeIcon path={target.path} className="size-3.5" />
-        <Hint label={target.path} className="min-w-0 flex-1 font-mono">
+        <Hint label={target.path} triggerClassName="min-w-0 flex-1" className="font-mono">
           <FilePathLabel path={target.path} className="flex-1 select-none text-xs" />
         </Hint>
         {diff && <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />}

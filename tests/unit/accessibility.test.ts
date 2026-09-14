@@ -211,8 +211,9 @@ describe('Accessibility - FilePathLabel truncated paths (#80)', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(diff).toContain('Hint label={target.path}');
+    expect(diff).toContain('label={target.path}');
     expect(diff).toContain('FilePathLabel');
+    expect(diff).toContain('triggerClassName="min-w-0 flex-1"');
   });
 });
 
@@ -387,10 +388,9 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('useFileViewFollow');
     expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');
-    expect(src).toContain('scroll-pt-9');
-    expect(src).toContain('scroll-pt-16');
-    expect(src).toContain('sticky top-0');
-    expect(src).toContain('sticky top-9');
+    expect(src).toContain('stickyListScrollPt');
+    expect(src).toContain('StickyListHeader');
+    expect(src).toContain('level="group"');
     expect(src).toContain('peer-focus-visible:ring-2');
     expect(src).toContain('peer-focus-visible:ring-inset');
     expect(src).toContain('z-30');
@@ -406,6 +406,29 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('data-select-scope');
     expect(src).toContain('contentEditable');
     expect(src).toContain('aria-readonly="true"');
+  });
+
+  it('StickyListHeader sticks pane and group titles with scroll padding', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const header = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/StickyListHeader.tsx'),
+      'utf8',
+    );
+    expect(header).toContain("pane: 'sticky top-0 z-20");
+    expect(header).toContain("group: 'sticky top-9 z-10");
+    expect(header).toContain("stickyGlassClass = 'bg-surface/95 backdrop-blur-sm'");
+    expect(header).toContain("return hasGroups ? 'scroll-pt-16' : 'scroll-pt-9'");
+
+    const working = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
+      'utf8',
+    );
+    expect(working).toContain('StickyListHeader');
+    expect(working).toContain('stickyListScrollPt()');
+    expect(working).toContain('tone="danger"');
+    expect(working).toContain('Changes {countLabel');
+    expect(working).toContain('Staged {countLabel');
   });
 
   it('status bar shows Cursor-style ahead/behind next to the branch and Fetches on click', () => {

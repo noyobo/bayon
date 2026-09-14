@@ -92,7 +92,7 @@ Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. N
 
 1. Search. Hit → comment, do not open a second one.
    `gh issue list --state all --search "KEYWORDS"`
-2. Miss → create here (`gh issue create`). Chinese title/body OK. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`). End the body with the same Cursor trailer as commits:
+2. Miss → create here (`gh issue create`). Chinese title/body OK. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`). End the body with the same Cursor trailer as commits:
 
    ```
    > Co-authored-by: Cursor <cursoragent@cursor.com>
@@ -110,8 +110,8 @@ Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-iss
 2. **Accessibility from day 1** (details in `angkorgit-frontend` + Quality-Checklist §1):
    - Interactive non-semantic nodes: `role`, `tabIndex`, `aria-label`, Enter/Space `onKeyDown`.
    - Truncated / ellipsized text (paths, labels): expose the **full** string to AT (`sr-only` or `aria-label`). Hide the clipped visual with `aria-hidden`. Do **not** rely on native `title` for a11y — it is weak for keyboard/SR and doubles with `Hint`.
-   - Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node.
-   - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover) + `FileListRow` `aria-label={path}`.
+  - Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node. Disabled buttons still tip because `Hint` wraps a hittable span — put the unlock reason in `label`.
+  - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
    - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.

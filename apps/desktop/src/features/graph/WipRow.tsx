@@ -1,6 +1,7 @@
 import { Badge, Button, cn, Hint } from '@angkorgit/design-system';
 import { Pencil, TextCursorInput } from 'lucide-react';
 import { useMemo } from 'react';
+import { stickyGlassClass } from '@/components/StickyListHeader';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
@@ -58,7 +59,8 @@ export function WipRow({
       className={cn(
         'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-hidden border-b border-dashed border-primary/40 pr-4 text-sm',
         showRefs ? 'pl-1' : 'pl-4',
-        'bg-surface/95 backdrop-blur-sm transition-colors hover:bg-primary/10',
+        stickyGlassClass,
+        'transition-colors hover:bg-primary/10',
         selectedOid === null && 'bg-primary/10',
       )}
       style={{ height: ROW_HEIGHT }}

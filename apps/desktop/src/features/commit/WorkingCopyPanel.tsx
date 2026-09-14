@@ -1,15 +1,16 @@
 import type { FileStatus } from '@angkorgit/core';
 import {
   aiCapabilities,
+  amendHasWork,
   buildStagedReviewSignature,
   canBlameWorkingCopy,
+  commitButtonHint,
   filterFiles,
   hashText,
   joinCommitMessage,
   PROJECT_REVIEW_FILE,
   sortFilesByPath,
   splitCommitMessage,
-  amendHasWork,
 } from '@angkorgit/core';
 import {
   Button,
@@ -63,6 +64,7 @@ import {
   treeIndent as sharedTreeIndent,
 } from '@/components/FileTree';
 import { StageButton, StageIcon } from '@/components/StageButton';
+import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { AiText } from '@/features/ai/AiText';
@@ -937,7 +939,10 @@ export function WorkingCopyPanel() {
         aria-label="Changed files"
         onKeyDown={onListKeyDown}
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
-        className="relative min-h-0 flex-1 overflow-y-auto p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+        className={cn(
+          'relative min-h-0 flex-1 overflow-y-auto px-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40',
+          stickyListScrollPt(),
+        )}
       >
         {status === null ? (
           <div className="flex h-full items-center justify-center">
@@ -946,21 +951,23 @@ export function WorkingCopyPanel() {
         ) : (
           <Fragment>
             {conflicts.length > 0 && (
-              <Fragment>
-                <div className="mb-1 flex items-center justify-between px-2">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-danger">
-                    <AlertTriangle className="size-3.5" />
-                    Conflicts <span className="font-normal text-faint">{conflicts.length}</span>
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-danger hover:text-danger"
-                    onClick={() => openConflict(conflictedFiles[0])}
-                  >
-                    Resolve
-                  </Button>
-                </div>
+              <div className="mb-3">
+                <StickyListHeader
+                  tone="danger"
+                  action={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-danger hover:text-danger"
+                      onClick={() => openConflict(conflictedFiles[0])}
+                    >
+                      Resolve
+                    </Button>
+                  }
+                >
+                  <AlertTriangle className="size-3.5" />
+                  Conflicts <span className="font-normal text-faint">{conflicts.length}</span>
+                </StickyListHeader>
                 <p className="mb-1 px-2 text-[11px] text-faint">
                   Resolve each file, then commit to finish the{' '}
                   {repo?.state === 'merge'
@@ -970,7 +977,7 @@ export function WorkingCopyPanel() {
                       : 'operation'}
                   .
                 </p>
-                <div className="mb-3 flex flex-col">
+                <div className="flex flex-col">
                   {conflictedFiles.map((file) => (
                     <FileListRow
                       key={`c-${file}`}
@@ -984,134 +991,140 @@ export function WorkingCopyPanel() {
                     />
                   ))}
                 </div>
-              </Fragment>
+              </div>
             )}
-            <div className="mb-1 flex items-center justify-between px-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+            <div>
+              <StickyListHeader
+                action={
+                  allUnstaged.length > 0 ? (
+                    <span className="flex items-center">
+                      {fileTree && (
+                        <FileTreeFoldButton
+                          state={unstagedFoldState}
+                          onFold={(mode) => setUnstagedFold((f) => nextFold(f, mode))}
+                        />
+                      )}
+                      <StageButton
+                        staged={false}
+                        scope="all"
+                        onClick={() => void run(() => ipc.stageAll(path), 'Stage all failed')}
+                      />
+                      <Hint label="Discard all changes">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Discard all changes"
+                          className="text-muted hover:text-danger"
+                          onClick={() => {
+                            void confirmDialog({
+                              title: `Discard all ${allUnstaged.length} change${allUnstaged.length === 1 ? '' : 's'}?`,
+                              description:
+                                'Every unstaged change will be reverted and untracked files will be deleted. This cannot be undone — not even with ⌘Z.',
+                              confirmLabel: 'Discard all',
+                              destructive: true,
+                            }).then((ok) => {
+                              if (ok) void discardEverything();
+                            });
+                          }}
+                        >
+                          <Eraser className="size-3.5" />
+                        </Button>
+                      </Hint>
+                    </span>
+                  ) : undefined
+                }
+              >
                 Changes {countLabel(unstagedFiles.length, allUnstaged.length)}
-              </span>
-              {allUnstaged.length > 0 && (
-                <span className="flex items-center">
-                  {fileTree && (
-                    <FileTreeFoldButton
-                      state={unstagedFoldState}
-                      onFold={(mode) => setUnstagedFold((f) => nextFold(f, mode))}
-                    />
-                  )}
-                  <StageButton
-                    staged={false}
-                    scope="all"
-                    onClick={() => void run(() => ipc.stageAll(path), 'Stage all failed')}
-                  />
-                  <Hint label="Discard all changes">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Discard all changes"
-                      className="text-muted hover:text-danger"
-                      onClick={() => {
-                        void confirmDialog({
-                          title: `Discard all ${allUnstaged.length} change${allUnstaged.length === 1 ? '' : 's'}?`,
-                          description:
-                            'Every unstaged change will be reverted and untracked files will be deleted. This cannot be undone — not even with ⌘Z.',
-                          confirmLabel: 'Discard all',
-                          destructive: true,
-                        }).then((ok) => {
-                          if (ok) void discardEverything();
-                        });
-                      }}
-                    >
-                      <Eraser className="size-3.5" />
-                    </Button>
-                  </Hint>
-                </span>
+              </StickyListHeader>
+              {unstagedFiles.length === 0 && (
+                <p className="px-2 pb-2 text-xs text-faint">
+                  {filtering && allUnstaged.length > 0
+                    ? 'No changes match the filter.'
+                    : 'Working tree clean.'}
+                </p>
+              )}
+              {fileTree ? (
+                <FileTree
+                  items={unstagedFiles}
+                  pathOf={fileStatusPath}
+                  renderFile={renderUnstaged}
+                  fold={unstagedFold}
+                  onFoldState={setUnstagedFoldState}
+                />
+              ) : (
+                <VirtualFileList
+                  files={unstagedFiles}
+                  scrollRef={listScrollRef}
+                  renderRow={renderUnstaged}
+                />
               )}
             </div>
-            {unstagedFiles.length === 0 && (
-              <p className="px-2 pb-2 text-xs text-faint">
-                {filtering && allUnstaged.length > 0
-                  ? 'No changes match the filter.'
-                  : 'Working tree clean.'}
-              </p>
-            )}
-            {fileTree ? (
-              <FileTree
-                items={unstagedFiles}
-                pathOf={fileStatusPath}
-                renderFile={renderUnstaged}
-                fold={unstagedFold}
-                onFoldState={setUnstagedFoldState}
-              />
-            ) : (
-              <VirtualFileList
-                files={unstagedFiles}
-                scrollRef={listScrollRef}
-                renderRow={renderUnstaged}
-              />
-            )}
-            <div className="mb-1 mt-3 flex items-center justify-between px-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+            <div className="mt-3">
+              <StickyListHeader
+                action={
+                  allStaged.length > 0 ? (
+                    <span className="flex items-center">
+                      {fileTree && (
+                        <FileTreeFoldButton
+                          state={stagedFoldState}
+                          onFold={(mode) => setStagedFold((f) => nextFold(f, mode))}
+                        />
+                      )}
+                      <StageButton
+                        staged
+                        scope="all"
+                        onClick={() => void run(() => ipc.unstageAll(path), 'Unstage all failed')}
+                      />
+                      <Hint label="Discard all staged changes">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Discard all staged changes"
+                          className="text-muted hover:text-danger"
+                          onClick={() => {
+                            void confirmDialog({
+                              title: `Discard all ${allStaged.length} staged change${allStaged.length === 1 ? '' : 's'}?`,
+                              description:
+                                'Every staged file goes back to the last commit, unstaged edits to those files included, and new files are deleted. This cannot be undone — not even with ⌘Z.',
+                              confirmLabel: 'Discard all',
+                              destructive: true,
+                            }).then((ok) => {
+                              if (ok) void discardAllStaged();
+                            });
+                          }}
+                        >
+                          <Eraser className="size-3.5" />
+                        </Button>
+                      </Hint>
+                    </span>
+                  ) : undefined
+                }
+              >
                 Staged {countLabel(stagedFiles.length, allStaged.length)}
-              </span>
-              {allStaged.length > 0 && (
-                <span className="flex items-center">
-                  {fileTree && (
-                    <FileTreeFoldButton
-                      state={stagedFoldState}
-                      onFold={(mode) => setStagedFold((f) => nextFold(f, mode))}
-                    />
-                  )}
-                  <StageButton
-                    staged
-                    scope="all"
-                    onClick={() => void run(() => ipc.unstageAll(path), 'Unstage all failed')}
-                  />
-                  <Hint label="Discard all staged changes">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Discard all staged changes"
-                      className="text-muted hover:text-danger"
-                      onClick={() => {
-                        void confirmDialog({
-                          title: `Discard all ${allStaged.length} staged change${allStaged.length === 1 ? '' : 's'}?`,
-                          description:
-                            'Every staged file goes back to the last commit, unstaged edits to those files included, and new files are deleted. This cannot be undone — not even with ⌘Z.',
-                          confirmLabel: 'Discard all',
-                          destructive: true,
-                        }).then((ok) => {
-                          if (ok) void discardAllStaged();
-                        });
-                      }}
-                    >
-                      <Eraser className="size-3.5" />
-                    </Button>
-                  </Hint>
-                </span>
+              </StickyListHeader>
+              {stagedFiles.length === 0 && (
+                <p className="px-2 pb-2 text-xs text-faint">
+                  {filtering && allStaged.length > 0
+                    ? 'No staged files match the filter.'
+                    : 'Nothing staged yet.'}
+                </p>
+              )}
+              {fileTree ? (
+                <FileTree
+                  items={stagedFiles}
+                  pathOf={fileStatusPath}
+                  renderFile={renderStaged}
+                  fold={stagedFold}
+                  onFoldState={setStagedFoldState}
+                />
+              ) : (
+                <VirtualFileList
+                  files={stagedFiles}
+                  scrollRef={listScrollRef}
+                  renderRow={renderStaged}
+                />
               )}
             </div>
-            {stagedFiles.length === 0 && (
-              <p className="px-2 pb-2 text-xs text-faint">
-                {filtering && allStaged.length > 0
-                  ? 'No staged files match the filter.'
-                  : 'Nothing staged yet.'}
-              </p>
-            )}
-            {fileTree ? (
-              <FileTree
-                items={stagedFiles}
-                pathOf={fileStatusPath}
-                renderFile={renderStaged}
-                fold={stagedFold}
-                onFoldState={setStagedFoldState}
-              />
-            ) : (
-              <VirtualFileList
-                files={stagedFiles}
-                scrollRef={listScrollRef}
-                renderRow={renderStaged}
-              />
-            )}
           </Fragment>
         )}
       </div>
@@ -1351,7 +1364,17 @@ export function WorkingCopyPanel() {
                 </span>
               )}
               {showAi && (
-                <Hint label={aiBusy ? 'Stop generating' : 'Generate message with AI'}>
+                <Hint
+                  label={
+                    aiBusy
+                      ? 'Stop generating'
+                      : reviewBusy
+                        ? 'Wait for the review to finish'
+                        : stagedFiles.length === 0
+                          ? 'Stage some changes first'
+                          : 'Generate message with AI'
+                  }
+                >
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -1361,7 +1384,7 @@ export function WorkingCopyPanel() {
                         : 'Generate commit message with AI'
                     }
                     className="absolute right-1.5"
-                    disabled={reviewBusy}
+                    disabled={reviewBusy || (!aiBusy && stagedFiles.length === 0)}
                     onClick={() => void generateMessage()}
                   >
                     {aiBusy ? (
@@ -1398,11 +1421,19 @@ export function WorkingCopyPanel() {
               <Undo2 className="size-3" /> Amend
             </label>
             {showAi && (
-              <Hint label="Review staged changes with AI before committing">
+              <Hint
+                label={
+                  stagedFiles.length === 0
+                    ? 'Stage some changes first'
+                    : reviewBusy || committing || aiBusy
+                      ? 'Wait for the current AI task to finish'
+                      : 'Review staged changes with AI before committing'
+                }
+              >
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={reviewBusy || committing || aiBusy}
+                  disabled={reviewBusy || committing || aiBusy || stagedFiles.length === 0}
                   onClick={() => void reviewStaged()}
                 >
                   {reviewBusy ? (
@@ -1426,22 +1457,32 @@ export function WorkingCopyPanel() {
                 </Button>
               </Hint>
             )}
-            <Button
-              size="sm"
-              disabled={
-                committing ||
-                (!summary.trim() && !amend) ||
-                (stagedFiles.length === 0 && !amend && repo?.state !== 'merge') ||
-                (amend && !amendReady)
-              }
-              title={amend && !amendReady ? 'Stage files or edit the message to amend' : undefined}
-              onClick={() => void commit()}
+            <Hint
+              label={commitButtonHint({
+                committing,
+                summary,
+                amend,
+                amendReady,
+                stagedCount: stagedFiles.length,
+                isMerge: repo?.state === 'merge',
+              })}
             >
-              {committing && <Spinner className="text-primary-foreground" />}
-              {amend
-                ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
-                : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
-            </Button>
+              <Button
+                size="sm"
+                disabled={
+                  committing ||
+                  (!summary.trim() && !amend) ||
+                  (stagedFiles.length === 0 && !amend && repo?.state !== 'merge') ||
+                  (amend && !amendReady)
+                }
+                onClick={() => void commit()}
+              >
+                {committing && <Spinner className="text-primary-foreground" />}
+                {amend
+                  ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
+                  : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
+              </Button>
+            </Hint>
           </div>
         </div>
       )}

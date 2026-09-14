@@ -1228,7 +1228,7 @@ export function ConflictResolver({
           </p>
           <p className="flex min-w-0 items-center gap-1.5 text-sm">
             <FileTypeIcon path={file} />
-            <Hint label={file} className="min-w-0 flex-1 font-mono">
+            <Hint label={file} triggerClassName="min-w-0 flex-1" className="font-mono">
               <FilePathLabel path={file} className="flex-1 text-sm" />
             </Hint>
           </p>
@@ -1293,6 +1293,8 @@ export function ConflictResolver({
                 'Remove the remaining <<<<<<< markers from the result first'
               ) : !canSave ? (
                 'Pick lines for every conflict (or edit the result by hand) first'
+              ) : saving ? (
+                'Saving…'
               ) : (
                 <span className="flex items-center gap-1.5">
                   Write the result and mark the file resolved <Kbd>{modKey()}⏎</Kbd>
@@ -1300,12 +1302,10 @@ export function ConflictResolver({
               )
             }
           >
-            <span>
-              <Button size="sm" disabled={!canSave || saving} onClick={() => void save()}>
-                {saving ? <Spinner className="text-primary-foreground" /> : <Check />}
-                Mark resolved
-              </Button>
-            </span>
+            <Button size="sm" disabled={!canSave || saving} onClick={() => void save()}>
+              {saving ? <Spinner className="text-primary-foreground" /> : <Check />}
+              Mark resolved
+            </Button>
           </Hint>
           <Hint label="Close">
             <Button

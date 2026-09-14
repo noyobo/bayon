@@ -441,13 +441,27 @@ export function CreatePrDialog() {
               Preview diff
             </Button>
           )}
-          <Button
-            disabled={!title.trim() || !base || !source || notPushed || submitting}
-            onClick={() => void submit()}
+          <Hint
+            label={
+              submitting
+                ? 'Creating…'
+                : notPushed
+                  ? `Push the branch before creating a ${noun}`
+                  : !title.trim()
+                    ? 'Enter a title'
+                    : !base || !source
+                      ? 'Pick base and head branches'
+                      : `Create ${noun}`
+            }
           >
-            {submitting && <Spinner className="size-3.5" />}
-            Create {noun}
-          </Button>
+            <Button
+              disabled={!title.trim() || !base || !source || notPushed || submitting}
+              onClick={() => void submit()}
+            >
+              {submitting && <Spinner className="size-3.5" />}
+              Create {noun}
+            </Button>
+          </Hint>
         </DialogFooter>
       </DialogContent>
     </Dialog>

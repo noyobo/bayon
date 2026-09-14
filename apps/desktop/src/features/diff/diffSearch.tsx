@@ -153,7 +153,7 @@ export function useDiffFind(
           <CaseSensitive className="size-3.5" />
         </Button>
       </Hint>
-      <Hint label="Previous match (⇧↩)">
+      <Hint label={matches.length === 0 ? 'No matches' : 'Previous match (⇧↩)'}>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -165,7 +165,7 @@ export function useDiffFind(
           <ChevronUp className="size-3.5" />
         </Button>
       </Hint>
-      <Hint label="Next match (↩)">
+      <Hint label={matches.length === 0 ? 'No matches' : 'Next match (↩)'}>
         <Button
           variant="ghost"
           size="icon-sm"

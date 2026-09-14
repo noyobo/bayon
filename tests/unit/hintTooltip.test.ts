@@ -19,4 +19,13 @@ describe('Hint tooltip precision', () => {
     expect(app).toContain('delayDuration={400}');
     expect(app).toContain('skipDelayDuration={300}');
   });
+
+  it('wraps the trigger in a span so disabled buttons still receive hover', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    expect(tooltip).toContain('inline-flex max-w-full');
+    expect(tooltip).toContain('triggerClassName');
+  });
 });

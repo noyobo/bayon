@@ -104,10 +104,16 @@ export function EditorPanel({ file }: { file: string }) {
         {dirty && <Badge tone="primary">unsaved</Badge>}
         <Hint
           label={
-            <span className="flex items-center gap-1">
-              Save <Kbd>{modKey()}</Kbd>
-              <Kbd>S</Kbd>
-            </span>
+            !dirty ? (
+              'No unsaved changes'
+            ) : saving ? (
+              'Saving…'
+            ) : (
+              <span className="flex items-center gap-1">
+                Save <Kbd>{modKey()}</Kbd>
+                <Kbd>S</Kbd>
+              </span>
+            )
           }
         >
           <Button size="sm" disabled={!dirty || saving} onClick={() => void save()}>
