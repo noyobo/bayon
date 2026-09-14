@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
   Hint,
   Input,
+  PaneEmpty,
   Spinner,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -29,6 +30,7 @@ import {
   Filter,
   FolderTree,
   GitBranchPlus,
+  GitCommitHorizontal,
   GitMerge,
   ListOrdered,
   ListRestart,
@@ -644,9 +646,16 @@ export function CommitGraph() {
                   </Button>
                 </div>
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-faint">
-                  <span>{filtersActive ? 'No commits match these filters' : 'No commits yet'}</span>
-                  {filtersActive && (
+                <PaneEmpty
+                  icon={filtersActive ? <Filter /> : <GitCommitHorizontal />}
+                  title={filtersActive ? 'No matching commits' : 'No commits yet'}
+                  description={
+                    filtersActive
+                      ? 'Nothing on the graph matches these filters.'
+                      : 'The first commit will appear here.'
+                  }
+                >
+                  {filtersActive ? (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -654,8 +663,8 @@ export function CommitGraph() {
                     >
                       Clear filters
                     </Button>
-                  )}
-                </div>
+                  ) : null}
+                </PaneEmpty>
               )
             ) : (
               <div

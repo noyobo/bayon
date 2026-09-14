@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   Hint,
   Kbd,
+  PaneEmpty,
   Spinner,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -225,9 +226,19 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
         )}
       </div>
       {empty ? (
-        <div className="flex flex-1 items-center justify-center px-6 text-sm text-muted">
-          {empty}
-        </div>
+        <PaneEmpty
+          icon={<UserRoundSearch />}
+          title={
+            empty === 'This file has never been committed.'
+              ? 'Nothing to blame'
+              : 'Select a file to blame'
+          }
+          description={
+            empty === 'This file has never been committed.'
+              ? empty
+              : 'Pick a file that already has commits.'
+          }
+        />
       ) : gated && blame ? (
         <LargeTextBlankslate
           noun="blame"

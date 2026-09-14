@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
   Hint,
   Kbd,
+  PaneEmpty,
   Separator,
   Spinner,
 } from '@angkorgit/design-system';
@@ -837,9 +838,11 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 highlightHunk={highlightHunk}
               />
             ) : (
-              <p className="py-16 text-center text-sm text-faint">
-                No diff to show — the change may already be staged or resolved.
-              </p>
+              <PaneEmpty
+                icon={<Columns2 />}
+                title="No diff to show"
+                description="The change may already be staged or resolved."
+              />
             )}
           </div>
         )}

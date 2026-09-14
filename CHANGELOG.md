@@ -11,6 +11,7 @@ All notable changes to AngKorGit are documented here. The format follows
 - **Context menus share one compact chrome.** Right-click on commits, refs, files, the sidebar, and Welcome uses the same 11px items and a subject row (mark + name + rule). The graph commit menu shows the short hash and summary, and can copy the full hash.
 - **The current repo / terminal tab uses the theme color.** Active TabStrip items are `bg-primary/15 text-primary`, not a raised surface.
 - **The empty Preview dock is no longer a lone sentence.** It keeps “Select a file to preview”, adds a file mark, a line that Diff / Blame / History open there, and ↑↓ for Files.
+- **Pane empty states share that blank.** Diff, Blame, History, the graph, and range compare use the same mark + title + line — not a lone faint sentence. Filter “no match” rows stay as they are.
 - **A highlighted file is the preview.** Clicking the selected row again does not dismiss Diff / Blame / History. Escape, ←, and Close still dismiss the preview and clear the list highlight, so “Select a file to preview” never sits next to a selected row.
 - **File rows keep a locked 28px height.** No chevron rotate, no focus-scroll `preventDefault`. The open file is a down mark, the rest point right.
 - **Relative times share one format.** Commit, blame, file history, branch switch, and recent repos use the same buckets as the graph (`5 mins`, `3 hours`, `2 days`), with a Hint for the full timestamp. Sentences keep “ago”: `Fetched 5 mins ago`.

@@ -1,6 +1,6 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { Button, cn, overlayTint } from '@angkorgit/design-system';
-import { CircleAlert } from 'lucide-react';
+import { Button, cn, overlayTint, PaneEmpty } from '@angkorgit/design-system';
+import { CircleAlert, FileText } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
@@ -269,6 +269,15 @@ export function LargeTextBlankslate({
 
 function ImageDiff({ diff }: { diff: FileDiff }) {
   const mime = diff.path.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
+  if (!diff.oldImage && !diff.newImage) {
+    return (
+      <PaneEmpty
+        icon={<FileText />}
+        title="Image unavailable"
+        description="The contents could not be loaded."
+      />
+    );
+  }
   return (
     <div className="flex gap-4 p-4">
       {diff.oldImage && (
@@ -290,9 +299,6 @@ function ImageDiff({ diff }: { diff: FileDiff }) {
           />
           <figcaption className="mt-2 text-xs text-success">After</figcaption>
         </figure>
-      )}
-      {!diff.oldImage && !diff.newImage && (
-        <p className="w-full py-8 text-center text-sm text-faint">Image contents unavailable</p>
       )}
     </div>
   );
@@ -377,10 +383,22 @@ export function DiffViewer({
 
   if (diff.isImage) return <ImageDiff diff={diff} />;
   if (diff.isBinary) {
-    return <p className="py-8 text-center text-sm text-faint">Binary file — no text diff</p>;
+    return (
+      <PaneEmpty
+        icon={<FileText />}
+        title="Binary file"
+        description="There is no text diff for this file."
+      />
+    );
   }
   if (diff.hunks.length === 0) {
-    return <p className="py-8 text-center text-sm text-faint">No changes</p>;
+    return (
+      <PaneEmpty
+        icon={<FileText />}
+        title="No changes"
+        description="This revision matches the previous one."
+      />
+    );
   }
   if (gated) {
     return (

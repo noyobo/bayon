@@ -422,6 +422,31 @@ describe('Accessibility - SplitButton', () => {
   });
 });
 
+describe('Accessibility - Pane empty states', () => {
+  it('Diff, Blame, History, graph, and range compare use PaneEmpty', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const read = (rel: string) =>
+      fs.readFileSync(path.join(__dirname, '../../apps/desktop/src', rel), 'utf8');
+    const files = [
+      'features/ui/WorkspaceLayout.tsx',
+      'features/diff/DiffPanel.tsx',
+      'features/diff/DiffViewer.tsx',
+      'features/blame/BlamePanel.tsx',
+      'features/history/FileHistoryPanel.tsx',
+      'features/graph/CommitGraph.tsx',
+      'features/diff/RangeDiffPanel.tsx',
+    ];
+    for (const file of files) {
+      expect(read(file)).toContain('<PaneEmpty');
+    }
+    const panel = read('features/diff/DiffPanel.tsx');
+    expect(panel).toContain('title="No diff to show"');
+    expect(panel).toContain('The change may already be staged or resolved.');
+    expect(read('features/ui/WorkspaceLayout.tsx')).toContain('Select a file to preview');
+  });
+});
+
 describe('Accessibility - Open in editor title-bar control', () => {
   it('split button has labels for the default editor and the chooser', () => {
     const fs = require('fs');

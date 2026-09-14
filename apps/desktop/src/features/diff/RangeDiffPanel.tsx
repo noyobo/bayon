@@ -1,8 +1,8 @@
 import type { CommitFileInfo, FileDiff } from '@angkorgit/core';
 import { filterFiles } from '@angkorgit/core';
-import { Button, cn, Hint, Kbd, Spinner } from '@angkorgit/design-system';
+import { Button, cn, Hint, Kbd, PaneEmpty, Spinner } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { X } from 'lucide-react';
+import { FileText, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
@@ -275,7 +275,11 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
               <p className="py-6 text-center text-xs text-faint">No files match</p>
             )}
             {filtered.length === 0 && !filter && (
-              <p className="py-6 text-center text-xs text-faint">No changes</p>
+              <PaneEmpty
+                icon={<FileText />}
+                title="No changes"
+                description="These two revisions have the same tree."
+              />
             )}
             {filtered.length > 0 && !fileTree && filtered.length > VIRTUAL_FILE_THRESHOLD && (
               <VirtualFileRows diffs={filtered} scrollRef={scrollRef} renderRow={renderRow} />

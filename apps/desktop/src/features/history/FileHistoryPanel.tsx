@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   Hint,
   Kbd,
+  PaneEmpty,
   Spinner,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -341,9 +342,11 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       </div>
 
       {!file ? (
-        <div className="flex flex-1 items-center justify-center px-6 text-sm text-muted">
-          Select a file to see its history.
-        </div>
+        <PaneEmpty
+          icon={<History />}
+          title="Select a file"
+          description="Its commit history will open here."
+        />
       ) : (
         <div className="flex min-h-0 flex-1">
           <div
@@ -362,9 +365,11 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                 <Spinner className="size-5" />
               </div>
             ) : commits.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-faint">
-                No commits touch this file on the current branch.
-              </p>
+              <PaneEmpty
+                icon={<GitCommitHorizontal />}
+                title="No history"
+                description="No commits touch this file on the current branch."
+              />
             ) : (
               <>
                 <VirtualCommitList
@@ -462,11 +467,15 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                   }}
                 />
               ) : (
-                <p className="py-16 text-center text-sm text-faint">
-                  {selected
-                    ? 'No changes for this file in that commit (it may have been renamed).'
-                    : 'Select a commit to see its changes.'}
-                </p>
+                <PaneEmpty
+                  icon={<GitCommitHorizontal />}
+                  title={selected ? 'No changes' : 'Select a commit'}
+                  description={
+                    selected
+                      ? 'This file may have been renamed in that commit.'
+                      : 'See how this file changed.'
+                  }
+                />
               )}
             </div>
             {shown && !diffLoading && (
