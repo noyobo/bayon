@@ -3360,3 +3360,15 @@ fn blame_file_preserves_line_content() {
     assert_eq!(blame.lines[3], "special: !@#$%^&*()");
     assert_eq!(blame.lines[4], "unicode: 你好世界 🎉");
 }
+
+#[test]
+fn amend_noop_keeps_same_oid() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    let first = commit_all(&repo, "first");
+    let again = core::amend(repo.path(), None).unwrap();
+    assert_eq!(
+        first, again,
+        "amend with same tree+message must be a no-op (same oid)"
+    );
+}

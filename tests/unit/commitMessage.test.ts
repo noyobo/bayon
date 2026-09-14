@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { joinCommitMessage, splitCommitMessage } from '@angkorgit/core';
+import { amendHasWork, joinCommitMessage, splitCommitMessage } from '@angkorgit/core';
 
 describe('splitCommitMessage', () => {
   it('separates the summary from a body after a blank line', () => {
@@ -43,5 +43,16 @@ describe('joinCommitMessage', () => {
     const message = 'fix(ui): wrap paths\n\nLong paths bled out of dialogs.\n\nFixes #2';
     const parts = splitCommitMessage(message);
     expect(joinCommitMessage(parts.summary, parts.body)).toBe(message);
+  });
+});
+
+describe('amendHasWork', () => {
+  it('needs staged files or a message that differs from HEAD', () => {
+    expect(amendHasWork('', 'feat: tip', 0)).toBe(false);
+    expect(amendHasWork('feat: tip', 'feat: tip', 0)).toBe(false);
+    expect(amendHasWork('feat: tip', 'feat: tip', 1)).toBe(true);
+    expect(amendHasWork('feat: other', 'feat: tip', 0)).toBe(true);
+    expect(amendHasWork('', null, 0)).toBe(false);
+    expect(amendHasWork('feat: tip', null, 0)).toBe(true);
   });
 });

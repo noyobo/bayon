@@ -17,3 +17,16 @@ export function joinCommitMessage(summary: string, body: string): string {
   if (body.length === 0) return line;
   return `${line}\n\n${body}`;
 }
+
+/** True when amend would change HEAD (edited message and/or staged files). */
+export function amendHasWork(
+  draft: string,
+  headMessage: string | null,
+  stagedCount: number,
+): boolean {
+  if (stagedCount > 0) return true;
+  const next = draft.trim();
+  if (!next) return false;
+  if (headMessage == null) return true;
+  return next !== headMessage.trim();
+}

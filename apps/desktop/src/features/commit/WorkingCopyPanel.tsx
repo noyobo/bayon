@@ -9,6 +9,7 @@ import {
   PROJECT_REVIEW_FILE,
   sortFilesByPath,
   splitCommitMessage,
+  amendHasWork,
 } from '@angkorgit/core';
 import {
   Button,
@@ -244,6 +245,7 @@ export function WorkingCopyPanel() {
   const remotes = useRepo((s) => s.remotes);
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const reloadGraph = useGraph((s) => s.reload);
+  const headCommit = useGraph((s) => s.commits.find((c) => c.isHead) ?? s.commits[0] ?? null);
   const selectedFile = useUi((s) => s.selectedFile);
   const selectFile = useUi((s) => s.selectFile);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
@@ -357,6 +359,8 @@ export function WorkingCopyPanel() {
     () => sortFilesByPath(filterFiles(allStaged, fileStatusPath, fileQuery), fileStatusPath),
     [allStaged, fileQuery],
   );
+  const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
+  const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
   const unstagedFiles = useMemo(
     () => sortFilesByPath(filterFiles(allUnstaged, fileStatusPath, fileQuery), fileStatusPath),
     [allUnstaged, fileQuery],
@@ -692,6 +696,7 @@ export function WorkingCopyPanel() {
 
   const commit = async () => {
     if (!summary.trim() && !amend) return;
+    if (amend && !amendReady) return;
     if (committingRef.current) return;
     committingRef.current = true;
     setCommitting(true);
@@ -1425,13 +1430,15 @@ export function WorkingCopyPanel() {
               disabled={
                 committing ||
                 (!summary.trim() && !amend) ||
-                (stagedFiles.length === 0 && !amend && repo?.state !== 'merge')
+                (stagedFiles.length === 0 && !amend && repo?.state !== 'merge') ||
+                (amend && !amendReady)
               }
+              title={amend && !amendReady ? 'Stage files or edit the message to amend' : undefined}
               onClick={() => void commit()}
             >
               {committing && <Spinner className="text-primary-foreground" />}
               {amend
-                ? 'Amend commit'
+                ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
                 : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
             </Button>
           </div>
