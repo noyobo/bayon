@@ -243,29 +243,16 @@ pre,
   }
 }
 
-/* React 19.3 <ViewTransition enter/exit> classes */
-::view-transition-new(.preview-sidebar-in) {
+[data-preview-sidebar] {
   animation: preview-sidebar-in-left 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-::view-transition-old(.preview-sidebar-in) {
-  animation: none;
-  opacity: 0;
-}
-
-::view-transition-old(.preview-sidebar-out) {
+[data-preview-sidebar].preview-sidebar-out {
   animation: preview-sidebar-out-left 160ms cubic-bezier(0.7, 0, 0.84, 0);
 }
 
-::view-transition-new(.preview-sidebar-out) {
-  animation: none;
-  opacity: 0;
-}
-
-.reduce-motion ::view-transition-old(.preview-sidebar-in),
-.reduce-motion ::view-transition-new(.preview-sidebar-in),
-.reduce-motion ::view-transition-old(.preview-sidebar-out),
-.reduce-motion ::view-transition-new(.preview-sidebar-out) {
+.reduce-motion [data-preview-sidebar],
+.reduce-motion [data-preview-sidebar].preview-sidebar-out {
   animation: none !important;
 }
 

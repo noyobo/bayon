@@ -12,6 +12,8 @@
   --brand-success: 142 71% 45%; /* #22C55E */
 
   --radius: 0.5rem;
+  /* Modal / sheet dimmer — always near-black; pair with /60 in components */
+  --scrim: 0 0% 0%;
 
   /* Graph lane colors (10-step wheel tuned for both themes) */
   --graph-0: 32 93% 54%;

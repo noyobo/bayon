@@ -1,3 +1,4 @@
+import { cn, InputClearButton } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
 import type { ReactNode } from 'react';
 
@@ -51,6 +52,7 @@ export function PaletteShell({
   children,
 }: PaletteShellProps) {
   const dataAttrs = dataAttribute && open ? { [dataAttribute]: true } : {};
+  const clearSearch = () => onSearchChange?.('');
   return (
     <Command.Dialog
       open={open}
@@ -63,22 +65,46 @@ export function PaletteShell({
       {search !== undefined && onSearchChange !== undefined ? (
         <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
           {headerIcon && <div className="shrink-0 text-muted [&>svg]:size-4">{headerIcon}</div>}
-          <Command.Input
-            value={search}
-            onValueChange={onSearchChange}
-            placeholder={searchPlaceholder}
-            onKeyDown={onSearchKeyDown}
-            className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-faint"
-          />
+          <div className="relative min-w-0 flex-1">
+            <Command.Input
+              value={search}
+              onValueChange={onSearchChange}
+              placeholder={searchPlaceholder}
+              onKeyDown={onSearchKeyDown}
+              className={cn(
+                'w-full bg-transparent text-sm text-foreground outline-none placeholder:text-faint',
+                search && 'pr-7',
+              )}
+            />
+            {search ? (
+              <InputClearButton
+                aria-label="Clear search"
+                className="absolute right-0 top-1/2 -translate-y-1/2"
+                onClick={clearSearch}
+              />
+            ) : null}
+          </div>
         </div>
       ) : (
-        <Command.Input
-          value={search ?? ''}
-          onValueChange={onSearchChange ?? (() => {})}
-          placeholder={searchPlaceholder}
-          onKeyDown={onSearchKeyDown}
-          className="h-11 w-full border-b border-border-subtle bg-transparent px-4 text-sm text-foreground outline-none placeholder:text-faint"
-        />
+        <div className="relative border-b border-border-subtle">
+          <Command.Input
+            value={search ?? ''}
+            onValueChange={onSearchChange ?? (() => {})}
+            placeholder={searchPlaceholder}
+            onKeyDown={onSearchKeyDown}
+            className={cn(
+              'h-11 w-full bg-transparent px-4 text-sm text-foreground outline-none placeholder:text-faint',
+              search && 'pr-10',
+            )}
+          />
+          {search ? (
+            <InputClearButton
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2"
+              onClick={clearSearch}
+            />
+          ) : null}
+        </div>
       )}
       <Command.List className={paletteListClass}>{children}</Command.List>
     </Command.Dialog>
@@ -121,7 +147,7 @@ export function PaletteItem({
       keywords={keywords}
       disabled={disabled}
       onSelect={onSelect}
-      className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground data-[disabled]:cursor-not-allowed data-[disabled]:text-muted data-[disabled]:data-[selected=true]:bg-surface-raised/50 data-[selected=true]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted"
+      className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground data-[disabled]:cursor-not-allowed data-[disabled]:text-muted data-[disabled]:data-[selected=true]:bg-surface-raised data-[selected=true]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted"
       {...rest}
     >
       {icon}

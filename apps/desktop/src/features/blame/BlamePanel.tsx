@@ -8,6 +8,7 @@ import {
   Hint,
   Kbd,
   PaneEmpty,
+  PaneHeader,
   Spinner,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -169,7 +170,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
       aria-label={target ? `Blame of ${target.path}` : 'Blame'}
     >
       {target && (
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+        <PaneHeader>
           {rev ? (
             <Hint
               label={
@@ -197,9 +198,9 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               <History className="size-3.5" />
             </Button>
           </Hint>
-        </div>
+        </PaneHeader>
       )}
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      <PaneHeader>
         <UserRoundSearch className="size-4 shrink-0 text-muted" />
         <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
           <span className="text-muted">Blame:</span>
@@ -225,7 +226,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             <X className="size-4" />
           </Button>
         </Hint>
-      </div>
+      </PaneHeader>
       {empty ? (
         <PaneEmpty
           icon={<UserRoundSearch />}
@@ -281,7 +282,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
           <Panel id="blame-meta" defaultSize="38%" minSize="18%" maxSize="70%" className="min-w-0">
             <div
               ref={metaScrollRef}
-              className="h-full overflow-auto bg-surface/60 font-mono text-xs"
+              className="h-full overflow-auto bg-surface font-mono text-xs"
               onScroll={() => syncScroll(metaScrollRef.current, codeScrollRef.current)}
             >
               <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>

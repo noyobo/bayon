@@ -1,10 +1,18 @@
 import type { CommitFileInfo, FileDiff } from '@angkorgit/core';
 import { filterFiles, sortFilesByPath } from '@angkorgit/core';
-import { Button, cn, Hint, Kbd, PaneEmpty, Spinner } from '@angkorgit/design-system';
+import {
+  Button,
+  cn,
+  Hint,
+  Kbd,
+  PaneEmpty,
+  PaneHeader,
+  SearchInput,
+  Spinner,
+} from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import {
   FileTree,
@@ -238,7 +246,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
 
   return (
     <div className="flex h-full flex-col bg-surface">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      <PaneHeader>
         <span className="flex-1 select-none truncate text-sm font-medium">
           {fromLabel ?? fromCommit?.shortOid ?? fromOid.slice(0, 8)}
           {' → '}
@@ -255,7 +263,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             <X className="size-4" />
           </Button>
         </Hint>
-      </div>
+      </PaneHeader>
 
       {loading ? (
         <div className="flex h-full items-center justify-center">
@@ -269,15 +277,15 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
         </div>
       ) : (
         <>
-          <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
+          <PaneHeader>
             <span className="text-xs font-medium">FILES {filtered.length}</span>
             <div className="flex-1" />
             <ChangeSummary diffs={fileInfo} />
-          </div>
+          </PaneHeader>
 
           {fileInfo.length > 0 && (
             <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1.5">
-              <FileFilterInput value={filter} onChange={setFilter} onClose={() => setFilter('')} />
+              <SearchInput value={filter} onChange={setFilter} onClose={() => setFilter('')} />
             </div>
           )}
 

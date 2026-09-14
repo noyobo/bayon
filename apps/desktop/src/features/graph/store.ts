@@ -28,6 +28,8 @@ interface GraphState {
   rows: readonly GraphRow[];
   maxLane: number;
   hasMore: boolean;
+  /** Exact history length when the backend provides it; otherwise null. */
+  total: number | null;
   loading: boolean;
   error: string | null;
   filters: GraphFilters;
@@ -79,6 +81,7 @@ export const useGraph = create<GraphState>((set, get) => {
       rows: [...layout.getRows()],
       maxLane: layout.maxLane,
       hasMore: page.hasMore,
+      total: page.total,
       loading: false,
       error: null,
     });
@@ -114,6 +117,7 @@ export const useGraph = create<GraphState>((set, get) => {
     rows: [],
     maxLane: 0,
     hasMore: true,
+    total: null,
     loading: false,
     error: null,
     filters: emptyFilters(),
@@ -140,6 +144,7 @@ export const useGraph = create<GraphState>((set, get) => {
           rows: [],
           maxLane: 0,
           hasMore: true,
+          total: null,
           error: null,
           selectedOid: null,
           selectedOids: [],
@@ -169,6 +174,7 @@ export const useGraph = create<GraphState>((set, get) => {
           rows: layout.getRows(),
           maxLane: layout.maxLane,
           hasMore: page.hasMore,
+          total: page.total,
           layout,
           loading: false,
           error: null,
@@ -287,7 +293,22 @@ export const useGraph = create<GraphState>((set, get) => {
       );
     },
 
-    select: (oid) => set({ selectedOid: oid, selectedOids: oid ? [oid] : [], locatedOid: null }),
+    select: (oid) =>
+      set((s) => {
+        const base = {
+          selectedOid: oid,
+          selectedOids: oid ? [oid] : ([] as string[]),
+          locatedOid: null as string | null,
+        };
+        if (!oid || !s.find?.matches.length) return base;
+        const active = s.find.matches.findIndex((m) => m.oid === oid);
+        if (active < 0) return base;
+        return {
+          ...base,
+          locatedOid: oid,
+          find: { ...s.find, active },
+        };
+      }),
 
     clearPendingScroll: () => set({ pendingScrollIndex: null }),
 

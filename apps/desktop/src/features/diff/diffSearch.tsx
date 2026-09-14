@@ -1,5 +1,5 @@
 import type { DiffLine, FileDiff } from '@angkorgit/core';
-import { Button, cn, Hint, Kbd } from '@angkorgit/design-system';
+import { Button, Hint, Kbd, ToggleButton } from '@angkorgit/design-system';
 import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
@@ -143,15 +143,14 @@ export function useDiffFind(
         {query ? (matches.length > 0 ? `${bounded + 1} of ${matches.length}` : 'No results') : ''}
       </span>
       <Hint label="Match case">
-        <Button
-          variant="ghost"
-          size="icon-sm"
+        <ToggleButton
+          pressed={caseSensitive}
           aria-label="Match case"
-          className={cn('size-6', caseSensitive && 'bg-surface-raised text-primary')}
+          className="size-6"
           onClick={() => setCaseSensitive((v) => !v)}
         >
           <CaseSensitive className="size-3.5" />
-        </Button>
+        </ToggleButton>
       </Hint>
       <Hint label={matches.length === 0 ? 'No matches' : 'Previous match (⇧↩)'}>
         <Button

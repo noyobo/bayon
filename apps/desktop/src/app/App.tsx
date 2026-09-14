@@ -170,6 +170,7 @@ export function App() {
   const sshKeyPath = useSettings((s) => s.sshKeyPath);
   const sshUseAgent = useSettings((s) => s.sshUseAgent);
   const useCredentialHelper = useSettings((s) => s.useCredentialHelper);
+  const hintsSuspended = useUi((s) => s.hintsSuspended);
 
   useEffect(() => {
     applyTheme(theme);
@@ -192,7 +193,12 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
-      <TooltipProvider delayDuration={400} skipDelayDuration={300} disableHoverableContent>
+      <TooltipProvider
+        delayDuration={400}
+        skipDelayDuration={300}
+        disableHoverableContent
+        suspendHints={hintsSuspended}
+      >
         <MemoryRouter initialEntries={['/']}>
           <div className="h-full">
             <ErrorBoundary>

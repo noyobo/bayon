@@ -417,7 +417,7 @@ function CliAgentPicker() {
               'flex items-center gap-3 rounded-lg border p-3 text-left transition-colors',
               isActive
                 ? 'border-primary/40 bg-primary/5'
-                : 'border-border-subtle bg-surface-raised/40 hover:border-border',
+                : 'border-border-subtle bg-surface-raised hover:border-border',
             )}
           >
             <span
@@ -551,7 +551,7 @@ function CommitStyleCard() {
             </Button>
           </div>
           {commit.prefixRules.length > 0 ? (
-            <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface-raised/40">
+            <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface-raised">
               <div className="grid grid-cols-[1fr_auto_1fr_28px] items-center gap-2 px-2.5 pt-2 text-[10px] font-semibold uppercase tracking-wide text-faint">
                 <span>Branch matches</span>
                 <span />
@@ -975,7 +975,7 @@ export function SettingsDialog() {
                                   </span>
                                 </button>
                               ) : (
-                                <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised/20 p-3 text-xs text-faint">
+                                <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
                                   No light variant
                                 </div>
                               )}
@@ -1026,7 +1026,7 @@ export function SettingsDialog() {
                                   </span>
                                 </button>
                               ) : (
-                                <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised/20 p-3 text-xs text-faint">
+                                <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
                                   No dark variant
                                 </div>
                               )}
@@ -1272,7 +1272,7 @@ export function SettingsDialog() {
                               'rounded-lg border p-3 transition-colors',
                               isActive
                                 ? 'border-primary/40 bg-primary/5'
-                                : 'border-border-subtle bg-surface-raised/40',
+                                : 'border-border-subtle bg-surface-raised',
                             )}
                           >
                             <div className="flex items-center gap-3">

@@ -31,6 +31,7 @@ describe('Context menus share compact chrome', () => {
       expect(src).toMatch(/compact|<ContextMenu/);
       expect(src).not.toContain('fileMenuContentClass');
     }
+    expect(read(root, 'components/FileMenuLabel.tsx')).toContain('FilePathLabel');
   });
 
   it('commit menus share CommitMenuLabel and Copy hash', () => {

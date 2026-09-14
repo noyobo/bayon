@@ -250,7 +250,7 @@ export function ManageTagsPanel() {
                         role="img"
                         aria-label={UNPUSHED_LABEL}
                         title={UNPUSHED_LABEL}
-                        className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted/25 text-foreground"
+                        className="flex size-4 shrink-0 items-center justify-center rounded-full bg-surface-raised text-foreground"
                       >
                         <ArrowUp className="size-2.5" strokeWidth={2.75} aria-hidden />
                       </span>

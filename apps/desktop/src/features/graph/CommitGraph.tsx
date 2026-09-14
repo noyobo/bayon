@@ -1,8 +1,10 @@
 import {
   type CommitInfo,
+  filterSelectionToChain,
   firstParentChainFromHead,
   flatGraphRows,
   planGraphReorder,
+  rangeSelectOnChain,
   type RefInfo,
 } from '@angkorgit/core';
 import {
@@ -18,9 +20,10 @@ import {
   DropdownMenuSubject,
   DropdownMenuTrigger,
   Hint,
-  Input,
   PaneEmpty,
+  PaneHeader,
   Spinner,
+  ToggleButton,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -30,8 +33,6 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Check,
-  ChevronDown,
-  ChevronUp,
   CircleMinus,
   Combine,
   Copy,
@@ -44,11 +45,8 @@ import {
   ListOrdered,
   ListRestart,
   RotateCcw,
-  Search,
   Settings2,
-  Tag as TagIcon,
   Undo2,
-  User,
   X,
 } from 'lucide-react';
 import {
@@ -74,9 +72,13 @@ import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { CommitDragGhost } from './CommitDragGhost';
+import { GraphFindBar } from './GraphFindBar';
+import { nextGraphCursor } from './graphCursor';
 import {
   AUTHOR_COL_WIDTH,
   CommitRow,
+  COMPACT_GUTTER_GAP,
+  COMPACT_GUTTER_WIDTH,
   GraphTailDefs,
   GUTTER_GAP,
   gutterWidthFor,
@@ -86,7 +88,6 @@ import {
   REORDER_HANDLE_WIDTH,
   ROW_HEIGHT,
 } from './GraphRow';
-import { nextGraphCursor } from './graphCursor';
 import { useGraph } from './store';
 import { WipRow } from './WipRow';
 
@@ -125,6 +126,7 @@ export function CommitGraph() {
   const commits = useGraph((s) => s.commits);
   const maxLane = useGraph((s) => s.maxLane);
   const hasMore = useGraph((s) => s.hasMore);
+  const historyTotal = useGraph((s) => s.total);
   const loading = useGraph((s) => s.loading);
   const error = useGraph((s) => s.error);
   const filters = useGraph((s) => s.filters);
@@ -148,6 +150,7 @@ export function CommitGraph() {
   const storedTail = useUi((s) => s.graphTail);
   const reorderMode = useUi((s) => s.reorderMode);
   const setReorderMode = useUi((s) => s.setReorderMode);
+  const setHintsSuspended = useUi((s) => s.setHintsSuspended);
   const graphColumns = compact ? PREVIEW_COLUMNS : storedColumns;
   const graphTail = compact ? false : storedTail;
   const displayColumns = reorderMode ? { ...graphColumns, date: true } : graphColumns;
@@ -163,11 +166,8 @@ export function CommitGraph() {
   });
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [refMenu, setRefMenu] = useState<RefMenuState | null>(null);
-  const [searchDraft, setSearchDraft] = useState(find?.text ?? '');
-  const [authorDraft, setAuthorDraft] = useState(find?.author ?? '');
   const [draggingOid, setDraggingOid] = useState<string | null>(null);
   const [dragOids, setDragOids] = useState<string[]>([]);
-  const [suppressHints, setSuppressHints] = useState(false);
   const [ghost, setGhost] = useState<{
     summary: string;
     shortOid: string;
@@ -194,28 +194,68 @@ export function CommitGraph() {
 
   const path = repo?.path ?? '';
   const headOid = repo?.headOid ?? commits.find((c) => c.isHead)?.oid ?? '';
-  const reorderChain = useMemo(() => {
-    if (!reorderMode || !headOid) return new Set<string>();
-    return new Set(firstParentChainFromHead(commits, headOid));
+  const reorderChainList = useMemo(() => {
+    if (!reorderMode || !headOid) return [] as string[];
+    return firstParentChainFromHead(commits, headOid);
   }, [reorderMode, headOid, commits]);
+  const reorderChain = useMemo(() => new Set(reorderChainList), [reorderChainList]);
 
-  const listCommits = commits;
-  const listRows = compact ? flatGraphRows(commits, 0, hasMore) : rows;
+  const reorderSelectionSnapshot = useRef<{
+    selectedOid: string | null;
+    selectedOids: string[];
+  } | null>(null);
+
+  const applyGraphSelection = useCallback((selectedOid: string | null, selectedOids: string[]) => {
+    useGraph.setState({ selectedOid, selectedOids, locatedOid: null });
+  }, []);
 
   const clearReorderDrag = useCallback(() => {
     setDraggingOid(null);
     setDragOids([]);
-    setSuppressHints(false);
+    setHintsSuspended(false);
     setGhost(null);
     setDropTarget(null);
     dragRef.current = null;
-  }, []);
+  }, [setHintsSuspended]);
+
+  const enterReorderMode = useCallback(() => {
+    const g = useGraph.getState();
+    const tip = headOid || g.commits.find((c) => c.isHead)?.oid || '';
+    const chain = tip ? firstParentChainFromHead(g.commits, tip) : [];
+    reorderSelectionSnapshot.current = {
+      selectedOid: g.selectedOid,
+      selectedOids: [...g.selectedOids],
+    };
+    const next = filterSelectionToChain(g.selectedOid, g.selectedOids, chain);
+    applyGraphSelection(next.selectedOid, next.selectedOids);
+    setReorderMode(true);
+  }, [applyGraphSelection, headOid, setReorderMode]);
+
+  const exitReorderMode = useCallback(() => {
+    clearReorderDrag();
+    const snap = reorderSelectionSnapshot.current;
+    reorderSelectionSnapshot.current = null;
+    if (snap) applyGraphSelection(snap.selectedOid, snap.selectedOids);
+    setReorderMode(false);
+  }, [applyGraphSelection, clearReorderDrag, setReorderMode]);
+
+  const toggleReorderMode = useCallback(() => {
+    if (reorderMode) exitReorderMode();
+    else enterReorderMode();
+  }, [enterReorderMode, exitReorderMode, reorderMode]);
+
+  const listCommits = commits;
+  const listRows = compact ? flatGraphRows(commits, 0, hasMore) : rows;
 
   const finishReorderDrag = useCallback(
     async (drag: NonNullable<typeof dragRef.current>) => {
       const drop = drag.drop;
       clearReorderDrag();
-      if (!drop || !path || !headOid) return;
+      if (!drop) {
+        toast.info('Reorder cancelled');
+        return;
+      }
+      if (!path || !headOid) return;
 
       if (drop.mode === 'squash') {
         if (drag.oids.includes(drop.oid)) return;
@@ -284,7 +324,7 @@ export function CommitGraph() {
       e.preventDefault();
       const commit = commits.find((c) => c.oid === oid);
       if (!commit) return;
-      setSuppressHints(true);
+      setHintsSuspended(true);
 
       const selected =
         selectedOids.includes(oid) && selectedOids.length > 1
@@ -365,16 +405,36 @@ export function CommitGraph() {
         });
       };
 
-      const onUp = () => {
+      const cleanup = () => {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
+        window.removeEventListener('contextmenu', onCancel, true);
+        window.removeEventListener('pointerdown', onSecondaryDown, true);
+      };
+
+      const onCancel = (ev: Event) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        cleanup();
+        clearReorderDrag();
+      };
+
+      // Right-click mid-drag = cancel (and swallow any row/ref context menu).
+      const onSecondaryDown = (ev: PointerEvent) => {
+        if (ev.button !== 2) return;
+        onCancel(ev);
+      };
+
+      const onUp = (ev: PointerEvent) => {
+        if (ev.button !== 0) return;
+        cleanup();
         const drag = dragRef.current;
         if (!drag || drag.primaryOid !== oid) return;
         if (drag.started) {
           void finishReorderDrag(drag);
         } else {
-          setSuppressHints(false);
+          setHintsSuspended(false);
           dragRef.current = null;
         }
       };
@@ -382,8 +442,18 @@ export function CommitGraph() {
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
+      window.addEventListener('contextmenu', onCancel, true);
+      window.addEventListener('pointerdown', onSecondaryDown, true);
     },
-    [commits, finishReorderDrag, headOid, reorderChain, selectedOids],
+    [
+      clearReorderDrag,
+      commits,
+      finishReorderDrag,
+      headOid,
+      reorderChain,
+      selectedOids,
+      setHintsSuspended,
+    ],
   );
 
   useEffect(() => {
@@ -395,11 +465,11 @@ export function CommitGraph() {
         clearReorderDrag();
         return;
       }
-      setReorderMode(false);
+      exitReorderMode();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [reorderMode, setReorderMode, draggingOid, clearReorderDrag]);
+  }, [reorderMode, exitReorderMode, draggingOid, clearReorderDrag]);
 
   const graphFocusSeq = useUi((s) => s.graphFocusSeq);
   useEffect(() => {
@@ -429,32 +499,29 @@ export function CommitGraph() {
     }
   }, [items, listRows.length, hasMore, loading, error, path, loadMore]);
 
-  useEffect(() => {
-    const text = searchDraft.trim();
-    const author = authorDraft.trim();
-    const current = useGraph.getState().find;
-    if ((current?.text ?? '') === text && (current?.author ?? '') === author) return;
-    const timer = setTimeout(() => {
-      void setFind(path, { text, author });
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchDraft, authorDraft, path, setFind]);
-
-  const onFindKeyDown =
-    (draft: string, clear: () => void) => (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Escape') {
-        if (!draft) return;
-        e.preventDefault();
-        clear();
-        return;
-      }
-      if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      e.preventDefault();
-      const backwards = e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey);
-      void stepFind(path, backwards ? -1 : 1);
-    };
-
   const matchOids = useMemo(() => new Set(find?.matches.map((m) => m.oid) ?? []), [find]);
+  const findRestricts = Boolean(find && (find.text || find.author));
+  const findAuthors = useMemo(() => {
+    const map = new Map<string, { name: string; email: string; lastCommitTime: number }>();
+    for (const c of commits) {
+      const key = `${c.author.email.toLowerCase()}\0${c.author.name.toLowerCase()}`;
+      // commits are newest-first — first hit is this author's latest commit.
+      if (!map.has(key)) {
+        map.set(key, {
+          name: c.author.name,
+          email: c.author.email,
+          lastCommitTime: c.author.time,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => b.lastCommitTime - a.lastCommitTime);
+  }, [commits]);
+
+  const onFindQueryChange = (query: { text: string; author: string }) => {
+    const current = useGraph.getState().find;
+    if ((current?.text ?? '') === query.text && (current?.author ?? '') === query.author) return;
+    void setFind(path, query);
+  };
 
   useEffect(() => {
     if (pendingScrollIndex === null || pendingScrollIndex >= rows.length) return;
@@ -463,7 +530,8 @@ export function CommitGraph() {
   }, [pendingScrollIndex, rows.length, virtualizer, clearPendingScroll]);
 
   const laneWidth = compact ? LANE_WIDTH : laneWidthFor(maxLane);
-  const gutterWidth = compact ? gutterWidthFor(0, LANE_WIDTH) : gutterWidthFor(maxLane, laneWidth);
+  const gutterWidth = compact ? COMPACT_GUTTER_WIDTH : gutterWidthFor(maxLane, laneWidth);
+  const gutterGap = compact ? COMPACT_GUTTER_GAP : GUTTER_GAP;
   const filtersActive = Boolean(filters.branch);
 
   const moveSelection = useCallback(
@@ -478,12 +546,13 @@ export function CommitGraph() {
         commits.map((c) => c.oid),
         step,
         hasWip,
+        findRestricts ? matchOids : null,
       );
       if (!next) return;
       select(next.oid);
       if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
     },
-    [commits, selectedOid, select, virtualizer, hasWip],
+    [commits, selectedOid, select, virtualizer, hasWip, findRestricts, matchOids],
   );
 
   const keyNav = useMemo(
@@ -575,11 +644,37 @@ export function CommitGraph() {
 
   const onRowSelect = useCallback(
     (oid: string, event: React.MouseEvent) => {
+      if (reorderMode) {
+        if (!reorderChain.has(oid)) {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+          select(oid);
+          return;
+        }
+        if (event.shiftKey) {
+          const range = rangeSelectOnChain(useGraph.getState().selectedOid, oid, reorderChainList);
+          if (range) applyGraphSelection(oid, range);
+          return;
+        }
+        if (event.metaKey || event.ctrlKey) {
+          toggleSelect(oid);
+          return;
+        }
+        select(oid);
+        return;
+      }
       if (event.shiftKey) rangeSelect(oid);
       else if (event.metaKey || event.ctrlKey) toggleSelect(oid);
       else select(oid);
     },
-    [select, toggleSelect, rangeSelect],
+    [
+      applyGraphSelection,
+      rangeSelect,
+      reorderChain,
+      reorderChainList,
+      reorderMode,
+      select,
+      toggleSelect,
+    ],
   );
 
   const multiSelection = useMemo(() => {
@@ -692,66 +787,14 @@ export function CommitGraph() {
   return (
     <section className="relative flex h-full flex-col bg-background" aria-label="Commit history">
       {!compact && <GraphTailDefs />}
-      <div className="flex h-10 shrink-0 items-center gap-2 overflow-hidden border-b border-border-subtle bg-surface px-3">
-        <div className="relative min-w-0 w-64 shrink">
-          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
-          <Input
-            ref={searchInputRef}
-            value={searchDraft}
-            onChange={(e) => setSearchDraft(e.target.value)}
-            onKeyDown={onFindKeyDown(searchDraft, () => setSearchDraft(''))}
-            placeholder="Search commits…"
-            className="h-7 pl-8 text-xs"
-          />
-        </div>
-        {find &&
-          (find.loading && find.matches.length === 0 ? (
-            <Spinner className="size-3.5 text-faint" />
-          ) : find.matches.length === 0 ? (
-            <span className="text-xs text-danger">No matches</span>
-          ) : (
-            <span
-              className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised/60 px-1"
-              aria-label={`Match ${find.active + 1} of ${find.matches.length}${find.truncated ? ' or more' : ''}`}
-            >
-              <Hint label="Previous match (Shift+Enter)">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="h-5 w-5"
-                  aria-label="Previous match"
-                  onClick={() => void stepFind(path, -1)}
-                >
-                  <ChevronUp className="size-3.5" />
-                </Button>
-              </Hint>
-              <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
-                {find.active + 1} of {find.matches.length}
-                {find.truncated ? '+' : ''}
-              </span>
-              <Hint label="Next match (Enter)">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="h-5 w-5"
-                  aria-label="Next match"
-                  onClick={() => void stepFind(path, 1)}
-                >
-                  <ChevronDown className="size-3.5" />
-                </Button>
-              </Hint>
-            </span>
-          ))}
-        <div className="relative min-w-0 w-44 shrink">
-          <User className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
-          <Input
-            value={authorDraft}
-            onChange={(e) => setAuthorDraft(e.target.value)}
-            onKeyDown={onFindKeyDown(authorDraft, () => setAuthorDraft(''))}
-            placeholder="Find author…"
-            className="h-7 pl-8 text-xs"
-          />
-        </div>
+      <PaneHeader className="overflow-hidden">
+        <GraphFindBar
+          find={find}
+          authors={findAuthors}
+          inputRef={searchInputRef}
+          onQueryChange={onFindQueryChange}
+          onStep={(delta) => void stepFind(path, delta)}
+        />
         {filters.branch && (
           <span className="flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary">
             <Filter className="size-3" />
@@ -790,28 +833,6 @@ export function CommitGraph() {
         )}
         <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-faint">
           {loading && <Spinner className="size-3.5 shrink-0" />}
-          <span className="min-w-0 truncate whitespace-nowrap">
-            {commits.length.toLocaleString()}
-            {hasMore ? '+' : ''} commit{commits.length === 1 && !hasMore ? '' : 's'}
-          </span>
-          <Hint
-            disabled={suppressHints}
-            label={
-              reorderMode
-                ? 'Exit reorder mode (Esc)'
-                : 'Reorder commits — drag the handle on the date column'
-            }
-          >
-            <Button
-              variant={reorderMode ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}
-              aria-pressed={reorderMode}
-              onClick={() => setReorderMode(!reorderMode)}
-            >
-              <Hand className="size-3.5" />
-            </Button>
-          </Hint>
           {!compact && (
             <DropdownMenu>
               <Hint label="Graph display">
@@ -851,8 +872,28 @@ export function CommitGraph() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+          <Hint
+            label={
+              reorderMode
+                ? 'Exit reorder mode (Esc)'
+                : 'Reorder commits — drag the handle on the date column'
+            }
+          >
+            <span
+              className="flex shrink-0 items-center justify-end"
+              style={{ width: REORDER_HANDLE_WIDTH }}
+            >
+              <ToggleButton
+                pressed={reorderMode}
+                aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}
+                onClick={() => toggleReorderMode()}
+              >
+                <Hand className="size-3.5" />
+              </ToggleButton>
+            </span>
+          </Hint>
         </div>
-      </div>
+      </PaneHeader>
 
       <div className="relative min-h-0 flex-1">
         <div
@@ -865,7 +906,7 @@ export function CommitGraph() {
         >
           <div
             className={cn(
-              'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface pr-4 text-[10px] font-semibold uppercase tracking-wide text-faint',
+              'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface pr-3 text-[10px] font-semibold uppercase tracking-wide text-faint',
               graphColumns.refs ? 'pl-1' : 'pl-4',
             )}
             aria-hidden
@@ -877,11 +918,24 @@ export function CommitGraph() {
             )}
             <span
               className="shrink-0 truncate"
-              style={{ width: gutterWidth, marginRight: GUTTER_GAP }}
+              style={{ width: gutterWidth, marginRight: gutterGap }}
             >
               {compact ? null : 'Graph'}
             </span>
-            {graphColumns.message && <span className="min-w-0 flex-1 truncate">Message</span>}
+            {graphColumns.message && (
+              <span className="min-w-0 flex-1 truncate">
+                Message
+                {(historyTotal != null || commits.length > 0) && (
+                  <span className="ml-1 font-normal normal-case tracking-normal">
+                    (
+                    {historyTotal != null
+                      ? historyTotal.toLocaleString()
+                      : `${commits.length.toLocaleString()}${hasMore ? '+' : ''}`}
+                    )
+                  </span>
+                )}
+              </span>
+            )}
             {showUnpushedSlot && <span className="w-4 shrink-0" />}
             {graphColumns.author && (
               <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
@@ -898,10 +952,14 @@ export function CommitGraph() {
             {displayColumns.date &&
               (reorderMode ? (
                 <span
-                  className="flex shrink-0 items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-faint"
+                  className="flex shrink-0 items-center justify-end tracking-normal"
                   style={{ width: REORDER_HANDLE_WIDTH }}
                 >
                   Move
+                </span>
+              ) : compact ? (
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-faint">
+                  Date
                 </span>
               ) : (
                 <RelativeTimeColumnLabel className="text-[11px] text-faint">
@@ -914,7 +972,14 @@ export function CommitGraph() {
             ref={scrollRef}
             className="relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none"
           >
-            <WipRow gutterWidth={gutterWidth} showRefs={graphColumns.refs} />
+            <WipRow
+              gutterWidth={gutterWidth}
+              gutterGap={gutterGap}
+              showRefs={graphColumns.refs}
+              trailingWidth={
+                displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
+              }
+            />
             {rows.length === 0 && !loading ? (
               error ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">
@@ -985,6 +1050,7 @@ export function CommitGraph() {
                         commit={commit}
                         row={row}
                         gutterWidth={gutterWidth}
+                        gutterGap={gutterGap}
                         selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
                         laneWidth={laneWidth}
                         columns={displayColumns}
@@ -1010,7 +1076,8 @@ export function CommitGraph() {
                         reorderSquashTarget={
                           dropTarget?.oid === commit.oid && dropTarget.mode === 'squash'
                         }
-                        suppressHints={suppressHints}
+                        findDisabled={findRestricts && !matchOids.has(commit.oid)}
+                        equalDateWidth={!compact}
                         onReorderPointerDown={onReorderPointerDown}
                       />
                     </div>

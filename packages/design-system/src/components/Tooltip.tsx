@@ -2,7 +2,26 @@ import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 
-export const TooltipProvider = TooltipPrimitive.Provider;
+const HintsSuspendedContext = React.createContext(false);
+
+/** App-wide tip mute (drag, etc.). Wired from `useUi.hintsSuspended` in the shell. */
+export function TooltipProvider({
+  suspendHints = false,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Provider> & {
+  /** Force every `Hint` closed while true. */
+  suspendHints?: boolean;
+}) {
+  return (
+    <TooltipPrimitive.Provider {...props}>
+      <HintsSuspendedContext.Provider value={suspendHints}>
+        {children}
+      </HintsSuspendedContext.Provider>
+    </TooltipPrimitive.Provider>
+  );
+}
+
 export const Tooltip = TooltipPrimitive.Root;
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
@@ -51,9 +70,10 @@ export function Hint({
   className?: string;
   /** Layout on the hover target (e.g. `min-w-0 flex-1` for truncated path rows). */
   triggerClassName?: string;
-  /** Force the tip closed (e.g. while a drag is in progress). */
+  /** Force this tip closed (per-control). Prefer `TooltipProvider suspendHints` for app-wide mute. */
   disabled?: boolean;
 }) {
+  const suspended = React.useContext(HintsSuspendedContext);
   // disableHoverableContent: Radix's grace area keeps the previous tip open when
   // the pointer moves sideways onto an adjacent trigger (toolbar icons). Content
   // is already pointer-events-none, so hoverable content adds no value.
@@ -61,7 +81,11 @@ export function Hint({
   // Span wrapper: disabled buttons use pointer-events-none, so asChild on the
   // button itself never receives hover. The span stays hittable (Radix pattern).
   return (
-    <Tooltip open={disabled ? false : undefined} delayDuration={400} disableHoverableContent>
+    <Tooltip
+      open={disabled || suspended ? false : undefined}
+      delayDuration={400}
+      disableHoverableContent
+    >
       <TooltipTrigger asChild>
         <span className={cn('inline-flex max-w-full', triggerClassName)}>{children}</span>
       </TooltipTrigger>

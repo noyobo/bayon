@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 
@@ -17,6 +18,31 @@ export const Input = React.forwardRef<
   />
 ));
 Input.displayName = 'Input';
+
+/**
+ * Tiny round clear for search fields. Prefer `SearchInput` for the full chrome;
+ * use this alone inside custom shells (Graph find, cmdk palettes).
+ * Position with the parent (`absolute right-1.5 top-1/2 -translate-y-1/2`).
+ */
+export function InputClearButton({
+  className,
+  'aria-label': ariaLabel = 'Clear',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      className={cn(
+        'inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-surface-raised text-muted hover:bg-surface-overlay hover:text-foreground',
+        className,
+      )}
+      {...props}
+    >
+      <X className="size-2.5" strokeWidth={2.5} aria-hidden />
+    </button>
+  );
+}
 
 export const Textarea = React.forwardRef<
   HTMLTextAreaElement,

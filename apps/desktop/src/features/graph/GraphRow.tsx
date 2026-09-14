@@ -22,7 +22,7 @@ import { DEFAULT_GRAPH_COLUMNS, type GraphColumns } from '@/features/ui/store';
 
 const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository';
 
-/** Reorder-mode handle column — fixed, not the date text width. */
+/** Reorder-mode trailing column — fits “Move” + `icon-sm` Hand, right-aligned. */
 export const REORDER_HANDLE_WIDTH = 40;
 
 export const ROW_HEIGHT = 32;
@@ -81,6 +81,10 @@ export function laneWidthFor(maxLane: number): number {
 export function gutterWidthFor(maxLane: number, laneWidth: number): number {
   return GUTTER_BASE + (maxLane + 1) * laneWidth;
 }
+
+/** Preview single-avatar gutter — square with the row (`ROW_HEIGHT`), no trailing gap. */
+export const COMPACT_GUTTER_WIDTH = ROW_HEIGHT;
+export const COMPACT_GUTTER_GAP = 0;
 const CY = ROW_HEIGHT / 2;
 
 function StashNode({ color }: { color?: number }) {
@@ -108,6 +112,7 @@ function GraphGutter({
   hasRefs,
   isStash,
   showTail,
+  gap = GUTTER_GAP,
 }: {
   row: GraphRowData;
   width: number;
@@ -116,11 +121,12 @@ function GraphGutter({
   hasRefs: boolean;
   isStash: boolean;
   showTail: boolean;
+  gap?: number;
 }) {
   const { node, passing } = row;
   const x = (lane: number) => laneX(lane, laneWidth);
   const nx = Math.min(x(node.lane), width - AVATAR_SIZE / 2 - NODE_RING - NODE_HALO - 1);
-  const total = width + GUTTER_GAP;
+  const total = width + gap;
   return (
     <div
       data-graph-gutter
@@ -516,8 +522,12 @@ interface Props {
   reorderInsertAfter?: boolean;
   /** Highlight as squash drop target. */
   reorderSquashTarget?: boolean;
-  /** Close row Hints while a Graph drag is in progress. */
-  suppressHints?: boolean;
+  /** Non-matching find hit — dimmed and not selectable. */
+  findDisabled?: boolean;
+  /** Standard keeps date cells equal-width; Preview (one lane) sizes to content. */
+  equalDateWidth?: boolean;
+  /** Preview uses a tighter gutter gap after the single avatar. */
+  gutterGap?: number;
   onReorderPointerDown?: (event: ReactPointerEvent, oid: string) => void;
 }
 
@@ -535,7 +545,7 @@ export const CommitRow = memo(function CommitRow({
   worktrees,
   resettableBranches,
   onSelect,
-  onContextMenu,
+  onContextMenu: onRowContextMenu,
   onCheckoutRef,
   onRefMenu,
   onResetToRemote,
@@ -545,12 +555,16 @@ export const CommitRow = memo(function CommitRow({
   reorderInsertBefore = false,
   reorderInsertAfter = false,
   reorderSquashTarget = false,
-  suppressHints = false,
+  findDisabled = false,
+  equalDateWidth = true,
+  gutterGap = GUTTER_GAP,
   onReorderPointerDown,
 }: Props) {
   const isMergeCommit = commit.parents.length > 1;
   const isStash = commit.refs.some((ref) => ref.kind === 'stash');
   const showDateCol = columns.date || reorderMode;
+  const reorderLocked = reorderMode && !canReorder;
+  const rowInactive = findDisabled || reorderLocked;
   const refCell = columns.refs ? (
     <RefCell
       refs={commit.refs}
@@ -568,20 +582,32 @@ export const CommitRow = memo(function CommitRow({
     <div
       role="row"
       aria-selected={selected}
+      aria-disabled={rowInactive || undefined}
       data-graph-oid={commit.oid}
       className={cn(
-        'relative flex h-8 cursor-pointer select-none items-center gap-2 pr-4 text-sm transition-colors',
+        'relative flex h-8 select-none items-center gap-1.5 pr-3 text-sm transition-colors',
         columns.refs ? 'pl-1' : 'pl-4',
+        rowInactive ? 'cursor-default opacity-40' : 'cursor-pointer',
         reorderSquashTarget
           ? 'bg-primary/20'
           : selected
             ? 'bg-primary/10'
-            : 'hover:bg-surface-raised',
+            : !rowInactive && 'hover:bg-surface-raised',
         commit.isHead && 'font-medium',
         reorderDragging && 'opacity-40',
       )}
-      onClick={(e) => onSelect(commit.oid, e)}
-      onContextMenu={(e) => onContextMenu(e, commit)}
+      onClick={(e) => {
+        if (findDisabled) return;
+        if (reorderLocked && (e.metaKey || e.ctrlKey || e.shiftKey)) return;
+        onSelect(commit.oid, e);
+      }}
+      onContextMenu={(e) => {
+        if (findDisabled || reorderLocked) {
+          e.preventDefault();
+          return;
+        }
+        onRowContextMenu(e, commit);
+      }}
     >
       {reorderInsertBefore && (
         <span
@@ -605,6 +631,7 @@ export const CommitRow = memo(function CommitRow({
           hasRefs={columns.refs && commit.refs.some((ref) => ref.kind !== 'tag')}
           isStash={isStash}
           showTail={showTail}
+          gap={gutterGap}
         />
       )}
       {commit.isHead && commit.refs.length === 0 && <Badge tone="primary">HEAD</Badge>}
@@ -631,11 +658,11 @@ export const CommitRow = memo(function CommitRow({
       ) : null}
       <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
       {unpushed ? (
-        <Hint label={UNPUSHED_LABEL} side="bottom" disabled={suppressHints}>
+        <Hint label={UNPUSHED_LABEL} side="bottom">
           <span
             role="img"
             aria-label={UNPUSHED_LABEL}
-            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted/25 text-foreground"
+            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"
           >
             <ArrowUp className="size-2.5" strokeWidth={2.75} aria-hidden />
           </span>
@@ -672,15 +699,15 @@ export const CommitRow = memo(function CommitRow({
       {showDateCol &&
         (reorderMode ? (
           <span
-            className="flex shrink-0 items-center justify-center"
+            className="flex shrink-0 items-center justify-end"
             style={{ width: REORDER_HANDLE_WIDTH }}
           >
             {canReorder ? (
-              <Hint label="Drag to reorder" side="left" disabled={suppressHints}>
+              <Hint label="Drag to reorder" side="left">
                 <button
                   type="button"
                   aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
-                  className="inline-flex size-6 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing"
+                  className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing"
                   onClick={(e) => e.stopPropagation()}
                   onPointerDown={(e) => {
                     e.stopPropagation();
@@ -692,7 +719,7 @@ export const CommitRow = memo(function CommitRow({
               </Hint>
             ) : (
               <span
-                className="inline-flex size-6 items-center justify-center text-faint/40"
+                className="inline-flex size-7 items-center justify-center text-faint/40"
                 aria-hidden
               >
                 <BookKey className="size-3.5" />
@@ -703,8 +730,7 @@ export const CommitRow = memo(function CommitRow({
           <RelativeTime
             time={commit.author.time}
             side="right"
-            equalWidth
-            hintDisabled={suppressHints}
+            equalWidth={equalDateWidth}
             className="text-[11px] text-faint"
           />
         ))}

@@ -13,6 +13,7 @@ import {
   Separator,
   Spinner,
   SplitButton,
+  ToggleButton,
 } from '@angkorgit/design-system';
 import {
   Archive,
@@ -418,19 +419,18 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           </span>
         }
       >
-        <Button
-          variant="ghost"
+        <ToggleButton
           size="icon"
+          pressed={sidebarOpen}
           data-sidebar-toggle=""
           aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-          className={!sidebarOpen ? 'text-primary' : undefined}
           onClick={() => {
             void logger.click('toggle-sidebar', 'toolbar-button');
             toggleSidebar();
           }}
         >
           <PanelLeft />
-        </Button>
+        </ToggleButton>
       </Hint>
       <RepoSwitcher />
       <BranchChip />

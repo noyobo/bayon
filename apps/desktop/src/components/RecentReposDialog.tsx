@@ -210,7 +210,7 @@ export function RecentReposDialog() {
                   className={cn(
                     'flex cursor-default select-none items-center gap-3 rounded-md px-2.5 py-2.5 text-sm',
                     gone
-                      ? 'cursor-not-allowed text-muted data-[selected=true]:bg-surface-raised/50'
+                      ? 'cursor-not-allowed text-muted data-[selected=true]:bg-surface-raised'
                       : 'text-foreground data-[selected=true]:bg-surface-raised',
                   )}
                 >

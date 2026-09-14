@@ -106,3 +106,37 @@ function planFromChainOrders(
 
   return { ok: true, baseOid, orderOids: [...range].reverse() };
 }
+
+/** Entering reorder: keep only first-parent-chain oids; fix primary selection. */
+export function filterSelectionToChain(
+  selectedOid: string | null,
+  selectedOids: readonly string[],
+  chainNewestFirst: readonly string[],
+): { selectedOid: string | null; selectedOids: string[] } {
+  const allowed = new Set(chainNewestFirst);
+  const kept = selectedOids.filter((oid) => allowed.has(oid));
+  const ordered = chainNewestFirst.filter((oid) => kept.includes(oid));
+  const primary = selectedOid && ordered.includes(selectedOid) ? selectedOid : (ordered[0] ?? null);
+  return {
+    selectedOid: primary,
+    selectedOids: primary ? (ordered.length > 0 ? ordered : [primary]) : [],
+  };
+}
+
+/**
+ * Shift-select along the first-parent chain (newest-first). Returns null when
+ * the clicked oid is not on the chain.
+ */
+export function rangeSelectOnChain(
+  anchorOid: string | null,
+  clickedOid: string,
+  chainNewestFirst: readonly string[],
+): string[] | null {
+  const to = chainNewestFirst.indexOf(clickedOid);
+  if (to < 0) return null;
+  const from = anchorOid ? chainNewestFirst.indexOf(anchorOid) : -1;
+  if (from < 0) return [clickedOid];
+  const lo = Math.min(from, to);
+  const hi = Math.max(from, to);
+  return chainNewestFirst.slice(lo, hi + 1);
+}

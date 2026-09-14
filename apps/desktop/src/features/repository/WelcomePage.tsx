@@ -7,8 +7,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuSubject,
   Hint,
-  Input,
   Logo,
+  SearchInput,
   Spinner,
   TemplePattern,
 } from '@angkorgit/design-system';
@@ -20,7 +20,6 @@ import {
   FolderGit2,
   FolderOpen,
   MoreHorizontal,
-  Search,
   Settings,
   X,
 } from 'lucide-react';
@@ -194,19 +193,16 @@ export function WelcomePage() {
             <span className="text-sm font-medium">Recent repositories</span>
             {recents.length > 0 && <span className="text-xs text-faint">{recents.length}</span>}
             {recents.length > 0 && (
-              <div className="relative ml-auto w-56">
-                <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
-                <Input
-                  ref={listFocus.inputRef}
-                  autoFocus
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={listFocus.handleInputKeyDown}
-                  placeholder="Search, ↑↓⇥ to choose, ⏎ to open"
-                  aria-label="Search recent repositories"
-                  className="h-7 pl-8 text-xs"
-                />
-              </div>
+              <SearchInput
+                ref={listFocus.inputRef}
+                autoFocus
+                value={query}
+                onChange={setQuery}
+                onKeyDown={listFocus.handleInputKeyDown}
+                placeholder="Search, ↑↓⇥ to choose, ⏎ to open"
+                aria-label="Search recent repositories"
+                className="ml-auto w-80 shrink-0"
+              />
             )}
           </div>
           <div className="max-h-72 overflow-y-auto p-2">

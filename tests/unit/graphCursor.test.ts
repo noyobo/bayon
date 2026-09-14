@@ -24,4 +24,22 @@ describe('nextGraphCursor', () => {
     expect(nextGraphCursor('c', oids, 'home', true)).toEqual({ oid: null, index: null });
     expect(nextGraphCursor('c', oids, 'home', false)).toEqual({ oid: 'a', index: 0 });
   });
+
+  it('skips non-selectable oids with arrow keys', () => {
+    const selectable = new Set(['a', 'c']);
+    expect(nextGraphCursor('a', oids, 1, true, selectable)).toEqual({ oid: 'c', index: 2 });
+    expect(nextGraphCursor('c', oids, -1, true, selectable)).toEqual({ oid: 'a', index: 0 });
+  });
+
+  it('does not move onto WIP when a selectable filter is active', () => {
+    const selectable = new Set(['a', 'c']);
+    expect(nextGraphCursor('a', oids, -1, true, selectable)).toBeNull();
+    expect(nextGraphCursor('c', oids, 'home', true, selectable)).toEqual({ oid: 'a', index: 0 });
+  });
+
+  it('homes and ends onto selectable commits only', () => {
+    const selectable = new Set(['b']);
+    expect(nextGraphCursor('a', oids, 'home', false, selectable)).toEqual({ oid: 'b', index: 1 });
+    expect(nextGraphCursor('a', oids, 'end', false, selectable)).toEqual({ oid: 'b', index: 1 });
+  });
 });

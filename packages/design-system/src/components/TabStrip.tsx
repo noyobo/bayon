@@ -94,7 +94,7 @@ export function TabStrip<T extends string>({
               maxTabWidth,
               active
                 ? 'bg-primary/15 text-primary'
-                : 'text-muted hover:bg-surface-raised/70 hover:text-foreground',
+                : 'text-muted hover:bg-surface-raised hover:text-foreground',
               draggingId === item.id && 'opacity-40',
               dropTargetId === item.id && 'ring-1 ring-inset ring-primary/60',
             )}

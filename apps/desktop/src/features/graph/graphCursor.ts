@@ -4,23 +4,48 @@ export function nextGraphCursor(
   oids: string[],
   step: 1 | -1 | 'home' | 'end',
   hasWip: boolean,
+  /** When set, only these oids are visited (WIP is skipped). */
+  selectable: ReadonlySet<string> | null = null,
 ): { oid: string | null; index: number | null } | null {
-  if (oids.length === 0 && !hasWip) return null;
+  const ok = (oid: string) => !selectable || selectable.has(oid);
+  const wipOk = hasWip && !selectable;
+
+  if (oids.length === 0 && !wipOk) return null;
+
   if (step === 'home') {
-    if (hasWip) return { oid: null, index: null };
-    return oids[0] ? { oid: oids[0], index: 0 } : null;
+    if (wipOk) return { oid: null, index: null };
+    const index = oids.findIndex(ok);
+    return index >= 0 ? { oid: oids[index]!, index } : null;
   }
   if (step === 'end') {
-    return oids.length ? { oid: oids[oids.length - 1], index: oids.length - 1 } : null;
+    for (let i = oids.length - 1; i >= 0; i--) {
+      if (ok(oids[i]!)) return { oid: oids[i]!, index: i };
+    }
+    return null;
   }
+
   if (selectedOid === null) {
-    if (hasWip || step === 1) return step === 1 && oids[0] ? { oid: oids[0], index: 0 } : null;
-    return oids.length ? { oid: oids[oids.length - 1], index: oids.length - 1 } : null;
+    if (step === -1) return null;
+    const index = oids.findIndex(ok);
+    return index >= 0 ? { oid: oids[index]!, index } : null;
   }
+
   const current = oids.indexOf(selectedOid);
-  if (current < 0) return step === 1 && oids[0] ? { oid: oids[0], index: 0 } : null;
-  if (current === 0 && step === -1) return hasWip ? { oid: null, index: null } : null;
-  const next = current + step;
-  if (next < 0 || next >= oids.length) return null;
-  return { oid: oids[next], index: next };
+  if (current < 0) {
+    const index = oids.findIndex(ok);
+    return index >= 0 ? { oid: oids[index]!, index } : null;
+  }
+
+  if (step === 1) {
+    for (let i = current + 1; i < oids.length; i++) {
+      if (ok(oids[i]!)) return { oid: oids[i]!, index: i };
+    }
+    return null;
+  }
+
+  for (let i = current - 1; i >= 0; i--) {
+    if (ok(oids[i]!)) return { oid: oids[i]!, index: i };
+  }
+  if (wipOk) return { oid: null, index: null };
+  return null;
 }

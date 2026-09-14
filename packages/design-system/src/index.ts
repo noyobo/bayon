@@ -6,6 +6,8 @@ export * from './components/Input';
 export * from './components/Logo';
 export * from './components/misc';
 export * from './components/PaneEmpty';
+export * from './components/PaneHeader';
+export * from './components/SearchInput';
 export * from './components/SplitButton';
 export * from './components/TabStrip';
 export * from './components/Tabs';

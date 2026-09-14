@@ -26,9 +26,9 @@ describe('compactTime', () => {
       compactTime(now - 23 * 3600, now),
       compactTime(now - 29 * DAY, now),
       compactTime(now - 364 * DAY, now),
-      compactTime(now - 99 * 365 * DAY, now),
+      compactTime(now - 10 * 365 * DAY, now),
     ];
-    expect(caps).toEqual(['just now', '59 mins', '23 hours', '29 days', '12 months', '99 years']);
+    expect(caps).toEqual(['just now', '59 mins', '23 hours', '29 days', '12 months', '10 years']);
     for (const label of caps) {
       expect(COMPACT_TIME_WIDTH_SAMPLES as readonly string[]).toContain(label);
     }

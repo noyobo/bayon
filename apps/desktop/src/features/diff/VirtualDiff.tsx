@@ -294,7 +294,7 @@ function ExpandCaption({ hidden }: { hidden: number }) {
 function rowShell(row: FlatRow, hoverHunk: number | null): string {
   const tint = overlayTint(row.kind !== 'expand' && row.hunkIndex === hoverHunk);
   if (row.kind === 'header' || row.kind === 'expand') {
-    return cn('border-y border-border-subtle bg-surface-raised/60', tint);
+    return cn('border-y border-border-subtle bg-surface-raised', tint);
   }
   if (row.kind === 'line') return cn(lineBg(row.line.kind), tint);
   return tint;
@@ -685,10 +685,10 @@ function SplitHalf({
           : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition')),
     );
     if (row.kind === 'header' || row.kind === 'expand') {
-      return cn('border-y border-border-subtle bg-surface-raised/60', tint);
+      return cn('border-y border-border-subtle bg-surface-raised', tint);
     }
     if (row.kind !== 'pair') return tint;
-    if (!line) return 'bg-surface-raised/40';
+    if (!line) return 'bg-surface-raised';
     return cn(
       lineBg(line.kind === 'context' ? 'context' : side === 'old' ? 'deletion' : 'addition'),
       tint,

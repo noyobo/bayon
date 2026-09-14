@@ -1,6 +1,14 @@
 import { cn, Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, ViewTransition } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Group, Panel, type PanelImperativeHandle, useDefaultLayout } from 'react-resizable-panels';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
@@ -23,6 +31,9 @@ const SIDEBAR_DEFAULT_SIZE = '18%';
 const INSPECTOR_DEFAULT_SIZE = '28%';
 const INSPECTOR_MIN_SIZE = '20%';
 const DIFF_DOCK_DEFAULT_SIZE = '48%';
+/** Preview graph column floor — GraphFindBar is `w-72` + PaneHeader `px-3` + trailing icons. */
+const PREVIEW_GRAPH_MIN_PX = 350;
+const PREVIEW_INSPECTOR_MIN_PX = 300;
 
 function useSavedLayout(id: string, panelIds?: string[]) {
   return useDefaultLayout({
@@ -99,9 +110,22 @@ function TerminalSlot() {
   );
 }
 
-function PreviewSidebar() {
+function PreviewSidebar({ open }: { open: boolean }) {
   const close = useUi((s) => s.setPreviewSidebarOpen);
+  const [present, setPresent] = useState(open);
+  const [exiting, setExiting] = useState(false);
+
   useEffect(() => {
+    if (open) {
+      setPresent(true);
+      setExiting(false);
+      return;
+    }
+    if (present) setExiting(true);
+  }, [open, present]);
+
+  useEffect(() => {
+    if (!present || exiting) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) {
@@ -117,18 +141,40 @@ function PreviewSidebar() {
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [close]);
+  }, [close, present, exiting]);
 
-  // ViewTransition must be the first child of the mount/unmount boundary.
+  if (!present) return null;
+
   return (
-    <ViewTransition enter="preview-sidebar-in" exit="preview-sidebar-out" default="none">
-      <div
-        data-preview-sidebar
-        className="absolute inset-y-0 left-0 z-50 w-64 border-r border-border bg-surface shadow-soft"
-      >
-        <Sidebar />
-      </div>
-    </ViewTransition>
+    <div
+      data-preview-sidebar
+      className={cn(
+        'absolute inset-0 z-50 border-r border-border bg-surface shadow-soft',
+        exiting && 'preview-sidebar-out',
+      )}
+      onAnimationEnd={(event) => {
+        if (event.target !== event.currentTarget || !exiting) return;
+        setPresent(false);
+        setExiting(false);
+      }}
+    >
+      <Sidebar />
+    </div>
+  );
+}
+
+function PreviewGraphSlot({
+  children,
+  sidebarOpen,
+}: {
+  children: ReactNode;
+  sidebarOpen: boolean;
+}) {
+  return (
+    <div className="relative h-full min-h-0">
+      {children}
+      <PreviewSidebar open={sidebarOpen} />
+    </div>
   );
 }
 
@@ -221,15 +267,17 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
                   defaultLayout={previewColsLayout.defaultLayout}
                   onLayoutChanged={previewColsLayout.onLayoutChanged}
                 >
-                  <Panel id="graph" defaultSize="28%" minSize="18%">
-                    {graph}
+                  <Panel id="graph" defaultSize="28%" minSize={PREVIEW_GRAPH_MIN_PX}>
+                    <PreviewGraphSlot sidebarOpen={view.showPreviewSidebar}>
+                      {graph}
+                    </PreviewGraphSlot>
                   </Panel>
                   <ResizeSeparator className={cn('w-px', view.focusMode && 'hidden')} />
                   <Panel
                     panelRef={inspectorPanel}
                     id="inspector"
                     defaultSize="24%"
-                    minSize={INSPECTOR_MIN_SIZE}
+                    minSize={PREVIEW_INSPECTOR_MIN_PX}
                     maxSize="40%"
                     collapsible={view.focusMode}
                     collapsedSize={0}
@@ -242,9 +290,8 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
                   </Panel>
                 </Group>
               ) : (
-                graph
+                <PreviewGraphSlot sidebarOpen={view.showPreviewSidebar}>{graph}</PreviewGraphSlot>
               )}
-              {view.showPreviewSidebar && <PreviewSidebar />}
             </div>
           </Panel>
           {terminalOpen && (

@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   Hint,
   Logo,
+  SearchInput,
   Switch,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -36,7 +37,6 @@ import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { IssueText } from '@/components/IssueText';
-import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
@@ -545,7 +545,7 @@ export function CommitDetails({
                 )}
               </StickyListHeader>
               {stash && !loading && !error && diffs.length > 0 && (
-                <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-md border border-border-subtle bg-surface-raised/50 px-2 py-1 text-[11px]">
+                <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-md border border-border-subtle bg-surface-raised px-2 py-1 text-[11px]">
                   {picked.size === 0 ? (
                     <Fragment>
                       <span className="min-w-0 flex-1 text-faint">
@@ -586,8 +586,8 @@ export function CommitDetails({
                 </div>
               )}
               {!loading && !error && fileFilterOpen && (
-                <div className="mb-1 px-0.5">
-                  <FileFilterInput
+                <div className="mb-1.5">
+                  <SearchInput
                     value={fileQuery}
                     onChange={setFileQuery}
                     onClose={() => useUi.getState().setFileFilterOpen(false)}

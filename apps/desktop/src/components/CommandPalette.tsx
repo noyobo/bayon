@@ -20,6 +20,8 @@ import {
   GitPullRequest,
   History,
   Home,
+  MessageCircleCode,
+  MessageCircleReply,
   Moon,
   Palette,
   PanelLeft,
@@ -680,7 +682,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 />
               )}
               <PaletteItem
-                icon={<Undo2 />}
+                icon={<MessageCircleReply />}
                 label="Amend last commit"
                 onSelect={() => {
                   close();
@@ -690,7 +692,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 }}
               />
               <PaletteItem
-                icon={<Archive />}
+                icon={<MessageCircleCode />}
                 label="Go to commit summary"
                 hint={`${modKey()}G`}
                 onSelect={() => {

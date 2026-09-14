@@ -90,6 +90,9 @@ export default defineConfig({
                     development: isDev,
                     refresh: isDev && !isCi,
                   },
+                  // Auto-memoize components/hooks — prefer plain functions over
+                  // hand-rolled useCallback / useMemo / React.memo in app code.
+                  reactCompiler: true,
                 },
               },
             },

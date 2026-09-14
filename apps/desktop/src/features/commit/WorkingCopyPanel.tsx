@@ -22,6 +22,7 @@ import {
   DropdownMenuSubject,
   Hint,
   Logo,
+  SearchInput,
   Spinner,
   Textarea,
 } from '@angkorgit/design-system';
@@ -34,9 +35,10 @@ import {
   FileX,
   FolderGit2,
   Maximize2,
+  MessageCircleCheck,
+  MessageCirclePlus,
+  MessageCircleReply,
   SearchCheck,
-  Sparkles,
-  Undo2,
   X,
 } from 'lucide-react';
 import {
@@ -51,7 +53,6 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import {
@@ -371,6 +372,12 @@ export function WorkingCopyPanel() {
     [allUnstaged, fileQuery],
   );
   const conflictedFiles = useMemo(() => sortFilesByPath(conflicts, (file) => file), [conflicts]);
+  const conflictGuide =
+    repo?.state === 'merge'
+      ? 'Resolve each file, then commit to finish the merge.'
+      : repo?.state === 'rebase'
+        ? 'Resolve each file, then commit to finish the rebase.'
+        : 'Resolve each file, then commit to finish the operation.';
   const stagedSignature = useMemo(() => buildStagedReviewSignature(files), [files]);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
@@ -925,8 +932,8 @@ export function WorkingCopyPanel() {
   return (
     <div className="flex h-full flex-col">
       {status !== null && fileFilterOpen && (
-        <div className="shrink-0 px-2 pt-2">
-          <FileFilterInput
+        <div className="shrink-0 px-2 py-1.5">
+          <SearchInput
             value={fileQuery}
             onChange={setFileQuery}
             onClose={() => useUi.getState().setFileFilterOpen(false)}
@@ -970,15 +977,9 @@ export function WorkingCopyPanel() {
                   <AlertTriangle className="size-3.5" />
                   Conflicts <span className="font-normal text-faint">{conflicts.length}</span>
                 </StickyListHeader>
-                <p className="mb-1 px-2 text-[11px] text-faint">
-                  Resolve each file, then commit to finish the{' '}
-                  {repo?.state === 'merge'
-                    ? 'merge'
-                    : repo?.state === 'rebase'
-                      ? 'rebase'
-                      : 'operation'}
-                  .
-                </p>
+                <Hint label={conflictGuide} triggerClassName="mb-1 block min-w-0 max-w-full px-2">
+                  <p className="truncate text-[11px] text-faint">{conflictGuide}</p>
+                </Hint>
                 <div className="flex flex-col">
                   {conflictedFiles.map((file) => (
                     <FileListRow
@@ -1246,7 +1247,7 @@ export function WorkingCopyPanel() {
       {status === null ? null : files.length === 0 && !amend && repo?.state !== 'merge' ? (
         <div className="shrink-0 border-t border-border-subtle px-3 py-2">
           <Button variant="ghost" size="sm" className="text-muted" onClick={() => setAmend(true)}>
-            <Undo2 className="size-3" /> Amend last commit…
+            <MessageCircleReply className="size-3" /> Amend last commit…
           </Button>
         </div>
       ) : (
@@ -1392,7 +1393,7 @@ export function WorkingCopyPanel() {
                     {aiBusy ? (
                       <Logo size={14} animated="loop" className="logo-draw-loop" />
                     ) : (
-                      <Sparkles className="size-3.5 text-primary" />
+                      <MessageCirclePlus className="size-3.5 text-primary" />
                     )}
                   </Button>
                 </Hint>
@@ -1420,7 +1421,7 @@ export function WorkingCopyPanel() {
           <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
             <label className="mr-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
               <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />
-              <Undo2 className="size-3" /> Amend
+              <MessageCircleReply className="size-3" /> Amend
             </label>
             {showAi && (
               <Hint
@@ -1479,7 +1480,11 @@ export function WorkingCopyPanel() {
                 }
                 onClick={() => void commit()}
               >
-                {committing && <Spinner className="text-primary-foreground" />}
+                {committing ? (
+                  <Spinner className="text-primary-foreground" />
+                ) : (
+                  <MessageCircleCheck className="size-3.5" />
+                )}
                 {amend
                   ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
                   : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}

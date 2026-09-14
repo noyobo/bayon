@@ -8,7 +8,9 @@ import {
   Hint,
   Kbd,
   PaneEmpty,
+  PaneHeader,
   Spinner,
+  ToggleButton,
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -240,39 +242,33 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       className="flex h-full flex-col bg-background"
       aria-label={file ? `History of ${file}` : 'File history'}
     >
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      <PaneHeader>
         <Hint label="Inline diff">
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={diffView === 'inline'}
             aria-label="Inline diff"
-            className={cn(diffView === 'inline' && 'bg-surface-raised text-foreground')}
             onClick={() => setDiffView('inline')}
           >
             <Rows3 className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint label="Side-by-side diff">
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={diffView === 'split'}
             aria-label="Side-by-side diff"
-            className={cn(diffView === 'split' && 'bg-surface-raised text-foreground')}
             onClick={() => setDiffView('split')}
           >
             <Columns2 className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={wordDiff}
             aria-label="Toggle word diff"
-            className={cn(wordDiff && 'bg-surface-raised text-primary')}
             onClick={() => setWordDiff(!wordDiff)}
           >
             <WholeWord className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint
           label={
@@ -283,16 +279,14 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                 : 'Wrap long lines'
           }
         >
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={wrapLines}
             aria-label="Toggle line wrapping"
             disabled={!!textDiff && wrapUnavailable(textDiff)}
-            className={cn(wrapLines && 'bg-surface-raised text-primary')}
             onClick={() => setWrapLines(!wrapLines)}
           >
             <WrapText className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint
           label={
@@ -303,19 +297,17 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                 : 'Show whole file'
           }
         >
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={fullFileDiff}
             aria-label="Toggle whole file view"
             disabled={!expandable}
-            className={cn(fullFileDiff && 'bg-surface-raised text-primary')}
             onClick={() => setFullFileDiff(!fullFileDiff)}
           >
             <FileText className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
-      </div>
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      </PaneHeader>
+      <PaneHeader>
         {file && <FileTypeIcon path={file} className="size-3.5" />}
         <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">
           {file ?? 'Select a file'}
@@ -343,7 +335,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
             <X className="size-4" />
           </Button>
         </Hint>
-      </div>
+      </PaneHeader>
 
       {!file ? (
         <PaneEmpty
@@ -387,7 +379,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                         'group flex w-full cursor-pointer items-start gap-2.5 border-b border-border-subtle px-3 py-2.5 text-left',
                         selected === commit.oid
                           ? 'border-l-2 border-l-primary bg-surface-raised'
-                          : 'border-l-2 border-l-transparent hover:bg-surface-raised/60',
+                          : 'border-l-2 border-l-transparent hover:bg-surface-raised',
                       )}
                       onClick={() => setSelected(commit.oid)}
                       onDoubleClick={() => openCommit(commit)}

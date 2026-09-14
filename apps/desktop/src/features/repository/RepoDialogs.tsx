@@ -315,7 +315,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
           </DialogHeader>
           <div className="flex flex-col gap-3">
             {stashPaths.length > 0 && (
-              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised/50 p-2 text-xs">
+              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised p-2 text-xs">
                 {stashPaths.map((file) => (
                   <li key={file} className="min-w-0">
                     <Hint label={file} className="font-mono">

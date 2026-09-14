@@ -12,8 +12,10 @@ import {
   Hint,
   Kbd,
   PaneEmpty,
+  PaneHeader,
   Separator,
   Spinner,
+  ToggleButton,
 } from '@angkorgit/design-system';
 import {
   ChevronDown,
@@ -109,7 +111,7 @@ function DiffSide({
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-border-subtle last:border-b-0">
-      <div className="flex h-6 shrink-0 items-center bg-surface-raised/60 px-3 font-mono text-[10px] leading-5 text-faint">
+      <div className="flex h-6 shrink-0 items-center bg-surface-raised px-3 font-mono text-[10px] leading-5 text-faint">
         {label}
       </div>
       <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -500,7 +502,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
 
   return (
     <section className="flex h-full flex-col bg-background" aria-label={`Diff for ${target.path}`}>
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      <PaneHeader>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label="File actions">
@@ -540,37 +542,31 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         )}
         <Separator orientation="vertical" className="mx-1 h-4" />
         <Hint label="Inline diff">
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={diffView === 'inline'}
             aria-label="Inline diff"
-            className={cn(diffView === 'inline' && 'bg-surface-raised text-foreground')}
             onClick={() => setDiffView('inline')}
           >
             <Rows3 className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint label="Side-by-side diff">
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={diffView === 'split'}
             aria-label="Side-by-side diff"
-            className={cn(diffView === 'split' && 'bg-surface-raised text-foreground')}
             onClick={() => setDiffView('split')}
           >
             <Columns2 className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={wordDiff}
             aria-label="Toggle word diff"
-            className={cn(wordDiff && 'bg-surface-raised text-primary')}
             onClick={() => setWordDiff(!wordDiff)}
           >
             <WholeWord className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint
           label={
@@ -581,16 +577,14 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 : 'Wrap long lines'
           }
         >
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={wrapLines}
             aria-label="Toggle line wrapping"
             disabled={!!textDiff && wrapUnavailable(textDiff)}
-            className={cn(wrapLines && 'bg-surface-raised text-primary')}
             onClick={() => setWrapLines(!wrapLines)}
           >
             <WrapText className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint
           label={
@@ -601,16 +595,14 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 : 'Show whole file'
           }
         >
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <ToggleButton
+            pressed={fullFileDiff}
             aria-label="Toggle whole file view"
             disabled={!expandable}
-            className={cn(fullFileDiff && 'bg-surface-raised text-primary')}
             onClick={() => setFullFileDiff(!fullFileDiff)}
           >
             <FileText className="size-3.5" />
-          </Button>
+          </ToggleButton>
         </Hint>
         <Hint label="File history">
           <Button
@@ -751,8 +743,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             />
           </div>
         )}
-      </div>
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      </PaneHeader>
+      <PaneHeader>
         <FileTypeIcon path={target.path} className="size-3.5" />
         <Hint label={target.path} triggerClassName="min-w-0 flex-1" className="font-mono">
           <FilePathLabel path={target.path} className="flex-1 select-none text-xs" />
@@ -780,7 +772,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             <X className="size-4" />
           </Button>
         </Hint>
-      </div>
+      </PaneHeader>
 
       <div className={cn('relative flex min-h-0 flex-1', mixed && 'flex-col')}>
         {findBar}

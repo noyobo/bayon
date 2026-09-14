@@ -23,8 +23,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuSubject,
   Hint,
-  Input,
   Logo,
+  PaneHeader,
+  SearchInput,
 } from '@angkorgit/design-system';
 import {
   AlertTriangle,
@@ -165,7 +166,7 @@ function SidebarEmpty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mx-1 mb-1 mt-0.5 flex flex-col gap-2 rounded-lg border border-dashed border-border-subtle bg-surface-raised/40 p-3">
+    <div className="mx-1 mb-1 mt-0.5 flex flex-col gap-2 rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3">
       <div className="flex items-start gap-2.5">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary [&_svg]:size-3.5">
           {icon}
@@ -991,16 +992,13 @@ export function Sidebar() {
 
   return (
     <aside className="flex h-full flex-col bg-surface" aria-label="Branches and refs">
-      <div className="flex items-center gap-1 p-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter refs…"
-            className="h-7 border-transparent bg-surface-raised pl-8 text-xs"
-          />
-        </div>
+      <PaneHeader>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Filter refs…"
+          className="min-w-0 flex-1"
+        />
         <Hint
           label={
             !anySectionOpen && expandedFolders.size === 0
@@ -1019,7 +1017,7 @@ export function Sidebar() {
             <ChevronsDownUp className="size-3.5" />
           </Button>
         </Hint>
-      </div>
+      </PaneHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
         <Section
@@ -1365,7 +1363,7 @@ export function Sidebar() {
                     <span
                       role="img"
                       aria-label={unpushedLabel}
-                      className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted/25 text-foreground"
+                      className="flex size-4 shrink-0 items-center justify-center rounded-full bg-surface-raised text-foreground"
                     >
                       <ArrowUp className="size-2.5" strokeWidth={2.75} aria-hidden />
                     </span>

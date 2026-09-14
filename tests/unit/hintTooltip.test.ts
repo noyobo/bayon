@@ -18,6 +18,9 @@ describe('Hint tooltip precision', () => {
     // First hover waits 400ms; within 300ms of leaving a tip, the next opens instantly.
     expect(app).toContain('delayDuration={400}');
     expect(app).toContain('skipDelayDuration={300}');
+    expect(app).toContain('suspendHints={hintsSuspended}');
+    expect(tooltip).toContain('HintsSuspendedContext');
+    expect(tooltip).toContain('suspendHints');
   });
 
   it('wraps the trigger in a span so disabled buttons still receive hover', () => {

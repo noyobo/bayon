@@ -1089,7 +1089,7 @@ export function ConflictResolver({
               ? side === 'current'
                 ? 'bg-info/10'
                 : 'bg-success/10'
-              : 'hover:bg-surface-raised/60',
+              : 'hover:bg-surface-raised',
           )}
           onClick={() => void toggleLine(index, side, li)}
         >
@@ -1139,7 +1139,7 @@ export function ConflictResolver({
               : 'border-x-transparent border-t-border-subtle',
           )}
         >
-          <div className="flex items-center gap-2 bg-surface-raised/40 px-3 py-1 pr-8">
+          <div className="flex items-center gap-2 bg-surface-raised px-3 py-1 pr-8">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-faint">
               Conflict {conflictIndices.indexOf(row.block) + 1}
             </span>
@@ -1235,7 +1235,7 @@ export function ConflictResolver({
           </p>
         </div>
         {conflicts.length > 1 && fileIndex >= 0 && (
-          <span className="flex shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised/60 px-1">
+          <span className="flex shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
             <Hint label="Previous conflicted file">
               <Button
                 variant="ghost"
@@ -1439,7 +1439,7 @@ export function ConflictResolver({
                 Result
               </span>
               {total > 0 && (
-                <span className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised/60 px-1">
+                <span className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
                   <Hint label="Previous conflict (↑)">
                     <Button
                       variant="ghost"

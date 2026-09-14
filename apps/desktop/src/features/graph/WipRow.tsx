@@ -1,6 +1,6 @@
 import { Badge, Button, cn, Hint } from '@angkorgit/design-system';
-import { Pencil, TextCursorInput } from 'lucide-react';
-import { useMemo } from 'react';
+import { AlertTriangle, CircleCheck, FileDiff, MessageCircleCode, Pencil } from 'lucide-react';
+import { type ReactNode, useMemo } from 'react';
 import { stickyGlassClass } from '@/components/StickyListHeader';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -17,14 +17,41 @@ import {
 } from './GraphRow';
 import { useGraph } from './store';
 
+function WipCountBadge({
+  tone,
+  count,
+  noun,
+  icon,
+}: {
+  tone: 'danger' | 'success' | 'info';
+  count: number;
+  noun: string;
+  icon: ReactNode;
+}) {
+  const label = `${count} ${noun}`;
+  return (
+    <Hint label={label}>
+      <Badge tone={tone} aria-label={label} className="gap-0.5 px-1.5 tabular-nums">
+        {count}
+        {icon}
+      </Badge>
+    </Hint>
+  );
+}
+
 export function WipRow({
   gutterWidth,
+  gutterGap = GUTTER_GAP,
   showRefs = true,
   showGutter = true,
+  /** Reserve the graph date / Move column so badges line up with commit rows. */
+  trailingWidth,
 }: {
   gutterWidth: number;
+  gutterGap?: number;
   showRefs?: boolean;
   showGutter?: boolean;
+  trailingWidth?: number;
 }) {
   const status = useRepo((s) => s.status);
   const conflicts = useRepo((s) => s.conflicts);
@@ -50,6 +77,25 @@ export function WipRow({
     if (!fileViewFollowsSubject(ui.fileView)) closeCenterDiff();
   };
 
+  const focusMessageButton = (
+    <Hint label={`Focus commit message (${modKey()}G)`}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Focus commit message"
+        onClick={(event) => {
+          event.stopPropagation();
+          focusWorkingCopy();
+          useUi.getState().focusCommitSummary();
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <MessageCircleCode className="size-3.5" />
+      </Button>
+    </Hint>
+  );
+
   return (
     <div
       role="row"
@@ -57,7 +103,7 @@ export function WipRow({
       aria-label={`${counts.total} uncommitted file change${counts.total === 1 ? '' : 's'}`}
       onClick={focusWorkingCopy}
       className={cn(
-        'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-hidden border-b border-dashed border-primary/40 pr-4 text-sm',
+        'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-hidden border-b border-dashed border-primary/40 pr-3 text-sm',
         showRefs ? 'pl-1' : 'pl-4',
         stickyGlassClass,
         'transition-colors hover:bg-primary/10',
@@ -69,9 +115,9 @@ export function WipRow({
       {showGutter && (
         <div
           className="relative shrink-0"
-          style={{ width: gutterWidth + GUTTER_GAP, height: ROW_HEIGHT }}
+          style={{ width: gutterWidth + gutterGap, height: ROW_HEIGHT }}
         >
-          <svg width={gutterWidth + GUTTER_GAP} height={ROW_HEIGHT} aria-hidden>
+          <svg width={gutterWidth + gutterGap} height={ROW_HEIGHT} aria-hidden>
             <line
               x1={laneX(0)}
               y1={ROW_HEIGHT / 2}
@@ -101,26 +147,35 @@ export function WipRow({
         </div>
       )}
       <span className="shrink-0 font-mono text-xs text-primary">// WIP</span>
-      <span className="ml-auto flex shrink-0 items-center gap-1">
-        {counts.conflicted > 0 && <Badge tone="danger">{counts.conflicted} conflicted</Badge>}
-        {counts.staged > 0 && <Badge tone="success">{counts.staged} staged</Badge>}
-        {counts.unstaged > 0 && <Badge tone="info">{counts.unstaged} modified</Badge>}
-        <Hint label={`Focus commit message (${modKey()}G)`}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Focus commit message"
-            onClick={(event) => {
-              event.stopPropagation();
-              focusWorkingCopy();
-              useUi.getState().focusCommitSummary();
-            }}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <TextCursorInput className="size-3.5" />
-          </Button>
-        </Hint>
+      <span className="min-w-0 flex-1 truncate font-mono text-xs text-primary">
+        {counts.total} uncommitted file change{counts.total === 1 ? '' : 's'}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        {focusMessageButton}
+        {counts.conflicted > 0 && (
+          <WipCountBadge
+            tone="danger"
+            count={counts.conflicted}
+            noun="conflicted"
+            icon={<AlertTriangle className="size-3" aria-hidden />}
+          />
+        )}
+        {counts.staged > 0 && (
+          <WipCountBadge
+            tone="success"
+            count={counts.staged}
+            noun="staged"
+            icon={<CircleCheck className="size-3" aria-hidden />}
+          />
+        )}
+        {counts.unstaged > 0 && (
+          <WipCountBadge
+            tone="info"
+            count={counts.unstaged}
+            noun="modified"
+            icon={<FileDiff className="size-3" aria-hidden />}
+          />
+        )}
       </span>
     </div>
   );

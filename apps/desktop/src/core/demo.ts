@@ -570,7 +570,10 @@ export function demoHistorySearch(query: HistorySearchQuery): HistorySearch {
   if (q || author) {
     ALL_COMMITS.forEach((c, index) => {
       const textOk = !q || c.summary.toLowerCase().includes(q) || c.oid.includes(q);
-      const authorOk = !author || c.author.name.toLowerCase().includes(author);
+      const authorOk =
+        !author ||
+        c.author.name.toLowerCase().includes(author) ||
+        c.author.email.toLowerCase().includes(author);
       if (textOk && authorOk) matches.push({ index, oid: c.oid });
     });
   }

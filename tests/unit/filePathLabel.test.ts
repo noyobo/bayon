@@ -54,6 +54,10 @@ describe('FilePathLabel (#80)', () => {
     expect(row).toContain('aria-label={path}');
     expect(row).toContain('FilePathLabel');
 
+    const menu = readFileSync(join(desktop, 'components/FileMenuLabel.tsx'), 'utf8');
+    expect(menu).toContain('FilePathLabel');
+    expect(menu).not.toContain('scrollLeft');
+
     for (const rel of [
       'features/diff/DiffPanel.tsx',
       'features/blame/BlamePanel.tsx',

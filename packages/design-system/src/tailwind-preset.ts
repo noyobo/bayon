@@ -11,6 +11,8 @@ const preset: Partial<Config> = {
           raised: 'hsl(var(--surface-raised) / <alpha-value>)',
           overlay: 'hsl(var(--surface-overlay) / <alpha-value>)',
         },
+        glass: 'hsl(var(--glass) / <alpha-value>)',
+        scrim: 'hsl(var(--scrim) / <alpha-value>)',
         border: {
           DEFAULT: 'hsl(var(--border) / <alpha-value>)',
           subtle: 'hsl(var(--border-subtle) / <alpha-value>)',

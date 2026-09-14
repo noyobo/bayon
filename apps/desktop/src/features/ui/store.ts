@@ -1,4 +1,3 @@
-import { startTransition } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
@@ -137,9 +136,12 @@ interface UiState {
   graphTail: boolean;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
+  /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
+  hintsSuspended: boolean;
 
   setLayout: (layout: WorkspaceLayout) => void;
   setReorderMode: (on: boolean) => void;
+  setHintsSuspended: (on: boolean) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setPreviewSidebarOpen: (open: boolean) => void;
@@ -245,13 +247,14 @@ export const useUi = create<UiState>()(
       graphColumns: DEFAULT_GRAPH_COLUMNS,
       graphTail: true,
       reorderMode: false,
+      hintsSuspended: false,
 
       setLayout: (layout) => set(applyLayout(layout)),
       setReorderMode: (reorderMode) => set({ reorderMode }),
-      toggleSidebar: () => startTransition(() => set((s) => sidebarToggle(s))),
+      setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
+      toggleSidebar: () => set((s) => sidebarToggle(s)),
       setSidebarOpen: (open) => set((s) => sidebarSetOpen(s, open)),
-      setPreviewSidebarOpen: (previewSidebarOpen) =>
-        startTransition(() => set({ previewSidebarOpen })),
+      setPreviewSidebarOpen: (previewSidebarOpen) => set({ previewSidebarOpen }),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setRecentReposOpen: (recentReposOpen) => set({ recentReposOpen }),

@@ -433,7 +433,7 @@ export function AccountsTab() {
             return (
               <div
                 key={key}
-                className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface-raised/40 p-3"
+                className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface-raised p-3"
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface text-muted">
                   {providerIcon(account.provider)}

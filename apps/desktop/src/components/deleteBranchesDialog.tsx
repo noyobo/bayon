@@ -7,14 +7,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@angkorgit/design-system';
-import { AlertTriangle, Search } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { capCount, timeAgo } from '@/shared/utils';
@@ -112,15 +112,13 @@ export function DeleteBranchesHost() {
             <div className="mb-4 flex gap-2">
               <label className="relative flex-1 flex flex-col gap-1.5 text-xs text-muted">
                 Filter branches
-                <div className="relative">
-                  <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
-                  <Input
-                    className="h-8 pl-8"
-                    placeholder="Type to filter…"
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                  />
-                </div>
+                <SearchInput
+                  value={filter}
+                  onChange={setFilter}
+                  placeholder="Type to filter…"
+                  clearLabel="Clear filter"
+                  inputClassName="h-8"
+                />
               </label>
               <label className="flex-1 flex flex-col gap-1.5 text-xs text-muted">
                 Select by age

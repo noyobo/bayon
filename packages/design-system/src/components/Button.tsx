@@ -2,6 +2,12 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 
+/**
+ * Ghost icon toolbar selected/on — primary ink only (no fill plate).
+ * Prefer `ToggleButton` over applying this by hand.
+ */
+export const iconToggleOnClass = 'text-primary hover:text-primary';
+
 const buttonVariants = cva(
   'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
@@ -45,5 +51,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ),
 );
 Button.displayName = 'Button';
+
+/** Ghost icon toggle — `pressed` → primary ink, no background plate. */
+export interface ToggleButtonProps extends Omit<ButtonProps, 'variant' | 'aria-pressed'> {
+  pressed?: boolean;
+}
+
+export const ToggleButton = React.forwardRef<HTMLButtonElement, ToggleButtonProps>(
+  ({ pressed = false, className, size = 'icon-sm', type = 'button', ...props }, ref) => (
+    <Button
+      ref={ref}
+      type={type}
+      variant="ghost"
+      size={size}
+      aria-pressed={pressed}
+      className={cn(pressed && iconToggleOnClass, className)}
+      {...props}
+    />
+  ),
+);
+ToggleButton.displayName = 'ToggleButton';
 
 export { buttonVariants };

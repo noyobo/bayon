@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  filterSelectionToChain,
   firstParentChainFromHead,
   paintChainOrder,
   planGraphReorder,
   planGraphReorderOrder,
+  rangeSelectOnChain,
 } from '@angkorgit/core';
 
 function commit(oid: string, parent?: string, merge?: string) {
@@ -80,5 +82,43 @@ describe('planGraphReorderOrder', () => {
       baseOid: 'base',
       orderOids: ['h', 'b', 'a', 'c'],
     });
+  });
+});
+
+describe('filterSelectionToChain', () => {
+  const chain = ['h', 'a', 'b'];
+
+  it('keeps primary when it remains on the chain', () => {
+    expect(filterSelectionToChain('a', ['side', 'a', 'h'], chain)).toEqual({
+      selectedOid: 'a',
+      selectedOids: ['h', 'a'],
+    });
+  });
+
+  it('falls back to the newest kept chain oid when primary is off-chain', () => {
+    expect(filterSelectionToChain('side', ['side', 'b', 'a'], chain)).toEqual({
+      selectedOid: 'a',
+      selectedOids: ['a', 'b'],
+    });
+  });
+
+  it('clears when nothing on the chain remains', () => {
+    expect(filterSelectionToChain('side', ['side'], chain)).toEqual({
+      selectedOid: null,
+      selectedOids: [],
+    });
+  });
+});
+
+describe('rangeSelectOnChain', () => {
+  const chain = ['h', 'a', 'b', 'c'];
+
+  it('selects the chain slice between anchor and click', () => {
+    expect(rangeSelectOnChain('h', 'b', chain)).toEqual(['h', 'a', 'b']);
+    expect(rangeSelectOnChain('b', 'h', chain)).toEqual(['h', 'a', 'b']);
+  });
+
+  it('returns null when the click is off-chain', () => {
+    expect(rangeSelectOnChain('h', 'side', chain)).toBeNull();
   });
 });

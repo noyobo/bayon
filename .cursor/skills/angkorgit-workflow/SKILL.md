@@ -66,12 +66,30 @@ Husky only runs `lint-staged` → `biome format --write`. That does **not** orga
 apps/desktop/src/            React (features/, components/, core/ipc.ts + demo.ts)
 apps/desktop/src-tauri/      Tauri + git engine (commands.rs thin, core/ per domain)
 packages/core/               Pure TS domain (types, graph, forge, AI)
-packages/design-system/      tokens.css — no hex in components
+packages/design-system/      tokens.css + primitives (PaneHeader, SearchInput, …) — no hex in components
 tests/unit/*.test.ts         bun:test
 tests/e2e/smoke.test.ts      critical user flows only
 ```
 
 Aliases: `@/` → `apps/desktop/src`, `@angkorgit/core`, `@angkorgit/design-system`.
+
+UI chrome details / a11y / IPC dual-path: **`angkorgit-frontend`**. Engine: **`angkorgit-engine`**.
+
+### Column chrome vocabulary (say these names)
+
+When describing or editing workspace columns, use the shared primitives — do not hand-roll another `h-10` / `px-2` div:
+
+| Name | What it is | Token lock |
+| --- | --- | --- |
+| **`PaneHeader`** | Fixed top strip of a column (Sidebar, Graph, Inspector, Diff…) | `h-10` + **`px-3`** + `border-b border-border-subtle` + `bg-surface` (`paneHeaderClass`). Do **not** override height or horizontal padding. |
+| **`StickyListHeader`** | Sticky title *inside* a scrolling list (`WORKING COPY` groups, etc.) | `h-9` pane / group under it — not PaneHeader |
+| **`SearchInput`** | Filter/search field with glyph + clear | `h-7`, `border-border`, `bg-surface`, `shadow-sm` |
+| **`ToggleButton`** | Ghost icon on/off (filter, tree, wrap, sidebar) | `pressed` → `text-primary` only, no fill |
+| **`PaneEmpty`** | Empty-pane blank | mark + title + one line |
+
+Preview overlay sidebar slides over the **graph column** (same width), CSS enter/exit — not `<ViewTransition>` (see frontend skill).
+
+New column top chrome → import `PaneHeader`. Misaligned left edges → someone overrode `px-3`; fix the call site, do not fork padding.
 
 ## Demo fixtures (`bun run dev`)
 
@@ -106,7 +124,7 @@ Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-iss
 ## Feature
 
 0. Issue first (above).
-1. Grep first. Duplicate menu items / helpers already exist (`FileActionsMenu`, `toastOutcome`).
+1. Grep first. Duplicate menu items / helpers / chrome already exist (`FileActionsMenu`, `toastOutcome`, `PaneHeader`, `SearchInput`, `ToggleButton`, `StickyListHeader`).
 2. **Accessibility from day 1** (details in `angkorgit-frontend` + Quality-Checklist §1):
    - Interactive non-semantic nodes: `role`, `tabIndex`, `aria-label`, Enter/Space `onKeyDown`.
    - Truncated / ellipsized text (paths, labels): expose the **full** string to AT (`sr-only` or `aria-label`). Hide the clipped visual with `aria-hidden`. Do **not** rely on native `title` for a11y — it is weak for keyboard/SR and doubles with `Hint`.
@@ -114,8 +132,9 @@ Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-iss
   - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
    - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
-4. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.
-5. User-facing? `CHANGELOG.md`.
+4. Column top strip? Use **`PaneHeader`** (`h-10` / `px-3`) — see vocabulary above. Do not invent a second header height or left inset.
+5. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.
+6. User-facing? `CHANGELOG.md`.
 
 ## Bug
 
@@ -148,6 +167,7 @@ English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `d
 ## Forbidden
 
 - Hex colors in components (tokens only: `bg-surface`, `text-foreground`)
+- Hand-rolled column top chrome (`h-10` / `px-2` divs) instead of **`PaneHeader`** / overriding its `px-3`
 - `console.log` / `any` without a reason
 - Interactive `<div>` without role/aria/keyboard
 - Native `title` on a node that already has `Hint` for the same string (double tip; `title` is not an a11y substitute)

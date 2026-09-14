@@ -328,7 +328,7 @@ export function TerminalPanel() {
           <button
             type="button"
             aria-label="New terminal tab"
-            className="flex h-full shrink-0 items-center rounded-md px-1.5 text-muted hover:bg-surface-raised/70 hover:text-foreground"
+            className="flex h-full shrink-0 items-center rounded-md px-1.5 text-muted hover:bg-surface-raised hover:text-foreground"
             onClick={createNewTab}
           >
             <Plus className="size-3" />

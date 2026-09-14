@@ -1,4 +1,4 @@
-import { Badge, Button, Hint, Kbd, Spinner } from '@angkorgit/design-system';
+import { Badge, Button, Hint, Kbd, PaneHeader, Spinner } from '@angkorgit/design-system';
 import { motion } from 'framer-motion';
 import { Pencil, Save, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -87,7 +87,7 @@ export function EditorPanel({ file }: { file: string }) {
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
       aria-label={`Editing ${file}`}
     >
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface px-3">
+      <PaneHeader>
         <Hint
           label={
             <span className="flex items-center gap-1">
@@ -121,7 +121,7 @@ export function EditorPanel({ file }: { file: string }) {
             Save
           </Button>
         </Hint>
-      </div>
+      </PaneHeader>
 
       {content === null ? (
         <div className="flex flex-1 items-center justify-center">

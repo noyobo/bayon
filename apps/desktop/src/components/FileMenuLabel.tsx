@@ -1,40 +1,13 @@
 import { DropdownMenuSubject } from '@angkorgit/design-system';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';
 
-/** File path header for context menus: type icon, filename in view, fade after the icon. */
+/** File path header for context menus: type icon + FilePathLabel. */
 export function FileMenuLabel({ path }: { path: string }) {
-  const textRef = useRef<HTMLSpanElement>(null);
-  const [overflows, setOverflows] = useState(false);
-
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el) return;
-    const pinEnd = () => {
-      const clip = el.scrollWidth > el.clientWidth + 1;
-      setOverflows(clip);
-      el.scrollLeft = clip ? el.scrollWidth : 0;
-    };
-    pinEnd();
-    const ro = new ResizeObserver(pinEnd);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [path]);
-
   return (
-    <DropdownMenuSubject className="font-mono">
-      <FileTypeIcon path={path} className="size-3.5" />
-      <span className="relative min-w-0 flex-1">
-        <span ref={textRef} className="block overflow-hidden whitespace-nowrap">
-          {path}
-        </span>
-        {overflows && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-surface-overlay from-[45%] to-transparent"
-          />
-        )}
-      </span>
+    <DropdownMenuSubject>
+      <FileTypeIcon path={path} />
+      <FilePathLabel path={path} className="flex-1 text-xs" />
     </DropdownMenuSubject>
   );
 }

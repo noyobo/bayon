@@ -171,29 +171,34 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     expect(statusBar).not.toContain('aria-label="Preview layout"');
   });
 
-  it('Preview sidebar overlay is marked for dismiss handling', () => {
+  it('Preview sidebar overlays the graph column with CSS slide', () => {
     const fs = require('fs');
     const path = require('path');
     const layout = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
     );
-    const store = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/ui/store.ts'),
+    const css = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/app/globals.css'),
       'utf8',
     );
     expect(layout).toContain('data-preview-sidebar');
+    expect(layout).toContain('PreviewGraphSlot');
     expect(layout).toContain('shadow-soft');
-    expect(layout).toContain('ViewTransition');
-    expect(layout).toContain('preview-sidebar-in');
-    expect(layout).toContain('preview-sidebar-out');
+    expect(layout).toContain('absolute inset-0');
+    expect(layout).not.toContain('w-64');
+    expect(layout).not.toContain('ViewTransition');
+    expect(layout).not.toContain('framer-motion');
     expect(layout).toContain('useDefaultLayout');
     expect(layout).toContain('onlySaveAfterUserInteractions');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
-    expect(layout).not.toContain('framer-motion');
-    expect(layout).toMatch(/\[layout, view\.showSidebar, repoPath\]/);
-    expect(store).toContain('startTransition(() => set((s) => sidebarToggle(s)))');
-    expect(store).toContain('startTransition(() => set({ previewSidebarOpen }))');
+    expect(layout).toContain('PREVIEW_GRAPH_MIN_PX = 360');
+    expect(layout).toContain('minSize={PREVIEW_GRAPH_MIN_PX}');
+    expect(layout).toContain('PREVIEW_INSPECTOR_MIN_PX = 360');
+    expect(layout).toContain('minSize={PREVIEW_INSPECTOR_MIN_PX}');
+    expect(css).toContain('[data-preview-sidebar]');
+    expect(css).toContain('preview-sidebar-out');
+    expect(css).toContain('preview-sidebar-in-left');
   });
 });
 
@@ -253,8 +258,8 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/history/FileHistoryPanel.tsx'),
       'utf8',
     );
-    expect(blame.split('h-10 shrink-0').length - 1).toBe(2);
-    expect(history.split('h-10 shrink-0').length - 1).toBe(2);
+    expect(blame.split('<PaneHeader').length - 1).toBe(2);
+    expect(history.split('<PaneHeader').length - 1).toBe(2);
     expect(blame.indexOf('aria-label="File history"')).toBeLessThan(
       blame.indexOf('aria-label="Close blame"'),
     );
@@ -385,12 +390,22 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).toContain(
       "aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}",
     );
-    expect(graph).toContain('aria-pressed={reorderMode}');
+    expect(graph).toContain('pressed={reorderMode}');
+    expect(graph).toContain('ToggleButton');
+    expect(graph).not.toContain('bg-primary/15 text-primary hover:bg-primary/20');
     expect(graph).toContain('Hand');
+    expect(graph).toContain('toggleReorderMode');
+    expect(graph).toContain('filterSelectionToChain');
+    expect(graph).toContain('rangeSelectOnChain');
+    expect(graph).toContain('reorderSelectionSnapshot');
+    expect(row).toContain('reorderLocked');
+    expect(row).toContain('cursor-default opacity-40');
     expect(row).toContain('aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}');
     expect(row).toContain('onReorderPointerDown');
     expect(row).toContain('hover:bg-surface-raised');
     expect(row).toContain('SeparatorHorizontal');
+    expect(graph).toContain("addEventListener('contextmenu', onCancel, true)");
+    expect(graph).toContain('if (ev.button !== 2) return');
   });
 
   it('lists files first and splits the message on a saved drag handle', () => {
@@ -448,7 +463,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     );
     expect(header).toContain("pane: 'sticky top-0 z-20");
     expect(header).toContain("group: 'sticky top-9 z-10");
-    expect(header).toContain("stickyGlassClass = 'bg-surface/95 backdrop-blur-sm'");
+    expect(header).toContain("stickyGlassClass = 'bg-glass/95 backdrop-blur-sm'");
     expect(header).toContain("return hasGroups ? 'scroll-pt-16' : 'scroll-pt-9'");
 
     const working = fs.readFileSync(

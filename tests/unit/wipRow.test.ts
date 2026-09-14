@@ -12,7 +12,11 @@ describe('WipRow', () => {
     expect(src).toContain('// WIP');
     expect(src).toContain('overflow-hidden');
     expect(src).not.toContain('View changes');
-    expect(src).not.toContain('uncommitted change');
+  });
+
+  it('truncates the uncommitted-count label', () => {
+    expect(src).toContain('uncommitted file change');
+    expect(src).toContain('min-w-0 flex-1 truncate');
   });
 
   it('focuses the commit box from a nested button', () => {
@@ -31,8 +35,29 @@ describe('WipRow', () => {
     expect(src).toContain('ROW_HEIGHT');
   });
 
+  it('puts the focus-message control after WIP', () => {
+    expect(src.indexOf('// WIP')).toBeLessThan(src.indexOf('{focusMessageButton}'));
+  });
+
   it('uses the shared frosted sticky plate', () => {
     expect(src).toContain('stickyGlassClass');
     expect(src).toContain("from '@/components/StickyListHeader'");
+  });
+
+  it('shows count badges as icons with Hint labels', () => {
+    expect(src).toContain('WipCountBadge');
+    expect(src).toContain('<AlertTriangle');
+    expect(src).toContain('<CircleCheck');
+    expect(src).toContain('<FileDiff');
+    expect(src).toContain('noun="conflicted"');
+    expect(src).toContain('noun="staged"');
+    expect(src).toContain('noun="modified"');
+    expect(src).toContain('<Hint label={label}');
+    expect(src).not.toContain('{counts.conflicted} conflicted');
+  });
+
+  it('accepts a Preview gutter gap', () => {
+    expect(src).toContain('gutterGap = GUTTER_GAP');
+    expect(src).toContain('gutterWidth + gutterGap');
   });
 });

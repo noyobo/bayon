@@ -1,5 +1,5 @@
 import type { CommitFileInfo, CommitInfo } from '@angkorgit/core';
-import { Button, cn, Hint } from '@angkorgit/design-system';
+import { Button, Hint, PaneHeader, ToggleButton } from '@angkorgit/design-system';
 import { FolderTree, List, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -85,45 +85,38 @@ export function Inspector() {
 
   return (
     <aside className="flex h-full flex-col bg-surface" aria-label="Inspector">
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border-subtle px-2">
+      <PaneHeader>
         <span className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
           {commit || commitError ? (isStash ? 'Stash' : 'Commit') : 'Working copy'}
         </span>
         <div className="ml-auto flex items-center gap-0.5">
           <Hint label={fileFilterOpen ? 'Hide file filter' : 'Filter files'}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
+            <ToggleButton
+              pressed={fileFilterOpen}
               aria-label={fileFilterOpen ? 'Hide file filter' : 'Filter files'}
-              aria-pressed={fileFilterOpen}
-              className={cn(fileFilterOpen && 'bg-surface-raised text-foreground')}
               onClick={() => setFileFilterOpen(!fileFilterOpen)}
             >
               <Search className="size-3.5" />
-            </Button>
+            </ToggleButton>
           </Hint>
           <span className="mx-1 h-4 w-px bg-border-subtle" />
           <Hint label="Flat list">
-            <Button
-              variant="ghost"
-              size="icon-sm"
+            <ToggleButton
+              pressed={!fileTree}
               aria-label="Flat file list"
-              className={cn(!fileTree && 'bg-surface-raised text-foreground')}
               onClick={() => setFileTree(false)}
             >
               <List className="size-3.5" />
-            </Button>
+            </ToggleButton>
           </Hint>
           <Hint label="Folder tree">
-            <Button
-              variant="ghost"
-              size="icon-sm"
+            <ToggleButton
+              pressed={fileTree}
               aria-label="Folder tree"
-              className={cn(fileTree && 'bg-surface-raised text-foreground')}
               onClick={() => setFileTree(true)}
             >
               <FolderTree className="size-3.5" />
-            </Button>
+            </ToggleButton>
           </Hint>
           {(commit || commitError) && (
             <>
@@ -145,7 +138,7 @@ export function Inspector() {
             </>
           )}
         </div>
-      </div>
+      </PaneHeader>
 
       <div className="min-h-0 flex-1 overflow-hidden">
         {commit ? (

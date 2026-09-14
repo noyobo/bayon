@@ -17,15 +17,13 @@ No dedicated 19.1 blog post — see the [React CHANGELOG](https://github.com/fac
 
 Agent playbook: [`.cursor/skills/angkorgit-frontend/SKILL.md`](../../.cursor/skills/angkorgit-frontend/SKILL.md).
 
-### View Transitions (19.3) — in use
+### View Transitions (19.3) — available, not used for Preview sidebar
 
-Preview-layout sidebar overlay (`WorkspaceLayout` → `PreviewSidebar`):
+Preview sidebar uses plain CSS slide (`[data-preview-sidebar]` / `.preview-sidebar-out`) inside the graph column so width matches that panel. Prefer that pattern over `<ViewTransition>` here (Zustand + WebKit made VT unreliable). If you adopt `<ViewTransition>` elsewhere: first node in the `&&` boundary, updates via `startTransition`, style with `::view-transition-old/new(.class)`, honor `.reduce-motion`.
 
-- Wrap the mount/unmount child in `<ViewTransition enter="…" exit="…" default="none">` as the **first** node in that boundary (no wrapping DOM above it).
-- Zustand updates that should animate must run inside `startTransition(() => set(…))` — see `toggleSidebar` / `setPreviewSidebarOpen` in `apps/desktop/src/features/ui/store.ts`. Urgent `set` skips the animation.
-- Style with `::view-transition-old/new(.class)` in `apps/desktop/src/app/globals.css` (classes `preview-sidebar-in` / `preview-sidebar-out`). Honor `.reduce-motion`.
-- Do **not** pull `framer-motion` into `WorkspaceLayout` for this (unit lock in `tests/unit/accessibility.test.ts`).
-- Verify in `bun run dev` first, then `bun tauri:dev` (WKWebView). Unsupported browsers just skip the animation.
+### React Compiler — in use
+
+`apps/desktop/rspack.config.js` → `builtin:swc-loader` → `jsc.transform.reactCompiler: true` (Rspack 2.1+ Rust compiler). Skip hand-rolled `useCallback` / `useMemo` / `React.memo` unless you have a concrete reason.
 
 ### Activity / useEffectEvent (19.2) — available, not default
 

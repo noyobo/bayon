@@ -5,8 +5,8 @@ function countWord(n: number, word: string): string {
 }
 
 /**
- * Widest realistic `compactTime` labels (bucket caps, not 999 years).
- * Graph date column sizes to these so every row stays equal-width.
+ * Widest common `compactTime` labels for Graph date alignment.
+ * Keep this short — oversized samples steal space from the message column.
  */
 export const COMPACT_TIME_WIDTH_SAMPLES = [
   'just now',
@@ -14,7 +14,7 @@ export const COMPACT_TIME_WIDTH_SAMPLES = [
   '23 hours',
   '29 days',
   '12 months',
-  '99 years',
+  '10 years',
 ] as const;
 
 /** Relative buckets: `5 mins`, `3 days`. */

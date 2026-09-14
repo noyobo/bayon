@@ -57,7 +57,7 @@ function HunkHeader({
   return (
     <div
       className={cn(
-        'sticky left-0 flex items-stretch border-y border-border-subtle bg-surface-raised/60',
+        'sticky left-0 flex items-stretch border-y border-border-subtle bg-surface-raised',
         overlayTint(!!hovered),
       )}
       style={expandHeight ? { minHeight: expandHeight } : undefined}
@@ -183,7 +183,7 @@ function WrappedSplitHunk({
               'relative flex w-1/2 border-r border-border-subtle',
               pair.left
                 ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
-                : 'bg-surface-raised/40',
+                : 'bg-surface-raised',
               overlayTint(!!hovered && pair.left?.kind === 'deletion'),
             )}
             style={searchTint(pair.left, search)}
@@ -211,7 +211,7 @@ function WrappedSplitHunk({
               'relative flex w-1/2',
               pair.right
                 ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
-                : 'bg-surface-raised/40',
+                : 'bg-surface-raised',
               overlayTint(!!hovered && pair.right?.kind === 'addition'),
             )}
             style={searchTint(pair.right, search)}
@@ -452,7 +452,7 @@ export function DiffViewer({
           <Fragment key={i}>
             {gap && !onHeader && onExpand && (
               <div
-                className="flex border-y border-border-subtle bg-surface-raised/60"
+                className="flex border-y border-border-subtle bg-surface-raised"
                 style={{ height: expandRowHeight(gap.buttons) }}
               >
                 <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
@@ -470,7 +470,7 @@ export function DiffViewer({
         .map((g) => (
           <div
             key={`expand-end-${g.buttons.join('-')}`}
-            className="flex border-y border-border-subtle bg-surface-raised/60"
+            className="flex border-y border-border-subtle bg-surface-raised"
             style={{ height: expandRowHeight(g.buttons) }}
           >
             <ExpandBar hunkIndex={g.hunkIndex} buttons={g.buttons} onExpand={onExpand!} />

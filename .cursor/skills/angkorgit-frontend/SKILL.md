@@ -16,7 +16,9 @@ UI work in **demo mode** (`bun run dev`) unless the bug is Tauri/libgit2-only.
 
 Pinned: **`react@19.3`**. Before adopting a new 19.x API (View Transitions, Activity, `useEffectEvent`, Actions, …), read the local mirrors in [`docs/react/`](../../../docs/react/README.md) — start with that README’s **AngKorGit usage** table, then the matching release note (`19.3.0.md`, `19.2.0.md`, …). Do not invent patterns from memory when the note is in-tree.
 
-**View Transitions (in use):** Preview sidebar overlay uses `<ViewTransition enter/exit>` + Zustand `startTransition(() => set(…))` + `::view-transition-*` CSS. See `WorkspaceLayout` / `store.ts` / `globals.css`. Urgent `set` = no animation. Skip `framer-motion` in `WorkspaceLayout`. Check WKWebView via `bun tauri:dev` after browser demo.
+**Preview sidebar:** CSS slide on `[data-preview-sidebar]` / `.preview-sidebar-out` (enter + delayed unmount exit). Lives inside the graph column (`PreviewGraphSlot` → `absolute inset-0`) so width tracks the graph panel. No `<ViewTransition>` / `framer-motion` in `WorkspaceLayout`. Honor `.reduce-motion`.
+
+**React Compiler (in use):** Enabled via `jsc.transform.reactCompiler: true` in `apps/desktop/rspack.config.js` (`builtin:swc-loader`). Do **not** add `useCallback` / `useMemo` / `React.memo` by default — the compiler memoizes. Keep a hook only when you need a stable identity the compiler cannot infer (rare; e.g. some external lib APIs), or for expensive pure work that is clearly not a React component/hook boundary. Prefer plain functions and inline handlers.
 
 **Activity / useEffectEvent:** Available; use only when the 19.2 note’s problem matches (keep hidden UI state / Effect-event without re-subscribe). Not a default for every conditional pane.
 
@@ -57,7 +59,7 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 
 Zustand: read with a selector (`useUi((s) => s.dialog)`). Event handlers use `getState()`. Dialog forms and view-scoped fetch stay in `useState`. Do not subscribe to a whole store (`useUi()`). File name is `store.ts`, not `*Store.ts`. Shared IPC lists (editors, hosting accounts) are Zustand, not ad-hoc listener sets.
 
-Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell` / `paletteListClass` (sticky full-bleed cmdk group headings), `confirm.tsx`, `StickyListHeader` / `stickyGlassClass` (frosted sticky pane/group titles + `stickyListScrollPt`, same plate as Graph WIP), `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
+Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell` / `paletteListClass` (sticky full-bleed cmdk group headings), `confirm.tsx`, `StickyListHeader` / `stickyGlassClass` (frosted sticky pane/group titles + `stickyListScrollPt`, same plate as Graph WIP), `PaneHeader` / `paneHeaderClass` (column top chrome: `h-10` + `px-3` + `border-b border-border-subtle` — Sidebar / Graph / Inspector / Diff; do not override height or horizontal padding), `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu), `SearchInput` (h-7, `border-border` + `bg-surface` + `shadow-sm`, inset focus, clear — sidebar / file lists / welcome / dialogs), `InputClearButton` (clear alone when the field is custom — Graph find, cmdk palettes). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
 
 ## Accessibility (required)
 
@@ -88,7 +90,7 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 | --- | --- | --- |
 | Screen reader | `sr-only` full string, or `aria-label` on the control; clipped visual `aria-hidden` | Expect native `title` to save you |
 | Named delete/create | `Delete tag`, `aria-label="Delete README.md"` | Bare `Delete` / `aria-label="Delete"` on every row |
-| Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`). Hint wraps a span so **disabled** children still tip — put the unlock step in `label` (e.g. `Stage files to commit`) | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows |
+| Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`). Hint wraps a span so **disabled** children still tip — put the unlock step in `label` (e.g. `Stage files to commit`). App-wide mute while dragging: `useUi.setHintsSuspended(true)` → `TooltipProvider suspendHints` (do not drill `disabled` per tip). | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows; import `useUi` inside design-system `Hint` |
 | Repo paths | `FilePathLabel` (SR) + caller `Hint` (hover; `triggerClassName="min-w-0 flex-1"` when the path is a flex child) + row `aria-label={path}` | Hand-roll basename/dirname in the row |
 
 Prove it with a **unit** test that reads the source (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
@@ -97,8 +99,18 @@ List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 00
 
 ## Visual
 
-- Colors via tokens only (`bg-surface`, `bg-surface-raised`, `text-foreground`, `text-muted`, `border-border`). Tokens: `packages/design-system/src/tokens.css`
-- No hex in components. Exceptions: `FileTypeIcon` (Material, baked fills) and `EditorIcon` (Simple Icons subset plus an in-repo three-tone VS Code ribbon; dark theme plates near-black marks). See ADR 0004 and 0005.
+- Colors via tokens only. Source: `packages/design-system/src/tokens.css` + Tailwind preset.
+- **Surface ladder** (default → raised → overlay): `bg-surface` / `bg-surface-raised` / `bg-surface-overlay`. Toolbar / ghost hover = `hover:bg-surface-raised`. Raised control hover = `hover:bg-surface-overlay`. Soft `bg-surface-raised/NN` is not a step — use a solid ladder color.
+- **Frosted sticky chrome**: `bg-glass/95 backdrop-blur-sm` (`stickyGlassClass`). `--glass` is theme-aware.
+- **Modal dimmer**: `bg-scrim/60` (`Dialog` overlay). `--scrim` is near-black; do not use `bg-black/…`.
+- **Text ladder** (loud → quiet): `text-foreground` (primary content / selected labels) → `text-muted` (chrome at rest: ghost toolbar, secondary copy) → `text-faint` (tertiary metadata: dates, hashes, column headers). Do not flatten these so Fetch and `12 mins` match — different jobs.
+- **Selected / pressed chrome:**
+  - **Ghost icon toggles** (Inspector filter/tree, Diff toolbar, Graph Hand, sidebar Panel): use `ToggleButton` — `pressed` → `text-primary` only, **no** fill (`bg-primary/15` / `bg-surface-raised`). `pressed` means the mode is **on** (sidebar open, filter shown), not “click me”.
+  - **Tab / chip plates** (`TabStrip` active): still `bg-primary/15 text-primary`.
+  - Not `variant="secondary"` for selection (that is a raised alternate action).
+- Borders: `border-border` / `border-border-subtle`.
+- Do **not** invent fills (`bg-muted/15`, random `/NN` alphas, hex). Blessed primary tints for selection/emphasis: `/15` plate, `/10` row highlight, `/20` pressed hover. If a step is missing, extend tokens — don’t one-off in the component.
+- No hex in components. Exceptions: `FileTypeIcon` / `EditorIcon` (baked brand fills; ADR 0004/0005); accent/theme **swatch data** in settings; xterm theme fallbacks; `Avatar` / `RepoMark` ink on saturated procedural fills (`text-white` + `hsl(…)` / `hsl(var(--graph-N))` — contrast on hue plates, not surface ladder).
 - **Icons + destructive copy:** see Accessibility § Named actions (a11y requirement, not decoration).
 - **Faces:** paths / OIDs / refs / code → `font-mono` (bake into shared primitives). Repo-relative file paths use `FilePathLabel` (`dirname/` faint + `basename` bright, middle-ellipsis the dir; `sr-only` full path, visual `aria-hidden`). Hover tip = caller `Hint`, never native `title` under that Hint. Commit prose / author name / relative time → Inter+ss02. See [ADR 0010](../../../docs/adr/0010-identifiers-jetbrains-prose-inter-ss02.md).
 - Explicit `<Fragment>` / `import { Fragment } from 'react'` — no `<>`

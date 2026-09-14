@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from 'react';
 export type StickyListHeaderLevel = 'pane' | 'group';
 
 /** Same frosted plate as the Graph WIP row — translucent + blur so rows show through. */
-export const stickyGlassClass = 'bg-surface/95 backdrop-blur-sm';
+export const stickyGlassClass = 'bg-glass/95 backdrop-blur-sm';
 
 const LEVEL: Record<StickyListHeaderLevel, string> = {
   pane: 'sticky top-0 z-20 flex h-9 items-center justify-between gap-2 text-xs',
