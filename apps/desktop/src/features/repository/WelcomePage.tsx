@@ -2,12 +2,10 @@ import type { RecentRepository } from '@angkorgit/core';
 import {
   Button,
   cn,
-  DropdownMenu,
-  DropdownMenuContent,
+  ContextMenu,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenuSubject,
   Hint,
   Input,
   Logo,
@@ -318,40 +316,35 @@ export function WelcomePage() {
       </div>
 
       {menu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: menu.x, top: menu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-72 truncate font-mono">
-              {shortenHome(menu.repo.path)}
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              disabled={missing.has(menu.repo.path)}
-              onClick={() => void openRepository(menu.repo.path)}
-            >
-              <FolderGit2 /> Open
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={missing.has(menu.repo.path)}
-              onClick={() => void ipc.revealPath(menu.repo.path)}
-            >
-              <FolderOpen /> {isMac ? 'Reveal in Finder' : 'Show in file manager'}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                void navigator.clipboard.writeText(menu.repo.path);
-                toast.success('Path copied');
-              }}
-            >
-              <Copy /> Copy path
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem destructive onClick={() => void removeRecent(menu.repo.path)}>
-              {missing.has(menu.repo.path) ? <Trash2 /> : <X />} Remove from recents
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+          <DropdownMenuSubject className="max-w-72 font-mono">
+            {shortenHome(menu.repo.path)}
+          </DropdownMenuSubject>
+          <DropdownMenuItem
+            disabled={missing.has(menu.repo.path)}
+            onClick={() => void openRepository(menu.repo.path)}
+          >
+            <FolderGit2 /> Open
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={missing.has(menu.repo.path)}
+            onClick={() => void ipc.revealPath(menu.repo.path)}
+          >
+            <FolderOpen /> {isMac ? 'Reveal in Finder' : 'Show in file manager'}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              void navigator.clipboard.writeText(menu.repo.path);
+              toast.success('Path copied');
+            }}
+          >
+            <Copy /> Copy path
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem destructive onClick={() => void removeRecent(menu.repo.path)}>
+            {missing.has(menu.repo.path) ? <Trash2 /> : <X />} Remove from recents
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
 
       <CloneDialog onCloned={(path) => void openRepository(path)} />

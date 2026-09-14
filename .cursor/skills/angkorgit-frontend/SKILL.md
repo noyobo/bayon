@@ -44,7 +44,7 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 | Repo state | `apps/desktop/src/features/repository/store.ts` |
 | Pure logic | `packages/core/src/` — unit-test here, not in JSX |
 
-Reuse: `FileActionsMenu`, `PaletteShell`, `confirm.tsx`, `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu). Grep before adding a menu item.
+Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell`, `confirm.tsx`, `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
 
 ## Accessibility (required)
 

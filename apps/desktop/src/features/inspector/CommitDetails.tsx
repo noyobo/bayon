@@ -5,11 +5,9 @@ import {
   Button,
   Checkbox,
   cn,
-  DropdownMenu,
-  DropdownMenuContent,
+  ContextMenu,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Hint,
   Logo,
   Switch,
@@ -30,7 +28,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow, FileRowChevron } from '@/components/FileListRow';
-import { FileMenuLabel, fileMenuContentClass } from '@/components/FileMenuLabel';
+import { FileMenuLabel } from '@/components/FileMenuLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -738,50 +736,40 @@ export function CommitDetails({
         text={aiText ?? ''}
       />
       {stashFileMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setStashFileMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: stashFileMenu.x, top: stashFileMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
-            <FileMenuLabel path={stashFileMenu.path} />
-            <DropdownMenuItem onClick={() => void restoreFromStash([stashFileMenu.path])}>
-              <ArchiveRestore /> Apply this file to the working copy
+        <ContextMenu x={stashFileMenu.x} y={stashFileMenu.y} onClose={() => setStashFileMenu(null)}>
+          <FileMenuLabel path={stashFileMenu.path} />
+          <DropdownMenuItem onClick={() => void restoreFromStash([stashFileMenu.path])}>
+            <ArchiveRestore /> Apply this file to the working copy
+          </DropdownMenuItem>
+          {picked.size > 1 && picked.has(stashFileMenu.path) && (
+            <DropdownMenuItem onClick={() => void restoreFromStash([...picked])}>
+              <ArchiveRestore /> Apply {picked.size} selected files
             </DropdownMenuItem>
-            {picked.size > 1 && picked.has(stashFileMenu.path) && (
-              <DropdownMenuItem onClick={() => void restoreFromStash([...picked])}>
-                <ArchiveRestore /> Apply {picked.size} selected files
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <FileActionsMenu
-              repoPath={repoPath}
-              filePath={stashFileMenu.path}
-              source="inspector-stash"
-              externalEditor={externalEditor}
-              remotes={remotes}
-              headBranch={repo?.headBranch ?? null}
-            />
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+          <DropdownMenuSeparator />
+          <FileActionsMenu
+            repoPath={repoPath}
+            filePath={stashFileMenu.path}
+            source="inspector-stash"
+            externalEditor={externalEditor}
+            remotes={remotes}
+            headBranch={repo?.headBranch ?? null}
+          />
+        </ContextMenu>
       )}
       {fileMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setFileMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: fileMenu.x, top: fileMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
-            <FileMenuLabel path={fileMenu.path} />
-            <FileActionsMenu
-              repoPath={repoPath}
-              filePath={fileMenu.path}
-              source="inspector"
-              externalEditor={externalEditor}
-              remotes={remotes}
-              headBranch={repo?.headBranch ?? null}
-              blameAtOid={commit.oid}
-            />
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>
+          <FileMenuLabel path={fileMenu.path} />
+          <FileActionsMenu
+            repoPath={repoPath}
+            filePath={fileMenu.path}
+            source="inspector"
+            externalEditor={externalEditor}
+            remotes={remotes}
+            headBranch={repo?.headBranch ?? null}
+            blameAtOid={commit.oid}
+          />
+        </ContextMenu>
       )}
     </div>
   );

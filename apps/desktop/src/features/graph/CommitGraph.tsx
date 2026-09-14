@@ -2,12 +2,14 @@ import { type CommitInfo, flatGraphRows, type RefInfo } from '@angkorgit/core';
 import {
   Button,
   cn,
+  ContextMenu,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSubject,
   DropdownMenuTrigger,
   Hint,
   Input,
@@ -41,6 +43,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
 import { type UndoKind, useUndo } from '@/features/history/undoStore';
@@ -732,266 +735,246 @@ export function CommitGraph() {
       </div>
 
       {refMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setRefMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: refMenu.x, top: refMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel
-              className={cn(
-                'max-w-64 truncate',
-                refMenu.ref.kind === 'stash' ? 'font-normal' : 'font-mono',
+        <ContextMenu x={refMenu.x} y={refMenu.y} onClose={() => setRefMenu(null)}>
+          <DropdownMenuSubject className={refMenu.ref.kind === 'stash' ? undefined : 'font-mono'}>
+            {refMenu.ref.shorthand}
+          </DropdownMenuSubject>
+          {refMenu.ref.kind === 'stash' && (
+            <>
+              <DropdownMenuItem
+                onClick={() =>
+                  void act('Apply stash', () => ipc.stashApply(path, stashIndexOf(refMenu.ref)))
+                }
+              >
+                <Archive /> Apply stash (keep it)
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  void act('Pop stash', () => ipc.stashPop(path, stashIndexOf(refMenu.ref)))
+                }
+              >
+                <ArchiveRestore /> Pop stash
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                destructive
+                onClick={() => {
+                  const ref = refMenu.ref;
+                  void confirmDialog({
+                    title: 'Drop this stash?',
+                    description: 'The stashed changes are deleted and cannot be recovered.',
+                    path: ref.shorthand,
+                    confirmLabel: 'Drop stash',
+                    destructive: true,
+                  }).then((ok) => {
+                    if (ok) void act('Drop stash', () => ipc.stashDrop(path, stashIndexOf(ref)));
+                  });
+                }}
+              >
+                <Trash2 /> Drop stash…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {refMenu.ref.kind !== 'tag' && refMenu.ref.kind !== 'stash' && (
+            <>
+              <DropdownMenuItem onClick={() => checkoutRef(refMenu.ref)}>
+                <Check /> Checkout {refMenu.ref.shorthand}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  void act(
+                    `Merge ${refMenu.ref.shorthand}`,
+                    () => ipc.merge(path, refMenu.ref.shorthand, true),
+                    {
+                      kind: 'merge',
+                      extra: { branch: refMenu.ref.shorthand },
+                    },
+                  )
+                }
+              >
+                <GitMerge /> Merge into current branch
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  void act(
+                    `Rebase onto ${refMenu.ref.shorthand}`,
+                    () => ipc.rebase(path, refMenu.ref.shorthand),
+                    {
+                      kind: 'rebase',
+                    },
+                  )
+                }
+              >
+                <ListRestart /> Rebase current branch onto this
+              </DropdownMenuItem>
+              {refMenu.ref.kind === 'localBranch' && (
+                <>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      void act(`Pull ${refMenu.ref.shorthand}`, () =>
+                        ipc.pullBranch(path, refMenu.ref.shorthand),
+                      )
+                    }
+                  >
+                    <ArrowDownToLine /> Pull
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => void pushBranch(refMenu.ref.shorthand)}>
+                    <ArrowUpFromLine /> Push
+                  </DropdownMenuItem>
+                </>
               )}
-            >
-              {refMenu.ref.shorthand}
-            </DropdownMenuLabel>
-            {refMenu.ref.kind === 'stash' && (
-              <>
-                <DropdownMenuItem
-                  onClick={() =>
-                    void act('Apply stash', () => ipc.stashApply(path, stashIndexOf(refMenu.ref)))
-                  }
-                >
-                  <Archive /> Apply stash (keep it)
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    void act('Pop stash', () => ipc.stashPop(path, stashIndexOf(refMenu.ref)))
-                  }
-                >
-                  <ArchiveRestore /> Pop stash
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  destructive
-                  onClick={() => {
-                    const ref = refMenu.ref;
-                    void confirmDialog({
-                      title: 'Drop this stash?',
-                      description: 'The stashed changes are deleted and cannot be recovered.',
-                      path: ref.shorthand,
-                      confirmLabel: 'Drop stash',
-                      destructive: true,
-                    }).then((ok) => {
-                      if (ok) void act('Drop stash', () => ipc.stashDrop(path, stashIndexOf(ref)));
-                    });
-                  }}
-                >
-                  <Trash2 /> Drop stash…
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </>
-            )}
-            {refMenu.ref.kind !== 'tag' && refMenu.ref.kind !== 'stash' && (
-              <>
-                <DropdownMenuItem onClick={() => checkoutRef(refMenu.ref)}>
-                  <Check /> Checkout {refMenu.ref.shorthand}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    void act(
-                      `Merge ${refMenu.ref.shorthand}`,
-                      () => ipc.merge(path, refMenu.ref.shorthand, true),
-                      {
-                        kind: 'merge',
-                        extra: { branch: refMenu.ref.shorthand },
-                      },
-                    )
-                  }
-                >
-                  <GitMerge /> Merge into current branch
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    void act(
-                      `Rebase onto ${refMenu.ref.shorthand}`,
-                      () => ipc.rebase(path, refMenu.ref.shorthand),
-                      {
-                        kind: 'rebase',
-                      },
-                    )
-                  }
-                >
-                  <ListRestart /> Rebase current branch onto this
-                </DropdownMenuItem>
-                {refMenu.ref.kind === 'localBranch' && (
-                  <>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        void act(`Pull ${refMenu.ref.shorthand}`, () =>
-                          ipc.pullBranch(path, refMenu.ref.shorthand),
-                        )
-                      }
-                    >
-                      <ArrowDownToLine /> Pull
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => void pushBranch(refMenu.ref.shorthand)}>
-                      <ArrowUpFromLine /> Push
-                    </DropdownMenuItem>
-                  </>
-                )}
-                <DropdownMenuSeparator />
-              </>
-            )}
-            <DropdownMenuItem
-              onClick={() => {
-                void navigator.clipboard.writeText(refMenu.ref.shorthand);
-                toast.success('Name copied');
-              }}
-            >
-              <Copy /> Copy name
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <DropdownMenuItem
+            onClick={() => {
+              void navigator.clipboard.writeText(refMenu.ref.shorthand);
+              toast.success('Name copied');
+            }}
+          >
+            <Copy /> Copy name
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
 
       {menu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: menu.x, top: menu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="font-mono">{menu.commit.shortOid}</DropdownMenuLabel>
+        <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+          <CommitMenuLabel shortOid={menu.commit.shortOid} summary={menu.commit.summary} />
+          <DropdownMenuItem
+            onClick={() =>
+              void act(
+                `Checkout ${menu.commit.shortOid}`,
+                () => ipc.checkoutDetached(path, menu.commit.oid),
+                { kind: 'checkout' },
+              )
+            }
+          >
+            <Check /> Checkout commit (detached)
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => openDialog('createBranch', menu.commit.oid)}>
+            <GitBranchPlus /> Create branch here…
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => openDialog('createTag', menu.commit.oid)}>
+            <TagIcon /> Create tag here…
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => openDialog('createWorktree', { oid: menu.commit.oid })}>
+            <FolderTree /> New worktree from here…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {menu.commit.refs.some((ref) => ref.kind === 'localBranch') && (
+            <>
+              {menu.commit.refs
+                .filter((ref) => ref.kind === 'localBranch')
+                .map((ref) => (
+                  <DropdownMenuItem key={ref.name} onClick={() => void pushBranch(ref.shorthand)}>
+                    <ArrowUpFromLine />
+                    <span className="max-w-64 truncate">Push {ref.shorthand}</span>
+                    {aheadOf(ref.shorthand) > 0 && (
+                      <span className="ml-auto pl-3 text-[11px] tabular-nums text-muted">
+                        ↑{aheadOf(ref.shorthand)}
+                      </span>
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {pickSelection ? (
+            <DropdownMenuItem onClick={() => openDialog('cherryPick', { oids: pickSelection })}>
+              <ListRestart /> Cherry-pick {pickSelection.length} commits onto current branch…
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={() => openDialog('cherryPick', menu.commit.oid)}>
+              <ListRestart /> Cherry-pick onto current branch…
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onClick={() =>
+              void act(`Revert ${menu.commit.shortOid}`, () => ipc.revert(path, menu.commit.oid), {
+                kind: 'revert',
+              })
+            }
+          >
+            <Undo2 /> Revert commit
+          </DropdownMenuItem>
+          {multiSelection?.contiguous && (
             <DropdownMenuItem
               onClick={() =>
-                void act(
-                  `Checkout ${menu.commit.shortOid}`,
-                  () => ipc.checkoutDetached(path, menu.commit.oid),
-                  { kind: 'checkout' },
-                )
+                openDialog('interactiveRebase', {
+                  baseOid: multiSelection.baseOid,
+                  squashOids: selectedOids,
+                })
               }
             >
-              Checkout commit (detached)
+              <Combine /> Squash {multiSelection.count} commits
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => openDialog('createBranch', menu.commit.oid)}>
-              <GitBranchPlus /> Create branch here…
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => openDialog('createTag', menu.commit.oid)}>
-              <TagIcon /> Create tag here…
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => openDialog('createWorktree', { oid: menu.commit.oid })}
-            >
-              <FolderTree /> New worktree from here…
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {menu.commit.refs.some((ref) => ref.kind === 'localBranch') && (
-              <>
-                {menu.commit.refs
-                  .filter((ref) => ref.kind === 'localBranch')
-                  .map((ref) => (
-                    <DropdownMenuItem key={ref.name} onClick={() => void pushBranch(ref.shorthand)}>
-                      <ArrowUpFromLine />
-                      <span className="max-w-64 truncate">Push {ref.shorthand}</span>
-                      {aheadOf(ref.shorthand) > 0 && (
-                        <span className="ml-auto pl-3 text-[11px] tabular-nums text-muted">
-                          ↑{aheadOf(ref.shorthand)}
-                        </span>
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                <DropdownMenuSeparator />
-              </>
-            )}
-            {pickSelection ? (
-              <DropdownMenuItem onClick={() => openDialog('cherryPick', { oids: pickSelection })}>
-                <ListRestart /> Cherry-pick {pickSelection.length} commits onto current branch…
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={() => openDialog('cherryPick', menu.commit.oid)}>
-                <ListRestart /> Cherry-pick onto current branch…
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem
-              onClick={() =>
-                void act(
-                  `Revert ${menu.commit.shortOid}`,
-                  () => ipc.revert(path, menu.commit.oid),
-                  {
-                    kind: 'revert',
-                  },
-                )
-              }
-            >
-              <Undo2 /> Revert commit
-            </DropdownMenuItem>
-            {multiSelection?.contiguous && (
-              <DropdownMenuItem
-                onClick={() =>
-                  openDialog('interactiveRebase', {
-                    baseOid: multiSelection.baseOid,
-                    squashOids: selectedOids,
-                  })
-                }
-              >
-                <Combine /> Squash {multiSelection.count} commits
-              </DropdownMenuItem>
-            )}
-            {multiSelection && (
-              <DropdownMenuItem
-                destructive
-                onClick={() =>
-                  openDialog('interactiveRebase', {
-                    baseOid: multiSelection.baseOid,
-                    dropOids: selectedOids,
-                  })
-                }
-              >
-                <Trash2 /> Drop {multiSelection.count} commits
-              </DropdownMenuItem>
-            )}
-            {!menu.commit.isHead && (
-              <DropdownMenuItem onClick={() => openDialog('interactiveRebase', menu.commit.oid)}>
-                <ListOrdered /> Interactively rebase onto here…
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() =>
-                void act(
-                  `Soft reset to ${menu.commit.shortOid}`,
-                  () => ipc.reset(path, menu.commit.oid, 'soft'),
-                  { kind: 'reset' },
-                )
-              }
-            >
-              <RotateCcw /> Reset here (soft)
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() =>
-                void act(
-                  `Mixed reset to ${menu.commit.shortOid}`,
-                  () => ipc.reset(path, menu.commit.oid, 'mixed'),
-                  { kind: 'reset' },
-                )
-              }
-            >
-              <RotateCcw /> Reset here (mixed)
-            </DropdownMenuItem>
+          )}
+          {multiSelection && (
             <DropdownMenuItem
               destructive
-              onClick={() => {
-                void confirmDialog({
-                  title: `Hard reset to ${menu.commit.shortOid}?`,
-                  description:
-                    'HEAD, the index and your working tree will all move to this commit. Uncommitted work is discarded and cannot be recovered.',
-                  confirmLabel: 'Hard reset',
-                  destructive: true,
-                }).then((ok) => {
-                  if (ok)
-                    void act(
-                      `Hard reset to ${menu.commit.shortOid}`,
-                      () => ipc.reset(path, menu.commit.oid, 'hard'),
-                      {
-                        kind: 'reset',
-                      },
-                    );
-                });
-              }}
+              onClick={() =>
+                openDialog('interactiveRebase', {
+                  baseOid: multiSelection.baseOid,
+                  dropOids: selectedOids,
+                })
+              }
             >
-              <RotateCcw /> Reset here (hard)
+              <Trash2 /> Drop {multiSelection.count} commits
             </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+          {!menu.commit.isHead && (
+            <DropdownMenuItem onClick={() => openDialog('interactiveRebase', menu.commit.oid)}>
+              <ListOrdered /> Interactively rebase onto here…
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() =>
+              void act(
+                `Soft reset to ${menu.commit.shortOid}`,
+                () => ipc.reset(path, menu.commit.oid, 'soft'),
+                { kind: 'reset' },
+              )
+            }
+          >
+            <RotateCcw /> Reset here (soft)
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() =>
+              void act(
+                `Mixed reset to ${menu.commit.shortOid}`,
+                () => ipc.reset(path, menu.commit.oid, 'mixed'),
+                { kind: 'reset' },
+              )
+            }
+          >
+            <RotateCcw /> Reset here (mixed)
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            destructive
+            onClick={() => {
+              void confirmDialog({
+                title: `Hard reset to ${menu.commit.shortOid}?`,
+                description:
+                  'HEAD, the index and your working tree will all move to this commit. Uncommitted work is discarded and cannot be recovered.',
+                confirmLabel: 'Hard reset',
+                destructive: true,
+              }).then((ok) => {
+                if (ok)
+                  void act(
+                    `Hard reset to ${menu.commit.shortOid}`,
+                    () => ipc.reset(path, menu.commit.oid, 'hard'),
+                    {
+                      kind: 'reset',
+                    },
+                  );
+              });
+            }}
+          >
+            <RotateCcw /> Reset here (hard)
+          </DropdownMenuItem>
+          <CopyCommitHashItem oid={menu.commit.oid} />
+        </ContextMenu>
       )}
     </section>
   );

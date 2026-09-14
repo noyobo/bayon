@@ -66,7 +66,7 @@ describe('File type icon chrome', () => {
     expect(label).toContain('<FileTypeIcon path={path}');
     expect(label).toContain('scrollLeft');
     expect(label).toContain('from-surface-overlay');
-    expect(label).toContain('DropdownMenuSeparator');
+    expect(label).toContain('DropdownMenuSubject');
     const blame = readFileSync(join(root, 'features/blame/BlamePanel.tsx'), 'utf8');
     expect(blame).toContain('UserRoundSearch');
     expect(blame.indexOf('UserRoundSearch')).toBeLessThan(blame.indexOf('<FileTypeIcon'));

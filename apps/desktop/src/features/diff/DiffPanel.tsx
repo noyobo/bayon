@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   cn,
+  ContextMenu,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -36,7 +37,7 @@ import {
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { FileMenuLabel, fileMenuContentClass } from '@/components/FileMenuLabel';
+import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
@@ -503,7 +504,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               <Menu className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
+          <DropdownMenuContent align="start" side="bottom" compact>
             <FileMenuLabel path={target.path} />
             <FileActionsMenu
               repoPath={path}
@@ -848,23 +849,40 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       </div>
 
       {lineMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setLineMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: lineMenu.x, top: lineMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            side="bottom"
-            onCloseAutoFocus={(e) => e.preventDefault()}
-          >
-            {isWorkingCopy && lineMenu.info.line.kind !== 'context' && (
-              <Fragment>
-                {lineMenu.staged ? (
+        <ContextMenu
+          x={lineMenu.x}
+          y={lineMenu.y}
+          onClose={() => setLineMenu(null)}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
+          {isWorkingCopy && lineMenu.info.line.kind !== 'context' && (
+            <Fragment>
+              {lineMenu.staged ? (
+                <DropdownMenuItem
+                  onClick={() =>
+                    void runStage(
+                      () =>
+                        ipc.unstageLine(
+                          path,
+                          target.path,
+                          lineMenu.info.line.kind,
+                          (lineMenu.info.line.kind === 'addition'
+                            ? lineMenu.info.line.newLineNo
+                            : lineMenu.info.line.oldLineNo) ?? 0,
+                        ),
+                      'Unstage line',
+                    )
+                  }
+                >
+                  <Minus /> Unstage this line
+                </DropdownMenuItem>
+              ) : (
+                <Fragment>
                   <DropdownMenuItem
                     onClick={() =>
                       void runStage(
                         () =>
-                          ipc.unstageLine(
+                          ipc.stageLine(
                             path,
                             target.path,
                             lineMenu.info.line.kind,
@@ -872,89 +890,68 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                               ? lineMenu.info.line.newLineNo
                               : lineMenu.info.line.oldLineNo) ?? 0,
                           ),
-                        'Unstage line',
+                        'Stage line',
                       )
                     }
                   >
-                    <Minus /> Unstage this line
+                    <Plus /> Stage this line
                   </DropdownMenuItem>
-                ) : (
-                  <Fragment>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        void runStage(
-                          () =>
-                            ipc.stageLine(
-                              path,
-                              target.path,
-                              lineMenu.info.line.kind,
-                              (lineMenu.info.line.kind === 'addition'
-                                ? lineMenu.info.line.newLineNo
-                                : lineMenu.info.line.oldLineNo) ?? 0,
-                            ),
-                          'Stage line',
-                        )
-                      }
-                    >
-                      <Plus /> Stage this line
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      destructive
-                      onClick={() => {
-                        const info = lineMenu.info;
-                        void confirmDialog({
-                          title: 'Discard this line?',
-                          description:
-                            'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
-                          confirmLabel: 'Discard line',
-                          destructive: true,
-                        }).then((ok) => {
-                          if (ok)
-                            void runStage(
-                              () =>
-                                ipc.discardLine(
-                                  path,
-                                  target.path,
-                                  info.line.kind,
-                                  (info.line.kind === 'addition'
-                                    ? info.line.newLineNo
-                                    : info.line.oldLineNo) ?? 0,
-                                ),
-                              'Discard line',
-                            );
-                        });
-                      }}
-                    >
-                      <Trash2 /> Discard this line…
-                    </DropdownMenuItem>
-                  </Fragment>
-                )}
-                <DropdownMenuSeparator />
-              </Fragment>
-            )}
-            {lineMenu.selection && (
-              <DropdownMenuItem
-                onClick={() => {
-                  void navigator.clipboard.writeText(lineMenu.selection);
-                  toast.success('Copied');
-                }}
-              >
-                <Copy /> Copy
-              </DropdownMenuItem>
-            )}
+                  <DropdownMenuItem
+                    destructive
+                    onClick={() => {
+                      const info = lineMenu.info;
+                      void confirmDialog({
+                        title: 'Discard this line?',
+                        description:
+                          'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
+                        confirmLabel: 'Discard line',
+                        destructive: true,
+                      }).then((ok) => {
+                        if (ok)
+                          void runStage(
+                            () =>
+                              ipc.discardLine(
+                                path,
+                                target.path,
+                                info.line.kind,
+                                (info.line.kind === 'addition'
+                                  ? info.line.newLineNo
+                                  : info.line.oldLineNo) ?? 0,
+                              ),
+                            'Discard line',
+                          );
+                      });
+                    }}
+                  >
+                    <Trash2 /> Discard this line…
+                  </DropdownMenuItem>
+                </Fragment>
+              )}
+              <DropdownMenuSeparator />
+            </Fragment>
+          )}
+          {lineMenu.selection && (
             <DropdownMenuItem
               onClick={() => {
-                void navigator.clipboard.writeText(lineMenu.info.line.content);
-                toast.success('Line copied');
+                void navigator.clipboard.writeText(lineMenu.selection);
+                toast.success('Copied');
               }}
             >
-              <Copy /> Copy line
+              <Copy /> Copy
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => selectSide(lineMenu.info.side ?? 'new')}>
-              <TextSelect /> Select all
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+          <DropdownMenuItem
+            onClick={() => {
+              void navigator.clipboard.writeText(lineMenu.info.line.content);
+              toast.success('Line copied');
+            }}
+          >
+            <Copy /> Copy line
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => selectSide(lineMenu.info.side ?? 'new')}>
+            <TextSelect /> Select all
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
     </section>
   );

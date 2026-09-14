@@ -3,10 +3,8 @@ import {
   Badge,
   Button,
   cn,
-  DropdownMenu,
-  DropdownMenuContent,
+  ContextMenu,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   Hint,
   Kbd,
   Spinner,
@@ -27,6 +25,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
@@ -478,59 +477,47 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       )}
 
       {commitMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setCommitMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: commitMenu.x, top: commitMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuItem onClick={() => openCommit(commitMenu.commit)}>
-              <GitCommitHorizontal /> Open commit with all its files
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                void navigator.clipboard.writeText(commitMenu.commit.oid);
-                toast.success('Hash copied');
-              }}
-            >
-              <Copy /> Copy hash
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={commitMenu.x} y={commitMenu.y} onClose={() => setCommitMenu(null)}>
+          <CommitMenuLabel
+            shortOid={commitMenu.commit.shortOid}
+            summary={commitMenu.commit.summary}
+          />
+          <DropdownMenuItem onClick={() => openCommit(commitMenu.commit)}>
+            <GitCommitHorizontal /> Open commit with all its files
+          </DropdownMenuItem>
+          <CopyCommitHashItem oid={commitMenu.commit.oid} />
+        </ContextMenu>
       )}
 
       {lineMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setLineMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: lineMenu.x, top: lineMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            side="bottom"
-            onCloseAutoFocus={(e) => e.preventDefault()}
-          >
-            {lineMenu.selection && (
-              <DropdownMenuItem
-                onClick={() => {
-                  void navigator.clipboard.writeText(lineMenu.selection);
-                  toast.success('Copied');
-                }}
-              >
-                <Copy /> Copy
-              </DropdownMenuItem>
-            )}
+        <ContextMenu
+          x={lineMenu.x}
+          y={lineMenu.y}
+          onClose={() => setLineMenu(null)}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
+          {lineMenu.selection && (
             <DropdownMenuItem
               onClick={() => {
-                void navigator.clipboard.writeText(lineMenu.info.line.content);
-                toast.success('Line copied');
+                void navigator.clipboard.writeText(lineMenu.selection);
+                toast.success('Copied');
               }}
             >
-              <Copy /> Copy line
+              <Copy /> Copy
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => selectSide(lineMenu.info.side ?? 'new')}>
-              <TextSelect /> Select all
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+          <DropdownMenuItem
+            onClick={() => {
+              void navigator.clipboard.writeText(lineMenu.info.line.content);
+              toast.success('Line copied');
+            }}
+          >
+            <Copy /> Copy line
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => selectSide(lineMenu.info.side ?? 'new')}>
+            <TextSelect /> Select all
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
     </section>
   );

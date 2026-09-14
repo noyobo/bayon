@@ -8,18 +8,24 @@ export const DropdownMenuTrigger = Menu.Trigger;
 export const DropdownMenuGroup = Menu.Group;
 export const DropdownMenuSub = Menu.Sub;
 
+/** Dense items: 11px type, 14px marks, tight separators. */
+const compactMenuClass =
+  '[&_[role=menuitem]]:gap-1.5 [&_[role=menuitem]]:py-1 [&_[role=menuitem]]:text-xs [&_[role=menuitem]>:first-child]:size-3.5 [&_[role=menuitem]_svg]:size-3.5 [&_[role=menuitem]_img]:size-3.5 [&_[role=menuitemcheckbox]]:py-1 [&_[role=menuitemcheckbox]]:text-xs [&_[role=separator]]:my-0.5';
+
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof Menu.Content>,
   React.ComponentPropsWithoutRef<typeof Menu.Content> & {
+    compact?: boolean;
     onOpenAutoFocus?: (event: Event) => void;
   }
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, compact, sideOffset = 4, ...props }, ref) => (
   <Menu.Portal>
     <Menu.Content
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
         'z-50 min-w-[10rem] max-h-[min(70vh,32rem)] overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft animate-slide-up',
+        compact && compactMenuClass,
         className,
       )}
       {...props}
@@ -111,13 +117,14 @@ DropdownMenuSubTrigger.displayName = 'DropdownMenuSubTrigger';
 
 export const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof Menu.SubContent>,
-  React.ComponentPropsWithoutRef<typeof Menu.SubContent>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof Menu.SubContent> & { compact?: boolean }
+>(({ className, compact, ...props }, ref) => (
   <Menu.Portal>
     <Menu.SubContent
       ref={ref}
       className={cn(
         'z-50 min-w-[10rem] overflow-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft animate-slide-up',
+        compact && compactMenuClass,
         className,
       )}
       {...props}
@@ -132,5 +139,50 @@ export function DropdownMenuShortcut({
 }: React.HTMLAttributes<HTMLSpanElement>) {
   return (
     <span className={cn('ml-auto text-xs tracking-widest text-faint', className)} {...props} />
+  );
+}
+
+/** Subject row + rule. File / commit / ref headers share this. */
+export function DropdownMenuSubject({
+  className,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof Menu.Label>) {
+  return (
+    <React.Fragment>
+      <DropdownMenuLabel
+        className={cn('flex min-w-0 max-w-64 items-center gap-1.5 truncate py-1', className)}
+        {...props}
+      >
+        {children}
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
+    </React.Fragment>
+  );
+}
+
+/** Right-click shell: cursor-anchored, always compact. */
+export function ContextMenu({
+  x,
+  y,
+  onClose,
+  children,
+  onCloseAutoFocus,
+}: {
+  x: number;
+  y: number;
+  onClose: () => void;
+  children: React.ReactNode;
+  onCloseAutoFocus?: (event: Event) => void;
+}) {
+  return (
+    <DropdownMenu open onOpenChange={(open) => !open && onClose()}>
+      <DropdownMenuTrigger asChild>
+        <span style={{ position: 'fixed', left: x, top: y }} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="bottom" compact onCloseAutoFocus={onCloseAutoFocus}>
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -14,12 +14,10 @@ import {
   Button,
   Checkbox,
   cn,
-  DropdownMenu,
-  DropdownMenuContent,
+  ContextMenu,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenuSubject,
   Hint,
   Logo,
   Spinner,
@@ -52,7 +50,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileFilterInput } from '@/components/FileFilterInput';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
-import { FileMenuLabel, fileMenuContentClass } from '@/components/FileMenuLabel';
+import { FileMenuLabel } from '@/components/FileMenuLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -1113,120 +1111,115 @@ export function WorkingCopyPanel() {
       </div>
 
       {fileMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setFileMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: fileMenu.x, top: fileMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom" className={fileMenuContentClass}>
-            {menuMulti ? (
-              <Fragment>
-                <DropdownMenuLabel>{menuMulti.paths.length} files selected</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => void stageMany(menuMulti.paths, menuMulti.staged)}>
-                  <StageIcon staged={menuMulti.staged} />
-                  {menuMulti.staged
-                    ? `Unstage ${menuMulti.paths.length} files`
-                    : `Stage ${menuMulti.paths.length} files`}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    useUi.getState().openDialog('createStash', { paths: menuMulti.paths })
-                  }
-                >
-                  <Archive /> Stash {menuMulti.paths.length} files…
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  destructive
-                  onClick={() => requestDiscardMany(menuMulti.paths, menuMulti.staged)}
-                >
-                  <Trash2 /> Discard changes in {menuMulti.paths.length} files…
-                </DropdownMenuItem>
-              </Fragment>
-            ) : (
-              <Fragment>
-                <FileMenuLabel path={fileMenu.file.path} />
-                <FileActionsMenu
-                  repoPath={path}
-                  filePath={fileMenu.file.path}
-                  source="working-copy"
-                  externalEditor={externalEditor}
-                  remotes={remotes}
-                  headBranch={repo?.headBranch ?? null}
-                  blameDisabled={!canBlameWorkingCopy(fileMenu.file)}
-                  openExtra={
-                    <Fragment>
-                      {fileMenu.file.isSubmodule && (
-                        <DropdownMenuItem
-                          onClick={() => {
-                            const subPath = `${path}/${fileMenu.file.path}`;
-                            useRepo.getState().open(subPath);
-                          }}
-                        >
-                          <FolderGit2 /> Open submodule
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem onClick={() => openEditor(fileMenu.file.path)}>
-                        <FileText /> Edit in app
+        <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>
+          {menuMulti ? (
+            <Fragment>
+              <DropdownMenuSubject>{menuMulti.paths.length} files selected</DropdownMenuSubject>
+              <DropdownMenuItem onClick={() => void stageMany(menuMulti.paths, menuMulti.staged)}>
+                <StageIcon staged={menuMulti.staged} />
+                {menuMulti.staged
+                  ? `Unstage ${menuMulti.paths.length} files`
+                  : `Stage ${menuMulti.paths.length} files`}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  useUi.getState().openDialog('createStash', { paths: menuMulti.paths })
+                }
+              >
+                <Archive /> Stash {menuMulti.paths.length} files…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                destructive
+                onClick={() => requestDiscardMany(menuMulti.paths, menuMulti.staged)}
+              >
+                <Trash2 /> Discard changes in {menuMulti.paths.length} files…
+              </DropdownMenuItem>
+            </Fragment>
+          ) : (
+            <Fragment>
+              <FileMenuLabel path={fileMenu.file.path} />
+              <FileActionsMenu
+                repoPath={path}
+                filePath={fileMenu.file.path}
+                source="working-copy"
+                externalEditor={externalEditor}
+                remotes={remotes}
+                headBranch={repo?.headBranch ?? null}
+                blameDisabled={!canBlameWorkingCopy(fileMenu.file)}
+                openExtra={
+                  <Fragment>
+                    {fileMenu.file.isSubmodule && (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          const subPath = `${path}/${fileMenu.file.path}`;
+                          useRepo.getState().open(subPath);
+                        }}
+                      >
+                        <FolderGit2 /> Open submodule
                       </DropdownMenuItem>
-                    </Fragment>
-                  }
-                />
-                <DropdownMenuSeparator />
-                {fileMenu.staged ? (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Unstage failed')
-                    }
-                  >
-                    <StageIcon staged /> Unstage file
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      void run(() => ipc.stageFile(path, fileMenu.file.path), 'Stage failed')
-                    }
-                  >
-                    <StageIcon staged={false} /> Stage file
-                  </DropdownMenuItem>
-                )}
+                    )}
+                    <DropdownMenuItem onClick={() => openEditor(fileMenu.file.path)}>
+                      <FileText /> Edit in app
+                    </DropdownMenuItem>
+                  </Fragment>
+                }
+              />
+              <DropdownMenuSeparator />
+              {fileMenu.staged ? (
                 <DropdownMenuItem
                   onClick={() =>
-                    useUi.getState().openDialog('createStash', { paths: [fileMenu.file.path] })
+                    void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Unstage failed')
                   }
                 >
-                  <Archive /> Stash this file…
+                  <StageIcon staged /> Unstage file
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
+              ) : (
                 <DropdownMenuItem
-                  destructive
-                  onClick={() => requestDiscard(fileMenu.file, fileMenu.staged)}
+                  onClick={() =>
+                    void run(() => ipc.stageFile(path, fileMenu.file.path), 'Stage failed')
+                  }
                 >
-                  <Trash2 /> Discard changes…
+                  <StageIcon staged={false} /> Stage file
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  destructive
-                  onClick={() => {
-                    const file = fileMenu.file;
-                    void confirmDialog({
-                      title: 'Delete file?',
-                      description:
-                        file.unstaged === 'untracked'
-                          ? 'The file is untracked — deleting it cannot be undone.'
-                          : 'The file will be removed from your working tree. It can be restored with Discard (the deletion shows as a change).',
-                      path: file.path,
-                      confirmLabel: 'Delete',
-                      destructive: true,
-                    }).then((ok) => {
-                      if (ok) void run(() => ipc.deleteFile(path, file.path), 'Delete failed');
-                    });
-                  }}
-                >
-                  <Trash2 /> Delete file…
-                </DropdownMenuItem>
-              </Fragment>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              )}
+              <DropdownMenuItem
+                onClick={() =>
+                  useUi.getState().openDialog('createStash', { paths: [fileMenu.file.path] })
+                }
+              >
+                <Archive /> Stash this file…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                destructive
+                onClick={() => requestDiscard(fileMenu.file, fileMenu.staged)}
+              >
+                <Trash2 /> Discard changes…
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                destructive
+                onClick={() => {
+                  const file = fileMenu.file;
+                  void confirmDialog({
+                    title: 'Delete file?',
+                    description:
+                      file.unstaged === 'untracked'
+                        ? 'The file is untracked — deleting it cannot be undone.'
+                        : 'The file will be removed from your working tree. It can be restored with Discard (the deletion shows as a change).',
+                    path: file.path,
+                    confirmLabel: 'Delete',
+                    destructive: true,
+                  }).then((ok) => {
+                    if (ok) void run(() => ipc.deleteFile(path, file.path), 'Delete failed');
+                  });
+                }}
+              >
+                <Trash2 /> Delete file…
+              </DropdownMenuItem>
+            </Fragment>
+          )}
+        </ContextMenu>
       )}
 
       {status === null ? null : files.length === 0 && !amend && repo?.state !== 'merge' ? (

@@ -12,18 +12,16 @@ import {
   Badge,
   Button,
   cn,
+  ContextMenu,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenuSubject,
   Hint,
   Input,
   Logo,
@@ -1458,264 +1456,226 @@ export function Sidebar() {
       </div>
 
       {subMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setSubMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: subMenu.x, top: subMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate font-mono">
-              {subMenu.sub.path}
-            </DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => openSubmodule(subMenu.sub)}>
-              <FolderGit2 /> Open as repository
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                const sub = subMenu.sub;
-                void act(`Update ${sub.name}`, () => ipc.submoduleUpdate(path, sub.name));
-              }}
-            >
-              <ListRestart /> Update (checkout recorded commit)
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                void navigator.clipboard.writeText(`${path}/${subMenu.sub.path}`);
-                toast.success('Path copied');
-              }}
-            >
-              <Copy /> Copy path
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={subMenu.x} y={subMenu.y} onClose={() => setSubMenu(null)}>
+          <DropdownMenuSubject className="font-mono">{subMenu.sub.path}</DropdownMenuSubject>
+          <DropdownMenuItem onClick={() => openSubmodule(subMenu.sub)}>
+            <FolderGit2 /> Open as repository
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              const sub = subMenu.sub;
+              void act(`Update ${sub.name}`, () => ipc.submoduleUpdate(path, sub.name));
+            }}
+          >
+            <ListRestart /> Update (checkout recorded commit)
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => {
+              void navigator.clipboard.writeText(`${path}/${subMenu.sub.path}`);
+              toast.success('Path copied');
+            }}
+          >
+            <Copy /> Copy path
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
 
       {prMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setPrMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: prMenu.x, top: prMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate">
-              #{prMenu.pr.number} {prMenu.pr.title}
-            </DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => checkoutPullRequest(prMenu.pr)}>
-              <Check /> Checkout
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void openExternal(prMenu.pr.url)}>
-              <Cloud /> Open in browser
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                void navigator.clipboard.writeText(prMenu.pr.url);
-                toast.success('URL copied');
-              }}
-            >
-              <Copy /> Copy URL
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={prMenu.x} y={prMenu.y} onClose={() => setPrMenu(null)}>
+          <DropdownMenuSubject>
+            #{prMenu.pr.number} {prMenu.pr.title}
+          </DropdownMenuSubject>
+          <DropdownMenuItem onClick={() => checkoutPullRequest(prMenu.pr)}>
+            <Check /> Checkout
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void openExternal(prMenu.pr.url)}>
+            <Cloud /> Open in browser
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              void navigator.clipboard.writeText(prMenu.pr.url);
+              toast.success('URL copied');
+            }}
+          >
+            <Copy /> Copy URL
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
 
       {tagMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setTagMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: tagMenu.x, top: tagMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate font-mono">
-              {tagMenu.tag.name}
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => {
-                const tag = tagMenu.tag;
-                void act(`Checkout ${tag.name}`, () => ipc.checkoutDetached(path, tag.name), {
-                  kind: 'checkout',
-                });
-              }}
-            >
-              <Check /> Checkout (detached)
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                const tag = tagMenu.tag;
-                void act(`Push tag ${tag.name}`, () =>
-                  ipc.pushTag(path, remotes[0]?.name ?? 'origin', tag.name),
-                );
-              }}
-            >
-              <Cloud /> Push to remote
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+        <ContextMenu x={tagMenu.x} y={tagMenu.y} onClose={() => setTagMenu(null)}>
+          <DropdownMenuSubject className="font-mono">{tagMenu.tag.name}</DropdownMenuSubject>
+          <DropdownMenuItem
+            onClick={() => {
+              const tag = tagMenu.tag;
+              void act(`Checkout ${tag.name}`, () => ipc.checkoutDetached(path, tag.name), {
+                kind: 'checkout',
+              });
+            }}
+          >
+            <Check /> Checkout (detached)
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              const tag = tagMenu.tag;
+              void act(`Push tag ${tag.name}`, () =>
+                ipc.pushTag(path, remotes[0]?.name ?? 'origin', tag.name),
+              );
+            }}
+          >
+            <Cloud /> Push to remote
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            destructive
+            onClick={() => {
+              const tag = tagMenu.tag;
+              void act(`Delete tag ${tag.name}`, () => ipc.tagDelete(path, tag.name));
+            }}
+          >
+            <Trash2 /> Delete
+          </DropdownMenuItem>
+          {remotes[0] && (
             <DropdownMenuItem
               destructive
               onClick={() => {
                 const tag = tagMenu.tag;
-                void act(`Delete tag ${tag.name}`, () => ipc.tagDelete(path, tag.name));
+                const remote = remotes[0]?.name;
+                if (!remote) return;
+                void requestDeleteLocalAndRemote({
+                  kind: 'tag',
+                  name: tag.name,
+                  remote,
+                  remoteName: tag.name,
+                  oid: tag.targetOid,
+                });
               }}
             >
-              <Trash2 /> Delete
+              <GitBranchMinus /> Delete local and remote…
             </DropdownMenuItem>
-            {remotes[0] && (
-              <DropdownMenuItem
-                destructive
-                onClick={() => {
-                  const tag = tagMenu.tag;
-                  const remote = remotes[0]?.name;
-                  if (!remote) return;
-                  void requestDeleteLocalAndRemote({
-                    kind: 'tag',
-                    name: tag.name,
-                    remote,
-                    remoteName: tag.name,
-                    oid: tag.targetOid,
-                  });
-                }}
-              >
-                <GitBranchMinus /> Delete local and remote…
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+        </ContextMenu>
       )}
 
       {stashMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setStashMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: stashMenu.x, top: stashMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-72 truncate">
-              {stashMenu.stash.message}
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => {
-                const stash = stashMenu.stash;
-                void act('Apply stash', () => ipc.stashApply(path, stash.index));
-              }}
-            >
-              <Play /> Apply
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                const stash = stashMenu.stash;
-                void act('Pop stash', () => ipc.stashPop(path, stash.index));
-              }}
-            >
-              <Undo2 /> Pop
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              destructive
-              onClick={() => {
-                const stash = stashMenu.stash;
-                void act('Drop stash', () => ipc.stashDrop(path, stash.index));
-              }}
-            >
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={stashMenu.x} y={stashMenu.y} onClose={() => setStashMenu(null)}>
+          <DropdownMenuSubject className="max-w-72">{stashMenu.stash.message}</DropdownMenuSubject>
+          <DropdownMenuItem
+            onClick={() => {
+              const stash = stashMenu.stash;
+              void act('Apply stash', () => ipc.stashApply(path, stash.index));
+            }}
+          >
+            <Play /> Apply
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              const stash = stashMenu.stash;
+              void act('Pop stash', () => ipc.stashPop(path, stash.index));
+            }}
+          >
+            <Undo2 /> Pop
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            destructive
+            onClick={() => {
+              const stash = stashMenu.stash;
+              void act('Drop stash', () => ipc.stashDrop(path, stash.index));
+            }}
+          >
+            <Trash2 /> Delete
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
 
       {worktreeMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setWorktreeMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: worktreeMenu.x, top: worktreeMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-72 truncate font-mono">
-              {worktreeMenu.worktree.path}
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              disabled={worktreeMenu.worktree.isCurrent || worktreeMenu.worktree.isMissing}
-              onClick={() => openWorktree(worktreeMenu.worktree)}
-            >
-              <FolderTree />{' '}
-              {worktreeMenu.worktree.isCurrent ? 'Open in this tab' : 'Switch to this worktree'}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={worktreeMenu.worktree.isMissing}
-              onClick={() => void ipc.revealPath(worktreeMenu.worktree.path)}
-            >
-              <FolderOpen /> {isMac ? 'Reveal in Finder' : 'Show in file manager'}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                void navigator.clipboard.writeText(worktreeMenu.worktree.path);
-                toast.success('Path copied');
-              }}
-            >
-              <Copy /> Copy path
-            </DropdownMenuItem>
-            {!worktreeMenu.worktree.isMain && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  destructive
-                  onClick={() => void removeWorktree(worktreeMenu.worktree)}
-                >
-                  {worktreeMenu.worktree.isMissing ? (
-                    <>
-                      <Eraser /> Forget missing worktree
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 /> Remove worktree…
-                    </>
-                  )}
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={worktreeMenu.x} y={worktreeMenu.y} onClose={() => setWorktreeMenu(null)}>
+          <DropdownMenuSubject className="max-w-72 font-mono">
+            {worktreeMenu.worktree.path}
+          </DropdownMenuSubject>
+          <DropdownMenuItem
+            disabled={worktreeMenu.worktree.isCurrent || worktreeMenu.worktree.isMissing}
+            onClick={() => openWorktree(worktreeMenu.worktree)}
+          >
+            <FolderTree />{' '}
+            {worktreeMenu.worktree.isCurrent ? 'Open in this tab' : 'Switch to this worktree'}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={worktreeMenu.worktree.isMissing}
+            onClick={() => void ipc.revealPath(worktreeMenu.worktree.path)}
+          >
+            <FolderOpen /> {isMac ? 'Reveal in Finder' : 'Show in file manager'}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              void navigator.clipboard.writeText(worktreeMenu.worktree.path);
+              toast.success('Path copied');
+            }}
+          >
+            <Copy /> Copy path
+          </DropdownMenuItem>
+          {!worktreeMenu.worktree.isMain && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                destructive
+                onClick={() => void removeWorktree(worktreeMenu.worktree)}
+              >
+                {worktreeMenu.worktree.isMissing ? (
+                  <>
+                    <Eraser /> Forget missing worktree
+                  </>
+                ) : (
+                  <>
+                    <Trash2 /> Remove worktree…
+                  </>
+                )}
+              </DropdownMenuItem>
+            </>
+          )}
+        </ContextMenu>
       )}
 
       {remoteMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setRemoteMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: remoteMenu.x, top: remoteMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate font-mono">
-              {remoteMenu.remote.name}
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => {
-                const r = remoteMenu.remote;
-                void act(`Fetch ${r.name}`, () => ipc.fetch(path, r.name, true, true));
-              }}
-            >
-              <ArrowDownToLine /> Fetch {remoteMenu.remote.name}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                const r = remoteMenu.remote;
-                setEditRemote({ original: r.name, name: r.name, url: r.url });
-              }}
-            >
-              <Pencil /> Edit remote…
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              destructive
-              onClick={() => {
-                const r = remoteMenu.remote;
-                void confirmDialog({
-                  title: `Remove remote "${r.name}"?`,
-                  description:
-                    'The remote and its remote-tracking branches are removed from this repository. Nothing is deleted on the server.',
-                  confirmLabel: 'Remove remote',
-                  destructive: true,
-                }).then((ok) => {
-                  if (ok) void act(`Remove ${r.name}`, () => ipc.remoteRemove(path, r.name));
-                });
-              }}
-            >
-              <Trash2 /> Remove remote…
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={remoteMenu.x} y={remoteMenu.y} onClose={() => setRemoteMenu(null)}>
+          <DropdownMenuSubject className="font-mono">{remoteMenu.remote.name}</DropdownMenuSubject>
+          <DropdownMenuItem
+            onClick={() => {
+              const r = remoteMenu.remote;
+              void act(`Fetch ${r.name}`, () => ipc.fetch(path, r.name, true, true));
+            }}
+          >
+            <ArrowDownToLine /> Fetch {remoteMenu.remote.name}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              const r = remoteMenu.remote;
+              setEditRemote({ original: r.name, name: r.name, url: r.url });
+            }}
+          >
+            <Pencil /> Edit remote…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            destructive
+            onClick={() => {
+              const r = remoteMenu.remote;
+              void confirmDialog({
+                title: `Remove remote "${r.name}"?`,
+                description:
+                  'The remote and its remote-tracking branches are removed from this repository. Nothing is deleted on the server.',
+                confirmLabel: 'Remove remote',
+                destructive: true,
+              }).then((ok) => {
+                if (ok) void act(`Remove ${r.name}`, () => ipc.remoteRemove(path, r.name));
+              });
+            }}
+          >
+            <Trash2 /> Remove remote…
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
 
       <Dialog open={editRemote !== null} onOpenChange={(o) => !o && setEditRemote(null)}>
@@ -1765,176 +1725,164 @@ export function Sidebar() {
       </Dialog>
 
       {branchSectionMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setBranchSectionMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span
-              style={{ position: 'fixed', left: branchSectionMenu.x, top: branchSectionMenu.y }}
-            />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuItem destructive onClick={() => void openDeleteBranches(refreshAll)}>
-              <Trash2 /> Delete branches…
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu
+          x={branchSectionMenu.x}
+          y={branchSectionMenu.y}
+          onClose={() => setBranchSectionMenu(null)}
+        >
+          <DropdownMenuItem destructive onClick={() => void openDeleteBranches(refreshAll)}>
+            <Trash2 /> Delete branches…
+          </DropdownMenuItem>
+        </ContextMenu>
       )}
 
       {branchMenu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setBranchMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: branchMenu.x, top: branchMenu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate font-mono">
-              {branchMenu.branch.name}
-            </DropdownMenuLabel>
-            {branchMenuHeld ? (
-              <DropdownMenuItem onClick={() => openWorktree(branchMenuHeld)}>
-                <FolderTree /> Switch to worktree {branchMenuHeld.name}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem
-                disabled={branchMenu.branch.isHead}
-                onClick={() =>
-                  void act(
-                    `Checkout ${branchMenu.branch.name}`,
-                    () => ipc.checkout(path, branchMenu.branch.name),
-                    {
-                      kind: 'checkout',
-                    },
-                  )
-                }
-              >
-                <Check /> Checkout
-              </DropdownMenuItem>
-            )}
-            {!branchMenu.branch.isHead && !branchMenuHeld && (
-              <DropdownMenuItem
-                onClick={() => openDialog('createWorktree', { branch: branchMenu.branch.name })}
-              >
-                <FolderTree /> Open in new worktree…
-              </DropdownMenuItem>
-            )}
+        <ContextMenu x={branchMenu.x} y={branchMenu.y} onClose={() => setBranchMenu(null)}>
+          <DropdownMenuSubject className="font-mono">{branchMenu.branch.name}</DropdownMenuSubject>
+          {branchMenuHeld ? (
+            <DropdownMenuItem onClick={() => openWorktree(branchMenuHeld)}>
+              <FolderTree /> Switch to worktree {branchMenuHeld.name}
+            </DropdownMenuItem>
+          ) : (
             <DropdownMenuItem
               disabled={branchMenu.branch.isHead}
               onClick={() =>
                 void act(
-                  `Merge ${branchMenu.branch.name}`,
-                  () => ipc.merge(path, branchMenu.branch.name, true),
+                  `Checkout ${branchMenu.branch.name}`,
+                  () => ipc.checkout(path, branchMenu.branch.name),
                   {
-                    kind: 'merge',
+                    kind: 'checkout',
                   },
                 )
               }
             >
-              <GitMerge /> Merge into current
+              <Check /> Checkout
             </DropdownMenuItem>
-            {!branchMenu.branch.isRemote && (
+          )}
+          {!branchMenu.branch.isHead && !branchMenuHeld && (
+            <DropdownMenuItem
+              onClick={() => openDialog('createWorktree', { branch: branchMenu.branch.name })}
+            >
+              <FolderTree /> Open in new worktree…
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            disabled={branchMenu.branch.isHead}
+            onClick={() =>
+              void act(
+                `Merge ${branchMenu.branch.name}`,
+                () => ipc.merge(path, branchMenu.branch.name, true),
+                {
+                  kind: 'merge',
+                },
+              )
+            }
+          >
+            <GitMerge /> Merge into current
+          </DropdownMenuItem>
+          {!branchMenu.branch.isRemote && (
+            <DropdownMenuItem
+              disabled={branchMenu.branch.isHead}
+              onClick={() =>
+                void act(
+                  `Rebase onto ${branchMenu.branch.name}`,
+                  () => ipc.rebase(path, branchMenu.branch.name),
+                  {
+                    kind: 'rebase',
+                  },
+                )
+              }
+            >
+              <ListRestart /> Rebase current onto this
+            </DropdownMenuItem>
+          )}
+          {!branchMenu.branch.isRemote && (
+            <>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
+                disabled={!branchMenu.branch.upstream}
+                onClick={() =>
+                  void act(`Pull ${branchMenu.branch.name}`, () =>
+                    ipc.pullBranch(path, branchMenu.branch.name),
+                  )
+                }
+              >
+                <ArrowDownToLine /> Pull
+                {branchMenu.branch.behind > 0 && (
+                  <Badge tone="info">↓{capCount(branchMenu.branch.behind)}</Badge>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  void act(`Push ${branchMenu.branch.name}`, () =>
+                    pushOperation(
+                      {
+                        path,
+                        branches,
+                        remotes,
+                        source: 'sidebar-branch-menu',
+                      },
+                      { branch: branchMenu.branch.name, label: `Push ${branchMenu.branch.name}` },
+                    ),
+                  )
+                }
+              >
+                <ArrowUpFromLine /> Push
+                {branchMenu.branch.ahead > 0 && (
+                  <Badge tone="primary">↑{capCount(branchMenu.branch.ahead)}</Badge>
+                )}
+              </DropdownMenuItem>
+            </>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => openDialog('createBranch', branchMenu.branch.targetOid)}>
+            <GitBranchPlus /> Create branch here…
+          </DropdownMenuItem>
+          {!branchMenu.branch.isRemote && (
+            <>
+              <DropdownMenuItem onClick={() => openDialog('rename', branchMenu.branch.name)}>
+                <Pencil /> Rename…
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                destructive
                 disabled={branchMenu.branch.isHead}
                 onClick={() =>
                   void act(
-                    `Rebase onto ${branchMenu.branch.name}`,
-                    () => ipc.rebase(path, branchMenu.branch.name),
+                    `Delete branch ${branchMenu.branch.name}`,
+                    () => ipc.deleteBranch(path, branchMenu.branch.name, false),
                     {
-                      kind: 'rebase',
+                      kind: 'branchDelete',
+                      extra: { branch: branchMenu.branch.name, oid: branchMenu.branch.targetOid },
                     },
                   )
                 }
               >
-                <ListRestart /> Rebase current onto this
+                <Trash2 /> Delete
               </DropdownMenuItem>
-            )}
-            {!branchMenu.branch.isRemote && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  disabled={!branchMenu.branch.upstream}
-                  onClick={() =>
-                    void act(`Pull ${branchMenu.branch.name}`, () =>
-                      ipc.pullBranch(path, branchMenu.branch.name),
-                    )
-                  }
-                >
-                  <ArrowDownToLine /> Pull
-                  {branchMenu.branch.behind > 0 && (
-                    <Badge tone="info">↓{capCount(branchMenu.branch.behind)}</Badge>
-                  )}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    void act(`Push ${branchMenu.branch.name}`, () =>
-                      pushOperation(
-                        {
-                          path,
-                          branches,
-                          remotes,
-                          source: 'sidebar-branch-menu',
-                        },
-                        { branch: branchMenu.branch.name, label: `Push ${branchMenu.branch.name}` },
-                      ),
-                    )
-                  }
-                >
-                  <ArrowUpFromLine /> Push
-                  {branchMenu.branch.ahead > 0 && (
-                    <Badge tone="primary">↑{capCount(branchMenu.branch.ahead)}</Badge>
-                  )}
-                </DropdownMenuItem>
-              </>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => openDialog('createBranch', branchMenu.branch.targetOid)}
-            >
-              <GitBranchPlus /> Create branch here…
-            </DropdownMenuItem>
-            {!branchMenu.branch.isRemote && (
-              <>
-                <DropdownMenuItem onClick={() => openDialog('rename', branchMenu.branch.name)}>
-                  <Pencil /> Rename…
-                </DropdownMenuItem>
+              {deleteRemoteFor(branchMenu.branch.name, branchMenu.branch.upstream) && (
                 <DropdownMenuItem
                   destructive
                   disabled={branchMenu.branch.isHead}
-                  onClick={() =>
-                    void act(
-                      `Delete branch ${branchMenu.branch.name}`,
-                      () => ipc.deleteBranch(path, branchMenu.branch.name, false),
-                      {
-                        kind: 'branchDelete',
-                        extra: { branch: branchMenu.branch.name, oid: branchMenu.branch.targetOid },
-                      },
-                    )
-                  }
+                  onClick={() => {
+                    const branch = branchMenu.branch;
+                    const target = deleteRemoteFor(branch.name, branch.upstream);
+                    if (!target) return;
+                    void requestDeleteLocalAndRemote({
+                      kind: 'branch',
+                      name: branch.name,
+                      remote: target.remote,
+                      remoteName: target.remoteName,
+                      oid: branch.targetOid,
+                      heldPath: heldBy.get(branch.name)?.path,
+                    });
+                  }}
                 >
-                  <Trash2 /> Delete
+                  <GitBranchMinus /> Delete local and remote…
                 </DropdownMenuItem>
-                {deleteRemoteFor(branchMenu.branch.name, branchMenu.branch.upstream) && (
-                  <DropdownMenuItem
-                    destructive
-                    disabled={branchMenu.branch.isHead}
-                    onClick={() => {
-                      const branch = branchMenu.branch;
-                      const target = deleteRemoteFor(branch.name, branch.upstream);
-                      if (!target) return;
-                      void requestDeleteLocalAndRemote({
-                        kind: 'branch',
-                        name: branch.name,
-                        remote: target.remote,
-                        remoteName: target.remoteName,
-                        oid: branch.targetOid,
-                        heldPath: heldBy.get(branch.name)?.path,
-                      });
-                    }}
-                  >
-                    <GitBranchMinus /> Delete local and remote…
-                  </DropdownMenuItem>
-                )}
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              )}
+            </>
+          )}
+        </ContextMenu>
       )}
 
       <Dialog open={dropAction !== null} onOpenChange={(o) => !o && setDropAction(null)}>

@@ -3,12 +3,8 @@ import {
   Badge,
   Button,
   cn,
-  DropdownMenu,
-  DropdownMenuContent,
+  ContextMenu,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Hint,
   Kbd,
   Spinner,
@@ -26,6 +22,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { ipc } from '@/core/ipc';
 import { LargeTextBlankslate } from '@/features/diff/DiffViewer';
@@ -398,39 +395,25 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
         </div>
       )}
       {menu && (
-        <DropdownMenu open onOpenChange={(o) => !o && setMenu(null)}>
-          <DropdownMenuTrigger asChild>
-            <span style={{ position: 'fixed', left: menu.x, top: menu.y }} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom">
-            <DropdownMenuLabel className="max-w-64 truncate">{menu.hunk.summary}</DropdownMenuLabel>
-            <DropdownMenuItem disabled={!menu.hunk.committed} onClick={() => openCommit(menu.hunk)}>
-              <GitCommitHorizontal /> Open commit {menu.hunk.shortOid}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!menu.hunk.committed}
-              onClick={() => reveal(menu.hunk.oid, menu.hunk.shortOid)}
-            >
-              <UserRoundSearch /> Blame at this commit
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!menu.hunk.committed}
-              onClick={() => reveal(`${menu.hunk.oid}^`, `${menu.hunk.shortOid}^`)}
-            >
-              <UserRoundSearch /> Blame before this commit
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={!menu.hunk.committed}
-              onClick={() => {
-                void navigator.clipboard.writeText(menu.hunk.oid);
-                toast.success('Hash copied');
-              }}
-            >
-              <Copy /> Copy hash
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+          <CommitMenuLabel shortOid={menu.hunk.shortOid} summary={menu.hunk.summary} />
+          <DropdownMenuItem disabled={!menu.hunk.committed} onClick={() => openCommit(menu.hunk)}>
+            <GitCommitHorizontal /> Open commit {menu.hunk.shortOid}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!menu.hunk.committed}
+            onClick={() => reveal(menu.hunk.oid, menu.hunk.shortOid)}
+          >
+            <UserRoundSearch /> Blame at this commit
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!menu.hunk.committed}
+            onClick={() => reveal(`${menu.hunk.oid}^`, `${menu.hunk.shortOid}^`)}
+          >
+            <UserRoundSearch /> Blame before this commit
+          </DropdownMenuItem>
+          <CopyCommitHashItem oid={menu.hunk.oid} disabled={!menu.hunk.committed} />
+        </ContextMenu>
       )}
     </section>
   );
