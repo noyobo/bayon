@@ -21,6 +21,19 @@ export function unmodifiedLabel(n: number): string {
   return `${n} unmodified ${n === 1 ? 'line' : 'lines'}`;
 }
 
+/** Map an expand-bar click to the hunk it should grow. Long-gap Down grows the hunk above. */
+export function expandClickTarget(
+  hunkIndex: number,
+  button: ExpandButton,
+  buttons: ExpandButton[],
+): { hunkIndex: number; kind: ExpansionKind } {
+  const kind: ExpansionKind = button === 'down' ? 'down' : 'up';
+  if (button === 'down' && buttons.includes('up')) {
+    return { hunkIndex: hunkIndex - 1, kind };
+  }
+  return { hunkIndex, kind };
+}
+
 export function attachesToHunkHeader(buttons: ExpandButton[]): boolean {
   return !(buttons.length === 1 && buttons[0] === 'down');
 }

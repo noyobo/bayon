@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
+import { diffRowKey, flattenDiff } from '../../apps/desktop/src/features/diff/VirtualDiff';
 import {
   DEFAULT_EXPAND_STEP,
+  expandClickTarget,
   expandTextDiffHunk,
   expandWholeTextDiff,
   expansionRows,
@@ -86,6 +88,43 @@ describe('expansionRows', () => {
   });
 });
 
+describe('expandClickTarget', () => {
+  it('Expand Down on a long gap grows the previous hunk', () => {
+    expect(expandClickTarget(1, 'down', ['down', 'up'])).toEqual({ hunkIndex: 0, kind: 'down' });
+    expect(expandClickTarget(1, 'up', ['down', 'up'])).toEqual({ hunkIndex: 1, kind: 'up' });
+  });
+
+  it('Expand Down at EOF targets the last hunk', () => {
+    expect(expandClickTarget(0, 'down', ['down'])).toEqual({ hunkIndex: 0, kind: 'down' });
+  });
+
+  it('Expand All on a short gap grows the later hunk up', () => {
+    expect(expandClickTarget(1, 'all', ['all'])).toEqual({ hunkIndex: 1, kind: 'up' });
+  });
+
+  it('maps expansionRows long-gap Down through the hunk above', () => {
+    const prev = hunk(1, 8, 1, 8);
+    const next = hunk(1 + 8 + DEFAULT_EXPAND_STEP + 1, 4, 1 + 8 + DEFAULT_EXPAND_STEP + 1, 4);
+    const gap = expansionRows(file([prev, next]), 80).find(
+      (row) => row.buttons[0] === 'down' && row.buttons.includes('up'),
+    );
+    expect(gap).toBeDefined();
+    expect(expandClickTarget(gap!.hunkIndex, 'down', gap!.buttons).hunkIndex).toBe(0);
+    expect(expandClickTarget(gap!.hunkIndex, 'up', gap!.buttons).hunkIndex).toBe(1);
+  });
+
+  it('ExpandBar routes clicks through expandClickTarget', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/VirtualDiff.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('expandClickTarget(hunkIndex, button, buttons)');
+    expect(src).toContain('triggerClassName="flex h-full min-h-0 w-full flex-1"');
+  });
+});
+
 describe('expandTextDiffHunk', () => {
   it('splices 20 new-file lines above a hunk', () => {
     const start = hunk(21, 3, 21, 3, [
@@ -124,6 +163,26 @@ describe('expandTextDiffHunk', () => {
     expect(next?.hunks[0].newLines).toBe(23);
     expect(next?.hunks[0].lines.at(-1)).toEqual(line(23, 23, 'L23'));
   });
+
+  it('Expand Down on a long gap grows the hunk above, not the hunk below', () => {
+    const prevLines = numbered.slice(0, 8).map((content, i) => line(i + 1, i + 1, content));
+    const nextStart = 1 + 8 + DEFAULT_EXPAND_STEP + 1;
+    const nextLines = numbered
+      .slice(nextStart - 1, nextStart + 3)
+      .map((content, i) => line(nextStart + i, nextStart + i, content));
+    const prev = hunk(1, 8, 1, 8, prevLines);
+    const later = hunk(nextStart, 4, nextStart, 4, nextLines);
+    const gap = expansionRows(file([prev, later]), 80).find(
+      (row) => row.buttons.includes('up') && row.buttons.includes('down'),
+    );
+    const { hunkIndex, kind } = expandClickTarget(gap!.hunkIndex, 'down', gap!.buttons);
+    const result = expandTextDiffHunk(file([prev, later]), hunkIndex, kind, numbered);
+    expect(result?.hunks).toHaveLength(2);
+    expect(result?.hunks[0].newLines).toBe(28);
+    expect(result?.hunks[0].lines.at(-1)).toEqual(line(28, 28, 'L28'));
+    expect(result?.hunks[1].newStart).toBe(nextStart);
+    expect(result?.hunks[1].newLines).toBe(4);
+  });
 });
 
 describe('expandWholeTextDiff', () => {
@@ -145,5 +204,37 @@ describe('splitFileLines', () => {
     expect(splitFileLines('a\nb\n')).toEqual(['a', 'b']);
     expect(splitFileLines('a\nb')).toEqual(['a', 'b']);
     expect(splitFileLines('')).toEqual([]);
+  });
+});
+
+describe('flattenDiff split rows', () => {
+  it('emits pair rows so side-by-side has something to paint', () => {
+    const a = hunk(1, 3, 1, 3, [line(1, 1, 'L1'), line(2, 2, 'L2'), line(3, 3, 'L3')]);
+    const rows = flattenDiff(file([a]), true, 80);
+    expect(rows.some((row) => row.kind === 'pair')).toBe(true);
+    expect(rows.some((row) => row.kind === 'header')).toBe(true);
+    const keys = rows.map((row, i) => diffRowKey(row, i));
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('keeps unique keys after expanding a long gap', () => {
+    const prevLines = numbered.slice(0, 8).map((content, i) => line(i + 1, i + 1, content));
+    const nextStart = 1 + 8 + DEFAULT_EXPAND_STEP + 1;
+    const nextLines = numbered
+      .slice(nextStart - 1, nextStart + 3)
+      .map((content, i) => line(nextStart + i, nextStart + i, content));
+    const prev = hunk(1, 8, 1, 8, prevLines);
+    const later = hunk(nextStart, 4, nextStart, 4, nextLines);
+    const original = file([prev, later]);
+    const gap = expansionRows(original, 80).find(
+      (row) => row.buttons.includes('up') && row.buttons.includes('down'),
+    );
+    const { hunkIndex, kind } = expandClickTarget(gap!.hunkIndex, 'down', gap!.buttons);
+    const expanded = expandTextDiffHunk(original, hunkIndex, kind, numbered)!;
+    const before = flattenDiff(original, true, 80).map((row, i) => diffRowKey(row, i));
+    const after = flattenDiff(expanded, true, 80).map((row, i) => diffRowKey(row, i));
+    expect(new Set(before).size).toBe(before.length);
+    expect(new Set(after).size).toBe(after.length);
+    expect(after.length).toBeGreaterThan(before.length);
   });
 });

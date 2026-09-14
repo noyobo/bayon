@@ -8,6 +8,7 @@ import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared
 import {
   attachesToHunkHeader,
   type ExpandButton,
+  expandClickTarget,
   type ExpansionKind,
   expansionRows,
   unmodifiedLabel,
@@ -57,6 +58,14 @@ interface ExpandRow {
   hidden: number;
 }
 export type FlatRow = HeaderRow | LineRow | PairRow | ExpandRow;
+
+export function diffRowKey(row: FlatRow | undefined, index: number): string {
+  if (!row) return String(index);
+  if (row.kind === 'header') return `h:${row.hunkIndex}:${row.header}`;
+  if (row.kind === 'expand') return `e:${row.hunkIndex}:${row.buttons.join(',')}`;
+  if (row.kind === 'line') return `l:${row.hunkIndex}:${row.lineIndex}`;
+  return `p:${row.hunkIndex}:${row.left?.oldLineNo ?? 'x'}:${row.right?.newLineNo ?? 'x'}:${row.left?.kind ?? ''}:${row.right?.kind ?? ''}`;
+}
 
 export function flattenDiff(
   diff: FileDiff,
@@ -255,7 +264,10 @@ export function ExpandBar({
     <div className="flex h-full w-10 shrink-0 select-none flex-col bg-transparent">
       {buttons.map((button, i) => {
         const label = EXPAND_LABEL[button];
-        const handle = () => onExpand(hunkIndex, button === 'down' ? 'down' : 'up');
+        const handle = () => {
+          const target = expandClickTarget(hunkIndex, button, buttons);
+          onExpand(target.hunkIndex, target.kind);
+        };
         const control = (
           <button
             type="button"
@@ -264,7 +276,7 @@ export function ExpandBar({
             tabIndex={labeled ? undefined : -1}
             onClick={handle}
             className={cn(
-              'flex min-h-0 flex-1 items-center justify-center text-faint hover:bg-surface-overlay hover:text-muted',
+              'flex h-full min-h-0 w-full flex-1 items-center justify-center text-faint hover:bg-surface-overlay hover:text-muted',
               i < buttons.length - 1 && 'border-b border-border-subtle',
             )}
           >
@@ -272,7 +284,12 @@ export function ExpandBar({
           </button>
         );
         return labeled ? (
-          <Hint key={button} label={label} side="right">
+          <Hint
+            key={button}
+            label={label}
+            side="right"
+            triggerClassName="flex h-full min-h-0 w-full flex-1"
+          >
             {control}
           </Hint>
         ) : (
@@ -302,6 +319,12 @@ function rowShell(row: FlatRow, hoverHunk: number | null): string {
 
 function rowSize(row: FlatRow): number {
   return flatRowHeight(row);
+}
+
+function rowsHeight(rows: FlatRow[]): number {
+  let n = 0;
+  for (const row of rows) n += rowSize(row);
+  return n;
 }
 
 function rangeRect(
@@ -395,13 +418,45 @@ function LineContent({
   );
 }
 
+function observeDiffScrollRect(
+  instance: { scrollElement: Element | Window | null },
+  cb: (rect: { width: number; height: number }) => void,
+): void | (() => void) {
+  const element = instance.scrollElement;
+  if (!(element instanceof HTMLElement)) return;
+  const fire = () => {
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+    if (width === 0 || height === 0) return;
+    cb({ width, height });
+  };
+  fire();
+  const ro = new ResizeObserver(fire);
+  ro.observe(element);
+  const raf = requestAnimationFrame(fire);
+  return () => {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+  };
+}
+
 function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivElement>) {
-  return useVirtualizer({
+  const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => rowSize(rows[index]),
+    estimateSize: (index) => {
+      const row = rows[index];
+      return row ? rowSize(row) : LINE_H;
+    },
+    getItemKey: (index) => diffRowKey(rows[index], index),
     overscan: 8,
+    initialRect: { width: 1, height: 1 },
+    observeElementRect: observeDiffScrollRect,
   });
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, rows]);
+  return virtualizer;
 }
 
 export const panControllers = new WeakMap<HTMLElement, (dx: number) => void>();
@@ -500,7 +555,7 @@ export function VirtualInlineDiff({
 }: CommonProps) {
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
   const items = virtualizer.getVirtualItems();
-  const total = virtualizer.getTotalSize();
+  const total = Math.max(virtualizer.getTotalSize(), rowsHeight(rows));
 
   const width = useMemo(() => contentWidth(rowContents(rows)), [rows]);
 
@@ -520,6 +575,7 @@ export function VirtualInlineDiff({
       >
         {items.map((item) => {
           const row = rows[item.index];
+          if (!row) return null;
           return (
             <div
               key={item.key}
@@ -566,6 +622,7 @@ export function VirtualInlineDiff({
         <div aria-hidden className="pointer-events-none absolute inset-0">
           {items.map((item) => {
             const row = rows[item.index];
+            if (!row) return null;
             return (
               <div
                 key={item.key}
@@ -583,7 +640,7 @@ export function VirtualInlineDiff({
         >
           {items.map((item) => {
             const row = rows[item.index];
-            if (row.kind !== 'line') return null;
+            if (!row || row.kind !== 'line') return null;
             return (
               <div
                 key={item.key}
@@ -616,6 +673,7 @@ export function VirtualInlineDiff({
         </div>
         {items.map((item) => {
           const row = rows[item.index];
+          if (!row) return null;
           if (row.kind === 'header') {
             return (
               <div
@@ -708,6 +766,7 @@ function SplitHalf({
       >
         {items.map((item) => {
           const row = rows[item.index];
+          if (!row) return null;
           const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
           return (
             <div
@@ -749,6 +808,7 @@ function SplitHalf({
         <div aria-hidden className="pointer-events-none absolute inset-0">
           {items.map((item) => {
             const row = rows[item.index];
+            if (!row) return null;
             return (
               <div
                 key={item.key}
@@ -766,6 +826,7 @@ function SplitHalf({
         >
           {items.map((item) => {
             const row = rows[item.index];
+            if (!row) return null;
             const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
             if (!line) return null;
             return (
@@ -800,6 +861,7 @@ function SplitHalf({
         </div>
         {items.map((item) => {
           const row = rows[item.index];
+          if (!row) return null;
           if (row.kind === 'header') {
             return (
               <div
@@ -841,7 +903,7 @@ function SplitHalf({
 export function VirtualSplitDiff(props: CommonProps) {
   const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef);
   const items = virtualizer.getVirtualItems();
-  const total = virtualizer.getTotalSize();
+  const total = Math.max(virtualizer.getTotalSize(), rowsHeight(props.rows));
   const paneL = useRef<HTMLDivElement>(null!);
   const paneR = useRef<HTMLDivElement>(null!);
   const layerL = useRef<HTMLDivElement>(null!);

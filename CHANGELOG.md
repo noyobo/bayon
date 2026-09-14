@@ -112,6 +112,9 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Diff expand controls fill the hunk gutter.** `Hint` wrapped each chevron in `inline-flex`, so the hit target shrank to the 12px icon. The trigger now stretches with the bar.
+- **Diff Expand Down on a long gap grows the hunk above it.** Clicking the down control between two hunks used to expand the hunk below, so new context appeared in the wrong place.
+- **Side-by-side Diff is not an empty pane.** The virtual list used to treat a 0-height first layout as “no rows.” It ignores that 0-size reading and rebuilds after expand so both sides paint and context lines keep their place.
 - **Switching Preview → Standard no longer leaves an empty column on the left.**
   The sidebar panel remounts at its remembered width while a file is still open,
   so the collapse used to skip. It now collapses on that remount. (#71)

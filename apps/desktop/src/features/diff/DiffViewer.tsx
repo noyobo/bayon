@@ -426,7 +426,12 @@ export function DiffViewer({
       hoverHunk: tintHunk,
       commentEpoch,
     };
-    return split ? <VirtualSplitDiff {...props} /> : <VirtualInlineDiff {...props} />;
+    const virtualKey = diff.hunks.map((h) => `${h.header}:${h.lines.length}`).join('|');
+    return split ? (
+      <VirtualSplitDiff key={virtualKey} {...props} />
+    ) : (
+      <VirtualInlineDiff key={virtualKey} {...props} />
+    );
   }
 
   return (
