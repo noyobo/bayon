@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { compactTime, timeAgo } from '@/shared/utils';
+import { COMPACT_TIME_WIDTH_SAMPLES, compactTime, timeAgo } from '@/shared/utils';
 
 const now = 1_800_000_000;
+const DAY = 86400;
 
 describe('compactTime', () => {
   it('is number, space, then a pluralized unit', () => {
@@ -16,6 +17,21 @@ describe('compactTime', () => {
     expect(compactTime(now - 80 * 86400, now)).toBe('2 months');
     expect(compactTime(now - 400 * 86400, now)).toBe('1 year');
     expect(compactTime(now - 800 * 86400, now)).toBe('2 years');
+  });
+
+  it('bucket caps stay within COMPACT_TIME_WIDTH_SAMPLES', () => {
+    const caps = [
+      compactTime(now - 20, now),
+      compactTime(now - 59 * 60, now),
+      compactTime(now - 23 * 3600, now),
+      compactTime(now - 29 * DAY, now),
+      compactTime(now - 364 * DAY, now),
+      compactTime(now - 99 * 365 * DAY, now),
+    ];
+    expect(caps).toEqual(['just now', '59 mins', '23 hours', '29 days', '12 months', '99 years']);
+    for (const label of caps) {
+      expect(COMPACT_TIME_WIDTH_SAMPLES as readonly string[]).toContain(label);
+    }
   });
 });
 

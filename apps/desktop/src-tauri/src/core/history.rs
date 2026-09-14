@@ -373,3 +373,77 @@ pub fn single(path: &str, oid: &str) -> AppResult<CommitInfo> {
     let head_oid = repo.head().ok().and_then(|h| h.target());
     Ok(commit_info(&repo, &commit, &decorations, head_oid))
 }
+
+/// Commits reachable from HEAD but not published on a remote.
+///
+/// Matches GitHub Desktop `localCommitSHAs` (`git-store.loadLocalCommits`):
+/// - with upstream: `git log <upstream>..<branch>`
+/// - without upstream, but remotes exist: `git log HEAD --not --remotes`
+/// - no remotes: empty (Desktop `isLocalRepository`)
+pub fn unpushed_oids(path: &str) -> AppResult<Vec<String>> {
+    let repo = super::repo::open(path)?;
+    let head = match repo.head() {
+        Ok(h) if h.is_branch() => h,
+        _ => return Ok(Vec::new()),
+    };
+    let local_oid = match head.target() {
+        Some(oid) => oid,
+        None => return Ok(Vec::new()),
+    };
+    let Some(name) = head.shorthand() else {
+        return Ok(Vec::new());
+    };
+    let branch = match repo.find_branch(name, git2::BranchType::Local) {
+        Ok(b) => b,
+        Err(_) => return Ok(Vec::new()),
+    };
+
+    let mut walk = repo.revwalk()?;
+    walk.set_sorting(Sort::TOPOLOGICAL | Sort::TIME)?;
+    walk.push(local_oid)?;
+
+    match branch.upstream() {
+        Ok(upstream) => {
+            let Some(upstream_oid) = upstream.get().target() else {
+                return Ok(Vec::new());
+            };
+            if local_oid == upstream_oid {
+                return Ok(Vec::new());
+            }
+            walk.hide(upstream_oid)?;
+        }
+        Err(_) => {
+            if !hide_remote_tips(&repo, &mut walk)? {
+                return Ok(Vec::new());
+            }
+        }
+    }
+
+    // ponytail: Desktop paginates local commits; a few hundred covers any realistic tip.
+    const CAP: usize = 500;
+    let mut out = Vec::new();
+    for oid in walk {
+        out.push(oid?.to_string());
+        if out.len() >= CAP {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// Hide every remote-tracking tip (`--not --remotes`). Returns false when there
+/// are no remotes to hide (local-only repo → no Unpushed marks).
+fn hide_remote_tips(repo: &Repository, walk: &mut git2::Revwalk<'_>) -> AppResult<bool> {
+    let mut any = false;
+    for entry in repo.branches(Some(git2::BranchType::Remote))? {
+        let (branch, _) = entry?;
+        if branch.name()?.is_some_and(|n| n.ends_with("/HEAD")) {
+            continue;
+        }
+        if let Some(oid) = branch.get().target() {
+            walk.hide(oid)?;
+            any = true;
+        }
+    }
+    Ok(any)
+}

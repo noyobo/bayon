@@ -47,6 +47,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { toast } from 'sonner';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { confirmDialog } from '@/components/confirm';
+import { RelativeTimeColumnLabel } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { type UndoKind, useUndo } from '@/features/history/store';
 import { type OperationContext, pushOperation } from '@/features/repository/operations';
@@ -99,6 +100,7 @@ export function CommitGraph() {
   const worktrees = useRepo((s) => s.worktrees);
   const branches = useRepo((s) => s.branches);
   const remotes = useRepo((s) => s.remotes);
+  const unpushedOidList = useRepo((s) => s.unpushedOids);
   const rows = useGraph((s) => s.rows);
   const commits = useGraph((s) => s.commits);
   const maxLane = useGraph((s) => s.maxLane);
@@ -429,6 +431,9 @@ export function CommitGraph() {
     [branches],
   );
 
+  const unpushedOids = useMemo(() => new Set(unpushedOidList), [unpushedOidList]);
+  const showUnpushedSlot = unpushedOids.size > 0;
+
   return (
     <section className="relative flex h-full flex-col bg-background" aria-label="Commit history">
       {!compact && <GraphTailDefs />}
@@ -604,6 +609,7 @@ export function CommitGraph() {
               {compact ? null : 'Graph'}
             </span>
             {graphColumns.message && <span className="min-w-0 flex-1 truncate">Message</span>}
+            {showUnpushedSlot && <span className="w-4 shrink-0" />}
             {graphColumns.author && (
               <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
                 Author
@@ -617,14 +623,9 @@ export function CommitGraph() {
               </span>
             )}
             {graphColumns.date && (
-              <span
-                className={cn(
-                  'w-[5.25rem] shrink-0',
-                  graphColumns.message ? 'text-right' : 'text-left',
-                )}
-              >
-                Date
-              </span>
+              <RelativeTimeColumnLabel className="text-[11px] text-faint">
+                <span className="text-[10px] font-semibold uppercase tracking-wide">Date</span>
+              </RelativeTimeColumnLabel>
             )}
             {!graphColumns.message && <span className="min-w-0 flex-1" />}
           </div>
@@ -707,6 +708,8 @@ export function CommitGraph() {
                         laneWidth={laneWidth}
                         columns={graphColumns}
                         showTail={graphTail}
+                        showUnpushedSlot={showUnpushedSlot}
+                        unpushed={unpushedOids.has(commit.oid)}
                         worktrees={worktreeBranches}
                         resettableBranches={localBranchNames}
                         onSelect={onRowSelect}

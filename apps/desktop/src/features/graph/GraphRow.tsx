@@ -1,13 +1,24 @@
 import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@angkorgit/core';
 import { sortCommitTags, stripTrailingIssueParens } from '@angkorgit/core';
-import { Badge, cn } from '@angkorgit/design-system';
-import { Archive, Check, Cloud, FolderTree, GitMerge, Monitor, Tag as TagIcon } from 'lucide-react';
+import { Badge, cn, Hint } from '@angkorgit/design-system';
+import {
+  Archive,
+  ArrowUp,
+  Check,
+  Cloud,
+  FolderTree,
+  GitMerge,
+  Monitor,
+  Tag as TagIcon,
+} from 'lucide-react';
 import { memo } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { DEFAULT_GRAPH_COLUMNS, type GraphColumns } from '@/features/ui/store';
+
+const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository';
 
 export const ROW_HEIGHT = 32;
 export const REF_COL_WIDTH = 150;
@@ -480,6 +491,9 @@ interface Props {
   columns?: GraphColumns;
   showGutter?: boolean;
   showTail?: boolean;
+  /** Reserve the trailing ↑ column so dates stay aligned while any commit is Unpushed. */
+  showUnpushedSlot?: boolean;
+  unpushed?: boolean;
   worktrees?: ReadonlyMap<string, string>;
   resettableBranches?: ReadonlySet<string>;
   onSelect: (oid: string, event: React.MouseEvent) => void;
@@ -498,6 +512,8 @@ export const CommitRow = memo(function CommitRow({
   columns = DEFAULT_GRAPH_COLUMNS,
   showGutter = true,
   showTail = true,
+  showUnpushedSlot = false,
+  unpushed = false,
   worktrees,
   resettableBranches,
   onSelect,
@@ -569,6 +585,19 @@ export const CommitRow = memo(function CommitRow({
         </>
       ) : null}
       <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
+      {unpushed ? (
+        <Hint label={UNPUSHED_LABEL} side="bottom">
+          <span
+            role="img"
+            aria-label={UNPUSHED_LABEL}
+            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted/25 text-foreground"
+          >
+            <ArrowUp className="size-2.5" strokeWidth={2.75} aria-hidden />
+          </span>
+        </Hint>
+      ) : showUnpushedSlot ? (
+        <span className="w-4 shrink-0" aria-hidden />
+      ) : null}
       {columns.author && (
         <span
           className="shrink-0 truncate text-[11px] text-muted"
@@ -599,10 +628,8 @@ export const CommitRow = memo(function CommitRow({
         <RelativeTime
           time={commit.author.time}
           side="right"
-          className={cn(
-            'w-[5.25rem] shrink-0 whitespace-nowrap text-[11px] tabular-nums text-faint',
-            columns.message ? 'text-right' : 'text-left',
-          )}
+          equalWidth
+          className="text-[11px] text-faint"
         />
       )}
       {!columns.message && <span className="min-w-0 flex-1" />}

@@ -238,8 +238,44 @@ export function demoCheckout(path: string, name: string): void {
 export function demoRepoAt(path: string): RepositoryInfo {
   const name = demoName(path);
   const headBranch = demoHead(path);
+  const branch = demoBranches.find((b) => !b.isRemote && b.name === headBranch);
+  const headOid = branch?.targetOid ?? demoRepo.headOid;
   if (path === demoRepo.path && headBranch === demoRepo.headBranch) return demoRepo;
-  return { ...demoRepo, path, name, headBranch };
+  return { ...demoRepo, path, name, headBranch, headOid };
+}
+
+export function demoUnpushedOids(path: string): string[] {
+  const status = demoStatusAt(path);
+  const branches = demoBranchesAt(path);
+  const head = branches.find((b) => !b.isRemote && b.isHead);
+  const headOid = demoRepoAt(path).headOid;
+  if (!headOid) return [];
+  const { commits } = demoHistory({ skip: 0, limit: 200 });
+  const byOid = new Map(commits.map((c) => [c.oid, c]));
+
+  if (head?.upstream) {
+    const tip = branches.find((b) => b.isRemote && b.name === head.upstream)?.targetOid;
+    if (!tip || status.ahead <= 0) return [];
+    const out: string[] = [];
+    let oid: string | undefined = headOid;
+    for (let i = 0; i < status.ahead && oid; i++) {
+      if (!byOid.has(oid) || oid === tip) break;
+      out.push(oid);
+      oid = byOid.get(oid)?.parents[0];
+    }
+    return out;
+  }
+
+  // Unpublished + remotes: first-parent until a remote tip (Desktop `--not --remotes`).
+  const remoteTips = new Set(branches.filter((b) => b.isRemote).map((b) => b.targetOid));
+  if (remoteTips.size === 0) return [];
+  const out: string[] = [];
+  let oid: string | undefined = headOid;
+  while (oid && byOid.has(oid) && !remoteTips.has(oid)) {
+    out.push(oid);
+    oid = byOid.get(oid)?.parents[0];
+  }
+  return out;
 }
 
 export function demoStatusAt(path: string): StatusSummary {

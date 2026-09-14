@@ -2491,6 +2491,59 @@ fn git_cli_recognizes_worktrees_created_by_the_engine() {
 }
 
 #[test]
+fn unpushed_oids_match_upstream_dot_dot_head() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    let base = commit_all(&local, "initial");
+
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+    core::push(local.path(), "origin", None, false, false, true).unwrap();
+    assert!(core::unpushed_oids(local.path()).unwrap().is_empty());
+
+    local.write("b.txt", "one\n");
+    let one = commit_all(&local, "one");
+    local.write("c.txt", "two\n");
+    let two = commit_all(&local, "two");
+
+    let oids = core::unpushed_oids(local.path()).unwrap();
+    assert_eq!(oids.len(), 2);
+    assert!(oids.contains(&one));
+    assert!(oids.contains(&two));
+    assert!(!oids.contains(&base));
+}
+
+#[test]
+fn unpushed_oids_without_upstream_use_not_remotes() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    let base = commit_all(&local, "initial");
+
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+    core::push(local.path(), "origin", None, false, false, true).unwrap();
+
+    core::branch_create(local.path(), "topic", None, true).unwrap();
+    local.write("b.txt", "one\n");
+    let one = commit_all(&local, "one");
+    local.write("c.txt", "two\n");
+    let two = commit_all(&local, "two");
+
+    let topic = core::branches(local.path())
+        .unwrap()
+        .into_iter()
+        .find(|b| b.name == "topic" && !b.is_remote)
+        .unwrap();
+    assert!(topic.upstream.is_none());
+
+    let oids = core::unpushed_oids(local.path()).unwrap();
+    assert_eq!(oids.len(), 2);
+    assert!(oids.contains(&one));
+    assert!(oids.contains(&two));
+    assert!(!oids.contains(&base));
+}
+
+#[test]
 fn push_delete_is_up_to_date_when_ref_already_gone() {
     let local = TempRepo::new();
     local.write("a.txt", "local\n");

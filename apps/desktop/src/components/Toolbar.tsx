@@ -347,6 +347,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const branches = useRepo((s) => s.branches);
   const remotes = useRepo((s) => s.remotes);
   const stashes = useRepo((s) => s.stashes);
+  const unpushedOids = useRepo((s) => s.unpushedOids);
   const busy = useRepo((s) => s.busy);
   const setBusy = useRepo((s) => s.setBusy);
   const toggleTerminal = useUi((s) => s.toggleTerminal);
@@ -359,6 +360,10 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
 
   if (!repo) return null;
   const latestStash = stashes[0];
+  const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+  const unpublished = Boolean(!repo.isDetached && repo.headBranch && !headUpstream);
+  // Upstream ahead, or unpublished local commits (`HEAD --not --remotes`) — same set as Graph ↑.
+  const pushCount = unpublished ? unpushedOids.length : (status?.ahead ?? 0);
 
   const makeContext = (): OperationContext => ({
     path: repo.path,
@@ -545,7 +550,12 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
         hint={
           <span className="flex items-center gap-1">
             Push
-            {status?.ahead ? ` (${status.ahead} ahead)` : ''} <Kbd>{modKey()}</Kbd>
+            {pushCount > 0
+              ? unpublished
+                ? ` (${pushCount} to publish)`
+                : ` (${pushCount} ahead)`
+              : ''}{' '}
+            <Kbd>{modKey()}</Kbd>
             <Kbd>P</Kbd>
           </span>
         }
@@ -618,7 +628,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
       >
         <ArrowUpFromLine />
         <span className="select-none">Push</span>
-        {status && status.ahead > 0 && <Badge tone="primary">{capCount(status.ahead)}</Badge>}
+        {pushCount > 0 && <Badge tone="primary">{capCount(pushCount)}</Badge>}
       </SplitButton>
 
       <Separator orientation="vertical" className="mx-2 h-6" />

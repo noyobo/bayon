@@ -327,6 +327,11 @@ export const ipc = {
     }
     return invoke('history_list', { path, query });
   },
+  /** SHAs ahead of upstream — GitHub Desktop `localCommitSHAs` (`upstream..HEAD`). */
+  async unpushedOids(path: string): Promise<string[]> {
+    if (!isTauri()) return demo.demoUnpushedOids(path);
+    return invoke('history_unpushed', { path });
+  },
   async historyPosition(path: string, rev: string): Promise<HistoryPosition | null> {
     if (!isTauri()) return demo.demoHistoryPosition(rev);
     return invoke('history_position', { path, rev });

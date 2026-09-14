@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'bun:test';
+import { unpushedAheadOids, upstreamTipOid } from '@angkorgit/core';
+
+function commit(oid: string, parents: string[] = []) {
+  return { oid, parents };
+}
+
+describe('unpushedAheadOids', () => {
+  const c0 = commit('c0', ['c1']);
+  const c1 = commit('c1', ['c2']);
+  const c2 = commit('c2', ['c3']);
+  const c3 = commit('c3', []);
+  const linear = [c0, c1, c2, c3];
+
+  it('returns empty when ahead is 0 or tips match', () => {
+    expect(unpushedAheadOids(linear, 'c0', 'c2', 0).size).toBe(0);
+    expect(unpushedAheadOids(linear, 'c0', 'c0', 2).size).toBe(0);
+    expect(unpushedAheadOids(linear, null, 'c2', 2).size).toBe(0);
+    expect(unpushedAheadOids(linear, 'c0', null, 2).size).toBe(0);
+  });
+
+  it('marks commits reachable from HEAD but not from upstream tip', () => {
+    expect([...unpushedAheadOids(linear, 'c0', 'c2', 2)].sort()).toEqual(['c0', 'c1']);
+  });
+
+  it('includes merge side parents that are not on upstream', () => {
+    const merge = commit('m', ['c1', 's']);
+    const side = commit('s', ['c2']);
+    const commits = [merge, c1, side, c2, c3];
+    expect([...unpushedAheadOids(commits, 'm', 'c2', 3)].sort()).toEqual(['c1', 'm', 's']);
+  });
+
+  it('falls back to first-parent × ahead when upstream tip is not loaded', () => {
+    expect([...unpushedAheadOids(linear, 'c0', 'missing', 2)].sort()).toEqual(['c0', 'c1']);
+  });
+});
+
+describe('upstreamTipOid', () => {
+  const branches = [
+    { name: 'main', isRemote: false, targetOid: 'local' },
+    { name: 'origin/main', isRemote: true, targetOid: 'remote-tip' },
+  ];
+
+  it('resolves the remote branch matching upstream', () => {
+    expect(upstreamTipOid(branches, 'origin/main')).toBe('remote-tip');
+    expect(upstreamTipOid(branches, null)).toBe(null);
+    expect(upstreamTipOid(branches, 'origin/other')).toBe(null);
+  });
+});
+
+describe('Unpushed mark on CommitRow', () => {
+  it('uses Hint + aria-label for the status glyph', () => {
+    const src = require('fs').readFileSync(
+      require('path').join(__dirname, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
+      'utf8',
+    );
+    expect(src).toContain(
+      "const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository'",
+    );
+    expect(src).toContain('aria-label={UNPUSHED_LABEL}');
+    expect(src).toContain('<Hint');
+    expect(src).toContain('ArrowUp');
+  });
+});

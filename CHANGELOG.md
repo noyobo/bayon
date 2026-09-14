@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Graph marks Unpushed commits.** Same set as GitHub Desktop `localCommitSHAs`: `upstream..HEAD`, or `HEAD --not --remotes` when the branch has no upstream but remotes exist. ↑ + hover on the Graph (#78).
 - **Diff path bar shows file size.** After the path (before −/+), with `old → new` when both sides differ. Grew uses primary (warning), shrank success, deleted danger. Binary and image diffs show size too (#75).
 - **Font face rule (ADR 0010).** Paths, OIDs, and refs use JetBrains Mono via shared primitives; commit prose stays Inter+ss02. Relative time drops the JetBrains lock and keeps `tabular-nums` (#76).
 

@@ -13,4 +13,10 @@ describe('RelativeTime', () => {
     expect(src).not.toContain('JetBrains');
     expect(src).not.toContain('fontFamily');
   });
+
+  it('equal-width Graph column sizes to COMPACT_TIME_WIDTH_SAMPLES', () => {
+    expect(src).toContain('COMPACT_TIME_WIDTH_SAMPLES');
+    expect(src).toContain('equalWidth');
+    expect(src).toContain('inline-grid');
+  });
 });

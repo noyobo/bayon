@@ -32,5 +32,6 @@ export * from './git/fileSize';
 export * from './git/repoMark';
 export * from './git/tags';
 export * from './git/types';
+export * from './git/unpushed';
 export * from './git/worktree';
 export * from './graph/layout';

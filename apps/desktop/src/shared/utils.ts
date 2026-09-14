@@ -4,6 +4,19 @@ function countWord(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
+/**
+ * Widest realistic `compactTime` labels (bucket caps, not 999 years).
+ * Graph date column sizes to these so every row stays equal-width.
+ */
+export const COMPACT_TIME_WIDTH_SAMPLES = [
+  'just now',
+  '59 mins',
+  '23 hours',
+  '29 days',
+  '12 months',
+  '99 years',
+] as const;
+
 /** Relative buckets: `5 mins`, `3 days`. */
 export function compactTime(unixSeconds: number, now = Date.now() / 1000): string {
   const diff = Math.max(0, now - unixSeconds);

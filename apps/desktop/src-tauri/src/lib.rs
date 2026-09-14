@@ -30,6 +30,7 @@ pub mod test_api {
     pub use crate::core::diff::{commit_file_diff, commit_files, file_diff, file_text};
     pub use crate::core::history::{
         file_history, list as history, position as history_position, search as history_search,
+        unpushed_oids,
     };
     pub use crate::core::misc::{
         stash_create, stash_files, stash_list, stash_pop, stash_restore_files, tag_create,
@@ -135,6 +136,7 @@ pub fn run() {
             commands::merge_can_ff,
             commands::commit_revert,
             commands::history_list,
+            commands::history_unpushed,
             commands::history_position,
             commands::history_search,
             commands::history_commit,

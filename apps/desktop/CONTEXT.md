@@ -141,6 +141,10 @@ _Avoid_: Fetch（获取）, Sync（同步）
 Publishing a local branch whose tip is the selected commit, via that branch's upstream Remote.
 _Avoid_: Sync（同步）
 
+**Unpushed**:
+A commit reachable from HEAD that is not on the branch's upstream tip — or, when the branch has no upstream but the repo has remotes, not on any remote-tracking tip. The Graph marks each one with ↑.
+_Avoid_: unpublished（那是分支没有 upstream 的状态文案）, ahead（那是计数）, 没提交（那是 Working copy 未 commit）
+
 **Expand**:
 Growing a Hunk by a block of unchanged lines above or below it. Not showing the whole file. Binary and oversized files have no text to splice, so they get neither Expand nor Show whole file.
 _Avoid_: Show whole file（整文件）, unfold, 展开全部
