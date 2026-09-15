@@ -176,6 +176,7 @@ interface UiState {
   markWorktreeTab: (path: string, isWorktree: boolean) => void;
   setSidebarSection: (id: string, open: boolean) => void;
   collapseSidebarSections: (ids: readonly string[]) => void;
+  expandSidebarSections: (ids: readonly string[]) => void;
   setCommitBoxHeight: (height: number | null) => void;
   setGraphColumn: (column: keyof GraphColumns, on: boolean) => void;
   setGraphTail: (on: boolean) => void;
@@ -352,6 +353,13 @@ export const useUi = create<UiState>()(
             ...Object.fromEntries(ids.map((id) => [id, false])),
           },
           sidebarCollapseEpoch: s.sidebarCollapseEpoch + 1,
+        })),
+      expandSidebarSections: (ids) =>
+        set((s) => ({
+          sidebarSections: {
+            ...s.sidebarSections,
+            ...Object.fromEntries(ids.map((id) => [id, true])),
+          },
         })),
       setCommitBoxHeight: (commitBoxHeight) => set({ commitBoxHeight }),
       setGraphColumn: (column, on) =>

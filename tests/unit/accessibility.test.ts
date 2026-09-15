@@ -171,35 +171,29 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     expect(statusBar).not.toContain('aria-label="Preview layout"');
   });
 
-  it('Preview sidebar overlays the graph column with CSS slide', () => {
+  it('Preview refs replace the graph column without a slide overlay', () => {
     const fs = require('fs');
     const path = require('path');
     const layout = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
     );
+    const sidebar = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/sidebar/Sidebar.tsx'),
+      'utf8',
+    );
     const css = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/app/globals.css'),
       'utf8',
     );
-    expect(layout).toContain('data-preview-sidebar');
     expect(layout).toContain('PreviewGraphSlot');
-    expect(layout).toContain('shadow-soft');
-    expect(layout).toContain('absolute inset-0');
-    expect(layout).toContain('present && !open');
-    expect(layout).toContain('PREVIEW_SIDEBAR_MS = 300');
-    expect(layout).toContain('inPlace && \'preview-sidebar-in\'');
-    expect(layout).toContain("event.button !== 0");
-    expect(layout).toContain('[role="menu"]');
-    expect(layout).not.toContain('.animate(');
-    expect(layout).not.toContain('translate3d');
-    expect(layout).toContain('overflow-hidden');
-    expect(layout).toContain('isolate z-0');
-    expect(layout).toContain('z-50 isolate overflow-hidden');
-    expect(layout).not.toContain('onAnimationEnd');
-    expect(layout).not.toContain('w-64');
+    expect(layout).toContain("<Sidebar preview />");
+    expect(layout).toContain("sidebarOpen && 'hidden'");
+    expect(layout).not.toContain('shadow-soft');
+    expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');
     expect(layout).not.toContain('framer-motion');
+    expect(layout).not.toContain('onAnimationEnd');
     expect(layout).toContain('useDefaultLayout');
     expect(layout).toContain('onlySaveAfterUserInteractions');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
@@ -207,13 +201,12 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     expect(layout).toContain('minSize={PREVIEW_GRAPH_MIN_PX}');
     expect(layout).toContain('PREVIEW_INSPECTOR_MIN_PX = 300');
     expect(layout).toContain('minSize={PREVIEW_INSPECTOR_MIN_PX}');
-    expect(css).toContain('[data-preview-sidebar]');
-    expect(css).toContain('preview-sidebar-in');
-    expect(css).toContain('preview-sidebar-out');
-    expect(css).toContain('margin-left: -100%');
-    expect(css).toContain('transform: none');
-    expect(css).not.toContain('preview-sidebar-in-left');
-    expect(css).not.toContain('preview-sidebar-out-left');
+    expect(sidebar).toContain("data-preview-sidebar");
+    expect(sidebar).toContain('aria-label="Back to graph"');
+    expect(sidebar).toContain('Expand all sections');
+    expect(sidebar).toContain('fetchOperation');
+    expect(css).not.toContain('preview-sidebar-in');
+    expect(css).not.toContain('preview-sidebar-out');
   });
 });
 

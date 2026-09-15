@@ -6,7 +6,6 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
   type ReactNode,
 } from 'react';
 import { Group, Panel, type PanelImperativeHandle, useDefaultLayout } from 'react-resizable-panels';
@@ -110,81 +109,6 @@ function TerminalSlot() {
   );
 }
 
-const PREVIEW_SIDEBAR_MS = 300;
-
-function previewSidebarReduceMotion(): boolean {
-  return document.documentElement.classList.contains('reduce-motion');
-}
-
-function PreviewSidebar({ open }: { open: boolean }) {
-  const close = useUi((s) => s.setPreviewSidebarOpen);
-  const [present, setPresent] = useState(open);
-  const [inPlace, setInPlace] = useState(false);
-  const exiting = present && !open;
-
-  useLayoutEffect(() => {
-    if (open) {
-      setPresent(true);
-      return;
-    }
-    if (!present) return;
-    const ms = previewSidebarReduceMotion() ? 0 : PREVIEW_SIDEBAR_MS;
-    const id = window.setTimeout(() => {
-      setPresent(false);
-      setInPlace(false);
-    }, ms);
-    return () => window.clearTimeout(id);
-  }, [open, present]);
-
-  useEffect(() => {
-    if (!present || exiting || inPlace) return;
-    setInPlace(true);
-  }, [present, exiting, inPlace]);
-
-  useEffect(() => {
-    if (!present || exiting) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
-      const target = event.target;
-      if (!(target instanceof Element)) {
-        close(false);
-        return;
-      }
-      if (target.closest('[data-preview-sidebar]')) return;
-      if (target.closest('[data-sidebar-toggle]')) return;
-      if (target.closest('[data-radix-popper-content-wrapper]')) return;
-      if (target.closest('[role="menu"]')) return;
-      if (target.closest('[role="dialog"]')) return;
-      if (target.closest('[data-command-palette-open]')) return;
-      close(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [close, present, exiting]);
-
-  if (!present) return null;
-
-  return (
-    <div className="absolute inset-0 z-50 isolate overflow-hidden">
-      <div
-        data-preview-sidebar
-        className={cn(
-          'absolute bottom-0 left-0 top-0 w-full border-r border-border bg-surface shadow-soft',
-          inPlace && 'preview-sidebar-in',
-          exiting && 'preview-sidebar-out',
-        )}
-        style={{
-          transitionDuration: previewSidebarReduceMotion()
-            ? '0ms'
-            : `${PREVIEW_SIDEBAR_MS}ms`,
-        }}
-      >
-        <Sidebar />
-      </div>
-    </div>
-  );
-}
-
 function PreviewGraphSlot({
   children,
   sidebarOpen,
@@ -193,9 +117,9 @@ function PreviewGraphSlot({
   sidebarOpen: boolean;
 }) {
   return (
-    <div className="relative h-full min-h-0 overflow-hidden">
-      <div className="isolate z-0 h-full min-h-0">{children}</div>
-      <PreviewSidebar open={sidebarOpen} />
+    <div className="relative h-full min-h-0">
+      <div className={cn('h-full min-h-0', sidebarOpen && 'hidden')}>{children}</div>
+      {sidebarOpen && <Sidebar preview />}
     </div>
   );
 }

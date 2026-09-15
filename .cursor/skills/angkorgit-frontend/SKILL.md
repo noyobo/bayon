@@ -16,7 +16,7 @@ UI work in **demo mode** (`bun run dev`) unless the bug is Tauri/libgit2-only.
 
 Pinned: **`react@19.3`**. Before adopting a new 19.x API (View Transitions, Activity, `useEffectEvent`, Actions, …), read the local mirrors in [`docs/react/`](../../../docs/react/README.md) — start with that README’s **AngKorGit usage** table, then the matching release note (`19.3.0.md`, `19.2.0.md`, …). Do not invent patterns from memory when the note is in-tree.
 
-**Preview sidebar:** CSS `margin-left` transition on `[data-preview-sidebar]` (enter after first paint + delayed-unmount exit). Graph is `isolate z-0`; overlay shell is `z-50 isolate overflow-hidden` and does not move. Do not use `transform`, `element.animate()`, CSS `animation-name` swap, `<ViewTransition>`, or `framer-motion` — WebKit composites those under graph sticky / backdrop-filter until the animation ends. Honor `.reduce-motion`.
+**Preview sidebar:** Replaces the graph column (`PreviewGraphSlot` hides `CommitGraph`, keeps it mounted). No slide, no overlay, no click-outside dismiss. Shared `Sidebar` with `preview`: X in `PaneHeader` (`ghost` / `icon-sm`, same as Diff close). No `<ViewTransition>` / `framer-motion` in `WorkspaceLayout`.
 
 **React Compiler (in use):** Enabled via `jsc.transform.reactCompiler: true` in `apps/desktop/rspack.config.js` (`builtin:swc-loader`). Do **not** add `useCallback` / `useMemo` / `React.memo` by default — the compiler memoizes. Keep a hook only when you need a stable identity the compiler cannot infer (rare; e.g. some external lib APIs), or for expensive pure work that is clearly not a React component/hook boundary. Prefer plain functions and inline handlers.
 

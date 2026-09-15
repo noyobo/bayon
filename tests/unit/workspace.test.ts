@@ -138,7 +138,7 @@ describe('workspace view', () => {
 });
 
 describe('sidebar toggle', () => {
-  it('slides the preview sidebar without leaving preview or clearing the diff', () => {
+  it('opens the preview refs pane without leaving preview or clearing the diff', () => {
     expect(
       sidebarToggle({
         layout: 'preview',

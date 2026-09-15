@@ -225,22 +225,6 @@ pre,
   box-shadow: inset 3px 0 0 hsl(var(--primary));
 }
 
-[data-preview-sidebar] {
-  margin-left: -100%;
-  transform: none;
-  transition-property: margin-left;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-preview-sidebar].preview-sidebar-in {
-  margin-left: 0;
-}
-
-[data-preview-sidebar].preview-sidebar-out {
-  margin-left: -100%;
-  transition-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
-}
-
 .reduce-motion {
   scroll-behavior: auto !important;
 }

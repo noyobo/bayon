@@ -38,6 +38,7 @@ import {
   Check,
   ChevronRight,
   ChevronsDownUp,
+  ChevronsUpDown,
   Cloud,
   CloudOff,
   Copy,
@@ -66,6 +67,7 @@ import {
   Search,
   Tag as TagIcon,
   Undo2,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -77,7 +79,11 @@ import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
 import { type UndoKind, useUndo } from '@/features/history/store';
 import { openDeleteBranches } from '@/features/repository/deleteBranches';
-import { pushOperation } from '@/features/repository/operations';
+import {
+  fetchOperation,
+  pushOperation,
+  selectRemoteForFetch,
+} from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
@@ -85,6 +91,13 @@ import { killTerminalSession } from '@/features/terminal/sessions';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { capCount, isMac } from '@/shared/utils';
+import {
+  SIDEBAR_SECTIONS,
+  sidebarCanCollapse,
+  sidebarSectionDefaults,
+} from './sidebarSections';
+
+export { SIDEBAR_SECTIONS } from './sidebarSections';
 
 interface BranchTreeNode {
   key: string;
@@ -181,16 +194,6 @@ function SidebarEmpty({
   );
 }
 
-export const SIDEBAR_SECTIONS = [
-  'branches',
-  'worktrees',
-  'pullRequests',
-  'remotes',
-  'tags',
-  'stashes',
-  'submodules',
-] as const;
-
 function Section({
   icon,
   title,
@@ -240,7 +243,7 @@ function Section({
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ preview = false }: { preview?: boolean } = {}) {
   const repo = useRepo((s) => s.repo);
   const busy = useRepo((s) => s.busy);
   const branches = useRepo((s) => s.branches);
@@ -260,15 +263,7 @@ export function Sidebar() {
   const sidebarSections = useUi((s) => s.sidebarSections);
   const setSidebarSection = useUi((s) => s.setSidebarSection);
   const collapseEpoch = useUi((s) => s.sidebarCollapseEpoch);
-  const sectionDefaults: Record<(typeof SIDEBAR_SECTIONS)[number], boolean> = {
-    branches: true,
-    worktrees: true,
-    pullRequests: true,
-    remotes: false,
-    tags: false,
-    stashes: stashes.length > 0,
-    submodules: false,
-  };
+  const sectionDefaults = sidebarSectionDefaults(preview, stashes.length > 0);
   const sectionOpen = (id: (typeof SIDEBAR_SECTIONS)[number]) =>
     sidebarSections[id] ?? sectionDefaults[id];
   const section = (id: (typeof SIDEBAR_SECTIONS)[number]) => ({
@@ -615,9 +610,13 @@ export function Sidebar() {
   const lastOpenSection = [...visibleSections].reverse().find(sectionOpen) ?? null;
   const spacerAfter = (id: (typeof SIDEBAR_SECTIONS)[number]) =>
     lastOpenSection === id ? <div key={`spacer:${id}`} className="min-h-0 flex-1" /> : null;
+  const canCollapse = sidebarCanCollapse(anySectionOpen, expandedFolders.size);
   const collapseAll = () => {
     useUi.getState().collapseSidebarSections(SIDEBAR_SECTIONS);
     setExpandedFolders(new Set());
+  };
+  const expandAll = () => {
+    useUi.getState().expandSidebarSections(SIDEBAR_SECTIONS);
   };
   const toggleFolder = (folderPath: string) =>
     setExpandedFolders((prev) => {
@@ -973,7 +972,11 @@ export function Sidebar() {
   );
 
   return (
-    <aside className="flex h-full flex-col bg-surface" aria-label="Branches and refs">
+    <aside
+      className="flex h-full flex-col bg-surface"
+      aria-label="Branches and refs"
+      {...(preview ? { 'data-preview-sidebar': '' } : {})}
+    >
       <PaneHeader>
         <SearchInput
           value={query}
@@ -981,24 +984,33 @@ export function Sidebar() {
           placeholder="Filter refs…"
           className="min-w-0 flex-1"
         />
-        <Hint
-          label={
-            !anySectionOpen && expandedFolders.size === 0
-              ? 'Nothing to collapse'
-              : 'Collapse all sections'
-          }
-        >
+        <Hint label={canCollapse ? 'Collapse all sections' : 'Expand all sections'}>
           <Button
             variant="ghost"
             size="icon-sm"
             className="shrink-0 text-faint hover:text-foreground"
-            aria-label="Collapse all sections"
-            disabled={!anySectionOpen && expandedFolders.size === 0}
-            onClick={collapseAll}
+            aria-label={canCollapse ? 'Collapse all sections' : 'Expand all sections'}
+            onClick={canCollapse ? collapseAll : expandAll}
           >
-            <ChevronsDownUp className="size-3.5" />
+            {canCollapse ? (
+              <ChevronsDownUp className="size-3.5" />
+            ) : (
+              <ChevronsUpDown className="size-3.5" />
+            )}
           </Button>
         </Hint>
+        {preview && (
+          <Hint label="Back to graph">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Back to graph"
+              onClick={() => useUi.getState().setPreviewSidebarOpen(false)}
+            >
+              <X className="size-4" />
+            </Button>
+          </Hint>
+        )}
       </PaneHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
@@ -1228,16 +1240,37 @@ export function Sidebar() {
           title="Remotes"
           count={remoteBranches.length}
           action={
-            <Hint label="Edit remotes">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Edit remotes"
-                onClick={() => openDialog('editRemotes')}
-              >
-                <Pencil className="size-3.5" />
-              </Button>
-            </Hint>
+            <span className="flex items-center">
+              <Hint label={`Fetch ${selectRemoteForFetch(remotes)}`}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Fetch ${selectRemoteForFetch(remotes)}`}
+                  disabled={busy || remotes.length === 0}
+                  onClick={() => {
+                    if (!repo) return;
+                    void fetchOperation({
+                      path: repo.path,
+                      branches,
+                      remotes,
+                      source: 'sidebar-remotes',
+                    });
+                  }}
+                >
+                  <ArrowDownToLine className="size-3.5" />
+                </Button>
+              </Hint>
+              <Hint label="Edit remotes">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Edit remotes"
+                  onClick={() => openDialog('editRemotes')}
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+              </Hint>
+            </span>
           }
         >
           {remotes.length === 0 && !hasRemoteBranches && !repoRefreshing && (
