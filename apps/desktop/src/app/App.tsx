@@ -1,6 +1,6 @@
 import { Spinner, TooltipProvider } from '@angkorgit/design-system';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { lazy, Suspense, useEffect } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
 import { ConfirmHost } from '@/components/confirm';
@@ -12,9 +12,9 @@ import { ManageWorktreesPanel } from '@/components/ManageWorktreesPanel';
 import { PanelsDialog } from '@/components/PanelsDialog';
 import { ProfilePromptHost } from '@/components/profilePrompt';
 import { RecentReposDialog } from '@/components/RecentReposDialog';
+import { SwitchBranchPanel } from '@/components/SwitchBranchPanel';
 import { StaleLocalsHost } from '@/components/staleLocalsDialog';
 import { WelcomePage } from '@/features/repository/WelcomePage';
-import { SplashScreen } from './SplashScreen';
 
 const RepositoryPage = lazy(() =>
   import('@/features/repository/RepositoryPage').then((m) => ({ default: m.RepositoryPage })),
@@ -31,7 +31,6 @@ import { useShortcuts } from '@/shared/useShortcuts';
 installToastCopy();
 
 function Shell() {
-  const [splash, setSplash] = useState(true);
   const loadRecents = useRepo((s) => s.loadRecents);
   const navigate = useNavigate();
 
@@ -53,69 +52,47 @@ function Shell() {
   ]);
 
   useEffect(() => {
-    const splashStart = Date.now();
-    const splashFloor = useSettings.getState().reduceMotion ? 0 : 1400;
-    let finished = false;
-    let readyTimer: number | undefined;
     let cancelled = false;
     let unlisten: (() => void) | undefined;
-    let pendingClone: ClonePreset | null = null;
     const openClone = (preset: ClonePreset) => {
       useUi.getState().openDialog('clone', preset);
       navigate('/welcome', { replace: true });
     };
-    const finishSplash = () => {
-      if (finished) return;
-      finished = true;
-      setSplash(false);
-      if (pendingClone) openClone(pendingClone);
-      else navigate(useRepo.getState().repo ? '/repo' : '/welcome', { replace: true });
+    const goHome = () => {
+      navigate(useRepo.getState().repo ? '/repo' : '/welcome', { replace: true });
     };
     const openFromCli = (path: string) => {
       const { repo, opening } = useRepo.getState();
       if (opening === path || repo?.path === path) {
-        if (finished) navigate('/repo');
+        navigate('/repo');
         return Promise.resolve();
       }
       return useRepo
         .getState()
         .open(path)
-        .then(() => {
-          if (finished) navigate('/repo');
-          else finishSplash();
-        })
+        .then(() => navigate('/repo'))
         .catch((error) => {
           toast.error(
             `Could not open repository: ${(error as { message?: string }).message ?? error}`,
           );
-          if (!finished) finishSplash();
         });
     };
     const runCli = (request: CliRequest) => {
       if (request.kind === 'open') return openFromCli(request.path);
-      const preset: ClonePreset = {
+      openClone({
         url: request.url,
         into: request.into,
         branch: request.branch,
-      };
-      if (finished) openClone(preset);
-      else pendingClone = preset;
+      });
       return Promise.resolve();
     };
-    const splashFallback = window.setTimeout(() => {
-      if (!useRepo.getState().opening) finishSplash();
-    }, 1600);
     void loadRecents()
       .catch(() => undefined)
       .then(() => ipc.cliPendingOpen())
       .then((request) => (request ? runCli(request) : undefined))
       .catch(() => undefined)
       .finally(() => {
-        if (useRepo.getState().opening) return;
-        readyTimer = window.setTimeout(
-          finishSplash,
-          Math.max(0, splashFloor - (Date.now() - splashStart)),
-        );
+        if (!cancelled && !useRepo.getState().opening) goHome();
       });
     void listen('cli-request', (payload) => {
       const request = payload as CliRequest | null;
@@ -132,32 +109,25 @@ function Shell() {
     return () => {
       cancelled = true;
       unlisten?.();
-      clearTimeout(splashFallback);
-      if (readyTimer !== undefined) clearTimeout(readyTimer);
       clearTimeout(updateTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <>
-      {!splash && (
-        <Suspense
-          fallback={
-            <div className="flex h-full items-center justify-center bg-background">
-              <Spinner className="size-5" />
-            </div>
-          }
-        >
-          <Routes>
-            <Route path="/welcome" element={<WelcomePage />} />
-            <Route path="/repo" element={<RepositoryPage />} />
-            <Route path="*" element={<WelcomePage />} />
-          </Routes>
-        </Suspense>
-      )}
-      <AnimatePresence>{splash && <SplashScreen key="splash" />}</AnimatePresence>
-    </>
+    <Suspense
+      fallback={
+        <div className="flex h-full items-center justify-center bg-background">
+          <Spinner className="size-5" />
+        </div>
+      }
+    >
+      <Routes>
+        <Route path="/welcome" element={<WelcomePage />} />
+        <Route path="/repo" element={<RepositoryPage />} />
+        <Route path="*" element={<WelcomePage />} />
+      </Routes>
+    </Suspense>
   );
 }
 
@@ -207,6 +177,7 @@ export function App() {
           <StaleLocalsHost />
           <DeleteBranchesHost />
           <RecentReposDialog />
+          <SwitchBranchPanel />
           <ManageTagsPanel />
           <ManageStashesPanel />
           <ManageWorktreesPanel />

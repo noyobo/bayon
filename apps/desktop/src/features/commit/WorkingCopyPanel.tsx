@@ -66,6 +66,7 @@ import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
 import { abortMergeFlow } from '@/features/repository/merge';
+import { discardAllUnstagedChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
@@ -447,28 +448,7 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const discardEverything = async () => {
-    const before = allUnstaged.length;
-    try {
-      const remaining = await ipc.discardAll(path);
-      await refreshStatus();
-      if (remaining.length > 0) {
-        const submoduleCount = remaining.filter(isSubmodule).length;
-        const listed =
-          remaining.slice(0, 3).join(', ') +
-          (remaining.length > 3 ? ` +${remaining.length - 3} more` : '');
-        toast.error(
-          submoduleCount > 0
-            ? `${remaining.length} change${remaining.length === 1 ? '' : 's'} could not be discarded (${listed}). Submodule changes must be discarded inside the submodule repository.`
-            : `${remaining.length} change${remaining.length === 1 ? '' : 's'} could not be discarded: ${listed}`,
-        );
-      } else if (before > 0) {
-        toast.success(`Discarded ${before} change${before === 1 ? '' : 's'}`);
-      }
-    } catch (error) {
-      toast.error(`Discard all failed: ${(error as { message?: string }).message ?? error}`);
-    }
-  };
+  const discardEverything = () => discardAllUnstagedChanges(path);
 
   const run = async (op: () => Promise<unknown>, errorLabel: string) => {
     try {

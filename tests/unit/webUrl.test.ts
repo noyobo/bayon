@@ -329,7 +329,46 @@ describe('webUrl - unified forge URL builder', () => {
       expect(webUrl(badUrl, { kind: 'browse' })).toBeNull();
       expect(webUrl(badUrl, { kind: 'file', filePath: 'file.ts', branch: 'main' })).toBeNull();
       expect(webUrl(badUrl, { kind: 'pr', branch: 'main' })).toBeNull();
+      expect(webUrl(badUrl, { kind: 'compare', base: 'main', head: 'dev' })).toBeNull();
       expect(webUrl(badUrl, { kind: 'issue', number: 1 })).toBeNull();
+    });
+  });
+
+  describe('compare URLs', () => {
+    test('GitHub uses base...head', () => {
+      expect(
+        webUrl('git@github.com:user/repo.git', {
+          kind: 'compare',
+          base: 'main',
+          head: 'feature/foo',
+        }),
+      ).toBe('https://github.com/user/repo/compare/main...feature%2Ffoo');
+    });
+
+    test('GitLab uses /-/compare/base...head', () => {
+      expect(
+        webUrl('https://gitlab.com/group/project.git', {
+          kind: 'compare',
+          base: 'main',
+          head: 'dev',
+        }),
+      ).toBe('https://gitlab.com/group/project/-/compare/main...dev');
+    });
+
+    test('Bitbucket Cloud uses CR-separated branches', () => {
+      expect(
+        webUrl('git@bitbucket.org:team/repo.git', {
+          kind: 'compare',
+          base: 'main',
+          head: 'dev',
+        }),
+      ).toBe('https://bitbucket.org/team/repo/branches/compare/dev%0Dmain');
+    });
+
+    test('empty sides are null', () => {
+      expect(
+        webUrl('git@github.com:user/repo.git', { kind: 'compare', base: '', head: 'dev' }),
+      ).toBeNull();
     });
   });
 

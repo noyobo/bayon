@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type BranchInfo, createBranchStart, groupSwitchBranches } from '@angkorgit/core';
+import { type BranchInfo, createBranchStart, defaultBranchName } from '@angkorgit/core';
 
 const branch = (name: string, extra: Partial<BranchInfo> = {}): BranchInfo => ({
   name,
@@ -12,34 +12,27 @@ const branch = (name: string, extra: Partial<BranchInfo> = {}): BranchInfo => ({
   targetTime: extra.targetTime ?? 0,
 });
 
-describe('groupSwitchBranches', () => {
-  const main = branch('main', { isHead: true });
-  const develop = branch('develop');
-  const beta = branch('beta');
-  const feature = branch('feature/diff');
-  const originMain = branch('origin/main', { isRemote: true });
+describe('defaultBranchName', () => {
+  it('prefers local main over master', () => {
+    expect(
+      defaultBranchName([
+        branch('master', { isHead: true }),
+        branch('main'),
+        branch('origin/main', { isRemote: true }),
+      ]),
+    ).toBe('main');
+  });
 
-  it('pins current in Local and Recent without overlap', () => {
-    const groups = groupSwitchBranches(
-      [main, develop, beta, feature, originMain],
-      ['develop', 'beta', 'main'],
-      'main',
+  it('falls back to local master', () => {
+    expect(defaultBranchName([branch('master', { isHead: true }), branch('feature')])).toBe(
+      'master',
     );
-    expect(groups.recent.map((b) => b.name)).toEqual(['develop', 'beta']);
-    expect(groups.locals.map((b) => b.name)).toEqual(['main', 'feature/diff']);
-    expect(groups.remotes.map((b) => b.name)).toEqual(['origin/main']);
   });
 
-  it('drops names that are gone or duplicated', () => {
-    const groups = groupSwitchBranches([main, develop], ['gone', 'develop', 'develop'], 'main');
-    expect(groups.recent.map((b) => b.name)).toEqual(['develop']);
-    expect(groups.locals.map((b) => b.name)).toEqual(['main']);
-  });
-
-  it('omits Recent when the reflog is empty', () => {
-    const groups = groupSwitchBranches([main, develop], [], 'main');
-    expect(groups.recent).toEqual([]);
-    expect(groups.locals.map((b) => b.name)).toEqual(['main', 'develop']);
+  it('ignores remotes-only main', () => {
+    expect(
+      defaultBranchName([branch('feature', { isHead: true }), branch('origin/main', { isRemote: true })]),
+    ).toBeNull();
   });
 });
 

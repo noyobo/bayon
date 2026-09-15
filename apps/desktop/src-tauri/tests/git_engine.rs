@@ -1718,6 +1718,42 @@ fn drag_merge_sequence_checkout_target_then_merge_source() {
 }
 
 #[test]
+fn squash_merge_is_a_single_parent_commit() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "feature", None, true).unwrap();
+    repo.write("b.txt", "feature work\n");
+    commit_all(&repo, "feature work");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    let outcome = core::squash_merge(repo.path(), "feature").unwrap();
+    assert_eq!(outcome.status, "ok");
+    assert!(repo.dir.join("b.txt").exists());
+
+    let page = core::history(
+        repo.path(),
+        core::HistoryQuery {
+            skip: 0,
+            limit: 1,
+            search: None,
+            author: None,
+            branch: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        page.commits[0].summary,
+        "Squash merge branch 'feature' into master"
+    );
+    assert_eq!(page.commits[0].parents.len(), 1);
+
+    let same = core::squash_merge(repo.path(), "master").unwrap();
+    assert_eq!(same.status, "up_to_date");
+}
+
+#[test]
 fn merge_no_ff_creates_merge_commit_when_fast_forward_possible() {
     let repo = TempRepo::new();
     repo.write("a.txt", "base\n");

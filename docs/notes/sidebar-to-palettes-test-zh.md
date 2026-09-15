@@ -10,7 +10,8 @@
 
 | 切片 | 入口 | 行为 |
 | --- | --- | --- |
-| P0 | 标题栏项目名旁的分支、`⌘B`、⌘K「Switch Branch…」、Go to Panel「Switch branch…」、原生菜单 Switch Branch… | **工具栏下拉（像 Desktop）。** Recent / Local / Remotes。点击 = checkout。底栏 Create branch…。Show on graph、Merge 走 ⌘K。 |
+| P0 | `⌘B`、⌘K「Switch Branch…」、Go to Panel「Switch branch…」、原生菜单、状态栏分支名 | **居中 PaletteShell。** 一份列表（当前在上，然后本地 / 远程 / PR）。Enter = checkout。Create branch… 在 ⌘K。 |
+| P0b | 标题栏项目名旁的分支芯片 | **仅此处**打开 Desktop 式下拉（同一份列表）。⌘B 不打开这块下拉。 |
 | P2 | 同一块 Switch Branch（不另做 PR 面板） | 已连 forge 且 Settings「Pull requests」开着才出现 PR 组。Enter = checkout。 |
 | P1 | ⌘K / Go to Panel「Manage stashes…」 | 列表 → Show on graph / Apply / Pop / Drop。Actions：Stash changes…。工具栏「最新 stash」没动 |
 | P3 | ⌘K / Go to Panel「Manage worktrees…」、原生 View → Manage Worktrees… | 当前标记、Switch、Reveal、Copy path、Remove/Forget、Prune missing、New worktree… |
@@ -51,17 +52,25 @@ bun tauri:dev
 
 **Switch branch（⌘B）**
 
-- [ ] 有 Recent + Local + Remotes；过滤有效。Demo Recent：develop / beta / feature/diff-viewer
+- [ ] 一份列表：当前分支在上，然后本地、远程、PR；无 Recent / Local / Remotes 分组标题；过滤有效
 - [ ] 任意行 Enter = checkout；已是当前分支则直接关；没有嵌套菜单
 - [ ] 远程 Enter 直接 checkout（不再出 Checkout / Show on graph / Merge）
 - [ ] Checkout 真切过去（`bun tauri:dev`）
-- [ ] Actions 只有 Create branch…
+- [ ] 没有 Create branch…（在 ⌘K / ⌘⇧N）
 - [ ] Go to Panel 有「Switch branch…」
 
-**⌘K pickers（Show on graph / Merge）**
+**⌘K pickers（Show on graph / Merge / Rebase / Squash / Compare）**
 
 - [ ] 「Show on graph…」列出 locals+remotes；选一条后 Graph **还在**，出现过滤条
 - [ ] 「Merge into current…」不含当前本地分支；接到现有 merge + undo
+- [ ] 「Squash and merge into current…」单亲提交（`bun tauri:dev`）
+- [ ] 「Rebase current branch…」接到现有 rebase + undo
+- [ ] 「Compare to branch…」打开 Range diff
+- [ ] 「Rename branch…」预填当前分支名
+- [ ] 「Discard all changes…」确认后丢掉未暂存
+- [ ] 「Update from main/master」在非默认分支出现；允许 fast-forward
+- [ ] 「Compare on remote」「Preview pull request」在非默认分支 + 有 remote 时出现
+- [ ] 原生 Branch 菜单 Merge / Rebase / Discard 打开同一套，不再 toast stub
 - [ ] 空搜索时 Backspace 回到命令列表（和 Theme / File history 一样）
 - [ ] Fetch、Edit remotes… 仍在 ⌘K，不在 ⌘B
 

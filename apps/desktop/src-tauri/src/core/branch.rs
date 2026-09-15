@@ -386,6 +386,50 @@ pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
     })
 }
 
+pub fn squash_merge(path: &str, branch: &str) -> AppResult<OpOutcome> {
+    let repo = super::repo::open(path)?;
+    let reference = resolve_branch_ref(&repo, branch)?;
+    let annotated = repo.reference_to_annotated_commit(&reference)?;
+    let (analysis, _pref) = repo.merge_analysis(&[&annotated])?;
+
+    if analysis.is_up_to_date() {
+        return Ok(OpOutcome {
+            status: "up_to_date".into(),
+            message: format!("Already up to date with {branch}"),
+        });
+    }
+
+    let sig = super::commit::default_signature(&repo)?;
+    repo.merge(&[&annotated], None, None)?;
+    let index = repo.index()?;
+    if index.has_conflicts() {
+        return Ok(OpOutcome {
+            status: "conflicts".into(),
+            message: format!("Squash merge of {branch} has conflicts to resolve"),
+        });
+    }
+
+    let mut index = repo.index()?;
+    let tree = repo.find_tree(index.write_tree()?)?;
+    let head_ref = repo.head()?;
+    let into = head_ref.shorthand().unwrap_or("HEAD").to_string();
+    let head_commit = head_ref.peel_to_commit()?;
+    super::sign::create_commit(
+        &repo,
+        Some("HEAD"),
+        &sig,
+        &sig,
+        &format!("Squash merge branch '{branch}' into {into}"),
+        &tree,
+        &[&head_commit],
+    )?;
+    repo.cleanup_state()?;
+    Ok(OpOutcome {
+        status: "ok".into(),
+        message: format!("Squash merged {branch}"),
+    })
+}
+
 pub fn abort_merge(path: &str) -> AppResult<()> {
     let repo = super::repo::open(path)?;
     let head = repo.head()?.peel(git2::ObjectType::Commit)?;

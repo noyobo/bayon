@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Branch ops from ⌘K (and the native Branch menu).** Rename, discard all, update from main/master, compare to a branch (range diff), squash-merge, rebase, compare on the remote, and preview pull request — the GitHub Desktop Branch menu, without a sidebar. Native Merge / Rebase / Discard all no longer toast a stub.
 - **Overlong filenames keep their extension.** When even the basename is too wide, `FilePathLabel` drops the directory and ellipsizes the stem (`VeryLongComp...tsx`) via shared `truncateFilename` (#87).
 - **Graph Reorder mode.** Toolbar Hand toggles a session-only mode (the only difference from Desktop). Dragging shows a compact floating card — stacked with a count badge when ⌘/Ctrl multi-selecting. Drop on a commit opens a squash message dialog (Desktop prefill: onto summary + combined bodies); drop on the row edge reorders and runs immediately. Esc cancels the drag, then exits the mode (#85).
 - **Disabled controls explain the next step on hover.** `Hint` wraps a hittable span so `disabled` buttons still tip. Commit mirrors its guards (`Stage files to commit`, then message, then amend); Blame / wrap / undo / AI / Create PR / zoom and similar chrome follow the same pattern (#83).
@@ -21,7 +22,9 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
-- **Switch branch is a toolbar dropdown.** Click the branch next to the repository name (or ⌘B) for a Desktop-style list under the chip, not a centered palette. Show on graph and Merge into current stay ⌘K pickers. Manage stashes / worktrees remain PaletteShell; the Sidebar overlay is gone.
+- **Diff toolbar is tools only.** Close sits on the tools row; Stage / Unstage and staged / modified icon badges (same marks as Graph WIP) sit on the identity row. No hamburger or commit hash.
+- **Palettes feel like Alfred.** ⌘K / ⌘B / Go to Panel share a frosted, wider panel: large search with a mark, icon wells on rows, and a primary-tint selected plate instead of a flat raised row. Unrelated commands no longer share one lucide mark (squash vs merge, stash vs manage, docs vs updates, …). ⌘K and Go to Panel number the first 9 **visible** rows (⌘1–9), same as Alfred.
+- **Switch branch is a flat checkout list.** No Recent / Local / Remotes headings, and Create branch lives in ⌘K (⌘⇧N) instead of the switcher. ⌘K groups those commands under **Branches manager**. The toolbar chip still opens the same list as a dropdown.
 
 - **Create branch names the start point.** The dialog says `New branch from main` (or a commit), then `main → feature/foo` as you type — not "current HEAD".
 

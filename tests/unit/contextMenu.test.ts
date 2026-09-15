@@ -21,7 +21,6 @@ describe('Context menus share compact chrome', () => {
 
   it('file menus use FileMenuLabel inside compact chrome', () => {
     const files = [
-      'features/diff/DiffPanel.tsx',
       'features/commit/WorkingCopyPanel.tsx',
       'features/inspector/CommitDetails.tsx',
     ];

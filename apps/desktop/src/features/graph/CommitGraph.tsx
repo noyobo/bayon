@@ -1078,6 +1078,20 @@ export function CommitGraph() {
               <DropdownMenuItem
                 onClick={() =>
                   void act(
+                    `Squash merge ${refMenu.ref.shorthand}`,
+                    () => ipc.squashMerge(path, refMenu.ref.shorthand),
+                    {
+                      kind: 'merge',
+                      extra: { branch: refMenu.ref.shorthand },
+                    },
+                  )
+                }
+              >
+                <GitMerge /> Squash and merge into current branch
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  void act(
                     `Rebase onto ${refMenu.ref.shorthand}`,
                     () => ipc.rebase(path, refMenu.ref.shorthand),
                     {

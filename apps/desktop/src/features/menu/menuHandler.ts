@@ -1,11 +1,14 @@
 // Frontend menu event handlers
 // Wires native menu clicks to existing UI actions
 
+import { defaultBranchName, pickForgeRemote, webUrl } from '@angkorgit/core';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useGraph } from '@/features/graph/store';
+import { useUndo } from '@/features/history/store';
 import {
+  confirmDiscardAllUnstaged,
   fetchOperation,
   pullOperation,
   pushOperation,
@@ -16,6 +19,7 @@ import { openInChosenEditor } from '@/features/settings/editors';
 import { useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useUi } from '@/features/ui/store';
+import { toastOutcome } from '@/shared/toastOutcome';
 
 type MenuEventId =
   | 'about'
@@ -46,8 +50,13 @@ type MenuEventId =
   | 'delete-branch'
   | 'discard-all'
   | 'stash-changes'
+  | 'update-from-default'
+  | 'compare-to-branch'
   | 'merge-branch'
+  | 'squash-merge'
   | 'rebase-branch'
+  | 'compare-on-remote'
+  | 'preview-pr'
   | 'create-pr'
   | 'show-docs'
   | 'show-shortcuts'
@@ -243,7 +252,11 @@ export async function handleMenuEvent(
         break;
 
       case 'rename-branch':
-        ui.openDialog('rename');
+        if (!repo?.headBranch || repo.isDetached) {
+          toast.info('Rename needs a checked-out branch');
+          return;
+        }
+        ui.openDialog('rename', repo.headBranch);
         break;
 
       case 'delete-branch':
@@ -258,21 +271,100 @@ export async function handleMenuEvent(
         break;
 
       case 'discard-all':
-        // TODO: Add confirmation dialog
-        toast.info('Discard all via working copy header');
+        if (!repoPath) return;
+        await confirmDiscardAllUnstaged(repoPath);
         break;
 
       case 'stash-changes':
         ui.openDialog('createStash');
         break;
 
+      case 'update-from-default': {
+        if (!repoPath || !repo) return;
+        const name = defaultBranchName(useRepo.getState().branches);
+        if (!name || repo.headBranch === name) {
+          toast.info(name ? `Already on ${name}` : 'No default branch (main or master)');
+          return;
+        }
+        try {
+          const result = await useUndo.getState().tracked({
+            path: repoPath,
+            kind: 'merge',
+            label: `Update from ${name}`,
+            action: () => ipc.merge(repoPath, name, false),
+          });
+          toastOutcome(result, `Update from ${name} done`);
+          await useRepo.getState().refresh();
+          await useGraph.getState().reload(repoPath);
+        } catch (error) {
+          toast.error(
+            `Update from ${name} failed: ${(error as { message?: string }).message ?? error}`,
+          );
+        }
+        break;
+      }
+
+      case 'compare-to-branch':
+        ui.openPalette('compare');
+        break;
+
       case 'merge-branch':
-        toast.info('Merge via drag-and-drop or branch context menu');
+        ui.openPalette('merge');
+        break;
+
+      case 'squash-merge':
+        ui.openPalette('squashMerge');
         break;
 
       case 'rebase-branch':
-        toast.info('Rebase via branch context menu');
+        ui.openPalette('rebase');
         break;
+
+      case 'compare-on-remote': {
+        if (!repo) return;
+        const { branches, remotes } = useRepo.getState();
+        const base = defaultBranchName(branches);
+        const head = repo.headBranch;
+        if (!base || !head || head === base) {
+          toast.info(
+            base ? 'Already on the default branch' : 'No default branch (main or master)',
+          );
+          return;
+        }
+        if (remotes.length === 0) {
+          toast.error('No remotes configured');
+          return;
+        }
+        const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+        const remote = pickForgeRemote(remotes, headUpstream);
+        const url = webUrl(remote?.url ?? remotes[0].url, { kind: 'compare', base, head });
+        if (!url) {
+          toast.error('Could not build a compare URL');
+          return;
+        }
+        await openExternal(url);
+        break;
+      }
+
+      case 'preview-pr': {
+        if (!repo?.headOid || !repo.headBranch) return;
+        const { branches } = useRepo.getState();
+        const baseName = defaultBranchName(branches);
+        const base = branches.find((b) => !b.isRemote && b.name === baseName);
+        if (!baseName || !base || repo.headBranch === baseName) {
+          toast.info(
+            baseName ? 'Already on the default branch' : 'No default branch (main or master)',
+          );
+          return;
+        }
+        ui.openRangeDiff({
+          fromOid: base.targetOid,
+          toOid: repo.headOid,
+          fromLabel: baseName,
+          toLabel: repo.headBranch,
+        });
+        break;
+      }
 
       case 'create-pr':
         ui.openDialog('createPullRequest');

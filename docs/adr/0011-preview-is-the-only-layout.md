@@ -2,7 +2,7 @@
 
 **Supersedes** [0001](./0001-preview-layout-is-a-preference.md).
 
-The workspace is Graph | Inspector | File dock. Diff, Blame, and File history stay in the right dock. The Graph is the current branch as a single lane. Switch branch is a toolbar dropdown; tags, stashes, and worktrees stay PaletteShell panels. Not a fourth column or overlay.
+The workspace is Graph | Inspector | File dock. Diff, Blame, and File history stay in the right dock. The Graph is the current branch as a single lane. Refs live in PaletteShell panels (Switch branch, Manage tags / stashes / worktrees). The toolbar branch chip also opens a dropdown of Switch branch. Not a fourth column or overlay.
 
 There is no Standard layout and no layout preference.
 

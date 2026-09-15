@@ -1,14 +1,12 @@
-import { cn, DropdownMenu, DropdownMenuTrigger, Hint, Kbd } from '@angkorgit/design-system';
+import { cn, DropdownMenu, DropdownMenuTrigger, Hint } from '@angkorgit/design-system';
 import { ChevronDown, GitBranch } from 'lucide-react';
-import { SwitchBranchPanel } from '@/components/SwitchBranchPanel';
+import { useState } from 'react';
+import { SwitchBranchDropdown } from '@/components/SwitchBranchPanel';
 import { useRepo } from '@/features/repository/store';
-import { useUi } from '@/features/ui/store';
-import { modKey } from '@/shared/utils';
 
 export function BranchChip() {
   const repo = useRepo((s) => s.repo);
-  const open = useUi((s) => s.branchSwitcherOpen);
-  const setOpen = useUi((s) => s.setBranchSwitcherOpen);
+  const [open, setOpen] = useState(false);
 
   if (!repo) return null;
 
@@ -18,14 +16,7 @@ export function BranchChip() {
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
-      <Hint
-        label={
-          <span className="flex items-center gap-1">
-            Switch branch <Kbd>{modKey()}</Kbd>
-            <Kbd>B</Kbd>
-          </span>
-        }
-      >
+      <Hint label="Switch branch">
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -44,7 +35,7 @@ export function BranchChip() {
           </button>
         </DropdownMenuTrigger>
       </Hint>
-      <SwitchBranchPanel />
+      <SwitchBranchDropdown open={open} onClose={() => setOpen(false)} />
     </DropdownMenu>
   );
 }

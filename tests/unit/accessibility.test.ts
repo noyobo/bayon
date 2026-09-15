@@ -48,18 +48,13 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(src).not.toContain('preventDefault');
   });
 
-  it('splash and welcome do not steal clicks', () => {
+  it('welcome does not steal clicks', () => {
     const fs = require('fs');
     const path = require('path');
-    const splash = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/app/SplashScreen.tsx'),
-      'utf8',
-    );
     const welcome = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/repository/WelcomePage.tsx'),
       'utf8',
     );
-    expect(splash).toContain('pointer-events-none');
     expect(welcome).toContain('no-drag');
     expect(welcome).toContain('h-[38px]');
   });
@@ -237,7 +232,7 @@ describe('Accessibility - FilePathLabel truncated paths (#80)', () => {
 });
 
 describe('Accessibility - Diff panel file identity row', () => {
-  it('keeps path, line stats, change count, and close on their own row', () => {
+  it('keeps path, status, size, and Stage on the identity row; Close stays on the tools row', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
@@ -245,14 +240,23 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /FileTypeIcon path=\{target\.path\}[\s\S]*\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*aria-label="Close diff"/,
+      /FileTypeIcon path=\{target\.path\}[\s\S]*\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
+    expect(src.indexOf('<FilePathLabel')).toBeLessThan(src.indexOf('<DiffSideBadge'));
+    expect(src.indexOf('label="staged"')).toBeLessThan(src.indexOf('label="modified"'));
+    expect(src.indexOf('<CircleCheck')).toBeLessThan(src.indexOf('<FileDiff'));
+    expect(src.indexOf('<DiffSideBadge')).toBeLessThan(src.indexOf('<DiffFileSize'));
+    expect(src).toContain('aria-label={label}');
+    expect(src).not.toContain('>unstaged</Badge>');
+    expect(src).not.toContain('>staged</Badge>');
+    expect(src.indexOf('<DiffFileSize')).toBeLessThan(src.indexOf('<StageButton'));
     expect(src.indexOf('aria-label="Inline diff"')).toBeLessThan(
       src.indexOf('aria-label="Close diff"'),
     );
+    expect(src.indexOf('aria-label="Close diff"')).toBeLessThan(src.indexOf('<FilePathLabel'));
   });
 
-  it('Blame and File history put Close on the identity row, like Diff', () => {
+  it('Blame and File history keep Close on the identity row', () => {
     const fs = require('fs');
     const path = require('path');
     const blame = fs.readFileSync(

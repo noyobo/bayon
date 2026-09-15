@@ -7,6 +7,7 @@ export type WebUrlOptions =
   | { kind: 'browse'; branch?: string | null }
   | { kind: 'file'; filePath: string; branch: string | null }
   | { kind: 'pr'; branch: string }
+  | { kind: 'compare'; base: string; head: string }
   | { kind: 'issue'; number: number };
 
 /**
@@ -55,6 +56,8 @@ export function webUrl(remoteUrl: string, options: WebUrlOptions): string | null
       return buildFileUrl(remote, options.filePath, options.branch);
     case 'pr':
       return buildPullRequestUrl(remote, options.branch);
+    case 'compare':
+      return buildCompareUrl(remote, options.base, options.head);
     case 'issue':
       return buildIssueUrl(remote, options.number);
   }
@@ -151,6 +154,29 @@ function buildPullRequestUrl(remote: ForgeRemote, branch: string): string | null
 
     default:
       // Unknown forge: no PR URL
+      return null;
+  }
+}
+
+/** Desktop Compare on GitHub: `base...head` (GitHub / GitLab) or Bitbucket's CR separator. */
+function buildCompareUrl(remote: ForgeRemote, base: string, head: string): string | null {
+  if (!base || !head) return null;
+  const encodedBase = encodeURIComponent(base);
+  const encodedHead = encodeURIComponent(head);
+  switch (remote.kind) {
+    case 'github':
+    case 'unknown':
+      return `${remote.webUrl}/compare/${encodedBase}...${encodedHead}`;
+    case 'gitlab':
+      return `${remote.webUrl}/-/compare/${encodedBase}...${encodedHead}`;
+    case 'bitbucket':
+      return `${remote.webUrl}/branches/compare/${encodedHead}%0D${encodedBase}`;
+    case 'bitbucket-server': {
+      const [projectKey, ...repoParts] = [remote.owner, ...remote.repo.split('/')];
+      const repoSlug = repoParts.join('/');
+      return `${remote.scheme}://${remote.host}/projects/${projectKey.toUpperCase()}/repos/${repoSlug}/compare/diff?sourceBranch=${encodeURIComponent(`refs/heads/${head}`)}&targetBranch=${encodeURIComponent(`refs/heads/${base}`)}`;
+    }
+    default:
       return null;
   }
 }

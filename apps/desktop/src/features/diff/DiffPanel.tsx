@@ -4,11 +4,8 @@ import {
   Button,
   cn,
   ContextMenu,
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Hint,
   Kbd,
   PaneEmpty,
@@ -22,12 +19,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  CircleCheck,
   Columns2,
   Copy,
   Eraser,
+  FileDiff,
   FileText,
   History,
-  Menu,
   Minus,
   Plus,
   Rows3,
@@ -37,17 +35,14 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { FilePathLabel } from '@/components/FilePathLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
-import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useRepo } from '@/features/repository/store';
-import { useSettings } from '@/features/settings/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
@@ -59,6 +54,24 @@ import { useDiffFind } from './diffSearch';
 import { wrapUnavailable } from './diffShared';
 import { useExpandedDiff } from './textDiffExpansion';
 import type { LineMenuInfo } from './VirtualDiff';
+
+function DiffSideBadge({
+  tone,
+  label,
+  icon,
+}: {
+  tone: 'success' | 'info';
+  label: string;
+  icon: ReactNode;
+}) {
+  return (
+    <Hint label={label}>
+      <Badge tone={tone} aria-label={label} className="gap-0.5 px-1.5">
+        {icon}
+      </Badge>
+    </Hint>
+  );
+}
 
 function nonemptyDiff(diff: FileDiff | null): FileDiff | null {
   if (!diff) return null;
@@ -132,7 +145,6 @@ function DiffSide({
 
 export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const repo = useRepo((s) => s.repo);
-  const remotes = useRepo((s) => s.remotes);
   const status = useRepo((s) => s.status);
   const statusVersion = useRepo((s) => s.statusVersion);
   const refreshStatus = useRepo((s) => s.refreshStatus);
@@ -140,7 +152,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const openFileHistory = useUi((s) => s.openFileHistory);
   const openBlame = useUi((s) => s.openBlame);
-  const externalEditor = useSettings((s) => s.externalEditor);
   const diffView = useUi((s) => s.diffView);
   const setDiffView = useUi((s) => s.setDiffView);
   const wordDiff = useUi((s) => s.wordDiff);
@@ -492,44 +503,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   return (
     <section className="flex h-full flex-col bg-background" aria-label={`Diff for ${target.path}`}>
       <PaneHeader>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="File actions">
-              <Menu className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="bottom" compact>
-            <FileMenuLabel path={target.path} />
-            <FileActionsMenu
-              repoPath={path}
-              filePath={target.path}
-              source="diff-panel"
-              externalEditor={externalEditor}
-              remotes={remotes}
-              headBranch={repo?.headBranch ?? null}
-              blameDisabled={!canBlame}
-            />
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {isRange ? (
-          <Badge tone="neutral" className="font-mono text-[10px]">
-            {target.fromOid!.slice(0, 7)}..{target.toOid!.slice(0, 7)}
-          </Badge>
-        ) : target.oid ? (
-          <Badge tone="neutral" className="font-mono">
-            {target.oid.slice(0, 8)}
-          </Badge>
-        ) : mixed ? (
-          <Fragment>
-            <Badge tone="info">unstaged</Badge>
-            <Badge tone="success">staged</Badge>
-          </Fragment>
-        ) : (
-          <Badge tone={target.staged ? 'success' : 'info'}>
-            {target.staged ? 'staged' : 'unstaged'}
-          </Badge>
-        )}
-        <Separator orientation="vertical" className="mx-1 h-4" />
         <Hint label="Inline diff">
           <ToggleButton
             pressed={diffView === 'inline'}
@@ -715,29 +688,57 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             </Hint>
           </Fragment>
         )}
-        {isWorkingCopy && (
-          <div className="ml-auto flex items-center gap-2">
-            <Separator orientation="vertical" className="h-4" />
-            <StageButton
-              staged={!!target.staged}
-              onClick={() =>
-                void runStage(
-                  () =>
-                    target.staged
-                      ? ipc.unstageFile(path, target.path)
-                      : ipc.stageFile(path, target.path),
-                  target.staged ? 'Unstage' : 'Stage',
-                )
-              }
-            />
-          </div>
-        )}
+        <div className="ml-auto flex items-center gap-2">
+          <Hint
+            label={
+              <span className="flex items-center gap-1">
+                Back to graph <Kbd>Esc</Kbd>
+              </span>
+            }
+          >
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Close diff"
+              onClick={closeCenterDiff}
+            >
+              <X className="size-4" />
+            </Button>
+          </Hint>
+        </div>
       </PaneHeader>
       <PaneHeader>
         <FileTypeIcon path={target.path} className="size-3.5" />
         <Hint label={target.path} triggerClassName="min-w-0 flex-1" className="font-mono">
           <FilePathLabel path={target.path} className="flex-1 select-none text-xs" />
         </Hint>
+        {isWorkingCopy &&
+          (mixed ? (
+            <Fragment>
+              <DiffSideBadge
+                tone="success"
+                label="staged"
+                icon={<CircleCheck className="size-3" aria-hidden />}
+              />
+              <DiffSideBadge
+                tone="info"
+                label="modified"
+                icon={<FileDiff className="size-3" aria-hidden />}
+              />
+            </Fragment>
+          ) : (
+            <DiffSideBadge
+              tone={target.staged ? 'success' : 'info'}
+              label={target.staged ? 'staged' : 'modified'}
+              icon={
+                target.staged ? (
+                  <CircleCheck className="size-3" aria-hidden />
+                ) : (
+                  <FileDiff className="size-3" aria-hidden />
+                )
+              }
+            />
+          ))}
         {diff && <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />}
         {diff && !diff.isBinary && !diff.isImage && (
           <span className="shrink-0 tabular-nums text-xs">
@@ -750,17 +751,20 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             {blocks.length} change{blocks.length === 1 ? '' : 's'}
           </span>
         )}
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Back to graph <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button variant="ghost" size="icon-sm" aria-label="Close diff" onClick={closeCenterDiff}>
-            <X className="size-4" />
-          </Button>
-        </Hint>
+        {isWorkingCopy && (
+          <StageButton
+            staged={!!target.staged}
+            onClick={() =>
+              void runStage(
+                () =>
+                  target.staged
+                    ? ipc.unstageFile(path, target.path)
+                    : ipc.stageFile(path, target.path),
+                target.staged ? 'Unstage' : 'Stage',
+              )
+            }
+          />
+        )}
       </PaneHeader>
 
       <div className={cn('relative flex min-h-0 flex-1', mixed && 'flex-col')}>

@@ -1,24 +1,50 @@
-import { cn, InputClearButton } from '@angkorgit/design-system';
+import { cn, InputClearButton, Kbd } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
-import type { ReactNode } from 'react';
+import { Search } from 'lucide-react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+
+/** Floating Alfred-style panel. Shared by ⌘K, ⌘B, ⌘O, Go to Panel. */
+export const paletteDialogClass =
+  'fixed left-1/2 top-[18%] z-50 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-glass/95 shadow-soft backdrop-blur-md';
 
 /**
  * Shared cmdk list chrome.
- * Group headings are full-bleed frosted sticky plates with a bottom border.
- * Top border only on groups after the first (`~`), never on the first heading —
- * so ACTIONS under the search field does not double the input's border-b.
- * Later headings use `top: -1px` so their top border clips when stuck.
+ * Group labels sit in the scroll, faint and not sticky — they must not paint over rows.
  */
 export const paletteListClass =
-  'max-h-96 overflow-y-auto scroll-pt-7 pb-1.5 pt-0 ' +
-  '[&_[cmdk-item]]:mx-1.5 ' +
-  '[&_[cmdk-group-heading]]:sticky [&_[cmdk-group-heading]]:top-[-1px] [&_[cmdk-group-heading]]:z-10 ' +
-  '[&_[cmdk-group-heading]]:border-t-0 [&_[cmdk-group-heading]]:border-b [&_[cmdk-group-heading]]:border-border-subtle ' +
-  '[&_[cmdk-group]~[cmdk-group]>[cmdk-group-heading]]:border-t ' +
-  '[&_[cmdk-group-heading]]:bg-surface-overlay/95 [&_[cmdk-group-heading]]:backdrop-blur-sm ' +
-  '[&_[cmdk-group-heading]]:px-3.5 [&_[cmdk-group-heading]]:py-1.5 ' +
-  '[&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold ' +
-  '[&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-faint';
+  'max-h-[min(28rem,52vh)] overflow-y-auto px-1.5 pb-2 pt-1 ' +
+  '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-0.5 [&_[cmdk-group-heading]]:pt-2 ' +
+  '[&_[cmdk-group]:first-child>[cmdk-group-heading]]:pt-0.5 ' +
+  '[&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-normal [&_[cmdk-group-heading]]:text-faint';
+
+/** Selected row plate. Use on cmdk items that are not PaletteItem. */
+export const paletteRowClass =
+  'flex cursor-default select-none items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-foreground outline-none ' +
+  'data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-muted ' +
+  'data-[selected=true]:bg-primary/10 ' +
+  'data-[selected=true]:[&_.palette-icon]:bg-primary/15 data-[selected=true]:[&_.palette-icon]:text-primary';
+
+export const paletteIconWellClass =
+  'palette-icon flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-raised text-muted [&_svg]:size-3.5';
+
+/** Visible, enabled cmdk rows. Same set ⌘1–9 clicks and numbers. */
+export const paletteVisibleItemSelector =
+  '[cmdk-item]:not([hidden]):not([data-disabled="true"])';
+
+export function visiblePaletteItems(scope?: ParentNode | null): HTMLElement[] {
+  return Array.from((scope ?? document).querySelectorAll(paletteVisibleItemSelector)).filter(
+    (el): el is HTMLElement => el instanceof HTMLElement,
+  );
+}
+
+const NumberedContext = createContext(false);
 
 interface PaletteShellProps {
   open: boolean;
@@ -31,6 +57,8 @@ interface PaletteShellProps {
   onSearchKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   headerIcon?: ReactNode;
   dataAttribute?: string;
+  /** Alfred: ⌘1–9 / Ctrl+1–9 on the first 9 visible rows. */
+  numbered?: boolean;
   children: ReactNode;
 }
 
@@ -49,30 +77,33 @@ export function PaletteShell({
   onSearchKeyDown,
   headerIcon,
   dataAttribute,
+  numbered = false,
   children,
 }: PaletteShellProps) {
   const dataAttrs = dataAttribute && open ? { [dataAttribute]: true } : {};
   const clearSearch = () => onSearchChange?.('');
   return (
-    <Command.Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      label={label}
-      shouldFilter={shouldFilter}
-      className="fixed left-1/2 top-24 z-50 w-full max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-surface-overlay shadow-soft"
-      {...dataAttrs}
-    >
-      {search !== undefined && onSearchChange !== undefined ? (
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-          {headerIcon && <div className="shrink-0 text-muted [&>svg]:size-4">{headerIcon}</div>}
+    <NumberedContext.Provider value={numbered}>
+      <Command.Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        label={label}
+        shouldFilter={shouldFilter}
+        className={paletteDialogClass}
+        {...dataAttrs}
+      >
+        <div className="flex items-center gap-3 px-3.5 pb-3 pt-3.5">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&>svg]:size-5">
+            {headerIcon ?? <Search />}
+          </div>
           <div className="relative min-w-0 flex-1">
             <Command.Input
-              value={search}
-              onValueChange={onSearchChange}
+              value={search ?? ''}
+              onValueChange={onSearchChange ?? (() => {})}
               placeholder={searchPlaceholder}
               onKeyDown={onSearchKeyDown}
               className={cn(
-                'w-full bg-transparent text-sm text-foreground outline-none placeholder:text-faint',
+                'h-9 w-full bg-transparent text-[15px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint',
                 search && 'pr-7',
               )}
             />
@@ -85,29 +116,10 @@ export function PaletteShell({
             ) : null}
           </div>
         </div>
-      ) : (
-        <div className="relative border-b border-border-subtle">
-          <Command.Input
-            value={search ?? ''}
-            onValueChange={onSearchChange ?? (() => {})}
-            placeholder={searchPlaceholder}
-            onKeyDown={onSearchKeyDown}
-            className={cn(
-              'h-11 w-full bg-transparent px-4 text-sm text-foreground outline-none placeholder:text-faint',
-              search && 'pr-10',
-            )}
-          />
-          {search ? (
-            <InputClearButton
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2"
-              onClick={clearSearch}
-            />
-          ) : null}
-        </div>
-      )}
-      <Command.List className={paletteListClass}>{children}</Command.List>
-    </Command.Dialog>
+        <div className="mx-3.5 h-px bg-border-subtle" />
+        <Command.List className={paletteListClass}>{children}</Command.List>
+      </Command.Dialog>
+    </NumberedContext.Provider>
   );
 }
 
@@ -115,7 +127,6 @@ interface PaletteItemProps {
   icon: ReactNode;
   label: string;
   hint?: string;
-  quickKey?: number;
   shortcut?: string | ReactNode;
   value?: string;
   keywords?: string[];
@@ -124,35 +135,62 @@ interface PaletteItemProps {
   onSelect: () => void;
 }
 
+function QuickKeyHint({ n }: { n: number }) {
+  const chord = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl';
+  return (
+    <span className="flex shrink-0 items-center gap-0.5">
+      <Kbd className="h-5 min-w-5 px-1 text-[10px] text-muted">{chord}</Kbd>
+      <Kbd className="h-5 min-w-5 px-1 text-[10px] text-muted">{n}</Kbd>
+    </span>
+  );
+}
+
 /**
- * Shared palette item with icon, label, and optional kbd badge.
- * Supports Alfred-style quickKey (⌘1-9) or legacy shortcut display.
+ * Shared palette item with icon well, label, and optional kbd.
+ * When the shell is `numbered`, the first 9 visible rows show ⌘1–9.
  */
 export function PaletteItem({
   icon,
   label,
   hint,
-  quickKey,
   shortcut,
   value,
   keywords,
   active,
   disabled,
   onSelect,
-  ...rest
-}: PaletteItemProps & { 'data-item-index'?: number }) {
+}: PaletteItemProps) {
+  const numbered = useContext(NumberedContext);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = useState<number | undefined>();
+
+  useLayoutEffect(() => {
+    if (!numbered) {
+      setSlot(undefined);
+      return;
+    }
+    const el = rowRef.current;
+    if (!el) return;
+    const list = el.closest('[cmdk-list]');
+    if (!list) return;
+    const i = visiblePaletteItems(list).indexOf(el);
+    setSlot(i >= 0 && i < 9 ? i + 1 : undefined);
+  });
+
   return (
     <Command.Item
+      ref={rowRef}
       value={value ?? label}
       keywords={keywords}
       disabled={disabled}
       onSelect={onSelect}
-      className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-muted data-[selected=true]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted"
-      {...rest}
+      className={paletteRowClass}
     >
-      {icon}
+      <span className={paletteIconWellClass}>{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hint && <span className="shrink-0 text-[11px] text-muted/70">{hint}</span>}
+      {hint && (
+        <Kbd className="h-5 min-w-0 px-1.5 text-[10px] font-normal text-muted">{hint}</Kbd>
+      )}
       {active && (
         <svg
           className="size-3.5 shrink-0 text-primary"
@@ -163,17 +201,8 @@ export function PaletteItem({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
         </svg>
       )}
-      {quickKey !== undefined && (
-        <span className="flex shrink-0 items-center gap-0.5 opacity-60">
-          <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded border border-border-subtle bg-surface-raised px-1 text-[10px] font-medium text-foreground">
-            {typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'}
-          </span>
-          <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded border border-border-subtle bg-surface-raised px-1 text-[10px] font-medium text-foreground">
-            {quickKey}
-          </span>
-        </span>
-      )}
-      {!quickKey && shortcut && <span className="shrink-0 text-muted">{shortcut}</span>}
+      {slot !== undefined && <QuickKeyHint n={slot} />}
+      {slot === undefined && shortcut && <span className="shrink-0 text-muted">{shortcut}</span>}
     </Command.Item>
   );
 }

@@ -413,6 +413,11 @@ pub async fn branch_merge(path: String, name: String, noFf: Option<bool>) -> App
 }
 
 #[tauri::command]
+pub async fn branch_squash_merge(path: String, name: String) -> AppResult<OpOutcome> {
+    blocking(move || branch::squash_merge(&path, &name)).await
+}
+
+#[tauri::command]
 pub async fn merge_abort(path: String) -> AppResult<()> {
     blocking(move || branch::abort_merge(&path)).await
 }

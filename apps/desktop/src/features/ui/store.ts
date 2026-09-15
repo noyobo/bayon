@@ -43,6 +43,17 @@ export type DialogKind =
   | 'editRemotes'
   | null;
 
+export type CommandPaletteMode =
+  | 'commands'
+  | 'fileHistory'
+  | 'blame'
+  | 'theme'
+  | 'showOnGraph'
+  | 'merge'
+  | 'rebase'
+  | 'squashMerge'
+  | 'compare';
+
 export interface RangeDiffTarget {
   fromOid: string;
   toOid: string;
@@ -97,6 +108,8 @@ export type DialogContext =
 interface UiState {
   terminalOpen: boolean;
   paletteOpen: boolean;
+  /** Session-only: which ⌘K list to show when the palette opens. */
+  paletteIntent: CommandPaletteMode;
   recentReposOpen: boolean;
   branchSwitcherOpen: boolean;
   tagsPanelOpen: boolean;
@@ -133,6 +146,7 @@ interface UiState {
   setHintsSuspended: (on: boolean) => void;
   toggleTerminal: () => void;
   setPaletteOpen: (open: boolean) => void;
+  openPalette: (intent?: CommandPaletteMode) => void;
   setRecentReposOpen: (open: boolean) => void;
   setBranchSwitcherOpen: (open: boolean) => void;
   setTagsPanelOpen: (open: boolean) => void;
@@ -193,6 +207,7 @@ export const useUi = create<UiState>()(
     (set) => ({
       terminalOpen: false,
       paletteOpen: false,
+      paletteIntent: 'commands',
       recentReposOpen: false,
       branchSwitcherOpen: false,
       tagsPanelOpen: false,
@@ -226,7 +241,9 @@ export const useUi = create<UiState>()(
       setReorderMode: (reorderMode) => set({ reorderMode }),
       setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
-      setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+      setPaletteOpen: (open) =>
+        set(open ? { paletteOpen: true } : { paletteOpen: false, paletteIntent: 'commands' }),
+      openPalette: (intent = 'commands') => set({ paletteOpen: true, paletteIntent: intent }),
       setRecentReposOpen: (recentReposOpen) => set({ recentReposOpen }),
       setBranchSwitcherOpen: (branchSwitcherOpen) => set({ branchSwitcherOpen }),
       setTagsPanelOpen: (tagsPanelOpen) => set({ tagsPanelOpen }),

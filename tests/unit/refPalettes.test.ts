@@ -17,25 +17,48 @@ describe('SwitchBranchPanel', () => {
     const goTo = readFileSync(join(root, 'apps/desktop/src/components/PanelsDialog.tsx'), 'utf8');
 
     expect(panel).toContain('data-branch-switcher-open');
-    expect(panel).toContain('DropdownMenuContent');
-    expect(panel).toContain('Recent');
-    expect(panel).toContain('Local branches');
-    expect(panel).toContain('Remotes');
-    expect(panel).toContain('Create branch…');
-    expect(panel).toContain('recentBranches');
-    expect(panel).not.toContain('PaletteShell');
+    expect(panel).toContain('PaletteShell');
+    expect(panel).toContain('SwitchBranchDropdown');
+    expect(panel).toContain('data-title-bar-branch-menu');
+    expect(panel).not.toContain('Recent');
+    expect(panel).not.toContain('Local branches');
+    expect(panel).not.toContain('Create branch');
+    expect(panel).not.toContain('recentBranches');
+    expect(panel).not.toContain('Command.Group');
     expect(panel).not.toContain('Show on graph');
     expect(panel).not.toContain('Merge into current');
-    expect(panel).not.toContain('Create branch here');
+    expect(palette).toContain('heading="Branches manager"');
     expect(palette).toContain('Switch Branch');
+    expect(palette).toContain('Create branch…');
     expect(palette).toContain("enterRefPicker('showOnGraph')");
     expect(palette).toContain("enterRefPicker('merge')");
+    expect(palette).toContain("enterRefPicker('rebase')");
+    expect(palette).toContain("enterRefPicker('squashMerge')");
+    expect(palette).toContain("enterRefPicker('compare')");
     expect(palette).toContain('Show on graph…');
     expect(palette).toContain('Merge into current…');
+    expect(palette).toContain('Rename branch…');
+    expect(palette).toContain('Squash and merge into current…');
+    expect(palette).toContain('Rebase current branch…');
+    expect(palette).toContain('Compare to branch…');
+    expect(palette).toContain('Compare on remote');
+    expect(palette).toContain('Preview pull request');
+    expect(palette).toContain('Discard all changes…');
+    expect(palette).toContain('Update from');
+    expect(palette).toContain('ipc.squashMerge');
+    const menu = readFileSync(
+      join(root, 'apps/desktop/src/features/menu/menuHandler.ts'),
+      'utf8',
+    );
+    expect(menu).toContain("ui.openPalette('merge')");
+    expect(menu).toContain("ui.openPalette('rebase')");
+    expect(menu).toContain('confirmDiscardAllUnstaged');
+    expect(menu).not.toContain('Merge via drag-and-drop');
     const chip = readFileSync(join(root, 'apps/desktop/src/components/BranchChip.tsx'), 'utf8');
     expect(chip).toContain('title-bar-branch-chip');
-    expect(chip).toContain('<SwitchBranchPanel');
-    expect(chip).toContain('DropdownMenu');
+    expect(chip).toContain('SwitchBranchDropdown');
+    expect(chip).toContain('useState');
+    expect(chip).not.toContain('setBranchSwitcherOpen');
     expect(goTo).toContain('Switch branch…');
     expect(palette).toContain('heading="Submodules"');
     expect(palette).toContain('submoduleUpdate');
@@ -48,6 +71,9 @@ describe('PaletteItem', () => {
     expect(shell).toContain('data-[disabled=true]:cursor-not-allowed');
     expect(shell).not.toContain('data-[disabled]:cursor-not-allowed');
     expect(shell).toContain('value={value ?? label}');
+    expect(shell).toContain('data-[selected=true]:bg-primary/10');
+    expect(shell).toContain('palette-icon');
+    expect(shell).toContain('paletteDialogClass');
   });
 });
 
@@ -103,5 +129,57 @@ describe('ManageWorktreesPanel', () => {
     const goTo = readFileSync(join(root, 'apps/desktop/src/components/PanelsDialog.tsx'), 'utf8');
     expect(goTo).toContain('Manage worktrees…');
     expect(goTo).toContain('setWorktreesPanelOpen(true)');
+  });
+});
+
+function iconBeforeLabel(src: string, label: string): string {
+  const needle = `label="${label}"`;
+  const idx = src.indexOf(needle);
+  expect(idx).toBeGreaterThan(-1);
+  const slice = src.slice(Math.max(0, idx - 160), idx);
+  const match = slice.match(/icon=\{<(\w+)/);
+  expect(match?.[1]).toBeTruthy();
+  return match?.[1] ?? '';
+}
+
+describe('palette command icons', () => {
+  it('does not reuse one lucide mark for unrelated commands', () => {
+    const palette = readFileSync(
+      join(root, 'apps/desktop/src/components/CommandPalette.tsx'),
+      'utf8',
+    );
+    const goTo = readFileSync(join(root, 'apps/desktop/src/components/PanelsDialog.tsx'), 'utf8');
+    const labels = [
+      'Merge into current…',
+      'Squash and merge into current…',
+      'Compare to branch…',
+      'Compare on remote',
+      'Preview pull request',
+      'Go to Panel…',
+      'Color theme',
+      'Manage stashes…',
+      'Stash changes…',
+      'Manage worktrees…',
+      'New worktree…',
+      'Pull',
+      'Fetch (with tags)',
+      'Refresh',
+      'View on remote',
+      'Check for updates',
+      'Documentation',
+      'Report Issue…',
+      'Toggle terminal',
+      'Install command line tool',
+      'Clone repository…',
+    ];
+    const icons = labels.map((label) => iconBeforeLabel(palette, label));
+    expect(new Set(icons).size).toBe(labels.length);
+
+    expect(iconBeforeLabel(goTo, 'Manage stashes…')).toBe(iconBeforeLabel(palette, 'Manage stashes…'));
+    expect(iconBeforeLabel(goTo, 'Stash changes…')).toBe(iconBeforeLabel(palette, 'Stash changes…'));
+    expect(iconBeforeLabel(goTo, 'New worktree…')).toBe(iconBeforeLabel(palette, 'New worktree…'));
+    expect(iconBeforeLabel(goTo, 'Clone repository…')).toBe(
+      iconBeforeLabel(palette, 'Clone repository…'),
+    );
   });
 });

@@ -1,14 +1,13 @@
 import type { BranchInfo, PullRequestInfo } from '@angkorgit/core';
-import { forgeNoun, groupSwitchBranches, pullRequestCheckoutSpec } from '@angkorgit/core';
+import { forgeNoun, pullRequestCheckoutSpec } from '@angkorgit/core';
 import {
   cn,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   SearchInput,
 } from '@angkorgit/design-system';
-import { Check, Cloud, FolderTree, GitBranchPlus, GitPullRequest } from 'lucide-react';
+import { Command } from 'cmdk';
+import { Check, Cloud, FolderTree, GitBranch, GitPullRequest } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
@@ -19,17 +18,14 @@ import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
+import { paletteIconWellClass, paletteRowClass, PaletteShell } from './PaletteShell';
 import { RelativeTime } from './RelativeTime';
 
-export function SwitchBranchPanel() {
+function useSwitchBranchModel(open: boolean, onClose: () => void) {
   const repo = useRepo((s) => s.repo);
   const branches = useRepo((s) => s.branches);
   const worktrees = useRepo((s) => s.worktrees);
-  const branchSwitcherOpen = useUi((s) => s.branchSwitcherOpen);
-  const setBranchSwitcherOpen = useUi((s) => s.setBranchSwitcherOpen);
-  const openDialog = useUi((s) => s.openDialog);
   const [query, setQuery] = useState('');
-  const [recentNames, setRecentNames] = useState<string[]>([]);
 
   const forgeRepoPath = useForge((s) => s.repoPath);
   const forgeRemote = useForge((s) => s.remote);
@@ -40,29 +36,20 @@ export function SwitchBranchPanel() {
   const showPrs = Boolean(forgeRemote && showPullRequests && forgeRepoPath === repo?.path);
 
   useEffect(() => {
-    if (!branchSwitcherOpen) {
-      setQuery('');
-      setRecentNames([]);
-      return;
-    }
-    setQuery('');
-    const path = repo?.path;
-    if (!path) return;
-    void ipc
-      .recentBranches(path, 3)
-      .then(setRecentNames)
-      .catch(() => setRecentNames([]));
-  }, [branchSwitcherOpen, repo?.path]);
+    if (open) setQuery('');
+  }, [open]);
 
   const heldBy = new Map<string, (typeof worktrees)[number]>();
   for (const wt of worktrees) if (wt.branch && !wt.isCurrent) heldBy.set(wt.branch, wt);
 
-  const groups = groupSwitchBranches(branches, recentNames, repo?.headBranch ?? null);
   const q = query.trim().toLowerCase();
   const match = (name: string) => !q || name.toLowerCase().includes(q);
-  const recent = groups.recent.filter((b) => match(b.name));
-  const locals = groups.locals.filter((b) => match(b.name));
-  const remotesList = groups.remotes.filter((b) => match(b.name));
+  const locals = branches
+    .filter((b) => !b.isRemote && match(b.name))
+    .sort((a, b) => Number(b.isHead) - Number(a.isHead) || a.name.localeCompare(b.name));
+  const remotes = branches
+    .filter((b) => b.isRemote && match(b.name))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const prs = showPrs
     ? forgePrs.filter(
         (pr) =>
@@ -72,8 +59,6 @@ export function SwitchBranchPanel() {
           `#${pr.number}`.includes(q),
       )
     : [];
-
-  const close = () => setBranchSwitcherOpen(false);
 
   const run = async (label: string, op: () => Promise<unknown>) => {
     if (!repo) return;
@@ -100,7 +85,7 @@ export function SwitchBranchPanel() {
         toast.error(`Worktree folder ${held.name} no longer exists`);
         return;
       }
-      close();
+      onClose();
       void useRepo
         .getState()
         .open(held.path)
@@ -112,17 +97,17 @@ export function SwitchBranchPanel() {
       return;
     }
     if (name === repo.headBranch && !repo.isDetached) {
-      close();
+      onClose();
       return;
     }
     const path = repo.path;
-    close();
+    onClose();
     void run(`Checkout ${name}`, () => ipc.checkout(path, name));
   };
 
   const checkoutRemote = (branch: BranchInfo) => {
     if (!repo) return;
-    close();
+    onClose();
     void run(`Checkout ${branch.name}`, () => ipc.checkout(repo.path, branch.name));
   };
 
@@ -135,7 +120,7 @@ export function SwitchBranchPanel() {
       );
       return;
     }
-    close();
+    onClose();
     void run(`Checkout #${pr.number}`, () =>
       ipc.prCheckout(
         repo.path,
@@ -147,34 +132,136 @@ export function SwitchBranchPanel() {
     );
   };
 
-  const noMatches =
-    q !== '' &&
-    recent.length === 0 &&
-    locals.length === 0 &&
-    remotesList.length === 0 &&
-    prs.length === 0;
+  const noMatches = q !== '' && locals.length === 0 && remotes.length === 0 && prs.length === 0;
 
-  const renderLocal = (branch: BranchInfo) => {
-    const held = heldBy.get(branch.name);
-    return (
-      <DropdownMenuItem key={branch.name} onClick={() => pickLocal(branch.name)}>
-        <Check className={cn('size-3.5 shrink-0', !branch.isHead && 'invisible')} />
-        <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
-        {held && (
-          <FolderTree
-            className="size-3 shrink-0 text-primary"
-            aria-label={`Checked out in worktree ${held.name}`}
-          />
-        )}
-        {branch.targetTime > 0 && (
-          <RelativeTime
-            time={branch.targetTime}
-            className="shrink-0 text-[10px] tabular-nums text-faint"
-          />
-        )}
-      </DropdownMenuItem>
-    );
+  return {
+    query,
+    setQuery,
+    heldBy,
+    locals,
+    remotes,
+    prs,
+    showPrs,
+    forgeAccount,
+    forgeRemote,
+    noMatches,
+    pickLocal,
+    checkoutRemote,
+    checkoutPullRequest,
+    onClose,
   };
+}
+
+function Time({ time }: { time: number }) {
+  if (time <= 0) return null;
+  return (
+    <RelativeTime time={time} className="shrink-0 text-[10px] tabular-nums text-faint" />
+  );
+}
+
+/** Centered ⌘K / ⌘B / Go to Panel list. */
+export function SwitchBranchPanel() {
+  const open = useUi((s) => s.branchSwitcherOpen);
+  const setOpen = useUi((s) => s.setBranchSwitcherOpen);
+  const model = useSwitchBranchModel(open, () => setOpen(false));
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'n' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      e.currentTarget.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    }
+    if (e.key === 'p' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      e.currentTarget.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+      );
+    }
+  };
+
+  return (
+    <PaletteShell
+      open={open}
+      onOpenChange={setOpen}
+      label="Switch branch"
+      search={model.query}
+      onSearchChange={model.setQuery}
+      searchPlaceholder="Filter branches…"
+      shouldFilter={false}
+      headerIcon={<GitBranch />}
+      dataAttribute="data-branch-switcher-open"
+      onSearchKeyDown={handleSearchKeyDown}
+    >
+      {model.noMatches ? (
+        <Command.Empty className="py-8 text-center text-sm text-faint">
+          No branches match "{model.query.trim()}".
+        </Command.Empty>
+      ) : (
+        <>
+          {model.locals.map((branch) => {
+            const held = model.heldBy.get(branch.name);
+            return (
+              <Command.Item
+                key={`local:${branch.name}`}
+                value={`local ${branch.name}`}
+                onSelect={() => model.pickLocal(branch.name)}
+                className={paletteRowClass}
+              >
+                <span className={paletteIconWellClass}>
+                  <Check className={cn(!branch.isHead && 'invisible')} />
+                </span>
+                <span className="min-w-0 flex-1 select-none truncate font-mono">{branch.name}</span>
+                {held && (
+                  <FolderTree
+                    className="size-3 shrink-0 text-primary"
+                    aria-label={`Checked out in worktree ${held.name}`}
+                  />
+                )}
+                <Time time={branch.targetTime} />
+              </Command.Item>
+            );
+          })}
+          {model.remotes.map((branch) => (
+            <Command.Item
+              key={`remote:${branch.name}`}
+              value={`remote ${branch.name}`}
+              onSelect={() => model.checkoutRemote(branch)}
+              className={paletteRowClass}
+            >
+              <span className={paletteIconWellClass}>
+                <Cloud />
+              </span>
+              <span className="min-w-0 flex-1 select-none truncate font-mono">{branch.name}</span>
+              <Time time={branch.targetTime} />
+            </Command.Item>
+          ))}
+          {model.showPrs &&
+            model.forgeAccount &&
+            model.prs.map((pr) => (
+              <Command.Item
+                key={`pr:${pr.number}`}
+                value={`pr ${pr.number} ${pr.title} ${pr.sourceBranch}`}
+                onSelect={() => model.checkoutPullRequest(pr)}
+                className={paletteRowClass}
+              >
+                <span className={paletteIconWellClass}>
+                  <GitPullRequest />
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="text-faint">#{pr.number}</span> {pr.title}
+                </span>
+              </Command.Item>
+            ))}
+        </>
+      )}
+    </PaletteShell>
+  );
+}
+
+/** Toolbar chip dropdown — only opened from the branch name. */
+export function SwitchBranchDropdown({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const model = useSwitchBranchModel(open, onClose);
 
   return (
     <DropdownMenuContent
@@ -182,7 +269,7 @@ export function SwitchBranchPanel() {
       side="bottom"
       compact
       className="flex w-80 max-h-none flex-col overflow-hidden overflow-y-hidden p-0"
-      data-branch-switcher-open={branchSwitcherOpen || undefined}
+      data-title-bar-branch-menu={open || undefined}
       onCloseAutoFocus={(event) => event.preventDefault()}
     >
       <div
@@ -195,95 +282,62 @@ export function SwitchBranchPanel() {
       >
         <SearchInput
           autoFocus
-          value={query}
-          onChange={setQuery}
+          value={model.query}
+          onChange={model.setQuery}
           placeholder="Filter branches…"
           aria-label="Filter branches"
-          onClose={close}
+          onClose={model.onClose}
         />
       </div>
 
       <div className="max-h-72 overflow-y-auto py-1">
-        {noMatches ? (
+        {model.noMatches ? (
           <div className="px-3 py-6 text-center text-xs text-faint">
-            No branches match “{query.trim()}”.
+            No branches match “{model.query.trim()}”.
           </div>
         ) : (
           <>
-            {recent.length > 0 && (
-              <>
-                <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wide">
-                  Recent
-                </DropdownMenuLabel>
-                {recent.map(renderLocal)}
-              </>
-            )}
-
-            <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wide">
-              Local branches
-            </DropdownMenuLabel>
-            {locals.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-faint">No local branches</div>
-            ) : (
-              locals.map(renderLocal)
-            )}
-
-            {remotesList.length > 0 && (
-              <>
-                <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wide">
-                  Remotes
-                </DropdownMenuLabel>
-                {remotesList.map((branch) => (
-                  <DropdownMenuItem
-                    key={`remote:${branch.name}`}
-                    onClick={() => checkoutRemote(branch)}
-                  >
-                    <Cloud className="size-3.5 shrink-0 text-muted" />
-                    <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
-                    {branch.targetTime > 0 && (
-                      <RelativeTime
-                        time={branch.targetTime}
-                        className="shrink-0 text-[10px] tabular-nums text-faint"
-                      />
-                    )}
-                  </DropdownMenuItem>
-                ))}
-              </>
-            )}
-
-            {showPrs && forgeAccount && prs.length > 0 && (
-              <>
-                <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wide">
-                  {forgeNoun(forgeRemote?.kind, { plural: true, capitalize: true })}
-                </DropdownMenuLabel>
-                {prs.map((pr) => (
-                  <DropdownMenuItem
-                    key={`pr:${pr.number}`}
-                    onClick={() => checkoutPullRequest(pr)}
-                  >
-                    <GitPullRequest className="size-3.5 shrink-0 text-muted" />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="text-faint">#{pr.number}</span> {pr.title}
-                    </span>
-                  </DropdownMenuItem>
-                ))}
-              </>
-            )}
+            {model.locals.map((branch) => {
+              const held = model.heldBy.get(branch.name);
+              return (
+                <DropdownMenuItem key={branch.name} onClick={() => model.pickLocal(branch.name)}>
+                  <Check className={cn('size-3.5 shrink-0', !branch.isHead && 'invisible')} />
+                  <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
+                  {held && (
+                    <FolderTree
+                      className="size-3 shrink-0 text-primary"
+                      aria-label={`Checked out in worktree ${held.name}`}
+                    />
+                  )}
+                  <Time time={branch.targetTime} />
+                </DropdownMenuItem>
+              );
+            })}
+            {model.remotes.map((branch) => (
+              <DropdownMenuItem
+                key={`remote:${branch.name}`}
+                onClick={() => model.checkoutRemote(branch)}
+              >
+                <Cloud className="size-3.5 shrink-0 text-muted" />
+                <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
+                <Time time={branch.targetTime} />
+              </DropdownMenuItem>
+            ))}
+            {model.showPrs &&
+              model.forgeAccount &&
+              model.prs.map((pr) => (
+                <DropdownMenuItem
+                  key={`pr:${pr.number}`}
+                  onClick={() => model.checkoutPullRequest(pr)}
+                >
+                  <GitPullRequest className="size-3.5 shrink-0 text-muted" />
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="text-faint">#{pr.number}</span> {pr.title}
+                  </span>
+                </DropdownMenuItem>
+              ))}
           </>
         )}
-      </div>
-
-      <DropdownMenuSeparator className="my-0" />
-      <div className="p-1">
-        <DropdownMenuItem
-          onClick={() => {
-            close();
-            openDialog('createBranch');
-          }}
-        >
-          <GitBranchPlus />
-          Create branch…
-        </DropdownMenuItem>
       </div>
     </DropdownMenuContent>
   );

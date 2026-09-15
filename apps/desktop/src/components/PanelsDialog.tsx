@@ -2,14 +2,16 @@ import { Command } from 'cmdk';
 import {
   Archive,
   Cloud,
-  FolderGit2,
+  FolderDown,
   FolderOpen,
+  FolderPlus,
   FolderTree,
   GitBranch,
   GitBranchMinus,
   GitBranchPlus,
   GitPullRequest,
   Layers,
+  Layers2,
   ListOrdered,
   ListRestart,
   Palette,
@@ -18,9 +20,10 @@ import {
   Tag as TagIcon,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { modKey } from '@/shared/utils';
-import { PaletteItem, PaletteShell } from './PaletteShell';
+import { PaletteItem, PaletteShell, visiblePaletteItems } from './PaletteShell';
 import { TagPlus } from './TagPlus';
 
 interface PanelEntry {
@@ -101,7 +104,7 @@ export function PanelsDialog() {
       label: 'Rename branch…',
       action: () => {
         setPanelsOpen(false);
-        openDialog('rename');
+        openDialog('rename', useRepo.getState().repo?.headBranch ?? '');
       },
     },
     {
@@ -135,7 +138,7 @@ export function PanelsDialog() {
     },
     {
       id: 'manage-stashes',
-      icon: <Archive />,
+      icon: <Layers2 />,
       label: 'Manage stashes…',
       action: () => {
         setPanelsOpen(false);
@@ -153,7 +156,7 @@ export function PanelsDialog() {
     },
     {
       id: 'create-worktree',
-      icon: <FolderTree />,
+      icon: <FolderPlus />,
       label: 'New worktree…',
       action: () => {
         setPanelsOpen(false);
@@ -198,7 +201,7 @@ export function PanelsDialog() {
     },
     {
       id: 'clone',
-      icon: <FolderGit2 />,
+      icon: <FolderDown />,
       label: 'Clone repository…',
       action: () => {
         setPanelsOpen(false);
@@ -239,18 +242,14 @@ export function PanelsDialog() {
         e.preventDefault();
         e.stopPropagation();
         const index = parseInt(e.key) - 1;
-        const items = Array.from(
-          document.querySelectorAll('[cmdk-item]:not([data-disabled="true"])'),
-        );
+        const items = visiblePaletteItems(document.querySelector('[data-panels-open]'));
         const item = items[index];
-        if (item instanceof HTMLElement) item.click();
+        if (item) item.click();
       }
 
       // Tab navigation: input to first item, or between items
       if (e.key === 'Tab') {
-        const items = Array.from(
-          document.querySelectorAll('[cmdk-item]:not([data-disabled="true"])'),
-        );
+        const items = visiblePaletteItems(document.querySelector('[data-panels-open]'));
         if (items.length === 0) return;
 
         if (e.target instanceof HTMLInputElement) {
@@ -294,6 +293,7 @@ export function PanelsDialog() {
     <PaletteShell
       open={panelsOpen}
       onOpenChange={setPanelsOpen}
+      numbered
       label="Go to Panel"
       search={search}
       onSearchChange={setSearch}
@@ -306,61 +306,16 @@ export function PanelsDialog() {
         No panels match.
       </Command.Empty>
       <Command.Group heading="Panels &amp; Dialogs">
-        <QuickKeyItems>
-          {panels.map((panel) => (
-            <PaletteItem
-              key={panel.id}
-              icon={panel.icon}
-              label={panel.label}
-              hint={panel.shortcut ? `${modKey()}${panel.shortcut}` : undefined}
-              onSelect={panel.action}
-            />
-          ))}
-        </QuickKeyItems>
+        {panels.map((panel) => (
+          <PaletteItem
+            key={panel.id}
+            icon={panel.icon}
+            label={panel.label}
+            hint={panel.shortcut ? `${modKey()}${panel.shortcut}` : undefined}
+            onSelect={panel.action}
+          />
+        ))}
       </Command.Group>
     </PaletteShell>
-  );
-}
-
-function QuickKeyItems({ children }: { children: React.ReactNode }) {
-  const [quickKeys, setQuickKeys] = React.useState<Map<number, number>>(new Map());
-
-  React.useEffect(() => {
-    const updateQuickKeys = () => {
-      const items = Array.from(
-        document.querySelectorAll('[cmdk-item]:not([data-disabled="true"])'),
-      );
-      const newQuickKeys = new Map<number, number>();
-      items.forEach((item, index) => {
-        if (index < 9 && item instanceof HTMLElement) {
-          const itemIndex = parseInt(item.getAttribute('data-item-index') ?? '-1');
-          if (itemIndex >= 0) {
-            newQuickKeys.set(itemIndex, index + 1);
-          }
-        }
-      });
-      setQuickKeys(newQuickKeys);
-    };
-
-    const timer = setTimeout(updateQuickKeys, 0);
-    return () => clearTimeout(timer);
-  });
-
-  let itemIndex = 0;
-  return (
-    <>
-      {React.Children.map(children, (child) => {
-        if (!React.isValidElement(child)) return child;
-        const currentIndex = itemIndex++;
-        const quickKey = quickKeys.get(currentIndex);
-        return React.cloneElement(
-          child as React.ReactElement<{ quickKey?: number; 'data-item-index'?: number }>,
-          {
-            quickKey,
-            'data-item-index': currentIndex,
-          },
-        );
-      })}
-    </>
   );
 }

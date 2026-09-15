@@ -431,6 +431,10 @@ export const ipc = {
     if (!isTauri()) return { status: 'ok', message: `Merged ${name} (demo)` };
     return invoke('branch_merge', { path, name, noFf });
   },
+  async squashMerge(path: string, name: string): Promise<OpOutcome> {
+    if (!isTauri()) return { status: 'ok', message: `Squash merged ${name} (demo)` };
+    return invoke('branch_squash_merge', { path, name });
+  },
   async mergeAbort(path: string): Promise<void> {
     if (!isTauri()) return;
     return invoke('merge_abort', { path });

@@ -1,43 +1,19 @@
 import type { BranchInfo } from './types';
 
-export interface SwitchBranchGroups {
-  recent: BranchInfo[];
-  locals: BranchInfo[];
-  remotes: BranchInfo[];
-}
-
-/** Desktop switcher groups: up to 3 recent checkouts, remaining locals, remotes. */
-export function groupSwitchBranches(
-  branches: readonly BranchInfo[],
-  recentNames: readonly string[],
-  head: string | null,
-): SwitchBranchGroups {
-  const remotes = branches
-    .filter((b) => b.isRemote)
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const localsAll = branches.filter((b) => !b.isRemote);
-  const byName = new Map(localsAll.map((b) => [b.name, b]));
-  const recent: BranchInfo[] = [];
-  const recentSet = new Set<string>();
-  for (const name of recentNames) {
-    if (name === head || recentSet.has(name)) continue;
-    const branch = byName.get(name);
-    if (!branch) continue;
-    recentSet.add(name);
-    recent.push(branch);
-  }
-  const locals = [
-    ...localsAll.filter((b) => b.isHead),
-    ...localsAll
-      .filter((b) => !b.isHead && !recentSet.has(b.name))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-  ];
-  return { recent, locals, remotes };
-}
-
 export type CreateBranchStart =
   | { kind: 'branch'; name: string }
   | { kind: 'commit'; oid: string };
+
+const DEFAULT_BRANCH_CANDIDATES = ['main', 'master'] as const;
+
+/** Local `main` or `master` when present — Desktop's contribution-target fallback. */
+export function defaultBranchName(branches: readonly BranchInfo[]): string | null {
+  const locals = new Set(branches.filter((b) => !b.isRemote).map((b) => b.name));
+  for (const name of DEFAULT_BRANCH_CANDIDATES) {
+    if (locals.has(name)) return name;
+  }
+  return null;
+}
 
 /** Where a new branch will point: a chosen commit, else the current branch, else HEAD's commit. */
 export function createBranchStart(

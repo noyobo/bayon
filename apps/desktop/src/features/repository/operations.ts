@@ -1,5 +1,6 @@
 import type { BranchInfo, RemoteInfo } from '@angkorgit/core';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/components/confirm';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -267,4 +268,54 @@ export async function checkoutOperation(ctx: OperationContext, branch: string): 
 
   await useRepo.getState().refresh();
   await useGraph.getState().reload(path);
+}
+
+function unstagedCount(): number {
+  return (
+    useRepo.getState().status?.files.filter((f) => f.unstaged && f.unstaged !== 'conflicted')
+      .length ?? 0
+  );
+}
+
+/** Restore unstaged + untracked paths to HEAD (Desktop Discard All Changes). */
+export async function discardAllUnstagedChanges(path: string): Promise<void> {
+  const before = unstagedCount();
+  try {
+    const remaining = await ipc.discardAll(path);
+    await useRepo.getState().refreshStatus();
+    if (remaining.length > 0) {
+      const submodules = useRepo.getState().submodules;
+      const submoduleCount = remaining.filter((file) =>
+        submodules.some((s) => s.path === file),
+      ).length;
+      const listed =
+        remaining.slice(0, 3).join(', ') +
+        (remaining.length > 3 ? ` +${remaining.length - 3} more` : '');
+      toast.error(
+        submoduleCount > 0
+          ? `${remaining.length} change${remaining.length === 1 ? '' : 's'} could not be discarded (${listed}). Submodule changes must be discarded inside the submodule repository.`
+          : `${remaining.length} change${remaining.length === 1 ? '' : 's'} could not be discarded: ${listed}`,
+      );
+      return;
+    }
+    if (before > 0) toast.success(`Discarded ${before} change${before === 1 ? '' : 's'}`);
+  } catch (error) {
+    toast.error(`Discard all failed: ${(error as { message?: string }).message ?? error}`);
+  }
+}
+
+export async function confirmDiscardAllUnstaged(path: string): Promise<void> {
+  const count = unstagedCount();
+  if (count === 0) {
+    toast.info('No unstaged changes to discard');
+    return;
+  }
+  const ok = await confirmDialog({
+    title: `Discard all ${count} change${count === 1 ? '' : 's'}?`,
+    description: 'Unstaged and untracked files are restored or removed. This cannot be undone.',
+    confirmLabel: 'Discard all changes',
+    destructive: true,
+  });
+  if (!ok) return;
+  await discardAllUnstagedChanges(path);
 }

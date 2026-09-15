@@ -1,32 +1,53 @@
-import { forgeNoun, pickForgeRemote } from '@angkorgit/core';
-import { Kbd, Spinner } from '@angkorgit/design-system';
+import { defaultBranchName, forgeNoun, pickForgeRemote, webUrl } from '@angkorgit/core';
+import { Spinner } from '@angkorgit/design-system';
 import { Command, useCommandState } from 'cmdk';
 import {
   Archive,
   ArchiveRestore,
   ArrowDownToLine,
   ArrowUpFromLine,
+  Ban,
+  BookOpen,
   Boxes,
+  Bug,
   Check,
+  CircleArrowDown,
   Cloud,
+  CloudDownload,
+  CloudOff,
+  Columns2,
+  Combine,
   Download,
+  Eraser,
+  ExternalLink,
   FileClock,
+  FolderDown,
   FolderGit2,
   FolderOpen,
+  FolderPlus,
   FolderTree,
+  GitBranch,
   GitBranchMinus,
   GitBranchPlus,
   GitCommitHorizontal,
+  GitCompare,
   GitMerge,
   GitPullRequest,
+  Globe,
+  HardDriveDownload,
   History,
   Home,
+  Layers,
+  Layers2,
+  ListRestart,
   MessageCircleCode,
   MessageCircleReply,
   Moon,
   Palette,
+  Pencil,
+  Play,
   Redo2,
-  RefreshCw,
+  RotateCw,
   Settings,
   SquareTerminal,
   Sun,
@@ -37,7 +58,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
@@ -52,6 +73,7 @@ import { openDeleteBranches } from '@/features/repository/deleteBranches';
 import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
 import { abortMergeFlow } from '@/features/repository/merge';
 import {
+  confirmDiscardAllUnstaged,
   fetchOperation,
   type OperationContext,
   pullOperation,
@@ -69,11 +91,45 @@ import {
   useSettings,
 } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
-import { useUi } from '@/features/ui/store';
+import { type CommandPaletteMode, useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { currentPullRequestUrl, modKey } from '@/shared/utils';
-import { paletteListClass } from './PaletteShell';
+import { PaletteItem, PaletteShell, visiblePaletteItems } from './PaletteShell';
 import { TagPlus } from './TagPlus';
+
+const REF_PICKERS = new Set<CommandPaletteMode>([
+  'showOnGraph',
+  'merge',
+  'rebase',
+  'squashMerge',
+  'compare',
+]);
+
+const REF_PICKER_COPY: Record<
+  'showOnGraph' | 'merge' | 'rebase' | 'squashMerge' | 'compare',
+  { placeholder: string; heading: string }
+> = {
+  showOnGraph: {
+    placeholder: 'Search a branch to show on the graph…',
+    heading: 'Show on graph',
+  },
+  merge: {
+    placeholder: 'Search a branch to merge…',
+    heading: 'Merge into current',
+  },
+  rebase: {
+    placeholder: 'Search a branch to rebase onto…',
+    heading: 'Rebase current branch',
+  },
+  squashMerge: {
+    placeholder: 'Search a branch to squash-merge…',
+    heading: 'Squash and merge into current',
+  },
+  compare: {
+    placeholder: 'Search a branch to compare…',
+    heading: 'Compare to branch',
+  },
+};
 
 export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const repo = useRepo((s) => s.repo);
@@ -86,6 +142,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const submodules = useRepo((s) => s.submodules);
   const open = useRepo((s) => s.open);
   const paletteOpen = useUi((s) => s.paletteOpen);
+  const paletteIntent = useUi((s) => s.paletteIntent);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const toggleTerminal = useUi((s) => s.toggleTerminal);
   const openDialog = useUi((s) => s.openDialog);
@@ -104,6 +161,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 
   const path = repo?.path ?? '';
   const repoState = repo?.state ?? 'clean';
+  const defaultName = defaultBranchName(branches);
+  const onDefaultBranch = !!defaultName && repo?.headBranch === defaultName;
   const otherRepos = recents.filter((r) => r.path !== path).slice(0, 8);
   const nextUndo = [...undoStack].reverse().find((e) => e.repoPath === path);
   const nextRedo = [...redoStack].reverse().find((e) => e.repoPath === path);
@@ -115,9 +174,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
     source: 'command-palette',
   });
 
-  const [mode, setMode] = useState<
-    'commands' | 'fileHistory' | 'blame' | 'theme' | 'showOnGraph' | 'merge'
-  >('commands');
+  const [mode, setMode] = useState<CommandPaletteMode>('commands');
   const [search, setSearch] = useState('');
   const themeOrigin = useRef<Theme | null>(null);
   const themeCommitted = useRef(false);
@@ -134,14 +191,14 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 
   useEffect(() => {
     if (paletteOpen) {
-      setMode('commands');
+      setMode(paletteIntent);
       setSearch('');
       return;
     }
     if (!themeCommitted.current && themeOrigin.current) applyTheme(themeOrigin.current);
     themeCommitted.current = false;
     themeOrigin.current = null;
-  }, [paletteOpen]);
+  }, [paletteOpen, paletteIntent]);
 
   const enterThemeMode = () => {
     themeOrigin.current = useSettings.getState().theme;
@@ -150,7 +207,9 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
     setSearch('');
   };
 
-  const enterRefPicker = (picker: 'showOnGraph' | 'merge') => {
+  const enterRefPicker = (
+    picker: 'showOnGraph' | 'merge' | 'rebase' | 'squashMerge' | 'compare',
+  ) => {
     setMode(picker);
     setSearch('');
   };
@@ -187,12 +246,11 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       : (fileQ ? files.filter((f) => f.toLowerCase().includes(fileQ)) : files).slice(0, 50);
 
   const pickerBranches =
-    mode !== 'showOnGraph' && mode !== 'merge'
+    !REF_PICKERS.has(mode)
       ? []
       : branches.filter((b) => {
-          if (mode === 'merge' && !b.isRemote && (b.isHead || b.name === repo?.headBranch)) {
-            return false;
-          }
+          if (mode === 'showOnGraph') return true;
+          if (!b.isRemote && (b.isHead || b.name === repo?.headBranch)) return false;
           return true;
         });
   const themeChoices =
@@ -201,6 +259,24 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       : [...THEMES].sort((a, b) => Number(b.id === theme) - Number(a.id === theme));
 
   const close = () => setPaletteOpen(false);
+
+  const runTracked = (
+    kind: 'merge' | 'rebase',
+    label: string,
+    action: () => Promise<{ status?: string; message?: string }>,
+  ) => {
+    close();
+    void (async () => {
+      try {
+        const result = await useUndo.getState().tracked({ path, kind, label, action });
+        toastOutcome(result, `${label} done`);
+        await onRefresh();
+        await useGraph.getState().reload(path);
+      } catch (error) {
+        toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      }
+    })();
+  };
 
   const run = (label: string, op: () => Promise<unknown>) => {
     void logger.click(label, 'command-palette');
@@ -306,18 +382,14 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
         e.preventDefault();
         e.stopPropagation();
         const index = parseInt(e.key) - 1;
-        const items = Array.from(
-          document.querySelectorAll('[cmdk-item]:not([data-disabled="true"])'),
-        );
+        const items = visiblePaletteItems(document.querySelector('[data-command-palette-open]'));
         const item = items[index];
-        if (item instanceof HTMLElement) item.click();
+        if (item) item.click();
       }
 
       // Tab navigation: input to first item, or between items
       if (e.key === 'Tab') {
-        const items = Array.from(
-          document.querySelectorAll('[cmdk-item]:not([data-disabled="true"])'),
-        );
+        const items = visiblePaletteItems(document.querySelector('[data-command-palette-open]'));
         if (items.length === 0) return;
 
         if (e.target instanceof HTMLInputElement) {
@@ -358,64 +430,59 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   }, [paletteOpen]);
 
   return (
-    <Command.Dialog
+    <PaletteShell
       open={paletteOpen}
       onOpenChange={setPaletteOpen}
+      numbered
       label="Command palette"
+      search={search}
+      onSearchChange={setSearch}
       shouldFilter={mode !== 'fileHistory' && mode !== 'blame'}
-      className="fixed left-1/2 top-24 z-50 w-full max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-surface-overlay shadow-soft"
-      data-command-palette-open={paletteOpen || undefined}
-    >
-      <Command.Input
-        value={search}
-        onValueChange={setSearch}
-        placeholder={
-          mode === 'fileHistory'
-            ? 'Search a file to see who changed it…'
-            : mode === 'blame'
-              ? 'Search a file to blame…'
-              : mode === 'theme'
-                ? 'Search themes…'
-                : mode === 'showOnGraph'
-                  ? 'Search a branch to show on the graph…'
-                  : mode === 'merge'
-                    ? 'Search a branch to merge…'
-                    : 'Type a command or branch name…'
+      dataAttribute="data-command-palette-open"
+      searchPlaceholder={
+        mode === 'fileHistory'
+          ? 'Search a file to see who changed it…'
+          : mode === 'blame'
+            ? 'Search a file to blame…'
+            : mode === 'theme'
+              ? 'Search themes…'
+              : REF_PICKERS.has(mode)
+                ? REF_PICKER_COPY[
+                    mode as 'showOnGraph' | 'merge' | 'rebase' | 'squashMerge' | 'compare'
+                  ].placeholder
+                : 'Type a command or search…'
+      }
+      onSearchKeyDown={(e) => {
+        if (
+          (mode === 'fileHistory' ||
+            mode === 'blame' ||
+            mode === 'theme' ||
+            REF_PICKERS.has(mode)) &&
+          e.key === 'Backspace' &&
+          search === ''
+        ) {
+          e.preventDefault();
+          if (mode === 'theme') abandonThemePreview();
+          setMode('commands');
         }
-        onKeyDown={(e) => {
-          if (
-            (mode === 'fileHistory' ||
-              mode === 'blame' ||
-              mode === 'theme' ||
-              mode === 'showOnGraph' ||
-              mode === 'merge') &&
-            e.key === 'Backspace' &&
-            search === ''
-          ) {
-            e.preventDefault();
-            if (mode === 'theme') abandonThemePreview();
-            setMode('commands');
-          }
-          if (e.key === 'n' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-            e.preventDefault();
-            e.currentTarget.dispatchEvent(
-              new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
-            );
-          }
-          if (e.key === 'p' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-            e.preventDefault();
-            e.currentTarget.dispatchEvent(
-              new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
-            );
-          }
-        }}
-        className="h-11 w-full border-b border-border-subtle bg-transparent px-4 text-sm text-foreground outline-none placeholder:text-faint"
-      />
+        if (e.key === 'n' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          e.currentTarget.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+          );
+        }
+        if (e.key === 'p' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          e.currentTarget.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+          );
+        }
+      }}
+    >
       {mode === 'theme' && <ThemePreviewSync />}
-      <Command.List className={paletteListClass}>
-        {!((mode === 'fileHistory' || mode === 'blame') && (filesLoading || filesError)) && (
-          <Command.Empty className="py-8 text-center text-sm text-faint">No results.</Command.Empty>
-        )}
+      {!((mode === 'fileHistory' || mode === 'blame') && (filesLoading || filesError)) && (
+        <Command.Empty className="py-8 text-center text-sm text-faint">No results.</Command.Empty>
+      )}
 
         {(mode === 'fileHistory' || mode === 'blame') && filesLoading && (
           <div className="flex items-center justify-center gap-2 py-8 text-sm text-faint">
@@ -462,12 +529,28 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
           </Command.Group>
         )}
 
-        {(mode === 'showOnGraph' || mode === 'merge') && (
-          <Command.Group heading={mode === 'merge' ? 'Merge into current' : 'Show on graph'}>
+        {REF_PICKERS.has(mode) && (
+          <Command.Group
+            heading={
+              REF_PICKER_COPY[
+                mode as 'showOnGraph' | 'merge' | 'rebase' | 'squashMerge' | 'compare'
+              ].heading
+            }
+          >
             {pickerBranches.map((branch) => (
               <PaletteItem
                 key={`${mode}:${branch.name}`}
-                icon={mode === 'merge' ? <GitMerge /> : <GitCommitHorizontal />}
+                icon={
+                  mode === 'showOnGraph' ? (
+                    <GitCommitHorizontal />
+                  ) : mode === 'rebase' ? (
+                    <ListRestart />
+                  ) : mode === 'compare' ? (
+                    <GitCompare />
+                  ) : (
+                    <GitMerge />
+                  )
+                }
                 label={branch.name}
                 onSelect={() => {
                   if (!path) return;
@@ -476,27 +559,37 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                     useGraph.getState().setFilters(path, { branch: branch.name });
                     return;
                   }
-                  close();
-                  void (async () => {
-                    try {
-                      const result = await useUndo.getState().tracked({
-                        path,
-                        kind: 'merge',
-                        label: `Merge ${branch.name}`,
-                        action: () => ipc.merge(path, branch.name, true),
-                      });
-                      toastOutcome(
-                        result as { status?: string; message?: string } | undefined,
-                        `Merge ${branch.name} done`,
-                      );
-                      await onRefresh();
-                      await useGraph.getState().reload(path);
-                    } catch (error) {
-                      toast.error(
-                        `Merge ${branch.name} failed: ${(error as { message?: string }).message ?? error}`,
-                      );
+                  if (mode === 'compare') {
+                    const fromOid = branch.targetOid;
+                    const toOid = repo?.headOid;
+                    if (!fromOid || !toOid) {
+                      toast.error('Could not compare — missing commit');
+                      return;
                     }
-                  })();
+                    close();
+                    useUi.getState().openRangeDiff({
+                      fromOid,
+                      toOid,
+                      fromLabel: branch.name,
+                      toLabel: repo?.headBranch ?? 'HEAD',
+                    });
+                    return;
+                  }
+                  if (mode === 'rebase') {
+                    runTracked('rebase', `Rebase onto ${branch.name}`, () =>
+                      ipc.rebase(path, branch.name),
+                    );
+                    return;
+                  }
+                  if (mode === 'squashMerge') {
+                    runTracked('merge', `Squash merge ${branch.name}`, () =>
+                      ipc.squashMerge(path, branch.name),
+                    );
+                    return;
+                  }
+                  runTracked('merge', `Merge ${branch.name}`, () =>
+                    ipc.merge(path, branch.name, true),
+                  );
                 }}
               />
             ))}
@@ -505,24 +598,173 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 
         {mode === 'commands' && (
           <>
-            <Command.Group heading="Actions">
-              <QuickKeyItems>
+            <Command.Group heading="Branches manager">
+              <PaletteItem
+                icon={<GitBranch />}
+                label="Switch Branch…"
+                hint={`${modKey()}B`}
+                onSelect={() => {
+                  close();
+                  useUi.getState().setBranchSwitcherOpen(true);
+                }}
+              />
+              <PaletteItem
+                icon={<GitBranchPlus />}
+                label="Create branch…"
+                hint={`${modKey()}⇧N`}
+                onSelect={() => {
+                  close();
+                  openDialog('createBranch');
+                }}
+              />
+              {repo?.headBranch && !repo.isDetached && (
                 <PaletteItem
-                  icon={<Palette />}
+                  icon={<Pencil />}
+                  label="Rename branch…"
+                  hint={`${modKey()}⇧R`}
+                  onSelect={() => {
+                    close();
+                    openDialog('rename', repo.headBranch ?? '');
+                  }}
+                />
+              )}
+              <PaletteItem
+                icon={<GitBranchMinus />}
+                label="Delete branches…"
+                hint={`${modKey()}⇧D`}
+                onSelect={() => {
+                  close();
+                  void openDeleteBranches(onRefresh);
+                }}
+              />
+              <PaletteItem
+                icon={<GitCommitHorizontal />}
+                label="Show on graph…"
+                onSelect={() => enterRefPicker('showOnGraph')}
+              />
+              {defaultName && !onDefaultBranch && (
+                <PaletteItem
+                  icon={<CircleArrowDown />}
+                  label={`Update from ${defaultName}`}
+                  hint={`${modKey()}⇧U`}
+                  onSelect={() => {
+                    if (!path || !defaultName) return;
+                    runTracked('merge', `Update from ${defaultName}`, () =>
+                      ipc.merge(path, defaultName, false),
+                    );
+                  }}
+                />
+              )}
+              <PaletteItem
+                icon={<GitCompare />}
+                label="Compare to branch…"
+                hint={`${modKey()}⇧B`}
+                onSelect={() => enterRefPicker('compare')}
+              />
+              <PaletteItem
+                icon={<GitMerge />}
+                label="Merge into current…"
+                hint={`${modKey()}⇧M`}
+                onSelect={() => enterRefPicker('merge')}
+              />
+              <PaletteItem
+                icon={<Combine />}
+                label="Squash and merge into current…"
+                hint={`${modKey()}⇧H`}
+                onSelect={() => enterRefPicker('squashMerge')}
+              />
+              <PaletteItem
+                icon={<ListRestart />}
+                label="Rebase current branch…"
+                hint={`${modKey()}⇧E`}
+                onSelect={() => enterRefPicker('rebase')}
+              />
+              {defaultName && repo?.headBranch && !onDefaultBranch && remotes.length > 0 && (
+                <PaletteItem
+                  icon={<ExternalLink />}
+                  label="Compare on remote"
+                  hint={`${modKey()}⇧C`}
+                  onSelect={() => {
+                    const head = repo.headBranch;
+                    if (!head || !defaultName) return;
+                    const headUpstream =
+                      branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+                    const remote = pickForgeRemote(remotes, headUpstream);
+                    const url = webUrl(remote?.url ?? remotes[0].url, {
+                      kind: 'compare',
+                      base: defaultName,
+                      head,
+                    });
+                    if (!url) {
+                      toast.error('Could not build a compare URL');
+                      return;
+                    }
+                    close();
+                    void openExternal(url);
+                  }}
+                />
+              )}
+              {defaultName && repo?.headOid && repo.headBranch && !onDefaultBranch && (
+                <PaletteItem
+                  icon={<Columns2 />}
+                  label="Preview pull request"
+                  hint={`${modKey()}⌥P`}
+                  onSelect={() => {
+                    const base = branches.find((b) => !b.isRemote && b.name === defaultName);
+                    if (!base || !repo.headOid) {
+                      toast.error('Could not preview — missing default branch');
+                      return;
+                    }
+                    close();
+                    useUi.getState().openRangeDiff({
+                      fromOid: base.targetOid,
+                      toOid: repo.headOid,
+                      fromLabel: defaultName,
+                      toLabel: repo.headBranch ?? 'HEAD',
+                    });
+                  }}
+                />
+              )}
+              {(() => {
+                const headUpstream =
+                  branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+                const prUrl = currentPullRequestUrl(
+                  repo,
+                  pickForgeRemote(remotes, headUpstream)?.url,
+                );
+                const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
+                const inApp = forgeCurrent && forgeKind !== null && forgeAccount;
+                return prUrl ? (
+                  <PaletteItem
+                    icon={<GitPullRequest />}
+                    label={`Create ${forgeNoun(forgeCurrent ? forgeKind : null)}`}
+                    onSelect={() => {
+                      close();
+                      if (inApp) openDialog('createPullRequest');
+                      else void openExternal(prUrl);
+                    }}
+                  />
+                ) : null;
+              })()}
+              <PaletteItem
+                icon={<Eraser />}
+                label="Discard all changes…"
+                hint={`${modKey()}⇧⌫`}
+                onSelect={() => {
+                  close();
+                  void confirmDiscardAllUnstaged(path);
+                }}
+              />
+            </Command.Group>
+
+            <Command.Group heading="Actions">
+                <PaletteItem
+                  icon={<Layers />}
                   label="Go to Panel…"
                   hint={`${modKey()}⇧?`}
                   onSelect={() => {
                     close();
                     useUi.getState().setPanelsOpen(true);
-                  }}
-                />
-                <PaletteItem
-                  icon={<GitBranchPlus />}
-                  label="Switch Branch…"
-                  hint={`${modKey()}B`}
-                  onSelect={() => {
-                    close();
-                    useUi.getState().setBranchSwitcherOpen(true);
                   }}
                 />
                 <PaletteItem
@@ -534,7 +776,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   }}
                 />
                 <PaletteItem
-                  icon={<Archive />}
+                  icon={<Layers2 />}
                   label="Manage stashes…"
                   onSelect={() => {
                     close();
@@ -625,8 +867,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                     />
                   ))}
                 <PaletteItem
-                  icon={<Download />}
-                  label="View on remote"
+                icon={<Globe />}
+                label="View on remote"
                   hint={`${modKey()}⇧G`}
                   onSelect={() => {
                     close();
@@ -641,29 +883,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                     openDialog('editRemotes');
                   }}
                 />
-                {(() => {
-                  const headUpstream =
-                    branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
-                  const prUrl = currentPullRequestUrl(
-                    repo,
-                    pickForgeRemote(remotes, headUpstream)?.url,
-                  );
-                  const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
-                  const inApp = forgeCurrent && forgeKind !== null && forgeAccount;
-                  return prUrl ? (
-                    <PaletteItem
-                      icon={<GitPullRequest />}
-                      label={`Create ${forgeNoun(forgeCurrent ? forgeKind : null)}`}
-                      onSelect={() => {
-                        close();
-                        if (inApp) openDialog('createPullRequest');
-                        else void openExternal(prUrl);
-                      }}
-                    />
-                  ) : null;
-                })()}
                 <PaletteItem
-                  icon={<RefreshCw />}
+                  icon={<CloudDownload />}
                   label="Fetch (with tags)"
                   hint={`${modKey()}⇧T`}
                   onSelect={() => {
@@ -675,7 +896,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   remotes.map((remote) => (
                     <PaletteItem
                       key={`fetch-${remote.name}`}
-                      icon={<RefreshCw />}
+                      icon={<CloudDownload />}
                       label={`Fetch from ${remote.name}`}
                       onSelect={() => {
                         close();
@@ -687,7 +908,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                     />
                   ))}
                 <PaletteItem
-                  icon={<RefreshCw />}
+                  icon={<CloudOff />}
                   label="Fetch and clear local branches…"
                   onSelect={() => {
                     close();
@@ -700,36 +921,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   }}
                 />
                 <PaletteItem
-                  icon={<GitBranchPlus />}
-                  label="Create branch…"
-                  hint={`${modKey()}⇧N`}
-                  onSelect={() => {
-                    close();
-                    openDialog('createBranch');
-                  }}
-                />
-              </QuickKeyItems>
-              <PaletteItem
-                icon={<GitBranchMinus />}
-                label="Delete branches…"
-                onSelect={() => {
-                  close();
-                  void openDeleteBranches(onRefresh);
-                }}
-              />
-              <PaletteItem
-                icon={<GitCommitHorizontal />}
-                label="Show on graph…"
-                onSelect={() => enterRefPicker('showOnGraph')}
-              />
-              <PaletteItem
-                icon={<GitMerge />}
-                label="Merge into current…"
-                onSelect={() => enterRefPicker('merge')}
-              />
-              <PaletteItem
-                icon={<FolderTree />}
-                label="New worktree…"
+                  icon={<FolderPlus />}
+                  label="New worktree…"
                 onSelect={() => {
                   close();
                   openDialog('createWorktree');
@@ -795,7 +988,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 />
               )}
               <PaletteItem
-                icon={<RefreshCw />}
+                icon={<RotateCw />}
                 label="Refresh"
                 hint={`${modKey()}R`}
                 onSelect={() => {
@@ -810,15 +1003,15 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 {repoState === 'rebase' && (
                   <>
                     <PaletteItem
-                      icon={<Redo2 />}
+                      icon={<Play />}
                       label="Continue rebase"
                       onSelect={continueRebase}
                     />
-                    <PaletteItem icon={<Undo2 />} label="Abort rebase" onSelect={abortRebase} />
+                    <PaletteItem icon={<Ban />} label="Abort rebase" onSelect={abortRebase} />
                   </>
                 )}
                 {repoState === 'merge' && (
-                  <PaletteItem icon={<Undo2 />} label="Abort merge" onSelect={abortMerge} />
+                  <PaletteItem icon={<Ban />} label="Abort merge" onSelect={abortMerge} />
                 )}
                 <PaletteItem
                   icon={<Check />}
@@ -848,7 +1041,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   />
                 )}
               <PaletteItem
-                icon={<FolderGit2 />}
+                icon={<FolderDown />}
                 label="Clone repository…"
                 onSelect={() => {
                   close();
@@ -995,7 +1188,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 }}
               />
               <PaletteItem
-                icon={<SquareTerminal />}
+                icon={<HardDriveDownload />}
                 label="Install command line tool"
                 onSelect={() => {
                   close();
@@ -1020,7 +1213,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 
             <Command.Group heading="Help">
               <PaletteItem
-                icon={<Download />}
+                icon={<BookOpen />}
                 label="Documentation"
                 onSelect={async () => {
                   close();
@@ -1028,7 +1221,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 }}
               />
               <PaletteItem
-                icon={<Download />}
+                icon={<Bug />}
                 label="Report Issue…"
                 onSelect={async () => {
                   close();
@@ -1038,8 +1231,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
             </Command.Group>
           </>
         )}
-      </Command.List>
-    </Command.Dialog>
+    </PaletteShell>
   );
 }
 
@@ -1049,92 +1241,4 @@ function ThemePreviewSync() {
     if (THEMES.some((t) => t.id === value)) applyTheme(value as Theme);
   }, [value]);
   return null;
-}
-
-function QuickKeyItems({ children }: { children: React.ReactNode }) {
-  const [quickKeys, setQuickKeys] = React.useState<Map<number, number>>(new Map());
-
-  React.useEffect(() => {
-    const updateQuickKeys = () => {
-      const items = Array.from(
-        document.querySelectorAll('[cmdk-item]:not([data-disabled="true"])'),
-      );
-      const newQuickKeys = new Map<number, number>();
-      items.forEach((item, index) => {
-        if (index < 9 && item instanceof HTMLElement) {
-          const itemIndex = parseInt(item.getAttribute('data-item-index') ?? '-1');
-          if (itemIndex >= 0) {
-            newQuickKeys.set(itemIndex, index + 1);
-          }
-        }
-      });
-      setQuickKeys(newQuickKeys);
-    };
-
-    const timer = setTimeout(updateQuickKeys, 0);
-    return () => clearTimeout(timer);
-  });
-
-  let itemIndex = 0;
-  return (
-    <>
-      {React.Children.map(children, (child) => {
-        if (!React.isValidElement(child)) return child;
-        const currentIndex = itemIndex++;
-        const quickKey = quickKeys.get(currentIndex);
-        return React.cloneElement(
-          child as React.ReactElement<{ quickKey?: number; 'data-item-index'?: number }>,
-          {
-            quickKey,
-            'data-item-index': currentIndex,
-          },
-        );
-      })}
-    </>
-  );
-}
-
-function PaletteItem({
-  icon,
-  label,
-  hint,
-  quickKey,
-  value,
-  keywords,
-  active,
-  onSelect,
-  ...rest
-}: {
-  icon: React.ReactNode;
-  label: string;
-  hint?: string;
-  quickKey?: number;
-  value?: string;
-  keywords?: string[];
-  active?: boolean;
-  onSelect: () => void;
-  'data-item-index'?: number;
-}) {
-  return (
-    <Command.Item
-      value={value ?? label}
-      keywords={keywords}
-      onSelect={() => {
-        onSelect();
-      }}
-      className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground data-[selected=true]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted"
-      {...rest}
-    >
-      {icon}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hint && <span className="shrink-0 text-[11px] text-muted/70">{hint}</span>}
-      {active && <Check className="size-3.5 shrink-0 text-primary" />}
-      {quickKey !== undefined && (
-        <span className="flex shrink-0 items-center gap-0.5 opacity-60">
-          <Kbd className="text-[10px]">{modKey()}</Kbd>
-          <Kbd className="text-[10px]">{quickKey}</Kbd>
-        </span>
-      )}
-    </Command.Item>
-  );
 }

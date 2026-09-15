@@ -410,32 +410,101 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         Some("CmdOrCtrl+Shift+M"),
     )?;
+    let squash_merge = MenuItem::with_id(
+        app,
+        "squash-merge",
+        if IS_MACOS {
+            "Squash and Merge into Current Branch…"
+        } else {
+            "Squash and merge into current branch…"
+        },
+        true,
+        Some("CmdOrCtrl+Shift+H"),
+    )?;
+    let rebase_branch = MenuItem::with_id(
+        app,
+        "rebase-branch",
+        if IS_MACOS {
+            "Rebase Current Branch…"
+        } else {
+            "R&ebase current branch…"
+        },
+        true,
+        Some("CmdOrCtrl+Shift+E"),
+    )?;
+    let discard_all = MenuItem::with_id(
+        app,
+        "discard-all",
+        if IS_MACOS {
+            "Discard All Changes…"
+        } else {
+            "Discard all changes…"
+        },
+        true,
+        Some("CmdOrCtrl+Shift+Backspace"),
+    )?;
+    let update_from_default = MenuItem::with_id(
+        app,
+        "update-from-default",
+        if IS_MACOS {
+            "Update from Default Branch"
+        } else {
+            "Update from default branch"
+        },
+        true,
+        Some("CmdOrCtrl+Shift+U"),
+    )?;
+    let compare_to_branch = MenuItem::with_id(
+        app,
+        "compare-to-branch",
+        if IS_MACOS {
+            "Compare to Branch…"
+        } else {
+            "Compare to branch…"
+        },
+        true,
+        Some("CmdOrCtrl+Shift+B"),
+    )?;
+    let compare_on_remote = MenuItem::with_id(
+        app,
+        "compare-on-remote",
+        if IS_MACOS {
+            "Compare on Remote"
+        } else {
+            "Compare on remote"
+        },
+        true,
+        Some("CmdOrCtrl+Shift+C"),
+    )?;
+    let preview_pr = MenuItem::with_id(
+        app,
+        "preview-pr",
+        if IS_MACOS {
+            "Preview Pull Request"
+        } else {
+            "Preview pull request"
+        },
+        true,
+        Some(if IS_MACOS { "Alt+Cmd+P" } else { "Ctrl+Alt+P" }),
+    )?;
 
     let branch_menu = SubmenuBuilder::new(app, if IS_MACOS { "Branch" } else { "&Branch" })
         .item(&new_branch)
         .item(&rename_branch)
         .item(&delete_branch)
         .separator()
-        .text(
-            "discard-all",
-            if IS_MACOS {
-                "Discard All Changes…"
-            } else {
-                "Discard all changes…"
-            },
-        )
+        .item(&discard_all)
         .item(&stash_changes)
         .separator()
+        .item(&update_from_default)
+        .item(&compare_to_branch)
         .item(&merge_branch)
-        .text(
-            "rebase-branch",
-            if IS_MACOS {
-                "Rebase Current Branch…"
-            } else {
-                "R&ebase current branch…"
-            },
-        )
+        .item(&squash_merge)
+        .item(&rebase_branch)
         .separator()
+        .item(&compare_on_remote)
+        .separator()
+        .item(&preview_pr)
         .text(
             "create-pr",
             if IS_MACOS {

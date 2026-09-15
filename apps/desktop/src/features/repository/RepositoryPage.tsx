@@ -221,13 +221,7 @@ export function RepositoryPage() {
     { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
 
     // View toggles - Desktop-aligned shortcuts
-    {
-      combo: 'mod+b',
-      handler: () => {
-        const ui = useUi.getState();
-        ui.setBranchSwitcherOpen(!ui.branchSwitcherOpen);
-      },
-    },
+    { combo: 'mod+b', handler: () => useUi.getState().setBranchSwitcherOpen(true) },
     { combo: 'ctrl+`', handler: () => toggleTerminal() },
 
     // Commit flow - Desktop-aligned

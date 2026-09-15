@@ -64,7 +64,7 @@ A **Panel** is a transient overlay you open and dismiss. A Surface stays in the 
 _Avoid_: surface（工作面）, dialog（当统称这类入口时用 Panel）, 弹窗（口头说法）
 
 **Command palette**:
-The ⌘K list of operations (its Actions group). An entry point, not a place work is done.
+The ⌘K list of operations. Branch commands sit in the **Branches manager** group (switch, create, rename, delete, graph filter, merge / squash / rebase, compare, preview PR, discard). Other ops stay under Actions. Pickers still need a second step after you choose the command.
 _Avoid_: Go to Panel（面板索引）, Actions（那是组名，不是这块面板）
 
 **Go to Panel**:
@@ -76,8 +76,9 @@ The ⌘O Panel of recents. While it is open, ⌘1–9 pick a row; after it close
 _Avoid_: Open（打开文件选择器）, Welcome（欢迎页也列出最近仓库，但不是这块面板）, 最近项目
 
 **Switch branch**:
-The toolbar dropdown next to the repository name (⌘B), same place as Desktop’s branch list. Recent, locals, remotes, and pull requests. Click checks out. Create branch… is the footer. Show on graph and Merge into current are ⌘K pickers.
-_Avoid_: Show Branches List（显示分支列表 — Desktop 菜单名）, Branches list（分支列表 — 口头可以，正式名是 Switch branch）, 分支面板（当指已删除的 Sidebar）, Manage branches（没有这块 Settings 式窗口）, Command palette for this list（那是居中面板，这个是下拉）
+The ⌘B / ⌘K Panel of branches (current first, then locals, remotes, pull requests). One list, Enter checks out. Create branch… is ⌘K / ⌘⇧N, not in this list. Show on graph, Merge, Squash and merge, Rebase, and Compare to branch are ⌘K pickers. Rename, Discard all, Update from main/master, Compare on remote, and Preview pull request are ⌘K commands (same as the native Branch menu).
+The toolbar chip next to the repository name opens a **dropdown of the same list** — that dropdown is only from the chip, not from ⌘B.
+_Avoid_: Show Branches List（显示分支列表）, Branches list（分支列表）, 分支面板（当指已删除的 Sidebar）, Manage branches（没有这块 Settings 式窗口）
 
 **Manage tags**:
 The Palette of tags: filter, enter a row for push / checkout detached / delete.
