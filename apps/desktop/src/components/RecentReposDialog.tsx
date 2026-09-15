@@ -1,7 +1,7 @@
 import { Badge, cn, Kbd, Spinner } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
 import { AlertTriangle, Clock, FolderGit2, FolderOpen, FolderTree } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { pickDirectory } from '@/core/ipc';
@@ -53,13 +53,10 @@ export function RecentReposDialog() {
     };
   }, [recents, recentReposOpen]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return recents;
-    return recents.filter(
-      (r) => r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q),
-    );
-  }, [recents, query]);
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? recents.filter((r) => r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
+    : recents;
 
   const openRepository = async (path: string) => {
     if (opening !== null) return;

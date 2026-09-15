@@ -1,5 +1,5 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** GitHub Desktop `DefaultDiffExpansionStep`. */
 export const DEFAULT_EXPAND_STEP = 20;
@@ -254,17 +254,15 @@ export function useExpandedDiff(
     if (wholeFile) setLive(original);
   }, [wholeFile, original]);
 
-  const lines = useMemo(() => (fileText == null ? null : splitFileLines(fileText)), [fileText]);
+  const lines = fileText == null ? null : splitFileLines(fileText);
   const expandable = canExpandDiff(original, fileText);
 
-  const shown = useMemo(() => {
-    if (!original) return null;
-    if (source.current !== original) return original;
-    if (wholeFile && expandable && lines) {
-      return expandWholeTextDiff(original, lines);
-    }
-    return live ?? original;
-  }, [original, live, wholeFile, expandable, lines]);
+  const shown =
+    !original || source.current !== original
+      ? original
+      : wholeFile && expandable && lines
+        ? expandWholeTextDiff(original, lines)
+        : (live ?? original);
 
   const expand = (hunkIndex: number, kind: ExpansionKind) => {
     if (!lines || !live) return;

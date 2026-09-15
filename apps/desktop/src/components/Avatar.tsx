@@ -1,5 +1,5 @@
 import { cn } from '@angkorgit/design-system';
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { avatarHue, initials } from '@/shared/utils';
 
 const hashCache = new Map<string, Promise<string>>();
@@ -29,7 +29,7 @@ function cachedUrl(email: string, size: number): string | null {
   return urlCache.get(`${normalizeEmail(email)}|${size}`) ?? null;
 }
 
-export const Avatar = memo(function Avatar({
+export function Avatar({
   name,
   email,
   size = 20,
@@ -104,4 +104,4 @@ export const Avatar = memo(function Avatar({
       )}
     </span>
   );
-});
+}

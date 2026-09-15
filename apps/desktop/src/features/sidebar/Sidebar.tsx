@@ -67,7 +67,7 @@ import {
   Tag as TagIcon,
   Undo2,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { TagMinus } from '@/components/TagMinus';
@@ -319,11 +319,8 @@ export function Sidebar() {
 
   const path = repo?.path ?? '';
 
-  const heldBy = useMemo(() => {
-    const map = new Map<string, WorktreeInfo>();
-    for (const wt of worktrees) if (wt.branch && !wt.isCurrent) map.set(wt.branch, wt);
-    return map;
-  }, [worktrees]);
+  const heldBy = new Map<string, WorktreeInfo>();
+  for (const wt of worktrees) if (wt.branch && !wt.isCurrent) heldBy.set(wt.branch, wt);
   const worktreeDirty = (wt: WorktreeInfo) =>
     wt.isCurrent ? (status?.files.length ?? 0) > 0 : wt.isDirty === true;
   const openWorktree = (wt: WorktreeInfo) => {
@@ -560,40 +557,25 @@ export function Sidebar() {
   };
 
   const q = filterQuery.trim().toLowerCase();
-  const locals = useMemo(
-    () => branches.filter((b) => !b.isRemote && (!q || b.name.toLowerCase().includes(q))),
-    [branches, q],
+  const locals = branches.filter((b) => !b.isRemote && (!q || b.name.toLowerCase().includes(q)));
+  const remoteBranches = branches.filter(
+    (b) => b.isRemote && (!q || b.name.toLowerCase().includes(q)),
   );
-  const remoteBranches = useMemo(
-    () => branches.filter((b) => b.isRemote && (!q || b.name.toLowerCase().includes(q))),
-    [branches, q],
+  const filteredTags = tags.filter((t) => !q || t.name.toLowerCase().includes(q));
+  const unpushedTagSet = new Set(unpushedTags);
+  const filteredWorktrees = worktrees.filter(
+    (w) => !q || w.name.toLowerCase().includes(q) || (w.branch ?? '').toLowerCase().includes(q),
   );
-  const filteredTags = useMemo(
-    () => tags.filter((t) => !q || t.name.toLowerCase().includes(q)),
-    [tags, q],
-  );
-  const unpushedTagSet = useMemo(() => new Set(unpushedTags), [unpushedTags]);
-  const filteredWorktrees = useMemo(
-    () =>
-      worktrees.filter(
-        (w) => !q || w.name.toLowerCase().includes(q) || (w.branch ?? '').toLowerCase().includes(q),
-      ),
-    [worktrees, q],
-  );
-  const filteredPrs = useMemo(
-    () =>
-      forgePrs.filter(
-        (pr) =>
-          !q ||
-          pr.title.toLowerCase().includes(q) ||
-          pr.sourceBranch.toLowerCase().includes(q) ||
-          `#${pr.number}`.includes(q),
-      ),
-    [forgePrs, q],
+  const filteredPrs = forgePrs.filter(
+    (pr) =>
+      !q ||
+      pr.title.toLowerCase().includes(q) ||
+      pr.sourceBranch.toLowerCase().includes(q) ||
+      `#${pr.number}`.includes(q),
   );
 
-  const localTree = useMemo(() => buildBranchTree(locals), [locals]);
-  const remoteTree = useMemo(() => buildBranchTree(remoteBranches), [remoteBranches]);
+  const localTree = buildBranchTree(locals);
+  const remoteTree = buildBranchTree(remoteBranches);
 
   const noFilterMatches =
     q !== '' &&

@@ -12,7 +12,7 @@ import {
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import {
   FileTree,
@@ -129,8 +129,8 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
 
   const path = repo?.path ?? '';
 
-  const fromCommit = useMemo(() => commits.find((c) => c.oid === fromOid), [commits, fromOid]);
-  const toCommit = useMemo(() => commits.find((c) => c.oid === toOid), [commits, toOid]);
+  const fromCommit = commits.find((c) => c.oid === fromOid);
+  const toCommit = commits.find((c) => c.oid === toOid);
 
   useEffect(() => {
     if (!path || !fromOid || !toOid) return;
@@ -156,25 +156,18 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     };
   }, [path, fromOid, toOid]);
 
-  const fileInfo = useMemo(
-    (): CommitFileInfo[] =>
-      diffs.map((d) => ({
-        path: d.path,
-        oldPath: d.oldPath ?? null,
-        status: d.status as CommitFileInfo['status'],
-        additions: d.additions,
-        deletions: d.deletions,
-        isBinary: d.isBinary,
-        isImage: d.isImage,
-        sourceOid: undefined,
-      })),
-    [diffs],
-  );
+  const fileInfo: CommitFileInfo[] = diffs.map((d) => ({
+    path: d.path,
+    oldPath: d.oldPath ?? null,
+    status: d.status as CommitFileInfo['status'],
+    additions: d.additions,
+    deletions: d.deletions,
+    isBinary: d.isBinary,
+    isImage: d.isImage,
+    sourceOid: undefined,
+  }));
 
-  const filtered = useMemo(
-    () => sortFilesByPath(filterFiles(fileInfo, diffPath, filter), diffPath),
-    [fileInfo, filter],
-  );
+  const filtered = sortFilesByPath(filterFiles(fileInfo, diffPath, filter), diffPath);
 
   const scrollRef = useRef<HTMLDivElement>(null!);
 

@@ -1,6 +1,6 @@
 import { Badge, Button, cn, Hint } from '@angkorgit/design-system';
 import { AlertTriangle, CircleCheck, FileDiff, MessageCircleCode, Pencil } from 'lucide-react';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode } from 'react';
 import { stickyGlassClass } from '@/components/StickyListHeader';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -59,15 +59,13 @@ export function WipRow({
   const selectedOid = useGraph((s) => s.selectedOid);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
 
-  const counts = useMemo(() => {
-    const files = status?.files ?? [];
-    return {
-      total: files.length,
-      staged: files.filter((f) => f.staged).length,
-      unstaged: files.filter((f) => f.unstaged).length,
-      conflicted: conflicts.length,
-    };
-  }, [status, conflicts]);
+  const files = status?.files ?? [];
+  const counts = {
+    total: files.length,
+    staged: files.filter((f) => f.staged).length,
+    unstaged: files.filter((f) => f.unstaged).length,
+    conflicted: conflicts.length,
+  };
 
   if (counts.total === 0) return null;
 

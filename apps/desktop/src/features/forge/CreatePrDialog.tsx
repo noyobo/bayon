@@ -25,7 +25,7 @@ import {
   Textarea,
 } from '@angkorgit/design-system';
 import { ArrowRight, Eye, GitPullRequest, Sparkles, Square, Users } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -75,20 +75,15 @@ export function CreatePrDialog() {
 
   const path = repo?.path ?? '';
   const source = repo?.headBranch ?? '';
-  const provider = useMemo(
-    () => (remote && path ? forgeProviderFor(path, remote) : null),
-    [remote, path],
-  );
+  const provider = remote && path ? forgeProviderFor(path, remote) : null;
   const noun = forgeNoun(provider?.kind);
 
   const remotePrefix = `${remoteName ?? 'origin'}/`;
-  const baseOptions = useMemo(() => {
-    const names = branches
-      .filter((b) => b.isRemote && b.name.startsWith(remotePrefix))
-      .map((b) => b.name.slice(remotePrefix.length))
-      .filter((name) => name && name !== source && name !== 'HEAD');
-    return [...new Set(names)].sort();
-  }, [branches, remotePrefix, source]);
+  const names = branches
+    .filter((b) => b.isRemote && b.name.startsWith(remotePrefix))
+    .map((b) => b.name.slice(remotePrefix.length))
+    .filter((name) => name && name !== source && name !== 'HEAD');
+  const baseOptions = [...new Set(names)].sort();
 
   const head = branches.find((b) => !b.isRemote && b.isHead);
   const notPushed = !head?.upstream;
@@ -217,13 +212,9 @@ export function CreatePrDialog() {
     }
   };
 
-  const visibleCandidates = useMemo(
-    () =>
-      accountUsername
-        ? candidates.filter((user) => user.username.toLowerCase() !== accountUsername.toLowerCase())
-        : candidates,
-    [candidates, accountUsername],
-  );
+  const visibleCandidates = accountUsername
+    ? candidates.filter((user) => user.username.toLowerCase() !== accountUsername.toLowerCase())
+    : candidates;
 
   const submit = async () => {
     if (!provider || !title.trim() || !base || !source || notPushed || submitting) return;

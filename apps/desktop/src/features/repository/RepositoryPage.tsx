@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { CommandPalette } from '@/components/CommandPalette';
 import { StatusBar } from '@/components/StatusBar';
@@ -152,11 +152,10 @@ export function RepositoryPage() {
 
   const repoRemotes = useRepo((s) => s.remotes);
   const repoBranches = useRepo((s) => s.branches);
-  const forgeKey = useMemo(() => {
-    if (repoRemotes.length === 0) return '';
-    const upstream = repoBranches.find((b) => !b.isRemote && b.isHead)?.upstream ?? '';
-    return `${repoRemotes.map((r) => `${r.name}=${r.url}`).join(',')}|${upstream}`;
-  }, [repoRemotes, repoBranches]);
+  const forgeKey =
+    repoRemotes.length === 0
+      ? ''
+      : `${repoRemotes.map((r) => `${r.name}=${r.url}`).join(',')}|${repoBranches.find((b) => !b.isRemote && b.isHead)?.upstream ?? ''}`;
   const showPullRequests = useSettings((s) => s.showPullRequests);
   useEffect(() => {
     if (repoPath && forgeKey && showPullRequests) void useForge.getState().load();
@@ -209,170 +208,166 @@ export function RepositoryPage() {
     };
   }, [repoPath, autoFetchMinutes]);
 
-  const refreshAll = useCallback(async () => {
+  const refreshAll = async () => {
     if (!repo) return;
     await refresh();
     await reload(repo.path);
-  }, [repo, refresh, reload]);
+  };
 
-  const shortcuts = useMemo(
-    () => [
-      // Command palette - Desktop uses Cmd+K style
-      { combo: 'mod+k', handler: () => setPaletteOpen(true) },
+  useShortcuts([
+    // Command palette - Desktop uses Cmd+K style
+    { combo: 'mod+k', handler: () => setPaletteOpen(true) },
 
-      // Panels palette - Go to Panel
-      { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
+    // Panels palette - Go to Panel
+    { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
 
-      // View toggles - Desktop-aligned shortcuts
-      { combo: 'mod+b', handler: () => useUi.getState().setBranchSwitcherOpen(true) }, // Desktop: Cmd+B opens branch switcher
-      { combo: 'ctrl+`', handler: () => toggleTerminal() },
-      { combo: 'mod+l', handler: () => toggleSidebar() }, // REMAPPED: Sidebar toggle from Cmd+B to Cmd+L
+    // View toggles - Desktop-aligned shortcuts
+    { combo: 'mod+b', handler: () => useUi.getState().setBranchSwitcherOpen(true) }, // Desktop: Cmd+B opens branch switcher
+    { combo: 'ctrl+`', handler: () => toggleTerminal() },
+    { combo: 'mod+l', handler: () => toggleSidebar() }, // REMAPPED: Sidebar toggle from Cmd+B to Cmd+L
 
-      // Commit flow - Desktop-aligned
-      { combo: 'mod+g', handler: () => useUi.getState().focusCommitSummary() }, // Focus commit summary (Desktop: Cmd+G)
+    // Commit flow - Desktop-aligned
+    { combo: 'mod+g', handler: () => useUi.getState().focusCommitSummary() }, // Focus commit summary (Desktop: Cmd+G)
 
-      // View on forge - git-open equivalent (Desktop: Cmd+Shift+G)
-      {
-        combo: 'mod+shift+g',
-        handler: async () => {
-          if (!repo) return;
-          const { viewOnRemoteOperation } = await import('./operations');
-          await viewOnRemoteOperation({
-            path: repo.path,
-            branches: useRepo.getState().branches,
-            remotes: useRepo.getState().remotes,
-            source: 'keyboard-shortcut',
-          });
-        },
+    // View on forge - git-open equivalent (Desktop: Cmd+Shift+G)
+    {
+      combo: 'mod+shift+g',
+      handler: async () => {
+        if (!repo) return;
+        const { viewOnRemoteOperation } = await import('./operations');
+        await viewOnRemoteOperation({
+          path: repo.path,
+          branches: useRepo.getState().branches,
+          remotes: useRepo.getState().remotes,
+          source: 'keyboard-shortcut',
+        });
       },
+    },
 
-      // Tab management - AngKorGit multi-repo feature
-      // EXCEPTION: Keep Cmd+1-9 for tab switching (core AngKorGit feature)
-      // EXCEPTION: Close All Tabs stays on Cmd+Shift+W (explicit product decision)
-      {
-        combo: 'mod+shift+w',
-        handler: () => {
-          const tabs = useUi.getState().repoTabs;
-          tabs.forEach((path) => killTerminalSession(path));
-          useUi.getState().closeAllTabs();
-          useRepo.getState().close();
-          navigate('/welcome');
-        },
+    // Tab management - AngKorGit multi-repo feature
+    // EXCEPTION: Keep Cmd+1-9 for tab switching (core AngKorGit feature)
+    // EXCEPTION: Close All Tabs stays on Cmd+Shift+W (explicit product decision)
+    {
+      combo: 'mod+shift+w',
+      handler: () => {
+        const tabs = useUi.getState().repoTabs;
+        tabs.forEach((path) => killTerminalSession(path));
+        useUi.getState().closeAllTabs();
+        useRepo.getState().close();
+        navigate('/welcome');
       },
+    },
 
-      // Undo/Redo - Desktop-aligned
-      {
-        combo: 'mod+z',
-        skipInInput: true,
-        handler: () => {
-          const path = useRepo.getState().repo?.path;
-          if (path)
-            void useUndo
-              .getState()
-              .undo(path)
-              .then((ok) => {
-                if (ok) void refreshAll();
-              });
-        },
+    // Undo/Redo - Desktop-aligned
+    {
+      combo: 'mod+z',
+      skipInInput: true,
+      handler: () => {
+        const path = useRepo.getState().repo?.path;
+        if (path)
+          void useUndo
+            .getState()
+            .undo(path)
+            .then((ok) => {
+              if (ok) void refreshAll();
+            });
       },
-      {
-        combo: 'mod+shift+z',
-        skipInInput: true,
-        handler: () => {
-          const path = useRepo.getState().repo?.path;
-          if (path)
-            void useUndo
-              .getState()
-              .redo(path)
-              .then((ok) => {
-                if (ok) void refreshAll();
-              });
-        },
+    },
+    {
+      combo: 'mod+shift+z',
+      skipInInput: true,
+      handler: () => {
+        const path = useRepo.getState().repo?.path;
+        if (path)
+          void useUndo
+            .getState()
+            .redo(path)
+            .then((ok) => {
+              if (ok) void refreshAll();
+            });
       },
+    },
 
-      // Repository actions
-      { combo: 'mod+r', handler: () => void refreshAll() }, // Refresh (AngKorGit-specific)
-      { combo: 'mod+enter', handler: () => commitShortcut.current?.() }, // Commit when focused
+    // Repository actions
+    { combo: 'mod+r', handler: () => void refreshAll() }, // Refresh (AngKorGit-specific)
+    { combo: 'mod+enter', handler: () => commitShortcut.current?.() }, // Commit when focused
 
-      // Repository sync operations - Desktop-aligned
-      {
-        combo: 'mod+p',
-        handler: async () => {
-          if (!repo || busy) return;
-          const { pushOperation } = await import('./operations');
-          await pushOperation({
-            path: repo.path,
-            branches: useRepo.getState().branches,
-            remotes: useRepo.getState().remotes,
-            source: 'keyboard-shortcut',
-          });
-        },
+    // Repository sync operations - Desktop-aligned
+    {
+      combo: 'mod+p',
+      handler: async () => {
+        if (!repo || busy) return;
+        const { pushOperation } = await import('./operations');
+        await pushOperation({
+          path: repo.path,
+          branches: useRepo.getState().branches,
+          remotes: useRepo.getState().remotes,
+          source: 'keyboard-shortcut',
+        });
       },
-      {
-        combo: 'mod+shift+p',
-        handler: async () => {
-          if (!repo || busy) return;
-          const { pullOperation } = await import('./operations');
-          await pullOperation({
-            path: repo.path,
-            branches: useRepo.getState().branches,
-            remotes: useRepo.getState().remotes,
-            source: 'keyboard-shortcut',
-          });
-        },
+    },
+    {
+      combo: 'mod+shift+p',
+      handler: async () => {
+        if (!repo || busy) return;
+        const { pullOperation } = await import('./operations');
+        await pullOperation({
+          path: repo.path,
+          branches: useRepo.getState().branches,
+          remotes: useRepo.getState().remotes,
+          source: 'keyboard-shortcut',
+        });
       },
-      {
-        combo: 'mod+shift+t',
-        handler: async () => {
-          if (!repo || busy) return;
-          const { fetchOperation } = await import('./operations');
-          await fetchOperation({
-            path: repo.path,
-            branches: useRepo.getState().branches,
-            remotes: useRepo.getState().remotes,
-            source: 'keyboard-shortcut',
-          });
-        },
+    },
+    {
+      combo: 'mod+shift+t',
+      handler: async () => {
+        if (!repo || busy) return;
+        const { fetchOperation } = await import('./operations');
+        await fetchOperation({
+          path: repo.path,
+          branches: useRepo.getState().branches,
+          remotes: useRepo.getState().remotes,
+          source: 'keyboard-shortcut',
+        });
       },
+    },
 
-      // Branch operations - Desktop-aligned
-      {
-        combo: 'mod+shift+n',
-        handler: () => useUi.getState().openDialog('createBranch'),
-      },
-      {
-        combo: 'mod+shift+s',
-        handler: () => useUi.getState().openDialog('createStash'),
-      },
+    // Branch operations - Desktop-aligned
+    {
+      combo: 'mod+shift+n',
+      handler: () => useUi.getState().openDialog('createBranch'),
+    },
+    {
+      combo: 'mod+shift+s',
+      handler: () => useUi.getState().openDialog('createStash'),
+    },
 
-      // Settings - Desktop-aligned
-      {
-        combo: 'mod+,',
-        handler: () => useUi.getState().openDialog('settings'),
-      },
+    // Settings - Desktop-aligned
+    {
+      combo: 'mod+,',
+      handler: () => useUi.getState().openDialog('settings'),
+    },
 
-      // Escape - close overlays
-      {
-        combo: 'escape',
-        skipWhenOverlayOpen: false,
-        handler: () => {
-          const ui = useUi.getState();
-          if (ui.conflictFile) return;
-          if (ui.previewSidebarOpen) {
-            ui.setPreviewSidebarOpen(false);
-            return;
-          }
-          if (ui.centerEditor) editorCloseShortcut.current?.();
-          else if (ui.rangeDiff) closeRangeDiff();
-          else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
-          else if (ui.fileView?.kind === 'blame') ui.closeBlame();
-          else if (ui.fileView) closeCenterDiff();
-        },
+    // Escape - close overlays
+    {
+      combo: 'escape',
+      skipWhenOverlayOpen: false,
+      handler: () => {
+        const ui = useUi.getState();
+        if (ui.conflictFile) return;
+        if (ui.previewSidebarOpen) {
+          ui.setPreviewSidebarOpen(false);
+          return;
+        }
+        if (ui.centerEditor) editorCloseShortcut.current?.();
+        else if (ui.rangeDiff) closeRangeDiff();
+        else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
+        else if (ui.fileView?.kind === 'blame') ui.closeBlame();
+        else if (ui.fileView) closeCenterDiff();
       },
-    ],
-    [setPaletteOpen, toggleTerminal, toggleSidebar, refreshAll, closeCenterDiff, closeRangeDiff],
-  );
-  useShortcuts(shortcuts);
+    },
+  ]);
 
   if (!repo) return <Navigate to="/welcome" replace />;
 

@@ -1,7 +1,7 @@
 import type { DiffLine, FileDiff } from '@angkorgit/core';
 import { Button, Hint, Kbd, ToggleButton } from '@angkorgit/design-system';
 import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import type { SearchRange, SearchRanges } from './diffShared';
 import { flattenDiff, flatRowHeight, panControllers } from './VirtualDiff';
@@ -42,26 +42,23 @@ export function useDiffFind(
   const [current, setCurrent] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const matches = useMemo(
-    () => (diff && open ? findMatches(diff, query, caseSensitive) : []),
-    [diff, open, query, caseSensitive],
-  );
+  const matches = diff && open ? findMatches(diff, query, caseSensitive) : [];
   const bounded = matches.length > 0 ? current % matches.length : 0;
 
   useEffect(() => {
     setCurrent(0);
   }, [query, caseSensitive, diff]);
 
-  const search = useMemo<SearchRanges | undefined>(() => {
-    if (!open || matches.length === 0) return undefined;
+  let search: SearchRanges | undefined;
+  if (open && matches.length > 0) {
     const map: SearchRanges = new Map();
     matches.forEach((m, i) => {
       const ranges = map.get(m.line) ?? [];
       ranges.push({ start: m.start, end: m.end, current: i === bounded });
       map.set(m.line, ranges);
     });
-    return map;
-  }, [open, matches, bounded]);
+    search = map;
+  }
 
   useEffect(() => {
     if (!open || matches.length === 0 || !diff) return;

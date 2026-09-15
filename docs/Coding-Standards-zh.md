@@ -82,7 +82,7 @@ cd apps/desktop/src-tauri && cargo test
 
 ## 性能
 
-大列表用 `@tanstack/react-virtual`（`VirtualDiff`、commit graph 已有先例）。少不必要的重渲染。非关键资源懒加载。
+大列表用 `@tanstack/react-virtual`（`VirtualDiff`、commit graph 已有先例）。React Compiler 会自动 memo，不要默认再写 `useMemo` / `useCallback` / `React.memo`。非关键资源懒加载。
 
 ## 无障碍
 

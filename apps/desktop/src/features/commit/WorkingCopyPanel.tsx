@@ -41,16 +41,7 @@ import {
   SearchCheck,
   X,
 } from 'lucide-react';
-import {
-  Fragment,
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
@@ -82,7 +73,7 @@ import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileVi
 import { focusRequests, useUi } from '@/features/ui/store';
 import { useCommitDraft } from './store';
 
-const FileRow = memo(function FileRow({
+function FileRow({
   file,
   staged,
   selected,
@@ -176,7 +167,7 @@ const FileRow = memo(function FileRow({
       {row}
     </Hint>
   );
-});
+}
 
 const fileStatusPath = (file: FileStatus) => file.path;
 
@@ -347,8 +338,8 @@ export function WorkingCopyPanel() {
     };
   }, [path, status]);
 
-  const files = useMemo(() => status?.files ?? [], [status]);
-  const conflictedPaths = useMemo(() => new Set(conflicts), [conflicts]);
+  const files = status?.files ?? [];
+  const conflictedPaths = new Set(conflicts);
   const [fileQuery, setFileQuery] = useState('');
   const fileFilterOpen = useUi((s) => s.fileFilterOpen);
   const fileFilterFocusSeq = useUi((s) => s.fileFilterFocusSeq);
@@ -356,29 +347,26 @@ export function WorkingCopyPanel() {
     if (!fileFilterOpen) setFileQuery('');
   }, [fileFilterOpen]);
   const filtering = fileQuery.trim().length > 0;
-  const allStaged = useMemo(() => files.filter((f) => f.staged), [files]);
-  const allUnstaged = useMemo(
-    () => files.filter((f) => f.unstaged && !conflictedPaths.has(f.path)),
-    [files, conflictedPaths],
-  );
-  const stagedFiles = useMemo(
-    () => sortFilesByPath(filterFiles(allStaged, fileStatusPath, fileQuery), fileStatusPath),
-    [allStaged, fileQuery],
+  const allStaged = files.filter((f) => f.staged);
+  const allUnstaged = files.filter((f) => f.unstaged && !conflictedPaths.has(f.path));
+  const stagedFiles = sortFilesByPath(
+    filterFiles(allStaged, fileStatusPath, fileQuery),
+    fileStatusPath,
   );
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
-  const unstagedFiles = useMemo(
-    () => sortFilesByPath(filterFiles(allUnstaged, fileStatusPath, fileQuery), fileStatusPath),
-    [allUnstaged, fileQuery],
+  const unstagedFiles = sortFilesByPath(
+    filterFiles(allUnstaged, fileStatusPath, fileQuery),
+    fileStatusPath,
   );
-  const conflictedFiles = useMemo(() => sortFilesByPath(conflicts, (file) => file), [conflicts]);
+  const conflictedFiles = sortFilesByPath(conflicts, (file) => file);
   const conflictGuide =
     repo?.state === 'merge'
       ? 'Resolve each file, then commit to finish the merge.'
       : repo?.state === 'rebase'
         ? 'Resolve each file, then commit to finish the rebase.'
         : 'Resolve each file, then commit to finish the operation.';
-  const stagedSignature = useMemo(() => buildStagedReviewSignature(files), [files]);
+  const stagedSignature = buildStagedReviewSignature(files);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
   const showAi = aiReady || aiBusy || reviewBusy;
@@ -434,36 +422,30 @@ export function WorkingCopyPanel() {
   }, [status, multi]);
 
   const followFileView = useFileViewFollow();
-  const showDiff = useCallback(
-    (file: FileStatus, staged: boolean, mode: FileViewFollowMode = 'now') => {
-      selectFile({ path: file.path, staged });
-      followFileView(() => openCenterDiff({ path: file.path, staged }), mode);
-    },
-    [selectFile, openCenterDiff, followFileView],
-  );
+  const showDiff = (file: FileStatus, staged: boolean, mode: FileViewFollowMode = 'now') => {
+    selectFile({ path: file.path, staged });
+    followFileView(() => openCenterDiff({ path: file.path, staged }), mode);
+  };
 
   const isSubmodule = (file: string) => submodules.some((s) => s.path === file);
 
-  const discardOne = useCallback(
-    async (file: string, staged = false) => {
-      try {
-        const clean = staged
-          ? await ipc.discardStagedFile(path, file)
-          : await ipc.discardFile(path, file);
-        await refreshStatus();
-        if (!clean) {
-          toast.error(
-            useRepo.getState().submodules.some((s) => s.path === file)
-              ? `"${file}" is a submodule — open it as its own repository to discard the changes inside it.`
-              : `Could not discard "${file}" — the change is still present.`,
-          );
-        }
-      } catch (error) {
-        toast.error(`Discard failed: ${(error as { message?: string }).message ?? error}`);
+  const discardOne = async (file: string, staged = false) => {
+    try {
+      const clean = staged
+        ? await ipc.discardStagedFile(path, file)
+        : await ipc.discardFile(path, file);
+      await refreshStatus();
+      if (!clean) {
+        toast.error(
+          useRepo.getState().submodules.some((s) => s.path === file)
+            ? `"${file}" is a submodule — open it as its own repository to discard the changes inside it.`
+            : `Could not discard "${file}" — the change is still present.`,
+        );
       }
-    },
-    [path, refreshStatus],
-  );
+    } catch (error) {
+      toast.error(`Discard failed: ${(error as { message?: string }).message ?? error}`);
+    }
+  };
 
   const discardEverything = async () => {
     const before = allUnstaged.length;
@@ -488,17 +470,14 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const run = useCallback(
-    async (op: () => Promise<unknown>, errorLabel: string) => {
-      try {
-        await op();
-        await refreshStatus();
-      } catch (error) {
-        toast.error(`${errorLabel}: ${(error as { message?: string }).message ?? error}`);
-      }
-    },
-    [refreshStatus],
-  );
+  const run = async (op: () => Promise<unknown>, errorLabel: string) => {
+    try {
+      await op();
+      await refreshStatus();
+    } catch (error) {
+      toast.error(`${errorLabel}: ${(error as { message?: string }).message ?? error}`);
+    }
+  };
 
   const stageMany = (paths: string[], staged: boolean) =>
     run(
@@ -569,46 +548,37 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const toggleStage = useCallback(
-    (file: FileStatus, staged: boolean) => {
-      void run(
-        () => (staged ? ipc.unstageFile(path, file.path) : ipc.stageFile(path, file.path)),
-        staged ? 'Unstage failed' : 'Stage failed',
-      );
-    },
-    [run, path],
-  );
+  const toggleStage = (file: FileStatus, staged: boolean) => {
+    void run(
+      () => (staged ? ipc.unstageFile(path, file.path) : ipc.stageFile(path, file.path)),
+      staged ? 'Unstage failed' : 'Stage failed',
+    );
+  };
 
-  const openFileMenu = useCallback((event: React.MouseEvent, file: FileStatus, staged: boolean) => {
+  const openFileMenu = (event: React.MouseEvent, file: FileStatus, staged: boolean) => {
     event.preventDefault();
     setFileMenu({ x: event.clientX, y: event.clientY, file, staged });
-  }, []);
+  };
 
-  const requestDiscard = useCallback(
-    (file: FileStatus, staged = false) => {
-      void confirmDialog({
-        title: 'Discard changes?',
-        description: staged
-          ? file.staged === 'new'
-            ? 'This file is new — discarding removes it from the index and deletes the file. This cannot be undone.'
-            : 'The file goes back to the last commit — its staged and unstaged changes are both reverted. This cannot be undone.'
-          : file.unstaged === 'untracked'
-            ? 'This file is new — discarding reverts it and deletes the file. This cannot be undone.'
-            : 'All changes in this file will be reverted. This cannot be undone.',
-        path: file.path,
-        confirmLabel: 'Discard',
-        destructive: true,
-      }).then((ok) => {
-        if (ok) void discardOne(file.path, staged);
-      });
-    },
-    [discardOne],
-  );
+  const requestDiscard = (file: FileStatus, staged = false) => {
+    void confirmDialog({
+      title: 'Discard changes?',
+      description: staged
+        ? file.staged === 'new'
+          ? 'This file is new — discarding removes it from the index and deletes the file. This cannot be undone.'
+          : 'The file goes back to the last commit — its staged and unstaged changes are both reverted. This cannot be undone.'
+        : file.unstaged === 'untracked'
+          ? 'This file is new — discarding reverts it and deletes the file. This cannot be undone.'
+          : 'All changes in this file will be reverted. This cannot be undone.',
+      path: file.path,
+      confirmLabel: 'Discard',
+      destructive: true,
+    }).then((ok) => {
+      if (ok) void discardOne(file.path, staged);
+    });
+  };
 
-  const requestDiscardStaged = useCallback(
-    (file: FileStatus) => requestDiscard(file, true),
-    [requestDiscard],
-  );
+  const requestDiscardStaged = (file: FileStatus) => requestDiscard(file, true);
 
   const generateMessage = async () => {
     if (aiBusy) {
@@ -747,52 +717,46 @@ export function WorkingCopyPanel() {
     };
   });
 
-  const visibleOrder = useMemo(
-    () => [
-      ...unstagedFiles.map((file) => ({ file, staged: false })),
-      ...stagedFiles.map((file) => ({ file, staged: true })),
-    ],
-    [unstagedFiles, stagedFiles],
-  );
+  const visibleOrder = [
+    ...unstagedFiles.map((file) => ({ file, staged: false })),
+    ...stagedFiles.map((file) => ({ file, staged: true })),
+  ];
 
-  const onRowClick = useCallback(
-    (file: FileStatus, staged: boolean, event: React.MouseEvent) => {
-      const side = visibleOrder.filter((e) => e.staged === staged).map((e) => e.file.path);
-      if (event.shiftKey) {
-        const anchor = useUi.getState().selectedFile;
-        const from = anchor && anchor.staged === staged ? side.indexOf(anchor.path) : -1;
-        const to = side.indexOf(file.path);
-        if (from < 0 || to < 0) {
-          showDiff(file, staged);
-          return;
-        }
-        const [a, b] = from < to ? [from, to] : [to, from];
-        const paths = side.slice(a, b + 1);
-        setMulti(paths.length > 1 ? { staged, paths } : null);
+  const onRowClick = (file: FileStatus, staged: boolean, event: React.MouseEvent) => {
+    const side = visibleOrder.filter((e) => e.staged === staged).map((e) => e.file.path);
+    if (event.shiftKey) {
+      const anchor = useUi.getState().selectedFile;
+      const from = anchor && anchor.staged === staged ? side.indexOf(anchor.path) : -1;
+      const to = side.indexOf(file.path);
+      if (from < 0 || to < 0) {
+        showDiff(file, staged);
         return;
       }
-      if (event.metaKey || event.ctrlKey) {
-        const anchor = useUi.getState().selectedFile;
-        const base =
-          multi && multi.staged === staged
-            ? multi.paths
-            : anchor && anchor.staged === staged && anchor.path !== file.path
-              ? [anchor.path]
-              : [];
-        const paths = base.includes(file.path)
-          ? base.filter((p) => p !== file.path)
-          : [...base, file.path];
-        setMulti(paths.length > 1 ? { staged, paths } : null);
-        if (paths.length === 1) selectFile({ path: paths[0], staged });
-        return;
-      }
-      setMulti(null);
-      showDiff(file, staged);
-    },
-    [visibleOrder, multi, showDiff, selectFile],
-  );
+      const [a, b] = from < to ? [from, to] : [to, from];
+      const paths = side.slice(a, b + 1);
+      setMulti(paths.length > 1 ? { staged, paths } : null);
+      return;
+    }
+    if (event.metaKey || event.ctrlKey) {
+      const anchor = useUi.getState().selectedFile;
+      const base =
+        multi && multi.staged === staged
+          ? multi.paths
+          : anchor && anchor.staged === staged && anchor.path !== file.path
+            ? [anchor.path]
+            : [];
+      const paths = base.includes(file.path)
+        ? base.filter((p) => p !== file.path)
+        : [...base, file.path];
+      setMulti(paths.length > 1 ? { staged, paths } : null);
+      if (paths.length === 1) selectFile({ path: paths[0], staged });
+      return;
+    }
+    setMulti(null);
+    showDiff(file, staged);
+  };
 
-  const multiPaths = useMemo(() => new Set(multi?.paths ?? []), [multi]);
+  const multiPaths = new Set(multi?.paths ?? []);
   const inMulti = (file: FileStatus, staged: boolean) =>
     !!multi && multi.staged === staged && multiPaths.has(file.path);
   const menuMulti =

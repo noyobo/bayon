@@ -51,10 +51,8 @@ import {
 } from 'lucide-react';
 import {
   type PointerEvent as ReactPointerEvent,
-  useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -194,32 +192,32 @@ export function CommitGraph() {
 
   const path = repo?.path ?? '';
   const headOid = repo?.headOid ?? commits.find((c) => c.isHead)?.oid ?? '';
-  const reorderChainList = useMemo(() => {
+  const reorderChainList = (() => {
     if (!reorderMode || !headOid) return [] as string[];
     return firstParentChainFromHead(commits, headOid);
-  }, [reorderMode, headOid, commits]);
-  const reorderChain = useMemo(() => new Set(reorderChainList), [reorderChainList]);
+  })();
+  const reorderChain = new Set(reorderChainList);
 
   const reorderSelectionSnapshot = useRef<{
     selectedOid: string | null;
     selectedOids: string[];
   } | null>(null);
 
-  const applyGraphSelection = useCallback((selectedOid: string | null, selectedOids: string[]) => {
+  const applyGraphSelection = (selectedOid: string | null, selectedOids: string[]) => {
     useGraph.setState({ selectedOid, selectedOids, locatedOid: null });
     useGraph.getState().flushInspector();
-  }, []);
+  };
 
-  const clearReorderDrag = useCallback(() => {
+  const clearReorderDrag = () => {
     setDraggingOid(null);
     setDragOids([]);
     setHintsSuspended(false);
     setGhost(null);
     setDropTarget(null);
     dragRef.current = null;
-  }, [setHintsSuspended]);
+  };
 
-  const enterReorderMode = useCallback(() => {
+  const enterReorderMode = () => {
     const g = useGraph.getState();
     const tip = headOid || g.commits.find((c) => c.isHead)?.oid || '';
     const chain = tip ? firstParentChainFromHead(g.commits, tip) : [];
@@ -230,232 +228,218 @@ export function CommitGraph() {
     const next = filterSelectionToChain(g.selectedOid, g.selectedOids, chain);
     applyGraphSelection(next.selectedOid, next.selectedOids);
     setReorderMode(true);
-  }, [applyGraphSelection, headOid, setReorderMode]);
+  };
 
-  const exitReorderMode = useCallback(() => {
+  const exitReorderMode = () => {
     clearReorderDrag();
     const snap = reorderSelectionSnapshot.current;
     reorderSelectionSnapshot.current = null;
     if (snap) applyGraphSelection(snap.selectedOid, snap.selectedOids);
     setReorderMode(false);
-  }, [applyGraphSelection, clearReorderDrag, setReorderMode]);
+  };
 
-  const toggleReorderMode = useCallback(() => {
+  const toggleReorderMode = () => {
     if (reorderMode) exitReorderMode();
     else enterReorderMode();
-  }, [enterReorderMode, exitReorderMode, reorderMode]);
+  };
 
   const listCommits = commits;
   const listRows = compact ? flatGraphRows(commits, 0, hasMore) : rows;
 
-  const finishReorderDrag = useCallback(
-    async (drag: NonNullable<typeof dragRef.current>) => {
-      const drop = drag.drop;
-      clearReorderDrag();
-      if (!drop) {
-        toast.info('Reorder cancelled');
+  const finishReorderDrag = async (drag: NonNullable<typeof dragRef.current>) => {
+    const drop = drag.drop;
+    clearReorderDrag();
+    if (!drop) {
+      toast.info('Reorder cancelled');
+      return;
+    }
+    if (!path || !headOid) return;
+
+    if (drop.mode === 'squash') {
+      if (drag.oids.includes(drop.oid)) return;
+      const toSquashOids = drag.oids.filter((id) => id !== drop.oid);
+      const squashOids = [...toSquashOids, drop.oid];
+      const indices = squashOids.map((oid) => commits.findIndex((c) => c.oid === oid));
+      if (indices.some((i) => i < 0)) return;
+      if (indices.some((i) => commits[i].parents.length > 1)) {
+        toast.error('Cannot squash across a merge commit');
         return;
       }
-      if (!path || !headOid) return;
-
-      if (drop.mode === 'squash') {
-        if (drag.oids.includes(drop.oid)) return;
-        const toSquashOids = drag.oids.filter((id) => id !== drop.oid);
-        const squashOids = [...toSquashOids, drop.oid];
-        const indices = squashOids.map((oid) => commits.findIndex((c) => c.oid === oid));
-        if (indices.some((i) => i < 0)) return;
-        if (indices.some((i) => commits[i].parents.length > 1)) {
-          toast.error('Cannot squash across a merge commit');
-          return;
-        }
-        const max = Math.max(...indices);
-        const baseOid = commits[max].parents[0];
-        if (!baseOid) {
-          toast.error('Cannot squash from the root commit');
-          return;
-        }
-        openDialog('squashCommits', {
-          baseOid,
-          squashOntoOid: drop.oid,
-          toSquashOids,
-        });
+      const max = Math.max(...indices);
+      const baseOid = commits[max].parents[0];
+      if (!baseOid) {
+        toast.error('Cannot squash from the root commit');
         return;
       }
+      openDialog('squashCommits', {
+        baseOid,
+        squashOntoOid: drop.oid,
+        toSquashOids,
+      });
+      return;
+    }
 
-      const chain = firstParentChainFromHead(commits, headOid);
-      const targetIdx = chain.indexOf(drop.oid);
-      if (targetIdx < 0) return;
-      // newest-first: "before" = toward tip (smaller index), "after" = older (larger index).
-      const toOid =
-        drop.mode === 'before'
-          ? drop.oid
-          : targetIdx + 1 < chain.length
-            ? chain[targetIdx + 1]
-            : drop.oid;
+    const chain = firstParentChainFromHead(commits, headOid);
+    const targetIdx = chain.indexOf(drop.oid);
+    if (targetIdx < 0) return;
+    // newest-first: "before" = toward tip (smaller index), "after" = older (larger index).
+    const toOid =
+      drop.mode === 'before'
+        ? drop.oid
+        : targetIdx + 1 < chain.length
+          ? chain[targetIdx + 1]
+          : drop.oid;
 
-      const fromOid = drag.primaryOid;
-      if (fromOid === toOid) return;
-      const plan = planGraphReorder(commits, headOid, fromOid, toOid);
-      if (!plan.ok) {
-        if (plan.reason !== 'unchanged') toast.error(plan.reason);
-        return;
-      }
-      const todo = plan.orderOids.map((oid) => ({ oid, action: 'pick' as const }));
-      try {
-        await useUndo.getState().tracked({
-          path,
-          kind: 'rebase',
-          label: 'reorder commits',
-          action: () => ipc.rebaseInteractive(path, plan.baseOid, todo),
-        });
-        toast.success('Commits reordered');
-        await useRepo.getState().refresh();
-        await useGraph.getState().reload(path);
-      } catch (error) {
-        toast.error(`Reorder failed: ${(error as { message?: string }).message ?? error}`);
-      }
-    },
-    [clearReorderDrag, commits, headOid, openDialog, path],
-  );
+    const fromOid = drag.primaryOid;
+    if (fromOid === toOid) return;
+    const plan = planGraphReorder(commits, headOid, fromOid, toOid);
+    if (!plan.ok) {
+      if (plan.reason !== 'unchanged') toast.error(plan.reason);
+      return;
+    }
+    const todo = plan.orderOids.map((oid) => ({ oid, action: 'pick' as const }));
+    try {
+      await useUndo.getState().tracked({
+        path,
+        kind: 'rebase',
+        label: 'reorder commits',
+        action: () => ipc.rebaseInteractive(path, plan.baseOid, todo),
+      });
+      toast.success('Commits reordered');
+      await useRepo.getState().refresh();
+      await useGraph.getState().reload(path);
+    } catch (error) {
+      toast.error(`Reorder failed: ${(error as { message?: string }).message ?? error}`);
+    }
+  };
 
-  const onReorderPointerDown = useCallback(
-    (e: ReactPointerEvent, oid: string) => {
-      if (e.button !== 0 || e.shiftKey) return;
-      if (!reorderChain.has(oid) || !headOid) return;
-      e.preventDefault();
-      const commit = commits.find((c) => c.oid === oid);
-      if (!commit) return;
-      setHintsSuspended(true);
+  const onReorderPointerDown = (e: ReactPointerEvent, oid: string) => {
+    if (e.button !== 0 || e.shiftKey) return;
+    if (!reorderChain.has(oid) || !headOid) return;
+    e.preventDefault();
+    const commit = commits.find((c) => c.oid === oid);
+    if (!commit) return;
+    setHintsSuspended(true);
 
-      const selected =
-        selectedOids.includes(oid) && selectedOids.length > 1
-          ? selectedOids.filter((id) => reorderChain.has(id))
-          : [oid];
-      const oids = selected.length > 0 ? selected : [oid];
+    const selected =
+      selectedOids.includes(oid) && selectedOids.length > 1
+        ? selectedOids.filter((id) => reorderChain.has(id))
+        : [oid];
+    const oids = selected.length > 0 ? selected : [oid];
 
-      dragRef.current = {
-        primaryOid: oid,
-        oids,
-        started: false,
-        originX: e.clientX,
-        originY: e.clientY,
-        summary: commit.summary,
-        shortOid: commit.shortOid.slice(0, 7),
-        drop: null,
-      };
+    dragRef.current = {
+      primaryOid: oid,
+      oids,
+      started: false,
+      originX: e.clientX,
+      originY: e.clientY,
+      summary: commit.summary,
+      shortOid: commit.shortOid.slice(0, 7),
+      drop: null,
+    };
 
-      const resolveDrop = (
-        overOid: string,
-        clientY: number,
-        rowTop: number,
-        rowHeight: number,
-      ): { oid: string; mode: 'squash' | 'before' | 'after' } | null => {
-        if (!reorderChain.has(overOid)) return null;
-        if (oids.includes(overOid) && oids.length === 1 && overOid === oid) return null;
-        const y = clientY - rowTop;
-        const edge = Math.min(10, rowHeight * 0.3);
-        if (y <= edge) return { oid: overOid, mode: 'before' };
-        if (y >= rowHeight - edge) return { oid: overOid, mode: 'after' };
-        if (oids.includes(overOid)) return null;
-        return { oid: overOid, mode: 'squash' };
-      };
+    const resolveDrop = (
+      overOid: string,
+      clientY: number,
+      rowTop: number,
+      rowHeight: number,
+    ): { oid: string; mode: 'squash' | 'before' | 'after' } | null => {
+      if (!reorderChain.has(overOid)) return null;
+      if (oids.includes(overOid) && oids.length === 1 && overOid === oid) return null;
+      const y = clientY - rowTop;
+      const edge = Math.min(10, rowHeight * 0.3);
+      if (y <= edge) return { oid: overOid, mode: 'before' };
+      if (y >= rowHeight - edge) return { oid: overOid, mode: 'after' };
+      if (oids.includes(overOid)) return null;
+      return { oid: overOid, mode: 'squash' };
+    };
 
-      const tipFor = (drop: { oid: string; mode: 'squash' | 'before' | 'after' } | null) => {
-        if (!drop) return null;
-        if (drop.mode === 'squash') return `Squash ${oids.length + 1} commits`;
-        return oids.length === 1 ? 'Move commit here' : `Move ${oids.length} commits here`;
-      };
+    const tipFor = (drop: { oid: string; mode: 'squash' | 'before' | 'after' } | null) => {
+      if (!drop) return null;
+      if (drop.mode === 'squash') return `Squash ${oids.length + 1} commits`;
+      return oids.length === 1 ? 'Move commit here' : `Move ${oids.length} commits here`;
+    };
 
-      const onMove = (ev: PointerEvent) => {
-        const drag = dragRef.current;
-        if (!drag || drag.primaryOid !== oid) return;
-        const dx = ev.clientX - drag.originX;
-        const dy = ev.clientY - drag.originY;
-        if (!drag.started) {
-          if (dx * dx + dy * dy < 25) return;
-          drag.started = true;
-          setDraggingOid(oid);
-          setDragOids(oids);
-          setGhost({
-            summary: drag.summary,
-            shortOid: drag.shortOid,
-            count: oids.length,
-            tip: null,
-            x: ev.clientX,
-            y: ev.clientY,
-          });
-        }
-
-        const el = document.elementFromPoint(ev.clientX, ev.clientY);
-        const target = el?.closest('[data-graph-oid]') as HTMLElement | null;
-        const overOid = target?.dataset.graphOid;
-        let drop: typeof drag.drop = null;
-        if (overOid && target) {
-          const rect = target.getBoundingClientRect();
-          drop = resolveDrop(overOid, ev.clientY, rect.top, rect.height);
-        }
-        drag.drop = drop;
-        setDropTarget(drop);
+    const onMove = (ev: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || drag.primaryOid !== oid) return;
+      const dx = ev.clientX - drag.originX;
+      const dy = ev.clientY - drag.originY;
+      if (!drag.started) {
+        if (dx * dx + dy * dy < 25) return;
+        drag.started = true;
+        setDraggingOid(oid);
+        setDragOids(oids);
         setGhost({
           summary: drag.summary,
           shortOid: drag.shortOid,
           count: oids.length,
-          tip: tipFor(drop),
+          tip: null,
           x: ev.clientX,
           y: ev.clientY,
         });
-      };
+      }
 
-      const cleanup = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-        window.removeEventListener('contextmenu', onCancel, true);
-        window.removeEventListener('pointerdown', onSecondaryDown, true);
-      };
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const target = el?.closest('[data-graph-oid]') as HTMLElement | null;
+      const overOid = target?.dataset.graphOid;
+      let drop: typeof drag.drop = null;
+      if (overOid && target) {
+        const rect = target.getBoundingClientRect();
+        drop = resolveDrop(overOid, ev.clientY, rect.top, rect.height);
+      }
+      drag.drop = drop;
+      setDropTarget(drop);
+      setGhost({
+        summary: drag.summary,
+        shortOid: drag.shortOid,
+        count: oids.length,
+        tip: tipFor(drop),
+        x: ev.clientX,
+        y: ev.clientY,
+      });
+    };
 
-      const onCancel = (ev: Event) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        cleanup();
-        clearReorderDrag();
-      };
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('contextmenu', onCancel, true);
+      window.removeEventListener('pointerdown', onSecondaryDown, true);
+    };
 
-      // Right-click mid-drag = cancel (and swallow any row/ref context menu).
-      const onSecondaryDown = (ev: PointerEvent) => {
-        if (ev.button !== 2) return;
-        onCancel(ev);
-      };
+    const onCancel = (ev: Event) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      cleanup();
+      clearReorderDrag();
+    };
 
-      const onUp = (ev: PointerEvent) => {
-        if (ev.button !== 0) return;
-        cleanup();
-        const drag = dragRef.current;
-        if (!drag || drag.primaryOid !== oid) return;
-        if (drag.started) {
-          void finishReorderDrag(drag);
-        } else {
-          setHintsSuspended(false);
-          dragRef.current = null;
-        }
-      };
+    // Right-click mid-drag = cancel (and swallow any row/ref context menu).
+    const onSecondaryDown = (ev: PointerEvent) => {
+      if (ev.button !== 2) return;
+      onCancel(ev);
+    };
 
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
-      window.addEventListener('contextmenu', onCancel, true);
-      window.addEventListener('pointerdown', onSecondaryDown, true);
-    },
-    [
-      clearReorderDrag,
-      commits,
-      finishReorderDrag,
-      headOid,
-      reorderChain,
-      selectedOids,
-      setHintsSuspended,
-    ],
-  );
+    const onUp = (ev: PointerEvent) => {
+      if (ev.button !== 0) return;
+      cleanup();
+      const drag = dragRef.current;
+      if (!drag || drag.primaryOid !== oid) return;
+      if (drag.started) {
+        void finishReorderDrag(drag);
+      } else {
+        setHintsSuspended(false);
+        dragRef.current = null;
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('contextmenu', onCancel, true);
+    window.addEventListener('pointerdown', onSecondaryDown, true);
+  };
 
   useEffect(() => {
     if (!reorderMode) return;
@@ -477,11 +461,11 @@ export function CommitGraph() {
     if (graphFocusSeq > 0) listFocusRef.current?.focus();
   }, [graphFocusSeq]);
 
-  const worktreeBranches = useMemo(() => {
+  const worktreeBranches = (() => {
     const map = new Map<string, string>();
     for (const wt of worktrees) if (wt.branch && !wt.isCurrent) map.set(wt.branch, wt.name);
     return map;
-  }, [worktrees]);
+  })();
 
   const virtualizer = useVirtualizer({
     count: listRows.length,
@@ -500,9 +484,9 @@ export function CommitGraph() {
     }
   }, [items, listRows.length, hasMore, loading, error, path, loadMore]);
 
-  const matchOids = useMemo(() => new Set(find?.matches.map((m) => m.oid) ?? []), [find]);
+  const matchOids = new Set(find?.matches.map((m) => m.oid) ?? []);
   const findRestricts = Boolean(find && (find.text || find.author));
-  const findAuthors = useMemo(() => {
+  const findAuthors = (() => {
     const map = new Map<string, { name: string; email: string; lastCommitTime: number }>();
     for (const c of commits) {
       const key = `${c.author.email.toLowerCase()}\0${c.author.name.toLowerCase()}`;
@@ -516,7 +500,7 @@ export function CommitGraph() {
       }
     }
     return [...map.values()].sort((a, b) => b.lastCommitTime - a.lastCommitTime);
-  }, [commits]);
+  })();
 
   const onFindQueryChange = (query: { text: string; author: string }) => {
     const current = useGraph.getState().find;
@@ -535,94 +519,85 @@ export function CommitGraph() {
   const gutterGap = compact ? COMPACT_GUTTER_GAP : GUTTER_GAP;
   const filtersActive = Boolean(filters.branch);
 
-  const moveSelection = useCallback(
-    (step: 1 | -1 | 'home' | 'end') => {
-      const ui = useUi.getState();
-      if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
-      const focus = document.activeElement;
-      if (focus?.closest('[aria-label="Commit files"], [aria-label="Changed files"]')) return;
-      listFocusRef.current?.focus({ preventScroll: true });
-      const g = useGraph.getState();
-      const find = g.find;
-      const findRestricts = Boolean(find && (find.text || find.author));
-      const next = nextGraphCursor(
-        g.selectedOid,
-        g.commits.map((c) => c.oid),
-        step,
-        (useRepo.getState().status?.files.length ?? 0) > 0,
-        findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null,
-      );
-      if (!next) return;
-      g.select(next.oid, 'idle');
-      if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
-    },
-    [virtualizer],
-  );
+  const moveSelection = (step: 1 | -1 | 'home' | 'end') => {
+    const ui = useUi.getState();
+    if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
+    const focus = document.activeElement;
+    if (focus?.closest('[aria-label="Commit files"], [aria-label="Changed files"]')) return;
+    listFocusRef.current?.focus({ preventScroll: true });
+    const g = useGraph.getState();
+    const find = g.find;
+    const findRestricts = Boolean(find && (find.text || find.author));
+    const next = nextGraphCursor(
+      g.selectedOid,
+      g.commits.map((c) => c.oid),
+      step,
+      (useRepo.getState().status?.files.length ?? 0) > 0,
+      findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null,
+    );
+    if (!next) return;
+    g.select(next.oid, 'idle');
+    if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
+  };
 
-  const keyNav = useMemo(
-    () => [
-      { combo: 'arrowdown', handler: () => moveSelection(1) },
-      { combo: 'arrowup', handler: () => moveSelection(-1) },
-      { combo: 'home', handler: () => moveSelection('home') },
-      { combo: 'end', handler: () => moveSelection('end') },
-      {
-        combo: 'arrowright',
-        handler: () => {
-          const ui = useUi.getState();
-          if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
-          useGraph.getState().flushInspector();
-          ui.focusInspector();
-        },
+  const keyNav = [
+    { combo: 'arrowdown', handler: () => moveSelection(1) },
+    { combo: 'arrowup', handler: () => moveSelection(-1) },
+    { combo: 'home', handler: () => moveSelection('home') },
+    { combo: 'end', handler: () => moveSelection('end') },
+    {
+      combo: 'arrowright',
+      handler: () => {
+        const ui = useUi.getState();
+        if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
+        useGraph.getState().flushInspector();
+        ui.focusInspector();
       },
-      {
-        combo: 'mod+f',
-        handler: () => {
-          const ui = useUi.getState();
-          if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile)
-            return;
-          searchInputRef.current?.select();
-        },
+    },
+    {
+      combo: 'mod+f',
+      handler: () => {
+        const ui = useUi.getState();
+        if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile)
+          return;
+        searchInputRef.current?.select();
       },
-    ],
-    [moveSelection],
-  );
+    },
+  ];
   useShortcuts(keyNav);
 
-  const act = useCallback(
-    async (
-      label: string,
-      op: () => Promise<unknown>,
-      undoable?: { kind: UndoKind; extra?: Record<string, string> },
-    ) => {
-      if (busy) {
-        toast.info(`${label} already in progress`);
-        return;
-      }
-      try {
-        const run = undoable
-          ? () =>
-              useUndo.getState().tracked({
-                path,
-                kind: undoable.kind,
-                label,
-                extra: undoable.extra,
-                action: op,
-                shouldRecord: (r) => {
-                  const status = (r as { status?: string } | undefined)?.status;
-                  return status === undefined || status === 'ok' || status === 'fast_forward';
-                },
-              })
-          : op;
-        const result = (await run()) as { status?: string; message?: string } | undefined;
-        toastOutcome(result, `${label} done`);
-        await refresh();
-        await reload(path);
-      } catch (error) {
-        toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-      }
-    },
-    [refresh, reload, path, busy],
-  );
+  const act = async (
+    label: string,
+    op: () => Promise<unknown>,
+    undoable?: { kind: UndoKind; extra?: Record<string, string> },
+  ) => {
+    if (busy) {
+      toast.info(`${label} already in progress`);
+      return;
+    }
+    try {
+      const run = undoable
+        ? () =>
+            useUndo.getState().tracked({
+              path,
+              kind: undoable.kind,
+              label,
+              extra: undoable.extra,
+              action: op,
+              shouldRecord: (r) => {
+                const status = (r as { status?: string } | undefined)?.status;
+                return status === undefined || status === 'ok' || status === 'fast_forward';
+              },
+            })
+        : op;
+      const result = (await run()) as { status?: string; message?: string } | undefined;
+      toastOutcome(result, `${label} done`);
+      await refresh();
+      await reload(path);
+    } catch (error) {
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+    }
+  };
 
   const pushBranch = async (branch: string) => {
     const makeContext = (): OperationContext => ({
@@ -637,7 +612,7 @@ export function CommitGraph() {
   const aheadOf = (branch: string): number =>
     branches.find((b) => !b.isRemote && b.name === branch)?.ahead ?? 0;
 
-  const onContextMenu = useCallback((event: React.MouseEvent, commit: CommitInfo) => {
+  const onContextMenu = (event: React.MouseEvent, commit: CommitInfo) => {
     event.preventDefault();
     const stashRef = commit.refs.find((ref) => ref.kind === 'stash');
     if (stashRef) {
@@ -645,44 +620,33 @@ export function CommitGraph() {
       return;
     }
     setMenu({ x: event.clientX, y: event.clientY, commit });
-  }, []);
+  };
 
-  const onRowSelect = useCallback(
-    (oid: string, event: React.MouseEvent) => {
-      if (reorderMode) {
-        if (!reorderChain.has(oid)) {
-          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-          select(oid);
-          return;
-        }
-        if (event.shiftKey) {
-          const range = rangeSelectOnChain(useGraph.getState().selectedOid, oid, reorderChainList);
-          if (range) applyGraphSelection(oid, range);
-          return;
-        }
-        if (event.metaKey || event.ctrlKey) {
-          toggleSelect(oid);
-          return;
-        }
+  const onRowSelect = (oid: string, event: React.MouseEvent) => {
+    if (reorderMode) {
+      if (!reorderChain.has(oid)) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         select(oid);
         return;
       }
-      if (event.shiftKey) rangeSelect(oid);
-      else if (event.metaKey || event.ctrlKey) toggleSelect(oid);
-      else select(oid);
-    },
-    [
-      applyGraphSelection,
-      rangeSelect,
-      reorderChain,
-      reorderChainList,
-      reorderMode,
-      select,
-      toggleSelect,
-    ],
-  );
+      if (event.shiftKey) {
+        const range = rangeSelectOnChain(useGraph.getState().selectedOid, oid, reorderChainList);
+        if (range) applyGraphSelection(oid, range);
+        return;
+      }
+      if (event.metaKey || event.ctrlKey) {
+        toggleSelect(oid);
+        return;
+      }
+      select(oid);
+      return;
+    }
+    if (event.shiftKey) rangeSelect(oid);
+    else if (event.metaKey || event.ctrlKey) toggleSelect(oid);
+    else select(oid);
+  };
 
-  const multiSelection = useMemo(() => {
+  const multiSelection = (() => {
     if (!menu || selectedOids.length < 2 || !selectedOids.includes(menu.commit.oid)) return null;
     const indices = selectedOids.map((oid) => commits.findIndex((c) => c.oid === oid));
     if (indices.some((i) => i < 0)) return null;
@@ -696,97 +660,90 @@ export function CommitGraph() {
       count: selectedOids.length,
       contiguous: max - min === selectedOids.length - 1,
     };
-  }, [menu, selectedOids, commits]);
+  })();
 
-  const pickSelection = useMemo(() => {
+  const pickSelection = (() => {
     if (!menu || selectedOids.length < 2 || !selectedOids.includes(menu.commit.oid)) return null;
     const indices = selectedOids.map((oid) => commits.findIndex((c) => c.oid === oid));
     if (indices.some((i) => i < 0)) return null;
     if (indices.some((i) => commits[i].parents.length > 1)) return null;
     return [...indices].sort((a, b) => b - a).map((i) => commits[i].oid);
-  }, [menu, selectedOids, commits]);
+  })();
 
-  const checkoutRef = useCallback(
-    (ref: RefInfo) => {
-      const held =
-        ref.kind === 'localBranch'
-          ? worktrees.find((w) => w.branch === ref.shorthand && !w.isCurrent)
-          : undefined;
-      if (held && !held.isMissing) {
-        void useRepo
-          .getState()
-          .open(held.path)
-          .catch((error) =>
-            toast.error(
-              `Could not open ${held.name}: ${(error as { message?: string }).message ?? error}`,
-            ),
-          );
-        return;
-      }
-      void act(`Checkout ${ref.shorthand}`, () => ipc.checkout(path, ref.shorthand), {
-        kind: 'checkout',
-      });
-    },
-    [act, path, worktrees],
-  );
+  const checkoutRef = (ref: RefInfo) => {
+    const held =
+      ref.kind === 'localBranch'
+        ? worktrees.find((w) => w.branch === ref.shorthand && !w.isCurrent)
+        : undefined;
+    if (held && !held.isMissing) {
+      void useRepo
+        .getState()
+        .open(held.path)
+        .catch((error) =>
+          toast.error(
+            `Could not open ${held.name}: ${(error as { message?: string }).message ?? error}`,
+          ),
+        );
+      return;
+    }
+    void act(`Checkout ${ref.shorthand}`, () => ipc.checkout(path, ref.shorthand), {
+      kind: 'checkout',
+    });
+  };
 
-  const onRefMenu = useCallback((event: React.MouseEvent, ref: RefInfo) => {
+  const onRefMenu = (event: React.MouseEvent, ref: RefInfo) => {
     setRefMenu({ x: event.clientX, y: event.clientY, ref });
-  }, []);
+  };
 
-  const resetToRemote = useCallback(
-    (ref: RefInfo, commit: CommitInfo) => {
-      const name = ref.shorthand.split('/').slice(1).join('/');
-      const local = branches.find((b) => !b.isRemote && b.name === name);
-      if (!local) return;
-      const held = worktrees.find((w) => w.branch === name && !w.isCurrent);
-      if (held) {
-        toast.error(`${name} is checked out in worktree ${held.name} — reset it from there`);
-        return;
-      }
-      const losing =
-        local.upstream === ref.shorthand && local.ahead > 0
-          ? ` ${local.ahead} commit${local.ahead === 1 ? '' : 's'} only on the local branch will be lost.`
-          : '';
-      void confirmDialog({
-        title: 'Reset branch to its remote?',
-        description: local.isHead
-          ? `Hard reset to ${ref.shorthand} (${commit.shortOid}).${losing} Uncommitted changes are discarded and cannot be recovered.`
-          : `This branch is not checked out. It is checked out first, then hard reset to ${ref.shorthand} (${commit.shortOid}).${losing} Uncommitted changes are discarded and cannot be recovered.`,
-        path: name,
-        confirmLabel: 'Reset branch',
-        destructive: true,
-      }).then(async (ok) => {
-        if (!ok) return;
-        if (!local.isHead) {
-          try {
-            await useUndo.getState().tracked({
-              path,
-              kind: 'checkout',
-              label: `Checkout ${name}`,
-              action: () => ipc.checkout(path, name),
-            });
-          } catch (error) {
-            toast.error(
-              `Checkout ${name} failed: ${(error as { message?: string }).message ?? error}`,
-            );
-            return;
-          }
+  const resetToRemote = (ref: RefInfo, commit: CommitInfo) => {
+    const name = ref.shorthand.split('/').slice(1).join('/');
+    const local = branches.find((b) => !b.isRemote && b.name === name);
+    if (!local) return;
+    const held = worktrees.find((w) => w.branch === name && !w.isCurrent);
+    if (held) {
+      toast.error(`${name} is checked out in worktree ${held.name} — reset it from there`);
+      return;
+    }
+    const losing =
+      local.upstream === ref.shorthand && local.ahead > 0
+        ? ` ${local.ahead} commit${local.ahead === 1 ? '' : 's'} only on the local branch will be lost.`
+        : '';
+    void confirmDialog({
+      title: 'Reset branch to its remote?',
+      description: local.isHead
+        ? `Hard reset to ${ref.shorthand} (${commit.shortOid}).${losing} Uncommitted changes are discarded and cannot be recovered.`
+        : `This branch is not checked out. It is checked out first, then hard reset to ${ref.shorthand} (${commit.shortOid}).${losing} Uncommitted changes are discarded and cannot be recovered.`,
+      path: name,
+      confirmLabel: 'Reset branch',
+      destructive: true,
+    }).then(async (ok) => {
+      if (!ok) return;
+      if (!local.isHead) {
+        try {
+          await useUndo.getState().tracked({
+            path,
+            kind: 'checkout',
+            label: `Checkout ${name}`,
+            action: () => ipc.checkout(path, name),
+          });
+        } catch (error) {
+          toast.error(
+            `Checkout ${name} failed: ${(error as { message?: string }).message ?? error}`,
+          );
+          return;
         }
-        await act(`Reset ${name} to ${ref.shorthand}`, () => ipc.reset(path, commit.oid, 'hard'), {
-          kind: 'reset',
-        });
+      }
+      await act(`Reset ${name} to ${ref.shorthand}`, () => ipc.reset(path, commit.oid, 'hard'), {
+        kind: 'reset',
       });
-    },
-    [act, branches, path, worktrees],
+    });
+  };
+
+  const localBranchNames = new Set(
+    branches.filter((b) => !b.isRemote && b.ahead > 0).map((b) => b.name),
   );
 
-  const localBranchNames = useMemo(
-    () => new Set(branches.filter((b) => !b.isRemote && b.ahead > 0).map((b) => b.name)),
-    [branches],
-  );
-
-  const unpushedOids = useMemo(() => new Set(unpushedOidList), [unpushedOidList]);
+  const unpushedOids = new Set(unpushedOidList);
   const showUnpushedSlot = unpushedOids.size > 0;
 
   return (

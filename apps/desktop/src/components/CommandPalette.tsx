@@ -37,7 +37,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
@@ -107,18 +107,9 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 
   const path = repo?.path ?? '';
   const repoState = repo?.state ?? 'clean';
-  const otherRepos = useMemo(
-    () => recents.filter((r) => r.path !== path).slice(0, 8),
-    [recents, path],
-  );
-  const nextUndo = useMemo(
-    () => [...undoStack].reverse().find((e) => e.repoPath === path),
-    [undoStack, path],
-  );
-  const nextRedo = useMemo(
-    () => [...redoStack].reverse().find((e) => e.repoPath === path),
-    [redoStack, path],
-  );
+  const otherRepos = recents.filter((r) => r.path !== path).slice(0, 8);
+  const nextUndo = [...undoStack].reverse().find((e) => e.repoPath === path);
+  const nextRedo = [...redoStack].reverse().find((e) => e.repoPath === path);
 
   const makeContext = (): OperationContext => ({
     path,
@@ -185,17 +176,16 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       });
   };
 
-  const visibleFiles = useMemo(() => {
-    if (mode !== 'fileHistory') return [];
-    const q = search.trim().toLowerCase();
-    const matches = q ? files.filter((f) => f.toLowerCase().includes(q)) : files;
-    return matches.slice(0, 50);
-  }, [mode, files, search]);
+  const fileQ = search.trim().toLowerCase();
+  const visibleFiles =
+    mode !== 'fileHistory'
+      ? []
+      : (fileQ ? files.filter((f) => f.toLowerCase().includes(fileQ)) : files).slice(0, 50);
 
-  const themeChoices = useMemo(() => {
-    if (mode !== 'theme') return [];
-    return [...THEMES].sort((a, b) => Number(b.id === theme) - Number(a.id === theme));
-  }, [mode, theme]);
+  const themeChoices =
+    mode !== 'theme'
+      ? []
+      : [...THEMES].sort((a, b) => Number(b.id === theme) - Number(a.id === theme));
 
   const close = () => setPaletteOpen(false);
 

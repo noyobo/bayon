@@ -12,7 +12,7 @@ import {
   Spinner,
   Textarea,
 } from '@angkorgit/design-system';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useUndo } from '@/features/history/store';
@@ -57,17 +57,13 @@ export function SquashCommitsDialog() {
   const [body, setBody] = useState('');
   const [executing, setExecuting] = useState(false);
 
-  const onto = useMemo(() => {
-    if (!preset) return null;
-    return graphCommits.find((c) => c.oid === preset.squashOntoOid) ?? null;
-  }, [preset, graphCommits]);
+  const onto = preset ? (graphCommits.find((c) => c.oid === preset.squashOntoOid) ?? null) : null;
 
-  const others = useMemo(() => {
-    if (!preset) return [];
-    return preset.toSquashOids
-      .map((oid) => graphCommits.find((c) => c.oid === oid))
-      .filter((c): c is CommitInfo => c !== undefined);
-  }, [preset, graphCommits]);
+  const others = preset
+    ? preset.toSquashOids
+        .map((oid) => graphCommits.find((c) => c.oid === oid))
+        .filter((c): c is CommitInfo => c !== undefined)
+    : [];
 
   useEffect(() => {
     if (!preset || !onto) return;

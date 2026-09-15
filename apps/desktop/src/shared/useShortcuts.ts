@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { logger } from '@/core/logger';
 
 export interface Shortcut {
@@ -49,29 +49,30 @@ function hasOverlayOpen(): boolean {
 }
 
 export function useShortcuts(shortcuts: Shortcut[]): void {
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented && event.key === 'Escape') return;
+    const overlayOpen = hasOverlayOpen();
+    for (const shortcut of shortcuts) {
+      if (!matches(event, shortcut.combo)) continue;
+      if (overlayOpen && shortcut.skipWhenOverlayOpen !== false) continue;
+      const hasModifier =
+        shortcut.combo.includes('mod+') ||
+        shortcut.combo.includes('alt+') ||
+        shortcut.combo.includes('ctrl+');
+      if (shortcut.skipInInput && inEditable(event)) continue;
+      if (!hasModifier && !shortcut.allowInInput && inEditable(event)) continue;
+      event.preventDefault();
+      void logger.key(shortcut.combo, shortcut.label || 'handler', {
+        overlayOpen,
+        inEditable: inEditable(event),
+      });
+      shortcut.handler(event);
+      return;
+    }
+  });
+
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented && event.key === 'Escape') return;
-      const overlayOpen = hasOverlayOpen();
-      for (const shortcut of shortcuts) {
-        if (!matches(event, shortcut.combo)) continue;
-        if (overlayOpen && shortcut.skipWhenOverlayOpen !== false) continue;
-        const hasModifier =
-          shortcut.combo.includes('mod+') ||
-          shortcut.combo.includes('alt+') ||
-          shortcut.combo.includes('ctrl+');
-        if (shortcut.skipInInput && inEditable(event)) continue;
-        if (!hasModifier && !shortcut.allowInInput && inEditable(event)) continue;
-        event.preventDefault();
-        void logger.key(shortcut.combo, shortcut.label || 'handler', {
-          overlayOpen,
-          inEditable: inEditable(event),
-        });
-        shortcut.handler(event);
-        return;
-      }
-    };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shortcuts]);
+  }, []);
 }

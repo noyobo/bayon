@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useRef } from 'react';
+import { startTransition, useEffect, useRef } from 'react';
 
 export const FILE_VIEW_FOLLOW_MS = 80;
 
@@ -35,10 +35,10 @@ export function useFileViewFollow() {
   const follower = useRef<ReturnType<typeof createFileViewFollower> | null>(null);
   if (!follower.current) follower.current = createFileViewFollower();
   useEffect(() => () => follower.current?.dispose(), []);
-  return useCallback((run: () => void, mode: FileViewFollowMode) => {
+  return (run: () => void, mode: FileViewFollowMode) => {
     follower.current?.follow(() => {
       if (mode === 'idle') startTransition(run);
       else run();
     }, mode);
-  }, []);
+  };
 }

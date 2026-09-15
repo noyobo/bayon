@@ -58,7 +58,7 @@ import {
   UsersRound,
   Wifi,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
@@ -373,7 +373,7 @@ function CliAgentPicker() {
   const [agents, setAgents] = useState<CliAgentInfo[]>([]);
   const [scanning, setScanning] = useState(true);
 
-  const scan = useCallback(async () => {
+  const scan = async () => {
     setScanning(true);
     try {
       const found = await ipc.aiCliDetect();
@@ -390,11 +390,11 @@ function CliAgentPicker() {
     } finally {
       setScanning(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
     void scan();
-  }, [scan]);
+  }, []);
 
   return (
     <div className="flex flex-col gap-1.5">

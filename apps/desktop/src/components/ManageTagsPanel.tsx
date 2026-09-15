@@ -2,7 +2,7 @@ import type { TagInfo } from '@angkorgit/core';
 import { cn } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
 import { ArrowUp, Check, Cloud, Tag as TagIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { TagMinus } from '@/components/TagMinus';
@@ -34,7 +34,7 @@ export function ManageTagsPanel() {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<PanelMode>({ kind: 'list' });
 
-  const unpushedSet = useMemo(() => new Set(unpushedTags), [unpushedTags]);
+  const unpushedSet = new Set(unpushedTags);
   const remote = remotes[0]?.name ?? 'origin';
 
   useEffect(() => {
@@ -44,24 +44,21 @@ export function ManageTagsPanel() {
     }
   }, [tagsPanelOpen]);
 
-  const sorted = useMemo(() => {
-    const list = [...tags];
-    list.sort((a, b) => {
-      const au = unpushedSet.has(a.name) ? 0 : 1;
-      const bu = unpushedSet.has(b.name) ? 0 : 1;
-      if (au !== bu) return au - bu;
-      return b.name.localeCompare(a.name);
-    });
-    return list;
-  }, [tags, unpushedSet]);
+  const sorted = [...tags].sort((a, b) => {
+    const au = unpushedSet.has(a.name) ? 0 : 1;
+    const bu = unpushedSet.has(b.name) ? 0 : 1;
+    if (au !== bu) return au - bu;
+    return b.name.localeCompare(a.name);
+  });
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return sorted;
-    return sorted.filter(
-      (t) => t.name.toLowerCase().includes(q) || (t.message ?? '').toLowerCase().includes(q),
-    );
-  }, [sorted, query]);
+  const tagQuery = query.trim().toLowerCase();
+  const filtered = tagQuery
+    ? sorted.filter(
+        (t) =>
+          t.name.toLowerCase().includes(tagQuery) ||
+          (t.message ?? '').toLowerCase().includes(tagQuery),
+      )
+    : sorted;
 
   const close = () => setTagsPanelOpen(false);
 

@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '@angkorgit/design-system';
 import { AlertTriangle } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { capCount, timeAgo } from '@/shared/utils';
 import { BranchPickList } from './BranchPickList';
@@ -80,12 +80,12 @@ export function DeleteBranchesHost() {
     setFilter('');
   }, [request]);
 
-  const filteredRows = useMemo(() => {
-    if (!request) return [];
-    if (!filter) return request.rows;
-    const lowerFilter = filter.toLowerCase();
-    return request.rows.filter((row) => row.name.toLowerCase().includes(lowerFilter));
-  }, [request, filter]);
+  const lowerFilter = filter.toLowerCase();
+  const filteredRows = !request
+    ? []
+    : !filter
+      ? request.rows
+      : request.rows.filter((row) => row.name.toLowerCase().includes(lowerFilter));
 
   const count = picked.size;
 

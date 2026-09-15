@@ -172,7 +172,7 @@ See `.cursor/skills/angkorgit-frontend/SKILL.md` Accessibility § Named actions.
 ## Performance Best Practices
 
 - Use virtualization for large lists (`@tanstack/react-virtual`)
-- Avoid unnecessary re-renders with `memo`, `useMemo`, `useCallback`
+- React Compiler memoizes; do not add `useMemo` / `useCallback` / `React.memo` by default
 - Lazy load non-critical resources
 - Use appropriate image formats and sizes
 

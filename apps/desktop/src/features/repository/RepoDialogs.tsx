@@ -21,7 +21,7 @@ import {
   Textarea,
 } from '@angkorgit/design-system';
 import { Cloud, CloudOff } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FilePathLabel } from '@/components/FilePathLabel';
@@ -44,30 +44,28 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
   const cherryPickRecordOrigin = useSettings((s) => s.cherryPickRecordOrigin);
   const setCherryPickRecordOrigin = useSettings((s) => s.setCherryPickRecordOrigin);
   const graphCommits = useGraph((s) => s.commits);
-  const pickOids = useMemo(() => {
-    if (dialog !== 'cherryPick' || !rawContext) return [];
-    if (typeof rawContext === 'string') return [rawContext];
-    return 'oids' in rawContext ? rawContext.oids : [];
-  }, [dialog, rawContext]);
-  const pickCommits = useMemo(
-    () =>
-      pickOids.map((oid) => ({
-        oid,
-        summary: graphCommits.find((c) => c.oid === oid)?.summary,
-      })),
-    [pickOids, graphCommits],
-  );
+  const pickOids =
+    dialog !== 'cherryPick' || !rawContext
+      ? []
+      : typeof rawContext === 'string'
+        ? [rawContext]
+        : 'oids' in rawContext
+          ? rawContext.oids
+          : [];
+  const pickCommits = pickOids.map((oid) => ({
+    oid,
+    summary: graphCommits.find((c) => c.oid === oid)?.summary,
+  }));
   const cherryPickRef = useRef<HTMLButtonElement>(null);
-  const stashPaths = useMemo(() => {
-    const paths =
-      dialog === 'createStash' &&
+  const stashPaths = sortFilesByPath(
+    dialog === 'createStash' &&
       rawContext &&
       typeof rawContext !== 'string' &&
       'paths' in rawContext
-        ? rawContext.paths
-        : [];
-    return sortFilesByPath(paths, (p) => p);
-  }, [dialog, rawContext]);
+      ? rawContext.paths
+      : [],
+    (p) => p,
+  );
 
   const remotes = useRepo((s) => s.remotes);
   const remotesOpen = dialog === 'editRemotes';
@@ -78,7 +76,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [remoteDrafts, setRemoteDrafts] = useState<RemoteDraft[]>([]);
   const [remoteDraftKey, setRemoteDraftKey] = useState(1);
-  const remotePlan = useMemo(() => planRemoteEdits(remotes, remoteDrafts), [remotes, remoteDrafts]);
+  const remotePlan = planRemoteEdits(remotes, remoteDrafts);
 
   useEffect(() => {
     setName(dialog === 'rename' ? (dialogContext ?? '') : '');

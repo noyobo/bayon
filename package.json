@@ -25,7 +25,7 @@
     "release:mac": "bun tauri:build && open apps/desktop/src-tauri/target/release/bundle/dmg",
     "install:mac": "rm -rf /Applications/AngKorGit.app && ditto apps/desktop/src-tauri/target/release/bundle/macos/AngKorGit.app /Applications/AngKorGit.app && open -a /Applications/AngKorGit.app",
     "build": "bun run --filter '*' build",
-    "format": "biome format --write .",
+    "format": "biome check --write --linter-enabled=false .",
     "format:check": "biome ci .",
     "lint": "biome check .",
     "typecheck": "bun run --filter '*' typecheck",
@@ -37,7 +37,7 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "*": "biome format --write --no-errors-on-unmatched"
+    "*": "biome check --write --linter-enabled=false --no-errors-on-unmatched"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",

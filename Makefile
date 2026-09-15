@@ -17,7 +17,7 @@ tauri-dev: ## Start full Tauri development (hot reload)
 ##@ Quality
 
 .PHONY: format
-format: ## Format code with Biome (write changes)
+format: ## Format code and organize imports with Biome (write changes)
 	bun run format
 
 .PHONY: format-check

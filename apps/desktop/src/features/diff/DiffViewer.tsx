@@ -1,7 +1,7 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
 import { Button, cn, overlayTint, PaneEmpty } from '@angkorgit/design-system';
 import { CircleAlert, FileText } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
 import {
@@ -95,8 +95,8 @@ function WrappedInlineHunk({
   hovered,
   commentEpoch,
 }: HunkProps) {
-  const pairs = useMemo(() => pairHunkLines(hunk), [hunk]);
-  const counterpart = useMemo(() => {
+  const pairs = pairHunkLines(hunk);
+  const counterpart = (() => {
     const map = new Map();
     for (const p of pairs) {
       if (p.left && p.right && p.left !== p.right) {
@@ -105,7 +105,7 @@ function WrappedInlineHunk({
       }
     }
     return map;
-  }, [pairs]);
+  })();
 
   return (
     <div>
@@ -166,7 +166,7 @@ function WrappedSplitHunk({
   hovered,
   commentEpoch,
 }: HunkProps) {
-  const pairs = useMemo(() => pairHunkLines(hunk), [hunk]);
+  const pairs = pairHunkLines(hunk);
   return (
     <div>
       <HunkHeader
@@ -326,7 +326,7 @@ export function DiffViewer({
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
-  const language = useMemo(() => languageOf(diff.path), [diff.path]);
+  const language = languageOf(diff.path);
   const [, setRevealed] = useState(0);
   const gated = isGatedLargeTextDiff(diff);
   const [commentEpoch, setCommentEpoch] = useState(0);
@@ -354,18 +354,11 @@ export function DiffViewer({
   const split = diffView === 'split';
   const wrap = wrapLines && !wrapUnavailable(diff);
   const showExpand = !!onExpand && newLineCount != null;
-  const gaps = useMemo(
-    () => (!gated && showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : []),
-    [diff, gated, showExpand, newLineCount],
-  );
+  const gaps =
+    !gated && showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : [];
 
-  const flatRows = useMemo(
-    () =>
-      !gated && !wrap && scrollRef
-        ? flattenDiff(diff, split, showExpand ? newLineCount : null)
-        : [],
-    [diff, gated, split, wrap, scrollRef, showExpand, newLineCount],
-  );
+  const flatRows =
+    !gated && !wrap && scrollRef ? flattenDiff(diff, split, showExpand ? newLineCount : null) : [];
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
   const tintHunk = hoverHunk ?? highlightHunk ?? null;
   const actions = hunkActions

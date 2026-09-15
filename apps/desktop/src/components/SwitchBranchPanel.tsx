@@ -1,7 +1,7 @@
 import { cn } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
 import { Check, FolderTree, GitBranch } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
@@ -26,24 +26,17 @@ export function SwitchBranchPanel() {
     }
   }, [branchSwitcherOpen]);
 
-  const heldBy = useMemo(() => {
-    const map = new Map<string, (typeof worktrees)[number]>();
-    for (const wt of worktrees) if (wt.branch && !wt.isCurrent) map.set(wt.branch, wt);
-    return map;
-  }, [worktrees]);
+  const heldBy = new Map<string, (typeof worktrees)[number]>();
+  for (const wt of worktrees) if (wt.branch && !wt.isCurrent) heldBy.set(wt.branch, wt);
 
-  const locals = useMemo(() => {
-    const list = branches.filter((b) => !b.isRemote);
-    const current = list.filter((b) => b.isHead);
-    const rest = list.filter((b) => !b.isHead).sort((a, b) => a.name.localeCompare(b.name));
-    return [...current, ...rest];
-  }, [branches]);
+  const list = branches.filter((b) => !b.isRemote);
+  const locals = [
+    ...list.filter((b) => b.isHead),
+    ...list.filter((b) => !b.isHead).sort((a, b) => a.name.localeCompare(b.name)),
+  ];
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return locals;
-    return locals.filter((b) => b.name.toLowerCase().includes(q));
-  }, [locals, query]);
+  const q = query.trim().toLowerCase();
+  const filtered = q ? locals.filter((b) => b.name.toLowerCase().includes(q)) : locals;
 
   const pick = (name: string) => {
     if (!repo) return;

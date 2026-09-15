@@ -13,7 +13,7 @@ import {
   SeparatorHorizontal,
   Tag as TagIcon,
 } from 'lucide-react';
-import { memo, type PointerEvent as ReactPointerEvent } from 'react';
+import { type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { IssueChips, IssueText } from '@/components/IssueText';
@@ -531,7 +531,7 @@ interface Props {
   onReorderPointerDown?: (event: ReactPointerEvent, oid: string) => void;
 }
 
-export const CommitRow = memo(function CommitRow({
+export function CommitRow({
   commit,
   row,
   gutterWidth,
@@ -737,4 +737,4 @@ export const CommitRow = memo(function CommitRow({
       {!columns.message && <span className="min-w-0 flex-1" />}
     </div>
   );
-});
+}

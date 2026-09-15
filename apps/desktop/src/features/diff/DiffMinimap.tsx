@@ -1,5 +1,5 @@
 import type { FileDiff } from '@angkorgit/core';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSettings } from '@/features/settings/store';
 import type { DiffViewMode } from '@/features/ui/store';
 
@@ -117,18 +117,16 @@ export function DiffMinimap({
   const railRef = useRef<HTMLDivElement>(null!);
   const indicatorRef = useRef<HTMLSpanElement>(null);
 
-  const rows = useMemo(() => logicalRows(diff, view), [diff, view]);
+  const rows = logicalRows(diff, view);
   const total = Math.max(rows.length, 1);
-  const markers = useMemo(() => {
-    const blocks: MarkerBlock[] = [];
-    rows.forEach((row, index) => {
-      if (row.kind !== 'addition' && row.kind !== 'deletion' && row.kind !== 'mixed') return;
-      const last = blocks[blocks.length - 1];
-      if (last && last.kind === row.kind && last.end === index) last.end = index + 1;
-      else blocks.push({ start: index, end: index + 1, kind: row.kind });
-    });
-    return bucketMarkers(blocks, total);
-  }, [rows, total]);
+  const blocks: MarkerBlock[] = [];
+  rows.forEach((row, index) => {
+    if (row.kind !== 'addition' && row.kind !== 'deletion' && row.kind !== 'mixed') return;
+    const last = blocks[blocks.length - 1];
+    if (last && last.kind === row.kind && last.end === index) last.end = index + 1;
+    else blocks.push({ start: index, end: index + 1, kind: row.kind });
+  });
+  const markers = bucketMarkers(blocks, total);
 
   useEffect(() => {
     const el = scrollRef.current;

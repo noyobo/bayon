@@ -1,5 +1,5 @@
 import { issueHref, issueNumbers, pickForgeRemote, splitIssueRefs } from '@angkorgit/core';
-import { type MouseEvent, Fragment, useMemo } from 'react';
+import { type MouseEvent, Fragment } from 'react';
 import { toast } from 'sonner';
 import { openExternal } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -9,10 +9,7 @@ function useIssueRemoteUrl() {
   const headUpstream = useRepo(
     (s) => s.branches.find((branch) => !branch.isRemote && branch.isHead)?.upstream ?? null,
   );
-  return useMemo(
-    () => pickForgeRemote(remotes, headUpstream)?.url ?? null,
-    [remotes, headUpstream],
-  );
+  return pickForgeRemote(remotes, headUpstream)?.url ?? null;
 }
 
 function openIssue(href: string, event: MouseEvent) {
@@ -25,7 +22,7 @@ function openIssue(href: string, event: MouseEvent) {
 
 export function IssueText({ text }: { text: string }) {
   const remoteUrl = useIssueRemoteUrl();
-  const parts = useMemo(() => splitIssueRefs(text), [text]);
+  const parts = splitIssueRefs(text);
   const canLink = issueHref(remoteUrl, 1) != null;
 
   if (!canLink) return text;
@@ -53,7 +50,7 @@ export function IssueText({ text }: { text: string }) {
 /** Shrink-wrapped `#N` from summary and body so a truncated row still shows them. */
 export function IssueChips({ summary, body }: { summary: string; body?: string | null }) {
   const remoteUrl = useIssueRemoteUrl();
-  const numbers = useMemo(() => issueNumbers(summary, body), [summary, body]);
+  const numbers = issueNumbers(summary, body);
   if (numbers.length === 0) return null;
 
   return (

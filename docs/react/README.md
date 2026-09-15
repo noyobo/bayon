@@ -19,7 +19,7 @@ Agent playbook: [`.cursor/skills/angkorgit-frontend/SKILL.md`](../../.cursor/ski
 
 ### View Transitions (19.3) — available, not used for Preview sidebar
 
-Preview sidebar uses plain CSS slide (`[data-preview-sidebar]` / `.preview-sidebar-out`) inside the graph column so width matches that panel. Prefer that pattern over `<ViewTransition>` here (Zustand + WebKit made VT unreliable). If you adopt `<ViewTransition>` elsewhere: first node in the `&&` boundary, updates via `startTransition`, style with `::view-transition-old/new(.class)`, honor `.reduce-motion`.
+Preview sidebar uses a CSS `margin-left` transition on `[data-preview-sidebar]` inside the graph column so width matches that panel. Prefer that over `transform` / `element.animate()` / `<ViewTransition>` here (WebKit composites transform layers under graph sticky / backdrop-filter until the animation ends; Zustand + WebKit made VT unreliable). If you adopt `<ViewTransition>` elsewhere: first node in the `&&` boundary, updates via `startTransition`, style with `::view-transition-old/new(.class)`, honor `.reduce-motion`.
 
 ### React Compiler — in use
 

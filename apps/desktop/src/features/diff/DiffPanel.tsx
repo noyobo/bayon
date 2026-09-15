@@ -37,7 +37,7 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
@@ -214,7 +214,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   );
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, findScrollRef);
   const [commitFileList, setCommitFileList] = useState<CommitFileInfo[]>([]);
-  const commitFiles = useMemo(() => commitFileList.map((f) => f.path), [commitFileList]);
+  const commitFiles = commitFileList.map((f) => f.path);
 
   useEffect(() => {
     if (!path) {
@@ -261,13 +261,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     setCommitFileList([]);
   }, [path, target.oid, isRange, target.fromOid, target.toOid]);
 
-  const workingSiblings = useMemo(
-    () =>
-      isWorkingCopy && status
-        ? status.files.filter((f) => (target.staged ? f.staged : f.unstaged)).map((f) => f.path)
-        : [],
-    [isWorkingCopy, status, target.staged],
-  );
+  const workingSiblings =
+    isWorkingCopy && status
+      ? status.files.filter((f) => (target.staged ? f.staged : f.unstaged)).map((f) => f.path)
+      : [];
   const siblings = isWorkingCopy ? workingSiblings : commitFiles;
   const fileIndex = siblings.indexOf(target.path);
 
@@ -292,17 +289,12 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   goFileRef.current = goFile;
   const jumpChangeRef = useRef<(direction: 1 | -1) => void>(() => {});
 
-  useShortcuts(
-    useMemo(
-      () => [
-        { combo: '[', handler: () => goFileRef.current(-1), skipInInput: true },
-        { combo: ']', handler: () => goFileRef.current(1), skipInInput: true },
-        { combo: 'p', handler: () => jumpChangeRef.current(-1), skipInInput: true },
-        { combo: 'n', handler: () => jumpChangeRef.current(1), skipInInput: true },
-      ],
-      [],
-    ),
-  );
+  useShortcuts([
+    { combo: '[', handler: () => goFileRef.current(-1), skipInInput: true },
+    { combo: ']', handler: () => goFileRef.current(1), skipInInput: true },
+    { combo: 'p', handler: () => jumpChangeRef.current(-1), skipInInput: true },
+    { combo: 'n', handler: () => jumpChangeRef.current(1), skipInInput: true },
+  ]);
 
   useEffect(() => {
     if (!isWorkingCopy || !status) return;
@@ -314,10 +306,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     else closeCenterDiff();
   }, [status, isWorkingCopy, target.path, target.staged, openCenterDiff, closeCenterDiff]);
 
-  const blocks = useMemo(
-    () => (shown && !shown.isBinary && !shown.isImage ? changeBlocks(shown, diffView) : []),
-    [shown, diffView],
-  );
+  const blocks = shown && !shown.isBinary && !shown.isImage ? changeBlocks(shown, diffView) : [];
 
   const autoJumpKey = useRef<string | null>(null);
   useLayoutEffect(() => {

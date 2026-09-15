@@ -20,7 +20,7 @@ import {
   UserRoundSearch,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
@@ -126,14 +126,11 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   }, [blame, gated]);
 
   const gated = blame ? isGatedLargeText(blame.path, blame.lines) : false;
-  const language = useMemo(() => (target ? languageOf(target.path) : ''), [target]);
-  const hunkOfLine = useMemo(() => {
-    const map: (BlameHunk | undefined)[] = [];
-    for (const hunk of blame?.hunks ?? []) {
-      for (let i = 0; i < hunk.lineCount; i++) map[hunk.startLine - 1 + i] = hunk;
-    }
-    return map;
-  }, [blame]);
+  const language = target ? languageOf(target.path) : '';
+  const hunkOfLine: (BlameHunk | undefined)[] = [];
+  for (const hunk of blame?.hunks ?? []) {
+    for (let i = 0; i < hunk.lineCount; i++) hunkOfLine[hunk.startLine - 1 + i] = hunk;
+  }
   const virtualizer = useVirtualizer({
     count: blame?.lines.length ?? 0,
     getScrollElement: () => codeScrollRef.current,

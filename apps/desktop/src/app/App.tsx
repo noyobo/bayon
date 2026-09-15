@@ -1,6 +1,6 @@
 import { Spinner, TooltipProvider } from '@angkorgit/design-system';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
 import { ConfirmHost } from '@/components/confirm';
@@ -43,17 +43,13 @@ function Shell() {
     return () => unlisten?.();
   }, [navigate]);
 
-  const zoomShortcuts = useMemo(
-    () => [
-      { combo: 'mod+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
-      { combo: 'mod+shift+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
-      { combo: 'mod+-', handler: () => useSettings.getState().zoomOut(), allowInInput: true },
-      { combo: 'mod+0', handler: () => useSettings.getState().zoomReset(), allowInInput: true },
-      { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
-    ],
-    [],
-  );
-  useShortcuts(zoomShortcuts);
+  useShortcuts([
+    { combo: 'mod+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
+    { combo: 'mod+shift+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
+    { combo: 'mod+-', handler: () => useSettings.getState().zoomOut(), allowInInput: true },
+    { combo: 'mod+0', handler: () => useSettings.getState().zoomReset(), allowInInput: true },
+    { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
+  ]);
 
   useEffect(() => {
     const splashStart = Date.now();

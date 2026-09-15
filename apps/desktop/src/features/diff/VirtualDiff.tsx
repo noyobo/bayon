@@ -2,7 +2,7 @@ import type { DiffLine, FileDiff } from '@angkorgit/core';
 import { cn, Hint, overlayTint } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
-import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayLineContent, MONO_CHAR_W, windowedLineContent } from '@/shared/highlight';
 import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared';
 import {
@@ -194,13 +194,7 @@ function* rowContents(rows: FlatRow[]): Iterable<string> {
 
 const ROW_W: React.CSSProperties = { width: '100%', overflow: 'hidden' };
 
-const GutterCell = memo(function GutterCell({
-  text,
-  className,
-}: {
-  text: string;
-  className?: string;
-}) {
+function GutterCell({ text, className }: { text: string; className?: string }) {
   return (
     <span
       className={cn(
@@ -211,7 +205,7 @@ const GutterCell = memo(function GutterCell({
       {text}
     </span>
   );
-});
+}
 
 function marker(kind: DiffLine['kind']): { char: string; cls: string } {
   if (kind === 'addition') return { char: '+', cls: 'text-success' };
@@ -469,10 +463,12 @@ function useHorizontalPan(
   const x = useRef(0);
   const onXRef = useRef(onX);
   onXRef.current = onX;
+  const panesRef = useRef(panes);
+  panesRef.current = panes;
   useEffect(() => {
     let raf = 0;
     const maxX = () => {
-      const pane = panes.find((p) => p.current)?.current;
+      const pane = panesRef.current.find((p) => p.current)?.current;
       if (!pane) return 0;
       return Math.max(0, width - pane.clientWidth);
     };
@@ -494,7 +490,7 @@ function useHorizontalPan(
       x.current = next;
       if (!raf) raf = requestAnimationFrame(apply);
     };
-    const els = panes.flatMap((p) => (p.current ? [p.current] : []));
+    const els = panesRef.current.flatMap((p) => (p.current ? [p.current] : []));
     for (const el of els) {
       el.addEventListener('wheel', onWheel, { passive: false });
       panControllers.set(el, panBy);
@@ -507,7 +503,7 @@ function useHorizontalPan(
         panControllers.delete(el);
       }
     };
-  }, [panes, width]);
+  }, [width]);
 }
 
 function usePaneWidth(pane: React.RefObject<HTMLDivElement>) {
@@ -557,11 +553,11 @@ export function VirtualInlineDiff({
   const items = virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), rowsHeight(rows));
 
-  const width = useMemo(() => contentWidth(rowContents(rows)), [rows]);
+  const width = contentWidth(rowContents(rows));
 
   const paneRef = useRef<HTMLDivElement>(null!);
   const layerRef = useRef<HTMLDivElement>(null!);
-  const panes = useMemo(() => [paneRef], []);
+  const panes = [paneRef];
   const [panX, setPanX] = useState(0);
   const viewW = usePaneWidth(paneRef);
   useHorizontalPan(panes, width, setPanX);
@@ -908,10 +904,10 @@ export function VirtualSplitDiff(props: CommonProps) {
   const paneR = useRef<HTMLDivElement>(null!);
   const layerL = useRef<HTMLDivElement>(null!);
   const layerR = useRef<HTMLDivElement>(null!);
-  const panes = useMemo(() => [paneL, paneR], []);
+  const panes = [paneL, paneR];
   const [panX, setPanX] = useState(0);
   const viewW = usePaneWidth(paneL);
-  const width = useMemo(() => contentWidth(rowContents(props.rows)), [props.rows]);
+  const width = contentWidth(rowContents(props.rows));
   useHorizontalPan(panes, width, setPanX);
   const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
 

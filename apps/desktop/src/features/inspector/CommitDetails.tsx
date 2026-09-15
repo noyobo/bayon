@@ -24,15 +24,7 @@ import {
   Sparkles,
   Tag as TagIcon,
 } from 'lucide-react';
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
@@ -207,16 +199,10 @@ export function CommitDetails({
     if (!fileFilterOpen) setFileQuery('');
   }, [fileFilterOpen]);
   const filtering = fileQuery.trim().length > 0;
-  const shownDiffs = useMemo(() => filterFiles(diffs, diffPath, fileQuery), [diffs, fileQuery]);
+  const shownDiffs = filterFiles(diffs, diffPath, fileQuery);
   const grouped = fileGroup && !fileTree;
-  const listedDiffs = useMemo(
-    () => listFilesByPath(shownDiffs, diffPath, (d) => d.status, grouped),
-    [shownDiffs, grouped],
-  );
-  const fileGroups = useMemo(
-    () => (grouped ? groupFilesByStatus(listedDiffs, (d) => d.status) : null),
-    [grouped, listedDiffs],
-  );
+  const listedDiffs = listFilesByPath(shownDiffs, diffPath, (d) => d.status, grouped);
+  const fileGroups = grouped ? groupFilesByStatus(listedDiffs, (d) => d.status) : null;
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const pickAnchor = useRef<string | null>(null);
   useEffect(() => {
@@ -267,19 +253,16 @@ export function CommitDetails({
   const activeIndex = listedDiffs.findIndex(
     (d) => cursorPath === d.path && cursorOid === (d.sourceOid ?? commit.oid),
   );
-  const openFileAt = useCallback(
-    (index: number, mode: FileViewFollowMode = 'now') => {
-      const d = listedDiffs[index];
-      if (!d) return;
-      const oid = d.sourceOid ?? commit.oid;
-      setCursor({ path: d.path, oid });
-      followFileView(() => openCenterDiff({ path: d.path, oid, oldPath: d.oldPath }), mode);
-      requestAnimationFrame(() => {
-        filesRef.current?.querySelector('[data-active-file]')?.scrollIntoView({ block: 'nearest' });
-      });
-    },
-    [listedDiffs, openCenterDiff, commit.oid, followFileView],
-  );
+  const openFileAt = (index: number, mode: FileViewFollowMode = 'now') => {
+    const d = listedDiffs[index];
+    if (!d) return;
+    const oid = d.sourceOid ?? commit.oid;
+    setCursor({ path: d.path, oid });
+    followFileView(() => openCenterDiff({ path: d.path, oid, oldPath: d.oldPath }), mode);
+    requestAnimationFrame(() => {
+      filesRef.current?.querySelector('[data-active-file]')?.scrollIntoView({ block: 'nearest' });
+    });
+  };
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
   // Preview dock can show the first file without covering the graph; Standard's
   // center File view would hide it (#79).

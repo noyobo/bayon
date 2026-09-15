@@ -1,7 +1,6 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
 import { type WordSegment, wordDiff } from '@angkorgit/core';
 import { cn } from '@angkorgit/design-system';
-import { memo, useMemo } from 'react';
 import {
   highlightLineState,
   MAX_HIGHLIGHT_LENGTH,
@@ -102,7 +101,7 @@ function segmentsToHtml(
     .join('');
 }
 
-export const CodeLine = memo(function CodeLine({
+export function CodeLine({
   line,
   pair,
   language,
@@ -121,7 +120,8 @@ export const CodeLine = memo(function CodeLine({
   commentEpoch?: number;
   paint?: string;
 }) {
-  const html = useMemo(() => {
+  const html = (() => {
+    void commentEpoch;
     const source = paint ?? line.content;
     const inComment = startsInComment(line);
     if (
@@ -140,7 +140,7 @@ export const CodeLine = memo(function CodeLine({
       return segmentsToHtml(side === 'old' ? diff.old : diff.new, language, side, inComment);
     }
     return highlightLineState(source, language, inComment).html;
-  }, [line, pair, language, useWordDiff, side, commentEpoch, paint]);
+  })();
 
   return (
     <span
@@ -151,7 +151,7 @@ export const CodeLine = memo(function CodeLine({
       dangerouslySetInnerHTML={{ __html: html || ' ' }}
     />
   );
-});
+}
 
 export interface SearchRange {
   start: number;

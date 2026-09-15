@@ -1,6 +1,6 @@
 import { Button, cn, Hint } from '@angkorgit/design-system';
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Folder } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fileRowAdjacentClass, fileRowClass } from './FileListRow';
 
 interface TreeFolder<T> {
@@ -179,8 +179,8 @@ export function FileTree<T>({
   onFoldState?: (state: FileTreeFoldState) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const root = useMemo(() => buildFileTree(items, pathOf), [items, pathOf]);
-  const paths = useMemo(() => folderPaths(root), [root]);
+  const root = buildFileTree(items, pathOf);
+  const paths = folderPaths(root);
   useEffect(() => {
     if (!fold || fold.epoch === 0) return;
     setCollapsed(fold.mode === 'collapse' ? new Set(paths) : new Set());

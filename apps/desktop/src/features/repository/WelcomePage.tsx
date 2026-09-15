@@ -23,7 +23,7 @@ import {
   Settings,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { RelativeTime } from '@/components/RelativeTime';
@@ -77,13 +77,10 @@ export function WelcomePage() {
     };
   }, [recents]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return recents;
-    return recents.filter(
-      (r) => r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q),
-    );
-  }, [recents, query]);
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? recents.filter((r) => r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
+    : recents;
 
   const openRepository = async (path: string) => {
     if (useRepo.getState().opening !== null) return;

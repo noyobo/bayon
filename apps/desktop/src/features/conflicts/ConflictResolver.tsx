@@ -22,7 +22,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
@@ -265,13 +265,12 @@ export function ConflictResolver({
     };
   }, [path, file, openConflict]);
 
-  const conflictIndices = useMemo(
-    () => (blocks ? blocks.flatMap((b, i) => (b.kind === 'conflict' ? [i] : [])) : []),
-    [blocks],
-  );
-  const paneModel = useMemo(() => buildPaneRows(blocks), [blocks]);
+  const conflictIndices = blocks
+    ? blocks.flatMap((b, i) => (b.kind === 'conflict' ? [i] : []))
+    : [];
+  const paneModel = buildPaneRows(blocks);
   const virtualized = paneModel.rows.length > VIRTUAL_THRESHOLD;
-  const outputStarts = useMemo(() => {
+  const outputStarts = (() => {
     const starts = new Map<number, number>();
     let n = 1;
     (blocks ?? []).forEach((block, index) => {
@@ -297,9 +296,9 @@ export function ConflictResolver({
       n += blockPicks.filter((p) => p.line !== EMPTY_SIDE).length;
     });
     return starts;
-  }, [blocks, picks, blockEdits, editingBlock, editDraft]);
+  })();
 
-  const outputModel = useMemo<{ rows: OutputRow[]; blockRow: Map<number, number> }>(() => {
+  const outputModel = (() => {
     const rows: OutputRow[] = [];
     const blockRow = new Map<number, number>();
     if (!blocks) return { rows, blockRow };
@@ -371,7 +370,7 @@ export function ConflictResolver({
       );
     });
     return { rows, blockRow };
-  }, [blocks, picks, blockEdits, editingBlock, outputStarts]);
+  })();
 
   const topMargin = useOffsetTop(topListRef);
   const outputMargin = useOffsetTop(outputListRef);
@@ -396,11 +395,9 @@ export function ConflictResolver({
     enabled: virtualized,
   });
   const total = conflictIndices.length;
-  const resolvedCount = useMemo(
-    () =>
-      conflictIndices.filter((i) => (picks.get(i)?.length ?? 0) > 0 || blockEdits.has(i)).length,
-    [conflictIndices, picks, blockEdits],
-  );
+  const resolvedCount = conflictIndices.filter(
+    (i) => (picks.get(i)?.length ?? 0) > 0 || blockEdits.has(i),
+  ).length;
   const hasProgress = manualText !== null || blockEdits.size > 0 || resolvedCount > 0;
 
   const firstConflict = blocks?.find((b): b is ConflictBlock => b.kind === 'conflict');
@@ -432,10 +429,7 @@ export function ConflictResolver({
   };
 
   const manualHasMarkers = manualText !== null && MARKER_LINE.test(manualText);
-  const blockEditsHaveMarkers = useMemo(
-    () => [...blockEdits.values()].some((t) => MARKER_LINE.test(t)),
-    [blockEdits],
-  );
+  const blockEditsHaveMarkers = [...blockEdits.values()].some((t) => MARKER_LINE.test(t));
   const canSave =
     manualText !== null
       ? !manualHasMarkers

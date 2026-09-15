@@ -21,7 +21,7 @@ import {
   TabsTrigger,
 } from '@angkorgit/design-system';
 import { FolderOpen, FolderTree } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, pickDirectory } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
@@ -67,28 +67,22 @@ export function CreateWorktreeDialog() {
   const [busy, setBusy] = useState(false);
   const directoryTouched = useRef(false);
 
-  const heldBranches = useMemo(() => {
-    const held = new Map<string, string>();
-    for (const wt of worktrees) if (wt.branch) held.set(wt.branch, wt.name);
-    return held;
-  }, [worktrees]);
+  const heldBranches = new Map<string, string>();
+  for (const wt of worktrees) if (wt.branch) heldBranches.set(wt.branch, wt.name);
 
-  const availableBranches = useMemo(() => {
-    const locals = branches.filter((b) => !b.isRemote && !heldBranches.has(b.name) && !b.isHead);
-    const localNames = new Set(branches.filter((b) => !b.isRemote).map((b) => b.name));
-    const remotes = branches.filter((b) => {
-      if (!b.isRemote) return false;
-      const local = b.name.split('/').slice(1).join('/');
-      return !localNames.has(local) && !heldBranches.has(local);
-    });
-    return [...locals, ...remotes];
-  }, [branches, heldBranches]);
+  const locals = branches.filter((b) => !b.isRemote && !heldBranches.has(b.name) && !b.isHead);
+  const localNames = new Set(branches.filter((b) => !b.isRemote).map((b) => b.name));
+  const remotes = branches.filter((b) => {
+    if (!b.isRemote) return false;
+    const local = b.name.split('/').slice(1).join('/');
+    return !localNames.has(local) && !heldBranches.has(local);
+  });
+  const availableBranches = [...locals, ...remotes];
 
   const baseOid = preset?.oid ?? null;
-  const baseSummary = useMemo(
-    () => (baseOid ? (graphCommits.find((c) => c.oid === baseOid)?.summary ?? null) : null),
-    [baseOid, graphCommits],
-  );
+  const baseSummary = baseOid
+    ? (graphCommits.find((c) => c.oid === baseOid)?.summary ?? null)
+    : null;
 
   useEffect(() => {
     if (!open) return;

@@ -1,6 +1,6 @@
 import { Button, cn, Hint, TabStrip } from '@angkorgit/design-system';
 import { FolderTree, Plus } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { pickDirectory, startWindowDrag } from '@/core/ipc';
@@ -53,19 +53,16 @@ export function TitleBarOverlay() {
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [activePath, tabs]);
 
-  const tabShortcuts = useMemo(
-    () =>
-      Array.from({ length: 9 }, (_, i) => ({
-        combo: `mod+${i + 1}`,
-        handler: () => {
-          if (overlayBlocksTabs() || terminalPanelHasFocus()) return;
-          const path = useUi.getState().repoTabs[i];
-          if (path) activate(path);
-        },
-      })),
-    [],
+  useShortcuts(
+    Array.from({ length: 9 }, (_, i) => ({
+      combo: `mod+${i + 1}`,
+      handler: () => {
+        if (overlayBlocksTabs() || terminalPanelHasFocus()) return;
+        const path = useUi.getState().repoTabs[i];
+        if (path) activate(path);
+      },
+    })),
   );
-  useShortcuts(tabShortcuts);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
