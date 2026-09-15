@@ -4,7 +4,6 @@ import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
-import { useUi } from '@/features/ui/store';
 
 const PAGE_SIZE = 200;
 
@@ -70,7 +69,6 @@ const emptyFilters = (): GraphFilters => ({ branch: '' });
 
 function historyBranch(filters: GraphFilters): string | undefined {
   if (filters.branch) return filters.branch;
-  if (useUi.getState().layout !== 'preview') return undefined;
   return useRepo.getState().repo?.headBranch || undefined;
 }
 
@@ -359,10 +357,4 @@ export const useGraph = create<GraphState>((set, get) => {
       get().flushInspector();
     },
   };
-});
-
-useUi.subscribe((s, prev) => {
-  if (s.layout === prev.layout) return;
-  const path = useRepo.getState().repo?.path;
-  if (path) void useGraph.getState().reload(path);
 });

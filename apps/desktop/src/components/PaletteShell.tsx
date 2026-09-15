@@ -143,11 +143,11 @@ export function PaletteItem({
 }: PaletteItemProps & { 'data-item-index'?: number }) {
   return (
     <Command.Item
-      value={value}
+      value={value ?? label}
       keywords={keywords}
       disabled={disabled}
       onSelect={onSelect}
-      className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground data-[disabled]:cursor-not-allowed data-[disabled]:text-muted data-[disabled]:data-[selected=true]:bg-surface-raised data-[selected=true]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted"
+      className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-muted data-[selected=true]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted"
       {...rest}
     >
       {icon}

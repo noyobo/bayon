@@ -138,17 +138,6 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         Some("CmdOrCtrl+G"),
     )?;
-    let toggle_sidebar = MenuItem::with_id(
-        app,
-        "toggle-sidebar",
-        if IS_MACOS {
-            "Toggle Sidebar"
-        } else {
-            "Toggle &sidebar"
-        },
-        true,
-        Some("CmdOrCtrl+L"),
-    )?;
     let toggle_terminal = MenuItem::with_id(
         app,
         "toggle-terminal",
@@ -222,14 +211,13 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .text(
             "show-worktrees",
             if IS_MACOS {
-                "Show Worktrees List"
+                "Manage Worktrees…"
             } else {
-                "Wor&ktrees list"
+                "Manage &worktrees…"
             },
         )
         .separator()
         .item(&go_summary)
-        .item(&toggle_sidebar)
         .item(&toggle_terminal)
         .separator()
         .item(&zoom_in)

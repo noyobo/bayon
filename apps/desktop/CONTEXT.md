@@ -7,7 +7,7 @@ Desktop's Changes / History tabs are not our surfaces. ⌘1–9 switch Repositor
 ## Surfaces
 
 **Graph**:
-The commit history drawn as lanes. In Standard it is the center of the window; in Preview it is the current branch as a single lane (message and date).
+The commit history drawn as a single-lane list of the current branch (message and date).
 _Avoid_: History tab（历史标签）, commit list（提交列表）, CommitGraph, 历史视图
 
 **Working copy**:
@@ -19,7 +19,7 @@ The right-hand region. It shows the Working copy, or Commit details when a commi
 _Avoid_: right panel（右侧面板）, details pane（详情栏）
 
 **File view**:
-The family of looking at one selected file: Diff, Blame, and File history. In Preview it docks on the right; in Standard it covers the Graph and hides the Sidebar; the Inspector stays. Path follows the Inspector's current file; while the Files keyboard cursor is moving it may still show the previous file.
+The family of looking at one selected file: Diff, Blame, and File history. It docks on the right; the Inspector stays. Path follows the Inspector's current file; while the Files keyboard cursor is moving it may still show the previous file.
 _Avoid_: center view（中间视图）, file preview（口头）, Blame target（一份独立的 file+rev）
 
 **Diff**:
@@ -37,10 +37,6 @@ _Avoid_: chunk, change, 片段（口头）
 **Range diff**:
 A Diff between two commits, from a Graph multi-select or from Preview diff on a pull request. Not a File view: the subject is the two commits, not the Inspector's current file.
 _Avoid_: Preview Pull Request（作为独立工作面）, PR 预览（当指一块新界面）
-
-**Sidebar**:
-The left region of repository refs: Branches, Worktrees, Pull requests, Tags, Stashes, Remotes, Submodules. In Standard it is a column; in Preview it covers the left of the workspace above the Terminal without resizing other surfaces, and is closed unless asked for in that session — including over a File view and the editor. It does not cover the Conflict resolver. Leaving it for another surface closes it; choosing a ref does not. Same Surface, not a Panel.
-_Avoid_: repository list（仓库列表 — 那是标签栏）, 分支栏（Sidebar 不只分支）, Sidebar overlay（那还是 Sidebar）
 
 **Conflict resolver**:
 A full-window editor for one conflicted file, with sides A, B, and Result.
@@ -72,7 +68,7 @@ The ⌘K list of operations (its Actions group). An entry point, not a place wor
 _Avoid_: Go to Panel（面板索引）, Actions（那是组名，不是这块面板）
 
 **Go to Panel**:
-The ⌘⇧? index of Panels only — Settings, Switch branch, Recent repositories, and the rest.
+The ⌘⇧? index of Panels only — Settings, Switch branch, Manage tags / stashes / worktrees, Recent repositories, and the rest.
 _Avoid_: Command palette（命令面板）, 快捷键帮助
 
 **Recent repositories**:
@@ -80,18 +76,25 @@ The ⌘O Panel of recents. While it is open, ⌘1–9 pick a row; after it close
 _Avoid_: Open（打开文件选择器）, Welcome（欢迎页也列出最近仓库，但不是这块面板）, 最近项目
 
 **Switch branch**:
-The status-bar Panel of local branches (⌘B). Same Checkout as the Sidebar.
-_Avoid_: Show Branches List（显示分支列表）, Branches list（分支列表）, 分支面板（当指 Sidebar 的 Branches 段）
+The toolbar dropdown next to the repository name (⌘B), same place as Desktop’s branch list. Recent, locals, remotes, and pull requests. Click checks out. Create branch… is the footer. Show on graph and Merge into current are ⌘K pickers.
+_Avoid_: Show Branches List（显示分支列表 — Desktop 菜单名）, Branches list（分支列表 — 口头可以，正式名是 Switch branch）, 分支面板（当指已删除的 Sidebar）, Manage branches（没有这块 Settings 式窗口）, Command palette for this list（那是居中面板，这个是下拉）
 
-## Layouts
+**Manage tags**:
+The Palette of tags: filter, enter a row for push / checkout detached / delete.
+_Avoid_: Tags sidebar（已删除）
 
-**Standard**:
-Graph-centered. Opening a Diff covers the Graph and hides the Sidebar.
-_Avoid_: immersive（沉浸式）
+**Manage stashes**:
+The Palette of stashes: show on graph, apply, pop, drop. ⌘K still pops the latest stash.
+_Avoid_: Stashes sidebar（已删除）
 
-**Preview**:
-The Graph stays visible as the current branch's single-lane commit list; Diff or Blame docks on the right. The Sidebar is not a column here. Graph display columns are a Standard preference and do not apply here.
-_Avoid_: Preview Layer（那是 Layout，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）
+**Manage worktrees**:
+The Palette of worktrees: switch, reveal, remove, prune. ⌘K still has a switch group.
+_Avoid_: Worktrees sidebar（已删除）
+
+## Layout
+
+Graph | Inspector | File dock. Diff, Blame, and File history stay in the right dock. Browse refs from Switch branch, Manage tags, Manage stashes, and Manage worktrees — not a fourth column.
+_Avoid_: Standard（已删除）, Preview Layer（那是旧 Layout 名，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）, Sidebar（已删除）
 
 ## Chrome
 

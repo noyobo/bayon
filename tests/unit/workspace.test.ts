@@ -1,196 +1,31 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  applyLayout,
   type FileView,
   fileViewOpen,
   followFileSubject,
   keepWholeFile,
-  sidebarSetOpen,
-  sidebarToggle,
   type WorkspaceInput,
   workspaceView,
 } from '../../apps/desktop/src/features/ui/workspace';
 
 const diff = (path = 'a.ts'): FileView => ({ kind: 'diff', target: { path } });
-const blame = (path = 'a.ts'): FileView => ({ kind: 'blame', target: { path } });
-const history = (path = 'a.ts'): FileView => ({ kind: 'history', target: { path } });
 
 const base: WorkspaceInput = {
-  layout: 'standard',
-  sidebarOpen: true,
-  previewSidebarOpen: false,
-  conflictFile: null,
-  fileView: null,
   centerEditor: null,
 };
 
 describe('workspace view', () => {
-  it('keeps the standard three panes when nothing is open', () => {
-    expect(workspaceView(base)).toMatchObject({
-      showSidebar: true,
-      showPreviewSidebar: false,
-      graphCovered: false,
-      diffInCenter: false,
-      showDiffDock: false,
-    });
-  });
-
-  it('covers the graph with an immersive diff in standard layout', () => {
-    expect(workspaceView({ ...base, fileView: diff() })).toMatchObject({
-      showSidebar: false,
-      graphCovered: true,
-      diffInCenter: true,
-      showDiffDock: false,
-    });
-  });
-
-  it('keeps the sidebar hidden when leaving preview with a file still open', () => {
-    expect(workspaceView({ ...base, layout: 'preview', fileView: diff() }).showSidebar).toBe(false);
-    expect(workspaceView({ ...base, fileView: diff() }).showSidebar).toBe(false);
-  });
-
-  it('docks the diff beside the graph in preview', () => {
-    expect(workspaceView({ ...base, layout: 'preview', fileView: diff() })).toMatchObject({
-      showSidebar: false,
-      showPreviewSidebar: false,
-      graphCovered: false,
-      diffInCenter: false,
-      showDiffDock: true,
-    });
-  });
-
-  it('still shows the empty diff dock in preview with no file', () => {
-    expect(workspaceView({ ...base, layout: 'preview' })).toMatchObject({
-      showSidebar: false,
+  it('shows the empty diff dock beside the graph', () => {
+    expect(workspaceView(base)).toEqual({
       graphCovered: false,
       showDiffDock: true,
     });
   });
 
-  it('ignores sidebarOpen in preview', () => {
-    expect(workspaceView({ ...base, layout: 'preview', sidebarOpen: true }).showSidebar).toBe(
-      false,
-    );
-  });
-
-  it('covers the graph for the editor in both layouts', () => {
-    expect(workspaceView({ ...base, centerEditor: 'a.ts' }).graphCovered).toBe(true);
-    expect(workspaceView({ ...base, layout: 'preview', centerEditor: 'a.ts' })).toMatchObject({
+  it('covers the graph for the editor and hides the dock', () => {
+    expect(workspaceView({ centerEditor: 'a.ts' })).toEqual({
       graphCovered: true,
       showDiffDock: false,
-    });
-  });
-
-  it('docks file history like a diff and keeps the inspector', () => {
-    expect(workspaceView({ ...base, layout: 'preview', fileView: history() })).toMatchObject({
-      graphCovered: false,
-      showDiffDock: true,
-      focusMode: false,
-    });
-    expect(workspaceView({ ...base, fileView: history() })).toMatchObject({
-      graphCovered: true,
-      diffInCenter: true,
-      focusMode: false,
-      showSidebar: false,
-    });
-  });
-
-  it('docks blame like a diff and keeps the inspector', () => {
-    expect(workspaceView({ ...base, layout: 'preview', fileView: blame() })).toMatchObject({
-      graphCovered: false,
-      showDiffDock: true,
-      focusMode: false,
-    });
-    expect(workspaceView({ ...base, fileView: blame() })).toMatchObject({
-      graphCovered: true,
-      diffInCenter: true,
-      focusMode: false,
-      showSidebar: false,
-    });
-  });
-
-  it('shows the preview sidebar over file history while the dock stays', () => {
-    expect(
-      workspaceView({
-        ...base,
-        layout: 'preview',
-        previewSidebarOpen: true,
-        fileView: history(),
-      }),
-    ).toMatchObject({
-      showSidebar: false,
-      showPreviewSidebar: true,
-      graphCovered: false,
-      showDiffDock: true,
-    });
-  });
-
-  it('hides the preview sidebar while the conflict resolver is open', () => {
-    expect(
-      workspaceView({
-        ...base,
-        layout: 'preview',
-        previewSidebarOpen: true,
-        conflictFile: 'a.ts',
-      }).showPreviewSidebar,
-    ).toBe(false);
-  });
-});
-
-describe('sidebar toggle', () => {
-  it('opens the preview refs pane without leaving preview or clearing the diff', () => {
-    expect(
-      sidebarToggle({
-        layout: 'preview',
-        sidebarOpen: false,
-        previewSidebarOpen: false,
-        conflictFile: null,
-        fileView: diff(),
-      }),
-    ).toEqual({
-      previewSidebarOpen: true,
-    });
-  });
-
-  it('does nothing in preview while the conflict resolver is open', () => {
-    expect(
-      sidebarToggle({
-        layout: 'preview',
-        sidebarOpen: true,
-        previewSidebarOpen: false,
-        conflictFile: 'a.ts',
-        fileView: null,
-      }),
-    ).toEqual({});
-  });
-
-  it('closes an immersive file view and shows the sidebar', () => {
-    expect(
-      sidebarToggle({
-        layout: 'standard',
-        sidebarOpen: true,
-        previewSidebarOpen: false,
-        conflictFile: null,
-        fileView: diff(),
-      }),
-    ).toEqual({
-      fileView: null,
-      selectedFile: null,
-      sidebarOpen: true,
-    });
-  });
-
-  it('otherwise flips the persisted sidebar preference', () => {
-    expect(
-      sidebarToggle({
-        layout: 'standard',
-        sidebarOpen: true,
-        previewSidebarOpen: false,
-        conflictFile: null,
-        fileView: null,
-      }),
-    ).toEqual({
-      sidebarOpen: false,
     });
   });
 });
@@ -290,21 +125,5 @@ describe('keepWholeFile', () => {
 
   it('stays off when it was already off', () => {
     expect(keepWholeFile(a, { ...a }, false)).toBe(false);
-  });
-});
-
-describe('layout and sidebar open', () => {
-  it('clears the preview sidebar when switching layout', () => {
-    expect(applyLayout('preview')).toEqual({ layout: 'preview', previewSidebarOpen: false });
-    expect(applyLayout('standard')).toEqual({ layout: 'standard', previewSidebarOpen: false });
-  });
-
-  it('opens the preview sidebar without writing the standard preference', () => {
-    expect(sidebarSetOpen({ layout: 'preview', conflictFile: null }, true)).toEqual({
-      previewSidebarOpen: true,
-    });
-    expect(sidebarSetOpen({ layout: 'standard', conflictFile: null }, false)).toEqual({
-      sidebarOpen: false,
-    });
   });
 });

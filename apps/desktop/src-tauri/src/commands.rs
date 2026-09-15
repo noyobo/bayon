@@ -357,6 +357,11 @@ pub async fn branch_list(path: String) -> AppResult<Vec<BranchInfo>> {
 }
 
 #[tauri::command]
+pub async fn branch_recent(path: String, limit: Option<usize>) -> AppResult<Vec<String>> {
+    blocking(move || branch::recent(&path, limit.unwrap_or(3))).await
+}
+
+#[tauri::command]
 pub async fn branch_create(
     path: String,
     name: String,

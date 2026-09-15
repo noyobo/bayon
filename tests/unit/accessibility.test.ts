@@ -153,8 +153,8 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
   });
 });
 
-describe('Accessibility - Preview layout entry and overlay', () => {
-  it('Settings layout toggle has pressed state, StatusBar does not', () => {
+describe('Accessibility - Preview layout columns', () => {
+  it('Settings and StatusBar do not toggle layout', () => {
     const fs = require('fs');
     const path = require('path');
     const settings = fs.readFileSync(
@@ -165,30 +165,30 @@ describe('Accessibility - Preview layout entry and overlay', () => {
       path.join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
       'utf8',
     );
-    expect(settings).toContain('aria-label="Standard layout"');
-    expect(settings).toContain('aria-label="Preview layout"');
-    expect(settings).toContain("aria-pressed={layout === 'standard'}");
+    const palette = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/CommandPalette.tsx'),
+      'utf8',
+    );
+    expect(settings).not.toContain('aria-label="Standard layout"');
+    expect(settings).not.toContain('aria-label="Preview layout"');
     expect(statusBar).not.toContain('aria-label="Preview layout"');
+    expect(palette).not.toContain('Standard layout');
+    expect(palette).not.toContain('Preview layout');
   });
 
-  it('Preview refs replace the graph column without a slide overlay', () => {
+  it('workspace columns stay Graph | Inspector | File dock', () => {
     const fs = require('fs');
     const path = require('path');
     const layout = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
     );
-    const sidebar = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/sidebar/Sidebar.tsx'),
-      'utf8',
-    );
     const css = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/app/globals.css'),
       'utf8',
     );
-    expect(layout).toContain('PreviewGraphSlot');
-    expect(layout).toContain("<Sidebar preview />");
-    expect(layout).toContain("sidebarOpen && 'hidden'");
+    expect(layout).not.toContain('PreviewGraphSlot');
+    expect(layout).not.toContain('<Sidebar />');
     expect(layout).not.toContain('shadow-soft');
     expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');
@@ -196,15 +196,12 @@ describe('Accessibility - Preview layout entry and overlay', () => {
     expect(layout).not.toContain('onAnimationEnd');
     expect(layout).toContain('useDefaultLayout');
     expect(layout).toContain('onlySaveAfterUserInteractions');
-    expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
+    expect(layout).toContain('onLayoutChanged={previewLayout.onLayoutChanged}');
     expect(layout).toContain('PREVIEW_GRAPH_MIN_PX = 350');
     expect(layout).toContain('minSize={PREVIEW_GRAPH_MIN_PX}');
     expect(layout).toContain('PREVIEW_INSPECTOR_MIN_PX = 300');
     expect(layout).toContain('minSize={PREVIEW_INSPECTOR_MIN_PX}');
-    expect(sidebar).toContain("data-preview-sidebar");
-    expect(sidebar).toContain('aria-label="Back to graph"');
-    expect(sidebar).toContain('Expand all sections');
-    expect(sidebar).toContain('fetchOperation');
+    expect(layout).not.toContain('data-workspace-layout="standard"');
     expect(css).not.toContain('preview-sidebar-in');
     expect(css).not.toContain('preview-sidebar-out');
   });
@@ -430,13 +427,10 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       src.indexOf('aria-label="Commit message"'),
     );
     expect(src).toContain('angkorgit-commit-details');
-    expect(src).toContain("const autoOpenFirstFile = layout === 'preview'");
     expect(src).toContain('const wantFirstFile = useRef(true)');
+    expect(src).toContain('if (!loading && listedDiffs.length > 0) openFileAt(0)');
     expect(src).toContain(
-      'if (autoOpenFirstFile && !loading && listedDiffs.length > 0) openFileAt(0)',
-    );
-    expect(src).toContain(
-      'if (!autoOpenFirstFile || !wantFirstFile.current || loading || listedDiffs.length === 0) return',
+      'if (!wantFirstFile.current || loading || listedDiffs.length === 0) return',
     );
     expect(src).toContain('openFileAt(0)');
     expect(src).not.toContain('if (active) closeCenterDiff()');
@@ -632,20 +626,19 @@ describe('Accessibility - destructive actions name the object', () => {
     return fs.readFileSync(path.join(__dirname, '../../apps/desktop/src', rel), 'utf8');
   };
 
-  it('sidebar and tag panel say Delete tag / branch / Drop stash, not bare Delete', () => {
-    const sidebar = read('features/sidebar/Sidebar.tsx');
-    expect(sidebar).toContain('<TagMinus /> Delete tag');
-    expect(sidebar).toContain('Delete tag locally and remotely');
-    expect(sidebar).toContain('<GitBranchMinus /> Delete branch');
-    expect(sidebar).toContain('<ArchiveX /> Drop stash');
-    expect(sidebar).not.toContain('<Trash2');
-    // Lone menu label "Delete" (icon then Delete with no noun) must not remain.
-    expect(sidebar).not.toMatch(/<\/[A-Za-z0-9]+>\s*Delete\s*\n/);
-
+  it('tag, branch, and stash actions name the object, not bare Delete', () => {
     const tags = read('components/ManageTagsPanel.tsx');
     expect(tags).toContain('Delete tag…');
     expect(tags).toContain("confirmLabel: 'Delete tag'");
     expect(tags).not.toContain('Trash2');
+
+    const stashes = read('components/ManageStashesPanel.tsx');
+    expect(stashes).toContain('Drop stash');
+    expect(stashes).toContain('<ArchiveX');
+    expect(stashes).not.toContain('Trash2');
+
+    const branches = read('features/repository/deleteBranches.ts');
+    expect(branches).toContain('Delete branch');
   });
 
   it('working copy confirm names the file action', () => {

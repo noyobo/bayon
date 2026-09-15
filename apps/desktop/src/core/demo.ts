@@ -245,6 +245,10 @@ export function demoCheckout(path: string, name: string): void {
   demoHeadByPath[path] = name;
 }
 
+export function demoRecentBranches(): string[] {
+  return ['develop', 'beta', 'feature/diff-viewer'];
+}
+
 export function demoRepoAt(path: string): RepositoryInfo {
   const name = demoName(path);
   const headBranch = demoHead(path);

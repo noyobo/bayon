@@ -6,10 +6,9 @@ import {
   ArchiveRestore,
   ArrowDownToLine,
   ArrowUpFromLine,
+  Boxes,
   Check,
-  ChevronsDownUp,
   Cloud,
-  Columns3,
   Download,
   FileClock,
   FolderGit2,
@@ -17,6 +16,8 @@ import {
   FolderTree,
   GitBranchMinus,
   GitBranchPlus,
+  GitCommitHorizontal,
+  GitMerge,
   GitPullRequest,
   History,
   Home,
@@ -24,7 +25,6 @@ import {
   MessageCircleReply,
   Moon,
   Palette,
-  PanelLeft,
   Redo2,
   RefreshCw,
   Settings,
@@ -46,6 +46,7 @@ import { ipc, openExternal, pickDirectory } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useCommitDraft } from '@/features/commit/store';
 import { useForge } from '@/features/forge/store';
+import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
 import { openDeleteBranches } from '@/features/repository/deleteBranches';
 import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
@@ -67,9 +68,8 @@ import {
   type Theme,
   useSettings,
 } from '@/features/settings/store';
-import { SIDEBAR_SECTIONS } from '@/features/sidebar/Sidebar';
 import { killTerminalSession } from '@/features/terminal/sessions';
-import { sidebarVisible, useUi } from '@/features/ui/store';
+import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { currentPullRequestUrl, modKey } from '@/shared/utils';
 import { paletteListClass } from './PaletteShell';
@@ -83,14 +83,11 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const recents = useRepo((s) => s.recents);
   const worktrees = useRepo((s) => s.worktrees);
   const stashes = useRepo((s) => s.stashes);
+  const submodules = useRepo((s) => s.submodules);
   const open = useRepo((s) => s.open);
   const paletteOpen = useUi((s) => s.paletteOpen);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const toggleTerminal = useUi((s) => s.toggleTerminal);
-  const toggleSidebar = useUi((s) => s.toggleSidebar);
-  const layout = useUi((s) => s.layout);
-  const setLayout = useUi((s) => s.setLayout);
-  const sidebarOpen = useUi(sidebarVisible);
   const openDialog = useUi((s) => s.openDialog);
   const theme = useSettings((s) => s.theme);
   const externalEditor = useSettings((s) => s.externalEditor);
@@ -118,7 +115,9 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
     source: 'command-palette',
   });
 
-  const [mode, setMode] = useState<'commands' | 'fileHistory' | 'blame' | 'theme'>('commands');
+  const [mode, setMode] = useState<
+    'commands' | 'fileHistory' | 'blame' | 'theme' | 'showOnGraph' | 'merge'
+  >('commands');
   const [search, setSearch] = useState('');
   const themeOrigin = useRef<Theme | null>(null);
   const themeCommitted = useRef(false);
@@ -148,6 +147,11 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
     themeOrigin.current = useSettings.getState().theme;
     themeCommitted.current = false;
     setMode('theme');
+    setSearch('');
+  };
+
+  const enterRefPicker = (picker: 'showOnGraph' | 'merge') => {
+    setMode(picker);
     setSearch('');
   };
 
@@ -182,6 +186,15 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       ? []
       : (fileQ ? files.filter((f) => f.toLowerCase().includes(fileQ)) : files).slice(0, 50);
 
+  const pickerBranches =
+    mode !== 'showOnGraph' && mode !== 'merge'
+      ? []
+      : branches.filter((b) => {
+          if (mode === 'merge' && !b.isRemote && (b.isHead || b.name === repo?.headBranch)) {
+            return false;
+          }
+          return true;
+        });
   const themeChoices =
     mode !== 'theme'
       ? []
@@ -363,11 +376,19 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               ? 'Search a file to blame…'
               : mode === 'theme'
                 ? 'Search themes…'
-                : 'Type a command or branch name…'
+                : mode === 'showOnGraph'
+                  ? 'Search a branch to show on the graph…'
+                  : mode === 'merge'
+                    ? 'Search a branch to merge…'
+                    : 'Type a command or branch name…'
         }
         onKeyDown={(e) => {
           if (
-            (mode === 'fileHistory' || mode === 'blame' || mode === 'theme') &&
+            (mode === 'fileHistory' ||
+              mode === 'blame' ||
+              mode === 'theme' ||
+              mode === 'showOnGraph' ||
+              mode === 'merge') &&
             e.key === 'Backspace' &&
             search === ''
           ) {
@@ -441,6 +462,47 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
           </Command.Group>
         )}
 
+        {(mode === 'showOnGraph' || mode === 'merge') && (
+          <Command.Group heading={mode === 'merge' ? 'Merge into current' : 'Show on graph'}>
+            {pickerBranches.map((branch) => (
+              <PaletteItem
+                key={`${mode}:${branch.name}`}
+                icon={mode === 'merge' ? <GitMerge /> : <GitCommitHorizontal />}
+                label={branch.name}
+                onSelect={() => {
+                  if (!path) return;
+                  if (mode === 'showOnGraph') {
+                    close();
+                    useGraph.getState().setFilters(path, { branch: branch.name });
+                    return;
+                  }
+                  close();
+                  void (async () => {
+                    try {
+                      const result = await useUndo.getState().tracked({
+                        path,
+                        kind: 'merge',
+                        label: `Merge ${branch.name}`,
+                        action: () => ipc.merge(path, branch.name, true),
+                      });
+                      toastOutcome(
+                        result as { status?: string; message?: string } | undefined,
+                        `Merge ${branch.name} done`,
+                      );
+                      await onRefresh();
+                      await useGraph.getState().reload(path);
+                    } catch (error) {
+                      toast.error(
+                        `Merge ${branch.name} failed: ${(error as { message?: string }).message ?? error}`,
+                      );
+                    }
+                  })();
+                }}
+              />
+            ))}
+          </Command.Group>
+        )}
+
         {mode === 'commands' && (
           <>
             <Command.Group heading="Actions">
@@ -469,6 +531,22 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   onSelect={() => {
                     close();
                     useUi.getState().setTagsPanelOpen(true);
+                  }}
+                />
+                <PaletteItem
+                  icon={<Archive />}
+                  label="Manage stashes…"
+                  onSelect={() => {
+                    close();
+                    useUi.getState().setStashesPanelOpen(true);
+                  }}
+                />
+                <PaletteItem
+                  icon={<FolderTree />}
+                  label="Manage worktrees…"
+                  onSelect={() => {
+                    close();
+                    useUi.getState().setWorktreesPanelOpen(true);
                   }}
                 />
                 <PaletteItem
@@ -638,6 +716,16 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   close();
                   void openDeleteBranches(onRefresh);
                 }}
+              />
+              <PaletteItem
+                icon={<GitCommitHorizontal />}
+                label="Show on graph…"
+                onSelect={() => enterRefPicker('showOnGraph')}
+              />
+              <PaletteItem
+                icon={<GitMerge />}
+                label="Merge into current…"
+                onSelect={() => enterRefPicker('merge')}
               />
               <PaletteItem
                 icon={<FolderTree />}
@@ -812,6 +900,37 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               </Command.Group>
             )}
 
+            {submodules.length > 0 && (
+              <Command.Group heading="Submodules">
+                {submodules.map((sub) => (
+                  <PaletteItem
+                    key={`open-${sub.name}`}
+                    icon={<FolderGit2 />}
+                    label={`Open ${sub.path}`}
+                    onSelect={() => {
+                      close();
+                      void useRepo
+                        .getState()
+                        .open(`${path}/${sub.path}`)
+                        .catch(() =>
+                          toast.error(
+                            `Could not open ${sub.path} — the submodule may not be initialized. Run "Update" on it first.`,
+                          ),
+                        );
+                    }}
+                  />
+                ))}
+                {submodules.map((sub) => (
+                  <PaletteItem
+                    key={`update-${sub.name}`}
+                    icon={<Boxes />}
+                    label={`Update ${sub.name}`}
+                    onSelect={() => run(`Update ${sub.name}`, () => ipc.submoduleUpdate(path, sub.name))}
+                  />
+                ))}
+              </Command.Group>
+            )}
+
             {otherRepos.length > 0 && (
               <Command.Group heading="Switch repository">
                 {otherRepos.map((recent) => (
@@ -840,31 +959,6 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 onSelect={() => {
                   close();
                   toggleTerminal();
-                }}
-              />
-              <PaletteItem
-                icon={<PanelLeft />}
-                label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-                hint={`${modKey()}L`}
-                onSelect={() => {
-                  close();
-                  toggleSidebar();
-                }}
-              />
-              <PaletteItem
-                icon={layout === 'preview' ? <PanelLeft /> : <Columns3 />}
-                label={layout === 'preview' ? 'Standard layout' : 'Preview layout'}
-                onSelect={() => {
-                  close();
-                  setLayout(layout === 'preview' ? 'standard' : 'preview');
-                }}
-              />
-              <PaletteItem
-                icon={<ChevronsDownUp />}
-                label="Collapse sidebar sections"
-                onSelect={() => {
-                  close();
-                  useUi.getState().collapseSidebarSections(SIDEBAR_SECTIONS);
                 }}
               />
               <PaletteItem

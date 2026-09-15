@@ -26,7 +26,7 @@ describe('RelativeTime', () => {
       join(import.meta.dir, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
       'utf8',
     );
-    expect(graph).toContain('equalDateWidth={!compact}');
+    expect(graph).toContain('equalDateWidth={false}');
     expect(graph).toContain('COMPACT_GUTTER_WIDTH');
     expect(graph).toContain('COMPACT_GUTTER_GAP');
     expect(row).toContain('equalWidth={equalDateWidth}');

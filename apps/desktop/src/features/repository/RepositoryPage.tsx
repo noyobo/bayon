@@ -77,7 +77,6 @@ export function RepositoryPage() {
   const reload = useGraph((s) => s.reload);
   const navigate = useNavigate();
   const toggleTerminal = useUi((s) => s.toggleTerminal);
-  const toggleSidebar = useUi((s) => s.toggleSidebar);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const conflictFile = useUi((s) => s.conflictFile);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
@@ -222,9 +221,14 @@ export function RepositoryPage() {
     { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
 
     // View toggles - Desktop-aligned shortcuts
-    { combo: 'mod+b', handler: () => useUi.getState().setBranchSwitcherOpen(true) }, // Desktop: Cmd+B opens branch switcher
+    {
+      combo: 'mod+b',
+      handler: () => {
+        const ui = useUi.getState();
+        ui.setBranchSwitcherOpen(!ui.branchSwitcherOpen);
+      },
+    },
     { combo: 'ctrl+`', handler: () => toggleTerminal() },
-    { combo: 'mod+l', handler: () => toggleSidebar() }, // REMAPPED: Sidebar toggle from Cmd+B to Cmd+L
 
     // Commit flow - Desktop-aligned
     { combo: 'mod+g', handler: () => useUi.getState().focusCommitSummary() }, // Focus commit summary (Desktop: Cmd+G)
@@ -356,10 +360,6 @@ export function RepositoryPage() {
       handler: () => {
         const ui = useUi.getState();
         if (ui.conflictFile) return;
-        if (ui.previewSidebarOpen) {
-          ui.setPreviewSidebarOpen(false);
-          return;
-        }
         if (ui.centerEditor) editorCloseShortcut.current?.();
         else if (ui.rangeDiff) closeRangeDiff();
         else if (ui.fileView?.kind === 'history') ui.closeFileHistory();

@@ -1,6 +1,6 @@
 # Terminal session lives in sessions.ts
 
-The Terminal's PTY lifecycle is one deep module: `sessions.ts`. Panel open is a store boolean; Preview and Standard each mount the same dock because they are two layouts, not two adapters. Do not extract `useTerminal` or a shared dock module — one adapter is a hypothetical seam. Add that seam when a third layout needs the dock, or when a new repo-close path forgets to kill and the leak is real.
+The Terminal's PTY lifecycle is one deep module: `sessions.ts`. Panel open is a store boolean; the workspace mounts the dock once. Do not extract `useTerminal` or a shared dock module — one adapter is a hypothetical seam. Add that seam when a second layout needs the dock, or when a new repo-close path forgets to kill and the leak is real.
 
 ## Considered options
 

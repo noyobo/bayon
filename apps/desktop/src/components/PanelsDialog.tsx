@@ -5,6 +5,7 @@ import {
   FolderGit2,
   FolderOpen,
   FolderTree,
+  GitBranch,
   GitBranchMinus,
   GitBranchPlus,
   GitPullRequest,
@@ -76,6 +77,16 @@ export function PanelsDialog() {
       },
     },
     {
+      id: 'switch-branch',
+      icon: <GitBranch />,
+      label: 'Switch branch…',
+      shortcut: 'B',
+      action: () => {
+        setPanelsOpen(false);
+        useUi.getState().setBranchSwitcherOpen(true);
+      },
+    },
+    {
       id: 'create-branch',
       icon: <GitBranchPlus />,
       label: 'Create branch…',
@@ -123,6 +134,15 @@ export function PanelsDialog() {
       },
     },
     {
+      id: 'manage-stashes',
+      icon: <Archive />,
+      label: 'Manage stashes…',
+      action: () => {
+        setPanelsOpen(false);
+        useUi.getState().setStashesPanelOpen(true);
+      },
+    },
+    {
       id: 'create-stash',
       icon: <Archive />,
       label: 'Stash changes…',
@@ -138,6 +158,15 @@ export function PanelsDialog() {
       action: () => {
         setPanelsOpen(false);
         openDialog('createWorktree');
+      },
+    },
+    {
+      id: 'manage-worktrees',
+      icon: <FolderTree />,
+      label: 'Manage worktrees…',
+      action: () => {
+        setPanelsOpen(false);
+        useUi.getState().setWorktreesPanelOpen(true);
       },
     },
     {

@@ -189,6 +189,36 @@ fn branch_create_checkout_merge_ff_and_normal() {
 }
 
 #[test]
+fn recent_branches_are_last_checkouts_newest_first() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+    for name in ["a", "b", "c", "d"] {
+        core::branch_create(repo.path(), name, None, false).unwrap();
+    }
+    core::checkout_branch(repo.path(), "a").unwrap();
+    core::checkout_branch(repo.path(), "b").unwrap();
+    core::checkout_branch(repo.path(), "c").unwrap();
+    core::checkout_branch(repo.path(), "d").unwrap();
+    assert_eq!(
+        core::repo_info(repo.path()).unwrap().head_branch.as_deref(),
+        Some("d")
+    );
+    assert_eq!(
+        core::branch_recent(repo.path(), 3).unwrap(),
+        vec!["c", "b", "a"]
+    );
+}
+
+#[test]
+fn recent_branches_empty_without_checkouts() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+    assert!(core::branch_recent(repo.path(), 3).unwrap().is_empty());
+}
+
+#[test]
 fn merge_conflict_detect_and_resolve() {
     let repo = TempRepo::new();
     repo.write("a.txt", "line\n");

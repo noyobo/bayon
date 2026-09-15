@@ -6,11 +6,12 @@ import { Toaster, toast } from 'sonner';
 import { ConfirmHost } from '@/components/confirm';
 import { DeleteBranchesHost } from '@/components/deleteBranchesDialog';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ManageStashesPanel } from '@/components/ManageStashesPanel';
 import { ManageTagsPanel } from '@/components/ManageTagsPanel';
+import { ManageWorktreesPanel } from '@/components/ManageWorktreesPanel';
 import { PanelsDialog } from '@/components/PanelsDialog';
 import { ProfilePromptHost } from '@/components/profilePrompt';
 import { RecentReposDialog } from '@/components/RecentReposDialog';
-import { SwitchBranchPanel } from '@/components/SwitchBranchPanel';
 import { StaleLocalsHost } from '@/components/staleLocalsDialog';
 import { WelcomePage } from '@/features/repository/WelcomePage';
 import { SplashScreen } from './SplashScreen';
@@ -206,8 +207,9 @@ export function App() {
           <StaleLocalsHost />
           <DeleteBranchesHost />
           <RecentReposDialog />
-          <SwitchBranchPanel />
           <ManageTagsPanel />
+          <ManageStashesPanel />
+          <ManageWorktreesPanel />
           <PanelsDialog />
         </MemoryRouter>
         <Toaster

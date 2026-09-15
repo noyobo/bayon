@@ -11,14 +11,9 @@ import {
   Button,
   ContextMenu,
   cn,
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSubject,
-  DropdownMenuTrigger,
   Hint,
   PaneEmpty,
   PaneHeader,
@@ -45,7 +40,6 @@ import {
   ListOrdered,
   ListRestart,
   RotateCcw,
-  Settings2,
   Undo2,
   X,
 } from 'lucide-react';
@@ -60,7 +54,6 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { confirmDialog } from '@/components/confirm';
-import { RelativeTimeColumnLabel } from '@/components/RelativeTime';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { type UndoKind, useUndo } from '@/features/history/store';
@@ -77,11 +70,7 @@ import {
   CommitRow,
   COMPACT_GUTTER_GAP,
   COMPACT_GUTTER_WIDTH,
-  GraphTailDefs,
-  GUTTER_GAP,
-  gutterWidthFor,
   LANE_WIDTH,
-  laneWidthFor,
   REF_COL_WIDTH,
   REORDER_HANDLE_WIDTH,
   ROW_HEIGHT,
@@ -120,9 +109,7 @@ export function CommitGraph() {
   const branches = useRepo((s) => s.branches);
   const remotes = useRepo((s) => s.remotes);
   const unpushedOidList = useRepo((s) => s.unpushedOids);
-  const rows = useGraph((s) => s.rows);
   const commits = useGraph((s) => s.commits);
-  const maxLane = useGraph((s) => s.maxLane);
   const hasMore = useGraph((s) => s.hasMore);
   const historyTotal = useGraph((s) => s.total);
   const loading = useGraph((s) => s.loading);
@@ -143,17 +130,11 @@ export function CommitGraph() {
   const rangeSelect = useGraph((s) => s.rangeSelect);
   const clearPendingScroll = useGraph((s) => s.clearPendingScroll);
   const openDialog = useUi((s) => s.openDialog);
-  const compact = useUi((s) => s.layout === 'preview');
-  const storedColumns = useUi((s) => s.graphColumns);
-  const storedTail = useUi((s) => s.graphTail);
   const reorderMode = useUi((s) => s.reorderMode);
   const setReorderMode = useUi((s) => s.setReorderMode);
   const setHintsSuspended = useUi((s) => s.setHintsSuspended);
-  const graphColumns = compact ? PREVIEW_COLUMNS : storedColumns;
-  const graphTail = compact ? false : storedTail;
+  const graphColumns = PREVIEW_COLUMNS;
   const displayColumns = reorderMode ? { ...graphColumns, date: true } : graphColumns;
-  const setGraphTail = useUi((s) => s.setGraphTail);
-  const setGraphColumn = useUi((s) => s.setGraphColumn);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const listRef = useRef<HTMLDivElement>(null!);
   const listFocusRef = useRef<HTMLDivElement>(null!);
@@ -244,7 +225,7 @@ export function CommitGraph() {
   };
 
   const listCommits = commits;
-  const listRows = compact ? flatGraphRows(commits, 0, hasMore) : rows;
+  const listRows = flatGraphRows(commits, 0, hasMore);
 
   const finishReorderDrag = async (drag: NonNullable<typeof dragRef.current>) => {
     const drop = drag.drop;
@@ -509,14 +490,14 @@ export function CommitGraph() {
   };
 
   useEffect(() => {
-    if (pendingScrollIndex === null || pendingScrollIndex >= rows.length) return;
+    if (pendingScrollIndex === null || pendingScrollIndex >= listRows.length) return;
     virtualizer.scrollToIndex(pendingScrollIndex, { align: 'center' });
     clearPendingScroll();
-  }, [pendingScrollIndex, rows.length, virtualizer, clearPendingScroll]);
+  }, [pendingScrollIndex, listRows.length, virtualizer, clearPendingScroll]);
 
-  const laneWidth = compact ? LANE_WIDTH : laneWidthFor(maxLane);
-  const gutterWidth = compact ? COMPACT_GUTTER_WIDTH : gutterWidthFor(maxLane, laneWidth);
-  const gutterGap = compact ? COMPACT_GUTTER_GAP : GUTTER_GAP;
+  const laneWidth = LANE_WIDTH;
+  const gutterWidth = COMPACT_GUTTER_WIDTH;
+  const gutterGap = COMPACT_GUTTER_GAP;
   const filtersActive = Boolean(filters.branch);
 
   const moveSelection = (step: 1 | -1 | 'home' | 'end') => {
@@ -748,7 +729,6 @@ export function CommitGraph() {
 
   return (
     <section className="relative flex h-full flex-col bg-background" aria-label="Commit history">
-      {!compact && <GraphTailDefs />}
       <PaneHeader className="overflow-hidden">
         <GraphFindBar
           find={find}
@@ -795,45 +775,6 @@ export function CommitGraph() {
         )}
         <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-faint">
           {loading && <Spinner className="size-3.5 shrink-0" />}
-          {!compact && (
-            <DropdownMenu>
-              <Hint label="Graph display">
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Graph display options">
-                    <Settings2 className="size-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-              </Hint>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Show in graph</DropdownMenuLabel>
-                {(
-                  [
-                    ['refs', 'Branches'],
-                    ['message', 'Commit message'],
-                    ['author', 'Author'],
-                    ['hash', 'Hash'],
-                    ['date', 'Date'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <DropdownMenuCheckboxItem
-                    key={key}
-                    checked={graphColumns[key]}
-                    onSelect={(e) => e.preventDefault()}
-                    onCheckedChange={(checked) => setGraphColumn(key, checked === true)}
-                  >
-                    {label}
-                  </DropdownMenuCheckboxItem>
-                ))}
-                <DropdownMenuCheckboxItem
-                  checked={graphTail}
-                  onSelect={(e) => e.preventDefault()}
-                  onCheckedChange={(checked) => setGraphTail(checked === true)}
-                >
-                  Lane color band
-                </DropdownMenuCheckboxItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
           <Hint
             label={
               reorderMode
@@ -881,9 +822,7 @@ export function CommitGraph() {
             <span
               className="shrink-0 truncate"
               style={{ width: gutterWidth, marginRight: gutterGap }}
-            >
-              {compact ? null : 'Graph'}
-            </span>
+            />
             {graphColumns.message && (
               <span className="min-w-0 flex-1 truncate">
                 Message
@@ -919,14 +858,10 @@ export function CommitGraph() {
                 >
                   Move
                 </span>
-              ) : compact ? (
+              ) : (
                 <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-faint">
                   Date
                 </span>
-              ) : (
-                <RelativeTimeColumnLabel className="text-[11px] text-faint">
-                  <span className="text-[10px] font-semibold uppercase tracking-wide">Date</span>
-                </RelativeTimeColumnLabel>
               ))}
             {!graphColumns.message && <span className="min-w-0 flex-1" />}
           </div>
@@ -942,7 +877,7 @@ export function CommitGraph() {
                 displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
               }
             />
-            {rows.length === 0 && !loading ? (
+            {commits.length === 0 && !loading ? (
               error ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">
                   <span className="[overflow-wrap:anywhere]">
@@ -1016,7 +951,7 @@ export function CommitGraph() {
                         selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
                         laneWidth={laneWidth}
                         columns={displayColumns}
-                        showTail={graphTail}
+                        showTail={false}
                         showUnpushedSlot={showUnpushedSlot}
                         unpushed={unpushedOids.has(commit.oid)}
                         worktrees={worktreeBranches}
@@ -1039,7 +974,7 @@ export function CommitGraph() {
                           dropTarget?.oid === commit.oid && dropTarget.mode === 'squash'
                         }
                         findDisabled={findRestricts && !matchOids.has(commit.oid)}
-                        equalDateWidth={!compact}
+                        equalDateWidth={false}
                         onReorderPointerDown={onReorderPointerDown}
                       />
                     </div>
@@ -1059,7 +994,7 @@ export function CommitGraph() {
                 />,
                 document.body,
               )}
-            {error && rows.length > 0 && !loading && (
+            {error && commits.length > 0 && !loading && (
               <div className="flex items-center justify-center gap-2 px-3 py-2 text-xs text-danger">
                 <span className="[overflow-wrap:anywhere]">
                   Could not load more commits: {error}

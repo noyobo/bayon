@@ -1,18 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
-  applyLayout,
   type FileView,
   type FileViewTarget,
   fileViewOpen,
   keepWholeFile,
-  sidebarSetOpen,
-  sidebarToggle,
-  type WorkspaceLayout,
-  workspaceView,
 } from './workspace';
 
-export type { FileView, FileViewTarget, WorkspaceLayout };
+export type { FileView, FileViewTarget };
 export type CenterDiffTarget = FileViewTarget;
 
 export type DiffViewMode = 'inline' | 'split';
@@ -100,14 +95,13 @@ export type DialogContext =
   | null;
 
 interface UiState {
-  layout: WorkspaceLayout;
-  sidebarOpen: boolean;
-  previewSidebarOpen: boolean;
   terminalOpen: boolean;
   paletteOpen: boolean;
   recentReposOpen: boolean;
   branchSwitcherOpen: boolean;
   tagsPanelOpen: boolean;
+  stashesPanelOpen: boolean;
+  worktreesPanelOpen: boolean;
   panelsOpen: boolean;
   dialog: DialogKind;
   dialogContext: DialogContext;
@@ -129,27 +123,21 @@ interface UiState {
   inspectorFocusSeq: number;
   graphFocusSeq: number;
   commitSummaryFocusSeq: number;
-  sidebarSections: Record<string, boolean>;
-  sidebarCollapseEpoch: number;
   commitBoxHeight: number | null;
-  graphColumns: GraphColumns;
-  graphTail: boolean;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
   hintsSuspended: boolean;
 
-  setLayout: (layout: WorkspaceLayout) => void;
   setReorderMode: (on: boolean) => void;
   setHintsSuspended: (on: boolean) => void;
-  toggleSidebar: () => void;
-  setSidebarOpen: (open: boolean) => void;
-  setPreviewSidebarOpen: (open: boolean) => void;
   toggleTerminal: () => void;
   setPaletteOpen: (open: boolean) => void;
   setRecentReposOpen: (open: boolean) => void;
   setBranchSwitcherOpen: (open: boolean) => void;
   setTagsPanelOpen: (open: boolean) => void;
+  setStashesPanelOpen: (open: boolean) => void;
+  setWorktreesPanelOpen: (open: boolean) => void;
   setPanelsOpen: (open: boolean) => void;
   openDialog: (dialog: DialogKind, context?: DialogContext) => void;
   closeDialog: () => void;
@@ -174,12 +162,7 @@ interface UiState {
   closeAllTabs: () => void;
   moveRepoTab: (from: string, to: string) => void;
   markWorktreeTab: (path: string, isWorktree: boolean) => void;
-  setSidebarSection: (id: string, open: boolean) => void;
-  collapseSidebarSections: (ids: readonly string[]) => void;
-  expandSidebarSections: (ids: readonly string[]) => void;
   setCommitBoxHeight: (height: number | null) => void;
-  setGraphColumn: (column: keyof GraphColumns, on: boolean) => void;
-  setGraphTail: (on: boolean) => void;
   setFileTree: (on: boolean) => void;
   setFileGroup: (on: boolean) => void;
   setFileFilterOpen: (on: boolean) => void;
@@ -187,11 +170,6 @@ interface UiState {
   focusGraph: () => void;
   focusCommitSummary: () => void;
 }
-
-export const sidebarVisible = (s: UiState) => {
-  const view = workspaceView(s);
-  return view.showSidebar || view.showPreviewSidebar;
-};
 
 export const focusRequests = { inspectorConsumed: 0, commitSummaryConsumed: 0 };
 
@@ -213,14 +191,13 @@ const restoreDialogFocus = () => {
 export const useUi = create<UiState>()(
   persist(
     (set) => ({
-      layout: 'standard',
-      sidebarOpen: true,
-      previewSidebarOpen: false,
       terminalOpen: false,
       paletteOpen: false,
       recentReposOpen: false,
       branchSwitcherOpen: false,
       tagsPanelOpen: false,
+      stashesPanelOpen: false,
+      worktreesPanelOpen: false,
       panelsOpen: false,
       dialog: null,
       dialogContext: null,
@@ -242,25 +219,19 @@ export const useUi = create<UiState>()(
       inspectorFocusSeq: 0,
       graphFocusSeq: 0,
       commitSummaryFocusSeq: 0,
-      sidebarSections: {},
-      sidebarCollapseEpoch: 0,
       commitBoxHeight: null,
-      graphColumns: DEFAULT_GRAPH_COLUMNS,
-      graphTail: true,
       reorderMode: false,
       hintsSuspended: false,
 
-      setLayout: (layout) => set(applyLayout(layout)),
       setReorderMode: (reorderMode) => set({ reorderMode }),
       setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
-      toggleSidebar: () => set((s) => sidebarToggle(s)),
-      setSidebarOpen: (open) => set((s) => sidebarSetOpen(s, open)),
-      setPreviewSidebarOpen: (previewSidebarOpen) => set({ previewSidebarOpen }),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setRecentReposOpen: (recentReposOpen) => set({ recentReposOpen }),
       setBranchSwitcherOpen: (branchSwitcherOpen) => set({ branchSwitcherOpen }),
       setTagsPanelOpen: (tagsPanelOpen) => set({ tagsPanelOpen }),
+      setStashesPanelOpen: (stashesPanelOpen) => set({ stashesPanelOpen }),
+      setWorktreesPanelOpen: (worktreesPanelOpen) => set({ worktreesPanelOpen }),
       setPanelsOpen: (panelsOpen) => set({ panelsOpen }),
       openDialog: (dialog, context = null) => {
         captureDialogFocus();
@@ -306,8 +277,7 @@ export const useUi = create<UiState>()(
         }),
       closeBlame: () =>
         set((s) => (s.fileView ? { fileView: { ...s.fileView, kind: 'diff' } } : s)),
-      openConflict: (conflictFile) =>
-        set(conflictFile ? { conflictFile, previewSidebarOpen: false } : { conflictFile }),
+      openConflict: (conflictFile) => set({ conflictFile }),
       addRepoTab: (path) =>
         set((s) => (s.repoTabs.includes(path) ? s : { repoTabs: [...s.repoTabs, path] })),
       closeRepoTab: (path) =>
@@ -340,31 +310,7 @@ export const useUi = create<UiState>()(
               : s.worktreeTabs.filter((t) => t !== path),
           };
         }),
-      setSidebarSection: (id, open) =>
-        set((s) =>
-          s.sidebarSections[id] === open
-            ? s
-            : { sidebarSections: { ...s.sidebarSections, [id]: open } },
-        ),
-      collapseSidebarSections: (ids) =>
-        set((s) => ({
-          sidebarSections: {
-            ...s.sidebarSections,
-            ...Object.fromEntries(ids.map((id) => [id, false])),
-          },
-          sidebarCollapseEpoch: s.sidebarCollapseEpoch + 1,
-        })),
-      expandSidebarSections: (ids) =>
-        set((s) => ({
-          sidebarSections: {
-            ...s.sidebarSections,
-            ...Object.fromEntries(ids.map((id) => [id, true])),
-          },
-        })),
       setCommitBoxHeight: (commitBoxHeight) => set({ commitBoxHeight }),
-      setGraphColumn: (column, on) =>
-        set((s) => ({ graphColumns: { ...s.graphColumns, [column]: on } })),
-      setGraphTail: (graphTail) => set({ graphTail }),
       setFileTree: (fileTree) => set({ fileTree }),
       setFileGroup: (fileGroup) => set({ fileGroup }),
       setFileFilterOpen: (on) =>
@@ -384,14 +330,10 @@ export const useUi = create<UiState>()(
         return {
           ...current,
           ...saved,
-          layout: saved.layout === 'preview' ? 'preview' : 'standard',
           fullFileDiff: false,
-          graphColumns: { ...DEFAULT_GRAPH_COLUMNS, ...(saved.graphColumns ?? {}) },
         };
       },
       partialize: (state) => ({
-        layout: state.layout,
-        sidebarOpen: state.sidebarOpen,
         diffView: state.diffView,
         wordDiff: state.wordDiff,
         wrapLines: state.wrapLines,
@@ -399,10 +341,7 @@ export const useUi = create<UiState>()(
         worktreeTabs: state.worktreeTabs,
         fileTree: state.fileTree,
         fileGroup: state.fileGroup,
-        sidebarSections: state.sidebarSections,
         commitBoxHeight: state.commitBoxHeight,
-        graphColumns: state.graphColumns,
-        graphTail: state.graphTail,
       }),
     },
   ),

@@ -21,6 +21,14 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Switch branch is a toolbar dropdown.** Click the branch next to the repository name (or ⌘B) for a Desktop-style list under the chip, not a centered palette. Show on graph and Merge into current stay ⌘K pickers. Manage stashes / worktrees remain PaletteShell; the Sidebar overlay is gone.
+
+- **Create branch names the start point.** The dialog says `New branch from main` (or a commit), then `main → feature/foo` as you type — not "current HEAD".
+
+- **Standard layout is gone.** The workspace is Graph | Inspector | File dock.
+  Diff / Blame / History stay on the right; selecting a commit opens its first
+  file there. Settings and the command palette no longer switch layouts.
+
 - **↑/↓ through the Graph no longer loads Inspector / Diff on every step.** The commit highlight moves immediately; Inspector (and Preview’s first file) follow after a short idle, same as Files. Click and → still open now.
 - **File context menus use FilePathLabel.** The subject row keeps the type icon and faint `{dirname}/` + bright `{basename}` instead of a left-fade full path.
 - **Destructive and create actions name the object (a11y).** Menus / confirms use `Delete tag`, `Delete branch`, `Drop stash`, `Delete file` instead of bare `Delete`; icons follow (`TagMinus`, `GitBranchMinus`, `ArchiveX`, `FileX`, `Eraser`, …) instead of blanket `Trash2` / `Plus`. Documented in Quality Checklist + `angkorgit-frontend` Accessibility (#3).

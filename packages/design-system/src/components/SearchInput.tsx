@@ -23,7 +23,7 @@ let consumedFocusSeq = 0;
 
 /**
  * Compact search/filter field: search glyph + inset focus ring + round clear.
- * Use for sidebar refs, file lists, welcome recents, dialogs — not cmdk/find bars.
+ * Use for file lists, welcome recents, dialogs — not cmdk/find bars.
  */
 export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
   (

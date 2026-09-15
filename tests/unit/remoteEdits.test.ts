@@ -102,14 +102,10 @@ describe('remoteUrlProtocol', () => {
 });
 
 describe('Edit remotes panel', () => {
-  it('is opened from the command palette and the remotes section', () => {
+  it('is opened from the command palette', () => {
     const root = join(import.meta.dir, '../..');
     const palette = readFileSync(
       join(root, 'apps/desktop/src/components/CommandPalette.tsx'),
-      'utf8',
-    );
-    const sidebar = readFileSync(
-      join(root, 'apps/desktop/src/features/sidebar/Sidebar.tsx'),
       'utf8',
     );
     const dialogs = readFileSync(
@@ -118,8 +114,6 @@ describe('Edit remotes panel', () => {
     );
     expect(palette).toContain('label="Edit remotes…"');
     expect(palette).toContain("openDialog('editRemotes')");
-    expect(sidebar).toContain("openDialog('editRemotes')");
-    expect(sidebar).toContain('aria-label="Edit remotes"');
     expect(dialogs).toContain('aria-label={`Remote name ${index + 1}`}');
     expect(dialogs).toContain('aria-label={`Remote URL ${index + 1}`}');
     expect(dialogs).toContain('aria-label={`Remove remote row ${index + 1}`}');

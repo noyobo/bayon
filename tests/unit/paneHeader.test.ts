@@ -10,10 +10,6 @@ describe('PaneHeader', () => {
       join(root, 'packages/design-system/src/components/PaneHeader.tsx'),
       'utf8',
     );
-    const sidebar = readFileSync(
-      join(root, 'apps/desktop/src/features/sidebar/Sidebar.tsx'),
-      'utf8',
-    );
     const graph = readFileSync(
       join(root, 'apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
@@ -27,10 +23,8 @@ describe('PaneHeader', () => {
     expect(src).toContain('h-10');
     expect(src).toContain('px-3');
     expect(src).toContain('border-b border-border-subtle');
-    expect(sidebar).toContain('<PaneHeader');
     expect(graph).toContain('<PaneHeader');
     expect(inspector).toContain('<PaneHeader');
-    expect(sidebar).not.toMatch(/<PaneHeader[^>]*px-2/);
     expect(inspector).not.toMatch(/<PaneHeader[^>]*px-2/);
   });
 });

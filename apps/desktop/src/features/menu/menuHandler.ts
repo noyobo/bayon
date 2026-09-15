@@ -30,7 +30,6 @@ type MenuEventId =
   | 'show-branches'
   | 'show-worktrees'
   | 'go-summary'
-  | 'toggle-sidebar'
   | 'toggle-terminal'
   | 'push'
   | 'pull'
@@ -132,9 +131,7 @@ export async function handleMenuEvent(
         break;
 
       case 'show-worktrees':
-        // Focus worktrees section in sidebar
-        ui.setSidebarOpen(true);
-        // TODO: Could add a way to scroll to worktrees section
+        ui.setWorktreesPanelOpen(true);
         break;
 
       case 'go-summary':
@@ -144,10 +141,6 @@ export async function handleMenuEvent(
           // The commitShortcut ref will be triggered
           // TODO: Could emit a focus event
         }
-        break;
-
-      case 'toggle-sidebar':
-        ui.toggleSidebar();
         break;
 
       case 'toggle-terminal':
@@ -250,8 +243,7 @@ export async function handleMenuEvent(
         break;
 
       case 'rename-branch':
-        // TODO: Could pre-select current branch in rename dialog
-        toast.info('Rename branch via sidebar context menu');
+        ui.openDialog('rename');
         break;
 
       case 'delete-branch':

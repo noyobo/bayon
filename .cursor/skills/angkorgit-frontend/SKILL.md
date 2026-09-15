@@ -4,7 +4,7 @@ description: >-
   AngKorGit React 19.x / IPC / demo UI patterns: dual-path ipc.ts, demo.ts,
   design tokens, accessibility, Zustand stores, View Transitions. Use when
   editing apps/desktop/src, packages/core, packages/design-system, CommandPalette,
-  Sidebar, DiffViewer, adopting React 19 APIs, or adding a frontend command/demo stub.
+  DiffViewer, adopting React 19 APIs, or adding a frontend command/demo stub.
   Local React release notes: docs/react/.
 ---
 
@@ -15,8 +15,6 @@ UI work in **demo mode** (`bun run dev`) unless the bug is Tauri/libgit2-only.
 ## React 19.x
 
 Pinned: **`react@19.3`**. Before adopting a new 19.x API (View Transitions, Activity, `useEffectEvent`, Actions, …), read the local mirrors in [`docs/react/`](../../../docs/react/README.md) — start with that README’s **AngKorGit usage** table, then the matching release note (`19.3.0.md`, `19.2.0.md`, …). Do not invent patterns from memory when the note is in-tree.
-
-**Preview sidebar:** Replaces the graph column (`PreviewGraphSlot` hides `CommitGraph`, keeps it mounted). No slide, no overlay, no click-outside dismiss. Shared `Sidebar` with `preview`: X in `PaneHeader` (`ghost` / `icon-sm`, same as Diff close). No `<ViewTransition>` / `framer-motion` in `WorkspaceLayout`.
 
 **React Compiler (in use):** Enabled via `jsc.transform.reactCompiler: true` in `apps/desktop/rspack.config.js` (`builtin:swc-loader`). Do **not** add `useCallback` / `useMemo` / `React.memo` by default — the compiler memoizes. Keep a hook only when you need a stable identity the compiler cannot infer (rare; e.g. some external lib APIs), or for expensive pure work that is clearly not a React component/hook boundary. Prefer plain functions and inline handlers.
 
@@ -59,7 +57,7 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 
 Zustand: read with a selector (`useUi((s) => s.dialog)`). Event handlers use `getState()`. Dialog forms and view-scoped fetch stay in `useState`. Do not subscribe to a whole store (`useUi()`). File name is `store.ts`, not `*Store.ts`. Shared IPC lists (editors, hosting accounts) are Zustand, not ad-hoc listener sets.
 
-Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell` / `paletteListClass` (sticky full-bleed cmdk group headings), `confirm.tsx`, `StickyListHeader` / `stickyGlassClass` (frosted sticky pane/group titles + `stickyListScrollPt`, same plate as Graph WIP), `PaneHeader` / `paneHeaderClass` (column top chrome: `h-10` + `px-3` + `border-b border-border-subtle` — Sidebar / Graph / Inspector / Diff; do not override height or horizontal padding), `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu), `SearchInput` (h-7, `border-border` + `bg-surface` + `shadow-sm`, inset focus, clear — sidebar / file lists / welcome / dialogs), `InputClearButton` (clear alone when the field is custom — Graph find, cmdk palettes). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
+Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileMenuLabel`, `CommitMenuLabel`, `PaletteShell` / `paletteListClass` (sticky full-bleed cmdk group headings), `confirm.tsx`, `StickyListHeader` / `stickyGlassClass` (frosted sticky pane/group titles + `stickyListScrollPt`, same plate as Graph WIP), `PaneHeader` / `paneHeaderClass` (column top chrome: `h-10` + `px-3` + `border-b border-border-subtle` — Graph / Inspector / Diff; do not override height or horizontal padding), `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu), `SearchInput` (h-7, `border-border` + `bg-surface` + `shadow-sm`, inset focus, clear — file lists / welcome / dialogs), `InputClearButton` (clear alone when the field is custom — Graph find, cmdk palettes). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
 
 ## Accessibility (required)
 
@@ -95,7 +93,7 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 
 Prove it with a **unit** test that reads the source (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 
-List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 0007](../../../docs/adr/0007-list-focus-ring-is-the-keyboard-cursor.md). Ring the **pane** with the Files overlay (`peer` + `peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-primary/40`). Do not put a ring on the selected row. ↑/↓ stay in the focused pane; → Commits → Files; ← back. Pointer down focuses the pane without the ring. The File view follows that cursor after idle — [ADR 0008](../../../docs/adr/0008-file-view-follows-the-list-cursor.md). Graph ↑/↓ is the same split (`selectedOid` now, `inspectorOid` idle; click and → flush now). Selecting a commit auto-opens its first file only in Preview (Standard would cover the graph). Do not open Diff on every arrow. Large text Diffs and Blame wait for Show Diff / Show Blame — [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).
+List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 0007](../../../docs/adr/0007-list-focus-ring-is-the-keyboard-cursor.md). Ring the **pane** with the Files overlay (`peer` + `peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-primary/40`). Do not put a ring on the selected row. ↑/↓ stay in the focused pane; → Commits → Files; ← back. Pointer down focuses the pane without the ring. The File view follows that cursor after idle — [ADR 0008](../../../docs/adr/0008-file-view-follows-the-list-cursor.md). Graph ↑/↓ is the same split (`selectedOid` now, `inspectorOid` idle; click and → flush now). Selecting a commit auto-opens its first file in the right dock. Do not open Diff on every arrow. Large text Diffs and Blame wait for Show Diff / Show Blame — [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).
 
 ## Visual
 
@@ -105,7 +103,7 @@ List panes (Commits, Files, Changed files) share one keyboard cursor — [ADR 00
 - **Modal dimmer**: `bg-scrim/60` (`Dialog` overlay). `--scrim` is near-black; do not use `bg-black/…`.
 - **Text ladder** (loud → quiet): `text-foreground` (primary content / selected labels) → `text-muted` (chrome at rest: ghost toolbar, secondary copy) → `text-faint` (tertiary metadata: dates, hashes, column headers). Do not flatten these so Fetch and `12 mins` match — different jobs.
 - **Selected / pressed chrome:**
-  - **Ghost icon toggles** (Inspector filter/tree, Diff toolbar, Graph Hand, sidebar Panel): use `ToggleButton` — `pressed` → `text-primary` only, **no** fill (`bg-primary/15` / `bg-surface-raised`). `pressed` means the mode is **on** (sidebar open, filter shown), not “click me”.
+  - **Ghost icon toggles** (Inspector filter/tree, Diff toolbar, Graph Hand): use `ToggleButton` — `pressed` → `text-primary` only, **no** fill (`bg-primary/15` / `bg-surface-raised`). `pressed` means the mode is **on** (filter shown, wrap on), not “click me”.
   - **Tab / chip plates** (`TabStrip` active): still `bg-primary/15 text-primary`.
   - Not `variant="secondary"` for selection (that is a raised alternate action).
 - Borders: `border-border` / `border-border-subtle`.

@@ -1,5 +1,3 @@
-export type WorkspaceLayout = 'standard' | 'preview';
-
 export type FileViewKind = 'diff' | 'blame' | 'history';
 
 export interface FileViewTarget {
@@ -17,68 +15,20 @@ export interface FileView {
 }
 
 export interface WorkspaceInput {
-  layout: WorkspaceLayout;
-  sidebarOpen: boolean;
-  previewSidebarOpen: boolean;
-  conflictFile: unknown;
-  fileView: FileView | null;
   centerEditor: unknown;
 }
 
 export interface WorkspaceView {
-  layout: WorkspaceLayout;
-  showSidebar: boolean;
-  showPreviewSidebar: boolean;
   graphCovered: boolean;
-  diffInCenter: boolean;
   showDiffDock: boolean;
-  focusMode: boolean;
 }
 
 export function workspaceView(s: WorkspaceInput): WorkspaceView {
   const takeover = !!s.centerEditor;
-  const fileViewOn = !!s.fileView;
-  const preview = s.layout === 'preview';
-  const focusMode = false;
-  const diffInCenter = fileViewOn && !takeover && !preview;
-  const showDiffDock = preview && !takeover;
   return {
-    layout: s.layout,
-    showSidebar: s.sidebarOpen && !preview && !focusMode && !diffInCenter,
-    showPreviewSidebar: preview && s.previewSidebarOpen && !s.conflictFile,
-    graphCovered: takeover || diffInCenter,
-    diffInCenter,
-    showDiffDock,
-    focusMode,
+    graphCovered: takeover,
+    showDiffDock: !takeover,
   };
-}
-
-export function applyLayout(layout: WorkspaceLayout): {
-  layout: WorkspaceLayout;
-  previewSidebarOpen: false;
-} {
-  return { layout, previewSidebarOpen: false };
-}
-
-export function sidebarToggle(s: {
-  layout: WorkspaceLayout;
-  sidebarOpen: boolean;
-  previewSidebarOpen: boolean;
-  conflictFile: unknown;
-  fileView: FileView | null;
-}):
-  | { previewSidebarOpen: boolean }
-  | { fileView: null; selectedFile: null; sidebarOpen: boolean }
-  | { sidebarOpen: boolean }
-  | Record<string, never> {
-  if (s.layout === 'preview') {
-    if (s.conflictFile) return {};
-    return { previewSidebarOpen: !s.previewSidebarOpen };
-  }
-  if (s.fileView) {
-    return { fileView: null, selectedFile: null, sidebarOpen: true };
-  }
-  return { sidebarOpen: !s.sidebarOpen };
 }
 
 export function fileViewFollowsSubject(fileView: FileView | null | undefined): boolean {
@@ -146,15 +96,4 @@ export function fileViewOpen(
                 : (same && current.target.staged) || false,
           },
   };
-}
-
-export function sidebarSetOpen(
-  s: { layout: WorkspaceLayout; conflictFile: unknown },
-  open: boolean,
-): { previewSidebarOpen: boolean } | { sidebarOpen: boolean } | Record<string, never> {
-  if (s.layout === 'preview') {
-    if (s.conflictFile) return {};
-    return { previewSidebarOpen: open };
-  }
-  return { sidebarOpen: open };
 }

@@ -1,4 +1,5 @@
 import {
+  createBranchStart,
   draftsFromRemotes,
   emptyRemoteDraft,
   planRemoteEdits,
@@ -225,6 +226,17 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
     );
   };
 
+  const branchStart = dialog === 'createBranch' ? createBranchStart(dialogContext, repo) : null;
+  const branchDest = name.trim();
+  const branchFrom =
+    branchStart?.kind === 'branch' ? (
+      <span className="font-mono">{branchStart.name}</span>
+    ) : branchStart ? (
+      <>
+        commit <span className="font-mono">{branchStart.oid.slice(0, 8)}</span>
+      </>
+    ) : null;
+
   return (
     <>
       <Dialog open={dialog === 'createBranch'} onOpenChange={(o) => !o && closeDialog()}>
@@ -232,7 +244,17 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
           <DialogHeader>
             <DialogTitle>Create branch</DialogTitle>
             <DialogDescription>
-              {dialogContext ? `From commit ${dialogContext.slice(0, 8)}` : 'From the current HEAD'}
+              {branchFrom == null ? (
+                'Name the new branch.'
+              ) : branchDest ? (
+                <>
+                  {branchFrom}
+                  {' → '}
+                  <span className="font-mono">{branchDest}</span>
+                </>
+              ) : (
+                <>New branch from {branchFrom}</>
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">

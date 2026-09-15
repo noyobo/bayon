@@ -1,8 +1,56 @@
+use std::collections::HashSet;
+
 use git2::{build::CheckoutBuilder, BranchType, Repository, ResetType};
 
 use crate::error::{AppError, AppResult};
 
 use super::types::{BranchInfo, CommitInfo, OpOutcome, RebaseTodoEntry};
+
+/// Destinations from HEAD reflog checkouts, newest first.
+/// Skips the current branch and names that no longer exist locally.
+pub fn recent(path: &str, limit: usize) -> AppResult<Vec<String>> {
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
+    let repo = super::repo::open(path)?;
+    let current = repo
+        .head()
+        .ok()
+        .and_then(|head| head.shorthand().map(str::to_string));
+    let locals: HashSet<String> = repo
+        .branches(Some(BranchType::Local))?
+        .filter_map(|entry| {
+            let (branch, _) = entry.ok()?;
+            branch.name().ok().flatten().map(str::to_string)
+        })
+        .collect();
+    let Ok(reflog) = repo.reflog("HEAD") else {
+        return Ok(Vec::new());
+    };
+    let mut names = Vec::new();
+    let mut seen = HashSet::new();
+    for i in 0..reflog.len() {
+        if names.len() >= limit {
+            break;
+        }
+        let Some(entry) = reflog.get(i) else {
+            continue;
+        };
+        let Some(to) = checkout_destination(entry.message().unwrap_or("")) else {
+            continue;
+        };
+        if current.as_deref() == Some(to) || !locals.contains(to) || !seen.insert(to.to_string()) {
+            continue;
+        }
+        names.push(to.to_string());
+    }
+    Ok(names)
+}
+
+fn checkout_destination(message: &str) -> Option<&str> {
+    let rest = message.strip_prefix("checkout: moving from ")?;
+    rest.rsplit_once(" to ").map(|(_, to)| to)
+}
 
 pub fn list(path: &str) -> AppResult<Vec<BranchInfo>> {
     let repo = super::repo::open(path)?;
@@ -748,4 +796,23 @@ pub fn reset(path: &str, oid: &str, mode: &str) -> AppResult<()> {
     };
     repo.reset(&obj, kind, None)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::checkout_destination;
+
+    #[test]
+    fn checkout_destination_reads_the_to_side() {
+        assert_eq!(
+            checkout_destination("checkout: moving from main to feature/x"),
+            Some("feature/x")
+        );
+        assert_eq!(
+            checkout_destination("checkout: moving from a to b to c"),
+            Some("c")
+        );
+        assert_eq!(checkout_destination("commit: foo"), None);
+        assert_eq!(checkout_destination("checkout: moving from main"), None);
+    }
 }

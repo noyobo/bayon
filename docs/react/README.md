@@ -17,9 +17,9 @@ No dedicated 19.1 blog post — see the [React CHANGELOG](https://github.com/fac
 
 Agent playbook: [`.cursor/skills/angkorgit-frontend/SKILL.md`](../../.cursor/skills/angkorgit-frontend/SKILL.md).
 
-### View Transitions (19.3) — available, not used for Preview sidebar
+### View Transitions (19.3) — available, not used for workspace columns
 
-Preview sidebar replaces the graph column (`hidden` graph, keep mounted). No CSS slide / `transform` / `element.animate()` / `<ViewTransition>` here. If you adopt `<ViewTransition>` elsewhere: first node in the `&&` boundary, updates via `startTransition`, style with `::view-transition-old/new(.class)`, honor `.reduce-motion`.
+WorkspaceLayout does not slide columns or use `<ViewTransition>` / `framer-motion`. If you adopt `<ViewTransition>` elsewhere: first node in the `&&` boundary, updates via `startTransition`, style with `::view-transition-old/new(.class)`, honor `.reduce-motion`.
 
 ### React Compiler — in use
 

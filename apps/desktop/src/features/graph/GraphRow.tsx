@@ -524,7 +524,7 @@ interface Props {
   reorderSquashTarget?: boolean;
   /** Non-matching find hit — dimmed and not selectable. */
   findDisabled?: boolean;
-  /** Standard keeps date cells equal-width; Preview (one lane) sizes to content. */
+  /** One-lane graph sizes date cells to content. */
   equalDateWidth?: boolean;
   /** Preview uses a tighter gutter gap after the single avatar. */
   gutterGap?: number;

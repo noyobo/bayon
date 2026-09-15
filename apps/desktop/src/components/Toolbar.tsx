@@ -13,7 +13,6 @@ import {
   Separator,
   Spinner,
   SplitButton,
-  ToggleButton,
 } from '@angkorgit/design-system';
 import {
   Archive,
@@ -25,7 +24,6 @@ import {
   Command,
   GitBranchPlus,
   Home,
-  PanelLeft,
   Redo2,
   RefreshCw,
   SquareTerminal,
@@ -53,7 +51,7 @@ import {
 import { useRepo } from '@/features/repository/store';
 import { applyProfileToRepo } from '@/features/settings/profiles';
 import { type IdentityProfile, useSettings } from '@/features/settings/store';
-import { sidebarVisible, useUi } from '@/features/ui/store';
+import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { capCount, modKey } from '@/shared/utils';
 
@@ -353,8 +351,6 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const busy = useRepo((s) => s.busy);
   const setBusy = useRepo((s) => s.setBusy);
   const toggleTerminal = useUi((s) => s.toggleTerminal);
-  const toggleSidebar = useUi((s) => s.toggleSidebar);
-  const sidebarOpen = useUi(sidebarVisible);
   const openDialog = useUi((s) => s.openDialog);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const navigate = useNavigate();
@@ -410,27 +406,6 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
         >
           <Home />
         </Button>
-      </Hint>
-      <Hint
-        label={
-          <span className="flex items-center gap-1">
-            {sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} <Kbd>{modKey()}</Kbd>
-            <Kbd>L</Kbd>
-          </span>
-        }
-      >
-        <ToggleButton
-          size="icon"
-          pressed={sidebarOpen}
-          data-sidebar-toggle=""
-          aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-          onClick={() => {
-            void logger.click('toggle-sidebar', 'toolbar-button');
-            toggleSidebar();
-          }}
-        >
-          <PanelLeft />
-        </ToggleButton>
       </Hint>
       <RepoSwitcher />
       <BranchChip />

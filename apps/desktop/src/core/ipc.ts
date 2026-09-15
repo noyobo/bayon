@@ -375,6 +375,10 @@ export const ipc = {
     if (!isTauri()) return demo.demoBranchesAt(path);
     return invoke('branch_list', { path });
   },
+  async recentBranches(path: string, limit = 3): Promise<string[]> {
+    if (!isTauri()) return demo.demoRecentBranches().slice(0, limit);
+    return invoke('branch_recent', { path, limit });
+  },
   async createBranch(
     path: string,
     name: string,

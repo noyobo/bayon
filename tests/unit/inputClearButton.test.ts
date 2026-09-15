@@ -26,10 +26,6 @@ describe('SearchInput / InputClearButton', () => {
       join(root, 'apps/desktop/src/features/repository/WelcomePage.tsx'),
       'utf8',
     );
-    const sidebar = readFileSync(
-      join(root, 'apps/desktop/src/features/sidebar/Sidebar.tsx'),
-      'utf8',
-    );
     const deleteBranches = readFileSync(
       join(root, 'apps/desktop/src/components/deleteBranchesDialog.tsx'),
       'utf8',
@@ -46,9 +42,6 @@ describe('SearchInput / InputClearButton', () => {
     expect(palette).toContain('InputClearButton');
     expect(welcome).toContain('SearchInput');
     expect(welcome).toContain('w-80 shrink-0');
-    expect(sidebar).toContain('PaneHeader');
-    expect(sidebar).toContain('Filter refs…');
-    expect(sidebar).not.toMatch(/<PaneHeader[^>]*px-2/);
     expect(deleteBranches).toContain('SearchInput');
   });
 });

@@ -58,12 +58,8 @@ describe('Context menus share compact chrome', () => {
     expect(graph.indexOf('Reset here (hard)')).toBeLessThan(graph.indexOf('<CopyCommitHashItem'));
   });
 
-  it('sidebar and welcome right-clicks use ContextMenu', () => {
-    const sidebar = read(root, 'features/sidebar/Sidebar.tsx');
+  it('welcome right-clicks use ContextMenu', () => {
     const welcome = read(root, 'features/repository/WelcomePage.tsx');
-    expect(sidebar).toContain('<ContextMenu');
-    expect(sidebar).toContain('<DropdownMenuSubject');
-    expect(sidebar).not.toContain("position: 'fixed', left:");
     expect(welcome).toContain('<ContextMenu');
     expect(welcome).toContain('<DropdownMenuSubject');
   });
