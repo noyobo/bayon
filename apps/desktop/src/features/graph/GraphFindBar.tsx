@@ -248,6 +248,8 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
     <div className="flex min-w-0 items-center gap-2">
       <div
         ref={rootRef}
+        data-island-nav-item
+        data-island-interactive
         className="relative flex h-7 min-w-0 w-72 shrink items-stretch overflow-hidden rounded-md border border-border bg-surface shadow-sm focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/60"
       >
         <DropdownMenu>

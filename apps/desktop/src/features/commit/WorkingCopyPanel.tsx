@@ -15,13 +15,14 @@ import {
 import {
   Button,
   Checkbox,
-  cn,
   ContextMenu,
+  cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubject,
   Hint,
   Logo,
+  requestIslandNavigation,
   SearchInput,
   Spinner,
   Textarea,
@@ -745,7 +746,7 @@ export function WorkingCopyPanel() {
       : null;
 
   const moveFileSelection = (direction: 1 | -1) => {
-    if (visibleOrder.length === 0) return;
+    if (visibleOrder.length === 0) return false;
     const current = useUi.getState().selectedFile;
     const index = current
       ? visibleOrder.findIndex((e) => e.file.path === current.path && e.staged === current.staged)
@@ -753,7 +754,7 @@ export function WorkingCopyPanel() {
     const nextIndex =
       index < 0 ? (direction === 1 ? 0 : visibleOrder.length - 1) : index + direction;
     const next = visibleOrder[nextIndex];
-    if (!next) return;
+    if (!next) return false;
     setMulti(null);
     showDiff(next.file, next.staged, 'idle');
     requestAnimationFrame(() => {
@@ -761,6 +762,7 @@ export function WorkingCopyPanel() {
         ?.querySelector('[data-selected-file-row]')
         ?.scrollIntoView({ block: 'nearest' });
     });
+    return true;
   };
 
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
@@ -779,22 +781,21 @@ export function WorkingCopyPanel() {
   }, [commitSummaryFocusSeq]);
 
   const onListKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') {
+    if (
+      e.currentTarget.closest('[data-island]')?.getAttribute('data-island-mode') !== 'interaction'
+    )
+      return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       e.stopPropagation();
-      useUi.getState().closeCenterDiff();
-      useUi.getState().focusGraph();
-      return;
-    }
-    if (e.key === 'ArrowRight') {
       const current = useUi.getState().selectedFile;
       const entry = current
         ? visibleOrder.find((x) => x.file.path === current.path && x.staged === current.staged)
         : visibleOrder[0];
-      if (!entry) return;
-      e.preventDefault();
-      e.stopPropagation();
-      showDiff(entry.file, entry.staged);
+      if (e.key === 'ArrowRight' && entry) showDiff(entry.file, entry.staged);
+      requestIslandNavigation(e.currentTarget, e.key === 'ArrowRight' ? 'right' : 'left', {
+        exitIsland: true,
+      });
       return;
     }
     if (e.key === 'Escape' && multi) {
@@ -806,13 +807,13 @@ export function WorkingCopyPanel() {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
-      moveFileSelection(1);
+      if (!moveFileSelection(1)) requestIslandNavigation(e.currentTarget, 'down');
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
-      moveFileSelection(-1);
+      if (!moveFileSelection(-1)) requestIslandNavigation(e.currentTarget, 'up');
       return;
     }
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -890,10 +891,11 @@ export function WorkingCopyPanel() {
         ref={listScrollRef}
         tabIndex={0}
         aria-label="Changed files"
+        data-island-composite="vertical"
         onKeyDown={onListKeyDown}
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
         className={cn(
-          'relative min-h-0 flex-1 overflow-y-auto px-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40',
+          'relative min-h-0 flex-1 overflow-y-auto px-2 pb-2 focus-visible:outline-none',
           stickyListScrollPt(),
         )}
       >

@@ -97,6 +97,25 @@ _Avoid_: Worktrees sidebar（已删除）
 Graph | Inspector | File dock (**Standard**), or Inspector-over-Graph | File dock (**Preview**). Diff, Blame, and File history stay in the right dock. Switch layouts from the StatusBar (`Columns3` / `PanelsRightBottom`). Browse refs from Switch branch, Manage tags, Manage stashes, and Manage worktrees — not a fourth column.
 _Avoid_: Preview Layer（那是旧 Layout 名，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）, Sidebar（已删除）
 
+**Island**:
+A stable spatial keyboard scope with one active frame. The five names are **Toolbar island**,
+**Graph island**, **Inspector island**, **File-view island**, and **Terminal island**. An Island is
+the place that hosts a Surface; its name does not change when its content changes. Working copy and
+Commit details are therefore Surfaces in the Inspector island, never Island names.
+_Avoid_: Working copy island, Commit details island, pane（当指键盘作用域）
+
+**Island item**:
+One atomic action inside an Island, such as a button, search field, or checkbox. Direction keys move
+spatially between Island items.
+_Avoid_: focusable（实现术语）, control（当需要表达岛屿导航单位时）
+
+**Composite**:
+One Island item with its own internal cursor and an owned direction axis. A vertical list owns
+up/down, a horizontal tab strip owns left/right, and an editor or terminal owns both while being
+used. At its cursor boundary—or on an axis it does not own—the Composite returns direction
+navigation to its Island.
+_Avoid_: list item（那是 Composite 内的一行）, nested island
+
 ## Chrome
 
 **File type icon**:

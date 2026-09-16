@@ -84,7 +84,7 @@ export function Inspector() {
   );
 
   return (
-    <aside className="flex h-full flex-col bg-surface" aria-label="Inspector">
+    <aside className="flex h-full flex-col bg-transparent" aria-label="Inspector">
       <PaneHeader>
         <span className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
           {commit || commitError ? (isStash ? 'Stash' : 'Commit') : 'Working copy'}

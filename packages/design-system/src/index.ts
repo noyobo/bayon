@@ -3,6 +3,7 @@ export * from './components/Dialog';
 export * from './components/DropdownMenu';
 export * from './components/Icon';
 export * from './components/Input';
+export * from './components/IslandPanel';
 export * from './components/Logo';
 export * from './components/misc';
 export * from './components/PaneEmpty';
@@ -14,5 +15,11 @@ export * from './components/Tabs';
 export * from './components/TemplePattern';
 export * from './components/Tooltip';
 export { cn } from './lib/cn';
+export {
+  ISLAND_NAVIGATION_REQUEST,
+  type IslandDirection,
+  type IslandNavigationRequest,
+  requestIslandNavigation,
+} from './lib/islandNavigation';
 export { overlayTint } from './lib/overlayTint';
 export { default as tailwindPreset } from './tailwind-preset';

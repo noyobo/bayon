@@ -14,7 +14,7 @@ Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exis
 
 | Surface | Language |
 | --- | --- |
-| Issues, PRs, comments on **noyobo/angkorgit** | Chinese OK (titles and bodies) |
+| Issues, PRs, comments on **noyobo/angkorgit** | English only (titles and bodies) |
 | Source (`apps/`, `packages/`, `tests/`) | English only — no Chinese in code, comments, or user-facing UI strings unless the string is a demo fixture |
 | Repo docs | Bilingual: English `docs/*.md` + human `docs/*-zh.md` |
 | Commits | English subject: `<type>: <description> (#N)` |
@@ -81,7 +81,8 @@ When describing or editing workspace columns, use the shared primitives — do n
 
 | Name | What it is | Token lock |
 | --- | --- | --- |
-| **`PaneHeader`** | Fixed top strip of a column (Graph, Inspector, Diff…) | `h-10` + **`px-3`** + `border-b border-border-subtle` + `bg-surface` (`paneHeaderClass`). Do **not** override height or horizontal padding. |
+| **`PaneHeader`** | Fixed top strip of a column (Graph, Inspector, Diff…) | `h-10` + **`px-3`** + `bg-transparent` (`paneHeaderClass`); no hard `border-b` (islands separate by gap). Do **not** override height or horizontal padding. |
+| **`IslandPanel`** | Tool-window plate on the canvas | `islandPanelClass` → `rounded-island bg-island shadow-island` |
 | **`StickyListHeader`** | Sticky title *inside* a scrolling list (`WORKING COPY` groups, etc.) | `h-9` pane / group under it — not PaneHeader |
 | **`SearchInput`** | Filter/search field with glyph + clear | `h-7`, `border-border`, `bg-surface`, `shadow-sm` |
 | **`ToggleButton`** | Ghost icon on/off (filter, tree, wrap, reorder) | `pressed` → `text-primary` only, no fill |
@@ -108,7 +109,7 @@ Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. N
 
 1. Search. Hit → comment, do not open a second one.
    `gh issue list --state all --search "KEYWORDS"`
-2. Miss → create here (`gh issue create`). Chinese title/body OK. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`). End the body with the same Cursor trailer as commits:
+2. Miss → create here (`gh issue create`). English title/body. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`). End the body with the same Cursor trailer as commits:
 
    ```
    > Co-authored-by: Cursor <cursoragent@cursor.com>
@@ -172,5 +173,5 @@ English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `d
 - Truncated UI text with no full-string path for AT (`sr-only` / `aria-label`)
 - New E2E for non-critical paths
 - Inventing docs that are not in `docs/README.md`
-- Chinese in source (code, comments, UI copy). Issues/PRs on this repo may be Chinese.
+- Chinese in source (code, comments, UI copy). This-repo issues, PRs, and comments are English only.
 - `git push` or a new branch without an explicit ask this turn. Issue comments and issue image uploads are fine.

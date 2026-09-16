@@ -5,6 +5,7 @@
  */
 
 .theme-angkor-dusk {
+  --canvas: 26 26% 4.5%;
   --background: 26 26% 6.5%;
   --surface: 26 22% 9.5%;
   --surface-raised: 27 19% 12.5%;
@@ -22,11 +23,13 @@
   --syntax-type: 42 78% 64%;
   --glass: 26 22% 9.5%;
   --shadow-soft: 0 8px 32px -12px rgb(10 6 2 / 0.6);
+  --shadow-island: 0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -8px rgb(10 6 2 / 0.5);
   --ornament: 0.05;
   color-scheme: dark;
 }
 
 .theme-angkor-dawn {
+  --canvas: 38 30% 90%;
   --background: 38 34% 93%;
   --surface: 40 45% 97.5%;
   --surface-raised: 39 38% 95%;
@@ -38,6 +41,7 @@
   --faint-foreground: 31 11% 53%;
   --syntax-keyword: 292 68% 40%;
   --syntax-string: 92 58% 28%;
+  --shadow-island: 0 1px 0 rgb(255 255 255 / 0.8), 0 4px 14px -6px rgb(64 44 22 / 0.14);
   --syntax-number: 28 88% 36%;
   --syntax-function: 212 85% 38%;
   --syntax-variable: 198 78% 32%;

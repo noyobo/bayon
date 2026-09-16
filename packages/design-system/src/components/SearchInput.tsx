@@ -61,7 +61,11 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     };
 
     return (
-      <div className={cn('relative min-w-0', className)}>
+      <div
+        data-island-nav-item
+        data-island-interactive
+        className={cn('relative min-w-0', className)}
+      >
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
         <Input
           ref={setRefs}

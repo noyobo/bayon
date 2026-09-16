@@ -2,8 +2,8 @@ import { type BlameHunk, blameEmptyReason, type FileBlame } from '@angkorgit/cor
 import {
   Badge,
   Button,
-  cn,
   ContextMenu,
+  cn,
   DropdownMenuItem,
   Hint,
   Kbd,
@@ -163,7 +163,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
 
   return (
     <section
-      className="relative flex h-full flex-col bg-background"
+      className="relative flex h-full flex-col bg-transparent"
       aria-label={target ? `Blame of ${target.path}` : 'Blame'}
     >
       {target && (

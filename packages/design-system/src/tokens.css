@@ -12,6 +12,8 @@
   --brand-success: 142 71% 45%; /* #22C55E */
 
   --radius: 0.5rem;
+  --island-radius: 0.625rem;
+  --island-gap: 0.375rem;
   /* Modal / sheet dimmer — always near-black; pair with /60 in components */
   --scrim: 0 0% 0%;
 
@@ -32,12 +34,16 @@
 }
 
 .dark {
-  --background: 221 39% 8%; /* deeper than #111827 for panel contrast */
+  /* Canvas sits behind islands; background aliases canvas for shell/body. */
+  --canvas: 221 39% 6%;
+  --background: 221 39% 6%;
   --surface: 221 39% 11%; /* #111827 */
+  --island: var(--surface);
   --surface-raised: 220 28% 14%;
   --surface-overlay: 220 26% 16%;
   --border: 218 20% 22%;
   --border-subtle: 219 24% 17%;
+  --island-border: var(--border-subtle);
   --foreground: 216 20% 92%;
   --muted-foreground: 218 12% 62%;
   --faint-foreground: 219 10% 44%;
@@ -61,6 +67,7 @@
 
   --glass: 221 39% 11%;
   --shadow-soft: 0 8px 32px -12px rgb(0 0 0 / 0.55);
+  --shadow-island: 0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -8px rgb(0 0 0 / 0.45);
   color-scheme: dark;
 }
 
@@ -87,12 +94,15 @@
 }
 
 .light {
-  --background: 220 25% 97%;
+  --canvas: 220 22% 94%;
+  --background: 220 22% 94%;
   --surface: 0 0% 100%;
+  --island: var(--surface);
   --surface-raised: 220 20% 99%;
   --surface-overlay: 0 0% 100%;
   --border: 218 18% 86%;
   --border-subtle: 219 20% 91%;
+  --island-border: var(--border-subtle);
   --foreground: 221 39% 14%;
   --muted-foreground: 218 12% 40%;
   --faint-foreground: 219 10% 58%;
@@ -116,6 +126,7 @@
 
   --glass: 0 0% 100%;
   --shadow-soft: 0 8px 32px -16px rgb(15 23 42 / 0.25);
+  --shadow-island: 0 1px 0 rgb(255 255 255 / 0.7), 0 4px 14px -6px rgb(15 23 42 / 0.12);
   color-scheme: light;
 }
 

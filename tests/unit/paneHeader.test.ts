@@ -22,7 +22,8 @@ describe('PaneHeader', () => {
     expect(src).toContain('export const paneHeaderClass =');
     expect(src).toContain('h-10');
     expect(src).toContain('px-3');
-    expect(src).toContain('border-b border-border-subtle');
+    expect(src).not.toContain('border-b border-border-subtle');
+    expect(src).toContain('bg-transparent');
     expect(graph).toContain('<PaneHeader');
     expect(inspector).toContain('<PaneHeader');
     expect(inspector).not.toMatch(/<PaneHeader[^>]*px-2/);

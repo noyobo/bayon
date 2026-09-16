@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { cn } from '../lib/cn';
+import { requestIslandNavigation } from '../lib/islandNavigation';
 
 export interface TabStripItem<T = string> {
   id: T;
@@ -54,6 +55,7 @@ export function TabStrip<T extends string>({
   draggingId,
   dropTargetId,
 }: TabStripProps<T>) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const textSize = size === 'sm' ? 'text-[10px]' : 'text-xs';
   const hintSize = size === 'sm' ? 'text-[10px]' : 'text-[11px]';
   const iconSize = size === 'sm' ? 'size-2.5' : 'size-3';
@@ -63,12 +65,45 @@ export function TabStrip<T extends string>({
 
   return (
     <div
+      ref={rootRef}
+      role="tablist"
+      tabIndex={-1}
+      data-island-composite="horizontal"
       className={cn(
         'scrollbar-none flex h-full min-w-0 items-stretch gap-0.5 overflow-x-auto',
         className,
       )}
       data-tab-hints={showHints || undefined}
       onWheel={onWheel}
+      onKeyDown={(event) => {
+        const island = event.currentTarget.closest('[data-island]');
+        if (island?.getAttribute('data-island-mode') !== 'interaction') return;
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          event.stopPropagation();
+          requestIslandNavigation(event.currentTarget, event.key === 'ArrowUp' ? 'up' : 'down', {
+            exitIsland: true,
+          });
+          return;
+        }
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        event.stopPropagation();
+        const current = items.findIndex((item) => item.id === activeId);
+        const next = current + (event.key === 'ArrowRight' ? 1 : -1);
+        const item = items[next];
+        if (!item) {
+          requestIslandNavigation(
+            event.currentTarget,
+            event.key === 'ArrowRight' ? 'right' : 'left',
+          );
+          return;
+        }
+        onSelect(item.id);
+        requestAnimationFrame(() => {
+          rootRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+        });
+      }}
     >
       {items.map((item, index) => {
         const active = item.id === activeId;
@@ -77,6 +112,7 @@ export function TabStrip<T extends string>({
             key={item.id}
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             data-tab-id={item.id}
             title={item.title}
             draggable={draggable}
@@ -86,6 +122,11 @@ export function TabStrip<T extends string>({
             onDragLeave={() => onDragLeave?.(item.id)}
             onDrop={(e) => onDrop?.(item.id, e)}
             onClick={() => onSelect(item.id)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              onSelect(item.id);
+            }}
             onAuxClick={(e) => onAuxClick?.(item.id, e)}
             className={cn(
               'no-drag group relative flex h-full min-w-0 shrink-0 cursor-default items-center gap-1.5 overflow-hidden rounded-md',

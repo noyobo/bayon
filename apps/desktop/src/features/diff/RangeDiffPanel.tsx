@@ -238,7 +238,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   };
 
   return (
-    <div className="flex h-full flex-col bg-surface">
+    <div className="flex h-full flex-col bg-transparent">
       <PaneHeader>
         <span className="flex-1 select-none truncate text-sm font-medium">
           {fromLabel ?? fromCommit?.shortOid ?? fromOid.slice(0, 8)}

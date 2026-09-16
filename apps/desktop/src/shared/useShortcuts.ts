@@ -50,7 +50,7 @@ function hasOverlayOpen(): boolean {
 
 export function useShortcuts(shortcuts: Shortcut[]): void {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented && event.key === 'Escape') return;
+    if (event.defaultPrevented) return;
     const overlayOpen = hasOverlayOpen();
     for (const shortcut of shortcuts) {
       if (!matches(event, shortcut.combo)) continue;

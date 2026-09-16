@@ -310,10 +310,10 @@ export function TerminalPanel() {
   return (
     <div
       ref={panelRef}
-      className="flex h-full flex-col bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+      className="flex h-full flex-col bg-transparent focus-visible:outline-none"
       tabIndex={-1}
     >
-      <div className="flex h-8 py-1 px-1 shrink-0 items-center border-b border-border-subtle bg-surface">
+      <div className="flex h-8 shrink-0 items-center bg-transparent px-1 py-1">
         <TabStrip
           items={tabItems}
           activeId={activeTabId}
@@ -355,7 +355,14 @@ export function TerminalPanel() {
           </Button>
         </Hint>
       </div>
-      <div ref={hostRef} className="terminal-host min-h-0 flex-1" />
+      <div
+        ref={hostRef}
+        tabIndex={0}
+        data-island-composite="both"
+        data-island-interactive
+        aria-label="Terminal session"
+        className="terminal-host min-h-0 flex-1"
+      />
     </div>
   );
 }

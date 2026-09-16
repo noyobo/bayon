@@ -81,7 +81,7 @@ export function EditorPanel({ file }: { file: string }) {
 
   return (
     <motion.section
-      className="flex h-full flex-col bg-background"
+      className="flex h-full flex-col bg-transparent"
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
@@ -129,6 +129,7 @@ export function EditorPanel({ file }: { file: string }) {
         </div>
       ) : (
         <textarea
+          data-island-composite="both"
           value={content}
           onChange={(e) => setContent(e.target.value)}
           spellCheck={false}

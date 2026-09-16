@@ -6,6 +6,11 @@ const preset: Partial<Config> = {
     extend: {
       colors: {
         background: 'hsl(var(--background) / <alpha-value>)',
+        canvas: 'hsl(var(--canvas) / <alpha-value>)',
+        island: {
+          DEFAULT: 'hsl(var(--island) / <alpha-value>)',
+          border: 'hsl(var(--island-border) / <alpha-value>)',
+        },
         surface: {
           DEFAULT: 'hsl(var(--surface) / <alpha-value>)',
           raised: 'hsl(var(--surface-raised) / <alpha-value>)',
@@ -37,13 +42,18 @@ const preset: Partial<Config> = {
         sans: ['var(--font-sans)'],
         mono: ['var(--font-mono)'],
       },
+      spacing: {
+        island: 'var(--island-gap)',
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+        island: 'var(--island-radius)',
       },
       boxShadow: {
         soft: 'var(--shadow-soft)',
+        island: 'var(--shadow-island)',
       },
       keyframes: {
         locate: {

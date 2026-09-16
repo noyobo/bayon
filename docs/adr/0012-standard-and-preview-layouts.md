@@ -13,7 +13,9 @@ Default on first launch is **Standard**. Preference persists in `angkorgit-ui` a
 
 Inspector behavior is unchanged: WIP → Working copy; selected commit → Commit details. In Preview, the Graph stays visible under the Inspector so Working copy remains the primary surface when the WIP row is selected.
 
-Keyboard (ADR 0007) is unchanged: Graph `→` / Files `←`; ↑/↓ stay in the focused list. Geometry changes; focus seqs do not.
+Keyboard follows the island-scoped model in [0013](./0013-keyboard-focus-is-scoped-to-islands.md).
+Standard and Preview change island geometry, so directional handoff follows the visible arrangement;
+list interaction and delayed follow behavior remain unchanged.
 
 Panel sizes use separate `localStorage` ids (`angkorgit-standard-cols-v1`, `angkorgit-preview-cols-v1`, `angkorgit-preview-left-v1`) so the two modes do not fight.
 
@@ -21,4 +23,5 @@ Panel sizes use separate `localStorage` ids (`angkorgit-standard-cols-v1`, `angk
 
 - **Settings Appearance toggle** — infrequent preference UI; StatusBar icons match the old ADR 0001 status-bar door without restoring a Settings control.
 - **Always-on Working copy while browsing commits** — would need a third slot for Commit details; keep the Inspector swap.
-- **Remap ↑/↓ between stacked panes** — would steal list navigation; keep →/← only.
+- **Hard-code one Graph↔Files handoff for both layouts** — rejected; island navigation follows the
+  visible geometry while list arrows remain available in interaction mode.

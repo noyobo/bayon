@@ -24,7 +24,8 @@ describe('resize Separators (#84)', () => {
   it('routes every panel Group through ResizeSeparator with the tip', () => {
     const shared = read('apps/desktop/src/components/ResizeSeparator.tsx');
     expect(shared).toContain('Drag to resize · double-click to reset');
-    expect(shared).toContain('bg-border-subtle');
+    expect(shared).toContain('bg-transparent');
+    expect(shared).not.toContain('bg-border-subtle');
 
     const files = [
       'apps/desktop/src/features/ui/WorkspaceLayout.tsx',
@@ -39,7 +40,8 @@ describe('resize Separators (#84)', () => {
       const tags = [...src.matchAll(/<ResizeSeparator\b[^>]*>/g)].map((m) => m[0]);
       expect(tags.length).toBeGreaterThan(0);
       for (const tag of tags) {
-        expect(tag).toMatch(/\b[wh]-px\b/);
+        // Workspace gutters use a wider invisible strip; nested panels keep w/h-px.
+        expect(tag).toMatch(/\b[wh]-(?:px|1\.5)\b/);
       }
     }
   });

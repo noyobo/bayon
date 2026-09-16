@@ -2,8 +2,8 @@ import { type CommitInfo, type FileDiff, stripTrailingIssueParens } from '@angko
 import {
   Badge,
   Button,
-  cn,
   ContextMenu,
+  cn,
   DropdownMenuItem,
   Hint,
   Kbd,
@@ -28,17 +28,17 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
-import { IssueChips, IssueText } from '@/components/IssueText';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
-import { useDiffSelectAll } from '@/features/diff/diffCopy';
-import { wrapUnavailable } from '@/features/diff/diffShared';
-import { useDiffFind } from '@/features/diff/diffSearch';
 import { DiffFileSize } from '@/features/diff/DiffFileSize';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
 import { DiffViewer } from '@/features/diff/DiffViewer';
+import { useDiffSelectAll } from '@/features/diff/diffCopy';
+import { useDiffFind } from '@/features/diff/diffSearch';
+import { wrapUnavailable } from '@/features/diff/diffShared';
 import { useExpandedDiff } from '@/features/diff/textDiffExpansion';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
@@ -239,7 +239,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
 
   return (
     <section
-      className="flex h-full flex-col bg-background"
+      className="flex h-full flex-col bg-transparent"
       aria-label={file ? `History of ${file}` : 'File history'}
     >
       <PaneHeader>
@@ -345,10 +345,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
         />
       ) : (
         <div className="flex min-h-0 flex-1">
-          <div
-            ref={listScrollRef}
-            className="w-72 shrink-0 overflow-y-auto border-r border-border-subtle bg-surface"
-          >
+          <div ref={listScrollRef} className="w-72 shrink-0 overflow-y-auto bg-transparent">
             {historyError ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
                 <p className="text-sm text-danger">Could not load file history: {historyError}</p>

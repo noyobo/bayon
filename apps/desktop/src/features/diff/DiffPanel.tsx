@@ -2,8 +2,8 @@ import { type CommitFileInfo, canBlameWorkingCopy, type FileDiff } from '@angkor
 import {
   Badge,
   Button,
-  cn,
   ContextMenu,
+  cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
   Hint,
@@ -35,7 +35,7 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FilePathLabel } from '@/components/FilePathLabel';
@@ -501,7 +501,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       : undefined;
 
   return (
-    <section className="flex h-full flex-col bg-background" aria-label={`Diff for ${target.path}`}>
+    <section className="flex h-full flex-col bg-transparent" aria-label={`Diff for ${target.path}`}>
       <PaneHeader>
         <Hint label="Inline diff">
           <ToggleButton

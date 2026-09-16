@@ -1,5 +1,8 @@
 # The list focus ring is the keyboard cursor
 
+**Superseded by** [0013](./0013-keyboard-focus-is-scoped-to-islands.md). This file records the
+previous pane-owned model.
+
 Commits and Files (and the working-copy file list) share **one** keyboard cursor. The inset ring is `:focus-visible` on the **pane**, not a border on the selected row. It answers "which list owns ↑/↓?" (WCAG 2.4.7 Focus Visible). Selected rows keep the wash only.
 
 Path: ↑/↓ move inside the focused pane. → leaves Commits for Files. ← returns to Commits and closes the file view. A pointer down focuses that pane without showing the ring; the first key that focuses the pane does.

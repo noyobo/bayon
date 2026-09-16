@@ -92,7 +92,7 @@ export function StatusBar() {
   const fetchPeriod = autoFetchPeriodLabel(autoFetchMinutes);
 
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-border-subtle bg-surface px-3 text-[11px] text-muted">
+    <footer className="flex h-6 shrink-0 items-center gap-3 bg-canvas px-3 text-[11px] text-muted">
       <span className="flex min-w-0 items-center">
         <button
           type="button"

@@ -22,10 +22,11 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Verify FileRow has role="button"
     expect(content).toContain('role="button"');
 
-    // Pane owns the keyboard cursor (ADR 0007). Rows are not tab stops — WKWebView
+    // The list is one island composite. Rows are not tab stops — WKWebView
     // focus-scrolls a tabindex row by a subpixel.
     expect(content).toContain('aria-label="Changed files"');
     expect(content).toContain('tabIndex={0}');
+    expect(content).toContain('data-island-composite');
     expect(content).toContain(
       'onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}',
     );
@@ -172,8 +173,8 @@ describe('Accessibility - workspace layouts', () => {
     expect(settings).not.toContain('aria-label="Preview layout"');
     expect(statusBar).toContain('aria-label="Standard layout"');
     expect(statusBar).toContain('aria-label="Preview layout"');
-    expect(statusBar).toContain('aria-pressed={workspaceLayout === \'standard\'}');
-    expect(statusBar).toContain('aria-pressed={workspaceLayout === \'preview\'}');
+    expect(statusBar).toContain("aria-pressed={workspaceLayout === 'standard'}");
+    expect(statusBar).toContain("aria-pressed={workspaceLayout === 'preview'}");
     expect(statusBar).toContain('Columns3');
     expect(statusBar).toContain('PanelsRightBottom');
     expect(palette).not.toContain('Standard layout');
@@ -190,6 +191,14 @@ describe('Accessibility - workspace layouts', () => {
       path.join(__dirname, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
     );
+    const island = fs.readFileSync(
+      path.join(__dirname, '../../packages/design-system/src/components/IslandPanel.tsx'),
+      'utf8',
+    );
+    const toolbar = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/Toolbar.tsx'),
+      'utf8',
+    );
     const css = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/app/globals.css'),
       'utf8',
@@ -197,6 +206,29 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).not.toContain('PreviewGraphSlot');
     expect(layout).not.toContain('<Sidebar />');
     expect(layout).not.toContain('shadow-soft');
+    expect(layout).toContain('IslandPanel');
+    expect(layout).toContain('p-island');
+    expect(layout).toContain('bg-canvas');
+    expect(island).toContain('islandPanelClass');
+    expect(island).toContain('shadow-island');
+    expect(island).toContain('rounded-island');
+    expect(island).toContain('bg-island');
+    expect(island).toContain('data-island-id={islandId}');
+    expect(island).toContain('relative isolate');
+    expect(toolbar).toContain('mx-island');
+    expect(toolbar).toContain('rounded-island');
+    expect(toolbar).toContain('bg-island');
+    expect(toolbar).toContain('shadow-island');
+    expect(toolbar).toContain('data-island-id="toolbar"');
+    expect(layout).toContain('id="graph" label="Commit graph" defaultActive');
+    expect(layout).toContain('id="inspector" label="Inspector"');
+    expect(layout).toContain('id="file-view" label="File view"');
+    expect(layout).toContain('id="terminal" label="Terminal"');
+    expect(css).toContain('[data-island][data-island-active="true"]::after');
+    expect(css).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
+    expect(css).toContain('[data-island-active-item="true"]');
+    expect(css).toContain('hsl(var(--primary) / 0.15)');
+    expect(css).toContain('border-color: transparent !important');
     expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');
     expect(layout).not.toContain('framer-motion');
@@ -223,7 +255,7 @@ describe('Accessibility - workspace layouts', () => {
     expect(css).not.toContain('preview-sidebar-out');
   });
 
-  it('Graph↔Files keyboard handoff stays in CommitGraph and file lists', () => {
+  it('vertical composites hand their unowned axes to island navigation', () => {
     const fs = require('fs');
     const path = require('path');
     const graph = fs.readFileSync(
@@ -238,10 +270,14 @@ describe('Accessibility - workspace layouts', () => {
       path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
       'utf8',
     );
-    expect(graph).toContain('focusInspector');
     expect(graph).toContain('flushInspector');
-    expect(working).toContain('focusGraph');
-    expect(details).toContain('focusGraph');
+    expect(graph).toContain('requestIslandNavigation');
+    expect(working).toContain('requestIslandNavigation');
+    expect(details).toContain('requestIslandNavigation');
+    expect(working).not.toContain('focusGraph');
+    expect(details).not.toContain('focusGraph');
+    expect(working).not.toContain('closeCenterDiff');
+    expect(details).not.toContain('closeCenterDiff');
   });
 });
 
@@ -422,10 +458,14 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).not.toContain(
       'if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
     );
-    expect(graph).toContain(
-      'peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-primary/40',
-    );
-    expect(graph).toContain('[aria-label="Commit files"], [aria-label="Changed files"]');
+    expect(graph).toContain('data-island-composite');
+    expect(graph).not.toContain('peer-focus-visible:ring-2');
+    expect(graph).not.toContain("combo: 'arrowdown'");
+    expect(graph).not.toContain("combo: 'arrowup'");
+    expect(graph).toContain('onKeyDown={onGraphKeyDown}');
+    expect(graph).toContain("getAttribute('data-island-mode') !== 'interaction'");
+    expect(working).toContain("getAttribute('data-island-mode') !== 'interaction'");
+    expect(details).toContain("getAttribute('data-island-mode') !== 'interaction'");
     expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
     expect(graph).toContain("g.select(next.oid, 'idle')");
     expect(graph).toContain('flushInspector()');
@@ -489,9 +529,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('stickyListScrollPt');
     expect(src).toContain('StickyListHeader');
     expect(src).toContain('level="group"');
-    expect(src).toContain('peer-focus-visible:ring-2');
-    expect(src).toContain('peer-focus-visible:ring-inset');
-    expect(src).toContain('z-30');
+    expect(src).toContain('data-island-composite');
+    expect(src).not.toContain('peer-focus-visible:ring-2');
     expect(src).not.toContain('Show full message');
     expect(src).toContain(
       "aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}",

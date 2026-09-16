@@ -133,7 +133,7 @@ export function TitleBarOverlay() {
   return (
     <div
       className={cn(
-        'flex h-[38px] shrink-0 items-stretch gap-2 border-b border-border-subtle bg-surface py-[3px] pr-2',
+        'flex h-[38px] shrink-0 items-stretch gap-2 bg-canvas py-[3px] pr-2',
         !isMac && 'pl-2',
       )}
       onPointerDown={startWindowDrag}

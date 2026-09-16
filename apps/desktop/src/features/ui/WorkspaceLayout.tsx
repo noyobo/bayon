@@ -1,6 +1,6 @@
-import { Kbd, PaneEmpty } from '@angkorgit/design-system';
+import { IslandPanel, Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
-import { lazy, Suspense, useLayoutEffect } from 'react';
+import { lazy, type ReactNode, Suspense, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
@@ -45,6 +45,24 @@ function useSavedLayout(id: string, panelIds?: string[]) {
     onlySaveAfterUserInteractions: true,
     panelIds,
   });
+}
+
+function Island({
+  children,
+  id,
+  label,
+  defaultActive,
+}: {
+  children: ReactNode;
+  id: string;
+  label: string;
+  defaultActive?: boolean;
+}) {
+  return (
+    <IslandPanel islandId={id} label={label} defaultActive={defaultActive}>
+      {children}
+    </IslandPanel>
+  );
 }
 
 function FileViewHost({ fileView, empty }: { fileView: FileView | null; empty: boolean }) {
@@ -143,6 +161,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         id="angkorgit-preview-cols-v1"
         defaultLayout={previewColsLayout.defaultLayout}
         onLayoutChanged={previewColsLayout.onLayoutChanged}
+        className="h-full"
       >
         <Panel id="left" defaultSize="20%" minSize={PREVIEW_LEFT_MIN_PX}>
           <Group
@@ -150,19 +169,26 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
             id="angkorgit-preview-left-v1"
             defaultLayout={previewLeftLayout.defaultLayout}
             onLayoutChanged={previewLeftLayout.onLayoutChanged}
+            className="h-full"
           >
             <Panel id="inspector" defaultSize="70%" minSize="20%">
-              <Inspector />
+              <Island id="inspector" label="Inspector">
+                <Inspector />
+              </Island>
             </Panel>
-            <ResizeSeparator className="h-px" />
+            <ResizeSeparator className="h-1.5" />
             <Panel id="graph" defaultSize="30%" minSize="15%">
-              {graph}
+              <Island id="graph" label="Commit graph" defaultActive>
+                {graph}
+              </Island>
             </Panel>
           </Group>
         </Panel>
-        <ResizeSeparator className="w-px" />
+        <ResizeSeparator className="w-1.5" />
         <Panel id="diff" defaultSize="80%" minSize={PREVIEW_DIFF_MIN}>
-          <FileViewHost fileView={fileView} empty />
+          <Island id="file-view" label="File view">
+            <FileViewHost fileView={fileView} empty />
+          </Island>
         </Panel>
       </Group>
     ) : (
@@ -171,45 +197,54 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         id="angkorgit-standard-cols-v1"
         defaultLayout={standardColsLayout.defaultLayout}
         onLayoutChanged={standardColsLayout.onLayoutChanged}
+        className="h-full"
       >
         <Panel id="graph" defaultSize="28%" minSize={STANDARD_GRAPH_MIN_PX}>
-          {graph}
+          <Island id="graph" label="Commit graph" defaultActive>
+            {graph}
+          </Island>
         </Panel>
-        <ResizeSeparator className="w-px" />
-        <Panel
-          id="inspector"
-          defaultSize="24%"
-          minSize={STANDARD_INSPECTOR_MIN_PX}
-          maxSize="40%"
-        >
-          <Inspector />
+        <ResizeSeparator className="w-1.5" />
+        <Panel id="inspector" defaultSize="24%" minSize={STANDARD_INSPECTOR_MIN_PX} maxSize="40%">
+          <Island id="inspector" label="Inspector">
+            <Inspector />
+          </Island>
         </Panel>
-        <ResizeSeparator className="w-px" />
+        <ResizeSeparator className="w-1.5" />
         <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT} minSize="22%">
-          <FileViewHost fileView={fileView} empty />
+          <Island id="file-view" label="File view">
+            <FileViewHost fileView={fileView} empty />
+          </Island>
         </Panel>
       </Group>
     )
   ) : (
-    graph
+    <Island id="graph" label="Commit graph" defaultActive>
+      {graph}
+    </Island>
   );
 
   return (
-    <div className="h-full" data-workspace-layout={workspaceLayout}>
+    <div className="h-full bg-canvas" data-workspace-layout={workspaceLayout}>
       <Group
         orientation="vertical"
         id="angkorgit-preview-v3"
         defaultLayout={mainLayout.defaultLayout}
         onLayoutChanged={mainLayout.onLayoutChanged}
+        className="h-full"
       >
         <Panel id="main" minSize="30%">
-          <div className="relative isolate h-full min-h-0 w-full">{columns}</div>
+          <div className="relative isolate h-full min-h-0 w-full p-island">{columns}</div>
         </Panel>
         {terminalOpen && (
           <>
-            <ResizeSeparator className="h-px" />
+            <ResizeSeparator className="h-1.5" />
             <Panel id="terminal" defaultSize="30%" minSize="12%" maxSize="60%">
-              <TerminalSlot />
+              <div className="h-full px-island pb-island">
+                <Island id="terminal" label="Terminal">
+                  <TerminalSlot />
+                </Island>
+              </div>
             </Panel>
           </>
         )}

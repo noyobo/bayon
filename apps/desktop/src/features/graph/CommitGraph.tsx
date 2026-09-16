@@ -4,8 +4,8 @@ import {
   firstParentChainFromHead,
   flatGraphRows,
   planGraphReorder,
-  rangeSelectOnChain,
   type RefInfo,
+  rangeSelectOnChain,
 } from '@angkorgit/core';
 import {
   Button,
@@ -17,6 +17,7 @@ import {
   Hint,
   PaneEmpty,
   PaneHeader,
+  requestIslandNavigation,
   Spinner,
   ToggleButton,
 } from '@angkorgit/design-system';
@@ -44,6 +45,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useLayoutEffect,
@@ -64,17 +66,17 @@ import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { CommitDragGhost } from './CommitDragGhost';
 import { GraphFindBar } from './GraphFindBar';
-import { nextGraphCursor } from './graphCursor';
 import {
   AUTHOR_COL_WIDTH,
-  CommitRow,
   COMPACT_GUTTER_GAP,
   COMPACT_GUTTER_WIDTH,
+  CommitRow,
   LANE_WIDTH,
   REF_COL_WIDTH,
   REORDER_HANDLE_WIDTH,
   ROW_HEIGHT,
 } from './GraphRow';
+import { nextGraphCursor } from './graphCursor';
 import { useGraph } from './store';
 import { WipRow } from './WipRow';
 
@@ -502,10 +504,7 @@ export function CommitGraph() {
 
   const moveSelection = (step: 1 | -1 | 'home' | 'end') => {
     const ui = useUi.getState();
-    if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
-    const focus = document.activeElement;
-    if (focus?.closest('[aria-label="Commit files"], [aria-label="Changed files"]')) return;
-    listFocusRef.current?.focus({ preventScroll: true });
+    if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return false;
     const g = useGraph.getState();
     const find = g.find;
     const findRestricts = Boolean(find && (find.text || find.author));
@@ -516,25 +515,43 @@ export function CommitGraph() {
       (useRepo.getState().status?.files.length ?? 0) > 0,
       findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null,
     );
-    if (!next) return;
+    if (!next) return false;
     g.select(next.oid, 'idle');
     if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
+    return true;
   };
 
-  const keyNav = [
-    { combo: 'arrowdown', handler: () => moveSelection(1) },
-    { combo: 'arrowup', handler: () => moveSelection(-1) },
-    { combo: 'home', handler: () => moveSelection('home') },
-    { combo: 'end', handler: () => moveSelection('end') },
-    {
-      combo: 'arrowright',
-      handler: () => {
-        const ui = useUi.getState();
-        if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;
-        useGraph.getState().flushInspector();
-        ui.focusInspector();
-      },
-    },
+  const onGraphKeyDown = (event: ReactKeyboardEvent) => {
+    if (
+      event.currentTarget.closest('[data-island]')?.getAttribute('data-island-mode') !==
+      'interaction'
+    )
+      return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const direction = event.key === 'ArrowDown' ? 'down' : 'up';
+      if (!moveSelection(event.key === 'ArrowDown' ? 1 : -1))
+        requestIslandNavigation(event.currentTarget, direction);
+      return;
+    }
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      event.stopPropagation();
+      moveSelection(event.key === 'Home' ? 'home' : 'end');
+      return;
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'ArrowRight') useGraph.getState().flushInspector();
+      requestIslandNavigation(event.currentTarget, event.key === 'ArrowRight' ? 'right' : 'left', {
+        exitIsland: true,
+      });
+    }
+  };
+
+  useShortcuts([
     {
       combo: 'mod+f',
       handler: () => {
@@ -544,8 +561,7 @@ export function CommitGraph() {
         searchInputRef.current?.select();
       },
     },
-  ];
-  useShortcuts(keyNav);
+  ]);
 
   const act = async (
     label: string,
@@ -728,7 +744,7 @@ export function CommitGraph() {
   const showUnpushedSlot = unpushedOids.size > 0;
 
   return (
-    <section className="relative flex h-full flex-col bg-background" aria-label="Commit history">
+    <section className="relative flex h-full flex-col bg-transparent" aria-label="Commit history">
       <PaneHeader className="overflow-hidden">
         <GraphFindBar
           find={find}
@@ -804,7 +820,9 @@ export function CommitGraph() {
           tabIndex={0}
           role="table"
           aria-label="Commits"
-          className="peer flex h-full min-h-0 flex-col rounded-md focus-visible:outline-none"
+          data-island-composite="vertical"
+          className="flex h-full min-h-0 flex-col rounded-md focus-visible:outline-none"
+          onKeyDown={onGraphKeyDown}
           onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
         >
           <div
@@ -1009,10 +1027,6 @@ export function CommitGraph() {
             )}
           </div>
         </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-30 rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-primary/40"
-        />
       </div>
 
       {refMenu && (

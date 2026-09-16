@@ -2,7 +2,7 @@
 
 [中文](./README-zh.md)
 
-> **For AI assistants**: Start with [Skills](#skills), then the docs in this folder. Do not look for `CLAUDE.md` — agent playbooks live in `.cursor/skills/`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs may be Chinese; source is English; docs stay bilingual.
+> **For AI assistants**: Start with [Skills](#skills), then the docs in this folder. Do not look for `CLAUDE.md` — agent playbooks live in `.cursor/skills/`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs are English; source is English; docs stay bilingual.
 
 ## 📚 Document Categories
 
@@ -20,7 +20,7 @@
 ### 📖 Standards
 
 1. **[Coding Standards](./Coding-Standards.md)** — Fragment, a11y, commit messages
-2. **[ADRs](./adr/)** — Hard-to-reverse calls. [Standard and Preview layouts](./adr/0012-standard-and-preview-layouts.md), [Blame is a file view](./adr/0003-blame-is-a-file-view.md), [File type icons are Material](./adr/0004-file-type-icons-are-material.md), [Editor icons are Simple Icons](./adr/0005-editor-icons-are-simple-icons.md), [Terminal session lives in sessions.ts](./adr/0006-terminal-session-lives-in-sessions.md), [List focus ring is the keyboard cursor](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md), [File view follows the list cursor](./adr/0008-file-view-follows-the-list-cursor.md), [Large diffs wait for Show Diff](./adr/0009-large-diffs-wait-for-show-diff.md), [Identifiers JetBrains / prose Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02.md)
+2. **[ADRs](./adr/)** — Hard-to-reverse calls. [Island-scoped keyboard focus](./adr/0013-keyboard-focus-is-scoped-to-islands.md), [Standard and Preview layouts](./adr/0012-standard-and-preview-layouts.md), [Blame is a file view](./adr/0003-blame-is-a-file-view.md), [File type icons are Material](./adr/0004-file-type-icons-are-material.md), [Editor icons are Simple Icons](./adr/0005-editor-icons-are-simple-icons.md), [Terminal session lives in sessions.ts](./adr/0006-terminal-session-lives-in-sessions.md), [File view follows the list cursor](./adr/0008-file-view-follows-the-list-cursor.md), [Large diffs wait for Show Diff](./adr/0009-large-diffs-wait-for-show-diff.md), [Identifiers JetBrains / prose Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02.md)
 
 ### 🔬 Research
 

@@ -33,10 +33,10 @@ import {
 import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { TagPlus } from '@/components/TagPlus';
 import { BranchChip } from '@/components/BranchChip';
 import { confirmDialog } from '@/components/confirm';
 import { RepoMark } from '@/components/RepoMark';
+import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useUndo } from '@/features/history/store';
@@ -393,7 +393,14 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   };
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border-subtle bg-surface px-2">
+    <header
+      role="toolbar"
+      aria-label="Repository actions"
+      tabIndex={-1}
+      data-island
+      data-island-id="toolbar"
+      className="relative isolate mx-island flex h-12 shrink-0 items-center gap-1 overflow-hidden rounded-island bg-island px-2 shadow-island outline-none"
+    >
       <Hint label="Back to repositories">
         <Button
           variant="ghost"
