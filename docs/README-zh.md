@@ -20,7 +20,7 @@
 ### 规范
 
 1. **[编码规范](./Coding-Standards-zh.md)** — Fragment、无障碍、commit 格式
-2. **[决策记录](./adr/)** — 难改的决定。[Preview 是唯一布局](./adr/0011-preview-is-the-only-layout.md)、[Blame 是 file view](./adr/0003-blame-is-a-file-view.md)、[列表焦点框是键盘光标](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)、[File view 跟着列表光标走](./adr/0008-file-view-follows-the-list-cursor.md)、[大 Diff 先等 Show Diff](./adr/0009-large-diffs-wait-for-show-diff.md)、[标识符 JetBrains / 句子 Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)
+2. **[决策记录](./adr/)** — 难改的决定。[Standard 与 Preview 布局](./adr/0012-standard-and-preview-layouts.md)、[Blame 是 file view](./adr/0003-blame-is-a-file-view.md)、[列表焦点框是键盘光标](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)、[File view 跟着列表光标走](./adr/0008-file-view-follows-the-list-cursor.md)、[大 Diff 先等 Show Diff](./adr/0009-large-diffs-wait-for-show-diff.md)、[标识符 JetBrains / 句子 Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)
 
 ### 调研
 

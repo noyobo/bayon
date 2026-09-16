@@ -10,8 +10,10 @@ import {
 } from '@angkorgit/design-system';
 import {
   Check,
+  Columns3,
   GitBranch,
   GitPullRequest,
+  PanelsRightBottom,
   Pencil,
   RefreshCw,
   Settings,
@@ -82,6 +84,8 @@ export function StatusBar() {
   const forgeRemote = useForge((s) => s.remote);
   const forgeAccount = useForge((s) => s.hasAccount);
   const openDialog = useUi((s) => s.openDialog);
+  const workspaceLayout = useUi((s) => s.workspaceLayout);
+  const setWorkspaceLayout = useUi((s) => s.setWorkspaceLayout);
   const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
   const createInApp = forgeCurrent && !!forgeRemote && forgeAccount;
   const prNoun = forgeNoun(forgeCurrent ? forgeRemote?.kind : null);
@@ -200,6 +204,35 @@ export function StatusBar() {
       )}
 
       <span className="flex-1" />
+
+      <Hint label="Standard layout">
+        <button
+          type="button"
+          className={cn(
+            'flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground',
+            workspaceLayout === 'standard' && 'text-primary',
+          )}
+          aria-label="Standard layout"
+          aria-pressed={workspaceLayout === 'standard'}
+          onClick={() => setWorkspaceLayout('standard')}
+        >
+          <Columns3 className="size-3" />
+        </button>
+      </Hint>
+      <Hint label="Preview layout">
+        <button
+          type="button"
+          className={cn(
+            'flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground',
+            workspaceLayout === 'preview' && 'text-primary',
+          )}
+          aria-label="Preview layout"
+          aria-pressed={workspaceLayout === 'preview'}
+          onClick={() => setWorkspaceLayout('preview')}
+        >
+          <PanelsRightBottom className="size-3" />
+        </button>
+      </Hint>
 
       {aiConfigured && (
         <Hint label={aiLastUsedAt ? `Last used ${formatDate(aiLastUsedAt)}` : 'Open AI settings'}>

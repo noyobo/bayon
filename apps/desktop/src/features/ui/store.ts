@@ -12,6 +12,8 @@ export type CenterDiffTarget = FileViewTarget;
 
 export type DiffViewMode = 'inline' | 'split';
 
+export type WorkspaceLayoutMode = 'standard' | 'preview';
+
 export interface GraphColumns {
   refs: boolean;
   author: boolean;
@@ -137,6 +139,8 @@ interface UiState {
   graphFocusSeq: number;
   commitSummaryFocusSeq: number;
   commitBoxHeight: number | null;
+  /** Standard = Graph|Inspector|Diff; Preview = Inspector-over-Graph | Diff. */
+  workspaceLayout: WorkspaceLayoutMode;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
@@ -177,6 +181,7 @@ interface UiState {
   moveRepoTab: (from: string, to: string) => void;
   markWorktreeTab: (path: string, isWorktree: boolean) => void;
   setCommitBoxHeight: (height: number | null) => void;
+  setWorkspaceLayout: (mode: WorkspaceLayoutMode) => void;
   setFileTree: (on: boolean) => void;
   setFileGroup: (on: boolean) => void;
   setFileFilterOpen: (on: boolean) => void;
@@ -235,6 +240,7 @@ export const useUi = create<UiState>()(
       graphFocusSeq: 0,
       commitSummaryFocusSeq: 0,
       commitBoxHeight: null,
+      workspaceLayout: 'standard',
       reorderMode: false,
       hintsSuspended: false,
 
@@ -328,6 +334,7 @@ export const useUi = create<UiState>()(
           };
         }),
       setCommitBoxHeight: (commitBoxHeight) => set({ commitBoxHeight }),
+      setWorkspaceLayout: (workspaceLayout) => set({ workspaceLayout }),
       setFileTree: (fileTree) => set({ fileTree }),
       setFileGroup: (fileGroup) => set({ fileGroup }),
       setFileFilterOpen: (on) =>
@@ -359,6 +366,7 @@ export const useUi = create<UiState>()(
         fileTree: state.fileTree,
         fileGroup: state.fileGroup,
         commitBoxHeight: state.commitBoxHeight,
+        workspaceLayout: state.workspaceLayout,
       }),
     },
   ),

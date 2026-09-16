@@ -1,6 +1,6 @@
 import { Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
@@ -17,10 +17,26 @@ const TerminalPanel = lazy(() =>
   import('@/features/terminal/TerminalPanel').then((m) => ({ default: m.TerminalPanel })),
 );
 
-const DIFF_DOCK_DEFAULT_SIZE = '48%';
+const STANDARD_DIFF_DEFAULT = '48%';
 /** Graph column floor — GraphFindBar is `w-72` + PaneHeader `px-3` + trailing icons. */
-const PREVIEW_GRAPH_MIN_PX = 350;
-const PREVIEW_INSPECTOR_MIN_PX = 300;
+const STANDARD_GRAPH_MIN_PX = 350;
+const STANDARD_INSPECTOR_MIN_PX = 300;
+/** Preview left stack floor — WC + commit box stay usable. */
+const PREVIEW_LEFT_MIN_PX = 400;
+const PREVIEW_DIFF_MIN = '22%';
+
+const OLD_STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v3';
+const NEW_STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-standard-cols-v1';
+
+function migrateStandardColsStorage() {
+  try {
+    if (localStorage.getItem(NEW_STANDARD_COLS_KEY)) return;
+    const old = localStorage.getItem(OLD_STANDARD_COLS_KEY);
+    if (old) localStorage.setItem(NEW_STANDARD_COLS_KEY, old);
+  } catch {
+    // private mode / quota
+  }
+}
 
 function useSavedLayout(id: string, panelIds?: string[]) {
   return useDefaultLayout({
@@ -93,16 +109,23 @@ function TerminalSlot() {
 
 export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const terminalOpen = useUi((s) => s.terminalOpen);
+  const workspaceLayout = useUi((s) => s.workspaceLayout);
   const fileView = useUi((s) => s.fileView);
   const rangeDiff = useUi((s) => s.rangeDiff);
   const centerEditor = useUi((s) => s.centerEditor);
   const view = workspaceView({ centerEditor });
 
-  const previewLayout = useSavedLayout(
+  useLayoutEffect(() => {
+    migrateStandardColsStorage();
+  }, []);
+
+  const mainLayout = useSavedLayout(
     'angkorgit-preview-v3',
     terminalOpen ? ['main', 'terminal'] : ['main'],
   );
-  const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v3');
+  const standardColsLayout = useSavedLayout('angkorgit-standard-cols-v1');
+  const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v1');
+  const previewLeftLayout = useSavedLayout('angkorgit-preview-left-v1');
 
   const graph = (
     <GraphPane
@@ -113,44 +136,74 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     />
   );
 
+  const columns = view.showDiffDock ? (
+    workspaceLayout === 'preview' ? (
+      <Group
+        orientation="horizontal"
+        id="angkorgit-preview-cols-v1"
+        defaultLayout={previewColsLayout.defaultLayout}
+        onLayoutChanged={previewColsLayout.onLayoutChanged}
+      >
+        <Panel id="left" defaultSize="20%" minSize={PREVIEW_LEFT_MIN_PX}>
+          <Group
+            orientation="vertical"
+            id="angkorgit-preview-left-v1"
+            defaultLayout={previewLeftLayout.defaultLayout}
+            onLayoutChanged={previewLeftLayout.onLayoutChanged}
+          >
+            <Panel id="inspector" defaultSize="70%" minSize="20%">
+              <Inspector />
+            </Panel>
+            <ResizeSeparator className="h-px" />
+            <Panel id="graph" defaultSize="30%" minSize="15%">
+              {graph}
+            </Panel>
+          </Group>
+        </Panel>
+        <ResizeSeparator className="w-px" />
+        <Panel id="diff" defaultSize="80%" minSize={PREVIEW_DIFF_MIN}>
+          <FileViewHost fileView={fileView} empty />
+        </Panel>
+      </Group>
+    ) : (
+      <Group
+        orientation="horizontal"
+        id="angkorgit-standard-cols-v1"
+        defaultLayout={standardColsLayout.defaultLayout}
+        onLayoutChanged={standardColsLayout.onLayoutChanged}
+      >
+        <Panel id="graph" defaultSize="28%" minSize={STANDARD_GRAPH_MIN_PX}>
+          {graph}
+        </Panel>
+        <ResizeSeparator className="w-px" />
+        <Panel
+          id="inspector"
+          defaultSize="24%"
+          minSize={STANDARD_INSPECTOR_MIN_PX}
+          maxSize="40%"
+        >
+          <Inspector />
+        </Panel>
+        <ResizeSeparator className="w-px" />
+        <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT} minSize="22%">
+          <FileViewHost fileView={fileView} empty />
+        </Panel>
+      </Group>
+    )
+  ) : (
+    graph
+  );
+
   return (
-    <div className="h-full" data-workspace-layout="preview">
+    <div className="h-full" data-workspace-layout={workspaceLayout}>
       <Group
         orientation="vertical"
         id="angkorgit-preview-v3"
-        defaultLayout={previewLayout.defaultLayout}
-        onLayoutChanged={previewLayout.onLayoutChanged}
+        defaultLayout={mainLayout.defaultLayout}
+        onLayoutChanged={mainLayout.onLayoutChanged}
       >
         <Panel id="main" minSize="30%">
-          <div className="relative isolate h-full min-h-0 w-full">
-            {view.showDiffDock ? (
-              <Group
-                orientation="horizontal"
-                id="angkorgit-preview-cols-v3"
-                defaultLayout={previewColsLayout.defaultLayout}
-                onLayoutChanged={previewColsLayout.onLayoutChanged}
-              >
-                <Panel id="graph" defaultSize="28%" minSize={PREVIEW_GRAPH_MIN_PX}>
-                  {graph}
-                </Panel>
-                <ResizeSeparator className="w-px" />
-                <Panel
-                  id="inspector"
-                  defaultSize="24%"
-                  minSize={PREVIEW_INSPECTOR_MIN_PX}
-                  maxSize="40%"
-                >
-                  <Inspector />
-                </Panel>
-                <ResizeSeparator className="w-px" />
-                <Panel id="diff" defaultSize={DIFF_DOCK_DEFAULT_SIZE} minSize="22%">
-                  <FileViewHost fileView={fileView} empty />
-                </Panel>
-              </Group>
-            ) : (
-              graph
-            )}
-          </div>
+          <div className="relative isolate h-full min-h-0 w-full">{columns}</div>
         </Panel>
         {terminalOpen && (
           <>

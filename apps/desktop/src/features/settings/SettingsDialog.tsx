@@ -96,7 +96,7 @@ const SECTIONS: Array<{
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, accent color, layout, zoom and motion',
+    description: 'Theme, accent color, zoom and motion',
     icon: Palette,
   },
   {

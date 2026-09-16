@@ -15,7 +15,7 @@ The Inspector's uncommitted side: Conflicts, Changes, Staged, and the commit box
 _Avoid_: Changes tab（更改标签）, status（状态）, WorkingCopyPanel, 工作区（当指 Desktop 的 Changes）
 
 **Inspector**:
-The right-hand region. It shows the Working copy, or Commit details when a commit is selected — one region, two modes, never two tabs.
+The Working copy / Commit details region. In Standard it sits between Graph and the File dock; in Preview it stacks above the Graph on the left.
 _Avoid_: right panel（右侧面板）, details pane（详情栏）
 
 **File view**:
@@ -94,8 +94,8 @@ _Avoid_: Worktrees sidebar（已删除）
 
 ## Layout
 
-Graph | Inspector | File dock. Diff, Blame, and File history stay in the right dock. Browse refs from Switch branch, Manage tags, Manage stashes, and Manage worktrees — not a fourth column.
-_Avoid_: Standard（已删除）, Preview Layer（那是旧 Layout 名，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）, Sidebar（已删除）
+Graph | Inspector | File dock (**Standard**), or Inspector-over-Graph | File dock (**Preview**). Diff, Blame, and File history stay in the right dock. Switch layouts from the StatusBar (`Columns3` / `PanelsRightBottom`). Browse refs from Switch branch, Manage tags, Manage stashes, and Manage worktrees — not a fourth column.
+_Avoid_: Preview Layer（那是旧 Layout 名，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）, Sidebar（已删除）
 
 ## Chrome
 

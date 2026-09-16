@@ -22,6 +22,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Standard and Preview layouts.** StatusBar toggles Graph|Inspector|Diff (Standard) vs Inspector-over-Graph | Diff (Preview, 20%/80% and 70%/30% defaults). Graph↔Files keyboard a11y unchanged (ADR 0012).
 - **Diff toolbar is tools only.** Close sits on the tools row; Stage / Unstage and staged / modified icon badges (same marks as Graph WIP) sit on the identity row. No hamburger or commit hash.
 - **Palettes feel like Alfred.** ⌘K / ⌘B / Go to Panel share a frosted, wider panel: large search with a mark, icon wells on rows, and a primary-tint selected plate instead of a flat raised row. Unrelated commands no longer share one lucide mark (squash vs merge, stash vs manage, docs vs updates, …). ⌘K and Go to Panel number the first 9 **visible** rows (⌘1–9), same as Alfred.
 - **Switch branch is a flat checkout list.** No Recent / Local / Remotes headings, and Create branch lives in ⌘K (⌘⇧N) instead of the switcher. ⌘K groups those commands under **Branches manager**. The toolbar chip still opens the same list as a dropdown.
