@@ -892,7 +892,18 @@ export function WorkingCopyPanel() {
         tabIndex={0}
         aria-label="Changed files"
         data-island-composite="vertical"
+        data-island-auto-enter
         onKeyDown={onListKeyDown}
+        onFocus={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const current = useUi.getState().selectedFile;
+          const currentIsVisible =
+            current &&
+            visibleOrder.some(
+              (entry) => entry.file.path === current.path && entry.staged === current.staged,
+            );
+          if (!currentIsVisible) moveFileSelection(1);
+        }}
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
         className={cn(
           'relative min-h-0 flex-1 overflow-y-auto px-2 pb-2 focus-visible:outline-none',

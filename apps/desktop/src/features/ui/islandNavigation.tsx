@@ -36,6 +36,12 @@ const center = (rect: RectLike) => ({
   y: rect.top + rect.height / 2,
 });
 
+const rangeGap = (aStart: number, aEnd: number, bStart: number, bEnd: number) => {
+  if (aEnd < bStart) return bStart - aEnd;
+  if (bEnd < aStart) return aStart - bEnd;
+  return 0;
+};
+
 export function findDirectionalCandidate<T>(
   origin: RectLike,
   candidates: SpatialCandidate<T>[],
@@ -50,8 +56,13 @@ export function findDirectionalCandidate<T>(
     const primary =
       direction === 'left' ? -dx : direction === 'right' ? dx : direction === 'up' ? -dy : dy;
     if (primary <= 1) continue;
-    const secondary = direction === 'left' || direction === 'right' ? Math.abs(dy) : Math.abs(dx);
-    const score = primary + secondary * 0.35;
+    const horizontal = direction === 'left' || direction === 'right';
+    const secondary = horizontal ? Math.abs(dy) : Math.abs(dx);
+    const crossAxisGap = horizontal
+      ? rangeGap(origin.top, origin.bottom, candidate.rect.top, candidate.rect.bottom)
+      : rangeGap(origin.left, origin.right, candidate.rect.left, candidate.rect.right);
+    // Prefer a candidate aligned with the requested axis over a closer diagonal.
+    const score = (crossAxisGap > 0 ? 1_000_000 : 0) + primary + secondary * 0.35;
     if (!best || score < best.score) best = { value: candidate.value, score };
   }
   return best?.value ?? null;
@@ -87,14 +98,35 @@ export function findIslandCandidate<T>(
   direction: IslandDirection,
 ): { value: T; direction: IslandDirection; wrapped: boolean } | null {
   for (const candidateDirection of islandDirectionSequence(direction)) {
-    const value = findDirectionalCandidate(origin, candidates, candidateDirection);
+    const beyondEdge = candidates.filter(({ rect }) => {
+      if (candidateDirection === 'right') return rect.left >= origin.right - 1;
+      if (candidateDirection === 'left') return rect.right <= origin.left + 1;
+      if (candidateDirection === 'down') return rect.top >= origin.bottom - 1;
+      return rect.bottom <= origin.top + 1;
+    });
+    const value = findDirectionalCandidate(origin, beyondEdge, candidateDirection);
     if (value !== null) return { value, direction: candidateDirection, wrapped: false };
   }
   const value = findWrappedCandidate(origin, candidates, direction);
   return value === null ? null : { value, direction, wrapped: true };
 }
 
+export function findIslandEntryCandidate<T>(
+  origin: RectLike,
+  candidates: Array<SpatialCandidate<T> & { entry?: boolean }>,
+  direction: IslandDirection,
+  wrapped: boolean,
+): T | null {
+  const declaredEntry = candidates.find((candidate) => candidate.entry);
+  if (declaredEntry) return declaredEntry.value;
+  return (
+    (wrapped ? null : findDirectionalCandidate(origin, candidates, direction)) ??
+    findWrappedCandidate(origin, candidates, direction)
+  );
+}
+
 const targetSelector = [
+  '[data-island-entry]',
   '[data-island-nav-item]',
   '[data-island-composite]',
   'a[href]',
@@ -228,7 +260,7 @@ export function IslandNavigationProvider({ children }: { children: ReactNode }) 
     };
 
     const focusTarget = (island: HTMLElement, target: HTMLElement | null) => {
-      setMode('navigation');
+      setMode(target?.hasAttribute('data-island-auto-enter') ? 'interaction' : 'navigation');
       setActive(island, target);
       movingRef.current = true;
       (target ?? island).focus({ preventScroll: true });
@@ -260,19 +292,15 @@ export function IslandNavigationProvider({ children }: { children: ReactNode }) 
       const destinationId = destination.dataset.islandId;
       if (destinationId) visitedIslandsRef.current.add(destinationId);
       const targets = targetsOf(destination);
-      const entry =
-        (result.wrapped
-          ? null
-          : findDirectionalCandidate(
-              source.getBoundingClientRect(),
-              targets.map(rectCandidate),
-              result.direction,
-            )) ??
-        findWrappedCandidate(
-          source.getBoundingClientRect(),
-          targets.map(rectCandidate),
-          result.direction,
-        );
+      const entry = findIslandEntryCandidate(
+        source.getBoundingClientRect(),
+        targets.map((target) => ({
+          ...rectCandidate(target),
+          entry: target.hasAttribute('data-island-entry'),
+        })),
+        result.direction,
+        result.wrapped,
+      );
       focusTarget(destination, entry);
     };
 

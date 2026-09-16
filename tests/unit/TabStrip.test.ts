@@ -171,8 +171,8 @@ describe('TabStrip layout contract', () => {
   it('owns horizontal arrows and hands off at its boundary', () => {
     expect(tabStripSrc).toContain('data-island-composite="horizontal"');
     expect(tabStripSrc).toContain('requestIslandNavigation');
-    expect(tabStripSrc).toContain("event.key === 'ArrowLeft'");
-    expect(tabStripSrc).toContain("event.key === 'ArrowRight'");
+    expect(tabStripSrc).toContain("'ArrowLeft'");
+    expect(tabStripSrc).toContain("'ArrowRight'");
   });
 
   it('title bar keeps the + next to tabs; remaining space is the drag region', () => {

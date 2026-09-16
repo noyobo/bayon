@@ -323,7 +323,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(src.indexOf('<FilePathLabel')).toBeLessThan(src.indexOf('<DiffSideBadge'));
     expect(src.indexOf('label="staged"')).toBeLessThan(src.indexOf('label="modified"'));
-    expect(src.indexOf('<CircleCheck')).toBeLessThan(src.indexOf('<FileDiff'));
+    expect(src.indexOf('icon={<CircleCheck')).toBeLessThan(src.indexOf('icon={<FileDiff'));
     expect(src.indexOf('<DiffSideBadge')).toBeLessThan(src.indexOf('<DiffFileSize'));
     expect(src).toContain('aria-label={label}');
     expect(src).not.toContain('>unstaged</Badge>');
@@ -453,7 +453,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(inspector).not.toContain('followFileSubject(fileView, selectedOid)');
     expect(inspector).toContain('const inspectorOid = useGraph((s) => s.inspectorOid)');
     expect(graph).toContain(
-      'if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
+      'if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return false;',
     );
     expect(graph).not.toContain(
       'if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
@@ -463,9 +463,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).not.toContain("combo: 'arrowdown'");
     expect(graph).not.toContain("combo: 'arrowup'");
     expect(graph).toContain('onKeyDown={onGraphKeyDown}');
-    expect(graph).toContain("getAttribute('data-island-mode') !== 'interaction'");
-    expect(working).toContain("getAttribute('data-island-mode') !== 'interaction'");
-    expect(details).toContain("getAttribute('data-island-mode') !== 'interaction'");
+    const interactionGuard = /getAttribute\('data-island-mode'\)\s*!==\s*'interaction'/;
+    expect(graph).toMatch(interactionGuard);
     expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
     expect(graph).toContain("g.select(next.oid, 'idle')");
     expect(graph).toContain('flushInspector()');

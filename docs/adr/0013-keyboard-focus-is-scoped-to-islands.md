@@ -9,7 +9,10 @@ Repository chrome uses two visible keyboard cursors:
    state remains primary text and is independent of keyboard focus.
 
 In navigation mode, ↑/↓/←/→ choose the nearest visible control in that screen direction. At an
-island edge, the same key moves to the nearest island in that direction. If geometry has no
+island edge, the same key moves to the nearest island in that direction. Candidates whose
+cross-axis range overlaps the current island win over diagonal candidates; this makes Inspector
+right resolve to File view instead of the Toolbar in both Standard and Preview without hard-coded
+layout maps. If geometry has no
 neighbor, down falls back to right, right to down, up to left, and left to up. If neither direction
 has an island, navigation wraps from the opposite screen edge. Directional entry starts from the
 new island's near edge instead of restoring an old active item, so a held key visits its controls

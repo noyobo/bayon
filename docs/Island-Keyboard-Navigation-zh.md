@@ -66,11 +66,16 @@ flowchart TD
 2. Composite 先沿自己拥有的轴移动内部游标。
 3. Composite 到达首尾后，继续寻找当前 Island 内同方向的 item，不能钳制并吞掉按键。
 4. 当前 Island 内没有目标时，退出 Island 并寻找同方向的 Island。
+   候选 Island 必须优先与移动轴垂直重叠：例如 `→` 优先选择垂直范围与当前
+   Island 重叠的目标，不能仅因 Toolbar 中心点在右侧就选中 Toolbar。
 5. 同方向没有 Island 时使用次方向；仍没有时从屏幕对侧环回。
 6. 同一个方向键保持按下期间记录已访问的 Island；所有可见 Island 都访问一次后，才开始下一环。
 7. 进入新 Island 时，从入边缘选择首个 item，不恢复上次位置，避免跳过控件或形成两点循环。
 8. 焦点移动只改变键盘位置，不关闭 Diff、不改变布局，也不执行其他业务操作。
 9. 从 Inspector Files 按 `→` 时，先刷新当前文件内容，再进入 File-view island。
+
+导航使用 Island 的实际屏幕几何，不分别硬编码 Standard 和 Preview。布局切换或拖动调整
+尺寸后，同一套“方向 + 垂直轴重叠”规则仍能得到当前画面中的邻居。
 
 ## 交互模式
 

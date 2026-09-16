@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   findDirectionalCandidate,
   findIslandCandidate,
+  findIslandEntryCandidate,
   findWrappedCandidate,
   islandDirectionSequence,
   type RectLike,
@@ -38,6 +39,27 @@ describe('island spatial navigation', () => {
       { value: 'aligned', rect: rect(82, 52) },
     ];
     expect(findDirectionalCandidate(origin, candidates, 'right')).toBe('aligned');
+  });
+
+  it('chooses Preview File view over the diagonally placed Toolbar when moving right', () => {
+    const inspector = rect(20, 100, 380, 420);
+    const candidates = [
+      { value: 'toolbar', rect: rect(20, 20, 960, 48) },
+      { value: 'file-view', rect: rect(406, 100, 574, 720) },
+      { value: 'graph', rect: rect(20, 526, 380, 294) },
+    ];
+    expect(findDirectionalCandidate(inspector, candidates, 'right')).toBe('file-view');
+  });
+
+  it('enters File view through its declared first control', () => {
+    const inspectorFileRow = rect(20, 180, 380, 28);
+    const fileViewItems = [
+      { value: 'nearby-control', rect: rect(410, 180, 28, 28) },
+      { value: 'first-control', rect: rect(410, 100, 28, 28), entry: true },
+    ];
+    expect(findIslandEntryCandidate(inspectorFileRow, fileViewItems, 'right', false)).toBe(
+      'first-control',
+    );
   });
 
   it('wraps to the opposite edge and keeps the closest cross-axis position', () => {
@@ -78,7 +100,8 @@ describe('island spatial navigation', () => {
     );
     expect(source).toContain("useRef<'navigation' | 'interaction'>('navigation')");
     expect(source).not.toContain('rememberedRef');
-    expect(source).toContain('findIslandCandidate(island.getBoundingClientRect()');
+    expect(source).toContain('const result = findIslandCandidate(');
+    expect(source).toContain('island.getBoundingClientRect()');
     expect(source).toContain('visitedIslandsRef');
     expect(source).toContain("window.addEventListener('keyup', onKeyUp)");
     expect(source).toContain("event.key === 'Escape'");
@@ -112,5 +135,97 @@ describe('island spatial navigation', () => {
     expect(details).toContain('next < 0 || next >= listedDiffs.length');
     expect(working).toContain('if (!moveFileSelection(1))');
     expect(working).toContain('if (!moveFileSelection(-1))');
+  });
+
+  it('wires Inspector Files right handoff to the declared Diff entry control', () => {
+    const details = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    const diff = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
+      'utf8',
+    );
+    expect(details).toContain("e.key === 'ArrowRight' ? 'right' : 'left'");
+    expect(details).toContain('exitIsland: true');
+    expect(diff).toContain('data-island-entry');
+    expect(diff.indexOf('data-island-entry')).toBeLessThan(diff.indexOf('aria-label="Inline diff"'));
+  });
+
+  it('enters Working Copy files from a header control and initializes the first visible file', () => {
+    const headerControl = rect(290, 20, 28, 28);
+    const changedFiles = rect(8, 60, 310, 220);
+    expect(
+      findDirectionalCandidate(
+        headerControl,
+        [{ value: 'changed-files', rect: changedFiles }],
+        'down',
+      ),
+    ).toBe('changed-files');
+
+    const coordinator = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/ui/islandNavigation.tsx'),
+      'utf8',
+    );
+    const working = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
+      'utf8',
+    );
+    expect(coordinator).toContain("hasAttribute('data-island-auto-enter')");
+    expect(working).toContain('data-island-auto-enter');
+    expect(working).toContain('if (!currentIsVisible) moveFileSelection(1)');
+  });
+});
+
+describe('island layout scenarios', () => {
+  const toolbar = { value: 'toolbar', rect: rect(20, 20, 960, 48) };
+
+  it('routes Standard Graph → Inspector → File view and down to Terminal', () => {
+    const graph = { value: 'graph', rect: rect(20, 100, 280, 600) };
+    const inspector = { value: 'inspector', rect: rect(306, 100, 240, 600) };
+    const fileView = { value: 'file-view', rect: rect(552, 100, 428, 600) };
+    const terminal = { value: 'terminal', rect: rect(20, 706, 960, 200) };
+    const islands = [toolbar, graph, inspector, fileView, terminal];
+
+    expect(findIslandCandidate(graph.rect, islands.filter((x) => x !== graph), 'right')?.value).toBe(
+      'inspector',
+    );
+    expect(
+      findIslandCandidate(inspector.rect, islands.filter((x) => x !== inspector), 'right')?.value,
+    ).toBe('file-view');
+    expect(
+      findIslandCandidate(inspector.rect, islands.filter((x) => x !== inspector), 'down')?.value,
+    ).toBe('terminal');
+  });
+
+  it('routes Preview Toolbar ↓ Inspector, Inspector ↓ Graph, and both left islands → File view', () => {
+    const inspector = { value: 'inspector', rect: rect(20, 100, 380, 420) };
+    const graph = { value: 'graph', rect: rect(20, 526, 380, 294) };
+    const fileView = { value: 'file-view', rect: rect(406, 100, 574, 720) };
+    const islands = [toolbar, inspector, graph, fileView];
+
+    expect(
+      findIslandCandidate(toolbar.rect, islands.filter((x) => x !== toolbar), 'down')?.value,
+    ).toBe('inspector');
+    expect(
+      findIslandCandidate(inspector.rect, islands.filter((x) => x !== inspector), 'down')?.value,
+    ).toBe('graph');
+    expect(
+      findIslandCandidate(inspector.rect, islands.filter((x) => x !== inspector), 'right')?.value,
+    ).toBe('file-view');
+    expect(findIslandCandidate(graph.rect, islands.filter((x) => x !== graph), 'right')?.value).toBe(
+      'file-view',
+    );
+  });
+
+  it('wraps Preview File view ↓ back to Toolbar when Terminal is absent', () => {
+    const inspector = { value: 'inspector', rect: rect(20, 100, 380, 420) };
+    const graph = { value: 'graph', rect: rect(20, 526, 380, 294) };
+    const fileView = { value: 'file-view', rect: rect(406, 100, 574, 720) };
+    const islands = [toolbar, inspector, graph, fileView];
+
+    expect(
+      findIslandCandidate(fileView.rect, islands.filter((x) => x !== fileView), 'down')?.value,
+    ).toBe('toolbar');
   });
 });
