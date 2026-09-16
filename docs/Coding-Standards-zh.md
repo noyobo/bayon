@@ -78,7 +78,7 @@ cd apps/desktop/src-tauri && cargo test
 
 `feat` / `fix` / `refactor` / `style` / `test` / `docs` / `chore`
 
-本仓 issue / PR 可用中文。源码（含注释、界面文案）不写中文。仓库文档中英双语（`docs/*.md` + `docs/*-zh.md`）。上游 issue 仍是英文，见 `angkorgit-issue`。
+本仓 issue / PR / 评论只用英文。源码（含注释、界面文案）不写中文。仓库文档中英双语（`docs/*.md` + `docs/*-zh.md`）。上游 issue 仍是英文，见 `angkorgit-issue`。
 
 ## 性能
 

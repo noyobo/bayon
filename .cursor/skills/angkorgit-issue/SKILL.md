@@ -14,7 +14,7 @@ Upstream is always [cheat2001/angkorgit](https://github.com/cheat2001/angkorgit)
 File a **discussion**, not a feature demand. We already did the homework.
 The owner should be able to reply with a direction, not decode our fork.
 
-**English only.** Title and body. (This-repo issues on noyobo/angkorgit may be Chinese — that is not this skill.)
+**English only.** Title and body. (This-repo issues on noyobo/angkorgit are also English — that is `angkorgit-workflow`, not this skill.)
 
 Draft in chat first. Create the issue only after the user says go.
 

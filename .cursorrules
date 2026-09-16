@@ -120,7 +120,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Before Starting (Design Phase)
 
-- [ ] This-repo issue exists (`feat` / `fix`). Search first; Chinese title/body OK
+- [ ] This-repo issue exists (`feat` / `fix`). Search first; English title/body
 - [ ] Interactive elements need `role`, `tabIndex`, `aria-label`, `onKeyDown`
 - [ ] Grep codebase to avoid duplicating existing logic
 - [ ] Plan unit tests first (TDD approach)
@@ -143,7 +143,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Adding a New Feature
 
-1. **Issue first** — search this repo; miss → open one (Chinese OK). Then code. Commits `(#N)`
+1. **Issue first** — search this repo; miss → open one (English). Then code. Commits `(#N)`
 2. **Check Quality-Checklist.md lessons + matching skill** — Has this been tried before?
 3. **Design with accessibility** — role/aria/keyboard from day 1
 4. **Write unit tests first** — Fast feedback, precise errors
@@ -248,7 +248,7 @@ Stages:
 - E2E tests for non-critical paths (use unit tests)
 - Pre-commit hook out of sync with CI
 - Duplicate menu items (consolidate into shared components)
-- Chinese in source (code, comments, UI copy). This-repo issues/PRs may be Chinese
+- Chinese in source (code, comments, UI copy). This-repo issues, PRs, and comments are English only
 - `git push` or a new branch unless the user explicitly asked this turn. Issue comments and uploading images onto the issue are allowed.
 
 ## When in Doubt

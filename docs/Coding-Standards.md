@@ -159,7 +159,7 @@ See `.cursor/skills/angkorgit-frontend/SKILL.md` Accessibility § Named actions.
 
 - Commit messages in English
 - Format: `<type>: <description> (#N)` — `#N` is this repo's issue (`feat` / `fix` always)
-- This-repo issues and PRs may be Chinese. Source stays English. Docs are bilingual (`docs/*.md` + `docs/*-zh.md`)
+- This-repo issues, PRs, and comments are English only. Source stays English. Docs are bilingual (`docs/*.md` + `docs/*-zh.md`)
 - Types:
   - `feat`: New feature
   - `fix`: Bug fix

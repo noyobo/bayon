@@ -4,7 +4,7 @@
 
 ### 1. Issue, then branch
 
-Search this repo. No ticket → `gh issue create` (Chinese title/body OK). End the issue body with:
+Search this repo. No ticket → `gh issue create` (English title/body). End the issue body with:
 
 ```
 > Co-authored-by: Cursor <cursoragent@cursor.com>
@@ -17,7 +17,7 @@ git checkout -b cursor/<feature-name>-b130
 # Implement feature...
 git add -A && git commit -m "feat: ... (#N)"
 git push -u origin cursor/<feature-name>-b130
-# Create draft PR → Add ci label when ready. PR body may be Chinese.
+# Create draft PR → Add ci label when ready. PR body is English.
 ```
 
 ### 2. Code Change Order

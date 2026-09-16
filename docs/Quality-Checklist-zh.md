@@ -44,7 +44,7 @@
 
 清单：
 
-- [ ] 本仓已有对应 issue（先搜；标题正文可用中文）
+- [ ] 本仓已有对应 issue（先搜；标题正文用英文）
 - [ ] 有 `role`
 - [ ] 键盘能到（`tabIndex`、`onKeyDown`）
 - [ ] 读屏友好（`aria-label` / `aria-describedby`）

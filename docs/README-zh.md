@@ -1,6 +1,6 @@
 # AngKorGit 文档索引
 
-> 人读这份。Agent 仍读英文 [README.md](./README.md) 和 `.cursor/skills/`。不要找 `CLAUDE.md`，那份文件不存在。本仓 issue / PR 可用中文；源码不写中文；文档中英双语。
+> 人读这份。Agent 仍读英文 [README.md](./README.md) 和 `.cursor/skills/`。不要找 `CLAUDE.md`，那份文件不存在。本仓 issue / PR / 评论只用英文；源码不写中文；文档中英双语。
 
 [English](./README.md)
 
@@ -50,7 +50,7 @@ Cursor 在任务匹配时加载 [`.cursor/skills/`](../.cursor/skills/)（英文
 
 ### 加功能
 
-1. **先有本仓 issue**（可搜可建，标题正文可用中文）— [workflow skill](../.cursor/skills/angkorgit-workflow/SKILL.md)
+1. **先有本仓 issue**（可搜可建，标题正文用英文）— [workflow skill](../.cursor/skills/angkorgit-workflow/SKILL.md)
 2. [质量清单](./Quality-Checklist-zh.md)。UI 看 frontend skill；git 操作再加 engine skill
 3. 先写单元测试；只有关键用户路径才加 E2E
 4. Commit 英文，末尾 `(#N)`。用户能看见的变化写 `CHANGELOG.md`
