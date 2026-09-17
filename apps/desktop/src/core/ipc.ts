@@ -156,6 +156,8 @@ function demoAiKeysSave(keys: Record<string, string>): void {
   localStorage.setItem(DEMO_AI_KEYS, JSON.stringify(keys));
 }
 
+const cancelledDemoClones = new Set<string>();
+
 export const ipc = {
   async openRepository(path: string): Promise<RepositoryInfo> {
     if (!isTauri()) {
@@ -177,12 +179,25 @@ export const ipc = {
     if (!isTauri()) return demo.demoRepo;
     return invoke('repo_init', { path });
   },
-  async cloneRepository(url: string, into: string, branch?: string | null): Promise<string> {
+  async cloneRepository(
+    url: string,
+    into: string,
+    branch: string | null,
+    operationId: string,
+  ): Promise<string> {
     if (!isTauri()) {
       await delay(600);
+      if (cancelledDemoClones.delete(operationId)) throw new Error('clone cancelled');
       return demo.demoRepo.path;
     }
-    return invoke('repo_clone', { url, into, branch: branch ?? null });
+    return invoke('repo_clone', { url, into, branch, operationId });
+  },
+  async cancelClone(operationId: string): Promise<void> {
+    if (!isTauri()) {
+      cancelledDemoClones.add(operationId);
+      return;
+    }
+    return invoke('repo_clone_cancel', { operationId });
   },
   async status(path: string): Promise<StatusSummary> {
     if (!isTauri()) return demo.demoStatusAt(path);
@@ -609,8 +624,8 @@ export const ipc = {
     message: string | null,
     includeUntracked: boolean,
     paths: string[] = [],
-  ): Promise<void> {
-    if (!isTauri()) return;
+  ): Promise<string> {
+    if (!isTauri()) return 'demo-stash-oid';
     return invoke('stash_create', { path, message, includeUntracked, paths });
   },
   async stashApply(path: string, index: number): Promise<void> {
@@ -620,6 +635,10 @@ export const ipc = {
   async stashPop(path: string, index: number): Promise<void> {
     if (!isTauri()) return;
     return invoke('stash_pop', { path, index });
+  },
+  async stashPopOid(path: string, oid: string): Promise<void> {
+    if (!isTauri()) return;
+    return invoke('stash_pop_oid', { path, oid });
   },
   async stashDrop(path: string, index: number): Promise<void> {
     if (!isTauri()) return;

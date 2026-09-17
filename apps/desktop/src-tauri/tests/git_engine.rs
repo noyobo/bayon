@@ -339,6 +339,25 @@ fn stash_roundtrip() {
 }
 
 #[test]
+fn stash_pop_oid_restores_the_requested_stash_after_indices_shift() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "initial");
+
+    repo.write("a.txt", "first\n");
+    let first = core::stash_create(repo.path(), Some("first"), true, &[]).unwrap();
+    repo.write("a.txt", "second\n");
+    let second = core::stash_create(repo.path(), Some("second"), true, &[]).unwrap();
+
+    core::stash_pop_oid(repo.path(), &first).unwrap();
+
+    assert_eq!(repo.read("a.txt"), "first\n");
+    let remaining = core::stash_list(repo.path()).unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].oid, second);
+}
+
+#[test]
 fn stash_selected_files_leaves_the_rest_in_place() {
     let repo = TempRepo::new();
     repo.write("a.txt", "a\n");
@@ -2917,6 +2936,58 @@ fn force_with_lease_refuses_when_remote_moved_unexpectedly() {
 
     let err = core::push(local.path(), "origin", None, true, false, false).unwrap_err();
     assert!(err.to_string().contains("moved unexpectedly"));
+}
+
+#[test]
+fn clone_without_a_branch_uses_the_remote_head() {
+    let source = TempRepo::new();
+    source.write("a.txt", "initial\n");
+    commit_all(&source, "initial");
+    git()
+        .args(["branch", "-M", "remote-default"])
+        .current_dir(&source.dir)
+        .output()
+        .unwrap();
+    let remote = TempRepo::bare_clone(&source);
+    let destination = TempRepo::scratch_dir();
+
+    let root =
+        core::clone_repository(remote.path(), destination.to_str().unwrap(), None, |_, _| true)
+            .unwrap();
+
+    assert_eq!(
+        core::repo_info(&root).unwrap().head_branch.as_deref(),
+        Some("remote-default")
+    );
+    let _ = std::fs::remove_dir_all(destination);
+}
+
+#[test]
+fn clone_uses_an_explicit_branch_when_requested() {
+    let source = TempRepo::new();
+    source.write("a.txt", "initial\n");
+    commit_all(&source, "initial");
+    core::branch_create(source.path(), "feature", None, true).unwrap();
+    source.write("feature.txt", "feature\n");
+    commit_all(&source, "feature");
+    core::checkout_branch(source.path(), "master").unwrap();
+    let remote = TempRepo::bare_clone(&source);
+    let destination = TempRepo::scratch_dir();
+
+    let root = core::clone_repository(
+        remote.path(),
+        destination.to_str().unwrap(),
+        Some("feature"),
+        |_, _| true,
+    )
+    .unwrap();
+
+    assert_eq!(
+        core::repo_info(&root).unwrap().head_branch.as_deref(),
+        Some("feature")
+    );
+    assert!(destination.join("feature.txt").exists());
+    let _ = std::fs::remove_dir_all(destination);
 }
 
 #[test]

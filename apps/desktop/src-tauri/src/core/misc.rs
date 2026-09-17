@@ -25,7 +25,7 @@ pub fn stash_create(
     message: Option<&str>,
     include_untracked: bool,
     paths: &[String],
-) -> AppResult<()> {
+) -> AppResult<String> {
     if !paths.is_empty() {
         return stash_paths(path, message, include_untracked, paths);
     }
@@ -35,8 +35,9 @@ pub fn stash_create(
     if include_untracked {
         flags |= StashFlags::INCLUDE_UNTRACKED;
     }
-    repo.stash_save2(&sig, message, Some(flags))?;
-    Ok(())
+    Ok(repo
+        .stash_save2(&sig, message, Some(flags))?
+        .to_string())
 }
 
 fn stash_paths(
@@ -44,7 +45,7 @@ fn stash_paths(
     message: Option<&str>,
     include_untracked: bool,
     paths: &[String],
-) -> AppResult<()> {
+) -> AppResult<String> {
     let repo = super::repo::open(path)?;
     let workdir = repo
         .workdir()
@@ -176,7 +177,7 @@ fn stash_paths(
         }
     }
     real_index.write()?;
-    Ok(())
+    Ok(stash_oid.to_string())
 }
 
 fn workdir_entry(
@@ -246,6 +247,23 @@ pub fn stash_pop(path: &str, index: usize) -> AppResult<()> {
         Err(e) if dirty_index_refusal(&e) => stash_via_cli(&repo, "pop", index),
         Err(e) => Err(e.into()),
     }
+}
+
+pub fn stash_pop_oid(path: &str, oid: &str) -> AppResult<()> {
+    let expected = Oid::from_str(oid)?;
+    let mut repo = super::repo::open(path)?;
+    let mut index = None;
+    repo.stash_foreach(|candidate, _, actual| {
+        if *actual == expected {
+            index = Some(candidate);
+            false
+        } else {
+            true
+        }
+    })?;
+    let index = index.ok_or_else(|| AppError::other(format!("stash {oid} could not be found")))?;
+    drop(repo);
+    stash_pop(path, index)
 }
 
 fn dirty_index_refusal(error: &git2::Error) -> bool {

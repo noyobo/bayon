@@ -1145,7 +1145,7 @@ pub fn clone(
     url: &str,
     into: &str,
     branch: Option<&str>,
-    on_progress: impl Fn(u32) + Send,
+    mut on_progress: impl FnMut(u32, bool) -> bool + Send,
 ) -> AppResult<String> {
     prime_account_bindings(None);
     let mut callbacks = make_callbacks();
@@ -1153,27 +1153,19 @@ pub fn clone(
     callbacks.transfer_progress(move |stats| {
         let total = stats.total_objects().max(1);
         let pct = (stats.received_objects() * 100 / total) as u32;
-        if last_pct != Some(pct) {
+        let changed = last_pct != Some(pct);
+        if changed {
             last_pct = Some(pct);
-            on_progress(pct);
         }
-        true
+        on_progress(pct, changed)
     });
     let mut opts = FetchOptions::new();
     opts.remote_callbacks(callbacks);
     let mut builder = git2::build::RepoBuilder::new();
     builder.fetch_options(opts);
 
-    let branch_to_clone = match branch {
-        Some(b) => Some(b.to_string()),
-        None => git2::Config::open_default()
-            .ok()
-            .and_then(|c| c.get_string("init.defaultBranch").ok())
-            .filter(|s| !s.trim().is_empty()),
-    };
-
-    if let Some(ref b) = branch_to_clone {
-        builder.branch(b);
+    if let Some(branch) = branch.filter(|branch| !branch.trim().is_empty()) {
+        builder.branch(branch);
     }
 
     let repo = builder.clone(url, std::path::Path::new(into))?;

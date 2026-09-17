@@ -1,10 +1,14 @@
+use std::collections::HashSet;
+use std::sync::{Mutex, OnceLock};
+
+use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::core::types::*;
 use crate::core::{
     blame, branch, commit, conflict, diff, history, misc, remote, repo, stage, worktree,
 };
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::terminal::TerminalState;
 
 async fn blocking<T: Send + 'static>(
@@ -53,22 +57,78 @@ pub async fn state_cleanup(path: String) -> AppResult<()> {
     blocking(move || repo::cleanup_state(&path)).await
 }
 
+static CANCELLED_CLONES: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+
+fn cancelled_clones() -> &'static Mutex<HashSet<String>> {
+    CANCELLED_CLONES.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn clone_is_cancelled(operation_id: &str) -> bool {
+    cancelled_clones()
+        .lock()
+        .map(|ids| ids.contains(operation_id))
+        .unwrap_or(true)
+}
+
+fn clone_take_cancelled(operation_id: &str) -> bool {
+    cancelled_clones()
+        .lock()
+        .map(|mut ids| ids.remove(operation_id))
+        .unwrap_or(true)
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CloneProgress {
+    operation_id: String,
+    progress: u32,
+}
+
 #[tauri::command]
+#[allow(non_snake_case)]
 pub async fn repo_clone(
     app: AppHandle,
     url: String,
     into: String,
     branch: Option<String>,
+    operationId: String,
 ) -> AppResult<String> {
     let emitter = app.clone();
-    let root = blocking(move || {
-        remote::clone(&url, &into, branch.as_deref(), move |pct| {
-            let _ = emitter.emit("clone-progress", pct);
+    let target = into.clone();
+    let task_id = operationId.clone();
+    let result = blocking(move || {
+        remote::clone(&url, &into, branch.as_deref(), move |pct, changed| {
+            if clone_is_cancelled(&task_id) {
+                return false;
+            }
+            if changed {
+                let _ = emitter.emit(
+                    "clone-progress",
+                    CloneProgress {
+                        operation_id: task_id.clone(),
+                        progress: pct,
+                    },
+                );
+            }
+            true
         })
     })
-    .await?;
+    .await;
+    if clone_take_cancelled(&operationId) {
+        let _ = std::fs::remove_dir_all(&target);
+        return Err(AppError::other("clone cancelled"));
+    }
+    let root = result?;
     crate::state::recent_add(&app, &root)?;
     Ok(root)
+}
+
+#[tauri::command]
+#[allow(non_snake_case)]
+pub fn repo_clone_cancel(operationId: String) {
+    if let Ok(mut ids) = cancelled_clones().lock() {
+        ids.insert(operationId);
+    }
 }
 
 #[tauri::command]
@@ -563,7 +623,7 @@ pub async fn stash_create(
     message: Option<String>,
     includeUntracked: bool,
     paths: Option<Vec<String>>,
-) -> AppResult<()> {
+) -> AppResult<String> {
     blocking(move || {
         misc::stash_create(
             &path,
@@ -583,6 +643,11 @@ pub async fn stash_apply(path: String, index: usize) -> AppResult<()> {
 #[tauri::command]
 pub async fn stash_pop(path: String, index: usize) -> AppResult<()> {
     blocking(move || misc::stash_pop(&path, index)).await
+}
+
+#[tauri::command]
+pub async fn stash_pop_oid(path: String, oid: String) -> AppResult<()> {
+    blocking(move || misc::stash_pop_oid(&path, &oid)).await
 }
 
 #[tauri::command]

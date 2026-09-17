@@ -10,7 +10,7 @@ import {
   Spinner,
 } from '@angkorgit/design-system';
 import { FolderOpen } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, listen, pickDirectory } from '@/core/ipc';
 import { type ClonePreset, type DialogContext, useUi } from '@/features/ui/store';
@@ -29,6 +29,9 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
   const [into, setInto] = useState('');
   const [branch, setBranch] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
+  const [cancelRequested, setCancelRequested] = useState(false);
+  const operationId = useRef<string | null>(null);
+  const cancelRequestedRef = useRef(false);
 
   useEffect(() => {
     if (!open) {
@@ -36,6 +39,9 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
       setInto('');
       setBranch('');
       setProgress(null);
+      setCancelRequested(false);
+      operationId.current = null;
+      cancelRequestedRef.current = false;
       return;
     }
     const preset = clonePreset(dialogContext);
@@ -46,7 +52,12 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
     }
     let unlisten: (() => void) | undefined;
     let cancelled = false;
-    void listen('clone-progress', (pct) => setProgress(pct as number)).then((fn) => {
+    void listen('clone-progress', (payload) => {
+      const event = payload as { operationId?: string; progress?: number };
+      if (event.operationId === operationId.current && typeof event.progress === 'number') {
+        setProgress(event.progress);
+      }
+    }).then((fn) => {
       if (cancelled) fn();
       else unlisten = fn;
     });
@@ -58,6 +69,10 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
 
   const clone = async () => {
     if (progress !== null || !url.trim() || !into.trim()) return;
+    const id = crypto.randomUUID();
+    operationId.current = id;
+    cancelRequestedRef.current = false;
+    setCancelRequested(false);
     setProgress(0);
     try {
       const name =
@@ -67,18 +82,38 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
           .split('/')
           .pop() ?? 'repository';
       const target = `${into.replace(/\/$/, '')}/${name}`;
-      const path = await ipc.cloneRepository(url.trim(), target, branch.trim() || null);
+      const path = await ipc.cloneRepository(url.trim(), target, branch.trim() || null, id);
+      if (cancelRequestedRef.current) return;
       toast.success('Repository cloned');
       closeDialog();
       onCloned(path);
     } catch (error) {
-      toast.error(`Clone failed: ${(error as { message?: string }).message ?? error}`);
-      setProgress(null);
+      if (cancelRequestedRef.current) {
+        toast.info('Clone cancelled');
+        closeDialog();
+      } else {
+        toast.error(`Clone failed: ${(error as { message?: string }).message ?? error}`);
+        setProgress(null);
+      }
+    } finally {
+      operationId.current = null;
     }
   };
 
+  const cancelClone = () => {
+    const id = operationId.current;
+    if (!id) {
+      closeDialog();
+      return;
+    }
+    if (cancelRequestedRef.current) return;
+    cancelRequestedRef.current = true;
+    setCancelRequested(true);
+    void ipc.cancelClone(id);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && cancelClone()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Clone repository</DialogTitle>
@@ -141,8 +176,8 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
           )}
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={closeDialog}>
-            Cancel
+          <Button variant="ghost" disabled={cancelRequested} onClick={cancelClone}>
+            {cancelRequested ? 'Cancelling…' : 'Cancel'}
           </Button>
           <Button
             onClick={() => void clone()}

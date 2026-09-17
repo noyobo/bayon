@@ -34,15 +34,15 @@ pub mod test_api {
         unpushed_oids,
     };
     pub use crate::core::misc::{
-        stash_create, stash_files, stash_list, stash_pop, stash_restore_files, tag_create,
-        tag_delete, tag_delete_local_and_remote, tag_list,
+        stash_create, stash_files, stash_list, stash_pop, stash_pop_oid, stash_restore_files,
+        tag_create, tag_delete, tag_delete_local_and_remote, tag_list,
     };
     pub use crate::core::operation::{
         abort_operation as operation_abort, continue_operation as operation_continue,
     };
     pub use crate::core::remote::{
-        checkout_remote_ref, edit as remote_edit, fetch, pull, pull_branch, push, push_delete,
-        push_tag, remote_has_ref, unpushed_tags,
+        checkout_remote_ref, clone as clone_repository, edit as remote_edit, fetch, pull,
+        pull_branch, push, push_delete, push_tag, remote_has_ref, unpushed_tags,
     };
     pub use crate::core::repo::{
         cleanup_state, discover, info as repo_info, init, ref_fingerprint, set_config, status,
@@ -109,6 +109,7 @@ pub fn run() {
             commands::repo_status,
             commands::state_cleanup,
             commands::repo_clone,
+            commands::repo_clone_cancel,
             commands::recent_repositories,
             commands::recent_remove,
             commands::config_get,
@@ -181,6 +182,7 @@ pub fn run() {
             commands::stash_create,
             commands::stash_apply,
             commands::stash_pop,
+            commands::stash_pop_oid,
             commands::stash_drop,
             commands::stash_files,
             commands::stash_restore_files,
