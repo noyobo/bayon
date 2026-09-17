@@ -30,6 +30,7 @@ import { CreateWorktreeDialog } from '@/features/worktrees/CreateWorktreeDialog'
 import { useShortcuts } from '@/shared/useShortcuts';
 import { basename } from '@/shared/utils';
 import { CloneDialog } from './CloneDialog';
+import { serializeNetworkOperation } from './networkOperation';
 import { RepoDialogs } from './RepoDialogs';
 
 const OVERLAY_SHOW_DELAY = 250;
@@ -194,7 +195,9 @@ export function RepositoryPage() {
       fetching = true;
       lastFetch = Date.now();
       try {
-        await ipc.fetch(repoPath, remote, true, false);
+        await serializeNetworkOperation(repoPath, 'Auto fetch', () =>
+          ipc.fetch(repoPath, remote, true, false),
+        );
       } catch {
         lastFetch = Date.now() + 4 * 60_000;
       } finally {

@@ -444,9 +444,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           </span>
         }
         onClick={() => {
-          if (busy) return;
-          setBusy('Fetch');
-          void fetchOperation(makeContext()).finally(() => setBusy(null));
+          void fetchOperation(makeContext());
         }}
         menu={
           <Fragment>
@@ -456,12 +454,10 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
                   <DropdownMenuItem
                     key={remote.name}
                     onClick={() => {
-                      if (busy) return;
-                      setBusy(`Fetch from ${remote.name}`);
                       void fetchOperation(makeContext(), {
                         remote: remote.name,
                         label: `Fetch from ${remote.name}`,
-                      }).finally(() => setBusy(null));
+                      });
                     }}
                   >
                     Fetch from {remote.name}
@@ -472,14 +468,12 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             )}
             <DropdownMenuItem
               onClick={() => {
-                if (busy) return;
-                setBusy('Fetch and clear');
                 const ctx = makeContext();
                 void fetchAndClearLocalBranches(
                   ctx.path,
                   ctx.remotes[0]?.name ?? 'origin',
                   onRefresh,
-                ).finally(() => setBusy(null));
+                );
               }}
             >
               Fetch and clear local branches…
@@ -505,9 +499,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           </span>
         }
         onClick={() => {
-          if (busy) return;
-          setBusy('Pull');
-          void pullOperation(makeContext()).finally(() => setBusy(null));
+          void pullOperation(makeContext());
         }}
         menu={
           remotes.length > 1 ? (
@@ -516,12 +508,10 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
                 <DropdownMenuItem
                   key={remote.name}
                   onClick={() => {
-                    if (busy) return;
-                    setBusy(`Pull from ${remote.name}`);
                     void pullOperation(makeContext(), {
                       remote: remote.name,
                       label: `Pull from ${remote.name}`,
-                    }).finally(() => setBusy(null));
+                    });
                   }}
                 >
                   Pull from {remote.name}
@@ -552,19 +542,13 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           </span>
         }
         onClick={() => {
-          if (busy) return;
-          setBusy('Push');
-          void pushOperation(makeContext()).finally(() => setBusy(null));
+          void pushOperation(makeContext());
         }}
         menu={
           <Fragment>
             <DropdownMenuItem
               onClick={() => {
-                if (busy) return;
-                setBusy('Push (force)');
-                void pushOperation(makeContext(), { force: true, label: 'Push (force)' }).finally(
-                  () => setBusy(null),
-                );
+                void pushOperation(makeContext(), { force: true, label: 'Push (force)' });
               }}
               destructive
             >
@@ -572,11 +556,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                if (busy) return;
-                setBusy('Push with tags');
-                void pushOperation(makeContext(), { tags: true, label: 'Push with tags' }).finally(
-                  () => setBusy(null),
-                );
+                void pushOperation(makeContext(), { tags: true, label: 'Push with tags' });
               }}
             >
               Push with tags
@@ -593,12 +573,10 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
                   <DropdownMenuItem
                     key={remote.name}
                     onClick={() => {
-                      if (busy) return;
-                      setBusy(`Push to ${remote.name}`);
                       void pushOperation(makeContext(), {
                         remote: remote.name,
                         label: `Push to ${remote.name}`,
-                      }).finally(() => setBusy(null));
+                      });
                     }}
                   >
                     Push to {remote.name}
@@ -609,13 +587,11 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
-                if (busy) return;
-                setBusy('Fetch tags');
                 void fetchOperation(makeContext(), {
                   tags: true,
                   prune: false,
                   label: 'Fetch tags',
-                }).finally(() => setBusy(null));
+                });
               }}
             >
               Fetch tags

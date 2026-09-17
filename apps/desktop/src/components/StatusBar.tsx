@@ -75,7 +75,6 @@ export function StatusBar() {
 
   const branches = useRepo((s) => s.branches);
   const busy = useRepo((s) => s.busy);
-  const setBusy = useRepo((s) => s.setBusy);
   const changes = status?.files.length ?? 0;
   const ahead = status?.ahead ?? 0;
   const behind = status?.behind ?? 0;
@@ -147,13 +146,12 @@ export function StatusBar() {
               onClick={() => {
                 const path = repo?.path;
                 if (!path || unpublished || !remotes.length || busy) return;
-                setBusy('Fetch');
                 void fetchOperation({
                   path,
                   branches,
                   remotes,
                   source: 'status-bar',
-                }).finally(() => setBusy(null));
+                });
               }}
             >
               {!unpublished && (

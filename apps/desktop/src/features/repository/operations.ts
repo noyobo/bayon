@@ -8,6 +8,7 @@ import { useGraph } from '../graph/store';
 import { useUndo } from '../history/store';
 import { ensureRepoProfile } from '../settings/profiles';
 import { checkoutBranchWithChanges } from './branchSwitch';
+import { serializeNetworkOperation } from './networkOperation';
 import { useRepo } from './store';
 
 /**
@@ -62,6 +63,31 @@ export function selectRemoteForFetch(remotes: RemoteInfo[]): string {
   return remotes[0]?.name ?? 'origin';
 }
 
+export async function runRepositoryNetworkOperation<T>(
+  path: string,
+  label: string,
+  operation: () => Promise<T>,
+  notifyBusy = true,
+): Promise<T | undefined> {
+  return serializeNetworkOperation(
+    path,
+    label,
+    async () => {
+      const active = useRepo.getState().repo?.path === path;
+      if (active) useRepo.getState().setBusy(label);
+      try {
+        return await operation();
+      } finally {
+        const state = useRepo.getState();
+        if (active && state.repo?.path === path && state.busy === label) state.setBusy(null);
+      }
+    },
+    (running) => {
+      if (notifyBusy) toast.info(`${running} is already in progress`);
+    },
+  );
+}
+
 /**
  * Push operation
  *
@@ -90,28 +116,30 @@ export async function pushOperation(
   const { path, branches, remotes, source } = ctx;
   const { branch, force = false, tags = false, label = 'Push' } = options;
 
-  void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
+  await runRepositoryNetworkOperation(path, label, async () => {
+    void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
-  // Step 1: Ensure profile (ADR 0002 - profile stamp stays inside push)
-  await ensureRepoProfile(path);
+    // Step 1: Ensure profile (ADR 0002 - profile stamp stays inside push)
+    await ensureRepoProfile(path);
 
-  // Step 2: Select remote (explicit, else upstream-aware)
-  const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);
+    // Step 2: Select remote (explicit, else upstream-aware)
+    const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);
 
-  // Step 3: Execute push
-  try {
-    const result = await ipc.push(path, remote, force, tags, true, branch, source);
-    toastOutcome(result, `${label} complete`);
-  } catch (error) {
-    toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-    throw error;
-  }
+    // Step 3: Execute push
+    try {
+      const result = await ipc.push(path, remote, force, tags, true, branch, source);
+      toastOutcome(result, `${label} complete`);
+    } catch (error) {
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      throw error;
+    }
 
-  // Step 4: Refresh state
-  await useRepo.getState().refresh();
+    // Step 4: Refresh state
+    await useRepo.getState().refresh();
 
-  // Step 5: Reload forge data (PRs, etc.)
-  void import('../forge/store').then(({ useForge }) => useForge.getState().load(true));
+    // Step 5: Reload forge data (PRs, etc.)
+    void import('../forge/store').then(({ useForge }) => useForge.getState().load(true));
+  });
 }
 
 /**
@@ -132,20 +160,22 @@ export async function pullOperation(
   const { path, remotes, source } = ctx;
   const label = options.label ?? 'Pull';
 
-  void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
+  await runRepositoryNetworkOperation(path, label, async () => {
+    void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
-  const remote = options.remote ?? selectRemoteForFetch(remotes);
+    const remote = options.remote ?? selectRemoteForFetch(remotes);
 
-  try {
-    const result = await ipc.pull(path, remote);
-    toastOutcome(result, `${label} complete`);
-  } catch (error) {
-    toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-    throw error;
-  }
+    try {
+      const result = await ipc.pull(path, remote);
+      toastOutcome(result, `${label} complete`);
+    } catch (error) {
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      throw error;
+    }
 
-  await useRepo.getState().refresh();
-  await useGraph.getState().reload(path);
+    await useRepo.getState().refresh();
+    await useGraph.getState().reload(path);
+  });
 }
 
 /**
@@ -171,20 +201,22 @@ export async function fetchOperation(
   const { path, remotes, source } = ctx;
   const { prune = true, tags = true, label = 'Fetch' } = options;
 
-  void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
+  await runRepositoryNetworkOperation(path, label, async () => {
+    void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
-  const remote = options.remote ?? selectRemoteForFetch(remotes);
+    const remote = options.remote ?? selectRemoteForFetch(remotes);
 
-  try {
-    await ipc.fetch(path, remote, tags, prune);
-    toast.success(`${label} complete`);
-  } catch (error) {
-    toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-    throw error;
-  }
+    try {
+      await ipc.fetch(path, remote, tags, prune);
+      toast.success(`${label} complete`);
+    } catch (error) {
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      throw error;
+    }
 
-  await useRepo.getState().refresh();
-  await useGraph.getState().reload(path);
+    await useRepo.getState().refresh();
+    await useGraph.getState().reload(path);
+  });
 }
 
 /**

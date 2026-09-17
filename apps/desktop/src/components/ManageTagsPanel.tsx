@@ -9,6 +9,7 @@ import { TagMinus } from '@/components/TagMinus';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
+import { runRepositoryNetworkOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -82,12 +83,16 @@ export function ManageTagsPanel() {
 
   const pushTag = (tag: TagInfo) => {
     if (!repo) return;
-    void run(`Push tag ${tag.name}`, () => ipc.pushTag(repo.path, remote, tag.name));
+    void run(`Push tag ${tag.name}`, () =>
+      runRepositoryNetworkOperation(repo.path, `Push tag ${tag.name}`, () =>
+        ipc.pushTag(repo.path, remote, tag.name),
+      ),
+    );
   };
 
   const pushAllUnpushed = () => {
     if (!repo || unpushedTags.length === 0) return;
-    void (async () => {
+    void runRepositoryNetworkOperation(repo.path, 'Push tags', async () => {
       try {
         for (const name of unpushedTags) {
           await ipc.pushTag(repo.path, remote, name);
@@ -101,7 +106,7 @@ export function ManageTagsPanel() {
       } catch (error) {
         toast.error(`Push tags failed: ${(error as { message?: string }).message ?? error}`);
       }
-    })();
+    });
   };
 
   const deleteLocal = async (tag: TagInfo) => {

@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { pickStaleLocals } from '@/components/staleLocalsDialog';
 import { ipc } from '@/core/ipc';
 import { useUndo } from '@/features/history/store';
+import { runRepositoryNetworkOperation } from './operations';
 import { useRepo } from './store';
 
 export async function fetchAndClearLocalBranches(
@@ -14,12 +15,16 @@ export async function fetchAndClearLocalBranches(
   const aheadByName = Object.fromEntries(
     before.filter((branch) => !branch.isRemote).map((branch) => [branch.name, branch.ahead]),
   );
-  try {
-    await ipc.fetch(path, remote, true, true);
-  } catch (error) {
-    toast.error(`Fetch failed: ${(error as { message?: string }).message ?? error}`);
-    return;
-  }
+  const fetched = await runRepositoryNetworkOperation(path, 'Fetch and clear', async () => {
+    try {
+      await ipc.fetch(path, remote, true, true);
+      return true;
+    } catch (error) {
+      toast.error(`Fetch failed: ${(error as { message?: string }).message ?? error}`);
+      return false;
+    }
+  });
+  if (!fetched) return;
   await refresh();
   const { branches, worktrees } = useRepo.getState();
   const heldBy = Object.fromEntries(

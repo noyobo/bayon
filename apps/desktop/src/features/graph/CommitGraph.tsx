@@ -59,7 +59,11 @@ import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { type UndoKind, useUndo } from '@/features/history/store';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
-import { type OperationContext, pushOperation } from '@/features/repository/operations';
+import {
+  type OperationContext,
+  pushOperation,
+  runRepositoryNetworkOperation,
+} from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -1111,7 +1115,9 @@ export function CommitGraph() {
                   <DropdownMenuItem
                     onClick={() =>
                       void act(`Pull ${refMenu.ref.shorthand}`, () =>
-                        ipc.pullBranch(path, refMenu.ref.shorthand),
+                        runRepositoryNetworkOperation(path, `Pull ${refMenu.ref.shorthand}`, () =>
+                          ipc.pullBranch(path, refMenu.ref.shorthand),
+                        ),
                       )
                     }
                   >
