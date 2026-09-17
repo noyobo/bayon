@@ -98,10 +98,11 @@ Graph | Inspector | File dock (**Standard**), or Inspector-over-Graph | File doc
 _Avoid_: Preview Layer（那是旧 Layout 名，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）, Sidebar（已删除）
 
 **Island**:
-A stable spatial keyboard scope with one active frame. The five names are **Toolbar island**,
-**Graph island**, **Inspector island**, **File-view island**, and **Terminal island**. An Island is
-the place that hosts a Surface; its name does not change when its content changes. Working copy and
-Commit details are therefore Surfaces in the Inspector island, never Island names.
+A stable spatial keyboard scope. It does not draw its own active frame; the active Island item
+identifies the current scope. The five names are **Toolbar island**, **Graph island**,
+**Inspector island**, **File-view island**, and **Terminal island**. An Island is the place that
+hosts a Surface; its name does not change when its content changes. Working copy and Commit details
+are therefore Surfaces in the Inspector island, never Island names.
 _Avoid_: Working copy island, Commit details island, pane（当指键盘作用域）
 
 **Island item**:

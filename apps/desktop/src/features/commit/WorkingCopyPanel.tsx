@@ -1287,10 +1287,10 @@ export function WorkingCopyPanel() {
             </div>
           )}
           <div
-            className={cn(
-              'rounded-md border border-border bg-surface shadow-sm transition-colors',
-              'focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/60',
-            )}
+            data-island-nav-item
+            data-island-interactive
+            data-island-editable-frame
+            className="rounded-md border border-border bg-surface shadow-sm transition-colors"
           >
             <div className="relative flex items-center">
               <input

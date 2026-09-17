@@ -70,7 +70,10 @@ bun test tests/unit/islandNavigation.test.ts tests/unit/accessibility.test.ts te
 
 - Standard 与 Preview 布局结构及稳定岛屿 ID。
 - StatusBar 保持贴边 rail，不加入岛屿方向导航。
-- 岛屿内 Composite 不再显示独立 focus ring。
+- Island 不绘制 active 外框；普通 active item 保留 15% 主色背景。
+- 可编辑组件使用 80% 主色 border 和向外扩展的 4px、15% 主色 halo，不使用 active 背景；独立字段画自身，
+  Graph Find、Commit message 等复合组件只画最外层壳。
+- 岛屿内 Composite 不显示独立 focus ring。
 - Toolbar、Inspector、Graph、File view、Terminal 的岛屿结构可被导航协调器识别。
 - Reorder toggle、文件列表、TabStrip 等控件保留可访问名称和键盘入口。
 
@@ -79,8 +82,7 @@ bun test tests/unit/islandNavigation.test.ts tests/unit/accessibility.test.ts te
 本次结果是单元测试和源码结构测试，不等同于真实 WebKit 窗口中的视觉验收。以下项目仍需人工复测：
 
 - 长按方向键时，操作系统 key repeat 下的完整连续环路。
-- 岛屿 active 外框是否始终位于内容上层，没有被不透明子元素遮挡。
-- SearchInput 和普通控件的 active 背景透明度及边框消失效果。
+- 普通控件的 15% active 背景与可编辑控件的 inset 框在各套主题下是否清晰。
 - Enter 进入 Input、Editor、Terminal 的 interaction mode，Escape 返回 navigation mode。
 - Dialog、Menu、Command Palette 打开时是否完全暂停岛屿路由。
 
@@ -88,8 +90,8 @@ bun test tests/unit/islandNavigation.test.ts tests/unit/accessibility.test.ts te
 
 1. 运行 `bun run dev`，使用 Demo 数据测试稳定的文件和提交列表。
 2. 在 Standard layout 从 Graph 开始，连续按 `→`，确认依次进入 Inspector、File view；打开 Terminal 后从 Inspector 按 `↓` 进入 Terminal。
-3. 在 Preview layout 的 Inspector Files 选中文件并按 `→`，确认 File view 岛高亮且首个入口控件获得 active 状态。
+3. 在 Preview layout 的 Inspector Files 选中文件并按 `→`，确认 File view 的首个入口控件获得 active 状态。
 4. 在 Inspector Files 和 Graph 列表持续按 `↓` 到末项，确认继续按键会离开当前岛，并最终环回已访问过的岛。
 5. 打开 SearchInput、Editor、Terminal 和任一 Dialog，分别确认 Enter/Escape 模式切换及 Overlay 阻断。
 
-通过标准：焦点路径与上述顺序一致；任一时刻只有一个 active 岛；岛内仅 active 控件显示主色背景；不存在方向键无响应或在两个岛之间反复弹跳。
+通过标准：焦点路径与上述顺序一致；Island 无外围 active 框；普通 active item 显示主色背景，可编辑 active item 显示 inset 主色框；不存在方向键无响应或在两个岛之间反复弹跳。

@@ -225,10 +225,12 @@ export const demoRepo: RepositoryInfo = {
   mainPath: null,
 };
 
+const DEMO_CLEAN_REPO_PATH = '/Users/demo/work/api-gateway';
+
 const DEMO_HEADS: Record<string, { headBranch: string; fetchedAgoSec: number }> = {
   '/Users/demo/projects/angkorgit': { headBranch: 'main', fetchedAgoSec: 2 * 60 },
   '/Users/demo/projects/temple-ui': { headBranch: 'beta', fetchedAgoSec: 12 * 60 },
-  '/Users/demo/work/api-gateway': { headBranch: 'develop', fetchedAgoSec: 2 * 3600 },
+  [DEMO_CLEAN_REPO_PATH]: { headBranch: 'develop', fetchedAgoSec: 2 * 3600 },
 };
 
 const demoHeadByPath: Record<string, string> = {};
@@ -302,6 +304,7 @@ export function demoStatusAt(path: string): StatusSummary {
   const branch = demoBranches.find((b) => !b.isRemote && b.name === head);
   return {
     ...demoStatus,
+    files: path === DEMO_CLEAN_REPO_PATH ? [] : demoStatus.files,
     branch: head,
     ahead: branch?.ahead ?? 0,
     behind: branch?.behind ?? 0,
@@ -326,7 +329,7 @@ const DEMO_NOW = Math.floor(Date.now() / 1000);
 export const demoRecents: RecentRepository[] = [
   { path: '/Users/demo/projects/angkorgit', name: 'angkorgit', lastOpenedAt: DEMO_NOW - 40 * MIN },
   { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: DEMO_NOW - 2 * DAY },
-  { path: '/Users/demo/work/api-gateway', name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
+  { path: DEMO_CLEAN_REPO_PATH, name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
 ];
 
 const HISTORY_SCRIPTS: Record<

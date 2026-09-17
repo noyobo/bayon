@@ -132,6 +132,56 @@
   color-scheme: light;
 }
 
+.theme-webstorm-light {
+  --canvas: 225 10% 92%;
+  --background: 225 10% 92%;
+  --surface: 220 20% 98%;
+  --island: var(--surface);
+  --surface-raised: 220 14% 95%;
+  --surface-overlay: 0 0% 100%;
+  --border: 220 10% 80%;
+  --border-subtle: 220 13% 88%;
+  --foreground: 220 6% 18%;
+  --muted-foreground: 220 6% 39%;
+  --faint-foreground: 220 5% 57%;
+  --syntax-keyword: 223 100% 35%;
+  --syntax-string: 128 91% 26%;
+  --syntax-number: 230 82% 51%;
+  --syntax-function: 190 100% 30%;
+  --syntax-variable: 292 80% 32%;
+  --syntax-type: 28 86% 35%;
+  --glass: 220 20% 98%;
+  --shadow-soft: 0 8px 28px -16px rgb(35 40 50 / 0.3);
+  --shadow-island: 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 14px -7px rgb(35 40 50 / 0.22);
+  --ornament: 0.025;
+  color-scheme: light;
+}
+
+.theme-webstorm-dark {
+  --canvas: 225 27% 6%;
+  --background: 225 27% 6%;
+  --surface: 225 29% 11%;
+  --island: var(--surface);
+  --surface-raised: 224 28% 15%;
+  --surface-overlay: 223 25% 18%;
+  --border: 224 21% 26%;
+  --border-subtle: 224 23% 19%;
+  --foreground: 228 20% 84%;
+  --muted-foreground: 222 14% 60%;
+  --faint-foreground: 222 14% 43%;
+  --syntax-keyword: 21 51% 62%;
+  --syntax-string: 128 29% 54%;
+  --syntax-number: 185 63% 44%;
+  --syntax-function: 209 88% 65%;
+  --syntax-variable: 220 6% 75%;
+  --syntax-type: 57 36% 54%;
+  --glass: 225 29% 11%;
+  --shadow-soft: 0 8px 32px -14px rgb(0 0 0 / 0.72);
+  --shadow-island: 0 1px 0 rgb(255 255 255 / 0.035), 0 5px 18px -8px rgb(0 0 0 / 0.72);
+  --ornament: 0.035;
+  color-scheme: dark;
+}
+
 .theme-one-dark-pro {
   --background: 220 13% 18%;
   --surface: 216 13.2% 14.9%;

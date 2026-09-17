@@ -52,6 +52,16 @@ flowchart TD
 - **Composite**：拥有内部游标和方向轴的 Island item。
 - **Working copy** 和 **Commit details**：Inspector island 承载的 Surface，不是 Island 名称。
 
+## Active 视觉
+
+- Island 只定义键盘路由作用域，不再绘制外围 active 框。
+- Button、Checkbox 等普通 active item 使用 15% 主色背景。
+- Input、SearchInput、Textarea、Select 和可编辑文本保留正常表面色，改用向外扩展的
+  80% 主色 border，并叠加向外扩展的 4px、15% 主色 halo。
+- active 框跟随组件边界：独立字段画在字段自身；Graph Find、Commit message 等复合编辑器
+  只画最外层壳，内部 input/textarea 不重复画框。
+- 选中态和按下态仍使用主色文字，与键盘 active 状态分离。
+
 ## Composite 方向所有权
 
 - Files、Graph 等纵向 Composite 只拥有 `↑/↓`。

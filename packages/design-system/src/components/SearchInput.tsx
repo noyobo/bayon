@@ -22,7 +22,7 @@ export type SearchInputProps = {
 let consumedFocusSeq = 0;
 
 /**
- * Compact search/filter field: search glyph + inset focus ring + round clear.
+ * Compact search/filter field: highlighted border + soft outer halo + round clear.
  * Use for file lists, welcome recents, dialogs — not cmdk/find bars.
  */
 export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
@@ -69,6 +69,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
         <Input
           ref={setRefs}
+          data-island-editable-frame
           value={value}
           autoFocus={autoFocus}
           aria-label={ariaLabel ?? placeholder.replace(/…$/, '')}
@@ -86,7 +87,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           }}
           className={cn(
             'h-7 border-border bg-surface pl-8 text-xs shadow-sm',
-            'focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+            'focus-visible:border-primary/80 focus-visible:ring-4 focus-visible:ring-primary/15',
             value && 'pr-7',
             inputClassName,
           )}

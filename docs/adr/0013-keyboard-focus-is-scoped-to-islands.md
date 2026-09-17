@@ -2,11 +2,14 @@
 
 **Supersedes** the pane-ring model in [0007](./0007-list-focus-ring-is-the-keyboard-cursor.md).
 
-Repository chrome uses two visible keyboard cursors:
-
-1. The active island has the only primary focus frame.
-2. The active control inside it has a primary-tint background. Persistent selected or pressed
-   state remains primary text and is independent of keyboard focus.
+Repository chrome uses one visible keyboard cursor: the active control inside the current island.
+Ordinary controls use a primary-tint background. Inputs, search fields, textareas, selects, and
+editable text use a highlighted primary border plus a soft 4px outer halo at 15% opacity instead,
+so their editable surface remains clear.
+The frame follows the component boundary: a standalone field frames itself, while a compound
+editor such as Graph Find or Commit message frames its outer shell once, never every nested field.
+The island remains the routing scope but draws no additional frame. Persistent selected or pressed
+state remains primary text and is independent of keyboard focus.
 
 In navigation mode, ↑/↓/←/→ choose the nearest visible control in that screen direction. At an
 island edge, the same key moves to the nearest island in that direction. Candidates whose
@@ -44,8 +47,10 @@ moving a Graph or Files cursor updates the highlight now and follows Inspector/F
 
 ## Considered options
 
-- **A focus ring on every control** — obscures island ownership and duplicates the active-island
-  frame.
+- **A frame on the active island** — duplicates the active-item signal and adds distracting chrome
+  around large surfaces.
+- **A focus ring on every control** — adds unnecessary chrome to simple actions. The inset frame is
+  reserved for editable controls, where replacing the field background would obscure its affordance.
 - **Zustand `activeIsland` state** — creates a second focus authority that can drift from DOM focus.
 - **Always-native input arrows** — makes spatial navigation stop as soon as an input becomes active;
   explicit Enter/Escape interaction keeps both behaviors available.

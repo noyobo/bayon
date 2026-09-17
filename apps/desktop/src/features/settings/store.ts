@@ -23,6 +23,8 @@ export type Theme =
   | 'vscode-light'
   | 'github-dark'
   | 'github-light'
+  | 'webstorm-dark'
+  | 'webstorm-light'
   | 'one-dark-pro'
   | 'tokyo-night'
   | 'catppuccin-mocha'
@@ -89,6 +91,18 @@ export const THEMES: ThemeMeta[] = [
     swatch: { bg: '#ffffff', fg: '#24292f', dots: ['#cf222e', '#0a3069', '#8250df'] },
   },
   {
+    id: 'webstorm-dark',
+    label: 'WebStorm Dark',
+    base: 'dark',
+    swatch: { bg: '#0b0d13', fg: '#ced2df', dots: ['#cf8e6d', '#6aab73', '#56a8f5'] },
+  },
+  {
+    id: 'webstorm-light',
+    label: 'WebStorm Light',
+    base: 'light',
+    swatch: { bg: '#f4f5f7', fg: '#2b2d30', dots: ['#0033b3', '#067d17', '#871094'] },
+  },
+  {
     id: 'one-dark-pro',
     label: 'One Dark Pro',
     base: 'dark',
@@ -153,6 +167,7 @@ export const THEME_PAIRS: ThemePair[] = [
   { id: 'angkor-era', label: 'Angkor Era', light: 'angkor-dawn', dark: 'angkor-dusk' },
   { id: 'github', label: 'GitHub', light: 'github-light', dark: 'github-dark' },
   { id: 'vscode', label: 'VS Code', light: 'vscode-light', dark: 'vscode-dark' },
+  { id: 'webstorm', label: 'WebStorm', light: 'webstorm-light', dark: 'webstorm-dark' },
   { id: 'catppuccin', label: 'Catppuccin', light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
   { id: 'ayu', label: 'Ayu', light: 'ayu-light', dark: 'ayu-dark' },
   { id: 'one-dark-pro', label: 'One Dark Pro', light: null, dark: 'one-dark-pro' },

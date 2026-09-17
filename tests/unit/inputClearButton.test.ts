@@ -37,7 +37,10 @@ describe('SearchInput / InputClearButton', () => {
     expect(search).toContain('InputClearButton');
     expect(search).toContain('border-border bg-surface');
     expect(search).toContain('shadow-sm');
-    expect(search).toContain('ring-inset');
+    expect(search).toContain('focus-visible:border-primary/80');
+    expect(search).toContain('focus-visible:ring-4');
+    expect(search).toContain('focus-visible:ring-primary/15');
+    expect(search).not.toContain('ring-inset');
     expect(find).toContain('InputClearButton');
     expect(palette).toContain('InputClearButton');
     expect(welcome).toContain('SearchInput');

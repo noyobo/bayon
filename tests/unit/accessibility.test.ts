@@ -203,6 +203,18 @@ describe('Accessibility - workspace layouts', () => {
       path.join(__dirname, '../../apps/desktop/src/app/globals.css'),
       'utf8',
     );
+    const searchInput = fs.readFileSync(
+      path.join(__dirname, '../../packages/design-system/src/components/SearchInput.tsx'),
+      'utf8',
+    );
+    const graphFind = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/graph/GraphFindBar.tsx'),
+      'utf8',
+    );
+    const workingCopy = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
+      'utf8',
+    );
     expect(layout).not.toContain('PreviewGraphSlot');
     expect(layout).not.toContain('<Sidebar />');
     expect(layout).not.toContain('shadow-soft');
@@ -224,11 +236,23 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).toContain('id="inspector" label="Inspector"');
     expect(layout).toContain('id="file-view" label="File view"');
     expect(layout).toContain('id="terminal" label="Terminal"');
-    expect(css).toContain('[data-island][data-island-active="true"]::after');
-    expect(css).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
+    expect(css).not.toContain('[data-island][data-island-active="true"]::after');
+    expect(css).toContain('border-color: hsl(var(--primary) / 0.8)');
+    expect(css).toContain('box-shadow: 0 0 0 4px hsl(var(--primary) / 0.15)');
     expect(css).toContain('[data-island-active-item="true"]');
     expect(css).toContain('hsl(var(--primary) / 0.15)');
     expect(css).toContain('border-color: transparent !important');
+    expect(css).toContain(':is(input, textarea, select, [contenteditable="true"])');
+    expect(css).toContain(
+      '[data-island-active-item="true"][data-island-interactive]',
+    );
+    expect(css).toContain('background-image: none !important');
+    expect(searchInput).toContain('data-island-interactive');
+    expect(searchInput).toContain('data-island-editable-frame');
+    expect(searchInput).toContain('<Input');
+    expect(graphFind).toContain('data-island-editable-frame');
+    expect(workingCopy).toContain('data-island-editable-frame');
+    expect(workingCopy).not.toContain('focus-within:');
     expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');
     expect(layout).not.toContain('framer-motion');

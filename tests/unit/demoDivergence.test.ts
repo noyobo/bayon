@@ -23,6 +23,12 @@ describe('demo repo divergence fixtures', () => {
     expect(demoStatusAt(GATEWAY)).toMatchObject({ ahead: 0, behind: 4 });
   });
 
+  it('keeps api-gateway clean while the other demo repos have changes', () => {
+    expect(demoStatusAt(GATEWAY).files).toEqual([]);
+    expect(demoStatusAt(ANGKOR).files.length).toBeGreaterThan(0);
+    expect(demoStatusAt(TEMPLE).files.length).toBeGreaterThan(0);
+  });
+
   it('marks the path HEAD on the branch list', () => {
     expect(demoBranchesAt(TEMPLE).find((b) => b.name === 'beta')?.isHead).toBe(true);
     expect(demoBranchesAt(TEMPLE).find((b) => b.name === 'main')?.isHead).toBe(false);
