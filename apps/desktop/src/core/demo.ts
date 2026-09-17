@@ -601,6 +601,12 @@ export const demoStatus: StatusSummary = {
       staged: 'modified',
       unstaged: null,
     },
+    {
+      path: 'lynx-miniapp/pages/home/index.js',
+      origPath: null,
+      staged: null,
+      unstaged: 'modified',
+    },
     { path: 'src/core/ipc.ts', origPath: null, staged: 'modified', unstaged: 'modified' },
     { path: 'src/data/palette-seed.sql', origPath: null, staged: null, unstaged: 'modified' },
     {
@@ -1170,6 +1176,99 @@ function hunkLineCounts(hunks: FileDiff['hunks']): { additions: number; deletion
   return { additions, deletions };
 }
 
+const DEMO_SPLIT_DIFF_PATH = 'lynx-miniapp/pages/home/index.js';
+const DEMO_SPLIT_DIFF_HUNKS: FileDiff['hunks'] = [
+  packHunk(8, 8, [
+    [' ', '      return;'],
+    [' ', '    }'],
+    [' ', "    service.on('panel-dialog-button-click', (data) => {"],
+    [
+      '+',
+      "      const action = data?.confirm ? 'confirm' : data?.cancel ? 'cancel' : JSON.stringify(data);",
+    ],
+    [' ', '      this.setData({'],
+    [
+      '-',
+      "        result: data?.confirm ? 'confirm' : data?.cancel ? 'cancel' : JSON.stringify(data),",
+    ],
+    ['+', "        result: `${data?.id || 'dialog'}: ${action}`,"],
+    [' ', '      });'],
+    [' ', '    });'],
+    [' ', '  },'],
+  ]),
+];
+const DEMO_SPLIT_FILE_TEXT = `${[
+  'Page({',
+  '  data: {',
+  "    result: '',",
+  '  },',
+  '  onLoad() {',
+  '    const service = getPanelService();',
+  '    if (!service?.on) {',
+  '      return;',
+  '    }',
+  "    service.on('panel-dialog-button-click', (data) => {",
+  "      const action = data?.confirm ? 'confirm' : data?.cancel ? 'cancel' : JSON.stringify(data);",
+  '      this.setData({',
+  "        result: `${data?.id || 'dialog'}: ${action}`,",
+  '      });',
+  '    });',
+  '  },',
+  '  onShowPanelDialog() {',
+  '    const service = getPanelService();',
+  '    if (!service?.emit) {',
+  "      this.setData({ result: 'no-panel-service' });",
+  "      console.error('[home] panelService 不可用');",
+  '      return;',
+  '    }',
+  '',
+  '    const mock = {',
+  "      title: '发现新的设备升级',",
+  "      content: '检测到固件可升级，现在升级？',",
+  "      cancelText: '取消',",
+  "      confirmText: '确定',",
+  '    };',
+  '',
+  "    this.setData({ result: 'sent' });",
+  "    service.emit('show-panel-dialog', mock, (id) => {",
+  "      console.log('[home] show-panel-dialog callback', id);",
+  '      this.setData({ result: String(id) });',
+  '    });',
+  '  },',
+  '});',
+  '',
+  'function getPanelService() {',
+  "  if (typeof panelService !== 'undefined') {",
+  '    return panelService;',
+  '  }',
+  "  if (typeof window !== 'undefined' && window.panelService) {",
+  '    return window.panelService;',
+  '  }',
+  '  return null;',
+  '}',
+].join('\n')}\n`;
+const DEMO_SPLIT_OLD_FILE_TEXT = DEMO_SPLIT_FILE_TEXT.replace(
+  "      const action = data?.confirm ? 'confirm' : data?.cancel ? 'cancel' : JSON.stringify(data);\n",
+  '',
+).replace(
+  "        result: `${data?.id || 'dialog'}: ${action}`,",
+  "        result: data?.confirm ? 'confirm' : data?.cancel ? 'cancel' : JSON.stringify(data),",
+);
+const DEMO_SPLIT_DIFF: FileDiff = {
+  path: DEMO_SPLIT_DIFF_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: false,
+  isImage: false,
+  oldImage: null,
+  newImage: null,
+  additions: 2,
+  deletions: 1,
+  oldBytes: new TextEncoder().encode(DEMO_SPLIT_OLD_FILE_TEXT).length,
+  newBytes: new TextEncoder().encode(DEMO_SPLIT_FILE_TEXT).length,
+  hunks: DEMO_SPLIT_DIFF_HUNKS,
+};
+
 const DEMO_PARTIAL_HUNKS: FileDiff['hunks'] = [
   packHunk(128, 128, [
     [' ', "const DEMO_AI_KEYS = 'angkorgit-demo-ai-keys';"],
@@ -1277,12 +1376,16 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
   }
   if (oid) return generatedHistoryDiff(path, oid);
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
+  if (path === DEMO_SPLIT_DIFF_PATH) {
+    return staged ? { ...DEMO_SPLIT_DIFF, additions: 0, deletions: 0, hunks: [] } : DEMO_SPLIT_DIFF;
+  }
   if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(staged);
   return { ...demoFileDiff, path };
 }
 
 export function demoFileText(path: string, staged = false): string | null {
   if (path === DEMO_LARGE_DELETE_PATH) return null;
+  if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   const diff = demoFileDiffFor(path, staged);
   let max = 0;
   for (const hunk of diff.hunks) max = Math.max(max, hunk.newStart + hunk.newLines - 1);

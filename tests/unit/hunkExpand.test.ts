@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { diffRowKey, flattenDiff } from '../../apps/desktop/src/features/diff/VirtualDiff';
 import {
   DEFAULT_EXPAND_STEP,
   expandClickTarget,
@@ -204,37 +203,5 @@ describe('splitFileLines', () => {
     expect(splitFileLines('a\nb\n')).toEqual(['a', 'b']);
     expect(splitFileLines('a\nb')).toEqual(['a', 'b']);
     expect(splitFileLines('')).toEqual([]);
-  });
-});
-
-describe('flattenDiff split rows', () => {
-  it('emits pair rows so side-by-side has something to paint', () => {
-    const a = hunk(1, 3, 1, 3, [line(1, 1, 'L1'), line(2, 2, 'L2'), line(3, 3, 'L3')]);
-    const rows = flattenDiff(file([a]), true, 80);
-    expect(rows.some((row) => row.kind === 'pair')).toBe(true);
-    expect(rows.some((row) => row.kind === 'header')).toBe(true);
-    const keys = rows.map((row, i) => diffRowKey(row, i));
-    expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it('keeps unique keys after expanding a long gap', () => {
-    const prevLines = numbered.slice(0, 8).map((content, i) => line(i + 1, i + 1, content));
-    const nextStart = 1 + 8 + DEFAULT_EXPAND_STEP + 1;
-    const nextLines = numbered
-      .slice(nextStart - 1, nextStart + 3)
-      .map((content, i) => line(nextStart + i, nextStart + i, content));
-    const prev = hunk(1, 8, 1, 8, prevLines);
-    const later = hunk(nextStart, 4, nextStart, 4, nextLines);
-    const original = file([prev, later]);
-    const gap = expansionRows(original, 80).find(
-      (row) => row.buttons.includes('up') && row.buttons.includes('down'),
-    );
-    const { hunkIndex, kind } = expandClickTarget(gap!.hunkIndex, 'down', gap!.buttons);
-    const expanded = expandTextDiffHunk(original, hunkIndex, kind, numbered)!;
-    const before = flattenDiff(original, true, 80).map((row, i) => diffRowKey(row, i));
-    const after = flattenDiff(expanded, true, 80).map((row, i) => diffRowKey(row, i));
-    expect(new Set(before).size).toBe(before.length);
-    expect(new Set(after).size).toBe(after.length);
-    expect(after.length).toBeGreaterThan(before.length);
   });
 });

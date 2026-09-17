@@ -8,8 +8,8 @@ import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared
 import {
   attachesToHunkHeader,
   type ExpandButton,
-  expandClickTarget,
   type ExpansionKind,
+  expandClickTarget,
   expansionRows,
   unmodifiedLabel,
 } from './textDiffExpansion';
@@ -57,22 +57,38 @@ interface ExpandRow {
   buttons: ExpandButton[];
   hidden: number;
 }
-export type FlatRow = HeaderRow | LineRow | PairRow | ExpandRow;
+interface EofRow {
+  kind: 'eof';
+  hunkIndex: number;
+}
+export type FlatRow = HeaderRow | LineRow | PairRow | ExpandRow | EofRow;
+export type InlineFlatRow = HeaderRow | LineRow | ExpandRow | EofRow;
+export type SplitFlatRow = HeaderRow | PairRow | ExpandRow | EofRow;
 
 export function diffRowKey(row: FlatRow | undefined, index: number): string {
   if (!row) return String(index);
   if (row.kind === 'header') return `h:${row.hunkIndex}:${row.header}`;
   if (row.kind === 'expand') return `e:${row.hunkIndex}:${row.buttons.join(',')}`;
+  if (row.kind === 'eof') return `eof:${row.hunkIndex}`;
   if (row.kind === 'line') return `l:${row.hunkIndex}:${row.lineIndex}`;
   return `p:${row.hunkIndex}:${row.left?.oldLineNo ?? 'x'}:${row.right?.newLineNo ?? 'x'}:${row.left?.kind ?? ''}:${row.right?.kind ?? ''}`;
 }
 
-export function flattenDiff(
+export function virtualDiffKey(
+  mode: 'inline' | 'split',
   diff: FileDiff,
-  split: boolean,
   newLineCount?: number | null,
-): FlatRow[] {
-  const rows: FlatRow[] = [];
+): string {
+  const hunks = diff.hunks.map((hunk) => `${hunk.header}:${hunk.lines.length}`).join('|');
+  return `${mode}:${newLineCount ?? 'collapsed'}:${hunks}`;
+}
+
+function flattenDiffRows<TRow extends LineRow | PairRow>(
+  diff: FileDiff,
+  newLineCount: number | null | undefined,
+  hunkRows: (hunk: FileDiff['hunks'][number], hunkIndex: number) => TRow[],
+): (HeaderRow | ExpandRow | TRow)[] {
+  const rows: (HeaderRow | ExpandRow | TRow)[] = [];
   const gaps = newLineCount != null ? expansionRows(diff, newLineCount) : [];
   const gapAt = new Map(gaps.map((g) => [g.at, g]));
   diff.hunks.forEach((hunk, hunkIndex) => {
@@ -91,29 +107,7 @@ export function flattenDiff(
       header: hunk.header,
       buttons: gap && attachesToHunkHeader(gap.buttons) ? gap.buttons : undefined,
     });
-    const pairs = pairHunkLines(hunk);
-    if (split) {
-      for (const pair of pairs) {
-        rows.push({ kind: 'pair', left: pair.left, right: pair.right, hunkIndex });
-      }
-    } else {
-      const counterpart = new Map<DiffLine, DiffLine>();
-      for (const p of pairs) {
-        if (p.left && p.right && p.left !== p.right) {
-          counterpart.set(p.left, p.right);
-          counterpart.set(p.right, p.left);
-        }
-      }
-      hunk.lines.forEach((line, lineIndex) => {
-        rows.push({
-          kind: 'line',
-          line,
-          pair: counterpart.get(line) ?? null,
-          hunkIndex,
-          lineIndex,
-        });
-      });
-    }
+    rows.push(...hunkRows(hunk, hunkIndex));
   });
   const end = gapAt.get(diff.hunks.length);
   if (end) {
@@ -124,6 +118,60 @@ export function flattenDiff(
       hidden: end.hidden,
     });
   }
+  return rows;
+}
+
+function appendEofRow(
+  rows: (InlineFlatRow | SplitFlatRow)[],
+  diff: FileDiff,
+  newLineCount?: number | null,
+): void {
+  if (isDiffFullyExpanded(diff, newLineCount)) {
+    rows.push({ kind: 'eof', hunkIndex: diff.hunks.length - 1 });
+  }
+}
+
+export function isDiffFullyExpanded(diff: FileDiff, newLineCount?: number | null): boolean {
+  const last = diff.hunks.at(-1);
+  return !!(newLineCount != null && last && last.newStart + last.newLines - 1 >= newLineCount);
+}
+
+export function flattenInlineDiff(diff: FileDiff, newLineCount?: number | null): InlineFlatRow[] {
+  const rows: InlineFlatRow[] = flattenDiffRows(diff, newLineCount, (hunk, hunkIndex) => {
+    const pairs = pairHunkLines(hunk);
+    const counterpart = new Map<DiffLine, DiffLine>();
+    for (const pair of pairs) {
+      if (pair.left && pair.right && pair.left !== pair.right) {
+        counterpart.set(pair.left, pair.right);
+        counterpart.set(pair.right, pair.left);
+      }
+    }
+    return hunk.lines.map(
+      (line, lineIndex): LineRow => ({
+        kind: 'line',
+        line,
+        pair: counterpart.get(line) ?? null,
+        hunkIndex,
+        lineIndex,
+      }),
+    );
+  });
+  appendEofRow(rows, diff, newLineCount);
+  return rows;
+}
+
+export function flattenSplitDiff(diff: FileDiff, newLineCount?: number | null): SplitFlatRow[] {
+  const rows: SplitFlatRow[] = flattenDiffRows(diff, newLineCount, (hunk, hunkIndex) =>
+    pairHunkLines(hunk).map(
+      (pair): PairRow => ({
+        kind: 'pair',
+        left: pair.left,
+        right: pair.right,
+        hunkIndex,
+      }),
+    ),
+  );
+  appendEofRow(rows, diff, newLineCount);
   return rows;
 }
 
@@ -218,8 +266,8 @@ export interface LineMenuInfo {
   side?: 'old' | 'new';
 }
 
-interface CommonProps {
-  rows: FlatRow[];
+interface CommonProps<TRow extends FlatRow = FlatRow> {
+  rows: TRow[];
   language: string | null;
   useWordDiff: boolean;
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -307,6 +355,7 @@ function rowShell(row: FlatRow, hoverHunk: number | null): string {
   if (row.kind === 'header' || row.kind === 'expand') {
     return cn('border-y border-border-subtle bg-surface-raised', tint);
   }
+  if (row.kind === 'eof') return 'border-y border-border-subtle bg-surface';
   if (row.kind === 'line') return cn(lineBg(row.line.kind), tint);
   return tint;
 }
@@ -315,7 +364,28 @@ function rowSize(row: FlatRow): number {
   return flatRowHeight(row);
 }
 
-function rowsHeight(rows: FlatRow[]): number {
+interface DiffVirtualItem {
+  key: React.Key;
+  index: number;
+  start: number;
+  size: number;
+}
+
+// ponytail: Eagerly paint small split diffs so dynamic expansion cannot outrun the
+// virtualizer; raise this only after profiling the doubled left/right DOM cost.
+const EAGER_SPLIT_ROW_LIMIT = 200;
+
+function materializeRows(rows: SplitFlatRow[]): DiffVirtualItem[] {
+  let start = 0;
+  return rows.map((row, index) => {
+    const size = rowSize(row);
+    const item = { key: diffRowKey(row, index), index, start, size };
+    start += size;
+    return item;
+  });
+}
+
+export function flatRowsHeight(rows: FlatRow[]): number {
   let n = 0;
   for (const row of rows) n += rowSize(row);
   return n;
@@ -434,6 +504,24 @@ function observeDiffScrollRect(
   };
 }
 
+interface DiffVirtualRange {
+  startIndex: number;
+  endIndex: number;
+  overscan: number;
+  count: number;
+}
+
+export function diffRangeExtractor(rows: FlatRow[], range: DiffVirtualRange): number[] {
+  const indexes = new Set<number>();
+  const start = Math.max(0, range.startIndex - range.overscan);
+  const end = Math.min(range.count - 1, range.endIndex + range.overscan);
+  for (let index = start; index <= end; index++) indexes.add(index);
+  rows.forEach((row, index) => {
+    if (row.kind === 'expand' || (row.kind === 'header' && row.buttons)) indexes.add(index);
+  });
+  return [...indexes].sort((a, b) => a - b);
+}
+
 function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivElement>) {
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -443,6 +531,7 @@ function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivE
       return row ? rowSize(row) : LINE_H;
     },
     getItemKey: (index) => diffRowKey(rows[index], index),
+    rangeExtractor: (range) => diffRangeExtractor(rows, range),
     overscan: 8,
     initialRect: { width: 1, height: 1 },
     observeElementRect: observeDiffScrollRect,
@@ -548,10 +637,10 @@ export function VirtualInlineDiff({
   onExpand,
   hoverHunk = null,
   commentEpoch,
-}: CommonProps) {
+}: CommonProps<InlineFlatRow>) {
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
   const items = virtualizer.getVirtualItems();
-  const total = Math.max(virtualizer.getTotalSize(), rowsHeight(rows));
+  const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(rows));
 
   const width = contentWidth(rowContents(rows));
 
@@ -596,6 +685,12 @@ export function VirtualInlineDiff({
                   >
                     {marker(row.line.kind).char}
                   </span>
+                </Fragment>
+              )}
+              {row.kind === 'eof' && (
+                <Fragment>
+                  <GutterCell text="EOF" className="border-r border-border-subtle" />
+                  <GutterCell text="EOF" className="border-r border-border-subtle" />
                 </Fragment>
               )}
               {row.kind === 'header' && row.buttons && onExpand && (
@@ -720,8 +815,8 @@ function SplitHalf({
   hoverHunk = null,
   commentEpoch,
   paintOf,
-}: CommonProps & {
-  items: ReturnType<ReturnType<typeof useDiffVirtualizer>['getVirtualItems']>;
+}: CommonProps<SplitFlatRow> & {
+  items: DiffVirtualItem[];
   total: number;
   width: number;
   side: 'old' | 'new';
@@ -741,6 +836,7 @@ function SplitHalf({
     if (row.kind === 'header' || row.kind === 'expand') {
       return cn('border-y border-border-subtle bg-surface-raised', tint);
     }
+    if (row.kind === 'eof') return 'border-y border-border-subtle bg-surface';
     if (row.kind !== 'pair') return tint;
     if (!line) return 'bg-surface-raised';
     return cn(
@@ -775,6 +871,7 @@ function SplitHalf({
                   text={(side === 'old' ? line.oldLineNo : line.newLineNo)?.toString() ?? ''}
                 />
               )}
+              {row.kind === 'eof' && <GutterCell text="EOF" />}
               {row.kind === 'header' && row.buttons && onExpand && (
                 <ExpandBar
                   hunkIndex={row.hunkIndex}
@@ -896,10 +993,13 @@ function SplitHalf({
   );
 }
 
-export function VirtualSplitDiff(props: CommonProps) {
+export function VirtualSplitDiff(props: CommonProps<SplitFlatRow>) {
   const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef);
-  const items = virtualizer.getVirtualItems();
-  const total = Math.max(virtualizer.getTotalSize(), rowsHeight(props.rows));
+  const items =
+    props.rows.length <= EAGER_SPLIT_ROW_LIMIT
+      ? materializeRows(props.rows)
+      : virtualizer.getVirtualItems();
+  const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(props.rows));
   const paneL = useRef<HTMLDivElement>(null!);
   const paneR = useRef<HTMLDivElement>(null!);
   const layerL = useRef<HTMLDivElement>(null!);

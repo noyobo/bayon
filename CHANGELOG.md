@@ -88,6 +88,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Side-by-side diffs remount when expansion data arrives.** Late-loaded full-file text now adds the virtual Expand row instead of reserving blank height under extended gutter separators; inline and split views keep separate row types and identities, and a ruled `EOF` gutter row closes fully expanded files (#104).
 - **Clone follows the remote default branch and can be cancelled.** Leaving Branch empty now honors the remote HEAD; Cancel stops transfer at the next callback, removes partial output, excludes it from recents, and suppresses repository opening (#101).
 - **Discard all means every Working Copy change everywhere.** Working Copy, Command Palette, and the native menu now share one confirmed flow that removes staged, unstaged, and untracked changes and reports submodules that must be cleaned separately (#100).
 - **Repository network operations are serialized.** Fetch, Pull, Push, tag publishing, shortcuts, menus, and background fetch now share one repository-level guard, preventing overlapping remote mutations while leaving other repositories independent (#99).

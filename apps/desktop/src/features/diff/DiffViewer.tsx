@@ -23,10 +23,13 @@ import {
 import {
   ExpandBar,
   expandRowHeight,
-  flattenDiff,
+  flattenInlineDiff,
+  flattenSplitDiff,
+  isDiffFullyExpanded,
   type LineMenuInfo,
   VirtualInlineDiff,
   VirtualSplitDiff,
+  virtualDiffKey,
 } from './VirtualDiff';
 
 interface HunkProps {
@@ -69,6 +72,35 @@ function HunkHeader({
         </span>
         {actions}
       </div>
+    </div>
+  );
+}
+
+function EofGutter() {
+  return (
+    <span className="w-10 shrink-0 select-none border-r border-border-subtle pr-1.5 text-right font-mono text-[10px] leading-5 text-faint">
+      EOF
+    </span>
+  );
+}
+
+function WrappedEofRow({ split }: { split: boolean }) {
+  if (split) {
+    return (
+      <div className="flex h-5 border-y border-border-subtle bg-surface">
+        <div className="flex w-1/2 border-r border-border-subtle">
+          <EofGutter />
+        </div>
+        <div className="flex w-1/2">
+          <EofGutter />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-5 border-y border-border-subtle bg-surface">
+      <EofGutter />
+      <EofGutter />
     </div>
   );
 }
@@ -356,9 +388,8 @@ export function DiffViewer({
   const showExpand = !!onExpand && newLineCount != null;
   const gaps =
     !gated && showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : [];
+  const showEof = isDiffFullyExpanded(diff, newLineCount);
 
-  const flatRows =
-    !gated && !wrap && scrollRef ? flattenDiff(diff, split, showExpand ? newLineCount : null) : [];
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
   const tintHunk = hoverHunk ?? highlightHunk ?? null;
   const actions = hunkActions
@@ -408,7 +439,6 @@ export function DiffViewer({
 
   if (!wrap && scrollRef) {
     const props = {
-      rows: flatRows,
       language,
       useWordDiff: useWord,
       scrollRef,
@@ -419,11 +449,19 @@ export function DiffViewer({
       hoverHunk: tintHunk,
       commentEpoch,
     };
-    const virtualKey = diff.hunks.map((h) => `${h.header}:${h.lines.length}`).join('|');
+    const expansionLineCount = newLineCount;
     return split ? (
-      <VirtualSplitDiff key={virtualKey} {...props} />
+      <VirtualSplitDiff
+        key={virtualDiffKey('split', diff, expansionLineCount)}
+        {...props}
+        rows={flattenSplitDiff(diff, expansionLineCount)}
+      />
     ) : (
-      <VirtualInlineDiff key={virtualKey} {...props} />
+      <VirtualInlineDiff
+        key={virtualDiffKey('inline', diff, expansionLineCount)}
+        {...props}
+        rows={flattenInlineDiff(diff, expansionLineCount)}
+      />
     );
   }
 
@@ -477,6 +515,7 @@ export function DiffViewer({
             </span>
           </div>
         ))}
+      {showEof && <WrappedEofRow split={split} />}
     </div>
   );
 }

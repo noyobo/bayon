@@ -41,13 +41,13 @@ import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
-import { DiffViewToggle } from './DiffViewToggle';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffFileSize } from './DiffFileSize';
 import { changeBlocks, DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffViewer } from './DiffViewer';
+import { DiffViewToggle } from './DiffViewToggle';
 import { useDiffSelectAll } from './diffCopy';
 import { useDiffFind } from './diffSearch';
 import { wrapUnavailable } from './diffShared';
@@ -759,7 +759,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               scrollRef={unstagedScrollRef}
               search={target.staged ? undefined : search}
               onExpand={unstagedExp.expandable && !fullFileDiff ? unstagedExp.expand : undefined}
-              lineCount={unstagedExp.expandable && !fullFileDiff ? unstagedExp.lineCount : null}
+              lineCount={unstagedExp.expandable ? unstagedExp.lineCount : null}
               hunkActions={hunkActionsFor(false, unstagedDiff, unstagedExp.shown)}
               onLineContextMenu={(e, info) => openLineMenu(e, info, false)}
               highlightHunk={target.staged ? null : highlightHunk}
@@ -770,7 +770,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               scrollRef={stagedScrollRef}
               search={target.staged ? search : undefined}
               onExpand={stagedExp.expandable && !fullFileDiff ? stagedExp.expand : undefined}
-              lineCount={stagedExp.expandable && !fullFileDiff ? stagedExp.lineCount : null}
+              lineCount={stagedExp.expandable ? stagedExp.lineCount : null}
               hunkActions={hunkActionsFor(true, stagedDiff, stagedExp.shown)}
               onLineContextMenu={(e, info) => openLineMenu(e, info, true)}
               highlightHunk={target.staged ? highlightHunk : null}
@@ -806,11 +806,13 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                     : undefined
                 }
                 newLineCount={
-                  (isWorkingCopy
-                    ? target.staged
-                      ? stagedExp.expandable
-                      : unstagedExp.expandable
-                    : expandable) && !fullFileDiff
+                  (
+                    isWorkingCopy
+                      ? target.staged
+                        ? stagedExp.expandable
+                        : unstagedExp.expandable
+                      : expandable
+                  )
                     ? lineCount
                     : null
                 }
