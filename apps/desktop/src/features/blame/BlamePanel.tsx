@@ -268,6 +268,10 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             </Button>
           </div>
         </div>
+      ) : !blame ? (
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <Spinner />
+        </div>
       ) : (
         <Group
           orientation="horizontal"
@@ -398,11 +402,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             </div>
           </Panel>
         </Group>
-      )}
-      {!empty && !error && !blame && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 top-10 flex items-center justify-center">
-          <Spinner />
-        </div>
       )}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>

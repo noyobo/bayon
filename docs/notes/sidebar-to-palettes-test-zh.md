@@ -153,7 +153,6 @@ cd apps/desktop/src-tauri && cargo fmt --check && cargo clippy --all-targets -- 
 
 - `CHANGELOG.md` 更早的版本记录
 - `docs/research/github-desktop-git.md` 的 Unpushed tags 一行
-- `PaneHeader` 注释仍写 Sidebar
 - `operations.ts` 注释仍写 Sidebar 入口
 - `demo.ts` 假文件列表里还有 `src/features/sidebar/Sidebar.tsx`
 - `demo.ts` 注释「Sidebar ↑」

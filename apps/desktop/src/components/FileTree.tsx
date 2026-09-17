@@ -88,7 +88,7 @@ function TreeLevel<T>({
             <button
               type="button"
               aria-label={`${collapsed.has(child.path) ? 'Expand' : 'Collapse'} ${child.path}`}
-              className="flex min-w-0 flex-1 items-center gap-1.5 outline-none"
+              className="flex min-w-0 flex-1 items-center gap-1.5 rounded outline-none focus-visible:bg-primary/15 focus-visible:ring-0"
               onClick={() => onToggle(child.path)}
             >
               <ChevronRight

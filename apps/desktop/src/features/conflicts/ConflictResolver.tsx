@@ -898,7 +898,7 @@ export function ConflictResolver({
           rows={Math.max(draftLines.length, 1)}
           aria-label="Hand-edited result for this conflict"
           className={cn(
-            'ml-2 min-w-0 flex-1 resize-none overflow-hidden bg-transparent p-0 font-mono text-xs leading-5 text-foreground',
+            'ml-2 min-w-0 flex-1 resize-none overflow-hidden bg-transparent px-1 py-0 font-mono text-xs leading-5 text-foreground',
             'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
           )}
         />
@@ -1027,7 +1027,7 @@ export function ConflictResolver({
       <button
         type="button"
         className={cn(
-          'mt-1 flex size-4 shrink-0 items-center justify-center rounded transition-opacity',
+          'mt-1 flex size-4 shrink-0 items-center justify-center rounded transition-opacity focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-0',
           picked
             ? side === 'current'
               ? 'text-info'

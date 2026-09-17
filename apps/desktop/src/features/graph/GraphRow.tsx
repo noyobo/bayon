@@ -26,6 +26,7 @@ const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository
 export const REORDER_HANDLE_WIDTH = 40;
 
 export const ROW_HEIGHT = 32;
+export const GRAPH_ROW_INSET_CLASS = 'px-1.5';
 export const REF_COL_WIDTH = 150;
 export const GUTTER_GAP = 10;
 export const AUTHOR_COL_WIDTH = 112;
@@ -585,8 +586,8 @@ export function CommitRow({
       aria-disabled={rowInactive || undefined}
       data-graph-oid={commit.oid}
       className={cn(
-        'relative flex h-8 select-none items-center gap-1.5 pr-3 text-sm',
-        columns.refs ? 'pl-1' : 'pl-4',
+        'relative flex h-8 select-none items-center gap-1.5 text-sm',
+        GRAPH_ROW_INSET_CLASS,
         rowInactive ? 'cursor-default opacity-40' : 'cursor-pointer',
         reorderSquashTarget
           ? 'bg-primary/20'
@@ -683,7 +684,7 @@ export function CommitRow({
         <button
           type="button"
           className={cn(
-            'w-14 shrink-0 rounded px-0.5 font-mono text-[11px] text-faint hover:bg-surface-raised hover:text-foreground',
+            'w-14 shrink-0 rounded px-1 font-mono text-[11px] text-faint hover:bg-surface-overlay hover:text-foreground active:bg-primary/15',
             columns.message ? 'text-right' : 'text-left',
           )}
           title="Copy full hash"
@@ -707,7 +708,7 @@ export function CommitRow({
                 <button
                   type="button"
                   aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
-                  className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing"
+                  className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-primary/15"
                   onClick={(e) => e.stopPropagation()}
                   onPointerDown={(e) => {
                     e.stopPropagation();

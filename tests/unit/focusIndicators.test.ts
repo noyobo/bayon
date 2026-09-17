@@ -40,12 +40,15 @@ describe('focus indicators inside clipped controls', () => {
     const remotes = read('apps/desktop/src/features/repository/RepoDialogs.tsx');
     const terminal = read('apps/desktop/src/features/terminal/TerminalPanel.tsx');
     const details = read('apps/desktop/src/features/inspector/CommitDetails.tsx');
+    const globals = read('apps/desktop/src/app/globals.css');
 
-    for (const source of [palette, editor, conflict, terminal, details]) {
+    for (const source of [palette, editor, conflict, details]) {
       expect(source).toContain('focus-visible:ring-inset');
     }
     expect(diffSearch).toContain('focus-within:ring-primary/15');
     expect(remotes).toContain('focus-within:ring-primary/15');
-    expect(terminal).toContain('focus-within:ring-inset');
+    expect(terminal).not.toContain('focus-within:ring-inset');
+    expect(terminal).toContain('className="terminal-host min-h-0 flex-1 p-1.5 outline-none"');
+    expect(globals.match(/\.terminal-host \{([^}]*)\}/)?.[1]).not.toContain('padding');
   });
 });

@@ -70,6 +70,7 @@ import {
   COMPACT_GUTTER_GAP,
   COMPACT_GUTTER_WIDTH,
   CommitRow,
+  GRAPH_ROW_INSET_CLASS,
   LANE_WIDTH,
   REF_COL_WIDTH,
   REORDER_HANDLE_WIDTH,
@@ -741,7 +742,9 @@ export function CommitGraph() {
             <Filter className="size-3" />
             {filters.branch}
             <button
+              type="button"
               aria-label="Clear branch filter"
+              className="rounded p-0.5 focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-0"
               onClick={() => setFilters(path, { branch: '' })}
             >
               <X className="size-3" />
@@ -809,8 +812,8 @@ export function CommitGraph() {
         >
           <div
             className={cn(
-              'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface pr-3 text-[10px] font-semibold uppercase tracking-wide text-faint',
-              graphColumns.refs ? 'pl-1' : 'pl-4',
+              'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface text-[10px] font-semibold uppercase tracking-wide text-faint',
+              GRAPH_ROW_INSET_CLASS,
             )}
             aria-hidden
           >
@@ -1000,7 +1003,8 @@ export function CommitGraph() {
                   Could not load more commits: {error}
                 </span>
                 <button
-                  className="shrink-0 underline underline-offset-2"
+                  type="button"
+                  className="shrink-0 rounded px-1 underline underline-offset-2"
                   onClick={() => void reload(path)}
                 >
                   Retry

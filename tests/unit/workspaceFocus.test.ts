@@ -65,4 +65,48 @@ describe('workspace focus ownership', () => {
     expect(designSystem).not.toContain('ISLAND_NAVIGATION_REQUEST');
     expect(designSystem).not.toContain('requestIslandNavigation');
   });
+
+  it('keeps content clear of inset focus frames', () => {
+    const palette = read('apps/desktop/src/components/PaletteShell.tsx');
+    const conflict = read('apps/desktop/src/features/conflicts/ConflictResolver.tsx');
+    const details = read('apps/desktop/src/features/inspector/CommitDetails.tsx');
+    const terminal = read('apps/desktop/src/features/terminal/TerminalPanel.tsx');
+    const dialog = read('packages/design-system/src/components/Dialog.tsx');
+    const misc = read('packages/design-system/src/components/misc.tsx');
+    const tabs = read('packages/design-system/src/components/TabStrip.tsx');
+
+    expect(palette).toContain('bg-transparent pl-3');
+    expect(conflict).toContain('bg-transparent px-1 py-0');
+    expect(details).toContain('whitespace-pre-wrap break-words p-2');
+    expect(terminal).toContain('terminal-host min-h-0 flex-1 p-1.5');
+    expect(dialog).toContain('rounded-sm p-1 text-muted');
+    expect(misc).toContain('focus-visible:ring-1 focus-visible:ring-inset');
+    expect(tabs).toContain('items-center gap-1.5 rounded-md px-1 focus-visible:outline-none');
+  });
+
+  it('does not draw inset frames over inline link text', () => {
+    const globals = read('apps/desktop/src/app/globals.css');
+
+    expect(globals).toContain(':where(button, [role="button"][tabindex="0"]):focus-visible');
+    expect(globals).toContain(':where(a[href]):focus-visible');
+    expect(globals).toContain('background: hsl(var(--primary) / 0.15)');
+  });
+
+  it('keeps Working Copy selected while external repository changes refresh', () => {
+    const source = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
+    const handleChange = source.slice(
+      source.indexOf('const handleChange = async () => {'),
+      source.indexOf('void ipc.watchRepo(repoPath)'),
+    );
+
+    expect(handleChange).toContain('if (graph.selectedOid === null) graph.select(null)');
+    expect(handleChange.indexOf('graph.select(null)')).toBeLessThan(
+      handleChange.indexOf('await ipc.refFingerprint(repoPath)'),
+    );
+  });
+
+  it('closes the terminal first on global Escape', () => {
+    const source = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
+    expect(source).toContain('if (ui.terminalOpen) ui.toggleTerminal();');
+  });
 });

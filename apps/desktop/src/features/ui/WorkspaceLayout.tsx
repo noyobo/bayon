@@ -1,4 +1,4 @@
-import { IslandPanel, Kbd, PaneEmpty } from '@angkorgit/design-system';
+import { cn, IslandPanel, Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-panels';
@@ -18,7 +18,7 @@ const TerminalPanel = lazy(() =>
 );
 
 const STANDARD_DIFF_DEFAULT = '48%';
-/** Graph column floor — GraphFindBar is `w-72` + PaneHeader `px-3` + trailing icons. */
+/** Graph column floor — GraphFindBar is `w-72` + PaneHeader `p-1.5` + trailing icons. */
 const STANDARD_GRAPH_MIN_PX = 350;
 const STANDARD_INSPECTOR_MIN_PX = 300;
 /** Preview left stack floor — WC + commit box stay usable. */
@@ -263,7 +263,14 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         className="h-full"
       >
         <Panel id="main" minSize="30%">
-          <div className="relative isolate h-full min-h-0 w-full p-island">{columns}</div>
+          <div
+            className={cn(
+              'relative isolate h-full min-h-0 w-full px-island pt-island',
+              !terminalOpen && 'pb-island',
+            )}
+          >
+            {columns}
+          </div>
         </Panel>
         {terminalOpen && (
           <>

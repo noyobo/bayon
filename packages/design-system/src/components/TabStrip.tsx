@@ -108,7 +108,7 @@ export function TabStrip<T extends string>({
               tabIndex={active ? 0 : -1}
               data-tab-id={item.id}
               title={item.title}
-              className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+              className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
               onClick={() => onSelect(item.id)}
               onFocus={() => onSelect(item.id)}
               onKeyDown={(e) => {
@@ -145,7 +145,7 @@ export function TabStrip<T extends string>({
               tabIndex={-1}
               aria-label={`Close ${item.label}`}
               className={cn(
-                'relative z-[2] shrink-0 rounded-sm p-0.5 hover:bg-surface-overlay hover:text-foreground',
+                'relative z-[2] shrink-0 rounded-sm p-0.5 hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60',
                 active ? 'text-muted' : 'text-transparent group-hover:text-muted',
               )}
               onClick={(e) => {

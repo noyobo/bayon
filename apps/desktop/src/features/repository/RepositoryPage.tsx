@@ -109,6 +109,10 @@ export function RepositoryPage() {
       })
       .catch(() => undefined);
     const handleChange = async () => {
+      const graph = useGraph.getState();
+      // Like Desktop's persistent Changes section, an external HEAD update must not
+      // let a delayed Graph → Inspector follow replace the active Working Copy.
+      if (graph.selectedOid === null) graph.select(null);
       if (refreshing) {
         pending = true;
         return;
@@ -354,7 +358,8 @@ export function RepositoryPage() {
       handler: () => {
         const ui = useUi.getState();
         if (ui.conflictFile) return;
-        if (ui.centerEditor) editorCloseShortcut.current?.();
+        if (ui.terminalOpen) ui.toggleTerminal();
+        else if (ui.centerEditor) editorCloseShortcut.current?.();
         else if (ui.rangeDiff) closeRangeDiff();
         else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
         else if (ui.fileView?.kind === 'blame') ui.closeBlame();

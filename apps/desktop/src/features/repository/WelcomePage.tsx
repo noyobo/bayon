@@ -300,7 +300,7 @@ export function WelcomePage() {
           <span aria-hidden>·</span>
           <button
             type="button"
-            className="hover:text-foreground hover:underline"
+            className="rounded px-1 py-0.5 hover:text-foreground hover:underline"
             onClick={() =>
               void import('@/features/updater/check').then(({ checkForUpdates }) =>
                 checkForUpdates({ silent: false }),

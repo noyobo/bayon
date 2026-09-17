@@ -553,7 +553,7 @@ export function AccountsTab() {
                   tokenPage ? (
                     <button
                       type="button"
-                      className="flex items-center gap-1 text-primary hover:underline"
+                      className="flex items-center gap-1 rounded px-1 py-0.5 text-primary hover:underline"
                       onClick={() => void openExternal(tokenPage)}
                     >
                       Create one on {preset.label} <ExternalLink className="size-3" />

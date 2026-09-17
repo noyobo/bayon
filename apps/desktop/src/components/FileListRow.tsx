@@ -14,7 +14,7 @@ export const fileRowClass = `${fileRowAdjacentClass} group relative flex h-7 w-f
 
 /** Label inside the overlay — Delete / Resolve. */
 export const fileRowActionClass =
-  'pointer-events-none text-[11px] text-danger group-hover:pointer-events-auto focus-visible:pointer-events-auto';
+  'pointer-events-none rounded px-1 text-[11px] text-danger group-hover:pointer-events-auto focus-visible:pointer-events-auto';
 
 type FileListRowProps = {
   path: string;

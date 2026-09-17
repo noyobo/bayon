@@ -124,4 +124,10 @@ describe('commitButtonHint', () => {
       'Complete the merge',
     );
   });
+
+  it('names an explicitly requested empty commit', () => {
+    expect(commitButtonHint({ ...base, summary: 'chore: trigger release', allowEmpty: true })).toBe(
+      'Create empty commit',
+    );
+  });
 });

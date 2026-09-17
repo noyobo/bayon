@@ -2,6 +2,7 @@ import {
   Button,
   Hint,
   Kbd,
+  PaneHeader,
   TabStrip,
   useAppUncontrolledFocus,
 } from '@angkorgit/design-system';
@@ -196,8 +197,8 @@ export function TerminalPanel() {
       session.terminal.options.theme = terminalThemeFromTokens();
       session.fit.fit();
       session.terminal.refresh(0, Math.max(0, session.terminal.rows - 1));
-      session.terminal.focus();
     }
+    session.terminal.focus();
 
     const attached = session;
     const observer = new ResizeObserver(() => attached.fit.fit());
@@ -320,7 +321,7 @@ export function TerminalPanel() {
       className="flex h-full flex-col bg-transparent focus-visible:outline-none"
       tabIndex={-1}
     >
-      <div className="flex h-8 shrink-0 items-center bg-transparent px-1 py-1">
+      <PaneHeader className="gap-0 overflow-hidden">
         <TabStrip
           items={tabItems}
           activeId={activeTabId}
@@ -329,45 +330,47 @@ export function TerminalPanel() {
           showHints={showHints}
           hintContent={(index) => `⌘ ${index + 1}`}
           size="sm"
-          className="px-2"
+          className="!h-7 px-0"
         />
         <Hint label="New terminal tab">
-          <button
-            type="button"
-            aria-label="New terminal tab"
-            className="flex h-full shrink-0 items-center rounded-md px-1.5 text-muted hover:bg-surface-raised hover:text-foreground"
-            onClick={createNewTab}
-          >
-            <Plus className="size-3" />
-          </button>
-        </Hint>
-        <span className="ml-2 mr-2 min-w-0 flex-shrink truncate font-mono text-[10px] text-faint">
-          {repoPath}
-        </span>
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Close terminal <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
           <Button
             variant="ghost"
             size="icon-sm"
-            className="mr-2 h-full w-6 shrink-0"
-            aria-label="Close terminal"
-            onClick={toggleTerminal}
+            aria-label="New terminal tab"
+            onClick={createNewTab}
           >
-            <X className="size-3" />
+            <Plus className="size-3" />
           </Button>
         </Hint>
-      </div>
+        <div className="ml-auto flex h-full min-w-0 items-center">
+          <span className="mx-2 min-w-0 truncate font-mono text-[10px] text-faint">
+            {repoPath}
+          </span>
+          <Hint
+            label={
+              <span className="flex items-center gap-1">
+                Close terminal <Kbd>Esc</Kbd>
+              </span>
+            }
+          >
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="mr-1"
+              aria-label="Close terminal"
+              onClick={toggleTerminal}
+            >
+              <X className="size-3" />
+            </Button>
+          </Hint>
+        </div>
+      </PaneHeader>
       <div
         {...uncontrolledFocus}
         ref={hostRef}
         tabIndex={0}
         aria-label="Terminal session"
-        className="terminal-host min-h-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary/60"
+        className="terminal-host min-h-0 flex-1 p-1.5 outline-none"
       />
     </div>
   );

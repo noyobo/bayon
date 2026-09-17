@@ -20,7 +20,6 @@ import {
   ChevronRight,
   ChevronUp,
   CircleCheck,
-  Columns2,
   Copy,
   Eraser,
   FileDiff,
@@ -28,7 +27,6 @@ import {
   History,
   Minus,
   Plus,
-  Rows3,
   TextSelect,
   UserRoundSearch,
   WholeWord,
@@ -43,6 +41,7 @@ import { FileTypeIcon } from '@/components/FileTypeIcon';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
+import { DiffViewToggle } from './DiffViewToggle';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
@@ -92,7 +91,7 @@ function HunkAction({ staged, onClick }: { staged: boolean; onClick: () => void 
     <button
       type="button"
       aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}
-      className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] leading-5 text-faint hover:text-foreground"
+      className="inline-flex shrink-0 items-center gap-1 rounded px-1 font-mono text-[10px] leading-5 text-faint hover:text-foreground"
       onClick={onClick}
     >
       <StageIcon staged={staged} className="size-3" />
@@ -153,7 +152,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const openFileHistory = useUi((s) => s.openFileHistory);
   const openBlame = useUi((s) => s.openBlame);
   const diffView = useUi((s) => s.diffView);
-  const setDiffView = useUi((s) => s.setDiffView);
   const wordDiff = useUi((s) => s.wordDiff);
   const setWordDiff = useUi((s) => s.setWordDiff);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
@@ -503,24 +501,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   return (
     <section className="flex h-full flex-col bg-transparent" aria-label={`Diff for ${target.path}`}>
       <PaneHeader>
-        <Hint label="Inline diff">
-          <ToggleButton
-            pressed={diffView === 'inline'}
-            aria-label="Inline diff"
-            onClick={() => setDiffView('inline')}
-          >
-            <Rows3 className="size-3.5" />
-          </ToggleButton>
-        </Hint>
-        <Hint label="Side-by-side diff">
-          <ToggleButton
-            pressed={diffView === 'split'}
-            aria-label="Side-by-side diff"
-            onClick={() => setDiffView('split')}
-          >
-            <Columns2 className="size-3.5" />
-          </ToggleButton>
-        </Hint>
+        <DiffViewToggle />
         <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
           <ToggleButton
             pressed={wordDiff}

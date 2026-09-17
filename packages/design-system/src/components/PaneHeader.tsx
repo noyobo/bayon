@@ -2,16 +2,17 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 /**
- * Fixed top chrome for a workspace column (Graph, Inspector, Diff…).
+ * Content-sized top chrome for a workspace column (Graph, Inspector, Diff…).
  *
- * Token contract — do not override height or horizontal padding at call sites:
- * - height `h-10`
- * - inset `px-3`
- * - no hard bottom rule (islands separate by gap + tone)
+ * Token contract — do not override height or padding at call sites:
+ * - content determines height
+ * - inset `p-1.5`
+ * - subtle bottom rule separates controls from pane content
  *
  * `className` is for extras only (`overflow-hidden`, tighter `gap-1`, …).
  */
-export const paneHeaderClass = 'flex h-10 shrink-0 items-center gap-2 bg-transparent px-3';
+export const paneHeaderClass =
+  'flex shrink-0 items-center gap-2 border-b border-border-subtle bg-transparent p-1.5';
 
 export function PaneHeader({
   children,

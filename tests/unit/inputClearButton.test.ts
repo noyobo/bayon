@@ -36,6 +36,7 @@ describe('SearchInput / InputClearButton', () => {
     );
 
     expect(clear).toContain('aria-label="Clear search"');
+    expect(clear).toContain('size-4');
     expect(clear).toContain('rounded-full bg-surface-raised');
     expect(clear).toContain('focus-visible:ring-inset');
     expect(search).toContain('aria-label="Clear search"');
@@ -43,6 +44,8 @@ describe('SearchInput / InputClearButton', () => {
     expect(search).toContain('shadow-sm');
     expect(find).toContain('InputClearButton');
     expect(palette).toContain('InputClearButton');
+    expect(palette).toContain("'pr-7' : 'pr-3'");
+    expect(palette).toContain('pl-3');
     expect(welcome).toContain('SearchInput');
     expect(deleteBranches).toContain('SearchInput');
   });

@@ -14,12 +14,10 @@ import {
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
-  Columns2,
   Copy,
   FileText,
   GitCommitHorizontal,
   History,
-  Rows3,
   TextSelect,
   WholeWord,
   WrapText,
@@ -35,6 +33,7 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { DiffFileSize } from '@/features/diff/DiffFileSize';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
+import { DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { DiffViewer } from '@/features/diff/DiffViewer';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffFind } from '@/features/diff/diffSearch';
@@ -87,7 +86,6 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const repo = useRepo((s) => s.repo);
   const closeFileHistory = useUi((s) => s.closeFileHistory);
   const diffView = useUi((s) => s.diffView);
-  const setDiffView = useUi((s) => s.setDiffView);
   const wordDiff = useUi((s) => s.wordDiff);
   const setWordDiff = useUi((s) => s.setWordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
@@ -243,24 +241,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       aria-label={file ? `History of ${file}` : 'File history'}
     >
       <PaneHeader>
-        <Hint label="Inline diff">
-          <ToggleButton
-            pressed={diffView === 'inline'}
-            aria-label="Inline diff"
-            onClick={() => setDiffView('inline')}
-          >
-            <Rows3 className="size-3.5" />
-          </ToggleButton>
-        </Hint>
-        <Hint label="Side-by-side diff">
-          <ToggleButton
-            pressed={diffView === 'split'}
-            aria-label="Side-by-side diff"
-            onClick={() => setDiffView('split')}
-          >
-            <Columns2 className="size-3.5" />
-          </ToggleButton>
-        </Hint>
+        <DiffViewToggle />
         <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
           <ToggleButton
             pressed={wordDiff}

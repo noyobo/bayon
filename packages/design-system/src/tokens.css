@@ -1,6 +1,7 @@
 /*
  * AngKorGit design tokens.
- * 8px spacing system, Temple Gold brand palette, dark-first.
+ * 4px base spacing scale with a 6px compact workspace rhythm.
+ * Structural workspace gaps use --island-gap; component density stays primitive-owned.
  * Colors are HSL triplets consumed by Tailwind as hsl(var(--token) / alpha).
  */
 

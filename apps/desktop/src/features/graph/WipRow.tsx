@@ -8,6 +8,7 @@ import { fileViewFollowsSubject } from '@/features/ui/workspace';
 import { modKey } from '@/shared/utils';
 import {
   AVATAR_SIZE,
+  GRAPH_ROW_INSET_CLASS,
   GUTTER_GAP,
   laneX,
   NODE_HALO,
@@ -101,8 +102,8 @@ export function WipRow({
       aria-label={`${counts.total} uncommitted file change${counts.total === 1 ? '' : 's'}`}
       onClick={focusWorkingCopy}
       className={cn(
-        'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-hidden border-b border-dashed border-primary/40 pr-3 text-sm',
-        showRefs ? 'pl-1' : 'pl-4',
+        'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-hidden border-b border-dashed border-primary/40 text-sm',
+        GRAPH_ROW_INSET_CLASS,
         stickyGlassClass,
         'transition-colors hover:bg-primary/10',
         selectedOid === null && 'bg-primary/10',

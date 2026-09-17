@@ -134,6 +134,31 @@ fn stage_commit_and_history() {
 }
 
 #[test]
+fn commit_can_create_an_empty_child_commit() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "hello\n");
+    let first = commit_all(&repo, "feat: initial commit");
+
+    let empty = core::commit(repo.path(), "chore: trigger release").unwrap();
+
+    assert_ne!(empty, first);
+    assert!(core::status(repo.path()).unwrap().files.is_empty());
+    let page = core::history(
+        repo.path(),
+        core::HistoryQuery {
+            skip: 0,
+            limit: 2,
+            search: None,
+            author: None,
+            branch: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(page.commits.len(), 2);
+    assert_eq!(page.commits[0].summary, "chore: trigger release");
+}
+
+#[test]
 fn unstage_and_amend() {
     let repo = TempRepo::new();
     repo.write("a.txt", "one\n");

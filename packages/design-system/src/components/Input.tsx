@@ -34,7 +34,7 @@ export function InputClearButton({
       type="button"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-surface-raised text-muted hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+        'inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-surface-raised text-muted hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
         className,
       )}
       {...props}

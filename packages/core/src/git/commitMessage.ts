@@ -50,14 +50,17 @@ export function commitButtonHint(opts: {
   amendReady: boolean;
   stagedCount: number;
   isMerge: boolean;
+  allowEmpty?: boolean;
 }): string {
   if (opts.committing) return 'Committing…';
   // Same guards as the Commit button `disabled` expression, in the same spirit:
   // tell the user the action that unlocks the button.
   if (opts.amend && !opts.amendReady) return 'Select files or edit the message to amend';
-  if (opts.stagedCount === 0 && !opts.amend && !opts.isMerge) return 'Select files to commit';
+  if (opts.stagedCount === 0 && !opts.amend && !opts.isMerge && !opts.allowEmpty)
+    return 'Select files to commit';
   if (!opts.summary.trim() && !opts.amend) return 'Enter a commit message';
   if (opts.amend) return 'Amend the tip commit';
   if (opts.isMerge) return 'Complete the merge';
+  if (opts.allowEmpty) return 'Create empty commit';
   return 'Commit selected changes';
 }

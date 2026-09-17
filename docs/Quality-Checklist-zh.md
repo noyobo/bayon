@@ -52,6 +52,8 @@
 - [ ] 截断文本向 AT 暴露完整字符串（`sr-only` / `aria-label`）；可见截断部分 `aria-hidden`
 - [ ] 鼠标 tip 用 `Hint`，同一节点不要再挂原生 `title`（避免双 tip）
 - [ ] 焦点可见（`:focus-visible`）。Commits / Files 这类列表用 [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) 的**整列**焦点框，不要给选中行再描一圈。File view 停住再跟上（[ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)）；Graph ↑/↓ 同一套。大文本 Diff / Blame 先等 Show Diff / Show Blame（[ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)）。
+- [ ] 每条视觉接缝只有一个间距所有者：画布边缘用 padding，普通同级元素优先用 CSS `gap`，可调整面板由 `ResizeSeparator` 提供间距。禁止把 gap / separator 宽度与相邻 padding 或 margin 叠加，也不要在组件 class 和全局 CSS 中重复设置同一个间距属性。
+- [ ] Chrome 使用对称 padding 和内容撑开的容器。固定高度必须有渲染或行为契约（例如虚拟列表行、SVG graph lane），并由一个共享常量约束；需要对齐的同级行必须共享同一 inset。
 
 ---
 

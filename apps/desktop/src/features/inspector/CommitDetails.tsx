@@ -361,7 +361,6 @@ export function CommitDetails({
               <Checkbox
                 checked={picked.has(diff.path)}
                 aria-label={`Select ${diff.path} to apply`}
-                className="size-3.5"
                 onCheckedChange={() => togglePick(diff.path, false)}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -394,7 +393,7 @@ export function CommitDetails({
                 <Button
                   variant="ghost"
                   aria-label={`Apply ${diff.path} from the stash`}
-                  className="h-3.5 w-3.5 shrink-0 p-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                  className="size-5 shrink-0 p-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
                   onClick={() => void restoreFromStash([diff.path])}
                 >
                   <ArchiveRestore className="size-3.5 text-primary" />
@@ -695,7 +694,7 @@ export function CommitDetails({
               contentEditable
               suppressContentEditableWarning
               spellCheck={false}
-              className="mt-1.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-muted caret-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+              className="mt-1.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words p-2 font-sans text-xs leading-relaxed text-muted caret-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
               onBeforeInput={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
               onPaste={(e) => e.preventDefault()}

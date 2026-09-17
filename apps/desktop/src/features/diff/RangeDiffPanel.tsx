@@ -277,9 +277,9 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           </PaneHeader>
 
           {fileInfo.length > 0 && (
-            <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1.5">
+            <PaneHeader>
               <SearchInput value={filter} onChange={setFilter} onClose={() => setFilter('')} />
-            </div>
+            </PaneHeader>
           )}
 
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">

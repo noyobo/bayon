@@ -76,7 +76,8 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).toContain('aria-label="Resize blame columns"');
     expect(content).toContain('useDefaultLayout');
     expect(content).not.toContain('y: 6');
-    expect(content).toContain('!empty && !error && !blame');
+    expect(content).toContain(') : !blame ? (');
+    expect(content).not.toContain('top-10');
     expect(content).toContain('isGatedLargeText');
     expect(content).toContain('Show Blame');
     expect(content).toContain('windowedLineContent');
@@ -201,9 +202,13 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).not.toContain('PreviewGraphSlot');
     expect(layout).not.toContain('<Sidebar />');
     expect(layout).toContain('IslandPanel');
-    expect(layout).toContain('p-island');
+    expect(layout).toContain('px-island pt-island');
+    expect(layout).toContain("!terminalOpen && 'pb-island'");
     expect(layout).toContain('bg-canvas');
     expect(toolbar).toContain('useArrowFocusGroup');
+    expect(toolbar).toContain('mx-island flex shrink-0');
+    expect(toolbar).toContain('bg-island p-2');
+    expect(toolbar).not.toContain('flex h-12');
     expect(layout).toContain('id="graph" label="Commit graph"');
     expect(layout).toContain('id="inspector" label="Inspector"');
     expect(layout).toContain('id="file-view" label="File view"');
@@ -303,6 +308,10 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
+    const viewToggle = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewToggle.tsx'),
+      'utf8',
+    );
     expect(src).toMatch(
       /FileTypeIcon path=\{target\.path\}[\s\S]*\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
@@ -314,10 +323,13 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(src).not.toContain('>unstaged</Badge>');
     expect(src).not.toContain('>staged</Badge>');
     expect(src.indexOf('<DiffFileSize')).toBeLessThan(src.indexOf('<StageButton'));
-    expect(src.indexOf('aria-label="Inline diff"')).toBeLessThan(
+    expect(src.indexOf('<DiffViewToggle')).toBeLessThan(
       src.indexOf('aria-label="Close diff"'),
     );
     expect(src.indexOf('aria-label="Close diff"')).toBeLessThan(src.indexOf('<FilePathLabel'));
+    expect(viewToggle).toContain('pressed={split}');
+    expect(viewToggle).toContain("'Show inline diff'");
+    expect(viewToggle).toContain("'Show side-by-side diff'");
   });
 
   it('Blame and File history keep Close on the identity row', () => {
@@ -336,7 +348,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(blame.indexOf('aria-label="File history"')).toBeLessThan(
       blame.indexOf('aria-label="Close blame"'),
     );
-    expect(history.indexOf('aria-label="Inline diff"')).toBeLessThan(
+    expect(history.indexOf('<DiffViewToggle')).toBeLessThan(
       history.indexOf('aria-label="Close file history"'),
     );
     expect(blame.indexOf('<FileTypeIcon')).toBeLessThan(blame.indexOf('aria-label="Close blame"'));
@@ -572,6 +584,13 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('title="Working tree clean"');
     expect(working).toContain('description="There are no changes to commit."');
     expect(working).toContain('className="!bg-transparent [&>svg]:hidden"');
+    expect(working).toContain('Create empty commit…');
+    expect(working).toContain("setAllowEmpty(true)");
+    expect(working).toContain("allowEmpty,\n");
+    expect(working.match(/useUi\\.getState\\(\\)\\.focusCommitSummary\\(\\)/g)).toHaveLength(2);
+    expect(working).toContain('{(amend || allowEmpty) && (');
+    expect(working).toContain("event.key !== 'Escape'");
+    expect(working).toContain('Cancel (Esc)');
 
     const inspector = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/inspector/Inspector.tsx'),

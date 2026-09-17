@@ -1083,7 +1083,8 @@ export function SettingsDialog() {
                           </Button>
                         </Hint>
                         <button
-                          className="w-14 text-center font-mono text-xs text-muted hover:text-foreground"
+                          type="button"
+                          className="w-14 rounded px-1 py-0.5 text-center font-mono text-xs text-muted hover:text-foreground"
                           title="Reset zoom"
                           onClick={settings.zoomReset}
                         >

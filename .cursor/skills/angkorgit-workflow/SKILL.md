@@ -77,18 +77,28 @@ UI chrome details / a11y / IPC dual-path: **`angkorgit-frontend`**. Engine: **`a
 
 ### Column chrome vocabulary (say these names)
 
-When describing or editing workspace columns, use the shared primitives — do not hand-roll another `h-10` / `px-2` div:
+When describing or editing workspace columns, use the shared primitives — do not hand-roll another padded header div:
 
 | Name | What it is | Token lock |
 | --- | --- | --- |
-| **`PaneHeader`** | Fixed top strip of a column (Graph, Inspector, Diff…) | `h-10` + **`px-3`** + `bg-transparent` (`paneHeaderClass`); no hard `border-b` (islands separate by gap). Do **not** override height or horizontal padding. |
+| **`PaneHeader`** | Content-sized top strip of a column (Graph, Inspector, Diff…) | **`p-1.5`** + `bg-transparent` + `border-b border-border-subtle` (`paneHeaderClass`). Children determine height; do **not** override height or padding. |
 | **`IslandPanel`** | Tool-window plate on the canvas | `islandPanelClass` → `rounded-island bg-island shadow-island` |
+| **Toolbar** | Content-sized repository action island | `mx-island p-2`; controls determine height |
+| **Graph rows** | Virtualized rows with SVG lane geometry | fixed `ROW_HEIGHT` + `GRAPH_ROW_INSET_CLASS`; WIP and column header share the inset |
 | **`StickyListHeader`** | Sticky title *inside* a scrolling list (`WORKING COPY` groups, etc.) | `h-9` pane / group under it — not PaneHeader |
 | **`SearchInput`** | Filter/search field with glyph + clear | `h-7`, `border-border`, `bg-surface`, `shadow-sm` |
 | **`ToggleButton`** | Ghost icon on/off (filter, tree, wrap, reorder) | `pressed` → `text-primary` only, no fill |
 | **`PaneEmpty`** | Empty-pane blank | mark + title + one line |
 
-New column top chrome → import `PaneHeader`. Misaligned left edges → someone overrode `px-3`; fix the call site, do not fork padding.
+New column top chrome → import `PaneHeader`. Misaligned edges → someone overrode `p-1.5`; fix the call site, do not fork padding.
+
+### Spacing decision
+
+1. Classify the space: workspace structure, shared component chrome, or feature content.
+2. Workspace edges and pane alignment use the 6px compact rhythm (`island`, `p-1.5`, `px-1.5`). Ordinary siblings prefer CSS `gap`; a resizable seam uses `ResizeSeparator` as its only gap.
+3. Shared component chrome keeps the primitive's padding. Do not copy its numbers into callers or override the same spacing property from global CSS.
+4. Prefer symmetric padding and content-sized containers. Keep a fixed height only for a behavior/rendering contract such as virtualization, SVG lanes, or calibrated scrolling; name the shared constant.
+5. Search sibling implementations before changing spacing. Graph row, WIP row, and graph column header are one alignment set and move together.
 
 ## Demo fixtures (`bun run dev`)
 
@@ -131,7 +141,7 @@ Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-iss
   - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
    - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
-4. Column top strip? Use **`PaneHeader`** (`h-10` / `px-3`) — see vocabulary above. Do not invent a second header height or left inset.
+4. Column top strip? Use **`PaneHeader`** (`p-1.5`, content-sized) — see vocabulary above. Do not invent a fixed header height or another inset.
 5. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.
 6. User-facing? `CHANGELOG.md`.
 
@@ -166,7 +176,7 @@ English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `d
 ## Forbidden
 
 - Hex colors in components (tokens only: `bg-surface`, `text-foreground`)
-- Hand-rolled column top chrome (`h-10` / `px-2` divs) instead of **`PaneHeader`** / overriding its `px-3`
+- Hand-rolled column top chrome instead of **`PaneHeader`** / overriding its `p-1.5`
 - `console.log` / `any` without a reason
 - Interactive `<div>` without role/aria/keyboard
 - Native `title` on a node that already has `Hint` for the same string (double tip; `title` is not an a11y substitute)

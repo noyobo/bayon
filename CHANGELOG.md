@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Empty commits from a clean Working Copy.** Next to Amend last commit, Create empty commit opens the normal message editor and creates a new commit without rewriting published history — useful for Conventional Commit release and changelog triggers.
 - **Branch ops from ⌘K (and the native Branch menu).** Rename, discard all, update from main/master, compare to a branch (range diff), squash-merge, rebase, compare on the remote, and preview pull request — the GitHub Desktop Branch menu, without a sidebar. Native Merge / Rebase / Discard all no longer toast a stub.
 - **Overlong filenames keep their extension.** When even the basename is too wide, `FilePathLabel` drops the directory and ellipsizes the stem (`VeryLongComp...tsx`) via shared `truncateFilename` (#87).
 - **Graph Reorder mode.** Toolbar Hand toggles a session-only mode (the only difference from Desktop). Dragging shows a compact floating card — stacked with a count badge when ⌘/Ctrl multi-selecting. Drop on a commit opens a squash message dialog (Desktop prefill: onto summary + combined bodies); drop on the row edge reorders and runs immediately. Esc cancels the drag, then exits the mode (#85).
@@ -22,6 +23,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Pane headers share content-sized chrome.** Graph, Inspector, Diff, Editor, History, Blame, Range Diff, and Terminal now use the same `PaneHeader` inset and `border-border-subtle` divider while their controls determine height; Terminal no longer maintains separate header chrome.
 - **Working Copy follows GitHub Desktop's selection model.** Changed, staged, and conflicted files share one list without separate Changes / Staged groups. A checked file is included in the commit, an unchecked file is excluded, and a partially staged file is indeterminate. Optional folder-tree checkboxes apply recursively and reflect their descendants with checked / unchecked / indeterminate linkage. A clean tree uses the shared pane-empty layout instead of a lone text line.
 - **Active layout controls reset panel proportions.** Clicking the selected Standard or Preview control in the status bar restores that layout's default panel sizes; switching layouts still preserves each layout's saved proportions. Standalone status-bar icon buttons now keep a square hit area (#90).
 - **Semantic workspace keyboard focus.** Native Tab / Shift+Tab moves between controls; arrows stay inside their owning Composite and stop at its boundary. Tabster standardizes Toolbar, Status bar, and TabStrip navigation, while virtual lists keep their logical cursor and Editor/Terminal keep native keys. Go to Panel now jumps explicitly to Graph, Inspector, File view, or Terminal. Geometry scoring, sideways fallback, wrapping, and navigation/interaction mode are removed (ADR 0015, #91).
@@ -79,6 +81,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Terminal opens focused and closes with Escape.** Ctrl+` now transfers focus into a new terminal session, and global Escape closes the Terminal first even if focus has moved elsewhere.
+- **External commits keep Working Copy active.** Repository watcher refreshes now immediately confirm the current Working Copy selection before reloading HEAD, preventing a delayed Graph-to-Inspector update from reopening the previous commit when returning from another app.
 - **Keyboard focus indicators stay inside compound controls.** Raw controls and shared non-editable primitives use inset rings, so Graph Find segments, toolbars, tabs, status controls, and dialog buttons no longer collapse into a clipped blue edge inside rounded or `overflow-hidden` shells (#91).
 
 - **Narrow file lists keep the basename visible.** `FilePathLabel` let a long directory win the flex fight and `overflow-hidden` clipped the filename. Working Copy Changes/Staged also wrapped each row in `Hint` without `triggerClassName="min-w-0 w-full"`, so the label measured an unconstrained width and never ellipsized (Conflicts looked fine because they skip that Hint). Directory spans shrink, font probes copy faces, and file-row Hints constrain width (#86).

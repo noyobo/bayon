@@ -219,7 +219,7 @@ describe('terminal sessions', () => {
       expect(src).toContain('terminal.refresh(');
     });
 
-    it('Escape closes the panel only while the terminal is focused', () => {
+    it('focuses on open so Escape closes the active terminal panel', () => {
       const src = readFileSync(
         join(import.meta.dir, '../../apps/desktop/src/features/terminal/TerminalPanel.tsx'),
         'utf8',
@@ -227,6 +227,10 @@ describe('terminal sessions', () => {
       expect(src).toContain("event.key !== 'Escape'");
       expect(src).toContain("addEventListener('keydown', onKeyDown, true)");
       expect(src).not.toContain("combo: 'escape'");
+      expect(src).toContain('session.terminal.focus();');
+      expect(src).toContain('className="ml-auto flex h-full min-w-0 items-center"');
+      expect(src).toContain('<PaneHeader className="gap-0 overflow-hidden">');
+      expect(src).toContain('className="!h-7 px-0"');
     });
   });
 

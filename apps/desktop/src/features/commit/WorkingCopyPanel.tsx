@@ -140,7 +140,6 @@ function FileRow({
               ? `Exclude ${file.path} from commit`
               : `Include ${file.path} in commit`
           }
-          className="size-3.5"
           onCheckedChange={() => onPrimary(file)}
           onClick={(e) => e.stopPropagation()}
         />
@@ -266,6 +265,7 @@ export function WorkingCopyPanel() {
   const commitBoxHeight = useUi((s) => s.commitBoxHeight);
   const commitSummaryFocusSeq = useUi((s) => s.commitSummaryFocusSeq);
   const [resizing, setResizing] = useState(false);
+  const [allowEmpty, setAllowEmpty] = useState(false);
   const startResize = (event: React.MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
     const el = messageRef.current;
@@ -287,7 +287,14 @@ export function WorkingCopyPanel() {
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   };
-  const setAmend = (value: boolean) => useCommitDraft.getState().setAmend(path, value);
+  const setAmend = (value: boolean) => {
+    if (value) setAllowEmpty(false);
+    useCommitDraft.getState().setAmend(path, value);
+  };
+  const cancelSpecialCommit = () => {
+    setAmend(false);
+    setAllowEmpty(false);
+  };
   const [committing, setCommitting] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const aiReady = useAiReady();
@@ -394,7 +401,12 @@ export function WorkingCopyPanel() {
 
   useEffect(() => {
     setFileQuery('');
+    setAllowEmpty(false);
   }, [path]);
+
+  useEffect(() => {
+    if (allowEmpty && files.length > 0) setAllowEmpty(false);
+  }, [allowEmpty, files.length]);
 
   const followFileView = useFileViewFollow();
   const showDiff = (file: FileStatus, staged: boolean, mode: FileViewFollowMode = 'now') => {
@@ -588,6 +600,7 @@ export function WorkingCopyPanel() {
   const commit = async () => {
     if (!summary.trim() && !amend) return;
     if (amend && !amendReady) return;
+    if (!amend && !allowEmpty && stagedFiles.length === 0 && repo?.state !== 'merge') return;
     if (committingRef.current) return;
     committingRef.current = true;
     setCommitting(true);
@@ -604,10 +617,11 @@ export function WorkingCopyPanel() {
           label: `commit "${summary}"`,
           action: () => ipc.commit(path, message.trim()),
         });
-        toast.success('Committed');
+        toast.success(allowEmpty ? 'Created empty commit' : 'Committed');
       }
       setMessage('');
       setAmend(false);
+      setAllowEmpty(false);
       useAiWork.getState().setReview(path, null);
       await refreshStatus();
       await reloadGraph(path);
@@ -963,14 +977,44 @@ export function WorkingCopyPanel() {
         </ContextMenu>
       )}
 
-      {status === null ? null : files.length === 0 && !amend && repo?.state !== 'merge' ? (
-        <div className="shrink-0 border-t border-border-subtle px-3 py-2">
-          <Button variant="ghost" size="sm" className="text-muted" onClick={() => setAmend(true)}>
+      {status === null ? null : files.length === 0 &&
+        !amend &&
+        !allowEmpty &&
+        repo?.state !== 'merge' ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-1 border-t border-border-subtle px-3 py-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted"
+            onClick={() => {
+              setAmend(true);
+              useUi.getState().focusCommitSummary();
+            }}
+          >
             <MessageCircleReply className="size-3" /> Amend last commit…
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted"
+            onClick={() => {
+              setAmend(false);
+              setAllowEmpty(true);
+              useUi.getState().focusCommitSummary();
+            }}
+          >
+            <MessageCirclePlus className="size-3" /> Create empty commit…
           </Button>
         </div>
       ) : (
-        <div className="relative shrink-0 border-t border-border-subtle p-3">
+        <div
+          className="relative shrink-0 border-t border-border-subtle p-3"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || (!amend && !allowEmpty)) return;
+            event.preventDefault();
+            cancelSpecialCommit();
+          }}
+        >
           <div
             role="separator"
             aria-orientation="horizontal"
@@ -1080,7 +1124,7 @@ export function WorkingCopyPanel() {
                   {summary.length}/72
                 </span>
               )}
-              {showAi && (
+              {showAi && !allowEmpty && (
                 <Hint
                   label={
                     aiBusy
@@ -1133,11 +1177,13 @@ export function WorkingCopyPanel() {
             />
           </EditableShell>
           <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-            <label className="mr-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
-              <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />
-              <MessageCircleReply className="size-3" /> Amend
-            </label>
-            {showAi && (
+            {!allowEmpty && (
+              <label className="mr-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
+                <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />
+                <MessageCircleReply className="size-3" /> Amend
+              </label>
+            )}
+            {showAi && !allowEmpty && (
               <Hint
                 label={
                   stagedFiles.length === 0
@@ -1174,6 +1220,15 @@ export function WorkingCopyPanel() {
                 </Button>
               </Hint>
             )}
+            {(amend || allowEmpty) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={cancelSpecialCommit}
+              >
+                Cancel (Esc)
+              </Button>
+            )}
             <Hint
               label={commitButtonHint({
                 committing,
@@ -1182,6 +1237,7 @@ export function WorkingCopyPanel() {
                 amendReady,
                 stagedCount: stagedFiles.length,
                 isMerge: repo?.state === 'merge',
+                allowEmpty,
               })}
             >
               <Button
@@ -1189,7 +1245,10 @@ export function WorkingCopyPanel() {
                 disabled={
                   committing ||
                   (!summary.trim() && !amend) ||
-                  (stagedFiles.length === 0 && !amend && repo?.state !== 'merge') ||
+                  (stagedFiles.length === 0 &&
+                    !amend &&
+                    !allowEmpty &&
+                    repo?.state !== 'merge') ||
                   (amend && !amendReady)
                 }
                 onClick={() => void commit()}
@@ -1199,7 +1258,9 @@ export function WorkingCopyPanel() {
                 ) : (
                   <MessageCircleCheck className="size-3.5" />
                 )}
-                {amend
+                {allowEmpty
+                  ? 'Create empty commit'
+                  : amend
                   ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
                   : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
               </Button>
