@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { useArrowFocusGroup } from '../focus';
 import { cn } from '../lib/cn';
 
+const CONNECTED_SHOULDER_PATH = 'M10 0V10H0C5.523 10 10 5.523 10 0Z';
+
 export interface TabStripItem<T = string> {
   id: T;
   label: string;
@@ -18,6 +20,7 @@ export interface TabStripProps<T = string> {
   showHints?: boolean;
   hintContent?: (index: number) => string;
   size?: 'sm' | 'md';
+  variant?: 'plate' | 'connected';
   className?: string;
   onWheel?: (e: React.WheelEvent<HTMLDivElement>) => void;
   renderExtraContent?: (item: TabStripItem<T>, index: number) => ReactNode;
@@ -41,6 +44,7 @@ export function TabStrip<T extends string>({
   showHints = false,
   hintContent,
   size = 'md',
+  variant = 'plate',
   className,
   onWheel,
   renderExtraContent,
@@ -74,6 +78,7 @@ export function TabStrip<T extends string>({
       role="tablist"
       className={cn(
         'scrollbar-none flex h-full min-w-0 items-stretch gap-0.5 overflow-x-auto',
+        variant === 'connected' && '-mx-2.5 px-2.5',
         className,
       )}
       data-tab-hints={showHints || undefined}
@@ -96,12 +101,24 @@ export function TabStrip<T extends string>({
               padding,
               maxTabWidth,
               active
-                ? 'bg-primary/15 text-primary'
+                ? variant === 'connected'
+                  ? 'z-[1] overflow-visible rounded-t-island rounded-b-none bg-island text-foreground'
+                  : 'bg-primary/15 text-primary'
                 : 'text-muted hover:bg-surface-raised hover:text-foreground',
               draggingId === item.id && 'opacity-40',
               dropTargetId === item.id && 'ring-1 ring-inset ring-primary/60',
             )}
           >
+            {active && variant === 'connected' && (
+              <svg
+                aria-hidden
+                focusable="false"
+                viewBox="0 0 10 10"
+                className="pointer-events-none absolute -left-2.5 bottom-0 size-2.5 fill-island"
+              >
+                <path d={CONNECTED_SHOULDER_PATH} />
+              </svg>
+            )}
             <button
               type="button"
               role="tab"
@@ -157,6 +174,16 @@ export function TabStrip<T extends string>({
             >
               <X className={iconSize} />
             </button>
+            {active && variant === 'connected' && (
+              <svg
+                aria-hidden
+                focusable="false"
+                viewBox="0 0 10 10"
+                className="pointer-events-none absolute -right-2.5 bottom-0 size-2.5 fill-island"
+              >
+                <path d={CONNECTED_SHOULDER_PATH} transform="translate(10 0) scale(-1 1)" />
+              </svg>
+            )}
           </div>
         );
       })}

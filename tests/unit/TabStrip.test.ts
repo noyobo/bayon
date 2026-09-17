@@ -14,6 +14,10 @@ const titleBarSrc = readFileSync(
   join(import.meta.dir, '../../apps/desktop/src/components/TitleBarOverlay.tsx'),
   'utf8',
 );
+const toolbarSrc = readFileSync(
+  join(import.meta.dir, '../../apps/desktop/src/components/Toolbar.tsx'),
+  'utf8',
+);
 
 describe('TabStrip types', () => {
   it('TabStripItem has correct structure', () => {
@@ -60,12 +64,14 @@ describe('TabStrip types', () => {
       showHints: true,
       hintContent: (index) => `Hint ${index}`,
       size: 'sm',
+      variant: 'connected',
       draggable: true,
       className: 'custom-class',
     };
 
     expect(props.showHints).toBe(true);
     expect(props.size).toBe('sm');
+    expect(props.variant).toBe('connected');
     expect(props.draggable).toBe(true);
     expect(props.className).toBe('custom-class');
     expect(props.hintContent?.(0)).toBe('Hint 0');
@@ -160,6 +166,19 @@ describe('TabStrip types', () => {
 describe('TabStrip layout contract', () => {
   it('active tab uses the theme color as background', () => {
     expect(tabStripSrc).toContain('bg-primary/15 text-primary');
+  });
+
+  it('lets title-bar tabs connect to the toolbar without changing the default plate', () => {
+    expect(tabStripSrc).toContain("variant?: 'plate' | 'connected'");
+    expect(tabStripSrc).toContain("variant = 'plate'");
+    expect(tabStripSrc).toContain('rounded-t-island rounded-b-none bg-island text-foreground');
+    expect(tabStripSrc).toContain('CONNECTED_SHOULDER_PATH');
+    expect(tabStripSrc).toContain('size-2.5 fill-island');
+    expect(tabStripSrc).toContain('transform="translate(10 0) scale(-1 1)"');
+    expect(tabStripSrc).toContain("variant === 'connected' && '-mx-2.5 px-2.5'");
+    expect(titleBarSrc).toContain('variant="connected"');
+    expect(titleBarSrc).toContain('bg-canvas pt-[3px]');
+    expect(toolbarSrc).toContain('rounded-island bg-island');
   });
 
   it('fills parent height so title-bar tabs are not content-sized', () => {

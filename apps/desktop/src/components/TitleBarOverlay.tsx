@@ -133,7 +133,7 @@ export function TitleBarOverlay() {
   return (
     <div
       className={cn(
-        'flex h-[38px] shrink-0 items-stretch gap-2 bg-canvas py-[3px] pr-2',
+        'flex h-[38px] shrink-0 items-stretch gap-2 bg-canvas pt-[3px] pr-2',
         !isMac && 'pl-2',
       )}
       onPointerDown={startWindowDrag}
@@ -159,6 +159,7 @@ export function TitleBarOverlay() {
           showHints={showHints}
           hintContent={(index) => `${isMac ? '⌘' : 'Ctrl+'} ${index + 1}`}
           size="md"
+          variant="connected"
           draggable
           onDragStart={(path, e) => {
             setDraggingTab(path);

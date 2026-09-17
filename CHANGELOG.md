@@ -27,6 +27,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Repository tabs connect to the toolbar.** The selected title-bar tab now uses the toolbar surface and reaches its top edge, giving repository chrome the joined browser-tab treatment while other tab strips keep their primary plate (#103).
 - **Commit Details separates message context from Files.** A subtle internal divider and raised surface frame a compact avatar / commit subject / author / time / hash header without creating a nested island. The body uses a calm reading plate; smaller tag badges wrap below a hairline, visually separating npm package names from versions, with long lists capped at two rows until expanded (#96).
 - **Clean repositories open on the latest commit.** Like GitHub Desktop history, the graph selects its first commit when no working-copy row exists; dirty repositories still open on Working Copy (#92).
 - **Pane headers share content-sized chrome.** Graph, Inspector, Diff, Editor, History, Blame, Range Diff, and Terminal now use the same `PaneHeader` inset and `border-border-subtle` divider while their controls determine height; Terminal no longer maintains separate header chrome.
@@ -54,7 +55,7 @@ All notable changes to AngKorGit are documented here. The format follows
 - **RelativeTime uses tabular-nums on Inter.** No longer forces JetBrains Mono; alignment stays via `tabular-nums` (ADR 0010, #76).
 - **Amend commit stays off until it would change HEAD.** Empty message (keep current) with nothing staged disables the button; hover explains to stage files or edit the message (#74). The label always shows `N files`.
 - **Context menus share one compact chrome.** Right-click on commits, refs, files, the sidebar, and Welcome uses the same 11px items and a subject row (mark + name + rule). The graph commit menu shows the short hash and summary, and can copy the full hash.
-- **The current repo / terminal tab uses the theme color.** Active TabStrip items are `bg-primary/15 text-primary`, not a raised surface.
+- **The current terminal tab uses the theme color.** Default active TabStrip items are `bg-primary/15 text-primary`, not a raised surface.
 - **The empty Preview dock is no longer a lone sentence.** It keeps “Select a file to preview”, adds a file mark, a line that Diff / Blame / History open there, and ↑↓ for Files.
 - **Pane empty states share that blank.** Diff, Blame, History, the graph, and range compare use the same mark + title + line — not a lone faint sentence. Filter “no match” rows stay as they are.
 - **A highlighted file is the preview.** Clicking the selected row again does not dismiss Diff / Blame / History. Escape, ←, and Close still dismiss the preview and clear the list highlight, so “Select a file to preview” never sits next to a selected row.
