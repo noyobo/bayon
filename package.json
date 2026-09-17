@@ -34,6 +34,7 @@
     "test:e2e": "rstest tests/e2e/smoke.test.ts",
     "test:e2e:server": "bun --filter @angkorgit/desktop dev",
     "icons": "bun scripts/generate-icons.mjs",
+    "themes:generate": "bun scripts/generate-themes.ts",
     "prepare": "husky"
   },
   "lint-staged": {

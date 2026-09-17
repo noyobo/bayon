@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'bun:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { StatusBadge } from '../../apps/desktop/src/components/StatusBadge';
 
 describe('StatusBadge', () => {
   it('is a fixed-size circle for A M D R !', () => {
-    const src = readFileSync(
-      join(import.meta.dir, '../../apps/desktop/src/components/StatusBadge.tsx'),
-      'utf8',
+    const badges = ['new', 'modified', 'deleted', 'renamed', 'conflicted'].map((kind) =>
+      renderToStaticMarkup(createElement(StatusBadge, { kind })),
     );
-    expect(src).toContain('size-3.5');
-    expect(src).toContain('p-0');
-    expect(src).toContain("mark: 'A'");
-    expect(src).toContain("mark: 'M'");
-    expect(src).toContain("mark: 'D'");
-    expect(src).toContain("mark: 'R'");
-    expect(src).toContain("mark: '!'");
+    expect(badges.every((badge) => badge.includes('size-3.5') && badge.includes('p-0'))).toBe(true);
+    expect(badges.map((badge) => badge.match(/>([^<>])<\//)?.[1])).toEqual([
+      'A',
+      'M',
+      'D',
+      'R',
+      '!',
+    ]);
   });
 
   it('is what file rows use instead of a free-sized Badge', () => {

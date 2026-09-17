@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'bun:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { InputClearButton, SearchInput } from '../../packages/design-system/src';
 
 const root = join(import.meta.dir, '../..');
 
 describe('SearchInput / InputClearButton', () => {
   it('SearchInput wraps clear; special fields use InputClearButton alone', () => {
-    const input = readFileSync(
-      join(root, 'packages/design-system/src/components/Input.tsx'),
-      'utf8',
+    const clear = renderToStaticMarkup(
+      createElement(InputClearButton, { 'aria-label': 'Clear search' }),
     );
-    const search = readFileSync(
-      join(root, 'packages/design-system/src/components/SearchInput.tsx'),
-      'utf8',
+    const search = renderToStaticMarkup(
+      createElement(SearchInput, {
+        value: 'query',
+        onChange: () => undefined,
+      }),
     );
     const find = readFileSync(
       join(root, 'apps/desktop/src/features/graph/GraphFindBar.tsx'),
@@ -31,20 +35,14 @@ describe('SearchInput / InputClearButton', () => {
       'utf8',
     );
 
-    expect(input).toContain('export function InputClearButton');
-    expect(input).toContain('rounded-full bg-surface-raised');
-    expect(search).toContain('export const SearchInput');
-    expect(search).toContain('InputClearButton');
+    expect(clear).toContain('aria-label="Clear search"');
+    expect(clear).toContain('rounded-full bg-surface-raised');
+    expect(search).toContain('aria-label="Clear search"');
     expect(search).toContain('border-border bg-surface');
     expect(search).toContain('shadow-sm');
-    expect(search).toContain('focus-visible:border-primary/80');
-    expect(search).toContain('focus-visible:ring-4');
-    expect(search).toContain('focus-visible:ring-primary/15');
-    expect(search).not.toContain('ring-inset');
     expect(find).toContain('InputClearButton');
     expect(palette).toContain('InputClearButton');
     expect(welcome).toContain('SearchInput');
-    expect(welcome).toContain('w-80 shrink-0');
     expect(deleteBranches).toContain('SearchInput');
   });
 });

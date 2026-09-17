@@ -119,6 +119,17 @@ _Avoid_: list item（那是 Composite 内的一行）, nested island
 
 ## Chrome
 
+**Editable focus**:
+The active treatment for editable Island items: a highlighted border plus a soft outer halo.
+A standalone field owns its frame; a compound editor uses one `EditableShell` around all nested
+fields.
+_Avoid_: input ring（当复合编辑器的外壳才是 active item）, focus-within classes in feature code
+
+**Theme registry**:
+The design-system contract that owns theme identity, palette, light/dark pairing, swatches, semantic
+role derivation, and generated CSS.
+_Avoid_: theme list（仅指设置页显示的数据）, themes.css（生成产物，不是主题定义）
+
 **File type icon**:
 The glyph for what kind of file a path is, keyed by the current path's filename. It sits next to the path on a File view, and on file lists in the Working copy, Commit details, Range diff, and Conflict resolver. It does not replace the Surface's own icon.
 _Avoid_: language icon（那是高亮的 languageOf）, editor icon（那是 External Editor）, folder icon（目录仍是 lucide Folder）, vscode-icons, file preview icon

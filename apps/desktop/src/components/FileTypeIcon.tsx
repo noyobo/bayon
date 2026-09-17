@@ -1,5 +1,5 @@
-import { cn } from '@angkorgit/design-system';
-import { themeBase, useSettings } from '@/features/settings/store';
+import { cn, themeBase } from '@angkorgit/design-system';
+import { useSettings } from '@/features/settings/store';
 import { fileTypeIconId } from '@/shared/fileTypeIcon';
 
 export function FileTypeIcon({ path, className }: { path: string; className?: string }) {

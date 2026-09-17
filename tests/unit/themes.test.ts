@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { THEMES, THEME_PAIRS, themeBase } from '../../apps/desktop/src/features/settings/store';
+import {
+  applyTheme,
+  effectiveThemePalette,
+  generateThemesCss,
+  THEMES,
+  THEME_PAIRS,
+  themeBase,
+} from '../../packages/design-system/src';
 
-describe('WebStorm theme', () => {
-  it('registers a selectable light and dark theme pair', () => {
+describe('theme registry', () => {
+  it('registers the WebStorm light and dark pair', () => {
     expect(THEMES.find((theme) => theme.id === 'webstorm-dark')).toMatchObject({
       label: 'WebStorm Dark',
       base: 'dark',
@@ -23,29 +30,68 @@ describe('WebStorm theme', () => {
     expect(themeBase('webstorm-light')).toBe('light');
   });
 
-  it('defines canvas, island, surface, text, and syntax tokens', () => {
+  it('provides complete effective palettes and derived swatches', () => {
+    for (const theme of ['webstorm-light', 'webstorm-dark'] as const) {
+      const palette = effectiveThemePalette(theme);
+      for (const token of [
+        'canvas',
+        'island',
+        'surface',
+        'surface-raised',
+        'foreground',
+        'muted-foreground',
+        'syntax-keyword',
+        'syntax-string',
+        'syntax-function',
+        'shadow-island',
+      ]) {
+        expect(palette[token]).toBeDefined();
+      }
+    }
+    for (const theme of THEMES) {
+      expect(
+        [theme.swatch.bg, theme.swatch.fg, ...theme.swatch.dots].every((color) =>
+          /^#[\da-f]{6}$/.test(color),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('derives shell roles and keeps only intentional canvas exceptions', () => {
+    for (const theme of THEMES) {
+      const palette = effectiveThemePalette(theme.id);
+      expect(palette.island).toBe(palette.surface);
+      expect(palette.glass).toBe(palette.surface);
+      expect(palette['island-border']).toBe(palette['border-subtle']);
+      if (theme.id !== 'angkor-dusk' && theme.id !== 'angkor-dawn') {
+        expect(palette.canvas).toBe(palette.background);
+      }
+    }
+    expect(effectiveThemePalette('angkor-dusk').canvas).not.toBe(
+      effectiveThemePalette('angkor-dusk').background,
+    );
+    expect(effectiveThemePalette('angkor-dawn').canvas).not.toBe(
+      effectiveThemePalette('angkor-dawn').background,
+    );
+  });
+
+  it('keeps generated CSS synchronized with the registry', () => {
     const css = readFileSync(join(import.meta.dir, '../../packages/design-system/src/themes.css'), {
       encoding: 'utf8',
     });
-    for (const theme of ['light', 'dark']) {
-      const block = css.match(
-        new RegExp(`\\.theme-webstorm-${theme}\\s*\\{(?<tokens>[\\s\\S]*?)\\}`),
-      )?.groups?.tokens;
-      expect(block).toBeDefined();
-      for (const token of [
-        '--canvas',
-        '--island',
-        '--surface',
-        '--surface-raised',
-        '--foreground',
-        '--muted-foreground',
-        '--syntax-keyword',
-        '--syntax-string',
-        '--syntax-function',
-        '--shadow-island',
-      ]) {
-        expect(block).toContain(token);
-      }
-    }
+    expect(css).toBe(generateThemesCss());
+  });
+
+  it('applies one known theme class without removing unrelated classes', () => {
+    const root = document.createElement('html');
+    root.className = 'dark theme-github-dark host-class';
+
+    applyTheme(root, 'webstorm-light');
+
+    expect(root.classList.contains('light')).toBe(true);
+    expect(root.classList.contains('dark')).toBe(false);
+    expect(root.classList.contains('theme-github-dark')).toBe(false);
+    expect(root.classList.contains('theme-webstorm-light')).toBe(true);
+    expect(root.classList.contains('host-class')).toBe(true);
   });
 });

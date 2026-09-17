@@ -5,6 +5,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  EditableShell,
   Hint,
   Input,
   InputClearButton,
@@ -246,12 +247,9 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <div
+      <EditableShell
         ref={rootRef}
-        data-island-nav-item
-        data-island-interactive
-        data-island-editable-frame
-        className="relative flex h-7 min-w-0 w-72 shrink items-stretch overflow-hidden rounded-md border border-border bg-surface shadow-sm focus-within:border-primary/80 focus-within:ring-4 focus-within:ring-primary/15"
+        className="relative flex h-7 min-w-0 w-72 shrink items-stretch overflow-hidden"
       >
         <DropdownMenu>
           <Hint
@@ -433,7 +431,7 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
             </ul>,
             document.body,
           )}
-      </div>
+      </EditableShell>
 
       {find &&
         (find.loading && find.matches.length === 0 ? (

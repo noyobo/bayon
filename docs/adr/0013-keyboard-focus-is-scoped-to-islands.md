@@ -8,6 +8,8 @@ editable text use a highlighted primary border plus a soft 4px outer halo at 15%
 so their editable surface remains clear.
 The frame follows the component boundary: a standalone field frames itself, while a compound
 editor such as Graph Find or Commit message frames its outer shell once, never every nested field.
+The design system owns both adapters: `Input`/`Textarea` mark standalone fields and `EditableShell`
+owns compound editor chrome. Island selectors stay in `island-focus.css`, not application globals.
 The island remains the routing scope but draws no additional frame. Persistent selected or pressed
 state remains primary text and is independent of keyboard focus.
 

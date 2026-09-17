@@ -20,6 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubject,
+  EditableShell,
   Hint,
   Logo,
   requestIslandNavigation,
@@ -1286,12 +1287,7 @@ export function WorkingCopyPanel() {
               </div>
             </div>
           )}
-          <div
-            data-island-nav-item
-            data-island-interactive
-            data-island-editable-frame
-            className="rounded-md border border-border bg-surface shadow-sm transition-colors"
-          >
+          <EditableShell>
             <div className="relative flex items-center">
               <input
                 ref={summaryRef}
@@ -1374,7 +1370,7 @@ export function WorkingCopyPanel() {
                 commitBoxHeight === null ? 'max-h-[260px]' : 'max-h-[600px] overflow-y-auto',
               )}
             />
-          </div>
+          </EditableShell>
           <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
             <label className="mr-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
               <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />

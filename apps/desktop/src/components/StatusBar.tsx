@@ -209,7 +209,7 @@ export function StatusBar() {
         <button
           type="button"
           className={cn(
-            'flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground',
+            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
             workspaceLayout === 'standard' && 'text-primary',
           )}
           aria-label="Standard layout"
@@ -223,7 +223,7 @@ export function StatusBar() {
         <button
           type="button"
           className={cn(
-            'flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground',
+            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
             workspaceLayout === 'preview' && 'text-primary',
           )}
           aria-label="Preview layout"
@@ -310,7 +310,7 @@ export function StatusBar() {
       >
         <button
           type="button"
-          className="flex select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground"
+          className="flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground"
           aria-label="Settings"
           onClick={() => openDialog('settings')}
         >

@@ -1,4 +1,11 @@
-import { Spinner, TooltipProvider } from '@angkorgit/design-system';
+import {
+  applyAccent,
+  applyTheme,
+  Spinner,
+  themeBase,
+  themeForSystem,
+  TooltipProvider,
+} from '@angkorgit/design-system';
 import { MotionConfig } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
@@ -23,7 +30,7 @@ const RepositoryPage = lazy(() =>
 import { type CliRequest, ipc, listen } from '@/core/ipc';
 import { handleMenuEvent } from '@/features/menu/menuHandler';
 import { useRepo } from '@/features/repository/store';
-import { applyTheme, themeBase, useSettings } from '@/features/settings/store';
+import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
 import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
@@ -133,6 +140,9 @@ function Shell() {
 
 export function App() {
   const theme = useSettings((s) => s.theme);
+  const accent = useSettings((s) => s.accent);
+  const followSystem = useSettings((s) => s.followSystem);
+  const themePairId = useSettings((s) => s.themePairId);
   const reduceMotion = useSettings((s) => s.reduceMotion);
   const sshKeyPath = useSettings((s) => s.sshKeyPath);
   const sshUseAgent = useSettings((s) => s.sshUseAgent);
@@ -140,8 +150,21 @@ export function App() {
   const hintsSuspended = useUi((s) => s.hintsSuspended);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const syncTheme = () => {
+      const target = followSystem ? themeForSystem(theme, themePairId, mediaQuery.matches) : theme;
+      applyTheme(document.documentElement, target);
+      if (followSystem && target !== theme) useSettings.setState({ theme: target });
+    };
+    syncTheme();
+    if (!followSystem) return;
+    mediaQuery.addEventListener('change', syncTheme);
+    return () => mediaQuery.removeEventListener('change', syncTheme);
+  }, [followSystem, theme, themePairId]);
+
+  useEffect(() => {
+    applyAccent(document.documentElement, accent);
+  }, [accent]);
 
   useEffect(() => {
     void ipc.setCredentialPrefs(sshKeyPath.trim() || null, sshUseAgent, useCredentialHelper);

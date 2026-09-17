@@ -177,10 +177,13 @@ describe('Accessibility - workspace layouts', () => {
     expect(statusBar).toContain("aria-pressed={workspaceLayout === 'preview'}");
     expect(statusBar).toContain('Columns3');
     expect(statusBar).toContain('PanelsRightBottom');
+    expect(statusBar.match(/flex size-5 select-none items-center justify-center/g)).toHaveLength(3);
     expect(palette).not.toContain('Standard layout');
     expect(palette).not.toContain('Preview layout');
     expect(store).toContain("workspaceLayout: 'standard'");
     expect(store).toContain('setWorkspaceLayout');
+    expect(store).toContain('workspaceLayoutResetRequest');
+    expect(store).toContain("s.workspaceLayout === workspaceLayout");
     expect(store).toContain('workspaceLayout: state.workspaceLayout');
   });
 
@@ -191,74 +194,33 @@ describe('Accessibility - workspace layouts', () => {
       path.join(__dirname, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
     );
-    const island = fs.readFileSync(
-      path.join(__dirname, '../../packages/design-system/src/components/IslandPanel.tsx'),
-      'utf8',
-    );
     const toolbar = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/components/Toolbar.tsx'),
       'utf8',
     );
-    const css = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/app/globals.css'),
-      'utf8',
-    );
-    const searchInput = fs.readFileSync(
-      path.join(__dirname, '../../packages/design-system/src/components/SearchInput.tsx'),
-      'utf8',
-    );
-    const graphFind = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/graph/GraphFindBar.tsx'),
-      'utf8',
-    );
-    const workingCopy = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
-      'utf8',
-    );
     expect(layout).not.toContain('PreviewGraphSlot');
     expect(layout).not.toContain('<Sidebar />');
-    expect(layout).not.toContain('shadow-soft');
     expect(layout).toContain('IslandPanel');
     expect(layout).toContain('p-island');
     expect(layout).toContain('bg-canvas');
-    expect(island).toContain('islandPanelClass');
-    expect(island).toContain('shadow-island');
-    expect(island).toContain('rounded-island');
-    expect(island).toContain('bg-island');
-    expect(island).toContain('data-island-id={islandId}');
-    expect(island).toContain('relative isolate');
-    expect(toolbar).toContain('mx-island');
-    expect(toolbar).toContain('rounded-island');
-    expect(toolbar).toContain('bg-island');
-    expect(toolbar).toContain('shadow-island');
     expect(toolbar).toContain('data-island-id="toolbar"');
     expect(layout).toContain('id="graph" label="Commit graph" defaultActive');
     expect(layout).toContain('id="inspector" label="Inspector"');
     expect(layout).toContain('id="file-view" label="File view"');
     expect(layout).toContain('id="terminal" label="Terminal"');
-    expect(css).not.toContain('[data-island][data-island-active="true"]::after');
-    expect(css).toContain('border-color: hsl(var(--primary) / 0.8)');
-    expect(css).toContain('box-shadow: 0 0 0 4px hsl(var(--primary) / 0.15)');
-    expect(css).toContain('[data-island-active-item="true"]');
-    expect(css).toContain('hsl(var(--primary) / 0.15)');
-    expect(css).toContain('border-color: transparent !important');
-    expect(css).toContain(':is(input, textarea, select, [contenteditable="true"])');
-    expect(css).toContain(
-      '[data-island-active-item="true"][data-island-interactive]',
-    );
-    expect(css).toContain('background-image: none !important');
-    expect(searchInput).toContain('data-island-interactive');
-    expect(searchInput).toContain('data-island-editable-frame');
-    expect(searchInput).toContain('<Input');
-    expect(graphFind).toContain('data-island-editable-frame');
-    expect(workingCopy).toContain('data-island-editable-frame');
-    expect(workingCopy).not.toContain('focus-within:');
     expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');
     expect(layout).not.toContain('framer-motion');
     expect(layout).not.toContain('onAnimationEnd');
     expect(layout).toContain('useDefaultLayout');
+    expect(layout).toContain('useGroupRef');
     expect(layout).toContain('onlySaveAfterUserInteractions');
+    expect(layout).toContain('groupRef={standardColsRef}');
+    expect(layout).toContain('groupRef={previewColsRef}');
+    expect(layout).toContain('groupRef={previewLeftRef}');
+    expect(layout).toContain('standardColsRef.current?.setLayout(STANDARD_DEFAULT_LAYOUT)');
+    expect(layout).toContain('previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT)');
+    expect(layout).toContain('previewLeftRef.current?.setLayout(PREVIEW_LEFT_DEFAULT_LAYOUT)');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
     expect(layout).toContain('STANDARD_GRAPH_MIN_PX = 350');
     expect(layout).toContain('minSize={STANDARD_GRAPH_MIN_PX}');

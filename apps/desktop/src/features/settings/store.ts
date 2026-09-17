@@ -12,206 +12,16 @@ import {
 } from '@angkorgit/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import {
+  findThemePair,
+  type AccentId,
+  type Theme,
+} from '@angkorgit/design-system';
 import { ipc, isTauri } from '@/core/ipc';
-
-export type Theme =
-  | 'dark'
-  | 'light'
-  | 'angkor-dusk'
-  | 'angkor-dawn'
-  | 'vscode-dark'
-  | 'vscode-light'
-  | 'github-dark'
-  | 'github-light'
-  | 'webstorm-dark'
-  | 'webstorm-light'
-  | 'one-dark-pro'
-  | 'tokyo-night'
-  | 'catppuccin-mocha'
-  | 'catppuccin-latte'
-  | 'dracula'
-  | 'nord'
-  | 'ayu-dark'
-  | 'ayu-light';
-
-export interface ThemeMeta {
-  id: Theme;
-  label: string;
-  base: 'dark' | 'light';
-  swatch: { bg: string; fg: string; dots: [string, string, string] };
-}
-
-export const THEMES: ThemeMeta[] = [
-  {
-    id: 'dark',
-    label: 'AngKor Dark',
-    base: 'dark',
-    swatch: { bg: '#0d1220', fg: '#e5e9f0', dots: ['#d97706', '#22c55e', '#38bdf8'] },
-  },
-  {
-    id: 'light',
-    label: 'AngKor Light',
-    base: 'light',
-    swatch: { bg: '#f5f7fa', fg: '#1b2437', dots: ['#d97706', '#15803d', '#0369a1'] },
-  },
-  {
-    id: 'angkor-dusk',
-    label: 'Angkor Dusk',
-    base: 'dark',
-    swatch: { bg: '#1e150d', fg: '#eae1d1', dots: ['#e08c16', '#22c55e', '#38bdf8'] },
-  },
-  {
-    id: 'angkor-dawn',
-    label: 'Angkor Dawn',
-    base: 'light',
-    swatch: { bg: '#f3edde', fg: '#31251a', dots: ['#b45f06', '#15803d', '#0369a1'] },
-  },
-  {
-    id: 'vscode-dark',
-    label: 'VS Code Dark+',
-    base: 'dark',
-    swatch: { bg: '#1e1e1e', fg: '#d4d4d4', dots: ['#569cd6', '#ce9178', '#dcdcaa'] },
-  },
-  {
-    id: 'vscode-light',
-    label: 'VS Code Light+',
-    base: 'light',
-    swatch: { bg: '#ffffff', fg: '#333333', dots: ['#0000ff', '#a31515', '#795e26'] },
-  },
-  {
-    id: 'github-dark',
-    label: 'GitHub Dark',
-    base: 'dark',
-    swatch: { bg: '#0d1117', fg: '#c9d1d9', dots: ['#ff7b72', '#a5d6ff', '#d2a8ff'] },
-  },
-  {
-    id: 'github-light',
-    label: 'GitHub Light',
-    base: 'light',
-    swatch: { bg: '#ffffff', fg: '#24292f', dots: ['#cf222e', '#0a3069', '#8250df'] },
-  },
-  {
-    id: 'webstorm-dark',
-    label: 'WebStorm Dark',
-    base: 'dark',
-    swatch: { bg: '#0b0d13', fg: '#ced2df', dots: ['#cf8e6d', '#6aab73', '#56a8f5'] },
-  },
-  {
-    id: 'webstorm-light',
-    label: 'WebStorm Light',
-    base: 'light',
-    swatch: { bg: '#f4f5f7', fg: '#2b2d30', dots: ['#0033b3', '#067d17', '#871094'] },
-  },
-  {
-    id: 'one-dark-pro',
-    label: 'One Dark Pro',
-    base: 'dark',
-    swatch: { bg: '#282c34', fg: '#abb2bf', dots: ['#c678dd', '#98c379', '#61afef'] },
-  },
-  {
-    id: 'tokyo-night',
-    label: 'Tokyo Night',
-    base: 'dark',
-    swatch: { bg: '#1a1b26', fg: '#c0caf5', dots: ['#bb9af7', '#9ece6a', '#7aa2f7'] },
-  },
-  {
-    id: 'catppuccin-mocha',
-    label: 'Catppuccin Mocha',
-    base: 'dark',
-    swatch: { bg: '#1e1e2e', fg: '#cdd6f4', dots: ['#cba6f7', '#a6e3a1', '#89b4fa'] },
-  },
-  {
-    id: 'catppuccin-latte',
-    label: 'Catppuccin Latte',
-    base: 'light',
-    swatch: { bg: '#eff1f5', fg: '#4c4f69', dots: ['#8839ef', '#40a02b', '#1e66f5'] },
-  },
-  {
-    id: 'dracula',
-    label: 'Dracula',
-    base: 'dark',
-    swatch: { bg: '#282a36', fg: '#f8f8f2', dots: ['#ff79c6', '#f1fa8c', '#50fa7b'] },
-  },
-  {
-    id: 'nord',
-    label: 'Nord',
-    base: 'dark',
-    swatch: { bg: '#2e3440', fg: '#d8dee9', dots: ['#81a1c1', '#a3be8c', '#88c0d0'] },
-  },
-  {
-    id: 'ayu-dark',
-    label: 'Ayu Dark',
-    base: 'dark',
-    swatch: { bg: '#0a0e14', fg: '#b3b1ad', dots: ['#ff8f40', '#c2d94c', '#ffb454'] },
-  },
-  {
-    id: 'ayu-light',
-    label: 'Ayu Light',
-    base: 'light',
-    swatch: { bg: '#fafafa', fg: '#5c6773', dots: ['#fa8d3e', '#86b300', '#399ee6'] },
-  },
-];
-
-export const themeBase = (id: Theme): 'dark' | 'light' =>
-  THEMES.find((t) => t.id === id)?.base ?? 'dark';
-
-export interface ThemePair {
-  id: string;
-  label: string;
-  light: Theme | null;
-  dark: Theme | null;
-}
-
-export const THEME_PAIRS: ThemePair[] = [
-  { id: 'angkor', label: 'AngKor', light: 'light', dark: 'dark' },
-  { id: 'angkor-era', label: 'Angkor Era', light: 'angkor-dawn', dark: 'angkor-dusk' },
-  { id: 'github', label: 'GitHub', light: 'github-light', dark: 'github-dark' },
-  { id: 'vscode', label: 'VS Code', light: 'vscode-light', dark: 'vscode-dark' },
-  { id: 'webstorm', label: 'WebStorm', light: 'webstorm-light', dark: 'webstorm-dark' },
-  { id: 'catppuccin', label: 'Catppuccin', light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
-  { id: 'ayu', label: 'Ayu', light: 'ayu-light', dark: 'ayu-dark' },
-  { id: 'one-dark-pro', label: 'One Dark Pro', light: null, dark: 'one-dark-pro' },
-  { id: 'tokyo-night', label: 'Tokyo Night', light: null, dark: 'tokyo-night' },
-  { id: 'dracula', label: 'Dracula', light: null, dark: 'dracula' },
-  { id: 'nord', label: 'Nord', light: null, dark: 'nord' },
-];
-
-export function findThemePair(theme: Theme): ThemePair | null {
-  return THEME_PAIRS.find((p) => p.light === theme || p.dark === theme) ?? null;
-}
-
-export function applyTheme(theme: Theme): void {
-  const el = document.documentElement;
-  const base = themeBase(theme);
-  el.classList.toggle('dark', base === 'dark');
-  el.classList.toggle('light', base === 'light');
-  for (const cls of Array.from(el.classList)) {
-    if (cls.startsWith('theme-')) el.classList.remove(cls);
-  }
-  if (theme !== 'dark' && theme !== 'light') el.classList.add(`theme-${theme}`);
-}
-
-export type AccentId = 'gold' | 'jade' | 'sapphire' | 'lotus' | 'crimson';
-
-export const ACCENTS: Array<{ id: AccentId; label: string; color: string }> = [
-  { id: 'gold', label: 'Temple Gold', color: '#D97706' },
-  { id: 'jade', label: 'Jade', color: '#10B981' },
-  { id: 'sapphire', label: 'Sapphire', color: '#3B82F6' },
-  { id: 'lotus', label: 'Lotus', color: '#EC4899' },
-  { id: 'crimson', label: 'Crimson', color: '#EF4444' },
-];
-
-const ACCENT_CLASSES = ACCENTS.filter((a) => a.id !== 'gold').map((a) => `accent-${a.id}`);
 
 export function applyReduceMotion(reduceMotion: boolean): void {
   const el = document.documentElement;
   el.classList.toggle('reduce-motion', reduceMotion);
-}
-
-function applyAccent(accent: AccentId): void {
-  const el = document.documentElement;
-  el.classList.remove(...ACCENT_CLASSES);
-  if (accent !== 'gold') el.classList.add(`accent-${accent}`);
 }
 
 export interface IdentityProfile {
@@ -408,32 +218,11 @@ export const useSettings = create<SettingsState>()(
       aiReachable: 'unknown',
       aiLastUsedAt: null,
       setTheme: (theme) => {
-        applyTheme(theme);
         const pair = findThemePair(theme);
         set({ theme, themePairId: pair?.id ?? null, followSystem: false });
       },
-      setFollowSystem: (followSystem) => {
-        if (followSystem) {
-          const s = get();
-          const pair = s.themePairId
-            ? THEME_PAIRS.find((p) => p.id === s.themePairId)
-            : findThemePair(s.theme);
-          if (pair) {
-            const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const targetTheme = isDark ? pair.dark : pair.light;
-            if (targetTheme) {
-              applyTheme(targetTheme);
-              set({ theme: targetTheme, themePairId: pair.id, followSystem: true });
-            }
-          }
-        } else {
-          set({ followSystem: false });
-        }
-      },
-      setAccent: (accent) => {
-        applyAccent(accent);
-        set({ accent });
-      },
+      setFollowSystem: (followSystem) => set({ followSystem }),
+      setAccent: (accent) => set({ accent }),
       setZoom: (zoom) => {
         const clamped = clampZoom(zoom);
         applyZoom(clamped);
@@ -531,10 +320,8 @@ export const useSettings = create<SettingsState>()(
         };
       },
       onRehydrateStorage: () => (state) => {
-        applyTheme(state?.theme ?? 'angkor-dusk');
         const zoom = state?.zoom ?? 1;
         if (zoom !== 1) applyZoom(zoom);
-        applyAccent(state?.accent ?? 'gold');
         applyReduceMotion(state?.reduceMotion ?? false);
         if (state && Object.keys(state.aiProfiles ?? {}).length === 0) {
           const { provider, profile } = splitProvider(state.ai);
@@ -558,24 +345,6 @@ export const useSettings = create<SettingsState>()(
           if (!useSettings.getState().ai.apiKey) void loadAiKey(active);
         });
 
-        // Set up system theme listener
-        if (typeof window !== 'undefined') {
-          const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-          const handleChange = (e: MediaQueryListEvent | MediaQueryList) => {
-            const s = useSettings.getState();
-            if (!s.followSystem || !s.themePairId) return;
-            const pair = THEME_PAIRS.find((p) => p.id === s.themePairId);
-            if (!pair) return;
-            const targetTheme = e.matches ? pair.dark : pair.light;
-            if (targetTheme && targetTheme !== s.theme) {
-              applyTheme(targetTheme);
-              useSettings.setState({ theme: targetTheme });
-            }
-          };
-          mediaQuery.addEventListener('change', handleChange);
-          // Apply initial system theme if followSystem is on
-          if (state.followSystem) handleChange(mediaQuery);
-        }
       },
     },
   ),

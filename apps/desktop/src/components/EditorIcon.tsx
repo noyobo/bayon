@@ -1,6 +1,6 @@
-import { cn } from '@angkorgit/design-system';
+import { cn, themeBase } from '@angkorgit/design-system';
 import { CircleSlash, Pencil } from 'lucide-react';
-import { themeBase, useSettings } from '@/features/settings/store';
+import { useSettings } from '@/features/settings/store';
 import { editorMark, markNeedsPlate, markPaths } from '@/shared/editorIcon';
 
 export function EditorIcon({ id, className }: { id: string; className?: string }) {

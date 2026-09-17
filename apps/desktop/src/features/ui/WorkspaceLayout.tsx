@@ -1,7 +1,7 @@
 import { IslandPanel, Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useLayoutEffect } from 'react';
-import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
+import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-panels';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
 import { DiffPanel } from '@/features/diff/DiffPanel';
@@ -24,15 +24,28 @@ const STANDARD_INSPECTOR_MIN_PX = 300;
 /** Preview left stack floor — WC + commit box stay usable. */
 const PREVIEW_LEFT_MIN_PX = 400;
 const PREVIEW_DIFF_MIN = '22%';
+const STANDARD_DEFAULT_LAYOUT = { graph: 28, inspector: 24, diff: 48 };
+const PREVIEW_DEFAULT_LAYOUT = { left: 20, diff: 80 };
+const PREVIEW_LEFT_DEFAULT_LAYOUT = { inspector: 70, graph: 30 };
 
 const OLD_STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v3';
 const NEW_STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-standard-cols-v1';
+const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v1';
+const PREVIEW_LEFT_KEY = 'react-resizable-panels:angkorgit-preview-left-v1';
 
 function migrateStandardColsStorage() {
   try {
     if (localStorage.getItem(NEW_STANDARD_COLS_KEY)) return;
     const old = localStorage.getItem(OLD_STANDARD_COLS_KEY);
     if (old) localStorage.setItem(NEW_STANDARD_COLS_KEY, old);
+  } catch {
+    // private mode / quota
+  }
+}
+
+function clearSavedLayouts(...keys: string[]) {
+  try {
+    for (const key of keys) localStorage.removeItem(key);
   } catch {
     // private mode / quota
   }
@@ -128,6 +141,7 @@ function TerminalSlot() {
 export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const terminalOpen = useUi((s) => s.terminalOpen);
   const workspaceLayout = useUi((s) => s.workspaceLayout);
+  const workspaceLayoutResetRequest = useUi((s) => s.workspaceLayoutResetRequest);
   const fileView = useUi((s) => s.fileView);
   const rangeDiff = useUi((s) => s.rangeDiff);
   const centerEditor = useUi((s) => s.centerEditor);
@@ -144,6 +158,20 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const standardColsLayout = useSavedLayout('angkorgit-standard-cols-v1');
   const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v1');
   const previewLeftLayout = useSavedLayout('angkorgit-preview-left-v1');
+  const standardColsRef = useGroupRef();
+  const previewColsRef = useGroupRef();
+  const previewLeftRef = useGroupRef();
+
+  useLayoutEffect(() => {
+    if (workspaceLayoutResetRequest?.mode === 'standard') {
+      clearSavedLayouts(OLD_STANDARD_COLS_KEY, NEW_STANDARD_COLS_KEY);
+      standardColsRef.current?.setLayout(STANDARD_DEFAULT_LAYOUT);
+    } else if (workspaceLayoutResetRequest?.mode === 'preview') {
+      clearSavedLayouts(PREVIEW_COLS_KEY, PREVIEW_LEFT_KEY);
+      previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT);
+      previewLeftRef.current?.setLayout(PREVIEW_LEFT_DEFAULT_LAYOUT);
+    }
+  }, [workspaceLayoutResetRequest, standardColsRef, previewColsRef, previewLeftRef]);
 
   const graph = (
     <GraphPane
@@ -159,6 +187,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       <Group
         orientation="horizontal"
         id="angkorgit-preview-cols-v1"
+        groupRef={previewColsRef}
         defaultLayout={previewColsLayout.defaultLayout}
         onLayoutChanged={previewColsLayout.onLayoutChanged}
         className="h-full"
@@ -167,6 +196,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
           <Group
             orientation="vertical"
             id="angkorgit-preview-left-v1"
+            groupRef={previewLeftRef}
             defaultLayout={previewLeftLayout.defaultLayout}
             onLayoutChanged={previewLeftLayout.onLayoutChanged}
             className="h-full"
@@ -195,6 +225,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       <Group
         orientation="horizontal"
         id="angkorgit-standard-cols-v1"
+        groupRef={standardColsRef}
         defaultLayout={standardColsLayout.defaultLayout}
         onLayoutChanged={standardColsLayout.onLayoutChanged}
         className="h-full"

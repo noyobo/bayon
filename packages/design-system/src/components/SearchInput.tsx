@@ -69,7 +69,6 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
         <Input
           ref={setRefs}
-          data-island-editable-frame
           value={value}
           autoFocus={autoFocus}
           aria-label={ariaLabel ?? placeholder.replace(/…$/, '')}
@@ -87,7 +86,6 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           }}
           className={cn(
             'h-7 border-border bg-surface pl-8 text-xs shadow-sm',
-            'focus-visible:border-primary/80 focus-visible:ring-4 focus-visible:ring-primary/15',
             value && 'pr-7',
             inputClassName,
           )}

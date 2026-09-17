@@ -9,6 +9,7 @@ import {
   resolveCommitPrefix,
 } from '@angkorgit/core';
 import {
+  ACCENTS,
   Badge,
   Button,
   cn,
@@ -32,6 +33,8 @@ import {
   Spinner,
   Switch,
   Textarea,
+  THEME_PAIRS,
+  THEMES,
 } from '@angkorgit/design-system';
 import {
   Check,
@@ -74,12 +77,9 @@ import { isStaleEditor, useEditors } from './editors';
 import { applyProfileToRepo } from './profiles';
 import { Field, SettingCard, SettingEmpty, SettingRow } from './SettingCard';
 import {
-  ACCENTS,
   type ExternalEditor,
   externalEditorLabel,
   type IdentityProfile,
-  THEME_PAIRS,
-  THEMES,
   useSettings,
   ZOOM_MAX,
   ZOOM_MIN,

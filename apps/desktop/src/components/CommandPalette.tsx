@@ -1,5 +1,10 @@
 import { defaultBranchName, forgeNoun, pickForgeRemote, webUrl } from '@angkorgit/core';
-import { Spinner } from '@angkorgit/design-system';
+import {
+  applyTheme,
+  Spinner,
+  THEMES,
+  type Theme,
+} from '@angkorgit/design-system';
 import { Command, useCommandState } from 'cmdk';
 import {
   Archive,
@@ -83,13 +88,7 @@ import {
 import { useRepo } from '@/features/repository/store';
 import { installCliTool } from '@/features/settings/cliTool';
 import { isStaleEditor, openInChosenEditor, useEditors } from '@/features/settings/editors';
-import {
-  applyTheme,
-  externalEditorLabel,
-  THEMES,
-  type Theme,
-  useSettings,
-} from '@/features/settings/store';
+import { externalEditorLabel, useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { type CommandPaletteMode, useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -184,7 +183,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const filesRequest = useRef(0);
 
   const abandonThemePreview = () => {
-    if (!themeCommitted.current && themeOrigin.current) applyTheme(themeOrigin.current);
+    if (!themeCommitted.current && themeOrigin.current)
+      applyTheme(document.documentElement, themeOrigin.current);
     themeCommitted.current = false;
     themeOrigin.current = null;
   };
@@ -195,7 +195,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       setSearch('');
       return;
     }
-    if (!themeCommitted.current && themeOrigin.current) applyTheme(themeOrigin.current);
+    if (!themeCommitted.current && themeOrigin.current)
+      applyTheme(document.documentElement, themeOrigin.current);
     themeCommitted.current = false;
     themeOrigin.current = null;
   }, [paletteOpen, paletteIntent]);
@@ -1238,7 +1239,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 function ThemePreviewSync() {
   const value = useCommandState((s) => s.value);
   useEffect(() => {
-    if (THEMES.some((t) => t.id === value)) applyTheme(value as Theme);
+    if (THEMES.some((t) => t.id === value))
+      applyTheme(document.documentElement, value as Theme);
   }, [value]);
   return null;
 }

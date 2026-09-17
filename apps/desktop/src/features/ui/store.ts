@@ -141,6 +141,8 @@ interface UiState {
   commitBoxHeight: number | null;
   /** Standard = Graph|Inspector|Diff; Preview = Inspector-over-Graph | Diff. */
   workspaceLayout: WorkspaceLayoutMode;
+  /** Session-only: clicking the active layout requests its default panel proportions. */
+  workspaceLayoutResetRequest: { mode: WorkspaceLayoutMode } | null;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
@@ -241,6 +243,7 @@ export const useUi = create<UiState>()(
       commitSummaryFocusSeq: 0,
       commitBoxHeight: null,
       workspaceLayout: 'standard',
+      workspaceLayoutResetRequest: null,
       reorderMode: false,
       hintsSuspended: false,
 
@@ -334,7 +337,12 @@ export const useUi = create<UiState>()(
           };
         }),
       setCommitBoxHeight: (commitBoxHeight) => set({ commitBoxHeight }),
-      setWorkspaceLayout: (workspaceLayout) => set({ workspaceLayout }),
+      setWorkspaceLayout: (workspaceLayout) =>
+        set((s) =>
+          s.workspaceLayout === workspaceLayout
+            ? { workspaceLayoutResetRequest: { mode: workspaceLayout } }
+            : { workspaceLayout },
+        ),
       setFileTree: (fileTree) => set({ fileTree }),
       setFileGroup: (fileGroup) => set({ fileGroup }),
       setFileFilterOpen: (on) =>
