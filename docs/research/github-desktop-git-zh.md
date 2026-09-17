@@ -172,7 +172,7 @@ Desktop **产品路径不用 libgit2**，用 **[dugite](https://github.com/deskt
 | **高** | 不碰 WD 的 merge 预览 | `merge-tree --write-tree -z` | 只有 `merge_can_ff` | 合未推送工作前先问「会不会冲突」 |
 | **中** | 冲突状态深度 | porcelain v2 + `*_HEAD` + `diff --check` | 有状态名 + 冲突文件；残留标记 / ours-theirs / squash 弱 | Graph 旁边的多步 merge/rebase UX |
 | **中** | `pull.ff` 未设置时 | 仅 unset 时注入 `--ff` | 处理了 `only`；无「未设置则默认 ff」 | 与 Desktop / 常见 CLI 预期可能不一致 |
-| ~~**中**~~ | ~~脏工作区切分支自动 stash~~ | 消息标记 `!!GitHub_Desktop<branch>` | **已完成：**询问留下 / 带走；先安全 checkout，仅在重叠时临时 stash（#95） | 保留 AngKorGit 的正常多 stash 历史，不照抄 Desktop 的覆盖规则 |
+| ~~**中**~~ | ~~脏工作区切分支自动 stash~~ | 消息标记 `!!GitHub_Desktop<branch>` | **已完成：**询问暂存 / 带走；先安全 checkout，按 OID 恢复临时 stash，PR checkout 使用同一策略（#95） | 保留 AngKorGit 的正常多 stash 历史，不照抄 Desktop 的覆盖规则 |
 
 ### 已经够好 — 别抄 dugite
 
@@ -180,7 +180,7 @@ Desktop **产品路径不用 libgit2**，用 **[dugite](https://github.com/deskt
 - **Ahead/behind** — status 与分支上的 `graph_ahead_behind`。
 - **行/hunk 暂存与丢弃** — `stage.rs` 的 libgit2 apply。
 - **Hooks** — pre-commit / commit-msg / pre-push 硬失败（无需 trampoline 戏法）。
-- **Stash CRUD + 脏工作区切分支** — 正常多 stash 历史，加上留下 / 带走处理（#95）。
+- **Stash CRUD + 脏工作区切分支** — 正常多 stash 历史；分支与 PR 共用暂存 / 带走策略，Detached 与 Unborn 只能带走（#95）。
 - **近似 force-with-lease** — force push 时用 advertised tip 对照 upstream oid。
 
 ### 建议的下一刀（issue 粒度）

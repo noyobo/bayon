@@ -10,6 +10,7 @@ import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
+import { runRepositoryNetworkOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
@@ -119,15 +120,36 @@ function useSwitchBranchModel(open: boolean, onClose: () => void) {
       );
       return;
     }
+    const held = heldBy.get(spec.localBranch);
+    if (held) {
+      onClose();
+      void useRepo
+        .getState()
+        .open(held.path)
+        .catch((error) =>
+          toast.error(
+            `Could not open ${held.name}: ${(error as { message?: string }).message ?? error}`,
+          ),
+        );
+      return;
+    }
+    const path = repo.path;
+    const label = `Checkout #${pr.number}`;
     onClose();
-    void run(`Checkout #${pr.number}`, () =>
-      ipc.prCheckout(
-        repo.path,
-        forgeRemoteName ?? 'origin',
-        spec.sourceRef,
-        spec.localBranch,
-        spec.track,
-      ),
+    void run(label, () =>
+      checkoutBranchWithChanges(path, spec.localBranch, async () => {
+        const ran = await runRepositoryNetworkOperation(path, label, async () => {
+          await ipc.prCheckout(
+            path,
+            forgeRemoteName ?? 'origin',
+            spec.sourceRef,
+            spec.localBranch,
+            spec.track,
+          );
+          return true;
+        });
+        if (!ran) throw new Error('Another network operation is already in progress');
+      }),
     );
   };
 

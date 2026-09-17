@@ -16,8 +16,8 @@ export type BranchChangeStrategy = 'leave' | 'bring';
 
 export interface BranchSwitchOperations {
   checkout: () => Promise<void>;
-  stash: (message: string) => Promise<void>;
-  popStash: () => Promise<void>;
+  stash: (message: string) => Promise<string>;
+  popStash: (oid: string) => Promise<void>;
 }
 
 interface BranchSwitchRequest {
@@ -63,14 +63,14 @@ async function stashThenCheckout(
   const message = restoreOnTarget
     ? `Switch branch: bring changes to ${targetBranch}`
     : `Switch branch: leave changes on ${currentBranch}`;
-  await operations.stash(message);
+  const stashOid = await operations.stash(message);
   try {
     await operations.checkout();
   } catch (error) {
-    await operations.popStash();
+    await operations.popStash(stashOid);
     throw error;
   }
-  if (restoreOnTarget) await operations.popStash();
+  if (restoreOnTarget) await operations.popStash(stashOid);
 }
 
 export async function performBranchCheckout(
@@ -99,21 +99,22 @@ export async function performBranchCheckout(
 export async function checkoutBranchWithChanges(
   path: string,
   targetBranch: string,
+  checkout: () => Promise<void> = () => ipc.checkout(path, targetBranch),
 ): Promise<boolean> {
   const [repo, status] = await Promise.all([ipc.repoInfo(path), ipc.status(path)]);
   if (!repo.isDetached && repo.headBranch === targetBranch) return false;
   if (status.files.length === 0) {
-    await ipc.checkout(path, targetBranch);
+    await checkout();
     return true;
   }
 
-  const currentBranch = repo.headBranch ?? 'detached HEAD';
+  const currentBranch = repo.headBranch ?? (repo.isDetached ? 'detached HEAD' : 'new repository');
   const operations = {
-    checkout: () => ipc.checkout(path, targetBranch),
+    checkout,
     stash: (message: string) => ipc.stashCreate(path, message, true),
-    popStash: () => ipc.stashPop(path, 0),
+    popStash: (oid: string) => ipc.stashPopOid(path, oid),
   };
-  if (!repo.headBranch) {
+  if (!canLeaveChangesOnCurrentBranch(repo)) {
     await performBranchCheckout('bring', currentBranch, targetBranch, operations);
     return true;
   }
@@ -123,6 +124,13 @@ export async function checkoutBranchWithChanges(
 
   await performBranchCheckout(strategy, currentBranch, targetBranch, operations);
   return true;
+}
+
+export function canLeaveChangesOnCurrentBranch(repo: {
+  headBranch?: string | null;
+  isDetached: boolean;
+}): boolean {
+  return Boolean(repo.headBranch) && !repo.isDetached;
 }
 
 export function BranchSwitchPromptHost() {
@@ -152,9 +160,10 @@ export function BranchSwitchPromptHost() {
             >
               <Archive className="text-muted" />
               <span>
-                <span className="block">Leave my changes on {request.currentBranch}</span>
+                <span className="block">Stash changes before switching</span>
                 <span className="block text-xs font-normal text-muted">
-                  Stash your work here so you can return to it later.
+                  Keep your work from {request.currentBranch} in the stash so you can recover it
+                  later.
                 </span>
               </span>
             </Button>

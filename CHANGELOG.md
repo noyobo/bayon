@@ -8,7 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
-- **Uncommitted changes choose where to follow a branch switch.** Leave changes stashes them on the current branch; Bring changes carries them directly when safe and falls back to a temporary stash only when checkout would overwrite local work (#95).
+- **Uncommitted changes choose how to follow branch and PR checkout.** Stash before switching keeps work recoverable; Bring carries it directly when safe and restores overlap fallbacks by stash OID. Detached and unborn repositories only offer Bring, and branches held by worktrees open there instead (#95).
 - **Previous workspace restoration.** Startup reopens the most recently active repository from the persisted workspace; an empty workspace or failed restore still opens Welcome, and CLI open/clone requests keep priority (#94).
 - **Repository switcher dropdown.** The toolbar repository chip now opens a compact searchable list like the adjacent branch switcher. Choosing a repository replaces the current repository tab instead of opening another one (#93).
 - **Empty commits from a clean Working Copy.** Next to Amend last commit, Create empty commit opens the normal message editor and creates a new commit without rewriting published history — useful for Conventional Commit release and changelog triggers.
@@ -86,6 +86,9 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Clone follows the remote default branch and can be cancelled.** Leaving Branch empty now honors the remote HEAD; Cancel stops transfer at the next callback, removes partial output, excludes it from recents, and suppresses repository opening (#101).
+- **Discard all means every Working Copy change everywhere.** Working Copy, Command Palette, and the native menu now share one confirmed flow that removes staged, unstaged, and untracked changes and reports submodules that must be cleaned separately (#100).
+- **Repository network operations are serialized.** Fetch, Pull, Push, tag publishing, shortcuts, menus, and background fetch now share one repository-level guard, preventing overlapping remote mutations while leaving other repositories independent (#99).
 - **Pull always restores its autostash.** Fetch, merge, and rebase failures now return local work to the working tree; restore conflicts keep the stash and report how to recover it instead of silently hiding changes (#98).
 - **Cherry-pick and revert conflicts can be completed or aborted.** Continue preserves the original commit message and cherry-pick author, resumes remaining multi-pick commits, and Abort restores the branch to its pre-operation HEAD instead of merely clearing Git state (#97).
 - **Terminal opens focused and closes with Escape.** Ctrl+` now transfers focus into a new terminal session, and global Escape closes the Terminal first even if focus has moved elsewhere.
