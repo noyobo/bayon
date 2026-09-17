@@ -59,7 +59,7 @@ Every interactive element needs:
 - [ ] **Named actions** — menus / confirms / icon-button `aria-label` say *what* (`Delete tag`, `Delete file`), not bare `Delete` / `Add`. Semantic icons (`TagMinus`, `GitBranchPlus`, …) over bare `Trash2` / `Plus` (a11y: identical "Delete" on every row is unusable). See `angkorgit-frontend` Accessibility.
 - [ ] Truncated text exposes the full string to AT (`sr-only` / `aria-label`); clipped visual is `aria-hidden`
 - [ ] Mouse tip uses `Hint`, not native `title` on the same node (no double tip)
-- [ ] Focus visible (`:focus-visible` styles). List panes (Commits, Files) use the pane ring from [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) — not a border on the selected row. File view follows the cursor after idle ([ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)); Graph ↑/↓ is the same split. Large text Diffs and Blame wait for Show Diff / Show Blame ([ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)).
+- [ ] Focus visible (`:focus-visible` styles). Non-editable controls inside rounded or `overflow-hidden` shells use an inset ring; never rely on a browser outline that can be clipped to one edge. Follow [ADR 0015](./adr/0015-semantic-workspace-focus.md): native Tab between controls, arrows only inside their owning Composite, Tabster for plain composites, and feature-owned logical cursors for virtual lists. File view follows the cursor after idle ([ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)); Graph ↑/↓ is the same split. Large text Diffs and Blame wait for Show Diff / Show Blame ([ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)).
 
 ---
 

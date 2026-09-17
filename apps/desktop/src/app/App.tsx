@@ -1,6 +1,7 @@
 import {
   applyAccent,
   applyTheme,
+  FocusProvider,
   Spinner,
   themeBase,
   themeForSystem,
@@ -182,52 +183,54 @@ export function App() {
   }, []);
 
   return (
-    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
-      <TooltipProvider
-        delayDuration={400}
-        skipDelayDuration={300}
-        disableHoverableContent
-        suspendHints={hintsSuspended}
-      >
-        <MemoryRouter initialEntries={['/']}>
-          <div className="h-full">
-            <ErrorBoundary>
-              <Shell />
-            </ErrorBoundary>
-          </div>
-          <ConfirmHost />
-          <ProfilePromptHost />
-          <StaleLocalsHost />
-          <DeleteBranchesHost />
-          <RecentReposDialog />
-          <SwitchBranchPanel />
-          <ManageTagsPanel />
-          <ManageStashesPanel />
-          <ManageWorktreesPanel />
-          <PanelsDialog />
-        </MemoryRouter>
-        <Toaster
-          position="bottom-left"
-          theme={themeBase(theme)}
-          closeButton
-          gap={8}
-          toastOptions={{
-            style: {
-              background: 'hsl(var(--surface-overlay))',
-              border: '1px solid hsl(var(--border))',
-              color: 'hsl(var(--foreground))',
-              boxShadow: 'var(--shadow-soft)',
-              borderRadius: 'var(--radius)',
-            },
-            classNames: {
-              success: '!border-l-[3px] !border-l-success',
-              error: '!border-l-[3px] !border-l-danger',
-              warning: '!border-l-[3px] !border-l-primary',
-              info: '!border-l-[3px] !border-l-info',
-            },
-          }}
-        />
-      </TooltipProvider>
-    </MotionConfig>
+    <FocusProvider targetDocument={document}>
+      <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
+        <TooltipProvider
+          delayDuration={400}
+          skipDelayDuration={300}
+          disableHoverableContent
+          suspendHints={hintsSuspended}
+        >
+          <MemoryRouter initialEntries={['/']}>
+            <div className="h-full">
+              <ErrorBoundary>
+                <Shell />
+              </ErrorBoundary>
+            </div>
+            <ConfirmHost />
+            <ProfilePromptHost />
+            <StaleLocalsHost />
+            <DeleteBranchesHost />
+            <RecentReposDialog />
+            <SwitchBranchPanel />
+            <ManageTagsPanel />
+            <ManageStashesPanel />
+            <ManageWorktreesPanel />
+            <PanelsDialog />
+          </MemoryRouter>
+          <Toaster
+            position="bottom-left"
+            theme={themeBase(theme)}
+            closeButton
+            gap={8}
+            toastOptions={{
+              style: {
+                background: 'hsl(var(--surface-overlay))',
+                border: '1px solid hsl(var(--border))',
+                color: 'hsl(var(--foreground))',
+                boxShadow: 'var(--shadow-soft)',
+                borderRadius: 'var(--radius)',
+              },
+              classNames: {
+                success: '!border-l-[3px] !border-l-success',
+                error: '!border-l-[3px] !border-l-danger',
+                warning: '!border-l-[3px] !border-l-primary',
+                info: '!border-l-[3px] !border-l-info',
+              },
+            }}
+          />
+        </TooltipProvider>
+      </MotionConfig>
+    </FocusProvider>
   );
 }

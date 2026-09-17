@@ -10,9 +10,6 @@ export const EditableShell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    data-island-nav-item
-    data-island-interactive
-    data-island-editable-frame
     className={cn(editableShellClass, className)}
     {...props}
   />

@@ -1,4 +1,10 @@
-import { Button, Hint, Kbd, TabStrip } from '@angkorgit/design-system';
+import {
+  Button,
+  Hint,
+  Kbd,
+  TabStrip,
+  useAppUncontrolledFocus,
+} from '@angkorgit/design-system';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { Plus, X } from 'lucide-react';
@@ -95,6 +101,7 @@ function spawnShell(session: TerminalSession, repoPath: string): void {
 }
 
 export function TerminalPanel() {
+  const uncontrolledFocus = useAppUncontrolledFocus();
   const repoPath = useRepo((s) => s.repo?.path ?? null);
   const toggleTerminal = useUi((s) => s.toggleTerminal);
   const theme = useSettings((s) => s.theme);
@@ -356,12 +363,11 @@ export function TerminalPanel() {
         </Hint>
       </div>
       <div
+        {...uncontrolledFocus}
         ref={hostRef}
         tabIndex={0}
-        data-island-composite="both"
-        data-island-interactive
         aria-label="Terminal session"
-        className="terminal-host min-h-0 flex-1"
+        className="terminal-host min-h-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary/60"
       />
     </div>
   );

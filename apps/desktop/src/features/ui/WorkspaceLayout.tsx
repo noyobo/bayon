@@ -64,15 +64,13 @@ function Island({
   children,
   id,
   label,
-  defaultActive,
 }: {
   children: ReactNode;
   id: string;
   label: string;
-  defaultActive?: boolean;
 }) {
   return (
-    <IslandPanel islandId={id} label={label} defaultActive={defaultActive}>
+    <IslandPanel islandId={id} label={label}>
       {children}
     </IslandPanel>
   );
@@ -208,7 +206,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
             </Panel>
             <ResizeSeparator className="h-1.5" />
             <Panel id="graph" defaultSize="30%" minSize="15%">
-              <Island id="graph" label="Commit graph" defaultActive>
+              <Island id="graph" label="Commit graph">
                 {graph}
               </Island>
             </Panel>
@@ -231,7 +229,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         className="h-full"
       >
         <Panel id="graph" defaultSize="28%" minSize={STANDARD_GRAPH_MIN_PX}>
-          <Island id="graph" label="Commit graph" defaultActive>
+          <Island id="graph" label="Commit graph">
             {graph}
           </Island>
         </Panel>
@@ -250,7 +248,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       </Group>
     )
   ) : (
-    <Island id="graph" label="Commit graph" defaultActive>
+    <Island id="graph" label="Commit graph">
       {graph}
     </Island>
   );

@@ -23,9 +23,9 @@ All notable changes to AngKorGit are documented here. The format follows
 ### Changed
 
 - **Active layout controls reset panel proportions.** Clicking the selected Standard or Preview control in the status bar restores that layout's default panel sizes; switching layouts still preserves each layout's saved proportions. Standalone status-bar icon buttons now keep a square hit area (#90).
-- **Island workspace chrome and keyboard focus.** Tool windows and the Toolbar float on a quieter `bg-canvas` with rounded `bg-island` / `shadow-island` plates and `--island-gap` gutters. The active control is the sole keyboard cursor: simple controls use a primary tint, while editable fields and compound `EditableShell` editors use one highlighted border plus soft outer halo. Arrows move spatially, cross geometric neighbors, fall sideways when that direction is empty, then wrap from the opposite screen edge. A held direction excludes visited islands until every visible island completes the circuit; new islands enter from the near edge instead of restoring a stale item. Vertical lists and horizontal tabs hand direction back at their cursor boundary instead of swallowing a held key; left/right from Inspector Files moves focus without closing Diff. Enter/Escape switches inputs, lists, editors, and Terminal between island navigation and native interaction. Dialogs, menus, palettes, and the flush StatusBar retain standard focus behavior (ADR 0013).
+- **Semantic workspace keyboard focus.** Native Tab / Shift+Tab moves between controls; arrows stay inside their owning Composite and stop at its boundary. Tabster standardizes Toolbar, Status bar, and TabStrip navigation, while virtual lists keep their logical cursor and Editor/Terminal keep native keys. Go to Panel now jumps explicitly to Graph, Inspector, File view, or Terminal. Geometry scoring, sideways fallback, wrapping, and navigation/interaction mode are removed (ADR 0015, #91).
 - **Theme definitions now have one executable contract.** The design-system registry owns IDs, palettes, pairs, derived swatches, semantic shell aliases, and generated CSS. Settings stores preference only; App applies it through the shared DOM adapter (ADR 0014).
-- **Standard and Preview layouts.** StatusBar toggles Graph|Inspector|Diff (Standard) vs Inspector-over-Graph | Diff (Preview, 20%/80% and 70%/30% defaults). Directional island handoff follows each visible geometry (ADR 0012).
+- **Standard and Preview layouts.** StatusBar toggles Graph|Inspector|Diff (Standard) vs Inspector-over-Graph | Diff (Preview, 20%/80% and 70%/30% defaults) (ADR 0012).
 - **Diff toolbar is tools only.** Close sits on the tools row; Stage / Unstage and staged / modified icon badges (same marks as Graph WIP) sit on the identity row. No hamburger or commit hash.
 - **Palettes feel like Alfred.** ⌘K / ⌘B / Go to Panel share a frosted, wider panel: large search with a mark, icon wells on rows, and a primary-tint selected plate instead of a flat raised row. Unrelated commands no longer share one lucide mark (squash vs merge, stash vs manage, docs vs updates, …). ⌘K and Go to Panel number the first 9 **visible** rows (⌘1–9), same as Alfred.
 - **Switch branch is a flat checkout list.** No Recent / Local / Remotes headings, and Create branch lives in ⌘K (⌘⇧N) instead of the switcher. ⌘K groups those commands under **Branches manager**. The toolbar chip still opens the same list as a dropdown.
@@ -67,7 +67,7 @@ All notable changes to AngKorGit are documented here. The format follows
   Changing provider, key, URL, model, or CLI agent clears the result. Explanations
   open in the existing dialog, not inline.
 - **↑ past the first commit selects WIP** when the working copy has changes.
-- **List focus ring marks which pane owns the arrows.** Commits and Files share one keyboard cursor (WCAG 2.4.7): ↑/↓ move in the focused list, → goes Commits → Files, ← returns. The inset ring appears on keyboard focus, not on mouse selection.
+- **List focus ring marks which pane owns the arrows.** ↑/↓ move only in the focused Commits or Files list. Tab leaves the list; Go to Panel jumps to another region. The inset ring appears on keyboard focus, not on mouse selection.
 - **In Preview, clicking a commit opens its first file.** The dock shows Diff / Blame / History for that file. Standard keeps the graph visible; open a file from the inspector when you want the center view.
 - **Previous/next change highlights the hunk and stops at the ends.** P / N and the chevrons tint the jumped-to hunk like Stage hunk hover, only after you start moving. The first press lands on the first change. Up is disabled until you leave it, down on the last.
 - **Diff file identity sits on its own row.** The path, −/+ line counts, change count, and close button live under the tool row so a long path is no longer squeezed next to the view toggles.
@@ -78,9 +78,11 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Keyboard focus indicators stay inside compound controls.** Raw controls and shared non-editable primitives use inset rings, so Graph Find segments, toolbars, tabs, status controls, and dialog buttons no longer collapse into a clipped blue edge inside rounded or `overflow-hidden` shells (#91).
+
 - **Narrow file lists keep the basename visible.** `FilePathLabel` let a long directory win the flex fight and `overflow-hidden` clipped the filename. Working Copy Changes/Staged also wrapped each row in `Hint` without `triggerClassName="min-w-0 w-full"`, so the label measured an unconstrained width and never ellipsized (Conflicts looked fine because they skip that Hint). Directory spans shrink, font probes copy faces, and file-row Hints constrain width (#86).
 
-- **Panel drag seams look the same everywhere.** After `react-resizable-panels` v4, hover/active CSS still targeted the old handle attributes, and Blame / Commit / Conflict reinvented thicker seams. All library Separators share the Working Copy short centered primary pill plus “Drag to resize · double-click to reset” (#84).
+- **Panel drag seams look the same everywhere.** After `react-resizable-panels` v4, hover/active CSS still targeted the old handle attributes, and Blame / Commit / Conflict reinvented thicker seams. All library Separators share the Working Copy short centered primary pill plus “Drag to resize · double-click to reset”; their custom pill replaces the clipped browser focus outline (#84).
 
 - **Selecting a commit no longer covers the graph in Standard layout.** Auto-opening the first file only runs in Preview (right dock). Standard keeps the graph; open a file from the inspector when you want Diff (#79).
 

@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
   Hint,
   Kbd,
+  useArrowFocusGroup,
 } from '@angkorgit/design-system';
 import {
   Check,
@@ -40,6 +41,11 @@ import {
 const ZOOM_LEVELS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
 
 export function StatusBar() {
+  const focusGroup = useArrowFocusGroup({
+    axis: 'horizontal',
+    circular: true,
+    memorizeCurrent: true,
+  });
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
   const remotes = useRepo((s) => s.remotes);
@@ -92,7 +98,12 @@ export function StatusBar() {
   const fetchPeriod = autoFetchPeriodLabel(autoFetchMinutes);
 
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 bg-canvas px-3 text-[11px] text-muted">
+    <footer
+      {...focusGroup}
+      role="toolbar"
+      aria-label="Repository status"
+      className="flex h-6 shrink-0 items-center gap-3 bg-canvas px-3 text-[11px] text-muted"
+    >
       <span className="flex min-w-0 items-center">
         <button
           type="button"

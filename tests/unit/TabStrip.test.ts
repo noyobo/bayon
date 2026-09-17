@@ -168,11 +168,11 @@ describe('TabStrip layout contract', () => {
     expect(tabStripSrc).toContain('no-drag');
   });
 
-  it('owns horizontal arrows and hands off at its boundary', () => {
-    expect(tabStripSrc).toContain('data-island-composite="horizontal"');
-    expect(tabStripSrc).toContain('requestIslandNavigation');
-    expect(tabStripSrc).toContain("'ArrowLeft'");
-    expect(tabStripSrc).toContain("'ArrowRight'");
+  it('uses a circular Tabster mover without cross-panel handoff', () => {
+    expect(tabStripSrc).toContain('useArrowFocusGroup');
+    expect(tabStripSrc).toContain("axis: 'horizontal'");
+    expect(tabStripSrc).toContain('circular: true');
+    expect(tabStripSrc).not.toContain('requestIslandNavigation');
   });
 
   it('title bar keeps the + next to tabs; remaining space is the drag region', () => {

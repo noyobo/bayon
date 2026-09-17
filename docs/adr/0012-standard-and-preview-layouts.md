@@ -13,7 +13,7 @@ Default on first launch is **Standard**. Preference persists in `angkorgit-ui` a
 
 Inspector behavior is unchanged: WIP → Working copy; selected commit → Commit details. In Preview, the Graph stays visible under the Inspector so Working copy remains the primary surface when the WIP row is selected.
 
-Keyboard follows the island-scoped model in [0013](./0013-keyboard-focus-is-scoped-to-islands.md).
+Keyboard follows the semantic focus ownership model in [0015](./0015-semantic-workspace-focus.md).
 Standard and Preview change island geometry, so directional handoff follows the visible arrangement;
 list interaction and delayed follow behavior remain unchanged.
 

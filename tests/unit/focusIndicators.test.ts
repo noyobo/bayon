@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const read = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
+
+describe('focus indicators inside clipped controls', () => {
+  it('gives raw controls an inset fallback instead of browser outlines', () => {
+    const globals = read('apps/desktop/src/app/globals.css');
+
+    expect(globals).toContain(':where(button, a[href], [role="button"][tabindex="0"]):focus-visible');
+    expect(globals).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
+  });
+
+  it('keeps shared non-editable controls inside their own bounds', () => {
+    const sources = [
+      read('packages/design-system/src/components/Button.tsx'),
+      read('packages/design-system/src/components/Dialog.tsx'),
+      read('packages/design-system/src/components/Tabs.tsx'),
+      read('packages/design-system/src/components/misc.tsx'),
+    ];
+
+    for (const source of sources) expect(source).toContain('ring-inset');
+  });
+
+  it('highlights Graph Find segments without a clipped native outline', () => {
+    const source = read('apps/desktop/src/features/graph/GraphFindBar.tsx');
+
+    expect(source).toContain('aria-label="Find mode"');
+    expect(source).toContain('focus-visible:bg-primary/15');
+    expect(source).toContain('focus-visible:outline-none');
+    expect(source).toContain('focus-visible:ring-inset');
+  });
+
+  it('covers custom text and compound focus owners', () => {
+    const palette = read('apps/desktop/src/components/PaletteShell.tsx');
+    const diffSearch = read('apps/desktop/src/features/diff/diffSearch.tsx');
+    const editor = read('apps/desktop/src/features/editor/EditorPanel.tsx');
+    const conflict = read('apps/desktop/src/features/conflicts/ConflictResolver.tsx');
+    const remotes = read('apps/desktop/src/features/repository/RepoDialogs.tsx');
+    const terminal = read('apps/desktop/src/features/terminal/TerminalPanel.tsx');
+    const details = read('apps/desktop/src/features/inspector/CommitDetails.tsx');
+
+    for (const source of [palette, editor, conflict, terminal, details]) {
+      expect(source).toContain('focus-visible:ring-inset');
+    }
+    expect(diffSearch).toContain('focus-within:ring-primary/15');
+    expect(remotes).toContain('focus-within:ring-primary/15');
+    expect(terminal).toContain('focus-within:ring-inset');
+  });
+});

@@ -13,6 +13,7 @@ import {
   Separator,
   Spinner,
   SplitButton,
+  useArrowFocusGroup,
 } from '@angkorgit/design-system';
 import {
   Archive,
@@ -74,7 +75,7 @@ function RepoSwitcher() {
       <button
         className={cn(
           'mx-1 flex items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-raised',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
         )}
         disabled={!!busy}
         onClick={() => {
@@ -237,7 +238,7 @@ function StateActions({ onRefresh }: { onRefresh: () => Promise<void> }) {
             className={cn(
               'flex items-center gap-1 rounded-md border border-danger/40 bg-danger/10 px-2 py-1',
               'font-mono text-[11px] text-danger hover:bg-danger/20',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/60',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger/60',
             )}
             aria-label={`${state} in progress — actions`}
           >
@@ -341,6 +342,11 @@ function UndoRedoButtons({ onRefresh }: { onRefresh: () => Promise<void> }) {
 }
 
 export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
+  const focusGroup = useArrowFocusGroup({
+    axis: 'horizontal',
+    circular: true,
+    memorizeCurrent: true,
+  });
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
   const branches = useRepo((s) => s.branches);
@@ -394,11 +400,9 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
 
   return (
     <header
+      {...focusGroup}
       role="toolbar"
       aria-label="Repository actions"
-      tabIndex={-1}
-      data-island
-      data-island-id="toolbar"
       className="relative isolate mx-island flex h-12 shrink-0 items-center gap-1 overflow-hidden rounded-island bg-island px-2 shadow-island outline-none"
     >
       <Hint label="Back to repositories">

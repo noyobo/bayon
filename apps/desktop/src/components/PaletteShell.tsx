@@ -103,7 +103,7 @@ export function PaletteShell({
               placeholder={searchPlaceholder}
               onKeyDown={onSearchKeyDown}
               className={cn(
-                'h-9 w-full bg-transparent text-[15px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint',
+                'h-9 w-full rounded-md bg-transparent text-[15px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
                 search && 'pr-7',
               )}
             />

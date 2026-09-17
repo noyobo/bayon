@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   Hint,
   Logo,
-  requestIslandNavigation,
   SearchInput,
   Switch,
 } from '@angkorgit/design-system';
@@ -278,30 +277,13 @@ export function CommitDetails({
     openFileAt(0);
   }, [loading, listedDiffs, openFileAt]);
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
-    if (
-      e.currentTarget.closest('[data-island]')?.getAttribute('data-island-mode') !== 'interaction'
-    )
-      return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
       const step = e.key === 'ArrowDown' ? 1 : -1;
       const next = activeIndex < 0 ? (step === 1 ? 0 : listedDiffs.length - 1) : activeIndex + step;
-      if (next < 0 || next >= listedDiffs.length) {
-        requestIslandNavigation(e.currentTarget, step === 1 ? 'down' : 'up');
-        return;
-      }
+      if (next < 0 || next >= listedDiffs.length) return;
       openFileAt(next, 'idle');
-      return;
-    }
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.key === 'ArrowRight' && listedDiffs.length > 0)
-        openFileAt(activeIndex < 0 ? 0 : activeIndex);
-      requestIslandNavigation(e.currentTarget, e.key === 'ArrowRight' ? 'right' : 'left', {
-        exitIsland: true,
-      });
       return;
     }
     if (e.key === 'Enter' && listedDiffs.length > 0) {
@@ -479,11 +461,10 @@ export function CommitDetails({
               ref={filesRef}
               tabIndex={0}
               aria-label="Commit files"
-              data-island-composite="vertical"
               onKeyDown={onFilesKeyDown}
               onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
               className={cn(
-                'relative h-full overflow-y-auto rounded-md px-2 pb-2 focus-visible:outline-none',
+                'relative h-full overflow-y-auto rounded-md px-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
                 stickyListScrollPt(!!fileGroup && !fileTree),
               )}
             >
@@ -714,7 +695,7 @@ export function CommitDetails({
               contentEditable
               suppressContentEditableWarning
               spellCheck={false}
-              className="mt-1.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-muted caret-transparent outline-none"
+              className="mt-1.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-muted caret-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
               onBeforeInput={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
               onPaste={(e) => e.preventDefault()}

@@ -23,7 +23,6 @@ import {
   EditableShell,
   Hint,
   Logo,
-  requestIslandNavigation,
   SearchInput,
   Spinner,
   Textarea,
@@ -782,23 +781,6 @@ export function WorkingCopyPanel() {
   }, [commitSummaryFocusSeq]);
 
   const onListKeyDown = (e: React.KeyboardEvent) => {
-    if (
-      e.currentTarget.closest('[data-island]')?.getAttribute('data-island-mode') !== 'interaction'
-    )
-      return;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      e.stopPropagation();
-      const current = useUi.getState().selectedFile;
-      const entry = current
-        ? visibleOrder.find((x) => x.file.path === current.path && x.staged === current.staged)
-        : visibleOrder[0];
-      if (e.key === 'ArrowRight' && entry) showDiff(entry.file, entry.staged);
-      requestIslandNavigation(e.currentTarget, e.key === 'ArrowRight' ? 'right' : 'left', {
-        exitIsland: true,
-      });
-      return;
-    }
     if (e.key === 'Escape' && multi) {
       e.preventDefault();
       e.stopPropagation();
@@ -808,13 +790,13 @@ export function WorkingCopyPanel() {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
-      if (!moveFileSelection(1)) requestIslandNavigation(e.currentTarget, 'down');
+      moveFileSelection(1);
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
-      if (!moveFileSelection(-1)) requestIslandNavigation(e.currentTarget, 'up');
+      moveFileSelection(-1);
       return;
     }
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -892,8 +874,6 @@ export function WorkingCopyPanel() {
         ref={listScrollRef}
         tabIndex={0}
         aria-label="Changed files"
-        data-island-composite="vertical"
-        data-island-auto-enter
         onKeyDown={onListKeyDown}
         onFocus={(event) => {
           if (event.target !== event.currentTarget) return;
@@ -907,7 +887,7 @@ export function WorkingCopyPanel() {
         }}
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
         className={cn(
-          'relative min-h-0 flex-1 overflow-y-auto px-2 pb-2 focus-visible:outline-none',
+          'relative min-h-0 flex-1 overflow-y-auto px-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
           stickyListScrollPt(),
         )}
       >

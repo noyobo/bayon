@@ -1,4 +1,12 @@
-import { Badge, Button, Hint, Kbd, PaneHeader, Spinner } from '@angkorgit/design-system';
+import {
+  Badge,
+  Button,
+  Hint,
+  Kbd,
+  PaneHeader,
+  Spinner,
+  useAppUncontrolledFocus,
+} from '@angkorgit/design-system';
 import { motion } from 'framer-motion';
 import { Pencil, Save, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -12,6 +20,7 @@ import { modKey } from '@/shared/utils';
 export const editorCloseShortcut = { current: null as (() => void) | null };
 
 export function EditorPanel({ file }: { file: string }) {
+  const uncontrolledFocus = useAppUncontrolledFocus();
   const repo = useRepo((s) => s.repo);
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const closeEditor = useUi((s) => s.closeEditor);
@@ -129,13 +138,13 @@ export function EditorPanel({ file }: { file: string }) {
         </div>
       ) : (
         <textarea
-          data-island-composite="both"
+          {...uncontrolledFocus}
           value={content}
           onChange={(e) => setContent(e.target.value)}
           spellCheck={false}
           autoFocus
           aria-label={`Contents of ${file}`}
-          className="min-h-0 flex-1 resize-none bg-transparent px-4 py-3 font-mono text-xs leading-5 text-foreground focus:outline-none"
+          className="min-h-0 flex-1 resize-none bg-transparent px-4 py-3 font-mono text-xs leading-5 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
           style={{ tabSize: 4 }}
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {

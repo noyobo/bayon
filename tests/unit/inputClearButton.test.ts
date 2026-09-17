@@ -37,6 +37,7 @@ describe('SearchInput / InputClearButton', () => {
 
     expect(clear).toContain('aria-label="Clear search"');
     expect(clear).toContain('rounded-full bg-surface-raised');
+    expect(clear).toContain('focus-visible:ring-inset');
     expect(search).toContain('aria-label="Clear search"');
     expect(search).toContain('border-border bg-surface');
     expect(search).toContain('shadow-sm');
@@ -44,5 +45,17 @@ describe('SearchInput / InputClearButton', () => {
     expect(palette).toContain('InputClearButton');
     expect(welcome).toContain('SearchInput');
     expect(deleteBranches).toContain('SearchInput');
+  });
+
+  it('uses inset focus treatment for controls inside Graph Find', () => {
+    const find = readFileSync(
+      join(root, 'apps/desktop/src/features/graph/GraphFindBar.tsx'),
+      'utf8',
+    );
+
+    expect(find).toContain('aria-label="Find mode"');
+    expect(find).toContain('focus-visible:bg-primary/15');
+    expect(find).toContain('focus-visible:ring-inset');
+    expect(find).toContain('focus-visible:outline-none');
   });
 });

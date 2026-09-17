@@ -260,7 +260,7 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
               <button
                 type="button"
                 aria-label="Find mode"
-                className="inline-flex h-full items-center gap-0.5 border-r border-border-subtle px-1.5 text-faint hover:bg-surface-raised hover:text-foreground"
+                className="inline-flex h-full items-center gap-0.5 border-r border-border-subtle px-1.5 text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-primary/15 focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
               >
                 {mode === 'search' ? (
                   <Search className="size-3.5" aria-hidden />
@@ -359,7 +359,7 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
             aria-label={authorOpen ? 'Close author list' : 'Open author list'}
             aria-expanded={authorOpen}
             aria-controls={listId}
-            className="inline-flex h-full w-7 shrink-0 items-center justify-center border-l border-border-subtle text-faint hover:bg-surface-raised hover:text-foreground"
+            className="inline-flex h-full w-7 shrink-0 items-center justify-center border-l border-border-subtle text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-primary/15 focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
             onClick={() => {
               if (authorOpen) {
                 setAuthorOpen(false);

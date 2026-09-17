@@ -22,11 +22,11 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Verify FileRow has role="button"
     expect(content).toContain('role="button"');
 
-    // The list is one island composite. Rows are not tab stops — WKWebView
+    // The list is one focus target. Rows are not tab stops — WKWebView
     // focus-scrolls a tabindex row by a subpixel.
     expect(content).toContain('aria-label="Changed files"');
     expect(content).toContain('tabIndex={0}');
-    expect(content).toContain('data-island-composite');
+    expect(content).toContain('focus-visible:ring-primary/60');
     expect(content).toContain(
       'onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}',
     );
@@ -203,8 +203,8 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).toContain('IslandPanel');
     expect(layout).toContain('p-island');
     expect(layout).toContain('bg-canvas');
-    expect(toolbar).toContain('data-island-id="toolbar"');
-    expect(layout).toContain('id="graph" label="Commit graph" defaultActive');
+    expect(toolbar).toContain('useArrowFocusGroup');
+    expect(layout).toContain('id="graph" label="Commit graph"');
     expect(layout).toContain('id="inspector" label="Inspector"');
     expect(layout).toContain('id="file-view" label="File view"');
     expect(layout).toContain('id="terminal" label="Terminal"');
@@ -241,7 +241,7 @@ describe('Accessibility - workspace layouts', () => {
     expect(css).not.toContain('preview-sidebar-out');
   });
 
-  it('vertical composites hand their unowned axes to island navigation', () => {
+  it('vertical composites keep arrows local and never close adjacent surfaces', () => {
     const fs = require('fs');
     const path = require('path');
     const graph = fs.readFileSync(
@@ -256,10 +256,9 @@ describe('Accessibility - workspace layouts', () => {
       path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
       'utf8',
     );
-    expect(graph).toContain('flushInspector');
-    expect(graph).toContain('requestIslandNavigation');
-    expect(working).toContain('requestIslandNavigation');
-    expect(details).toContain('requestIslandNavigation');
+    expect(graph).not.toContain('requestIslandNavigation');
+    expect(working).not.toContain('requestIslandNavigation');
+    expect(details).not.toContain('requestIslandNavigation');
     expect(working).not.toContain('focusGraph');
     expect(details).not.toContain('focusGraph');
     expect(working).not.toContain('closeCenterDiff');
@@ -444,13 +443,12 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).not.toContain(
       'if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
     );
-    expect(graph).toContain('data-island-composite');
+    expect(graph).toContain('focus-visible:ring-primary/60');
     expect(graph).not.toContain('peer-focus-visible:ring-2');
     expect(graph).not.toContain("combo: 'arrowdown'");
     expect(graph).not.toContain("combo: 'arrowup'");
     expect(graph).toContain('onKeyDown={onGraphKeyDown}');
-    const interactionGuard = /getAttribute\('data-island-mode'\)\s*!==\s*'interaction'/;
-    expect(graph).toMatch(interactionGuard);
+    expect(graph).not.toContain('data-island-mode');
     expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
     expect(graph).toContain("g.select(next.oid, 'idle')");
     expect(graph).toContain('flushInspector()');
@@ -514,7 +512,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('stickyListScrollPt');
     expect(src).toContain('StickyListHeader');
     expect(src).toContain('level="group"');
-    expect(src).toContain('data-island-composite');
+    expect(src).toContain('focus-visible:ring-primary/60');
     expect(src).not.toContain('peer-focus-visible:ring-2');
     expect(src).not.toContain('Show full message');
     expect(src).toContain(

@@ -17,7 +17,6 @@ import {
   Hint,
   PaneEmpty,
   PaneHeader,
-  requestIslandNavigation,
   Spinner,
   ToggleButton,
 } from '@angkorgit/design-system';
@@ -522,32 +521,16 @@ export function CommitGraph() {
   };
 
   const onGraphKeyDown = (event: ReactKeyboardEvent) => {
-    if (
-      event.currentTarget.closest('[data-island]')?.getAttribute('data-island-mode') !==
-      'interaction'
-    )
-      return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       event.stopPropagation();
-      const direction = event.key === 'ArrowDown' ? 'down' : 'up';
-      if (!moveSelection(event.key === 'ArrowDown' ? 1 : -1))
-        requestIslandNavigation(event.currentTarget, direction);
+      moveSelection(event.key === 'ArrowDown' ? 1 : -1);
       return;
     }
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
       event.stopPropagation();
       moveSelection(event.key === 'Home' ? 'home' : 'end');
-      return;
-    }
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.key === 'ArrowRight') useGraph.getState().flushInspector();
-      requestIslandNavigation(event.currentTarget, event.key === 'ArrowRight' ? 'right' : 'left', {
-        exitIsland: true,
-      });
     }
   };
 
@@ -820,8 +803,7 @@ export function CommitGraph() {
           tabIndex={0}
           role="table"
           aria-label="Commits"
-          data-island-composite="vertical"
-          className="flex h-full min-h-0 flex-col rounded-md focus-visible:outline-none"
+          className="flex h-full min-h-0 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
           onKeyDown={onGraphKeyDown}
           onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
         >

@@ -15,13 +15,15 @@ export * from './components/TabStrip';
 export * from './components/Tabs';
 export * from './components/TemplePattern';
 export * from './components/Tooltip';
-export { cn } from './lib/cn';
 export {
-  ISLAND_NAVIGATION_REQUEST,
-  type IslandDirection,
-  type IslandNavigationRequest,
-  requestIslandNavigation,
-} from './lib/islandNavigation';
+  FocusProvider,
+  useAppFocusFinders,
+  useAppRestoreFocusSource,
+  useAppRestoreFocusTarget,
+  useAppUncontrolledFocus,
+  useArrowFocusGroup,
+} from './focus';
+export { cn } from './lib/cn';
 export { overlayTint } from './lib/overlayTint';
 export { default as tailwindPreset } from './tailwind-preset';
 export { applyAccent, applyTheme } from './themeDom';

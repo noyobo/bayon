@@ -277,7 +277,7 @@ export function WelcomePage() {
                     )}
                     <button
                       type="button"
-                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted opacity-0 hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 group-hover:opacity-100"
+                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted opacity-0 hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 group-hover:opacity-100"
                       aria-label={`${repo.name} actions`}
                       onClick={(e) => {
                         e.stopPropagation();

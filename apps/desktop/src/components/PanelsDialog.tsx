@@ -1,7 +1,9 @@
+import { useAppFocusFinders } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
 import {
   Archive,
   Cloud,
+  FileText,
   FolderDown,
   FolderOpen,
   FolderPlus,
@@ -17,6 +19,7 @@ import {
   Palette,
   Pencil,
   Settings,
+  SquareTerminal,
   Tag as TagIcon,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
@@ -40,7 +43,19 @@ export function PanelsDialog() {
   const openDialog = useUi((s) => s.openDialog);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const setRecentReposOpen = useUi((s) => s.setRecentReposOpen);
+  const { findFirstFocusable } = useAppFocusFinders();
   const [search, setSearch] = useState('');
+
+  const focusWorkspaceRegion = (id: string, reveal?: () => void) => {
+    setPanelsOpen(false);
+    reveal?.();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const region = document.querySelector<HTMLElement>(`[data-focus-region-id="${id}"]`);
+        (findFirstFocusable(region) ?? region)?.focus({ preventScroll: true });
+      });
+    });
+  };
 
   useEffect(() => {
     if (panelsOpen) {
@@ -58,6 +73,34 @@ export function PanelsDialog() {
         setPanelsOpen(false);
         setPaletteOpen(true);
       },
+    },
+    {
+      id: 'focus-graph',
+      icon: <ListOrdered />,
+      label: 'Focus Graph',
+      action: () => focusWorkspaceRegion('graph'),
+    },
+    {
+      id: 'focus-inspector',
+      icon: <Layers />,
+      label: 'Focus Inspector',
+      action: () => focusWorkspaceRegion('inspector'),
+    },
+    {
+      id: 'focus-file-view',
+      icon: <FileText />,
+      label: 'Focus File view',
+      action: () => focusWorkspaceRegion('file-view'),
+    },
+    {
+      id: 'focus-terminal',
+      icon: <SquareTerminal />,
+      label: 'Focus Terminal',
+      action: () =>
+        focusWorkspaceRegion('terminal', () => {
+          const ui = useUi.getState();
+          if (!ui.terminalOpen) ui.toggleTerminal();
+        }),
     },
     {
       id: 'recent-repos',

@@ -899,7 +899,7 @@ export function ConflictResolver({
           aria-label="Hand-edited result for this conflict"
           className={cn(
             'ml-2 min-w-0 flex-1 resize-none overflow-hidden bg-transparent p-0 font-mono text-xs leading-5 text-foreground',
-            'focus:outline-none',
+            'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
           )}
         />
       </div>

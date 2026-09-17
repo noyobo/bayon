@@ -5,5 +5,11 @@ const TIP = 'Drag to resize · double-click to reset';
 
 /** Invisible hit strip between islands; hover shows a short centered primary pill. */
 export function ResizeSeparator({ className, title = TIP, ...props }: SeparatorProps) {
-  return <Separator title={title} className={cn('bg-transparent', className)} {...props} />;
+  return (
+    <Separator
+      title={title}
+      className={cn('bg-transparent outline-none', className)}
+      {...props}
+    />
+  );
 }

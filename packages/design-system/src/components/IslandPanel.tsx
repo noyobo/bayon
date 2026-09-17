@@ -10,22 +10,19 @@ export function IslandPanel({
   className,
   islandId,
   label,
-  defaultActive = false,
   ...props
 }: HTMLAttributes<HTMLDivElement> & {
   children?: ReactNode;
   islandId: string;
   label: string;
-  defaultActive?: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
       tabIndex={-1}
-      data-island
-      data-island-id={islandId}
-      data-island-default={defaultActive || undefined}
+      data-focus-region
+      data-focus-region-id={islandId}
       className={cn(islandPanelClass, className)}
       {...props}
     >

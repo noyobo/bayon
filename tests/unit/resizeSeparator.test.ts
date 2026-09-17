@@ -25,6 +25,7 @@ describe('resize Separators (#84)', () => {
     const shared = read('apps/desktop/src/components/ResizeSeparator.tsx');
     expect(shared).toContain('Drag to resize · double-click to reset');
     expect(shared).toContain('bg-transparent');
+    expect(shared).toContain('outline-none');
     expect(shared).not.toContain('bg-border-subtle');
 
     const files = [

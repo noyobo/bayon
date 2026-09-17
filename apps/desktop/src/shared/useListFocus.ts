@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 /**
  * Hook for managing keyboard focus in list-style panels (filter input + list items).
  * Supports:
- * - Tab: moves from input to first item, then through items
- * - Shift+Tab: reverse
+ * - Tab: enters the list once, then leaves the composite
+ * - Shift+Tab: returns from the list to the input
  * - Arrow keys: navigate items (updates activeIndex)
  * - Enter: activate focused/active item
  * - Escape: clear filter or close
@@ -90,32 +90,6 @@ export function useListFocus<T>({
         `[data-list-index="${prevIndex}"]`,
       ) as HTMLElement | null;
       prevItem?.focus();
-    } else if (e.key === 'Tab' && !e.shiftKey) {
-      e.preventDefault();
-      if (index < items.length - 1) {
-        const nextIndex = index + 1;
-        setFocusedIndex(nextIndex);
-        setActiveIndex(nextIndex);
-        const nextItem = listRef.current?.querySelector(
-          `[data-list-index="${nextIndex}"]`,
-        ) as HTMLElement | null;
-        nextItem?.focus();
-      }
-    } else if (e.key === 'Tab' && e.shiftKey) {
-      e.preventDefault();
-      if (index > 0) {
-        const prevIndex = index - 1;
-        setFocusedIndex(prevIndex);
-        setActiveIndex(prevIndex);
-        const prevItem = listRef.current?.querySelector(
-          `[data-list-index="${prevIndex}"]`,
-        ) as HTMLElement | null;
-        prevItem?.focus();
-      } else {
-        // Back to input
-        setFocusedIndex(null);
-        inputRef.current?.focus();
-      }
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (items[index]) {

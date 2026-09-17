@@ -445,8 +445,10 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                   />
                   <div
                     className={cn(
-                      'flex h-8 min-w-0 items-center rounded-md border bg-surface shadow-sm',
-                      invalid ? 'border-danger/60' : 'border-border',
+                      'flex h-8 min-w-0 items-center rounded-md border bg-surface shadow-sm focus-within:ring-4',
+                      invalid
+                        ? 'border-danger/60 focus-within:ring-danger/15'
+                        : 'border-border focus-within:border-primary/80 focus-within:ring-primary/15',
                     )}
                   >
                     <span

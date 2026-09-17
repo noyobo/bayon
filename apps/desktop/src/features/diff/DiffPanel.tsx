@@ -505,7 +505,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       <PaneHeader>
         <Hint label="Inline diff">
           <ToggleButton
-            data-island-entry
             pressed={diffView === 'inline'}
             aria-label="Inline diff"
             onClick={() => setDiffView('inline')}

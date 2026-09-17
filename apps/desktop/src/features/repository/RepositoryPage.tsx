@@ -10,7 +10,6 @@ import { editorCloseShortcut } from '@/features/editor/EditorPanel';
 import { InteractiveRebaseDialog } from '@/features/graph/InteractiveRebaseDialog';
 import { SquashCommitsDialog } from '@/features/graph/SquashCommitsDialog';
 import { useGraph } from '@/features/graph/store';
-import { IslandNavigationProvider } from '@/features/ui/islandNavigation';
 import { useUi } from '@/features/ui/store';
 import { WorkspaceLayout } from '@/features/ui/WorkspaceLayout';
 import { useRepo } from './store';
@@ -373,15 +372,13 @@ export function RepositoryPage() {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
     >
-      <IslandNavigationProvider>
-        <TitleBarOverlay />
-        <Toolbar onRefresh={refreshAll} />
-        <div className="relative min-h-0 flex-1">
-          <RepoLoadingOverlay />
-          <WorkspaceLayout repoPath={repo.path} />
-        </div>
-        <StatusBar />
-      </IslandNavigationProvider>
+      <TitleBarOverlay />
+      <Toolbar onRefresh={refreshAll} />
+      <div className="relative min-h-0 flex-1">
+        <RepoLoadingOverlay />
+        <WorkspaceLayout repoPath={repo.path} />
+      </div>
+      <StatusBar />
 
       <CommandPalette onRefresh={refreshAll} />
       <SettingsDialog />
