@@ -1,4 +1,12 @@
-import { Button, Hint, Kbd, PaneEmpty, PaneHeader, Spinner } from '@angkorgit/design-system';
+import {
+  Button,
+  Hint,
+  Kbd,
+  PaneEmpty,
+  PaneHeader,
+  Spinner,
+  TabStrip,
+} from '@angkorgit/design-system';
 import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
 import type { Webview } from '@tauri-apps/api/webview';
 import { AlertTriangle, Copy, ExternalLink, Globe2, RefreshCw, X } from 'lucide-react';
@@ -20,6 +28,9 @@ function message(error: unknown): string {
 
 export function BrowserView({ target }: { target: BrowserViewTarget }) {
   const closeBrowserView = useUi((state) => state.closeBrowserView);
+  const activeTab = target.tabs.find((tab) => tab.url === target.activeUrl);
+  const activeUrl = activeTab?.url ?? target.activeUrl;
+  const activeLabel = activeTab?.label ?? 'Browser';
   const overlayOpen = useUi(
     (state) =>
       state.paletteOpen ||
@@ -92,7 +103,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
           return;
         }
         const bounds = host.getBoundingClientRect();
-        await ipc.browserViewOpen(target.url, {
+        await ipc.browserViewOpen(activeUrl, {
           x: bounds.left * zoom,
           y: bounds.top * zoom,
           width: Math.max(1, bounds.width * zoom),
@@ -124,7 +135,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
       webviewRef.current = null;
       void webview?.close();
     };
-  }, [target.url, zoom, reload]);
+  }, [activeUrl, zoom, reload]);
 
   useEffect(() => {
     const webview = webviewRef.current;
@@ -134,13 +145,36 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
     );
   }, [overlayOpen]);
 
+  function closeTab(url: string) {
+    const index = target.tabs.findIndex((tab) => tab.url === url);
+    const tabs = target.tabs.filter((tab) => tab.url !== url);
+    if (tabs.length === 0) {
+      closeBrowserView();
+      return;
+    }
+    const activeUrl =
+      target.activeUrl === url
+        ? tabs[Math.min(Math.max(index, 0), tabs.length - 1)].url
+        : target.activeUrl;
+    useUi.getState().openBrowserView({ tabs, activeUrl });
+  }
+
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent" aria-label="Browser view">
       <PaneHeader>
-        <Globe2 className="size-3.5 shrink-0 text-primary" aria-hidden />
-        <Hint label={target.url} triggerClassName="min-w-0 flex-1">
-          <span className="block truncate font-mono text-xs text-muted">{target.label}</span>
-        </Hint>
+        <TabStrip
+          items={target.tabs.map((tab) => ({
+            id: tab.url,
+            label: tab.label,
+            title: tab.url,
+            icon: <Globe2 className="size-2.5" />,
+          }))}
+          activeId={activeUrl}
+          onSelect={(url) => useUi.getState().openBrowserView({ ...target, activeUrl: url })}
+          onClose={closeTab}
+          size="sm"
+          className="h-6 flex-1"
+        />
         <Hint label="Reload page">
           <Button
             variant="ghost"
@@ -157,7 +191,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
             size="icon-sm"
             aria-label="Open in external browser"
             onClick={() => {
-              void openExternal(target.url).catch(() => toast.error('Could not open the page'));
+              void openExternal(activeUrl).catch(() => toast.error('Could not open the page'));
             }}
           >
             <ExternalLink className="size-3.5" />
@@ -211,7 +245,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
           title="Browser view requires the desktop app"
           description="Open this repository with Tauri to embed remote pages."
         >
-          <Button variant="secondary" size="sm" onClick={() => void openExternal(target.url)}>
+          <Button variant="secondary" size="sm" onClick={() => void openExternal(activeUrl)}>
             Open in browser
           </Button>
         </PaneEmpty>
@@ -228,7 +262,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
               aria-live="polite"
             >
               <Spinner className="size-5 text-primary" />
-              <p className="text-sm font-medium text-foreground">Loading {target.label}…</p>
+              <p className="text-sm font-medium text-foreground">Loading {activeLabel}…</p>
               <p className="text-xs text-muted">Waiting for the remote page</p>
             </div>
           )}

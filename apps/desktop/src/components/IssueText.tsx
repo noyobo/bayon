@@ -13,7 +13,13 @@ function useIssueRemoteUrl() {
   return pickForgeRemote(remotes, headUpstream)?.url ?? null;
 }
 
-function openIssue(href: string, issue: number, event: MouseEvent) {
+function openIssue(
+  href: string,
+  issue: number,
+  relatedIssues: number[],
+  remoteUrl: string | null,
+  event: MouseEvent,
+) {
   event.preventDefault();
   event.stopPropagation();
   if (event.metaKey || event.ctrlKey) {
@@ -22,12 +28,18 @@ function openIssue(href: string, issue: number, event: MouseEvent) {
     });
     return;
   }
-  useUi.getState().openBrowserView({ url: href, label: `Issue #${issue}` });
+  const tabs = relatedIssues.flatMap((number) => {
+    const url = issueHref(remoteUrl, number);
+    return url ? [{ url, label: `Issue #${number}` }] : [];
+  });
+  if (!tabs.some((tab) => tab.url === href)) tabs.push({ url: href, label: `Issue #${issue}` });
+  useUi.getState().openBrowserView({ tabs, activeUrl: href });
 }
 
-export function IssueText({ text }: { text: string }) {
+export function IssueText({ text, issues }: { text: string; issues?: number[] }) {
   const remoteUrl = useIssueRemoteUrl();
   const parts = splitIssueRefs(text);
+  const relatedIssues = issues ?? issueNumbers(text);
   const canLink = issueHref(remoteUrl, 1) != null;
 
   if (!canLink) return text;
@@ -43,7 +55,7 @@ export function IssueText({ text }: { text: string }) {
             key={index}
             href={href}
             className="text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
-            onClick={(event) => openIssue(href, issue, event)}
+            onClick={(event) => openIssue(href, issue, relatedIssues, remoteUrl, event)}
           >
             {part.text}
           </a>
@@ -77,7 +89,7 @@ export function IssueChips({ summary, body }: { summary: string; body?: string |
             href={href}
             aria-label={`Issue ${issue}`}
             className="text-[11px] text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
-            onClick={(event) => openIssue(href, issue, event)}
+            onClick={(event) => openIssue(href, issue, numbers, remoteUrl, event)}
           >
             {label}
           </a>

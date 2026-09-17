@@ -1,5 +1,5 @@
 import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@angkorgit/core';
-import { sortCommitTags, stripTrailingIssueParens } from '@angkorgit/core';
+import { issueNumbers, sortCommitTags, stripTrailingIssueParens } from '@angkorgit/core';
 import { Badge, cn, Hint } from '@angkorgit/design-system';
 import {
   Archive,
@@ -648,7 +648,10 @@ export function CommitRow({
           >
             <span className="min-w-0 truncate">
               {commit.summary ? (
-                <IssueText text={stripTrailingIssueParens(commit.summary)} />
+                <IssueText
+                  text={stripTrailingIssueParens(commit.summary)}
+                  issues={issueNumbers(commit.summary, commit.body)}
+                />
               ) : (
                 <span className="text-faint">(no message)</span>
               )}

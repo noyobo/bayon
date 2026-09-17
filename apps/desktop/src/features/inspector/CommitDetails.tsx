@@ -3,6 +3,7 @@ import {
   aiCapabilities,
   filterFiles,
   groupFilesByStatus,
+  issueNumbers,
   listFilesByPath,
   sortCommitTags,
   splitNpmPackageTag,
@@ -188,6 +189,7 @@ export function CommitDetails({
   const repoPath = repo?.path ?? '';
   const remotes = useRepo((s) => s.remotes);
   const tags = sortCommitTags(commit.refs);
+  const commitIssues = issueNumbers(commit.summary, commit.body);
   const nonTagRefs = commit.refs.filter((ref) => ref.kind !== 'tag');
   const stash = useRepo((s) => s.stashes.find((entry) => entry.oid === commit.oid) ?? null);
   const refreshStatus = useRepo((s) => s.refreshStatus);
@@ -633,7 +635,7 @@ export function CommitDetails({
             <Avatar name={commit.author.name} email={commit.author.email} size={20} />
             <Hint label={commit.summary} triggerClassName="min-w-24 max-w-64 flex-1">
               <span className="block truncate text-xs font-semibold text-foreground">
-                <IssueText text={commit.summary} />
+                <IssueText text={commit.summary} issues={commitIssues} />
               </span>
             </Hint>
             <span
@@ -714,7 +716,7 @@ export function CommitDetails({
               onPaste={(e) => e.preventDefault()}
               onDrop={(e) => e.preventDefault()}
             >
-              {commit.body ? <IssueText text={commit.body} /> : null}
+              {commit.body ? <IssueText text={commit.body} issues={commitIssues} /> : null}
             </pre>
             {tags.length > 0 && (
               <div

@@ -97,8 +97,10 @@ describe('truncated rows pin issue chips', () => {
     );
     expect(graph).toContain('IssueChips');
     expect(graph).toContain('stripTrailingIssueParens');
+    expect(graph).toContain('issues={issueNumbers(commit.summary, commit.body)}');
     expect(history).toContain('IssueChips');
     expect(history).toContain('stripTrailingIssueParens');
+    expect(history).toContain('issues={issueNumbers(commit.summary, commit.body)}');
   });
 });
 
@@ -109,14 +111,13 @@ describe('issue link routing', () => {
       'utf8',
     );
     expect(source).toContain('event.metaKey || event.ctrlKey');
-    expect(source).toContain(
-      'useUi.getState().openBrowserView({ url: href, label: `Issue #${issue}` })',
-    );
+    expect(source).toContain('useUi.getState().openBrowserView({ tabs, activeUrl: href })');
+    expect(source).toContain('issues ?? issueNumbers(text)');
     expect(source).toContain('event.preventDefault()');
     expect(source).toContain('event.stopPropagation()');
   });
 
-  it('renders an isolated Browser view in the existing file-view dock', () => {
+  it('renders commit issue tabs in an isolated Browser view in the file-view dock', () => {
     const workspace = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
@@ -126,6 +127,9 @@ describe('issue link routing', () => {
       'utf8',
     );
     expect(workspace).toContain('if (browserView) return <BrowserView target={browserView} />');
+    expect(browser).toContain('<TabStrip');
+    expect(browser).toContain('items={target.tabs.map');
+    expect(browser).toContain('onClose={closeTab}');
     expect(browser).toContain('aria-label="Browser view"');
     expect(browser).toContain('aria-label="Open in external browser"');
     expect(browser).toContain('aria-label="Close Browser view"');
@@ -135,6 +139,13 @@ describe('issue link routing', () => {
     expect(browser).toContain("listen('browser-view-load-finished'");
     expect(browser).toContain('role="status"');
     expect(browser).toContain('Waiting for the remote page');
+
+    const details = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    expect(details).toContain('issueNumbers(commit.summary, commit.body)');
+    expect(details).toContain('issues={commitIssues}');
 
     const capability = JSON.parse(
       readFileSync(

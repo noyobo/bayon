@@ -59,9 +59,14 @@ export interface RangeDiffTarget {
   toLabel?: string;
 }
 
-export interface BrowserViewTarget {
+export interface BrowserViewTab {
   url: string;
   label: string;
+}
+
+export interface BrowserViewTarget {
+  tabs: BrowserViewTab[];
+  activeUrl: string;
 }
 
 export interface InteractiveRebasePreset {

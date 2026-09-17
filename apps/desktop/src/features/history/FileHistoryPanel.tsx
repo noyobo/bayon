@@ -1,4 +1,9 @@
-import { type CommitInfo, type FileDiff, stripTrailingIssueParens } from '@angkorgit/core';
+import {
+  type CommitInfo,
+  type FileDiff,
+  issueNumbers,
+  stripTrailingIssueParens,
+} from '@angkorgit/core';
 import {
   Badge,
   Button,
@@ -33,8 +38,8 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { DiffFileSize } from '@/features/diff/DiffFileSize';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
-import { DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { DiffViewer } from '@/features/diff/DiffViewer';
+import { DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffFind } from '@/features/diff/diffSearch';
 import { wrapUnavailable } from '@/features/diff/diffShared';
@@ -379,7 +384,10 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                             className="min-w-0 flex-1 truncate text-xs text-foreground"
                             title={commit.summary || undefined}
                           >
-                            <IssueText text={stripTrailingIssueParens(commit.summary)} />
+                            <IssueText
+                              text={stripTrailingIssueParens(commit.summary)}
+                              issues={issueNumbers(commit.summary, commit.body)}
+                            />
                           </span>
                           <IssueChips summary={commit.summary} body={commit.body} />
                         </span>
