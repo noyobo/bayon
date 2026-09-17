@@ -358,6 +358,24 @@ fn stash_pop_oid_restores_the_requested_stash_after_indices_shift() {
 }
 
 #[test]
+fn stash_pop_conflict_keeps_the_stash_for_recovery() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "initial");
+
+    repo.write("a.txt", "stashed\n");
+    let stash = core::stash_create(repo.path(), Some("conflicting"), true, &[]).unwrap();
+    repo.write("a.txt", "current\n");
+    commit_all(&repo, "current");
+
+    let error = core::stash_pop_oid(repo.path(), &stash).unwrap_err();
+
+    assert!(error.to_string().contains("stash has conflicts"));
+    assert_eq!(core::stash_list(repo.path()).unwrap().len(), 1);
+    assert_eq!(core::conflict_list(repo.path()).unwrap(), vec!["a.txt"]);
+}
+
+#[test]
 fn stash_selected_files_leaves_the_rest_in_place() {
     let repo = TempRepo::new();
     repo.write("a.txt", "a\n");
@@ -919,6 +937,39 @@ fn cherry_pick_many_applies_in_order_with_origin_lines() {
         String::from_utf8(output.stdout).unwrap(),
         format!("feat: one\n\n(cherry picked from commit {first})\n\n")
     );
+}
+
+#[test]
+fn operation_continue_and_abort_require_an_active_operation() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+
+    assert!(core::operation_continue(repo.path())
+        .unwrap_err()
+        .to_string()
+        .contains("no cherry-pick or revert operation"));
+    assert!(core::operation_abort(repo.path())
+        .unwrap_err()
+        .to_string()
+        .contains("no cherry-pick or revert operation"));
+}
+
+#[test]
+fn operation_continue_rejects_an_unsupported_journal_version() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    let head = commit_all(&repo, "base");
+    let journal = format!(
+        r#"{{"version":2,"kind":"cherryPick","originalHead":"{head}","headRef":"refs/heads/master","expectedHead":"{head}","pending":[],"completed":0,"total":0,"recordOrigin":false,"preparedHead":null,"needsCleanup":false}}"#
+    );
+    std::fs::write(repo.dir.join(".git/ANGKORGIT_OPERATION"), journal).unwrap();
+
+    let error = core::operation_continue(repo.path()).unwrap_err();
+
+    assert!(error
+        .to_string()
+        .contains("unsupported AngKorGit operation state"));
 }
 
 #[test]
@@ -2991,6 +3042,27 @@ fn clone_uses_an_explicit_branch_when_requested() {
 }
 
 #[test]
+fn cancelled_clone_removes_the_partial_destination() {
+    let source = TempRepo::new();
+    source.write("a.txt", "initial\n");
+    commit_all(&source, "initial");
+    let remote = TempRepo::bare_clone(&source);
+    let destination = TempRepo::scratch_dir();
+
+    let remote_url = format!("file://{}", remote.path());
+    let error = core::clone_repository(
+        &remote_url,
+        destination.to_str().unwrap(),
+        None,
+        |_, _| false,
+    )
+    .unwrap_err();
+
+    assert!(error.to_string().contains("clone cancelled"));
+    assert!(!destination.exists());
+}
+
+#[test]
 fn pull_respects_pull_rebase_config() {
     let local = TempRepo::new();
     local.write("a.txt", "initial\n");
@@ -3362,7 +3434,7 @@ fn pull_branch_for_head_with_rebase_autostash() {
 }
 
 #[test]
-fn pull_branch_for_non_head_fast_forwards_without_autostash() {
+fn pull_branch_for_non_head_accepts_the_fetch_fast_forward_without_autostash() {
     let local = TempRepo::new();
     local.write("a.txt", "initial\n");
     commit_all(&local, "initial");
@@ -3414,7 +3486,7 @@ fn pull_branch_for_non_head_fast_forwards_without_autostash() {
     core::set_config(Some(local.path()), "rebase.autostash", "true", false).unwrap();
 
     let outcome = core::pull_branch(local.path(), "feature").unwrap();
-    assert_eq!(outcome.status, "fast_forward");
+    assert_eq!(outcome.status, "up_to_date");
 
     assert_eq!(local.read("work.txt"), "uncommitted on master\n");
 

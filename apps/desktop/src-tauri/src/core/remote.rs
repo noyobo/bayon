@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock, RwLock};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use git2::{
     build::CheckoutBuilder, AutotagOption, Cred, CredentialType, Direction, FetchOptions,
@@ -602,7 +602,8 @@ impl AutoStash {
             let index = find_stash_index(&mut repo, oid).ok_or_else(|| {
                 AppError::other(format!("autostash {stash_oid} could not be found"))
             })?;
-            repo.stash_pop(index, None).map_err(|error| {
+            drop(repo);
+            super::misc::stash_pop(path, index).map_err(|error| {
                 AppError::other(format!(
                     "could not restore autostash {stash_oid}: {error}. The stash was kept for manual recovery."
                 ))
@@ -1148,6 +1149,8 @@ pub fn clone(
     mut on_progress: impl FnMut(u32, bool) -> bool + Send,
 ) -> AppResult<String> {
     prime_account_bindings(None);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let callback_cancelled = Arc::clone(&cancelled);
     let mut callbacks = make_callbacks();
     let mut last_pct: Option<u32> = None;
     callbacks.transfer_progress(move |stats| {
@@ -1157,7 +1160,11 @@ pub fn clone(
         if changed {
             last_pct = Some(pct);
         }
-        on_progress(pct, changed)
+        let keep_going = on_progress(pct, changed);
+        if !keep_going {
+            callback_cancelled.store(true, Ordering::Relaxed);
+        }
+        keep_going
     });
     let mut opts = FetchOptions::new();
     opts.remote_callbacks(callbacks);
@@ -1168,7 +1175,16 @@ pub fn clone(
         builder.branch(branch);
     }
 
-    let repo = builder.clone(url, std::path::Path::new(into))?;
+    let repo = match builder.clone(url, std::path::Path::new(into)) {
+        Ok(repo) => repo,
+        Err(_) if cancelled.load(Ordering::Relaxed) => {
+            if Path::new(into).exists() {
+                std::fs::remove_dir_all(into)?;
+            }
+            return Err(AppError::other("clone cancelled"));
+        }
+        Err(error) => return Err(error.into()),
+    };
     let root = repo
         .workdir()
         .unwrap_or_else(|| repo.path())

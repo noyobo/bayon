@@ -242,8 +242,14 @@ pub fn stash_apply(path: &str, index: usize) -> AppResult<()> {
 pub fn stash_pop(path: &str, index: usize) -> AppResult<()> {
     let mut repo = super::repo::open(path)?;
     let mut opts = StashApplyOptions::new();
-    match repo.stash_pop(index, Some(&mut opts)) {
-        Ok(()) => Ok(()),
+    match repo.stash_apply(index, Some(&mut opts)) {
+        Ok(()) if repo.index()?.has_conflicts() => Err(AppError::other(
+            "stash has conflicts; resolve them and apply or drop the preserved stash manually",
+        )),
+        Ok(()) => {
+            repo.stash_drop(index)?;
+            Ok(())
+        }
         Err(e) if dirty_index_refusal(&e) => stash_via_cli(&repo, "pop", index),
         Err(e) => Err(e.into()),
     }

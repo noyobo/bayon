@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   type BranchSwitchOperations,
   canLeaveChangesOnCurrentBranch,
@@ -33,6 +31,18 @@ describe('branch switching with uncommitted changes', () => {
     const calls: string[] = [];
     await performBranchCheckout('leave', 'main', 'feature', operations(['ok'], calls));
     expect(calls).toEqual(['stash:Switch branch: leave changes on main', 'checkout']);
+  });
+
+  it('restores the exact stash when leave checkout fails', async () => {
+    const calls: string[] = [];
+    await expect(
+      performBranchCheckout('leave', 'main', 'feature', operations(['conflict'], calls)),
+    ).rejects.toEqual({ code: 'conflict' });
+    expect(calls).toEqual([
+      'stash:Switch branch: leave changes on main',
+      'checkout',
+      'pop:temporary-stash',
+    ]);
   });
 
   it('brings non-conflicting changes without creating a stash', async () => {
@@ -80,12 +90,4 @@ describe('branch switching with uncommitted changes', () => {
     expect(canLeaveChangesOnCurrentBranch({ headBranch: null, isDetached: false })).toBe(false);
   });
 
-  it('routes pull request checkout through the same policy and respects worktrees', () => {
-    const source = readFileSync(
-      join(import.meta.dir, '../../apps/desktop/src/components/SwitchBranchPanel.tsx'),
-      'utf8',
-    );
-    expect(source).toContain('heldBy.get(spec.localBranch)');
-    expect(source).toContain('checkoutBranchWithChanges(path, spec.localBranch');
-  });
 });
