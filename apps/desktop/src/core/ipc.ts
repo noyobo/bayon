@@ -977,6 +977,13 @@ export const ipc = {
     }
     return invoke('http_request', { request });
   },
+  async browserViewOpen(
+    url: string,
+    bounds: { x: number; y: number; width: number; height: number },
+  ): Promise<void> {
+    if (!isTauri()) return;
+    return invoke('browser_view_open', { url, ...bounds });
+  },
 
   async cliPendingOpen(): Promise<CliRequest | null> {
     if (!isTauri()) return null;

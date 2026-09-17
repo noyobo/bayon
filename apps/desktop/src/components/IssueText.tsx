@@ -1,8 +1,9 @@
 import { issueHref, issueNumbers, pickForgeRemote, splitIssueRefs } from '@angkorgit/core';
-import { type MouseEvent, Fragment } from 'react';
+import { Fragment, type MouseEvent } from 'react';
 import { toast } from 'sonner';
 import { openExternal } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
+import { useUi } from '@/features/ui/store';
 
 function useIssueRemoteUrl() {
   const remotes = useRepo((s) => s.remotes);
@@ -12,12 +13,16 @@ function useIssueRemoteUrl() {
   return pickForgeRemote(remotes, headUpstream)?.url ?? null;
 }
 
-function openIssue(href: string, event: MouseEvent) {
+function openIssue(href: string, issue: number, event: MouseEvent) {
   event.preventDefault();
   event.stopPropagation();
-  void openExternal(href).catch(() => {
-    toast.error('Could not open the issue');
-  });
+  if (event.metaKey || event.ctrlKey) {
+    void openExternal(href).catch(() => {
+      toast.error('Could not open the issue');
+    });
+    return;
+  }
+  useUi.getState().openBrowserView({ url: href, label: `Issue #${issue}` });
 }
 
 export function IssueText({ text }: { text: string }) {
@@ -30,14 +35,15 @@ export function IssueText({ text }: { text: string }) {
   return (
     <Fragment>
       {parts.map((part, index) => {
-        const href = part.issue != null ? issueHref(remoteUrl, part.issue) : null;
+        const issue = part.issue;
+        const href = issue != null ? issueHref(remoteUrl, issue) : null;
         if (!href) return <Fragment key={index}>{part.text}</Fragment>;
         return (
           <a
             key={index}
             href={href}
             className="text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
-            onClick={(event) => openIssue(href, event)}
+            onClick={(event) => openIssue(href, issue, event)}
           >
             {part.text}
           </a>
@@ -71,7 +77,7 @@ export function IssueChips({ summary, body }: { summary: string; body?: string |
             href={href}
             aria-label={`Issue ${issue}`}
             className="text-[11px] text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
-            onClick={(event) => openIssue(href, event)}
+            onClick={(event) => openIssue(href, issue, event)}
           >
             {label}
           </a>

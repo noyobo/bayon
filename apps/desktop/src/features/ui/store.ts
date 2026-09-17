@@ -59,6 +59,11 @@ export interface RangeDiffTarget {
   toLabel?: string;
 }
 
+export interface BrowserViewTarget {
+  url: string;
+  label: string;
+}
+
 export interface InteractiveRebasePreset {
   baseOid: string;
   squashOids?: string[];
@@ -122,6 +127,7 @@ interface UiState {
   wrapLines: boolean;
   selectedFile: { path: string; staged: boolean } | null;
   fileView: FileView | null;
+  browserView: BrowserViewTarget | null;
   rangeDiff: RangeDiffTarget | null;
   centerEditor: string | null;
   conflictFile: string | null;
@@ -162,6 +168,8 @@ interface UiState {
   selectFile: (file: { path: string; staged: boolean } | null) => void;
   openCenterDiff: (target: FileViewTarget) => void;
   closeCenterDiff: () => void;
+  openBrowserView: (target: BrowserViewTarget) => void;
+  closeBrowserView: () => void;
   openRangeDiff: (target: RangeDiffTarget) => void;
   closeRangeDiff: () => void;
   openEditor: (file: string) => void;
@@ -224,6 +232,7 @@ export const useUi = create<UiState>()(
       wrapLines: false,
       selectedFile: null,
       fileView: null,
+      browserView: null,
       rangeDiff: null,
       centerEditor: null,
       conflictFile: null,
@@ -269,19 +278,24 @@ export const useUi = create<UiState>()(
       openCenterDiff: (target) =>
         set((s) => ({
           fileView: { kind: s.fileView?.kind ?? 'diff', target },
+          browserView: null,
           rangeDiff: null,
           fullFileDiff: keepWholeFile(s.fileView?.target, target, s.fullFileDiff),
         })),
       closeCenterDiff: () => set({ fileView: null, selectedFile: null }),
-      openRangeDiff: (rangeDiff) => set({ rangeDiff, fileView: null, selectedFile: null }),
+      openBrowserView: (browserView) => set({ browserView, rangeDiff: null, centerEditor: null }),
+      closeBrowserView: () => set({ browserView: null }),
+      openRangeDiff: (rangeDiff) =>
+        set({ rangeDiff, fileView: null, browserView: null, selectedFile: null }),
       closeRangeDiff: () => set({ rangeDiff: null }),
-      openEditor: (centerEditor) => set({ centerEditor }),
+      openEditor: (centerEditor) => set({ centerEditor, browserView: null }),
       closeEditor: () => set({ centerEditor: null }),
       openFileHistory: (file) =>
         set((s) => {
           const next = fileViewOpen('history', file, s.fileView, s.selectedFile);
           return {
             ...next,
+            browserView: null,
             fullFileDiff: keepWholeFile(s.fileView?.target, next.fileView.target, s.fullFileDiff),
           };
         }),
@@ -292,6 +306,7 @@ export const useUi = create<UiState>()(
           const next = fileViewOpen('blame', file, s.fileView, s.selectedFile, rev);
           return {
             ...next,
+            browserView: null,
             fullFileDiff: keepWholeFile(s.fileView?.target, next.fileView.target, s.fullFileDiff),
           };
         }),

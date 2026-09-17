@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Issue links open in an embedded Browser view.** Clicking `#N` in a commit loads the full Forge page inside the existing File view dock; ⌘/Ctrl-click still uses the system browser (#102).
 - **Uncommitted changes choose how to follow branch and PR checkout.** Stash before switching keeps work recoverable; Bring carries it directly when safe and restores overlap fallbacks by stash OID. Detached and unborn repositories only offer Bring, and branches held by worktrees open there instead (#95).
 - **Previous workspace restoration.** Startup reopens the most recently active repository from the persisted workspace; an empty workspace or failed restore still opens Welcome, and CLI open/clone requests keep priority (#94).
 - **Repository switcher dropdown.** The toolbar repository chip now opens a compact searchable list like the adjacent branch switcher. Choosing a repository replaces the current repository tab instead of opening another one (#93).

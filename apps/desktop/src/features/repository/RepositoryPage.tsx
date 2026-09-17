@@ -92,6 +92,7 @@ export function RepositoryPage() {
     useGraph.getState().select(null);
     const ui = useUi.getState();
     ui.closeCenterDiff();
+    ui.closeBrowserView();
     ui.closeEditor();
     ui.selectFile(null);
     ui.openConflict(null);
@@ -364,6 +365,7 @@ export function RepositoryPage() {
         if (ui.terminalOpen) ui.toggleTerminal();
         else if (ui.centerEditor) editorCloseShortcut.current?.();
         else if (ui.rangeDiff) closeRangeDiff();
+        else if (ui.browserView) ui.closeBrowserView();
         else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
         else if (ui.fileView?.kind === 'blame') ui.closeBlame();
         else if (ui.fileView) closeCenterDiff();

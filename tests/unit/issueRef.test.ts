@@ -1,7 +1,7 @@
-import { issueHref, issueNumbers, splitIssueRefs, stripTrailingIssueParens } from '@angkorgit/core';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { issueHref, issueNumbers, splitIssueRefs, stripTrailingIssueParens } from '@angkorgit/core';
 
 describe('splitIssueRefs', () => {
   it('keeps plain text as one part', () => {
@@ -99,5 +99,54 @@ describe('truncated rows pin issue chips', () => {
     expect(graph).toContain('stripTrailingIssueParens');
     expect(history).toContain('IssueChips');
     expect(history).toContain('stripTrailingIssueParens');
+  });
+});
+
+describe('issue link routing', () => {
+  it('opens plain clicks in Browser view and keeps modified clicks external', () => {
+    const source = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/components/IssueText.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('event.metaKey || event.ctrlKey');
+    expect(source).toContain(
+      'useUi.getState().openBrowserView({ url: href, label: `Issue #${issue}` })',
+    );
+    expect(source).toContain('event.preventDefault()');
+    expect(source).toContain('event.stopPropagation()');
+  });
+
+  it('renders an isolated Browser view in the existing file-view dock', () => {
+    const workspace = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
+      'utf8',
+    );
+    const browser = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/forge/BrowserView.tsx'),
+      'utf8',
+    );
+    expect(workspace).toContain('if (browserView) return <BrowserView target={browserView} />');
+    expect(browser).toContain('aria-label="Browser view"');
+    expect(browser).toContain('aria-label="Open in external browser"');
+    expect(browser).toContain('aria-label="Close Browser view"');
+    expect(browser).toContain('aria-label="Copy error"');
+    expect(browser).toContain('select-text whitespace-pre-wrap');
+
+    const capability = JSON.parse(
+      readFileSync(
+        join(import.meta.dir, '../../apps/desktop/src-tauri/capabilities/default.json'),
+        'utf8',
+      ),
+    ) as { webviews?: string[]; windows?: string[]; permissions: string[] };
+    expect(capability.webviews).toEqual(['main']);
+    expect(capability.windows).toBeUndefined();
+    expect(capability.permissions).not.toContain('core:webview:allow-create-webview');
+
+    const commands = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src-tauri/src/commands.rs'),
+      'utf8',
+    );
+    expect(commands).toContain('window.location.href = "angkorgit://browser-view/close"');
+    expect(commands).toContain('event_app.emit("browser-view-escape", ())');
   });
 });

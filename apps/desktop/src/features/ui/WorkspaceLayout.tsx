@@ -7,10 +7,11 @@ import { BlamePanel } from '@/features/blame/BlamePanel';
 import { DiffPanel } from '@/features/diff/DiffPanel';
 import { RangeDiffPanel } from '@/features/diff/RangeDiffPanel';
 import { EditorPanel } from '@/features/editor/EditorPanel';
+import { BrowserView } from '@/features/forge/BrowserView';
 import { CommitGraph } from '@/features/graph/CommitGraph';
 import { FileHistoryPanel } from '@/features/history/FileHistoryPanel';
 import { Inspector } from '@/features/inspector/Inspector';
-import { type RangeDiffTarget, useUi } from './store';
+import { type BrowserViewTarget, type RangeDiffTarget, useUi } from './store';
 import { type FileView, workspaceView } from './workspace';
 
 const TerminalPanel = lazy(() =>
@@ -47,15 +48,7 @@ function useSavedLayout(id: string, panelIds?: string[]) {
   });
 }
 
-function Island({
-  children,
-  id,
-  label,
-}: {
-  children: ReactNode;
-  id: string;
-  label: string;
-}) {
+function Island({ children, id, label }: { children: ReactNode; id: string; label: string }) {
   return (
     <IslandPanel islandId={id} label={label}>
       {children}
@@ -63,7 +56,16 @@ function Island({
   );
 }
 
-function FileViewHost({ fileView, empty }: { fileView: FileView | null; empty: boolean }) {
+function FileViewHost({
+  fileView,
+  browserView,
+  empty,
+}: {
+  fileView: FileView | null;
+  browserView: BrowserViewTarget | null;
+  empty: boolean;
+}) {
+  if (browserView) return <BrowserView target={browserView} />;
   if (fileView?.kind === 'history') return <FileHistoryPanel file={fileView.target.path} />;
   if (fileView?.kind === 'blame') return <BlamePanel target={fileView.target} />;
   if (fileView) return <DiffPanel target={fileView.target} />;
@@ -127,6 +129,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const terminalOpen = useUi((s) => s.terminalOpen);
   const workspaceLayout = useUi((s) => s.workspaceLayout);
   const fileView = useUi((s) => s.fileView);
+  const browserView = useUi((s) => s.browserView);
   const rangeDiff = useUi((s) => s.rangeDiff);
   const centerEditor = useUi((s) => s.centerEditor);
   const view = workspaceView({ centerEditor });
@@ -185,7 +188,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         <ResizeSeparator className="w-1.5" />
         <Panel id="diff" defaultSize="80%" minSize={PREVIEW_DIFF_MIN}>
           <Island id="file-view" label="File view">
-            <FileViewHost fileView={fileView} empty />
+            <FileViewHost fileView={fileView} browserView={browserView} empty />
           </Island>
         </Panel>
       </Group>
@@ -211,7 +214,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         <ResizeSeparator className="w-1.5" />
         <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT} minSize="22%">
           <Island id="file-view" label="File view">
-            <FileViewHost fileView={fileView} empty />
+            <FileViewHost fileView={fileView} browserView={browserView} empty />
           </Island>
         </Panel>
       </Group>

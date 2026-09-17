@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::core::types::*;
 use crate::core::{
@@ -979,6 +979,67 @@ pub async fn http_request(
     crate::http::request(request).await
 }
 
+fn browser_view_url(raw: &str) -> AppResult<tauri::Url> {
+    let url = tauri::Url::parse(raw).map_err(|_| AppError::other("invalid Browser view URL"))?;
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+        return Err(AppError::other(
+            "Browser view only supports absolute http(s) URLs",
+        ));
+    }
+    Ok(url)
+}
+
+#[tauri::command]
+pub async fn browser_view_open(
+    app: AppHandle,
+    url: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> AppResult<()> {
+    let url = browser_view_url(&url)?;
+    if width <= 0.0 || height <= 0.0 {
+        return Err(AppError::other("Browser view bounds must be positive"));
+    }
+    if let Some(previous) = app.get_webview("browser-view") {
+        previous
+            .close()
+            .map_err(|error| AppError::other(error.to_string()))?;
+    }
+    let window = app
+        .get_window("main")
+        .ok_or_else(|| AppError::other("main window is unavailable"))?;
+    let event_app = app.clone();
+    let builder = tauri::WebviewBuilder::new("browser-view", tauri::WebviewUrl::External(url))
+        .initialization_script(
+            r#"
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.location.href = "angkorgit://browser-view/close";
+  }
+}, true);
+"#,
+        )
+        .on_navigation(move |url| {
+            if url.as_str() == "angkorgit://browser-view/close" {
+                let _ = event_app.emit("browser-view-escape", ());
+                return false;
+            }
+            matches!(url.scheme(), "http" | "https") && url.host_str().is_some()
+        });
+    window
+        .add_child(
+            builder,
+            tauri::LogicalPosition::new(x, y),
+            tauri::LogicalSize::new(width, height),
+        )
+        .map_err(|error| AppError::other(error.to_string()))?;
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn forge_request(
     repoPath: Option<String>,
@@ -1045,4 +1106,18 @@ pub fn open_logs_folder() -> Result<(), String> {
 #[tauri::command]
 pub fn open_today_log() -> Result<(), String> {
     crate::logger::open_today_log()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::browser_view_url;
+
+    #[test]
+    fn browser_view_only_accepts_web_urls() {
+        assert!(browser_view_url("https://github.com/owner/repo/issues/12").is_ok());
+        assert!(browser_view_url("http://gitlab.internal/owner/repo/-/issues/12").is_ok());
+        assert!(browser_view_url("angkorgit://browser-view/close").is_err());
+        assert!(browser_view_url("javascript:alert(1)").is_err());
+        assert!(browser_view_url("https:/missing-host").is_err());
+    }
 }

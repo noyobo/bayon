@@ -1,0 +1,190 @@
+import { Button, Hint, Kbd, PaneEmpty, PaneHeader } from '@angkorgit/design-system';
+import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
+import type { Webview } from '@tauri-apps/api/webview';
+import { AlertTriangle, Copy, ExternalLink, Globe2, RefreshCw, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { ipc, isTauri, listen, openExternal } from '@/core/ipc';
+import { useSettings } from '@/features/settings/store';
+import { type BrowserViewTarget, useUi } from '@/features/ui/store';
+
+const WEBVIEW_LABEL = 'browser-view';
+
+function message(error: unknown): string {
+  return (
+    (error as { payload?: string; message?: string }).payload ??
+    (error as { message?: string }).message ??
+    String(error)
+  );
+}
+
+export function BrowserView({ target }: { target: BrowserViewTarget }) {
+  const closeBrowserView = useUi((state) => state.closeBrowserView);
+  const overlayOpen = useUi(
+    (state) =>
+      state.paletteOpen ||
+      state.recentReposOpen ||
+      state.branchSwitcherOpen ||
+      state.panelsOpen ||
+      state.dialog !== null,
+  );
+  const zoom = useSettings((state) => state.zoom);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const webviewRef = useRef<Webview | null>(null);
+  const overlayOpenRef = useRef(overlayOpen);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  overlayOpenRef.current = overlayOpen;
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void listen('browser-view-escape', closeBrowserView).then((stop) => {
+      unlisten = stop;
+    });
+    return () => unlisten?.();
+  }, [closeBrowserView]);
+
+  useLayoutEffect(() => {
+    if (!isTauri()) return;
+    const host = hostRef.current;
+    if (!host) return;
+    let disposed = false;
+    const observer = new ResizeObserver(() => {
+      const webview = webviewRef.current;
+      if (!webview) return;
+      const bounds = host.getBoundingClientRect();
+      void Promise.all([
+        webview.setPosition(new LogicalPosition(bounds.left * zoom, bounds.top * zoom)),
+        webview.setSize(
+          new LogicalSize(Math.max(1, bounds.width * zoom), Math.max(1, bounds.height * zoom)),
+        ),
+      ]).catch(() => undefined);
+    });
+    observer.observe(host);
+    setError(null);
+
+    void import('@tauri-apps/api/webview')
+      .then(async ({ Webview }) => {
+        if (disposed) return;
+        const bounds = host.getBoundingClientRect();
+        await ipc.browserViewOpen(target.url, {
+          x: bounds.left * zoom,
+          y: bounds.top * zoom,
+          width: Math.max(1, bounds.width * zoom),
+          height: Math.max(1, bounds.height * zoom),
+        });
+        const webview = await Webview.getByLabel(WEBVIEW_LABEL);
+        if (!webview) throw new Error('Browser view was not created');
+        if (disposed) {
+          await webview.close();
+          return;
+        }
+        webviewRef.current = webview;
+        if (overlayOpenRef.current) await webview.hide();
+      })
+      .catch((reason) => {
+        if (!disposed) setError(message(reason));
+      });
+
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      const webview = webviewRef.current;
+      webviewRef.current = null;
+      void webview?.close();
+    };
+  }, [target.url, zoom, reload]);
+
+  useEffect(() => {
+    const webview = webviewRef.current;
+    if (!webview) return;
+    void (overlayOpen ? webview.hide() : webview.show()).catch(() => undefined);
+  }, [overlayOpen]);
+
+  return (
+    <section className="flex h-full min-h-0 flex-col bg-transparent" aria-label="Browser view">
+      <PaneHeader>
+        <Globe2 className="size-3.5 shrink-0 text-primary" aria-hidden />
+        <Hint label={target.url} triggerClassName="min-w-0 flex-1">
+          <span className="block truncate font-mono text-xs text-muted">{target.label}</span>
+        </Hint>
+        <Hint label="Reload page">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Reload page"
+            onClick={() => setReload((value) => value + 1)}
+          >
+            <RefreshCw className="size-3.5" />
+          </Button>
+        </Hint>
+        <Hint label="Open in external browser">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Open in external browser"
+            onClick={() => {
+              void openExternal(target.url).catch(() => toast.error('Could not open the page'));
+            }}
+          >
+            <ExternalLink className="size-3.5" />
+          </Button>
+        </Hint>
+        <Hint
+          label={
+            <span className="flex items-center gap-1">
+              Close Browser view <Kbd>Esc</Kbd>
+            </span>
+          }
+        >
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close Browser view"
+            onClick={closeBrowserView}
+          >
+            <X className="size-4" />
+          </Button>
+        </Hint>
+      </PaneHeader>
+
+      {error ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6">
+          <AlertTriangle className="size-5 text-danger" aria-hidden />
+          <p className="text-sm font-medium text-foreground">Could not open Browser view</p>
+          <div className="flex w-full max-w-lg items-start gap-2 rounded-md border border-border-subtle bg-surface-raised px-3 py-2">
+            <pre className="min-w-0 flex-1 select-text whitespace-pre-wrap font-mono text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
+              {error}
+            </pre>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Copy error"
+              onClick={() => {
+                void navigator.clipboard.writeText(error);
+                toast.success('Copied');
+              }}
+            >
+              <Copy className="size-3.5" />
+            </Button>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => setReload((value) => value + 1)}>
+            Retry
+          </Button>
+        </div>
+      ) : !isTauri() ? (
+        <PaneEmpty
+          icon={<Globe2 />}
+          title="Browser view requires the desktop app"
+          description="Open this repository with Tauri to embed remote pages."
+        >
+          <Button variant="secondary" size="sm" onClick={() => void openExternal(target.url)}>
+            Open in browser
+          </Button>
+        </PaneEmpty>
+      ) : (
+        <div ref={hostRef} className="min-h-0 flex-1" aria-label="Embedded browser content" />
+      )}
+    </section>
+  );
+}

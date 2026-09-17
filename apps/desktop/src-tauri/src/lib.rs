@@ -226,6 +226,7 @@ pub fn run() {
             commands::ai_key_set,
             commands::ai_key_delete,
             commands::http_request,
+            commands::browser_view_open,
             commands::forge_request,
             commands::pr_checkout,
             commands::ai_cli_detect,
