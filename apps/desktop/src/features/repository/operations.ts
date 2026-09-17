@@ -305,19 +305,34 @@ export async function checkoutOperation(ctx: OperationContext, branch: string): 
   await useGraph.getState().reload(path);
 }
 
-function unstagedCount(): number {
-  return (
-    useRepo.getState().status?.files.filter((f) => f.unstaged && f.unstaged !== 'conflicted')
-      .length ?? 0
-  );
+export interface DiscardAllOperations {
+  discardStagedAll: () => Promise<string[]>;
+  discardAll: () => Promise<string[]>;
 }
 
-/** Restore unstaged + untracked paths to HEAD (Desktop Discard All Changes). */
-export async function discardAllUnstagedChanges(path: string): Promise<void> {
-  const before = unstagedCount();
+export async function performDiscardAll(
+  hasStagedChanges: boolean,
+  operations: DiscardAllOperations,
+): Promise<string[]> {
+  const remaining = new Set<string>();
+  if (hasStagedChanges) {
+    for (const file of await operations.discardStagedAll()) remaining.add(file);
+  }
+  for (const file of await operations.discardAll()) remaining.add(file);
+  return [...remaining];
+}
+
+export async function discardAllChanges(path: string): Promise<void> {
+  const files = useRepo.getState().status?.files ?? [];
+  const before = files.length;
   try {
-    const remaining = await ipc.discardAll(path);
-    await useRepo.getState().refreshStatus();
+    const remaining = await performDiscardAll(
+      files.some((file) => file.staged != null),
+      {
+        discardStagedAll: () => ipc.discardStagedAll(path),
+        discardAll: () => ipc.discardAll(path),
+      },
+    );
     if (remaining.length > 0) {
       const submodules = useRepo.getState().submodules;
       const submoduleCount = remaining.filter((file) =>
@@ -336,21 +351,24 @@ export async function discardAllUnstagedChanges(path: string): Promise<void> {
     if (before > 0) toast.success(`Discarded ${before} change${before === 1 ? '' : 's'}`);
   } catch (error) {
     toast.error(`Discard all failed: ${(error as { message?: string }).message ?? error}`);
+  } finally {
+    await useRepo.getState().refreshStatus();
   }
 }
 
-export async function confirmDiscardAllUnstaged(path: string): Promise<void> {
-  const count = unstagedCount();
+export async function confirmDiscardAllChanges(path: string): Promise<void> {
+  const count = useRepo.getState().status?.files.length ?? 0;
   if (count === 0) {
-    toast.info('No unstaged changes to discard');
+    toast.info('No changes to discard');
     return;
   }
   const ok = await confirmDialog({
     title: `Discard all ${count} change${count === 1 ? '' : 's'}?`,
-    description: 'Unstaged and untracked files are restored or removed. This cannot be undone.',
+    description:
+      'Staged, unstaged, and untracked changes will be restored or removed. This cannot be undone — not even with Undo.',
     confirmLabel: 'Discard all changes',
     destructive: true,
   });
   if (!ok) return;
-  await discardAllUnstagedChanges(path);
+  await discardAllChanges(path);
 }

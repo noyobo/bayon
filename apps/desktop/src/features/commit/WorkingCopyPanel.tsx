@@ -69,6 +69,7 @@ import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
 import { abortMergeFlow } from '@/features/repository/merge';
+import { confirmDiscardAllChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
@@ -443,30 +444,6 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const discardAllChanges = async () => {
-    const before = files.length;
-    try {
-      const remaining = new Set<string>();
-      if (allStaged.length > 0) {
-        for (const file of await ipc.discardStagedAll(path)) remaining.add(file);
-      }
-      for (const file of await ipc.discardAll(path)) remaining.add(file);
-      await refreshStatus();
-      if (remaining.size > 0) {
-        const paths = [...remaining];
-        const listed =
-          paths.slice(0, 3).join(', ') + (paths.length > 3 ? ` +${paths.length - 3} more` : '');
-        toast.error(
-          `${paths.length} change${paths.length === 1 ? '' : 's'} could not be discarded: ${listed}`,
-        );
-      } else if (before > 0) {
-        toast.success(`Discarded ${before} change${before === 1 ? '' : 's'}`);
-      }
-    } catch (error) {
-      toast.error(`Discard failed: ${(error as { message?: string }).message ?? error}`);
-    }
-  };
-
   const isFullyIncluded = (file: FileStatus) => commitInclusionState([file]) === true;
   const inclusionState = (file: FileStatus) => commitInclusionState([file]);
   const diffSide = (file: FileStatus) => isFullyIncluded(file);
@@ -836,17 +813,7 @@ export function WorkingCopyPanel() {
                         size="icon-sm"
                         aria-label="Discard all changes"
                         className="text-muted hover:text-danger"
-                        onClick={() => {
-                          void confirmDialog({
-                            title: `Discard all ${files.length} change${files.length === 1 ? '' : 's'}?`,
-                            description:
-                              'Every change will be reverted and untracked files will be deleted. This cannot be undone — not even with ⌘Z.',
-                            confirmLabel: 'Discard all',
-                            destructive: true,
-                          }).then((ok) => {
-                            if (ok) void discardAllChanges();
-                          });
-                        }}
+                        onClick={() => void confirmDiscardAllChanges(path)}
                       >
                         <Eraser className="size-3.5" />
                       </Button>

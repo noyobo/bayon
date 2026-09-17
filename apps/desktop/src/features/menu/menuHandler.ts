@@ -8,7 +8,7 @@ import { logger } from '@/core/logger';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
 import {
-  confirmDiscardAllUnstaged,
+  confirmDiscardAllChanges,
   fetchOperation,
   pullOperation,
   pushOperation,
@@ -272,7 +272,7 @@ export async function handleMenuEvent(
 
       case 'discard-all':
         if (!repoPath) return;
-        await confirmDiscardAllUnstaged(repoPath);
+        await confirmDiscardAllChanges(repoPath);
         break;
 
       case 'stash-changes':
@@ -326,9 +326,7 @@ export async function handleMenuEvent(
         const base = defaultBranchName(branches);
         const head = repo.headBranch;
         if (!base || !head || head === base) {
-          toast.info(
-            base ? 'Already on the default branch' : 'No default branch (main or master)',
-          );
+          toast.info(base ? 'Already on the default branch' : 'No default branch (main or master)');
           return;
         }
         if (remotes.length === 0) {

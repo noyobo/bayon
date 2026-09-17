@@ -73,7 +73,7 @@ import { openDeleteBranches } from '@/features/repository/deleteBranches';
 import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
 import { abortMergeFlow } from '@/features/repository/merge';
 import {
-  confirmDiscardAllUnstaged,
+  confirmDiscardAllChanges,
   fetchOperation,
   type OperationContext,
   pullOperation,
@@ -781,7 +781,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               hint={`${modKey()}⇧⌫`}
               onSelect={() => {
                 close();
-                void confirmDiscardAllUnstaged(path);
+                void confirmDiscardAllChanges(path);
               }}
             />
           </Command.Group>
