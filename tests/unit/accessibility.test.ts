@@ -128,7 +128,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Should not have standalone Blame menu items
     // (all should be through FileActionsMenu)
     expect(matches).toBeFalsy();
-    expect(content).toContain("showDiff(next.file, next.staged, 'idle')");
+    expect(content).toContain("showDiff(next, diffSide(next), 'idle')");
   });
 
   it('CommitDetails file menu does not duplicate Inspect items', () => {
@@ -528,7 +528,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('aria-readonly="true"');
   });
 
-  it('StickyListHeader sticks pane and group titles with scroll padding', () => {
+  it('StickyListHeader sticks pane titles with scroll padding', () => {
     const fs = require('fs');
     const path = require('path');
     const header = fs.readFileSync(
@@ -546,9 +546,33 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     );
     expect(working).toContain('StickyListHeader');
     expect(working).toContain('stickyListScrollPt()');
-    expect(working).toContain('tone="danger"');
-    expect(working).toContain('Changes {countLabel');
-    expect(working).toContain('Staged {countLabel');
+    expect(working).toContain('Changes {countLabel(changedFiles.length, files.length)}');
+    expect(working).not.toContain('Staged {countLabel');
+  });
+
+  it('Working Copy uses one flat list and checkboxes select commit contents', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const working = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
+      'utf8',
+    );
+
+    expect(working).toContain("file.staged ? 'indeterminate' : false");
+    expect(working).toContain('checked={inclusionState(file)}');
+    expect(working).toContain('else toggleStage(entry)');
+    expect(working).toContain('files={changedFiles}');
+    expect(working).not.toContain('<FileTree');
+    expect(working).not.toContain('event.shiftKey');
+    expect(working).toContain('actionHint={`Resolve ${file.path}`}');
+
+    const inspector = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/inspector/Inspector.tsx'),
+      'utf8',
+    );
+    expect(inspector.indexOf('{(commit || commitError) && (')).toBeLessThan(
+      inspector.indexOf('aria-label="Flat file list"'),
+    );
   });
 
   it('status bar shows Cursor-style ahead/behind next to the branch and Fetches on click', () => {

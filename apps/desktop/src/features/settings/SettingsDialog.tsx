@@ -718,7 +718,7 @@ const SHORTCUTS: Array<[string, string[]]> = [
   ['Undo / redo operation', ['mod', 'Z / ⇧Z']],
   ['Refresh repository', ['mod', 'R']],
   ['Settings', ['mod', ',']],
-  ['Commit staged changes', ['mod', '⏎']],
+  ['Commit selected changes', ['mod', '⏎']],
   ['Previous / next commit', ['↑ / ↓']],
   ['First / last commit', ['Home / End']],
   ['Open the commit\u2019s files / back to the graph', ['→ / ←']],

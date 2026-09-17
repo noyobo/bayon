@@ -88,7 +88,7 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 | --- | --- | --- |
 | Screen reader | `sr-only` full string, or `aria-label` on the control; clipped visual `aria-hidden` | Expect native `title` to save you |
 | Named delete/create | `Delete tag`, `aria-label="Delete README.md"` | Bare `Delete` / `aria-label="Delete"` on every row |
-| Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`). Hint wraps a span so **disabled** children still tip — put the unlock step in `label` (e.g. `Stage files to commit`). App-wide mute while dragging: `useUi.setHintsSuspended(true)` → `TooltipProvider suspendHints` (do not drill `disabled` per tip). | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows; import `useUi` inside design-system `Hint` |
+| Mouse hover | Wrap with `Hint` (`disableHoverableContent`; Provider `delayDuration={400}` + `skipDelayDuration={300}`). Hint wraps a span so **disabled** children still tip — put the unlock step in `label` (e.g. `Select files to commit`). App-wide mute while dragging: `useUi.setHintsSuspended(true)` → `TooltipProvider suspendHints` (do not drill `disabled` per tip). | Put `title={same}` under that `Hint` (double tip); re-enable hoverable content on icon rows; import `useUi` inside design-system `Hint` |
 | Repo paths | `FilePathLabel` (SR) + caller `Hint` (hover; `triggerClassName="min-w-0 flex-1"` when the path is a flex child) + row `aria-label={path}` | Hand-roll basename/dirname in the row |
 
 Prove it with a **unit** test that reads the source (`tests/unit/accessibility.test.ts` pattern), not a new E2E.

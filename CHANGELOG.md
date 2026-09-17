@@ -22,6 +22,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Working Copy follows GitHub Desktop's selection model.** Changed, staged, and conflicted files now share one flat list. A checked file is included in the commit, an unchecked file is excluded, and a partially staged file is indeterminate; the separate Changes / Staged groups and Working Copy folder-tree mode are removed.
 - **Active layout controls reset panel proportions.** Clicking the selected Standard or Preview control in the status bar restores that layout's default panel sizes; switching layouts still preserves each layout's saved proportions. Standalone status-bar icon buttons now keep a square hit area (#90).
 - **Semantic workspace keyboard focus.** Native Tab / Shift+Tab moves between controls; arrows stay inside their owning Composite and stop at its boundary. Tabster standardizes Toolbar, Status bar, and TabStrip navigation, while virtual lists keep their logical cursor and Editor/Terminal keep native keys. Go to Panel now jumps explicitly to Graph, Inspector, File view, or Terminal. Geometry scoring, sideways fallback, wrapping, and navigation/interaction mode are removed (ADR 0015, #91).
 - **Theme definitions now have one executable contract.** The design-system registry owns IDs, palettes, pairs, derived swatches, semantic shell aliases, and generated CSS. Settings stores preference only; App applies it through the shared DOM adapter (ADR 0014).

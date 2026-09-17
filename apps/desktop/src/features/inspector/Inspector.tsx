@@ -1,7 +1,7 @@
 import type { CommitFileInfo, CommitInfo } from '@angkorgit/core';
 import { Button, Hint, PaneHeader, ToggleButton } from '@angkorgit/design-system';
 import { FolderTree, List, Search, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { WorkingCopyPanel } from '@/features/commit/WorkingCopyPanel';
@@ -99,27 +99,27 @@ export function Inspector() {
               <Search className="size-3.5" />
             </ToggleButton>
           </Hint>
-          <span className="mx-1 h-4 w-px bg-border-subtle" />
-          <Hint label="Flat list">
-            <ToggleButton
-              pressed={!fileTree}
-              aria-label="Flat file list"
-              onClick={() => setFileTree(false)}
-            >
-              <List className="size-3.5" />
-            </ToggleButton>
-          </Hint>
-          <Hint label="Folder tree">
-            <ToggleButton
-              pressed={fileTree}
-              aria-label="Folder tree"
-              onClick={() => setFileTree(true)}
-            >
-              <FolderTree className="size-3.5" />
-            </ToggleButton>
-          </Hint>
           {(commit || commitError) && (
-            <>
+            <Fragment>
+              <span className="mx-1 h-4 w-px bg-border-subtle" />
+              <Hint label="Flat list">
+                <ToggleButton
+                  pressed={!fileTree}
+                  aria-label="Flat file list"
+                  onClick={() => setFileTree(false)}
+                >
+                  <List className="size-3.5" />
+                </ToggleButton>
+              </Hint>
+              <Hint label="Folder tree">
+                <ToggleButton
+                  pressed={fileTree}
+                  aria-label="Folder tree"
+                  onClick={() => setFileTree(true)}
+                >
+                  <FolderTree className="size-3.5" />
+                </ToggleButton>
+              </Hint>
               <span className="mx-1 h-4 w-px bg-border-subtle" />
               <Hint label="Back to working copy">
                 <Button
@@ -135,7 +135,7 @@ export function Inspector() {
                   <X className="size-3.5" />
                 </Button>
               </Hint>
-            </>
+            </Fragment>
           )}
         </div>
       </PaneHeader>

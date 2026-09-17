@@ -72,9 +72,9 @@ describe('commitButtonHint', () => {
     isMerge: false,
   };
 
-  it('asks to stage when nothing is staged (even with an empty message)', () => {
-    expect(commitButtonHint(base)).toBe('Stage files to commit');
-    expect(commitButtonHint({ ...base, summary: 'feat: done' })).toBe('Stage files to commit');
+  it('asks to select files when none are included (even with an empty message)', () => {
+    expect(commitButtonHint(base)).toBe('Select files to commit');
+    expect(commitButtonHint({ ...base, summary: 'feat: done' })).toBe('Select files to commit');
   });
 
   it('asks for a message only after something is staged', () => {
@@ -89,12 +89,12 @@ describe('commitButtonHint', () => {
         amendReady: false,
         summary: 'feat: tip',
       }),
-    ).toBe('Stage files or edit the message to amend');
+    ).toBe('Select files or edit the message to amend');
   });
 
   it('names the ready action', () => {
     expect(commitButtonHint({ ...base, summary: 'feat: done', stagedCount: 2 })).toBe(
-      'Commit staged changes',
+      'Commit selected changes',
     );
     expect(
       commitButtonHint({

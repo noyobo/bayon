@@ -19,7 +19,6 @@ import {
   cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSubject,
   EditableShell,
   Hint,
   Logo,
@@ -29,7 +28,6 @@ import {
 } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
-  AlertTriangle,
   Archive,
   Eraser,
   FileText,
@@ -47,16 +45,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
-import {
-  FileTree,
-  type FileTreeFold,
-  FileTreeFoldButton,
-  type FileTreeFoldState,
-  INITIAL_FOLD,
-  nextFold,
-  treeIndent as sharedTreeIndent,
-} from '@/components/FileTree';
-import { StageButton, StageIcon } from '@/components/StageButton';
+import { StageIcon } from '@/components/StageButton';
 import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
@@ -67,7 +56,6 @@ import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
 import { abortMergeFlow } from '@/features/repository/merge';
-import { discardAllUnstagedChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
@@ -77,40 +65,32 @@ import { useCommitDraft } from './store';
 
 function FileRow({
   file,
-  staged,
+  checked,
   selected,
   onClick,
   onPrimary,
   onDiscard,
   onContextMenu,
-  indent,
-  treeMode,
 }: {
   file: FileStatus;
-  staged: boolean;
+  checked: boolean | 'indeterminate';
   selected: boolean;
-  onClick: (file: FileStatus, staged: boolean, event: React.MouseEvent) => void;
-  onPrimary: (file: FileStatus, staged: boolean) => void;
+  onClick: (file: FileStatus, event: React.MouseEvent) => void;
+  onPrimary: (file: FileStatus) => void;
   onDiscard?: (file: FileStatus) => void;
-  onContextMenu?: (event: React.MouseEvent, file: FileStatus, staged: boolean) => void;
-  indent?: number;
-  treeMode?: boolean;
+  onContextMenu?: (event: React.MouseEvent, file: FileStatus) => void;
 }) {
-  const kind = staged ? file.staged : file.unstaged;
-  const conflicted = file.unstaged === 'conflicted';
   const row = (
     <FileListRow
       path={file.path}
-      kind={conflicted && !staged ? 'conflicted' : kind}
-      showDir={!treeMode}
+      kind={file.unstaged ?? file.staged}
+      showDir
       role="button"
       aria-label={file.path}
       data-selected-file-row={selected || undefined}
-      title={treeMode ? file.path : undefined}
       className={cn('group', selected ? 'bg-primary/10' : 'hover:bg-surface-raised')}
-      style={indent !== undefined ? { paddingLeft: indent } : undefined}
-      onClick={(e) => onClick(file, staged, e)}
-      onContextMenu={onContextMenu ? (e) => onContextMenu(e, file, staged) : undefined}
+      onClick={(e) => onClick(file, e)}
+      onContextMenu={onContextMenu ? (e) => onContextMenu(e, file) : undefined}
       extra={
         file.isSubmodule ? (
           <Hint
@@ -136,10 +116,14 @@ function FileRow({
       }
       leading={
         <Checkbox
-          checked={staged}
-          aria-label={staged ? `Unstage ${file.path}` : `Stage ${file.path}`}
+          checked={checked}
+          aria-label={
+            checked === true
+              ? `Exclude ${file.path} from commit`
+              : `Include ${file.path} in commit`
+          }
           className="size-3.5"
-          onCheckedChange={() => onPrimary(file, staged)}
+          onCheckedChange={() => onPrimary(file)}
           onClick={(e) => e.stopPropagation()}
         />
       }
@@ -161,7 +145,6 @@ function FileRow({
       actionHint={onDiscard ? `Delete ${file.path}` : undefined}
     />
   );
-  if (treeMode) return row;
   // Hint's default inline-flex sizes to content — pass w-full/min-w-0 or
   // FilePathLabel measures an unconstrained width and never ellipsizes (#86).
   return (
@@ -179,7 +162,7 @@ const COMMIT_BOX_AUTO_MAX = 260;
 const COMMIT_BOX_MAX = 600;
 
 const REVIEW_WAIT_MESSAGES = [
-  'Reading your staged changes…',
+  'Reading your selected changes…',
   'Thinking through edge cases…',
   'Hunting for bugs…',
   'Checking your conventions…',
@@ -240,7 +223,6 @@ export function WorkingCopyPanel() {
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
   const conflicts = useRepo((s) => s.conflicts);
-  const submodules = useRepo((s) => s.submodules);
   const remotes = useRepo((s) => s.remotes);
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const reloadGraph = useGraph((s) => s.reload);
@@ -250,7 +232,6 @@ export function WorkingCopyPanel() {
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const openEditor = useUi((s) => s.openEditor);
   const openConflict = useUi((s) => s.openConflict);
-  const fileTree = useUi((s) => s.fileTree);
   const externalEditor = useSettings((s) => s.externalEditor);
   const path = repo?.path ?? '';
   const message = useCommitDraft((s) => (path ? (s.drafts[path] ?? '') : ''));
@@ -260,10 +241,6 @@ export function WorkingCopyPanel() {
   const setSummary = (text: string) => setMessage(joinCommitMessage(text, body));
   const setBody = (text: string) => setMessage(joinCommitMessage(summary, text));
   const summaryRef = useRef<HTMLInputElement>(null);
-  const [unstagedFold, setUnstagedFold] = useState<FileTreeFold>(INITIAL_FOLD);
-  const [unstagedFoldState, setUnstagedFoldState] = useState<FileTreeFoldState | null>(null);
-  const [stagedFold, setStagedFold] = useState<FileTreeFold>(INITIAL_FOLD);
-  const [stagedFoldState, setStagedFoldState] = useState<FileTreeFoldState | null>(null);
   const commitBoxHeight = useUi((s) => s.commitBoxHeight);
   const commitSummaryFocusSeq = useUi((s) => s.commitSummaryFocusSeq);
   const [resizing, setResizing] = useState(false);
@@ -299,9 +276,7 @@ export function WorkingCopyPanel() {
     x: number;
     y: number;
     file: FileStatus;
-    staged: boolean;
   } | null>(null);
-  const [multi, setMulti] = useState<{ staged: boolean; paths: string[] } | null>(null);
   const messageRef = useRef<HTMLTextAreaElement | null>(null);
   const listScrollRef = useRef<HTMLDivElement>(null!);
 
@@ -350,24 +325,20 @@ export function WorkingCopyPanel() {
   }, [fileFilterOpen]);
   const filtering = fileQuery.trim().length > 0;
   const allStaged = files.filter((f) => f.staged);
-  const allUnstaged = files.filter((f) => f.unstaged && !conflictedPaths.has(f.path));
-  const stagedFiles = sortFilesByPath(
-    filterFiles(allStaged, fileStatusPath, fileQuery),
-    fileStatusPath,
-  );
+  const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
-  const unstagedFiles = sortFilesByPath(
-    filterFiles(allUnstaged, fileStatusPath, fileQuery),
-    fileStatusPath,
-  );
-  const conflictedFiles = sortFilesByPath(conflicts, (file) => file);
-  const conflictGuide =
-    repo?.state === 'merge'
-      ? 'Resolve each file, then commit to finish the merge.'
-      : repo?.state === 'rebase'
-        ? 'Resolve each file, then commit to finish the rebase.'
-        : 'Resolve each file, then commit to finish the operation.';
+  const changedFiles = sortFilesByPath(filterFiles(files, fileStatusPath, fileQuery), fileStatusPath);
+  const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
+  const allIncluded =
+    selectableFiles.length > 0 &&
+    selectableFiles.every((file) => !!file.staged && !file.unstaged);
+  const someIncluded = selectableFiles.some((file) => !!file.staged);
+  const allChecked: boolean | 'indeterminate' = allIncluded
+    ? true
+    : someIncluded
+      ? 'indeterminate'
+      : false;
   const stagedSignature = buildStagedReviewSignature(files);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
@@ -407,29 +378,14 @@ export function WorkingCopyPanel() {
   }, [reviewCurrent, review, path, status]);
 
   useEffect(() => {
-    setMulti(null);
     setFileQuery('');
   }, [path]);
-
-  useEffect(() => {
-    if (!multi || !status) return;
-    const present = new Set(
-      status.files
-        .filter((f) => (multi.staged ? f.staged : f.unstaged && f.unstaged !== 'conflicted'))
-        .map((f) => f.path),
-    );
-    const kept = multi.paths.filter((p) => present.has(p));
-    if (kept.length === multi.paths.length) return;
-    setMulti(kept.length > 1 ? { staged: multi.staged, paths: kept } : null);
-  }, [status, multi]);
 
   const followFileView = useFileViewFollow();
   const showDiff = (file: FileStatus, staged: boolean, mode: FileViewFollowMode = 'now') => {
     selectFile({ path: file.path, staged });
     followFileView(() => openCenterDiff({ path: file.path, staged }), mode);
   };
-
-  const isSubmodule = (file: string) => submodules.some((s) => s.path === file);
 
   const discardOne = async (file: string, staged = false) => {
     try {
@@ -449,8 +405,6 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const discardEverything = () => discardAllUnstagedChanges(path);
-
   const run = async (op: () => Promise<unknown>, errorLabel: string) => {
     try {
       await op();
@@ -460,94 +414,56 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const stageMany = (paths: string[], staged: boolean) =>
-    run(
-      () =>
-        Promise.all(
-          paths.map((file) => (staged ? ipc.unstageFile(path, file) : ipc.stageFile(path, file))),
-        ),
-      staged ? 'Unstage failed' : 'Stage failed',
-    );
-
-  const discardMany = async (paths: string[], staged: boolean) => {
-    const leftovers: string[] = [];
+  const discardAllChanges = async () => {
+    const before = files.length;
     try {
-      for (const file of paths) {
-        const clean = staged
-          ? await ipc.discardStagedFile(path, file)
-          : await ipc.discardFile(path, file);
-        if (!clean) leftovers.push(file);
+      const remaining = new Set<string>();
+      if (allStaged.length > 0) {
+        for (const file of await ipc.discardStagedAll(path)) remaining.add(file);
       }
-    } catch (error) {
-      toast.error(`Discard failed: ${(error as { message?: string }).message ?? error}`);
-    }
-    await refreshStatus();
-    if (leftovers.length > 0) {
-      const listed =
-        leftovers.slice(0, 3).join(', ') +
-        (leftovers.length > 3 ? ` +${leftovers.length - 3} more` : '');
-      toast.error(
-        leftovers.some(isSubmodule)
-          ? `${leftovers.length} change${leftovers.length === 1 ? '' : 's'} could not be discarded (${listed}). Submodule changes must be discarded inside the submodule repository.`
-          : `${leftovers.length} change${leftovers.length === 1 ? '' : 's'} could not be discarded: ${listed}`,
-      );
-    } else {
-      toast.success(`Discarded ${paths.length} change${paths.length === 1 ? '' : 's'}`);
-    }
-  };
-
-  const requestDiscardMany = (paths: string[], staged: boolean) => {
-    void confirmDialog({
-      title: `Discard changes in ${paths.length} files?`,
-      description: staged
-        ? 'These files go back to the last commit — staged and unstaged changes alike. New files are deleted. This cannot be undone.'
-        : 'All changes in these files will be reverted. Untracked files among them are deleted. This cannot be undone.',
-      confirmLabel: 'Discard',
-      destructive: true,
-    }).then((ok) => {
-      if (ok) void discardMany(paths, staged);
-    });
-  };
-
-  const discardAllStaged = async () => {
-    const before = allStaged.length;
-    try {
-      const remaining = await ipc.discardStagedAll(path);
+      for (const file of await ipc.discardAll(path)) remaining.add(file);
       await refreshStatus();
-      if (remaining.length > 0) {
+      if (remaining.size > 0) {
+        const paths = [...remaining];
         const listed =
-          remaining.slice(0, 3).join(', ') +
-          (remaining.length > 3 ? ` +${remaining.length - 3} more` : '');
+          paths.slice(0, 3).join(', ') + (paths.length > 3 ? ` +${paths.length - 3} more` : '');
         toast.error(
-          `${remaining.length} staged change${remaining.length === 1 ? '' : 's'} could not be discarded: ${listed}`,
+          `${paths.length} change${paths.length === 1 ? '' : 's'} could not be discarded: ${listed}`,
         );
       } else if (before > 0) {
-        toast.success(`Discarded ${before} staged change${before === 1 ? '' : 's'}`);
+        toast.success(`Discarded ${before} change${before === 1 ? '' : 's'}`);
       }
     } catch (error) {
       toast.error(`Discard failed: ${(error as { message?: string }).message ?? error}`);
     }
   };
 
-  const toggleStage = (file: FileStatus, staged: boolean) => {
+  const isFullyIncluded = (file: FileStatus) => !!file.staged && !file.unstaged;
+  const inclusionState = (file: FileStatus): boolean | 'indeterminate' =>
+    isFullyIncluded(file) ? true : file.staged ? 'indeterminate' : false;
+  const diffSide = (file: FileStatus) => isFullyIncluded(file);
+
+  const toggleStage = (file: FileStatus) => {
+    const included = isFullyIncluded(file);
     void run(
-      () => (staged ? ipc.unstageFile(path, file.path) : ipc.stageFile(path, file.path)),
-      staged ? 'Unstage failed' : 'Stage failed',
+      () => (included ? ipc.unstageFile(path, file.path) : ipc.stageFile(path, file.path)),
+      included ? 'Exclude failed' : 'Include failed',
     );
   };
 
-  const openFileMenu = (event: React.MouseEvent, file: FileStatus, staged: boolean) => {
+  const openFileMenu = (event: React.MouseEvent, file: FileStatus) => {
     event.preventDefault();
-    setFileMenu({ x: event.clientX, y: event.clientY, file, staged });
+    setFileMenu({ x: event.clientX, y: event.clientY, file });
   };
 
-  const requestDiscard = (file: FileStatus, staged = false) => {
+  const requestDiscard = (file: FileStatus) => {
+    const staged = !!file.staged;
     void confirmDialog({
       title: 'Discard changes?',
       description: staged
         ? file.staged === 'new'
-          ? 'This file is new — discarding removes it from the index and deletes the file. This cannot be undone.'
-          : 'The file goes back to the last commit — its staged and unstaged changes are both reverted. This cannot be undone.'
+          ? 'This file is new — discarding deletes it. This cannot be undone.'
+          : 'The file goes back to the last commit — all of its changes are reverted. This cannot be undone.'
         : file.unstaged === 'untracked'
           ? 'This file is new — discarding reverts it and deletes the file. This cannot be undone.'
           : 'All changes in this file will be reverted. This cannot be undone.',
@@ -559,8 +475,6 @@ export function WorkingCopyPanel() {
     });
   };
 
-  const requestDiscardStaged = (file: FileStatus) => requestDiscard(file, true);
-
   const generateMessage = async () => {
     if (aiBusy) {
       aiRunRef.current += 1;
@@ -569,7 +483,7 @@ export function WorkingCopyPanel() {
     }
     if (!aiReady) return;
     if (stagedFiles.length === 0) {
-      toast.info('Stage some changes first');
+      toast.info('Select some changes first');
       return;
     }
     const run = ++aiRunRef.current;
@@ -598,7 +512,7 @@ export function WorkingCopyPanel() {
   const reviewStaged = async () => {
     if (!aiReady) return;
     if (stagedFiles.length === 0) {
-      toast.info('Stage some changes first');
+      toast.info('Select some changes first');
       return;
     }
     const target = path;
@@ -609,7 +523,7 @@ export function WorkingCopyPanel() {
       const patch = await ipc.stagedPatch(target);
       if (!stillRunning()) return;
       if (!patch.trim()) {
-        toast.info('The staged changes have no reviewable text diff');
+        toast.info('The selected changes have no reviewable text diff');
         return;
       }
       const projectInstructions = await ipc.readFile(target, PROJECT_REVIEW_FILE).catch((error) => {
@@ -634,7 +548,7 @@ export function WorkingCopyPanel() {
       const state = useRepo.getState();
       if (state.repo?.path !== target) return;
       if (buildStagedReviewSignature(state.status?.files ?? []) !== signature) {
-        toast.info('The staged changes changed during the review — run it again');
+        toast.info('The selected changes changed during the review — run it again');
         return;
       }
       useAiWork
@@ -698,65 +612,24 @@ export function WorkingCopyPanel() {
     };
   });
 
-  const visibleOrder = [
-    ...unstagedFiles.map((file) => ({ file, staged: false })),
-    ...stagedFiles.map((file) => ({ file, staged: true })),
-  ];
-
-  const onRowClick = (file: FileStatus, staged: boolean, event: React.MouseEvent) => {
-    const side = visibleOrder.filter((e) => e.staged === staged).map((e) => e.file.path);
-    if (event.shiftKey) {
-      const anchor = useUi.getState().selectedFile;
-      const from = anchor && anchor.staged === staged ? side.indexOf(anchor.path) : -1;
-      const to = side.indexOf(file.path);
-      if (from < 0 || to < 0) {
-        showDiff(file, staged);
-        return;
-      }
-      const [a, b] = from < to ? [from, to] : [to, from];
-      const paths = side.slice(a, b + 1);
-      setMulti(paths.length > 1 ? { staged, paths } : null);
-      return;
-    }
-    if (event.metaKey || event.ctrlKey) {
-      const anchor = useUi.getState().selectedFile;
-      const base =
-        multi && multi.staged === staged
-          ? multi.paths
-          : anchor && anchor.staged === staged && anchor.path !== file.path
-            ? [anchor.path]
-            : [];
-      const paths = base.includes(file.path)
-        ? base.filter((p) => p !== file.path)
-        : [...base, file.path];
-      setMulti(paths.length > 1 ? { staged, paths } : null);
-      if (paths.length === 1) selectFile({ path: paths[0], staged });
-      return;
-    }
-    setMulti(null);
-    showDiff(file, staged);
+  const onRowClick = (file: FileStatus) => {
+    if (conflictedPaths.has(file.path)) openConflict(file.path);
+    else showDiff(file, diffSide(file));
   };
 
-  const multiPaths = new Set(multi?.paths ?? []);
-  const inMulti = (file: FileStatus, staged: boolean) =>
-    !!multi && multi.staged === staged && multiPaths.has(file.path);
-  const menuMulti =
-    fileMenu && multi && multi.paths.length > 1 && inMulti(fileMenu.file, fileMenu.staged)
-      ? multi
-      : null;
-
   const moveFileSelection = (direction: 1 | -1) => {
-    if (visibleOrder.length === 0) return false;
+    if (changedFiles.length === 0) return false;
     const current = useUi.getState().selectedFile;
-    const index = current
-      ? visibleOrder.findIndex((e) => e.file.path === current.path && e.staged === current.staged)
-      : -1;
+    const index = current ? changedFiles.findIndex((file) => file.path === current.path) : -1;
     const nextIndex =
-      index < 0 ? (direction === 1 ? 0 : visibleOrder.length - 1) : index + direction;
-    const next = visibleOrder[nextIndex];
+      index < 0 ? (direction === 1 ? 0 : changedFiles.length - 1) : index + direction;
+    const next = changedFiles[nextIndex];
     if (!next) return false;
-    setMulti(null);
-    showDiff(next.file, next.staged, 'idle');
+    if (conflictedPaths.has(next.path)) {
+      selectFile({ path: next.path, staged: false });
+    } else {
+      showDiff(next, diffSide(next), 'idle');
+    }
     requestAnimationFrame(() => {
       listScrollRef.current
         ?.querySelector('[data-selected-file-row]')
@@ -770,9 +643,8 @@ export function WorkingCopyPanel() {
     if (inspectorFocusSeq === focusRequests.inspectorConsumed) return;
     focusRequests.inspectorConsumed = inspectorFocusSeq;
     listScrollRef.current?.focus();
-    if (!useUi.getState().selectedFile && visibleOrder[0])
-      showDiff(visibleOrder[0].file, visibleOrder[0].staged);
-  }, [inspectorFocusSeq, visibleOrder, showDiff]);
+    if (!useUi.getState().selectedFile && changedFiles[0]) onRowClick(changedFiles[0]);
+  }, [inspectorFocusSeq, changedFiles, onRowClick]);
 
   useEffect(() => {
     if (commitSummaryFocusSeq === focusRequests.commitSummaryConsumed) return;
@@ -781,12 +653,6 @@ export function WorkingCopyPanel() {
   }, [commitSummaryFocusSeq]);
 
   const onListKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape' && multi) {
-      e.preventDefault();
-      e.stopPropagation();
-      setMulti(null);
-      return;
-    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
@@ -802,51 +668,42 @@ export function WorkingCopyPanel() {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const current = useUi.getState().selectedFile;
     if (!current) return;
-    const entry = visibleOrder.find(
-      (x) => x.file.path === current.path && x.staged === current.staged,
-    );
+    const entry = changedFiles.find((file) => file.path === current.path);
     if (!entry) return;
     e.preventDefault();
-    if (e.key === 'Enter') {
-      if (conflictedPaths.has(entry.file.path) && !entry.staged) openConflict(entry.file.path);
-      else showDiff(entry.file, entry.staged);
-    } else {
-      toggleStage(entry.file, entry.staged);
-    }
+    if (conflictedPaths.has(entry.path)) openConflict(entry.path);
+    else if (e.key === 'Enter') showDiff(entry, diffSide(entry));
+    else toggleStage(entry);
   };
 
-  const treeIndent = (depth?: number) =>
-    fileTree && depth !== undefined ? sharedTreeIndent(depth) : undefined;
-
-  const renderUnstaged = (file: FileStatus, depth?: number) => (
-    <FileRow
-      key={`u-${file.path}`}
-      file={file}
-      staged={false}
-      treeMode={fileTree}
-      indent={treeIndent(depth)}
-      selected={(selectedFile?.path === file.path && !selectedFile.staged) || inMulti(file, false)}
-      onClick={onRowClick}
-      onPrimary={toggleStage}
-      onContextMenu={openFileMenu}
-      onDiscard={requestDiscard}
-    />
-  );
-
-  const renderStaged = (file: FileStatus, depth?: number) => (
-    <FileRow
-      key={`s-${file.path}`}
-      file={file}
-      staged
-      treeMode={fileTree}
-      indent={treeIndent(depth)}
-      selected={(selectedFile?.path === file.path && selectedFile.staged) || inMulti(file, true)}
-      onClick={onRowClick}
-      onPrimary={toggleStage}
-      onContextMenu={openFileMenu}
-      onDiscard={requestDiscardStaged}
-    />
-  );
+  const renderFile = (file: FileStatus) =>
+    conflictedPaths.has(file.path) ? (
+      <FileListRow
+        key={file.path}
+        as="button"
+        path={file.path}
+        kind="conflicted"
+        data-selected-file-row={selectedFile?.path === file.path || undefined}
+        className={cn(
+          'group w-full text-left',
+          selectedFile?.path === file.path ? 'bg-primary/10' : 'hover:bg-danger/10',
+        )}
+        onClick={() => openConflict(file.path)}
+        action={<span className={fileRowActionClass}>Resolve</span>}
+        actionHint={`Resolve ${file.path}`}
+      />
+    ) : (
+      <FileRow
+        key={file.path}
+        file={file}
+        checked={inclusionState(file)}
+        selected={selectedFile?.path === file.path}
+        onClick={onRowClick}
+        onPrimary={toggleStage}
+        onContextMenu={openFileMenu}
+        onDiscard={requestDiscard}
+      />
+    );
 
   const countLabel = (shown: number, total: number) =>
     filtering ? (
@@ -879,10 +736,7 @@ export function WorkingCopyPanel() {
           if (event.target !== event.currentTarget) return;
           const current = useUi.getState().selectedFile;
           const currentIsVisible =
-            current &&
-            visibleOrder.some(
-              (entry) => entry.file.path === current.path && entry.staged === current.staged,
-            );
+            current && changedFiles.some((file) => file.path === current.path);
           if (!currentIsVisible) moveFileSelection(1);
         }}
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
@@ -896,289 +750,147 @@ export function WorkingCopyPanel() {
             <Spinner className="size-5" />
           </div>
         ) : (
-          <Fragment>
-            {conflicts.length > 0 && (
-              <div className="mb-3">
-                <StickyListHeader
-                  tone="danger"
-                  action={
+          <div>
+            <StickyListHeader
+              action={
+                files.length > 0 ? (
+                  <Hint label="Discard all changes">
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="text-danger hover:text-danger"
-                      onClick={() => openConflict(conflictedFiles[0])}
+                      size="icon-sm"
+                      aria-label="Discard all changes"
+                      className="text-muted hover:text-danger"
+                      onClick={() => {
+                        void confirmDialog({
+                          title: `Discard all ${files.length} change${files.length === 1 ? '' : 's'}?`,
+                          description:
+                            'Every change will be reverted and untracked files will be deleted. This cannot be undone — not even with ⌘Z.',
+                          confirmLabel: 'Discard all',
+                          destructive: true,
+                        }).then((ok) => {
+                          if (ok) void discardAllChanges();
+                        });
+                      }}
                     >
-                      Resolve
+                      <Eraser className="size-3.5" />
                     </Button>
-                  }
-                >
-                  <AlertTriangle className="size-3.5" />
-                  Conflicts <span className="font-normal text-faint">{conflicts.length}</span>
-                </StickyListHeader>
-                <Hint label={conflictGuide} triggerClassName="mb-1 block min-w-0 max-w-full px-2">
-                  <p className="truncate text-[11px] text-faint">{conflictGuide}</p>
-                </Hint>
-                <div className="flex flex-col">
-                  {conflictedFiles.map((file) => (
-                    <FileListRow
-                      key={`c-${file}`}
-                      as="button"
-                      path={file}
-                      kind="conflicted"
-                      className="group w-full text-left hover:bg-danger/10"
-                      onClick={() => openConflict(file)}
-                      action={<span className={fileRowActionClass}>Resolve</span>}
-                      actionHint={`Resolve ${file}`}
-                    />
-                  ))}
-                </div>
-              </div>
+                  </Hint>
+                ) : undefined
+              }
+            >
+              <Checkbox
+                checked={allChecked}
+                disabled={selectableFiles.length === 0}
+                aria-label={
+                  allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
+                }
+                className="size-3.5"
+                onCheckedChange={() =>
+                  void run(
+                    () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
+                    allIncluded ? 'Exclude all failed' : 'Include all failed',
+                  )
+                }
+              />
+              Changes {countLabel(changedFiles.length, files.length)}
+            </StickyListHeader>
+            {changedFiles.length === 0 ? (
+              <p className="px-2 pb-2 text-xs text-faint">
+                {filtering && files.length > 0
+                  ? 'No changes match the filter.'
+                  : 'Working tree clean.'}
+              </p>
+            ) : (
+              <VirtualFileList
+                files={changedFiles}
+                scrollRef={listScrollRef}
+                renderRow={renderFile}
+              />
             )}
-            <div>
-              <StickyListHeader
-                action={
-                  allUnstaged.length > 0 ? (
-                    <span className="flex items-center">
-                      {fileTree && (
-                        <FileTreeFoldButton
-                          state={unstagedFoldState}
-                          onFold={(mode) => setUnstagedFold((f) => nextFold(f, mode))}
-                        />
-                      )}
-                      <StageButton
-                        staged={false}
-                        scope="all"
-                        onClick={() => void run(() => ipc.stageAll(path), 'Stage all failed')}
-                      />
-                      <Hint label="Discard all changes">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Discard all changes"
-                          className="text-muted hover:text-danger"
-                          onClick={() => {
-                            void confirmDialog({
-                              title: `Discard all ${allUnstaged.length} change${allUnstaged.length === 1 ? '' : 's'}?`,
-                              description:
-                                'Every unstaged change will be reverted and untracked files will be deleted. This cannot be undone — not even with ⌘Z.',
-                              confirmLabel: 'Discard all',
-                              destructive: true,
-                            }).then((ok) => {
-                              if (ok) void discardEverything();
-                            });
-                          }}
-                        >
-                          <Eraser className="size-3.5" />
-                        </Button>
-                      </Hint>
-                    </span>
-                  ) : undefined
-                }
-              >
-                Changes {countLabel(unstagedFiles.length, allUnstaged.length)}
-              </StickyListHeader>
-              {unstagedFiles.length === 0 && (
-                <p className="px-2 pb-2 text-xs text-faint">
-                  {filtering && allUnstaged.length > 0
-                    ? 'No changes match the filter.'
-                    : 'Working tree clean.'}
-                </p>
-              )}
-              {fileTree ? (
-                <FileTree
-                  items={unstagedFiles}
-                  pathOf={fileStatusPath}
-                  renderFile={renderUnstaged}
-                  fold={unstagedFold}
-                  onFoldState={setUnstagedFoldState}
-                />
-              ) : (
-                <VirtualFileList
-                  files={unstagedFiles}
-                  scrollRef={listScrollRef}
-                  renderRow={renderUnstaged}
-                />
-              )}
-            </div>
-            <div className="mt-3">
-              <StickyListHeader
-                action={
-                  allStaged.length > 0 ? (
-                    <span className="flex items-center">
-                      {fileTree && (
-                        <FileTreeFoldButton
-                          state={stagedFoldState}
-                          onFold={(mode) => setStagedFold((f) => nextFold(f, mode))}
-                        />
-                      )}
-                      <StageButton
-                        staged
-                        scope="all"
-                        onClick={() => void run(() => ipc.unstageAll(path), 'Unstage all failed')}
-                      />
-                      <Hint label="Discard all staged changes">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Discard all staged changes"
-                          className="text-muted hover:text-danger"
-                          onClick={() => {
-                            void confirmDialog({
-                              title: `Discard all ${allStaged.length} staged change${allStaged.length === 1 ? '' : 's'}?`,
-                              description:
-                                'Every staged file goes back to the last commit, unstaged edits to those files included, and new files are deleted. This cannot be undone — not even with ⌘Z.',
-                              confirmLabel: 'Discard all',
-                              destructive: true,
-                            }).then((ok) => {
-                              if (ok) void discardAllStaged();
-                            });
-                          }}
-                        >
-                          <Eraser className="size-3.5" />
-                        </Button>
-                      </Hint>
-                    </span>
-                  ) : undefined
-                }
-              >
-                Staged {countLabel(stagedFiles.length, allStaged.length)}
-              </StickyListHeader>
-              {stagedFiles.length === 0 && (
-                <p className="px-2 pb-2 text-xs text-faint">
-                  {filtering && allStaged.length > 0
-                    ? 'No staged files match the filter.'
-                    : 'Nothing staged yet.'}
-                </p>
-              )}
-              {fileTree ? (
-                <FileTree
-                  items={stagedFiles}
-                  pathOf={fileStatusPath}
-                  renderFile={renderStaged}
-                  fold={stagedFold}
-                  onFoldState={setStagedFoldState}
-                />
-              ) : (
-                <VirtualFileList
-                  files={stagedFiles}
-                  scrollRef={listScrollRef}
-                  renderRow={renderStaged}
-                />
-              )}
-            </div>
-          </Fragment>
+          </div>
         )}
       </div>
 
       {fileMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>
-          {menuMulti ? (
-            <Fragment>
-              <DropdownMenuSubject>{menuMulti.paths.length} files selected</DropdownMenuSubject>
-              <DropdownMenuItem onClick={() => void stageMany(menuMulti.paths, menuMulti.staged)}>
-                <StageIcon staged={menuMulti.staged} />
-                {menuMulti.staged
-                  ? `Unstage ${menuMulti.paths.length} files`
-                  : `Stage ${menuMulti.paths.length} files`}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() =>
-                  useUi.getState().openDialog('createStash', { paths: menuMulti.paths })
-                }
-              >
-                <Archive /> Stash {menuMulti.paths.length} files…
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                destructive
-                onClick={() => requestDiscardMany(menuMulti.paths, menuMulti.staged)}
-              >
-                <Eraser /> Discard changes in {menuMulti.paths.length} files…
-              </DropdownMenuItem>
-            </Fragment>
-          ) : (
-            <Fragment>
-              <FileMenuLabel path={fileMenu.file.path} />
-              <FileActionsMenu
-                repoPath={path}
-                filePath={fileMenu.file.path}
-                source="working-copy"
-                externalEditor={externalEditor}
-                remotes={remotes}
-                headBranch={repo?.headBranch ?? null}
-                blameDisabled={!canBlameWorkingCopy(fileMenu.file)}
-                openExtra={
-                  <Fragment>
-                    {fileMenu.file.isSubmodule && (
-                      <DropdownMenuItem
-                        onClick={() => {
-                          const subPath = `${path}/${fileMenu.file.path}`;
-                          useRepo.getState().open(subPath);
-                        }}
-                      >
-                        <FolderGit2 /> Open submodule
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem onClick={() => openEditor(fileMenu.file.path)}>
-                      <FileText /> Edit in app
+          <Fragment>
+            <FileMenuLabel path={fileMenu.file.path} />
+            <FileActionsMenu
+              repoPath={path}
+              filePath={fileMenu.file.path}
+              source="working-copy"
+              externalEditor={externalEditor}
+              remotes={remotes}
+              headBranch={repo?.headBranch ?? null}
+              blameDisabled={!canBlameWorkingCopy(fileMenu.file)}
+              openExtra={
+                <Fragment>
+                  {fileMenu.file.isSubmodule && (
+                    <DropdownMenuItem
+                      onClick={() => {
+                        const subPath = `${path}/${fileMenu.file.path}`;
+                        useRepo.getState().open(subPath);
+                      }}
+                    >
+                      <FolderGit2 /> Open submodule
                     </DropdownMenuItem>
-                  </Fragment>
-                }
-              />
-              <DropdownMenuSeparator />
-              {fileMenu.staged ? (
-                <DropdownMenuItem
-                  onClick={() =>
-                    void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Unstage failed')
-                  }
-                >
-                  <StageIcon staged /> Unstage file
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem
-                  onClick={() =>
-                    void run(() => ipc.stageFile(path, fileMenu.file.path), 'Stage failed')
-                  }
-                >
-                  <StageIcon staged={false} /> Stage file
-                </DropdownMenuItem>
-              )}
+                  )}
+                  <DropdownMenuItem onClick={() => openEditor(fileMenu.file.path)}>
+                    <FileText /> Edit in app
+                  </DropdownMenuItem>
+                </Fragment>
+              }
+            />
+            <DropdownMenuSeparator />
+            {isFullyIncluded(fileMenu.file) ? (
               <DropdownMenuItem
                 onClick={() =>
-                  useUi.getState().openDialog('createStash', { paths: [fileMenu.file.path] })
+                  void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Exclude failed')
                 }
               >
-                <Archive /> Stash this file…
+                <StageIcon staged /> Exclude file from commit
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
+            ) : (
               <DropdownMenuItem
-                destructive
-                onClick={() => requestDiscard(fileMenu.file, fileMenu.staged)}
+                onClick={() =>
+                  void run(() => ipc.stageFile(path, fileMenu.file.path), 'Include failed')
+                }
               >
-                <Eraser /> Discard changes…
+                <StageIcon staged={false} /> Include file in commit
               </DropdownMenuItem>
-              <DropdownMenuItem
-                destructive
-                onClick={() => {
-                  const file = fileMenu.file;
-                  void confirmDialog({
-                    title: 'Delete file?',
-                    description:
-                      file.unstaged === 'untracked'
-                        ? 'The file is untracked — deleting it cannot be undone.'
-                        : 'The file will be removed from your working tree. It can be restored with Discard (the deletion shows as a change).',
-                    path: file.path,
-                    confirmLabel: 'Delete file',
-                    destructive: true,
-                  }).then((ok) => {
-                    if (ok) void run(() => ipc.deleteFile(path, file.path), 'Delete file failed');
-                  });
-                }}
-              >
-                <FileX /> Delete file…
-              </DropdownMenuItem>
-            </Fragment>
-          )}
+            )}
+            <DropdownMenuItem
+              onClick={() =>
+                useUi.getState().openDialog('createStash', { paths: [fileMenu.file.path] })
+              }
+            >
+              <Archive /> Stash this file…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem destructive onClick={() => requestDiscard(fileMenu.file)}>
+              <Eraser /> Discard changes…
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              destructive
+              onClick={() => {
+                const file = fileMenu.file;
+                void confirmDialog({
+                  title: 'Delete file?',
+                  description:
+                    file.unstaged === 'untracked'
+                      ? 'The file is untracked — deleting it cannot be undone.'
+                      : 'The file will be removed from your working tree. It can be restored with Discard (the deletion shows as a change).',
+                  path: file.path,
+                  confirmLabel: 'Delete file',
+                  destructive: true,
+                }).then((ok) => {
+                  if (ok) void run(() => ipc.deleteFile(path, file.path), 'Delete file failed');
+                });
+              }}
+            >
+              <FileX /> Delete file…
+            </DropdownMenuItem>
+          </Fragment>
         </ContextMenu>
       )}
 
@@ -1307,7 +1019,7 @@ export function WorkingCopyPanel() {
                       : reviewBusy
                         ? 'Wait for the review to finish'
                         : stagedFiles.length === 0
-                          ? 'Stage some changes first'
+                          ? 'Select some changes first'
                           : 'Generate message with AI'
                   }
                 >
@@ -1360,10 +1072,10 @@ export function WorkingCopyPanel() {
               <Hint
                 label={
                   stagedFiles.length === 0
-                    ? 'Stage some changes first'
+                    ? 'Select some changes first'
                     : reviewBusy || committing || aiBusy
                       ? 'Wait for the current AI task to finish'
-                      : 'Review staged changes with AI before committing'
+                      : 'Review selected changes with AI before committing'
                 }
               >
                 <Button

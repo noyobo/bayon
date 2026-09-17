@@ -51,7 +51,7 @@ describe('StatusBadge', () => {
     expect(working).toContain('aria-label={`Delete ${file.path}`}');
     expect(working).toContain('action={<span className={fileRowActionClass}>Resolve</span>}');
     expect(working).toContain('actionHint={onDiscard ? `Delete ${file.path}` : undefined}');
-    expect(working).toContain('actionHint={`Resolve ${file}`}');
+    expect(working).toContain('actionHint={`Resolve ${file.path}`}');
     expect(working).not.toContain('<Trash2 className="size-3 text-danger" />');
     expect(row).toContain('bg-gradient-to-l');
     expect(row).toContain('from-surface');
