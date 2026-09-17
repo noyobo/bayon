@@ -52,8 +52,8 @@ import {
   FileTree,
   type FileTreeFold,
   FileTreeFoldButton,
-  type FileTreeFoldState,
   type FileTreeFolder,
+  type FileTreeFoldState,
   INITIAL_FOLD,
   nextFold,
   treeIndent,
@@ -136,9 +136,7 @@ function FileRow({
         <Checkbox
           checked={checked}
           aria-label={
-            checked === true
-              ? `Exclude ${file.path} from commit`
-              : `Include ${file.path} in commit`
+            checked === true ? `Exclude ${file.path} from commit` : `Include ${file.path} in commit`
           }
           onCheckedChange={() => onPrimary(file)}
           onClick={(e) => e.stopPropagation()}
@@ -253,6 +251,7 @@ export function WorkingCopyPanel() {
   const fileTree = useUi((s) => s.fileTree);
   const externalEditor = useSettings((s) => s.externalEditor);
   const path = repo?.path ?? '';
+  const sequencerInProgress = repo?.state === 'cherrypick' || repo?.state === 'revert';
   const message = useCommitDraft((s) => (path ? (s.drafts[path] ?? '') : ''));
   const amend = useCommitDraft((s) => !!path && s.amendFor === path);
   const setMessage = (text: string) => useCommitDraft.getState().setDraft(path, text);
@@ -357,7 +356,10 @@ export function WorkingCopyPanel() {
   const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
-  const changedFiles = sortFilesByPath(filterFiles(files, fileStatusPath, fileQuery), fileStatusPath);
+  const changedFiles = sortFilesByPath(
+    filterFiles(files, fileStatusPath, fileQuery),
+    fileStatusPath,
+  );
   const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
   const allChecked = commitInclusionState(selectableFiles);
   const allIncluded = allChecked === true;
@@ -598,6 +600,7 @@ export function WorkingCopyPanel() {
   const committingRef = useRef(false);
 
   const commit = async () => {
+    if (sequencerInProgress) return;
     if (!summary.trim() && !amend) return;
     if (amend && !amendReady) return;
     if (!amend && !allowEmpty && stagedFiles.length === 0 && repo?.state !== 'merge') return;
@@ -1221,34 +1224,32 @@ export function WorkingCopyPanel() {
               </Hint>
             )}
             {(amend || allowEmpty) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={cancelSpecialCommit}
-              >
+              <Button variant="ghost" size="sm" onClick={cancelSpecialCommit}>
                 Cancel (Esc)
               </Button>
             )}
             <Hint
-              label={commitButtonHint({
-                committing,
-                summary,
-                amend,
-                amendReady,
-                stagedCount: stagedFiles.length,
-                isMerge: repo?.state === 'merge',
-                allowEmpty,
-              })}
+              label={
+                sequencerInProgress
+                  ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
+                  : commitButtonHint({
+                      committing,
+                      summary,
+                      amend,
+                      amendReady,
+                      stagedCount: stagedFiles.length,
+                      isMerge: repo?.state === 'merge',
+                      allowEmpty,
+                    })
+              }
             >
               <Button
                 size="sm"
                 disabled={
+                  sequencerInProgress ||
                   committing ||
                   (!summary.trim() && !amend) ||
-                  (stagedFiles.length === 0 &&
-                    !amend &&
-                    !allowEmpty &&
-                    repo?.state !== 'merge') ||
+                  (stagedFiles.length === 0 && !amend && !allowEmpty && repo?.state !== 'merge') ||
                   (amend && !amendReady)
                 }
                 onClick={() => void commit()}
@@ -1261,8 +1262,8 @@ export function WorkingCopyPanel() {
                 {allowEmpty
                   ? 'Create empty commit'
                   : amend
-                  ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
-                  : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
+                    ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
+                    : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
               </Button>
             </Hint>
           </div>

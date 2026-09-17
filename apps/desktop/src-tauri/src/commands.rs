@@ -466,6 +466,16 @@ pub async fn cherry_pick_many(
 }
 
 #[tauri::command]
+pub async fn operation_continue(path: String) -> AppResult<OpOutcome> {
+    blocking(move || crate::core::operation::continue_operation(&path)).await
+}
+
+#[tauri::command]
+pub async fn operation_abort(path: String) -> AppResult<()> {
+    blocking(move || crate::core::operation::abort_operation(&path)).await
+}
+
+#[tauri::command]
 pub async fn reset_to(path: String, oid: String, mode: String) -> AppResult<()> {
     blocking(move || branch::reset(&path, &oid, &mode)).await
 }

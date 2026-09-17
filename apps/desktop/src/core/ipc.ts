@@ -483,6 +483,14 @@ export const ipc = {
     if (!isTauri()) return { status: 'ok', message: `Cherry-picked ${oids.length} commits (demo)` };
     return invoke('cherry_pick_many', { path, oids, recordOrigin });
   },
+  async operationContinue(path: string): Promise<OpOutcome> {
+    if (!isTauri()) return { status: 'ok', message: 'Operation complete (demo)' };
+    return invoke('operation_continue', { path });
+  },
+  async operationAbort(path: string): Promise<void> {
+    if (!isTauri()) return;
+    return invoke('operation_abort', { path });
+  },
   async reset(path: string, oid: string, mode: 'soft' | 'mixed' | 'hard'): Promise<void> {
     if (!isTauri()) return;
     return invoke('reset_to', { path, oid, mode });

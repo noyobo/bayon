@@ -1,10 +1,5 @@
 import { defaultBranchName, forgeNoun, pickForgeRemote, webUrl } from '@angkorgit/core';
-import {
-  applyTheme,
-  Spinner,
-  THEMES,
-  type Theme,
-} from '@angkorgit/design-system';
+import { applyTheme, Spinner, THEMES, type Theme } from '@angkorgit/design-system';
 import { Command, useCommandState } from 'cmdk';
 import {
   Archive,
@@ -246,14 +241,13 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       ? []
       : (fileQ ? files.filter((f) => f.toLowerCase().includes(fileQ)) : files).slice(0, 50);
 
-  const pickerBranches =
-    !REF_PICKERS.has(mode)
-      ? []
-      : branches.filter((b) => {
-          if (mode === 'showOnGraph') return true;
-          if (!b.isRemote && (b.isHead || b.name === repo?.headBranch)) return false;
-          return true;
-        });
+  const pickerBranches = !REF_PICKERS.has(mode)
+    ? []
+    : branches.filter((b) => {
+        if (mode === 'showOnGraph') return true;
+        if (!b.isRemote && (b.isHead || b.name === repo?.headBranch)) return false;
+        return true;
+      });
   const themeChoices =
     mode !== 'theme'
       ? []
@@ -353,6 +347,42 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
     void logger.click('abort-merge', 'command-palette');
     close();
     void abortMergeFlow(path);
+  };
+
+  const continueOperation = () => {
+    void logger.click(`continue-${repoState}`, 'command-palette');
+    close();
+    void (async () => {
+      try {
+        const outcome = await ipc.operationContinue(path);
+        toastOutcome(outcome, 'Operation continued');
+      } catch (error) {
+        toast.error(`Continue failed: ${(error as { message?: string }).message ?? error}`);
+      }
+      await onRefresh();
+    })();
+  };
+
+  const abortOperation = () => {
+    const label = repoState === 'cherrypick' ? 'cherry-pick' : 'revert';
+    void logger.click(`abort-${repoState}`, 'command-palette');
+    close();
+    void (async () => {
+      const ok = await confirmDialog({
+        title: `Abort ${label}?`,
+        description: `This restores the branch to where it was before the ${label} started.`,
+        confirmLabel: `Abort ${label}`,
+        destructive: true,
+      });
+      if (!ok) return;
+      try {
+        await ipc.operationAbort(path);
+        toast.success(`${label === 'cherry-pick' ? 'Cherry-pick' : 'Revert'} aborted`);
+      } catch (error) {
+        toast.error(`Abort failed: ${(error as { message?: string }).message ?? error}`);
+      }
+      await onRefresh();
+    })();
   };
 
   const clearState = () => {
@@ -485,753 +515,755 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
         <Command.Empty className="py-8 text-center text-sm text-faint">No results.</Command.Empty>
       )}
 
-        {(mode === 'fileHistory' || mode === 'blame') && filesLoading && (
-          <div className="flex items-center justify-center gap-2 py-8 text-sm text-faint">
-            <Spinner /> Loading files…
-          </div>
-        )}
-        {(mode === 'fileHistory' || mode === 'blame') && !filesLoading && filesError && (
-          <div className="py-8 text-center text-sm text-faint">Could not list files.</div>
-        )}
-        {(mode === 'fileHistory' || mode === 'blame') && !filesLoading && !filesError && (
-          <Command.Group heading={mode === 'blame' ? 'Blame' : 'File history'}>
-            {visibleFiles.map((file) => (
-              <PaletteItem
-                key={file}
-                icon={mode === 'blame' ? <UserRoundSearch /> : <FileClock />}
-                label={file}
-                onSelect={() => {
-                  close();
-                  if (mode === 'blame') useUi.getState().openBlame(file);
-                  else useUi.getState().openFileHistory(file);
-                }}
-              />
-            ))}
-          </Command.Group>
-        )}
+      {(mode === 'fileHistory' || mode === 'blame') && filesLoading && (
+        <div className="flex items-center justify-center gap-2 py-8 text-sm text-faint">
+          <Spinner /> Loading files…
+        </div>
+      )}
+      {(mode === 'fileHistory' || mode === 'blame') && !filesLoading && filesError && (
+        <div className="py-8 text-center text-sm text-faint">Could not list files.</div>
+      )}
+      {(mode === 'fileHistory' || mode === 'blame') && !filesLoading && !filesError && (
+        <Command.Group heading={mode === 'blame' ? 'Blame' : 'File history'}>
+          {visibleFiles.map((file) => (
+            <PaletteItem
+              key={file}
+              icon={mode === 'blame' ? <UserRoundSearch /> : <FileClock />}
+              label={file}
+              onSelect={() => {
+                close();
+                if (mode === 'blame') useUi.getState().openBlame(file);
+                else useUi.getState().openFileHistory(file);
+              }}
+            />
+          ))}
+        </Command.Group>
+      )}
 
-        {mode === 'theme' && (
-          <Command.Group heading="Color theme">
-            {themeChoices.map((t) => (
-              <PaletteItem
-                key={t.id}
-                value={t.id}
-                keywords={[t.label]}
-                icon={t.base === 'dark' ? <Moon /> : <Sun />}
-                label={t.label}
-                active={t.id === theme}
-                onSelect={() => {
-                  themeCommitted.current = true;
-                  setTheme(t.id);
-                  close();
-                }}
-              />
-            ))}
-          </Command.Group>
-        )}
+      {mode === 'theme' && (
+        <Command.Group heading="Color theme">
+          {themeChoices.map((t) => (
+            <PaletteItem
+              key={t.id}
+              value={t.id}
+              keywords={[t.label]}
+              icon={t.base === 'dark' ? <Moon /> : <Sun />}
+              label={t.label}
+              active={t.id === theme}
+              onSelect={() => {
+                themeCommitted.current = true;
+                setTheme(t.id);
+                close();
+              }}
+            />
+          ))}
+        </Command.Group>
+      )}
 
-        {REF_PICKERS.has(mode) && (
-          <Command.Group
-            heading={
-              REF_PICKER_COPY[
-                mode as 'showOnGraph' | 'merge' | 'rebase' | 'squashMerge' | 'compare'
-              ].heading
-            }
-          >
-            {pickerBranches.map((branch) => (
-              <PaletteItem
-                key={`${mode}:${branch.name}`}
-                icon={
-                  mode === 'showOnGraph' ? (
-                    <GitCommitHorizontal />
-                  ) : mode === 'rebase' ? (
-                    <ListRestart />
-                  ) : mode === 'compare' ? (
-                    <GitCompare />
-                  ) : (
-                    <GitMerge />
-                  )
+      {REF_PICKERS.has(mode) && (
+        <Command.Group
+          heading={
+            REF_PICKER_COPY[mode as 'showOnGraph' | 'merge' | 'rebase' | 'squashMerge' | 'compare']
+              .heading
+          }
+        >
+          {pickerBranches.map((branch) => (
+            <PaletteItem
+              key={`${mode}:${branch.name}`}
+              icon={
+                mode === 'showOnGraph' ? (
+                  <GitCommitHorizontal />
+                ) : mode === 'rebase' ? (
+                  <ListRestart />
+                ) : mode === 'compare' ? (
+                  <GitCompare />
+                ) : (
+                  <GitMerge />
+                )
+              }
+              label={branch.name}
+              onSelect={() => {
+                if (!path) return;
+                if (mode === 'showOnGraph') {
+                  close();
+                  useGraph.getState().setFilters(path, { branch: branch.name });
+                  return;
                 }
-                label={branch.name}
+                if (mode === 'compare') {
+                  const fromOid = branch.targetOid;
+                  const toOid = repo?.headOid;
+                  if (!fromOid || !toOid) {
+                    toast.error('Could not compare — missing commit');
+                    return;
+                  }
+                  close();
+                  useUi.getState().openRangeDiff({
+                    fromOid,
+                    toOid,
+                    fromLabel: branch.name,
+                    toLabel: repo?.headBranch ?? 'HEAD',
+                  });
+                  return;
+                }
+                if (mode === 'rebase') {
+                  runTracked('rebase', `Rebase onto ${branch.name}`, () =>
+                    ipc.rebase(path, branch.name),
+                  );
+                  return;
+                }
+                if (mode === 'squashMerge') {
+                  runTracked('merge', `Squash merge ${branch.name}`, () =>
+                    ipc.squashMerge(path, branch.name),
+                  );
+                  return;
+                }
+                runTracked('merge', `Merge ${branch.name}`, () =>
+                  ipc.merge(path, branch.name, true),
+                );
+              }}
+            />
+          ))}
+        </Command.Group>
+      )}
+
+      {mode === 'commands' && (
+        <>
+          <Command.Group heading="Branches manager">
+            <PaletteItem
+              icon={<GitBranch />}
+              label="Switch Branch…"
+              hint={`${modKey()}B`}
+              onSelect={() => {
+                close();
+                useUi.getState().setBranchSwitcherOpen(true);
+              }}
+            />
+            <PaletteItem
+              icon={<GitBranchPlus />}
+              label="Create branch…"
+              hint={`${modKey()}⇧N`}
+              onSelect={() => {
+                close();
+                openDialog('createBranch');
+              }}
+            />
+            {repo?.headBranch && !repo.isDetached && (
+              <PaletteItem
+                icon={<Pencil />}
+                label="Rename branch…"
+                hint={`${modKey()}⇧R`}
                 onSelect={() => {
-                  if (!path) return;
-                  if (mode === 'showOnGraph') {
-                    close();
-                    useGraph.getState().setFilters(path, { branch: branch.name });
-                    return;
-                  }
-                  if (mode === 'compare') {
-                    const fromOid = branch.targetOid;
-                    const toOid = repo?.headOid;
-                    if (!fromOid || !toOid) {
-                      toast.error('Could not compare — missing commit');
-                      return;
-                    }
-                    close();
-                    useUi.getState().openRangeDiff({
-                      fromOid,
-                      toOid,
-                      fromLabel: branch.name,
-                      toLabel: repo?.headBranch ?? 'HEAD',
-                    });
-                    return;
-                  }
-                  if (mode === 'rebase') {
-                    runTracked('rebase', `Rebase onto ${branch.name}`, () =>
-                      ipc.rebase(path, branch.name),
-                    );
-                    return;
-                  }
-                  if (mode === 'squashMerge') {
-                    runTracked('merge', `Squash merge ${branch.name}`, () =>
-                      ipc.squashMerge(path, branch.name),
-                    );
-                    return;
-                  }
-                  runTracked('merge', `Merge ${branch.name}`, () =>
-                    ipc.merge(path, branch.name, true),
+                  close();
+                  openDialog('rename', repo.headBranch ?? '');
+                }}
+              />
+            )}
+            <PaletteItem
+              icon={<GitBranchMinus />}
+              label="Delete branches…"
+              hint={`${modKey()}⇧D`}
+              onSelect={() => {
+                close();
+                void openDeleteBranches(onRefresh);
+              }}
+            />
+            <PaletteItem
+              icon={<GitCommitHorizontal />}
+              label="Show on graph…"
+              onSelect={() => enterRefPicker('showOnGraph')}
+            />
+            {defaultName && !onDefaultBranch && (
+              <PaletteItem
+                icon={<CircleArrowDown />}
+                label={`Update from ${defaultName}`}
+                hint={`${modKey()}⇧U`}
+                onSelect={() => {
+                  if (!path || !defaultName) return;
+                  runTracked('merge', `Update from ${defaultName}`, () =>
+                    ipc.merge(path, defaultName, false),
                   );
                 }}
               />
-            ))}
+            )}
+            <PaletteItem
+              icon={<GitCompare />}
+              label="Compare to branch…"
+              hint={`${modKey()}⇧B`}
+              onSelect={() => enterRefPicker('compare')}
+            />
+            <PaletteItem
+              icon={<GitMerge />}
+              label="Merge into current…"
+              hint={`${modKey()}⇧M`}
+              onSelect={() => enterRefPicker('merge')}
+            />
+            <PaletteItem
+              icon={<Combine />}
+              label="Squash and merge into current…"
+              hint={`${modKey()}⇧H`}
+              onSelect={() => enterRefPicker('squashMerge')}
+            />
+            <PaletteItem
+              icon={<ListRestart />}
+              label="Rebase current branch…"
+              hint={`${modKey()}⇧E`}
+              onSelect={() => enterRefPicker('rebase')}
+            />
+            {defaultName && repo?.headBranch && !onDefaultBranch && remotes.length > 0 && (
+              <PaletteItem
+                icon={<ExternalLink />}
+                label="Compare on remote"
+                hint={`${modKey()}⇧C`}
+                onSelect={() => {
+                  const head = repo.headBranch;
+                  if (!head || !defaultName) return;
+                  const headUpstream =
+                    branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+                  const remote = pickForgeRemote(remotes, headUpstream);
+                  const url = webUrl(remote?.url ?? remotes[0].url, {
+                    kind: 'compare',
+                    base: defaultName,
+                    head,
+                  });
+                  if (!url) {
+                    toast.error('Could not build a compare URL');
+                    return;
+                  }
+                  close();
+                  void openExternal(url);
+                }}
+              />
+            )}
+            {defaultName && repo?.headOid && repo.headBranch && !onDefaultBranch && (
+              <PaletteItem
+                icon={<Columns2 />}
+                label="Preview pull request"
+                hint={`${modKey()}⌥P`}
+                onSelect={() => {
+                  const base = branches.find((b) => !b.isRemote && b.name === defaultName);
+                  if (!base || !repo.headOid) {
+                    toast.error('Could not preview — missing default branch');
+                    return;
+                  }
+                  close();
+                  useUi.getState().openRangeDiff({
+                    fromOid: base.targetOid,
+                    toOid: repo.headOid,
+                    fromLabel: defaultName,
+                    toLabel: repo.headBranch ?? 'HEAD',
+                  });
+                }}
+              />
+            )}
+            {(() => {
+              const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+              const prUrl = currentPullRequestUrl(
+                repo,
+                pickForgeRemote(remotes, headUpstream)?.url,
+              );
+              const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
+              const inApp = forgeCurrent && forgeKind !== null && forgeAccount;
+              return prUrl ? (
+                <PaletteItem
+                  icon={<GitPullRequest />}
+                  label={`Create ${forgeNoun(forgeCurrent ? forgeKind : null)}`}
+                  onSelect={() => {
+                    close();
+                    if (inApp) openDialog('createPullRequest');
+                    else void openExternal(prUrl);
+                  }}
+                />
+              ) : null;
+            })()}
+            <PaletteItem
+              icon={<Eraser />}
+              label="Discard all changes…"
+              hint={`${modKey()}⇧⌫`}
+              onSelect={() => {
+                close();
+                void confirmDiscardAllUnstaged(path);
+              }}
+            />
           </Command.Group>
-        )}
 
-        {mode === 'commands' && (
-          <>
-            <Command.Group heading="Branches manager">
-              <PaletteItem
-                icon={<GitBranch />}
-                label="Switch Branch…"
-                hint={`${modKey()}B`}
-                onSelect={() => {
-                  close();
-                  useUi.getState().setBranchSwitcherOpen(true);
-                }}
-              />
-              <PaletteItem
-                icon={<GitBranchPlus />}
-                label="Create branch…"
-                hint={`${modKey()}⇧N`}
-                onSelect={() => {
-                  close();
-                  openDialog('createBranch');
-                }}
-              />
-              {repo?.headBranch && !repo.isDetached && (
+          <Command.Group heading="Actions">
+            <PaletteItem
+              icon={<Layers />}
+              label="Go to Panel…"
+              hint={`${modKey()}⇧?`}
+              onSelect={() => {
+                close();
+                useUi.getState().setPanelsOpen(true);
+              }}
+            />
+            <PaletteItem
+              icon={<TagIcon />}
+              label="Manage tags…"
+              onSelect={() => {
+                close();
+                useUi.getState().setTagsPanelOpen(true);
+              }}
+            />
+            <PaletteItem
+              icon={<Layers2 />}
+              label="Manage stashes…"
+              onSelect={() => {
+                close();
+                useUi.getState().setStashesPanelOpen(true);
+              }}
+            />
+            <PaletteItem
+              icon={<FolderTree />}
+              label="Manage worktrees…"
+              onSelect={() => {
+                close();
+                useUi.getState().setWorktreesPanelOpen(true);
+              }}
+            />
+            <PaletteItem
+              icon={<History />}
+              label="File history…"
+              hint={`${modKey()}F`}
+              onSelect={() => enterFilePicker('fileHistory')}
+            />
+            <PaletteItem
+              icon={<UserRoundSearch />}
+              label="Blame…"
+              onSelect={() => enterFilePicker('blame')}
+            />
+            <PaletteItem
+              icon={<ArrowDownToLine />}
+              label="Pull"
+              hint={`${modKey()}⇧P`}
+              onSelect={() => {
+                if (busy) {
+                  toast.info('Pull already in progress');
+                  return;
+                }
+                close();
+                void pullOperation(makeContext());
+              }}
+            />
+            {remotes.length > 1 &&
+              remotes.map((remote) => (
                 <PaletteItem
-                  icon={<Pencil />}
-                  label="Rename branch…"
-                  hint={`${modKey()}⇧R`}
-                  onSelect={() => {
-                    close();
-                    openDialog('rename', repo.headBranch ?? '');
-                  }}
-                />
-              )}
-              <PaletteItem
-                icon={<GitBranchMinus />}
-                label="Delete branches…"
-                hint={`${modKey()}⇧D`}
-                onSelect={() => {
-                  close();
-                  void openDeleteBranches(onRefresh);
-                }}
-              />
-              <PaletteItem
-                icon={<GitCommitHorizontal />}
-                label="Show on graph…"
-                onSelect={() => enterRefPicker('showOnGraph')}
-              />
-              {defaultName && !onDefaultBranch && (
-                <PaletteItem
-                  icon={<CircleArrowDown />}
-                  label={`Update from ${defaultName}`}
-                  hint={`${modKey()}⇧U`}
-                  onSelect={() => {
-                    if (!path || !defaultName) return;
-                    runTracked('merge', `Update from ${defaultName}`, () =>
-                      ipc.merge(path, defaultName, false),
-                    );
-                  }}
-                />
-              )}
-              <PaletteItem
-                icon={<GitCompare />}
-                label="Compare to branch…"
-                hint={`${modKey()}⇧B`}
-                onSelect={() => enterRefPicker('compare')}
-              />
-              <PaletteItem
-                icon={<GitMerge />}
-                label="Merge into current…"
-                hint={`${modKey()}⇧M`}
-                onSelect={() => enterRefPicker('merge')}
-              />
-              <PaletteItem
-                icon={<Combine />}
-                label="Squash and merge into current…"
-                hint={`${modKey()}⇧H`}
-                onSelect={() => enterRefPicker('squashMerge')}
-              />
-              <PaletteItem
-                icon={<ListRestart />}
-                label="Rebase current branch…"
-                hint={`${modKey()}⇧E`}
-                onSelect={() => enterRefPicker('rebase')}
-              />
-              {defaultName && repo?.headBranch && !onDefaultBranch && remotes.length > 0 && (
-                <PaletteItem
-                  icon={<ExternalLink />}
-                  label="Compare on remote"
-                  hint={`${modKey()}⇧C`}
-                  onSelect={() => {
-                    const head = repo.headBranch;
-                    if (!head || !defaultName) return;
-                    const headUpstream =
-                      branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
-                    const remote = pickForgeRemote(remotes, headUpstream);
-                    const url = webUrl(remote?.url ?? remotes[0].url, {
-                      kind: 'compare',
-                      base: defaultName,
-                      head,
-                    });
-                    if (!url) {
-                      toast.error('Could not build a compare URL');
-                      return;
-                    }
-                    close();
-                    void openExternal(url);
-                  }}
-                />
-              )}
-              {defaultName && repo?.headOid && repo.headBranch && !onDefaultBranch && (
-                <PaletteItem
-                  icon={<Columns2 />}
-                  label="Preview pull request"
-                  hint={`${modKey()}⌥P`}
-                  onSelect={() => {
-                    const base = branches.find((b) => !b.isRemote && b.name === defaultName);
-                    if (!base || !repo.headOid) {
-                      toast.error('Could not preview — missing default branch');
-                      return;
-                    }
-                    close();
-                    useUi.getState().openRangeDiff({
-                      fromOid: base.targetOid,
-                      toOid: repo.headOid,
-                      fromLabel: defaultName,
-                      toLabel: repo.headBranch ?? 'HEAD',
-                    });
-                  }}
-                />
-              )}
-              {(() => {
-                const headUpstream =
-                  branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
-                const prUrl = currentPullRequestUrl(
-                  repo,
-                  pickForgeRemote(remotes, headUpstream)?.url,
-                );
-                const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
-                const inApp = forgeCurrent && forgeKind !== null && forgeAccount;
-                return prUrl ? (
-                  <PaletteItem
-                    icon={<GitPullRequest />}
-                    label={`Create ${forgeNoun(forgeCurrent ? forgeKind : null)}`}
-                    onSelect={() => {
-                      close();
-                      if (inApp) openDialog('createPullRequest');
-                      else void openExternal(prUrl);
-                    }}
-                  />
-                ) : null;
-              })()}
-              <PaletteItem
-                icon={<Eraser />}
-                label="Discard all changes…"
-                hint={`${modKey()}⇧⌫`}
-                onSelect={() => {
-                  close();
-                  void confirmDiscardAllUnstaged(path);
-                }}
-              />
-            </Command.Group>
-
-            <Command.Group heading="Actions">
-                <PaletteItem
-                  icon={<Layers />}
-                  label="Go to Panel…"
-                  hint={`${modKey()}⇧?`}
-                  onSelect={() => {
-                    close();
-                    useUi.getState().setPanelsOpen(true);
-                  }}
-                />
-                <PaletteItem
-                  icon={<TagIcon />}
-                  label="Manage tags…"
-                  onSelect={() => {
-                    close();
-                    useUi.getState().setTagsPanelOpen(true);
-                  }}
-                />
-                <PaletteItem
-                  icon={<Layers2 />}
-                  label="Manage stashes…"
-                  onSelect={() => {
-                    close();
-                    useUi.getState().setStashesPanelOpen(true);
-                  }}
-                />
-                <PaletteItem
-                  icon={<FolderTree />}
-                  label="Manage worktrees…"
-                  onSelect={() => {
-                    close();
-                    useUi.getState().setWorktreesPanelOpen(true);
-                  }}
-                />
-                <PaletteItem
-                  icon={<History />}
-                  label="File history…"
-                  hint={`${modKey()}F`}
-                  onSelect={() => enterFilePicker('fileHistory')}
-                />
-                <PaletteItem
-                  icon={<UserRoundSearch />}
-                  label="Blame…"
-                  onSelect={() => enterFilePicker('blame')}
-                />
-                <PaletteItem
+                  key={`pull-${remote.name}`}
                   icon={<ArrowDownToLine />}
-                  label="Pull"
-                  hint={`${modKey()}⇧P`}
+                  label={`Pull from ${remote.name}`}
                   onSelect={() => {
                     if (busy) {
                       toast.info('Pull already in progress');
                       return;
                     }
                     close();
-                    void pullOperation(makeContext());
+                    void pullOperation(makeContext(), {
+                      remote: remote.name,
+                      label: `Pull from ${remote.name}`,
+                    });
                   }}
                 />
-                {remotes.length > 1 &&
-                  remotes.map((remote) => (
-                    <PaletteItem
-                      key={`pull-${remote.name}`}
-                      icon={<ArrowDownToLine />}
-                      label={`Pull from ${remote.name}`}
-                      onSelect={() => {
-                        if (busy) {
-                          toast.info('Pull already in progress');
-                          return;
-                        }
-                        close();
-                        void pullOperation(makeContext(), {
-                          remote: remote.name,
-                          label: `Pull from ${remote.name}`,
-                        });
-                      }}
-                    />
-                  ))}
+              ))}
+            <PaletteItem
+              icon={<ArrowUpFromLine />}
+              label="Push"
+              hint={`${modKey()}P`}
+              onSelect={() => {
+                if (busy) {
+                  toast.info('Push already in progress');
+                  return;
+                }
+                close();
+                void pushOperation(makeContext());
+              }}
+            />
+            {remotes.length > 1 &&
+              remotes.map((remote) => (
                 <PaletteItem
+                  key={`push-${remote.name}`}
                   icon={<ArrowUpFromLine />}
-                  label="Push"
-                  hint={`${modKey()}P`}
+                  label={`Push to ${remote.name}`}
                   onSelect={() => {
                     if (busy) {
                       toast.info('Push already in progress');
                       return;
                     }
                     close();
-                    void pushOperation(makeContext());
+                    void pushOperation(makeContext(), {
+                      remote: remote.name,
+                      label: `Push to ${remote.name}`,
+                    });
                   }}
                 />
-                {remotes.length > 1 &&
-                  remotes.map((remote) => (
-                    <PaletteItem
-                      key={`push-${remote.name}`}
-                      icon={<ArrowUpFromLine />}
-                      label={`Push to ${remote.name}`}
-                      onSelect={() => {
-                        if (busy) {
-                          toast.info('Push already in progress');
-                          return;
-                        }
-                        close();
-                        void pushOperation(makeContext(), {
-                          remote: remote.name,
-                          label: `Push to ${remote.name}`,
-                        });
-                      }}
-                    />
-                  ))}
+              ))}
+            <PaletteItem
+              icon={<Globe />}
+              label="View on remote"
+              hint={`${modKey()}⇧G`}
+              onSelect={() => {
+                close();
+                void viewOnRemoteOperation(makeContext());
+              }}
+            />
+            <PaletteItem
+              icon={<Cloud />}
+              label="Edit remotes…"
+              onSelect={() => {
+                close();
+                openDialog('editRemotes');
+              }}
+            />
+            <PaletteItem
+              icon={<CloudDownload />}
+              label="Fetch (with tags)"
+              hint={`${modKey()}⇧T`}
+              onSelect={() => {
+                close();
+                void fetchOperation(makeContext());
+              }}
+            />
+            {remotes.length > 1 &&
+              remotes.map((remote) => (
                 <PaletteItem
-                icon={<Globe />}
-                label="View on remote"
-                  hint={`${modKey()}⇧G`}
-                  onSelect={() => {
-                    close();
-                    void viewOnRemoteOperation(makeContext());
-                  }}
-                />
-                <PaletteItem
-                  icon={<Cloud />}
-                  label="Edit remotes…"
-                  onSelect={() => {
-                    close();
-                    openDialog('editRemotes');
-                  }}
-                />
-                <PaletteItem
+                  key={`fetch-${remote.name}`}
                   icon={<CloudDownload />}
-                  label="Fetch (with tags)"
-                  hint={`${modKey()}⇧T`}
+                  label={`Fetch from ${remote.name}`}
                   onSelect={() => {
                     close();
-                    void fetchOperation(makeContext());
+                    void fetchOperation(makeContext(), {
+                      remote: remote.name,
+                      label: `Fetch from ${remote.name}`,
+                    });
                   }}
                 />
-                {remotes.length > 1 &&
-                  remotes.map((remote) => (
-                    <PaletteItem
-                      key={`fetch-${remote.name}`}
-                      icon={<CloudDownload />}
-                      label={`Fetch from ${remote.name}`}
-                      onSelect={() => {
-                        close();
-                        void fetchOperation(makeContext(), {
-                          remote: remote.name,
-                          label: `Fetch from ${remote.name}`,
-                        });
-                      }}
-                    />
-                  ))}
+              ))}
+            <PaletteItem
+              icon={<CloudOff />}
+              label="Fetch and clear local branches…"
+              onSelect={() => {
+                close();
+                const ctx = makeContext();
+                void fetchAndClearLocalBranches(
+                  ctx.path,
+                  ctx.remotes[0]?.name ?? 'origin',
+                  onRefresh,
+                );
+              }}
+            />
+            <PaletteItem
+              icon={<FolderPlus />}
+              label="New worktree…"
+              onSelect={() => {
+                close();
+                openDialog('createWorktree');
+              }}
+            />
+            <PaletteItem
+              icon={<TagPlus />}
+              label="Create tag…"
+              onSelect={() => {
+                close();
+                openDialog('createTag');
+              }}
+            />
+            <PaletteItem
+              icon={<Archive />}
+              label="Stash changes…"
+              hint={`${modKey()}⇧S`}
+              onSelect={() => {
+                close();
+                openDialog('createStash');
+              }}
+            />
+            {stashes.length > 0 && (
+              <PaletteItem
+                icon={<ArchiveRestore />}
+                label={`Pop latest stash: ${stashes[0].message}`}
+                onSelect={() => run('Pop stash', () => ipc.stashPop(path, 0))}
+              />
+            )}
+            <PaletteItem
+              icon={<MessageCircleReply />}
+              label="Amend last commit"
+              onSelect={() => {
+                close();
+                const draft = useCommitDraft.getState();
+                if (draft.drafts[path] || draft.amendFor === path) return;
+                draft.setAmend(path, true);
+              }}
+            />
+            <PaletteItem
+              icon={<MessageCircleCode />}
+              label="Go to commit summary"
+              hint={`${modKey()}G`}
+              onSelect={() => {
+                close();
+                useUi.getState().focusCommitSummary();
+              }}
+            />
+            {nextUndo && (
+              <PaletteItem
+                icon={<Undo2 />}
+                label={`Undo: ${nextUndo.label}`}
+                hint={`${modKey()}Z`}
+                onSelect={() => runHistory('undo')}
+              />
+            )}
+            {nextRedo && (
+              <PaletteItem
+                icon={<Redo2 />}
+                label={`Redo: ${nextRedo.label}`}
+                hint={`${modKey()}⇧Z`}
+                onSelect={() => runHistory('redo')}
+              />
+            )}
+            <PaletteItem
+              icon={<RotateCw />}
+              label="Refresh"
+              hint={`${modKey()}R`}
+              onSelect={() => {
+                close();
+                void onRefresh();
+              }}
+            />
+          </Command.Group>
+
+          {repoState !== 'clean' && (
+            <Command.Group heading="Repository state">
+              {repoState === 'rebase' && (
+                <>
+                  <PaletteItem icon={<Play />} label="Continue rebase" onSelect={continueRebase} />
+                  <PaletteItem icon={<Ban />} label="Abort rebase" onSelect={abortRebase} />
+                </>
+              )}
+              {repoState === 'merge' && (
+                <PaletteItem icon={<Ban />} label="Abort merge" onSelect={abortMerge} />
+              )}
+              {(repoState === 'cherrypick' || repoState === 'revert') && (
+                <>
+                  <PaletteItem
+                    icon={<Play />}
+                    label={`Continue ${repoState === 'cherrypick' ? 'cherry-pick' : 'revert'}`}
+                    onSelect={continueOperation}
+                  />
+                  <PaletteItem
+                    icon={<Ban />}
+                    label={`Abort ${repoState === 'cherrypick' ? 'cherry-pick' : 'revert'}`}
+                    onSelect={abortOperation}
+                  />
+                </>
+              )}
+              <PaletteItem icon={<Check />} label="Clear repository state" onSelect={clearState} />
+            </Command.Group>
+          )}
+
+          <Command.Group heading="Repository">
+            <PaletteItem icon={<FolderOpen />} label="Open repository…" onSelect={openRepository} />
+            {repo &&
+              externalEditor !== 'none' &&
+              !editorsLoading &&
+              !isStaleEditor(installedEditors, externalEditor) && (
                 <PaletteItem
-                  icon={<CloudOff />}
-                  label="Fetch and clear local branches…"
+                  icon={<EditorIcon id={externalEditor} />}
+                  label={`Open repository in ${externalEditorLabel(externalEditor)}`}
                   onSelect={() => {
                     close();
-                    const ctx = makeContext();
-                    void fetchAndClearLocalBranches(
-                      ctx.path,
-                      ctx.remotes[0]?.name ?? 'origin',
-                      onRefresh,
-                    );
+                    void openInChosenEditor(repo.path, externalEditor);
                   }}
                 />
-                <PaletteItem
-                  icon={<FolderPlus />}
-                  label="New worktree…"
-                onSelect={() => {
-                  close();
-                  openDialog('createWorktree');
-                }}
-              />
-              <PaletteItem
-                icon={<TagPlus />}
-                label="Create tag…"
-                onSelect={() => {
-                  close();
-                  openDialog('createTag');
-                }}
-              />
-              <PaletteItem
-                icon={<Archive />}
-                label="Stash changes…"
-                hint={`${modKey()}⇧S`}
-                onSelect={() => {
-                  close();
-                  openDialog('createStash');
-                }}
-              />
-              {stashes.length > 0 && (
-                <PaletteItem
-                  icon={<ArchiveRestore />}
-                  label={`Pop latest stash: ${stashes[0].message}`}
-                  onSelect={() => run('Pop stash', () => ipc.stashPop(path, 0))}
-                />
               )}
-              <PaletteItem
-                icon={<MessageCircleReply />}
-                label="Amend last commit"
-                onSelect={() => {
-                  close();
-                  const draft = useCommitDraft.getState();
-                  if (draft.drafts[path] || draft.amendFor === path) return;
-                  draft.setAmend(path, true);
-                }}
-              />
-              <PaletteItem
-                icon={<MessageCircleCode />}
-                label="Go to commit summary"
-                hint={`${modKey()}G`}
-                onSelect={() => {
-                  close();
-                  useUi.getState().focusCommitSummary();
-                }}
-              />
-              {nextUndo && (
-                <PaletteItem
-                  icon={<Undo2 />}
-                  label={`Undo: ${nextUndo.label}`}
-                  hint={`${modKey()}Z`}
-                  onSelect={() => runHistory('undo')}
-                />
-              )}
-              {nextRedo && (
-                <PaletteItem
-                  icon={<Redo2 />}
-                  label={`Redo: ${nextRedo.label}`}
-                  hint={`${modKey()}⇧Z`}
-                  onSelect={() => runHistory('redo')}
-                />
-              )}
-              <PaletteItem
-                icon={<RotateCw />}
-                label="Refresh"
-                hint={`${modKey()}R`}
-                onSelect={() => {
-                  close();
-                  void onRefresh();
-                }}
-              />
-            </Command.Group>
+            <PaletteItem
+              icon={<FolderDown />}
+              label="Clone repository…"
+              onSelect={() => {
+                close();
+                openDialog('clone');
+              }}
+            />
+            <PaletteItem
+              icon={<X />}
+              label="Close all tabs"
+              hint={`${modKey()}⇧W`}
+              onSelect={() => {
+                close();
+                const tabs = useUi.getState().repoTabs;
+                tabs.forEach((path) => killTerminalSession(path));
+                useUi.getState().closeAllTabs();
+                useRepo.getState().close();
+                navigate('/welcome');
+              }}
+            />
+            <PaletteItem
+              icon={<Home />}
+              label="Back to repositories"
+              onSelect={() => {
+                close();
+                navigate('/welcome');
+              }}
+            />
+          </Command.Group>
 
-            {repoState !== 'clean' && (
-              <Command.Group heading="Repository state">
-                {repoState === 'rebase' && (
-                  <>
-                    <PaletteItem
-                      icon={<Play />}
-                      label="Continue rebase"
-                      onSelect={continueRebase}
-                    />
-                    <PaletteItem icon={<Ban />} label="Abort rebase" onSelect={abortRebase} />
-                  </>
-                )}
-                {repoState === 'merge' && (
-                  <PaletteItem icon={<Ban />} label="Abort merge" onSelect={abortMerge} />
-                )}
-                <PaletteItem
-                  icon={<Check />}
-                  label="Clear repository state"
-                  onSelect={clearState}
-                />
-              </Command.Group>
-            )}
-
-            <Command.Group heading="Repository">
-              <PaletteItem
-                icon={<FolderOpen />}
-                label="Open repository…"
-                onSelect={openRepository}
-              />
-              {repo &&
-                externalEditor !== 'none' &&
-                !editorsLoading &&
-                !isStaleEditor(installedEditors, externalEditor) && (
+          {worktrees.some((w) => !w.isCurrent && !w.isMissing) && (
+            <Command.Group heading="Switch worktree">
+              {worktrees
+                .filter((w) => !w.isCurrent && !w.isMissing)
+                .map((w) => (
                   <PaletteItem
-                    icon={<EditorIcon id={externalEditor} />}
-                    label={`Open repository in ${externalEditorLabel(externalEditor)}`}
+                    key={w.path}
+                    icon={<FolderTree />}
+                    label={`${w.name}${w.branch ? ` · ${w.branch}` : ''}`}
                     onSelect={() => {
                       close();
-                      void openInChosenEditor(repo.path, externalEditor);
-                    }}
-                  />
-                )}
-              <PaletteItem
-                icon={<FolderDown />}
-                label="Clone repository…"
-                onSelect={() => {
-                  close();
-                  openDialog('clone');
-                }}
-              />
-              <PaletteItem
-                icon={<X />}
-                label="Close all tabs"
-                hint={`${modKey()}⇧W`}
-                onSelect={() => {
-                  close();
-                  const tabs = useUi.getState().repoTabs;
-                  tabs.forEach((path) => killTerminalSession(path));
-                  useUi.getState().closeAllTabs();
-                  useRepo.getState().close();
-                  navigate('/welcome');
-                }}
-              />
-              <PaletteItem
-                icon={<Home />}
-                label="Back to repositories"
-                onSelect={() => {
-                  close();
-                  navigate('/welcome');
-                }}
-              />
-            </Command.Group>
-
-            {worktrees.some((w) => !w.isCurrent && !w.isMissing) && (
-              <Command.Group heading="Switch worktree">
-                {worktrees
-                  .filter((w) => !w.isCurrent && !w.isMissing)
-                  .map((w) => (
-                    <PaletteItem
-                      key={w.path}
-                      icon={<FolderTree />}
-                      label={`${w.name}${w.branch ? ` · ${w.branch}` : ''}`}
-                      onSelect={() => {
-                        close();
-                        void open(w.path).catch((error) =>
-                          toast.error(
-                            `Could not open worktree: ${(error as { message?: string }).message ?? error}`,
-                          ),
-                        );
-                      }}
-                    />
-                  ))}
-              </Command.Group>
-            )}
-
-            {submodules.length > 0 && (
-              <Command.Group heading="Submodules">
-                {submodules.map((sub) => (
-                  <PaletteItem
-                    key={`open-${sub.name}`}
-                    icon={<FolderGit2 />}
-                    label={`Open ${sub.path}`}
-                    onSelect={() => {
-                      close();
-                      void useRepo
-                        .getState()
-                        .open(`${path}/${sub.path}`)
-                        .catch(() =>
-                          toast.error(
-                            `Could not open ${sub.path} — the submodule may not be initialized. Run "Update" on it first.`,
-                          ),
-                        );
-                    }}
-                  />
-                ))}
-                {submodules.map((sub) => (
-                  <PaletteItem
-                    key={`update-${sub.name}`}
-                    icon={<Boxes />}
-                    label={`Update ${sub.name}`}
-                    onSelect={() => run(`Update ${sub.name}`, () => ipc.submoduleUpdate(path, sub.name))}
-                  />
-                ))}
-              </Command.Group>
-            )}
-
-            {otherRepos.length > 0 && (
-              <Command.Group heading="Switch repository">
-                {otherRepos.map((recent) => (
-                  <PaletteItem
-                    key={recent.path}
-                    icon={<FolderGit2 />}
-                    label={recent.name}
-                    onSelect={() => {
-                      close();
-                      void open(recent.path).catch((error) =>
+                      void open(w.path).catch((error) =>
                         toast.error(
-                          `Could not open: ${(error as { message?: string }).message ?? error}`,
+                          `Could not open worktree: ${(error as { message?: string }).message ?? error}`,
                         ),
                       );
                     }}
                   />
                 ))}
-              </Command.Group>
-            )}
-
-            <Command.Group heading="View">
-              <PaletteItem
-                icon={<SquareTerminal />}
-                label="Toggle terminal"
-                hint="Ctrl+`"
-                onSelect={() => {
-                  close();
-                  toggleTerminal();
-                }}
-              />
-              <PaletteItem
-                icon={<ZoomIn />}
-                label="Zoom in"
-                hint={`${modKey()}+`}
-                onSelect={() => {
-                  close();
-                  zoomIn();
-                }}
-              />
-              <PaletteItem
-                icon={<ZoomOut />}
-                label="Zoom out"
-                hint={`${modKey()}-`}
-                onSelect={() => {
-                  close();
-                  zoomOut();
-                }}
-              />
-              <PaletteItem
-                icon={<Palette />}
-                label="Color theme"
-                keywords={['theme', 'appearance', 'dark', 'light']}
-                onSelect={enterThemeMode}
-              />
-              <PaletteItem
-                icon={<Settings />}
-                label="Settings"
-                hint={`${modKey()},`}
-                onSelect={() => {
-                  close();
-                  openDialog('settings');
-                }}
-              />
-              <PaletteItem
-                icon={<HardDriveDownload />}
-                label="Install command line tool"
-                onSelect={() => {
-                  close();
-                  void installCliTool().catch((error) =>
-                    toast.error(
-                      `Could not install: ${(error as { message?: string }).message ?? error}`,
-                    ),
-                  );
-                }}
-              />
-              <PaletteItem
-                icon={<Download />}
-                label="Check for updates"
-                onSelect={() => {
-                  close();
-                  void import('@/features/updater/check').then(({ checkForUpdates }) =>
-                    checkForUpdates({ silent: false }),
-                  );
-                }}
-              />
             </Command.Group>
+          )}
 
-            <Command.Group heading="Help">
-              <PaletteItem
-                icon={<BookOpen />}
-                label="Documentation"
-                onSelect={async () => {
-                  close();
-                  await openExternal('https://github.com/noyobo/angkorgit');
-                }}
-              />
-              <PaletteItem
-                icon={<Bug />}
-                label="Report Issue…"
-                onSelect={async () => {
-                  close();
-                  await openExternal('https://github.com/noyobo/angkorgit/issues/new');
-                }}
-              />
+          {submodules.length > 0 && (
+            <Command.Group heading="Submodules">
+              {submodules.map((sub) => (
+                <PaletteItem
+                  key={`open-${sub.name}`}
+                  icon={<FolderGit2 />}
+                  label={`Open ${sub.path}`}
+                  onSelect={() => {
+                    close();
+                    void useRepo
+                      .getState()
+                      .open(`${path}/${sub.path}`)
+                      .catch(() =>
+                        toast.error(
+                          `Could not open ${sub.path} — the submodule may not be initialized. Run "Update" on it first.`,
+                        ),
+                      );
+                  }}
+                />
+              ))}
+              {submodules.map((sub) => (
+                <PaletteItem
+                  key={`update-${sub.name}`}
+                  icon={<Boxes />}
+                  label={`Update ${sub.name}`}
+                  onSelect={() =>
+                    run(`Update ${sub.name}`, () => ipc.submoduleUpdate(path, sub.name))
+                  }
+                />
+              ))}
             </Command.Group>
-          </>
-        )}
+          )}
+
+          {otherRepos.length > 0 && (
+            <Command.Group heading="Switch repository">
+              {otherRepos.map((recent) => (
+                <PaletteItem
+                  key={recent.path}
+                  icon={<FolderGit2 />}
+                  label={recent.name}
+                  onSelect={() => {
+                    close();
+                    void open(recent.path).catch((error) =>
+                      toast.error(
+                        `Could not open: ${(error as { message?: string }).message ?? error}`,
+                      ),
+                    );
+                  }}
+                />
+              ))}
+            </Command.Group>
+          )}
+
+          <Command.Group heading="View">
+            <PaletteItem
+              icon={<SquareTerminal />}
+              label="Toggle terminal"
+              hint="Ctrl+`"
+              onSelect={() => {
+                close();
+                toggleTerminal();
+              }}
+            />
+            <PaletteItem
+              icon={<ZoomIn />}
+              label="Zoom in"
+              hint={`${modKey()}+`}
+              onSelect={() => {
+                close();
+                zoomIn();
+              }}
+            />
+            <PaletteItem
+              icon={<ZoomOut />}
+              label="Zoom out"
+              hint={`${modKey()}-`}
+              onSelect={() => {
+                close();
+                zoomOut();
+              }}
+            />
+            <PaletteItem
+              icon={<Palette />}
+              label="Color theme"
+              keywords={['theme', 'appearance', 'dark', 'light']}
+              onSelect={enterThemeMode}
+            />
+            <PaletteItem
+              icon={<Settings />}
+              label="Settings"
+              hint={`${modKey()},`}
+              onSelect={() => {
+                close();
+                openDialog('settings');
+              }}
+            />
+            <PaletteItem
+              icon={<HardDriveDownload />}
+              label="Install command line tool"
+              onSelect={() => {
+                close();
+                void installCliTool().catch((error) =>
+                  toast.error(
+                    `Could not install: ${(error as { message?: string }).message ?? error}`,
+                  ),
+                );
+              }}
+            />
+            <PaletteItem
+              icon={<Download />}
+              label="Check for updates"
+              onSelect={() => {
+                close();
+                void import('@/features/updater/check').then(({ checkForUpdates }) =>
+                  checkForUpdates({ silent: false }),
+                );
+              }}
+            />
+          </Command.Group>
+
+          <Command.Group heading="Help">
+            <PaletteItem
+              icon={<BookOpen />}
+              label="Documentation"
+              onSelect={async () => {
+                close();
+                await openExternal('https://github.com/noyobo/angkorgit');
+              }}
+            />
+            <PaletteItem
+              icon={<Bug />}
+              label="Report Issue…"
+              onSelect={async () => {
+                close();
+                await openExternal('https://github.com/noyobo/angkorgit/issues/new');
+              }}
+            />
+          </Command.Group>
+        </>
+      )}
     </PaletteShell>
   );
 }
@@ -1239,8 +1271,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 function ThemePreviewSync() {
   const value = useCommandState((s) => s.value);
   useEffect(() => {
-    if (THEMES.some((t) => t.id === value))
-      applyTheme(document.documentElement, value as Theme);
+    if (THEMES.some((t) => t.id === value)) applyTheme(document.documentElement, value as Theme);
   }, [value]);
   return null;
 }

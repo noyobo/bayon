@@ -48,10 +48,18 @@ fn state_name(state: RepositoryState) -> &'static str {
     }
 }
 
+fn current_state_name(repo: &Repository) -> AppResult<&'static str> {
+    let state = state_name(repo.state());
+    if state != "clean" {
+        return Ok(state);
+    }
+    Ok(super::operation::state_name(repo)?.unwrap_or("clean"))
+}
+
 pub fn cleanup_state(path: &str) -> AppResult<()> {
     let repo = open(path)?;
     repo.cleanup_state()?;
-    Ok(())
+    super::operation::clear(&repo)
 }
 
 pub fn info(path: &str) -> AppResult<RepositoryInfo> {
@@ -77,7 +85,7 @@ pub fn info(path: &str) -> AppResult<RepositoryInfo> {
         head_oid,
         is_detached,
         is_bare: repo.is_bare(),
-        state: state_name(repo.state()).to_string(),
+        state: current_state_name(&repo)?.to_string(),
         is_worktree,
         main_path: if is_worktree {
             super::worktree::main_workdir(&repo)
@@ -218,7 +226,7 @@ pub fn upstream_divergence(repo: &Repository) -> (Option<String>, usize, usize) 
 pub fn ref_fingerprint(path: &str) -> AppResult<String> {
     let repo = open(path)?;
     let mut parts: Vec<String> = Vec::new();
-    parts.push(format!("state:{}", state_name(repo.state())));
+    parts.push(format!("state:{}", current_state_name(&repo)?));
     match repo.head() {
         Ok(head) => parts.push(format!(
             "HEAD:{}:{}",

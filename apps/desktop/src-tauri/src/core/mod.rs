@@ -8,6 +8,7 @@ pub mod diff;
 pub mod history;
 pub mod hooks;
 pub mod misc;
+pub mod operation;
 pub mod remote;
 pub mod repo;
 pub mod sign;

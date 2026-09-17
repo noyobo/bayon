@@ -84,41 +84,7 @@ pub fn merge_message(path: &str) -> AppResult<Option<String>> {
 }
 
 pub fn revert(path: &str, oid: &str) -> AppResult<OpOutcome> {
-    let repo = super::repo::open(path)?;
-    let sig = default_signature(&repo)?;
-    let commit = repo.find_commit(git2::Oid::from_str(oid)?)?;
-
-    let mut opts = git2::RevertOptions::new();
-    if commit.parent_count() > 1 {
-        opts.mainline(1);
-    }
-    repo.revert(&commit, Some(&mut opts))?;
-
-    if repo.index()?.has_conflicts() {
-        return Ok(OpOutcome {
-            status: "conflicts".into(),
-            message: "Revert has conflicts to resolve".into(),
-        });
-    }
-
-    let mut index = repo.index()?;
-    let tree = repo.find_tree(index.write_tree()?)?;
-    let head = repo.head()?.peel_to_commit()?;
-    let summary = commit.summary().unwrap_or("").to_string();
-    let full_oid = commit.id().to_string();
-    repo.commit(
-        Some("HEAD"),
-        &sig,
-        &sig,
-        &format!("Revert \"{summary}\"\n\nThis reverts commit {full_oid}."),
-        &tree,
-        &[&head],
-    )?;
-    repo.cleanup_state()?;
-    Ok(OpOutcome {
-        status: "ok".into(),
-        message: format!("Reverted {}", &oid[..8.min(oid.len())]),
-    })
+    super::operation::revert(path, oid)
 }
 
 pub fn amend(path: &str, message: Option<&str>) -> AppResult<String> {

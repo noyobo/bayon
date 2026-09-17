@@ -37,6 +37,9 @@ pub mod test_api {
         stash_create, stash_files, stash_list, stash_pop, stash_restore_files, tag_create,
         tag_delete, tag_delete_local_and_remote, tag_list,
     };
+    pub use crate::core::operation::{
+        abort_operation as operation_abort, continue_operation as operation_continue,
+    };
     pub use crate::core::remote::{
         checkout_remote_ref, edit as remote_edit, fetch, pull, pull_branch, push, push_delete,
         push_tag, remote_has_ref, unpushed_tags,
@@ -161,6 +164,8 @@ pub fn run() {
             commands::rebase_interactive,
             commands::cherry_pick,
             commands::cherry_pick_many,
+            commands::operation_continue,
+            commands::operation_abort,
             commands::reset_to,
             commands::remote_list,
             commands::remote_edit,

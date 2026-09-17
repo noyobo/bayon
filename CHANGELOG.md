@@ -83,6 +83,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Cherry-pick and revert conflicts can be completed or aborted.** Continue preserves the original commit message and cherry-pick author, resumes remaining multi-pick commits, and Abort restores the branch to its pre-operation HEAD instead of merely clearing Git state (#97).
 - **Terminal opens focused and closes with Escape.** Ctrl+` now transfers focus into a new terminal session, and global Escape closes the Terminal first even if focus has moved elsewhere.
 - **External commits keep Working Copy active.** Repository watcher refreshes now immediately confirm the current Working Copy selection before reloading HEAD, preventing a delayed Graph-to-Inspector update from reopening the previous commit when returning from another app.
 - **Keyboard focus indicators stay inside compound controls.** Raw controls and shared non-editable primitives use inset rings, so Graph Find segments, toolbars, tabs, status controls, and dialog buttons no longer collapse into a clipped blue edge inside rounded or `overflow-hidden` shells (#91).

@@ -937,6 +937,72 @@ fn cherry_pick_many_stops_at_the_first_conflict_and_reports_progress() {
 }
 
 #[test]
+fn cherry_pick_conflict_can_continue_or_abort() {
+    for continue_operation in [true, false] {
+        let repo = TempRepo::new();
+        repo.write("a.txt", "base\n");
+        commit_all(&repo, "base");
+
+        core::branch_create(repo.path(), "source", None, true).unwrap();
+        repo.write("a.txt", "source\n");
+        let picked = commit_all(&repo, "feat: source change");
+
+        core::checkout_branch(repo.path(), "master").unwrap();
+        repo.write("a.txt", "master\n");
+        let original_head = commit_all(&repo, "feat: master change");
+
+        let outcome = core::cherry_pick(repo.path(), &picked, true).unwrap();
+        assert_eq!(outcome.status, "conflicts");
+
+        if continue_operation {
+            core::conflict_resolve(repo.path(), "a.txt", "resolved\n").unwrap();
+            let outcome = core::operation_continue(repo.path()).unwrap();
+            assert_eq!(outcome.status, "ok");
+            assert_eq!(repo.read("a.txt"), "resolved\n");
+            assert!(head_message(&repo).contains(&format!(
+                "(cherry picked from commit {picked})"
+            )));
+        } else {
+            core::operation_abort(repo.path()).unwrap();
+            assert_eq!(repo.read("a.txt"), "master\n");
+            assert_eq!(core::repo_info(repo.path()).unwrap().head_oid.unwrap(), original_head);
+        }
+        assert_eq!(core::repo_info(repo.path()).unwrap().state, "clean");
+    }
+}
+
+#[test]
+fn cherry_pick_many_continue_applies_the_remaining_commits() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "source", None, true).unwrap();
+    repo.write("clean.txt", "clean\n");
+    let clean = commit_all(&repo, "feat: clean pick");
+    repo.write("a.txt", "source\n");
+    let conflicting = commit_all(&repo, "feat: conflicting pick");
+    repo.write("after.txt", "after\n");
+    let after = commit_all(&repo, "feat: after conflict");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    repo.write("a.txt", "master\n");
+    commit_all(&repo, "feat: master change");
+
+    let outcome =
+        core::cherry_pick_many(repo.path(), &[clean, conflicting, after], false).unwrap();
+    assert_eq!(outcome.status, "conflicts");
+    core::conflict_resolve(repo.path(), "a.txt", "resolved\n").unwrap();
+
+    let outcome = core::operation_continue(repo.path()).unwrap();
+    assert_eq!(outcome.status, "ok");
+    assert_eq!(repo.read("a.txt"), "resolved\n");
+    assert_eq!(repo.read("after.txt"), "after\n");
+    assert_eq!(head_message(&repo), "feat: after conflict\n");
+    assert_eq!(core::repo_info(repo.path()).unwrap().state, "clean");
+}
+
+#[test]
 fn cherry_pick_record_origin_matches_git_cli() {
     let messages = [
         "feat: add picked file\n\nSome body text.",
@@ -1001,6 +1067,35 @@ fn revert_creates_inverse_commit() {
     )
     .unwrap();
     assert_eq!(page.commits[0].summary, "Revert \"add bad file\"");
+}
+
+#[test]
+fn revert_conflict_can_continue_or_abort() {
+    for continue_operation in [true, false] {
+        let repo = TempRepo::new();
+        repo.write("a.txt", "base\n");
+        commit_all(&repo, "base");
+        repo.write("a.txt", "bad\n");
+        let reverted = commit_all(&repo, "feat: bad change");
+        repo.write("a.txt", "later\n");
+        let original_head = commit_all(&repo, "feat: later change");
+
+        let outcome = core::revert(repo.path(), &reverted).unwrap();
+        assert_eq!(outcome.status, "conflicts");
+
+        if continue_operation {
+            core::conflict_resolve(repo.path(), "a.txt", "resolved\n").unwrap();
+            let outcome = core::operation_continue(repo.path()).unwrap();
+            assert_eq!(outcome.status, "ok");
+            assert_eq!(repo.read("a.txt"), "resolved\n");
+            assert_eq!(head_message(&repo), "Revert \"feat: bad change\"\n\nThis reverts commit ".to_string() + &reverted + ".\n");
+        } else {
+            core::operation_abort(repo.path()).unwrap();
+            assert_eq!(repo.read("a.txt"), "later\n");
+            assert_eq!(core::repo_info(repo.path()).unwrap().head_oid.unwrap(), original_head);
+        }
+        assert_eq!(core::repo_info(repo.path()).unwrap().state, "clean");
+    }
 }
 
 #[test]

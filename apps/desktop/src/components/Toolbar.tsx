@@ -211,6 +211,38 @@ function StateActions({ onRefresh }: { onRefresh: () => Promise<void> }) {
     void abortMergeFlow(path);
   };
 
+  const continueOperation = () =>
+    void (async () => {
+      void logger.click(`continue-${state}`, 'toolbar-state-menu');
+      try {
+        const outcome = await ipc.operationContinue(path);
+        toastOutcome(outcome, `${STATE_LABELS[state]} continued`);
+      } catch (error) {
+        toast.error(`Continue failed: ${(error as { message?: string }).message ?? error}`);
+      }
+      finish();
+    })();
+
+  const abortOperation = () =>
+    void (async () => {
+      void logger.click(`abort-${state}`, 'toolbar-state-menu');
+      const label = state === 'cherrypick' ? 'cherry-pick' : 'revert';
+      const ok = await confirmDialog({
+        title: `Abort ${label}?`,
+        description: `This restores the branch to where it was before the ${label} started.`,
+        confirmLabel: `Abort ${label}`,
+        destructive: true,
+      });
+      if (!ok) return;
+      try {
+        await ipc.operationAbort(path);
+        toast.success(`${STATE_LABELS[state]} aborted`);
+      } catch (error) {
+        toast.error(`Abort failed: ${(error as { message?: string }).message ?? error}`);
+      }
+      finish();
+    })();
+
   const clearState = () =>
     void (async () => {
       void logger.click('clear-state', 'toolbar-state-menu');
@@ -263,6 +295,16 @@ function StateActions({ onRefresh }: { onRefresh: () => Promise<void> }) {
           <DropdownMenuItem destructive onClick={abortMerge}>
             <Undo2 /> Abort merge
           </DropdownMenuItem>
+        )}
+        {(state === 'cherrypick' || state === 'revert') && (
+          <>
+            <DropdownMenuItem onClick={continueOperation}>
+              <Redo2 /> Continue {state === 'cherrypick' ? 'cherry-pick' : 'revert'}
+            </DropdownMenuItem>
+            <DropdownMenuItem destructive onClick={abortOperation}>
+              <Undo2 /> Abort {state === 'cherrypick' ? 'cherry-pick' : 'revert'}
+            </DropdownMenuItem>
+          </>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={clearState}>

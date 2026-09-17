@@ -187,9 +187,9 @@ function finishHint(state: RepoState | undefined): string {
     case 'rebase':
       return 'Continue the rebase from the toolbar to finish.';
     case 'cherrypick':
-      return 'Commit to finish the cherry-pick.';
+      return 'Continue the cherry-pick from the toolbar to finish.';
     case 'revert':
-      return 'Commit to finish the revert.';
+      return 'Continue the revert from the toolbar to finish.';
     default:
       return 'Commit to finish the merge.';
   }
