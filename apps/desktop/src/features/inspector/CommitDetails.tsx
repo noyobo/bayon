@@ -1,5 +1,12 @@
 import type { CommitFileInfo, CommitInfo, FileDiff } from '@angkorgit/core';
-import { aiCapabilities, filterFiles, groupFilesByStatus, listFilesByPath } from '@angkorgit/core';
+import {
+  aiCapabilities,
+  filterFiles,
+  groupFilesByStatus,
+  listFilesByPath,
+  sortCommitTags,
+  splitNpmPackageTag,
+} from '@angkorgit/core';
 import {
   Badge,
   Button,
@@ -180,6 +187,8 @@ export function CommitDetails({
   const repo = useRepo((s) => s.repo);
   const repoPath = repo?.path ?? '';
   const remotes = useRepo((s) => s.remotes);
+  const tags = sortCommitTags(commit.refs);
+  const nonTagRefs = commit.refs.filter((ref) => ref.kind !== 'tag');
   const stash = useRepo((s) => s.stashes.find((entry) => entry.oid === commit.oid) ?? null);
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const externalEditor = useSettings((s) => s.externalEditor);
@@ -187,6 +196,7 @@ export function CommitDetails({
   const aiText = useAiWork((s) => s.explains[explainKey] ?? null);
   const aiBusy = useAiWork((s) => !!s.explainBusy[explainKey]);
   const [aiExpanded, setAiExpanded] = useState(false);
+  const [tagsExpanded, setTagsExpanded] = useState(false);
   const aiReady = useAiReady();
   const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
   const [foldState, setFoldState] = useState<FileTreeFoldState | null>(null);
@@ -206,6 +216,7 @@ export function CommitDetails({
   useEffect(() => {
     setFileQuery('');
     setPicked(new Set());
+    setTagsExpanded(false);
     pickAnchor.current = null;
   }, [commit.oid]);
   useEffect(() => {
@@ -611,81 +622,84 @@ export function CommitDetails({
             </div>
           </div>
         </Panel>
-        <ResizeSeparator className="h-px" aria-label="Resize commit message" />
-        <Panel id="message" defaultSize="28%" minSize="16%" className="flex min-h-0 flex-col">
-          <div className="flex h-full min-h-0 flex-col px-3 py-2">
-            <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto">
-              <Avatar name={commit.author.name} email={commit.author.email} size={20} />
-              <span
-                className="shrink-0 truncate text-[11px] font-medium text-foreground"
-                title={committerNote}
-              >
-                {commit.author.name}
+        <ResizeSeparator className="h-px bg-border-subtle" aria-label="Resize commit message" />
+        <Panel
+          id="message"
+          defaultSize="28%"
+          minSize="16%"
+          className="flex min-h-0 flex-col bg-surface-raised"
+        >
+          <div className="flex h-8 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-subtle px-3">
+            <Avatar name={commit.author.name} email={commit.author.email} size={20} />
+            <Hint label={commit.summary} triggerClassName="min-w-24 max-w-64 flex-1">
+              <span className="block truncate text-xs font-semibold text-foreground">
+                <IssueText text={commit.summary} />
               </span>
-              <RelativeTime time={commit.author.time} className="shrink-0 text-[11px] text-faint" />
-              <Hint label="Copy full hash">
-                <button
-                  type="button"
-                  className="flex h-5 shrink-0 items-center gap-1 rounded border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
-                  aria-label="Copy commit hash"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(commit.oid);
-                    toast.success('Commit hash copied');
-                  }}
+            </Hint>
+            <span
+              className="shrink-0 truncate text-[11px] font-medium text-foreground"
+              title={committerNote}
+            >
+              {commit.author.name}
+            </span>
+            <RelativeTime time={commit.author.time} className="shrink-0 text-[11px] text-faint" />
+            <Hint label="Copy full hash">
+              <button
+                type="button"
+                className="flex h-5 shrink-0 items-center gap-1 rounded border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
+                aria-label="Copy commit hash"
+                onClick={() => {
+                  void navigator.clipboard.writeText(commit.oid);
+                  toast.success('Commit hash copied');
+                }}
+              >
+                {commit.shortOid} <Copy className="size-2.5" />
+              </button>
+            </Hint>
+            {commit.parents.map((parent) => (
+              <button
+                key={parent}
+                type="button"
+                className="flex h-5 shrink-0 items-center rounded border border-border-subtle bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
+                onClick={() => select(parent)}
+                title="Show this commit"
+              >
+                {parent.slice(0, 7)}
+              </button>
+            ))}
+            {nonTagRefs.map((ref) => (
+              <Badge
+                key={ref.name}
+                tone={ref.kind === 'remoteBranch' ? 'info' : 'success'}
+                className="max-w-36 shrink-0"
+              >
+                {ref.kind === 'remoteBranch' && <Cloud className="size-2.5 shrink-0" />}
+                {(ref.kind === 'localBranch' || ref.kind === 'head') && (
+                  <Monitor className="size-2.5 shrink-0" />
+                )}
+                <span className="truncate font-mono">{ref.shorthand}</span>
+              </Badge>
+            ))}
+            {(aiReady || aiBusy) && (
+              <Hint label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="ml-auto h-6 w-6 shrink-0"
+                  aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}
+                  onClick={() => void explain()}
+                  disabled={loading && !aiBusy}
                 >
-                  {commit.shortOid} <Copy className="size-2.5" />
-                </button>
-              </Hint>
-              {commit.parents.map((parent) => (
-                <button
-                  key={parent}
-                  type="button"
-                  className="flex h-5 shrink-0 items-center rounded border border-border-subtle bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
-                  onClick={() => select(parent)}
-                  title="Show this commit"
-                >
-                  {parent.slice(0, 7)}
-                </button>
-              ))}
-              {commit.refs.map((ref) => (
-                <Badge
-                  key={ref.name}
-                  tone={
-                    ref.kind === 'tag'
-                      ? 'primary'
-                      : ref.kind === 'remoteBranch'
-                        ? 'info'
-                        : 'success'
-                  }
-                  className="max-w-36 shrink-0"
-                >
-                  {ref.kind === 'tag' && <TagIcon className="size-2.5 shrink-0" />}
-                  {ref.kind === 'remoteBranch' && <Cloud className="size-2.5 shrink-0" />}
-                  {(ref.kind === 'localBranch' || ref.kind === 'head') && (
-                    <Monitor className="size-2.5 shrink-0" />
+                  {aiBusy ? (
+                    <Logo size={14} animated="loop" className="logo-draw-loop" />
+                  ) : (
+                    <Sparkles className="size-3.5 text-primary" />
                   )}
-                  <span className="truncate font-mono">{ref.shorthand}</span>
-                </Badge>
-              ))}
-              {(aiReady || aiBusy) && (
-                <Hint label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="ml-auto h-6 w-6 shrink-0"
-                    aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}
-                    onClick={() => void explain()}
-                    disabled={loading && !aiBusy}
-                  >
-                    {aiBusy ? (
-                      <Logo size={14} animated="loop" className="logo-draw-loop" />
-                    ) : (
-                      <Sparkles className="size-3.5 text-primary" />
-                    )}
-                  </Button>
-                </Hint>
-              )}
-            </div>
+                </Button>
+              </Hint>
+            )}
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col px-3 pb-2">
             <pre
               tabIndex={0}
               data-select-scope
@@ -694,22 +708,62 @@ export function CommitDetails({
               contentEditable
               suppressContentEditableWarning
               spellCheck={false}
-              className="mt-1.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words p-2 font-sans text-xs leading-relaxed text-muted caret-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+              className="my-1.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface px-2.5 py-2 font-sans text-xs leading-5 text-muted caret-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
               onBeforeInput={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
               onPaste={(e) => e.preventDefault()}
               onDrop={(e) => e.preventDefault()}
             >
-              <span className="font-semibold text-foreground">
-                <IssueText text={commit.summary} />
-              </span>
-              {commit.body ? (
-                <Fragment>
-                  {'\n'}
-                  <IssueText text={commit.body} />
-                </Fragment>
-              ) : null}
+              {commit.body ? <IssueText text={commit.body} /> : null}
             </pre>
+            {tags.length > 0 && (
+              <div
+                role="group"
+                aria-label="Commit tags"
+                className="flex shrink-0 items-start gap-1 border-t border-border-subtle pt-1.5 text-muted"
+              >
+                <TagIcon className="mt-0.5 size-3 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div
+                    className={cn(
+                      'flex flex-wrap gap-1',
+                      tags.length > 3 &&
+                        (tagsExpanded ? 'max-h-24 overflow-y-auto' : 'max-h-10 overflow-hidden'),
+                    )}
+                  >
+                    {tags.map((tag) => {
+                      const packageTag = splitNpmPackageTag(tag.shorthand);
+                      return (
+                        <Badge
+                          key={tag.name}
+                          tone="primary"
+                          className="max-w-full rounded px-1.5 py-0 text-[10px] font-normal leading-4"
+                        >
+                          {packageTag ? (
+                            <span className="break-all font-mono">
+                              <span className="text-primary">{packageTag.packageName}</span>
+                              <span className="text-muted">@{packageTag.version}</span>
+                            </span>
+                          ) : (
+                            <span className="break-all font-mono">{tag.shorthand}</span>
+                          )}
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                  {tags.length > 3 && (
+                    <button
+                      type="button"
+                      className="mt-0.5 rounded text-[10px] text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                      aria-expanded={tagsExpanded}
+                      onClick={() => setTagsExpanded((expanded) => !expanded)}
+                    >
+                      {tagsExpanded ? 'Show fewer tags' : `Show all ${tags.length} tags`}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </Panel>
       </Group>

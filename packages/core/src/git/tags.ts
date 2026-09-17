@@ -8,7 +8,8 @@ interface LooseSemver {
 }
 
 export function parseLooseSemver(name: string): LooseSemver | null {
-  const match = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/i.exec(name);
+  const match =
+    /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/i.exec(name);
   if (!match) return null;
   return {
     major: Number(match[1]),
@@ -37,6 +38,16 @@ export function compareTagNames(a: string, b: string): number {
   if (sa) return -1;
   if (sb) return 1;
   return a.localeCompare(b);
+}
+
+export function splitNpmPackageTag(tag: string): { packageName: string; version: string } | null {
+  const separator = tag.lastIndexOf('@');
+  if (separator < 1) return null;
+  const packageName = tag.slice(0, separator);
+  const version = tag.slice(separator + 1);
+  if (!/^(@[^/@\s]+\/[^/@\s]+|[^/@\s]+)$/.test(packageName) || !parseLooseSemver(version))
+    return null;
+  return { packageName, version };
 }
 
 export function sortCommitTags(refs: readonly RefInfo[]): RefInfo[] {

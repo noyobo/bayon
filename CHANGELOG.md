@@ -24,6 +24,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Commit Details separates message context from Files.** A subtle internal divider and raised surface frame a compact avatar / commit subject / author / time / hash header without creating a nested island. The body uses a calm reading plate; smaller tag badges wrap below a hairline, visually separating npm package names from versions, with long lists capped at two rows until expanded (#96).
 - **Pane headers share content-sized chrome.** Graph, Inspector, Diff, Editor, History, Blame, Range Diff, and Terminal now use the same `PaneHeader` inset and `border-border-subtle` divider while their controls determine height; Terminal no longer maintains separate header chrome.
 - **Working Copy follows GitHub Desktop's selection model.** Changed, staged, and conflicted files share one list without separate Changes / Staged groups. A checked file is included in the commit, an unchecked file is excluded, and a partially staged file is indeterminate. Optional folder-tree checkboxes apply recursively and reflect their descendants with checked / unchecked / indeterminate linkage. A clean tree uses the shared pane-empty layout instead of a lone text line.
 - **Active layout controls reset panel proportions.** Clicking the selected Standard or Preview control in the status bar restores that layout's default panel sizes; switching layouts still preserves each layout's saved proportions. Standalone status-bar icon buttons now keep a square hit area (#90).
