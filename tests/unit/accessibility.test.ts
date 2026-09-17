@@ -550,7 +550,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).not.toContain('Staged {countLabel');
   });
 
-  it('Working Copy uses one flat list and checkboxes select commit contents', () => {
+  it('Working Copy flat and tree lists use linked commit-selection checkboxes', () => {
     const fs = require('fs');
     const path = require('path');
     const working = fs.readFileSync(
@@ -558,21 +558,30 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       'utf8',
     );
 
-    expect(working).toContain("file.staged ? 'indeterminate' : false");
+    expect(working).toContain('commitInclusionState([file])');
     expect(working).toContain('checked={inclusionState(file)}');
     expect(working).toContain('else toggleStage(entry)');
     expect(working).toContain('files={changedFiles}');
-    expect(working).not.toContain('<FileTree');
+    expect(working).toContain('<FileTree');
+    expect(working).toContain('renderFolderLeading={renderFolderLeading}');
+    expect(working).toContain('checked={checked}');
+    expect(working).toContain('for (const file of selectable)');
     expect(working).not.toContain('event.shiftKey');
     expect(working).toContain('actionHint={`Resolve ${file.path}`}');
+    expect(working).toContain('<PaneEmpty');
+    expect(working).toContain('title="Working tree clean"');
+    expect(working).toContain('description="There are no changes to commit."');
+    expect(working).toContain('className="!bg-transparent [&>svg]:hidden"');
 
     const inspector = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/inspector/Inspector.tsx'),
       'utf8',
     );
-    expect(inspector.indexOf('{(commit || commitError) && (')).toBeLessThan(
-      inspector.indexOf('aria-label="Flat file list"'),
+    expect(inspector.indexOf("pressed={fileTree}")).toBeLessThan(
+      inspector.indexOf('{(commit || commitError) && ('),
     );
+    expect(inspector).toContain("onClick={() => setFileTree(!fileTree)}");
+    expect(inspector).not.toContain('<List className="size-3.5" />');
   });
 
   it('status bar shows Cursor-style ahead/behind next to the branch and Fetches on click', () => {

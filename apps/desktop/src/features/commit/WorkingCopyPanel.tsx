@@ -5,6 +5,7 @@ import {
   buildStagedReviewSignature,
   canBlameWorkingCopy,
   commitButtonHint,
+  commitInclusionState,
   filterFiles,
   hashText,
   joinCommitMessage,
@@ -22,6 +23,7 @@ import {
   EditableShell,
   Hint,
   Logo,
+  PaneEmpty,
   SearchInput,
   Spinner,
   Textarea,
@@ -29,6 +31,7 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,
+  CircleCheck,
   Eraser,
   FileText,
   FileX,
@@ -45,6 +48,16 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
+import {
+  FileTree,
+  type FileTreeFold,
+  FileTreeFoldButton,
+  type FileTreeFoldState,
+  type FileTreeFolder,
+  INITIAL_FOLD,
+  nextFold,
+  treeIndent,
+} from '@/components/FileTree';
 import { StageIcon } from '@/components/StageButton';
 import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
@@ -71,6 +84,8 @@ function FileRow({
   onPrimary,
   onDiscard,
   onContextMenu,
+  indent,
+  treeMode,
 }: {
   file: FileStatus;
   checked: boolean | 'indeterminate';
@@ -79,16 +94,19 @@ function FileRow({
   onPrimary: (file: FileStatus) => void;
   onDiscard?: (file: FileStatus) => void;
   onContextMenu?: (event: React.MouseEvent, file: FileStatus) => void;
+  indent?: number;
+  treeMode?: boolean;
 }) {
   const row = (
     <FileListRow
       path={file.path}
       kind={file.unstaged ?? file.staged}
-      showDir
+      showDir={!treeMode}
       role="button"
       aria-label={file.path}
       data-selected-file-row={selected || undefined}
       className={cn('group', selected ? 'bg-primary/10' : 'hover:bg-surface-raised')}
+      style={indent !== undefined ? { paddingLeft: indent } : undefined}
       onClick={(e) => onClick(file, e)}
       onContextMenu={onContextMenu ? (e) => onContextMenu(e, file) : undefined}
       extra={
@@ -145,6 +163,7 @@ function FileRow({
       actionHint={onDiscard ? `Delete ${file.path}` : undefined}
     />
   );
+  if (treeMode) return row;
   // Hint's default inline-flex sizes to content — pass w-full/min-w-0 or
   // FilePathLabel measures an unconstrained width and never ellipsizes (#86).
   return (
@@ -232,6 +251,7 @@ export function WorkingCopyPanel() {
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const openEditor = useUi((s) => s.openEditor);
   const openConflict = useUi((s) => s.openConflict);
+  const fileTree = useUi((s) => s.fileTree);
   const externalEditor = useSettings((s) => s.externalEditor);
   const path = repo?.path ?? '';
   const message = useCommitDraft((s) => (path ? (s.drafts[path] ?? '') : ''));
@@ -241,6 +261,8 @@ export function WorkingCopyPanel() {
   const setSummary = (text: string) => setMessage(joinCommitMessage(text, body));
   const setBody = (text: string) => setMessage(joinCommitMessage(summary, text));
   const summaryRef = useRef<HTMLInputElement>(null);
+  const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
+  const [foldState, setFoldState] = useState<FileTreeFoldState | null>(null);
   const commitBoxHeight = useUi((s) => s.commitBoxHeight);
   const commitSummaryFocusSeq = useUi((s) => s.commitSummaryFocusSeq);
   const [resizing, setResizing] = useState(false);
@@ -330,15 +352,8 @@ export function WorkingCopyPanel() {
   const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
   const changedFiles = sortFilesByPath(filterFiles(files, fileStatusPath, fileQuery), fileStatusPath);
   const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
-  const allIncluded =
-    selectableFiles.length > 0 &&
-    selectableFiles.every((file) => !!file.staged && !file.unstaged);
-  const someIncluded = selectableFiles.some((file) => !!file.staged);
-  const allChecked: boolean | 'indeterminate' = allIncluded
-    ? true
-    : someIncluded
-      ? 'indeterminate'
-      : false;
+  const allChecked = commitInclusionState(selectableFiles);
+  const allIncluded = allChecked === true;
   const stagedSignature = buildStagedReviewSignature(files);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
@@ -438,9 +453,8 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const isFullyIncluded = (file: FileStatus) => !!file.staged && !file.unstaged;
-  const inclusionState = (file: FileStatus): boolean | 'indeterminate' =>
-    isFullyIncluded(file) ? true : file.staged ? 'indeterminate' : false;
+  const isFullyIncluded = (file: FileStatus) => commitInclusionState([file]) === true;
+  const inclusionState = (file: FileStatus) => commitInclusionState([file]);
   const diffSide = (file: FileStatus) => isFullyIncluded(file);
 
   const toggleStage = (file: FileStatus) => {
@@ -676,7 +690,35 @@ export function WorkingCopyPanel() {
     else toggleStage(entry);
   };
 
-  const renderFile = (file: FileStatus) =>
+  const renderFolderLeading = (folder: FileTreeFolder<FileStatus>) => {
+    const selectable = selectableFiles.filter((file) => file.path.startsWith(`${folder.path}/`));
+    const checked = commitInclusionState(selectable);
+    const included = checked === true;
+    return (
+      <Checkbox
+        checked={checked}
+        disabled={selectable.length === 0}
+        aria-label={
+          included ? `Exclude ${folder.path} from commit` : `Include ${folder.path} in commit`
+        }
+        className="size-3.5"
+        onCheckedChange={() =>
+          void run(
+            async () => {
+              for (const file of selectable) {
+                if (included) await ipc.unstageFile(path, file.path);
+                else await ipc.stageFile(path, file.path);
+              }
+            },
+            included ? 'Exclude folder failed' : 'Include folder failed',
+          )
+        }
+        onClick={(event) => event.stopPropagation()}
+      />
+    );
+  };
+
+  const renderFile = (file: FileStatus, depth?: number) =>
     conflictedPaths.has(file.path) ? (
       <FileListRow
         key={file.path}
@@ -688,6 +730,7 @@ export function WorkingCopyPanel() {
           'group w-full text-left',
           selectedFile?.path === file.path ? 'bg-primary/10' : 'hover:bg-danger/10',
         )}
+        style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
         onClick={() => openConflict(file.path)}
         action={<span className={fileRowActionClass}>Resolve</span>}
         actionHint={`Resolve ${file.path}`}
@@ -698,6 +741,8 @@ export function WorkingCopyPanel() {
         file={file}
         checked={inclusionState(file)}
         selected={selectedFile?.path === file.path}
+        treeMode={fileTree}
+        indent={fileTree && depth !== undefined ? treeIndent(depth) : undefined}
         onClick={onRowClick}
         onPrimary={toggleStage}
         onContextMenu={openFileMenu}
@@ -749,32 +794,47 @@ export function WorkingCopyPanel() {
           <div className="flex h-full items-center justify-center">
             <Spinner className="size-5" />
           </div>
+        ) : files.length === 0 ? (
+          <PaneEmpty
+            icon={<CircleCheck />}
+            title="Working tree clean"
+            description="There are no changes to commit."
+            className="!bg-transparent [&>svg]:hidden"
+          />
         ) : (
           <div>
             <StickyListHeader
               action={
                 files.length > 0 ? (
-                  <Hint label="Discard all changes">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Discard all changes"
-                      className="text-muted hover:text-danger"
-                      onClick={() => {
-                        void confirmDialog({
-                          title: `Discard all ${files.length} change${files.length === 1 ? '' : 's'}?`,
-                          description:
-                            'Every change will be reverted and untracked files will be deleted. This cannot be undone — not even with ⌘Z.',
-                          confirmLabel: 'Discard all',
-                          destructive: true,
-                        }).then((ok) => {
-                          if (ok) void discardAllChanges();
-                        });
-                      }}
-                    >
-                      <Eraser className="size-3.5" />
-                    </Button>
-                  </Hint>
+                  <span className="flex items-center">
+                    {fileTree && (
+                      <FileTreeFoldButton
+                        state={foldState}
+                        onFold={(mode) => setFold((current) => nextFold(current, mode))}
+                      />
+                    )}
+                    <Hint label="Discard all changes">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Discard all changes"
+                        className="text-muted hover:text-danger"
+                        onClick={() => {
+                          void confirmDialog({
+                            title: `Discard all ${files.length} change${files.length === 1 ? '' : 's'}?`,
+                            description:
+                              'Every change will be reverted and untracked files will be deleted. This cannot be undone — not even with ⌘Z.',
+                            confirmLabel: 'Discard all',
+                            destructive: true,
+                          }).then((ok) => {
+                            if (ok) void discardAllChanges();
+                          });
+                        }}
+                      >
+                        <Eraser className="size-3.5" />
+                      </Button>
+                    </Hint>
+                  </span>
                 ) : undefined
               }
             >
@@ -800,6 +860,15 @@ export function WorkingCopyPanel() {
                   ? 'No changes match the filter.'
                   : 'Working tree clean.'}
               </p>
+            ) : fileTree ? (
+              <FileTree
+                items={changedFiles}
+                pathOf={fileStatusPath}
+                renderFile={renderFile}
+                renderFolderLeading={renderFolderLeading}
+                fold={fold}
+                onFoldState={setFoldState}
+              />
             ) : (
               <VirtualFileList
                 files={changedFiles}

@@ -1,17 +1,17 @@
 import { Button, cn, Hint } from '@angkorgit/design-system';
-import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Folder } from 'lucide-react';
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Folder, FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { fileRowAdjacentClass, fileRowClass } from './FileListRow';
 
-interface TreeFolder<T> {
+export interface FileTreeFolder<T> {
   name: string;
   path: string;
-  folders: TreeFolder<T>[];
+  folders: FileTreeFolder<T>[];
   files: T[];
   count: number;
 }
 
-function buildFileTree<T>(items: T[], pathOf: (item: T) => string): TreeFolder<T> {
+function buildFileTree<T>(items: T[], pathOf: (item: T) => string): FileTreeFolder<T> {
   interface Node {
     name: string;
     path: string;
@@ -38,7 +38,7 @@ function buildFileTree<T>(items: T[], pathOf: (item: T) => string): TreeFolder<T
     }
     node.files.push(item);
   }
-  const finalize = (node: Node): TreeFolder<T> => {
+  const finalize = (node: Node): FileTreeFolder<T> => {
     let current = node;
     let name = node.name;
     while (name !== '' && current.folders.size === 1 && current.files.length === 0) {
@@ -67,33 +67,45 @@ function TreeLevel<T>({
   collapsed,
   onToggle,
   renderFile,
+  renderFolderLeading,
 }: {
-  folder: TreeFolder<T>;
+  folder: FileTreeFolder<T>;
   depth: number;
   collapsed: Set<string>;
   onToggle: (path: string) => void;
   renderFile: (item: T, depth: number) => React.ReactNode;
+  renderFolderLeading?: (folder: FileTreeFolder<T>) => React.ReactNode;
 }) {
   return (
     <>
       {folder.folders.map((child) => (
         <div key={child.path} className={fileRowAdjacentClass}>
-          <button
-            type="button"
+          <div
             className={cn(fileRowClass, 'w-full text-muted hover:bg-surface-raised')}
             style={{ paddingLeft: 8 + depth * 14 }}
-            onClick={() => onToggle(child.path)}
           >
-            <ChevronRight
-              className={cn(
-                'size-3 shrink-0 transition-transform',
-                !collapsed.has(child.path) && 'rotate-90',
+            {renderFolderLeading?.(child)}
+            <button
+              type="button"
+              aria-label={`${collapsed.has(child.path) ? 'Expand' : 'Collapse'} ${child.path}`}
+              className="flex min-w-0 flex-1 items-center gap-1.5 outline-none"
+              onClick={() => onToggle(child.path)}
+            >
+              <ChevronRight
+                className={cn(
+                  'size-3 shrink-0 transition-transform',
+                  !collapsed.has(child.path) && 'rotate-90',
+                )}
+              />
+              {collapsed.has(child.path) ? (
+                <Folder className="size-3 shrink-0" />
+              ) : (
+                <FolderOpen className="size-3 shrink-0" />
               )}
-            />
-            <Folder className="size-3 shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-left font-medium">{child.name}</span>
-            <span className="text-[10px] text-faint">{child.count}</span>
-          </button>
+              <span className="min-w-0 flex-1 truncate text-left font-medium">{child.name}</span>
+              <span className="text-[10px] text-faint">{child.count}</span>
+            </button>
+          </div>
           {!collapsed.has(child.path) && (
             <TreeLevel
               folder={child}
@@ -101,6 +113,7 @@ function TreeLevel<T>({
               collapsed={collapsed}
               onToggle={onToggle}
               renderFile={renderFile}
+              renderFolderLeading={renderFolderLeading}
             />
           )}
         </div>
@@ -110,7 +123,7 @@ function TreeLevel<T>({
   );
 }
 
-function folderPaths<T>(folder: TreeFolder<T>, into: string[] = []): string[] {
+function folderPaths<T>(folder: FileTreeFolder<T>, into: string[] = []): string[] {
   for (const child of folder.folders) {
     into.push(child.path);
     folderPaths(child, into);
@@ -169,12 +182,14 @@ export function FileTree<T>({
   items,
   pathOf,
   renderFile,
+  renderFolderLeading,
   fold,
   onFoldState,
 }: {
   items: T[];
   pathOf: (item: T) => string;
   renderFile: (item: T, depth: number) => React.ReactNode;
+  renderFolderLeading?: (folder: FileTreeFolder<T>) => React.ReactNode;
   fold?: FileTreeFold;
   onFoldState?: (state: FileTreeFoldState) => void;
 }) {
@@ -208,6 +223,7 @@ export function FileTree<T>({
       collapsed={collapsed}
       onToggle={onToggle}
       renderFile={renderFile}
+      renderFolderLeading={renderFolderLeading}
     />
   );
 }

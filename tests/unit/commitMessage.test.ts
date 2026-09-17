@@ -2,9 +2,24 @@ import { describe, expect, it } from 'bun:test';
 import {
   amendHasWork,
   commitButtonHint,
+  commitInclusionState,
   joinCommitMessage,
   splitCommitMessage,
 } from '@angkorgit/core';
+
+describe('commitInclusionState', () => {
+  const file = (staged: string | null, unstaged: string | null) => ({ staged, unstaged });
+
+  it('links file and folder selection through checked, unchecked, and mixed states', () => {
+    expect(commitInclusionState([])).toBe(false);
+    expect(commitInclusionState([file(null, 'modified')])).toBe(false);
+    expect(commitInclusionState([file('modified', null)])).toBe(true);
+    expect(commitInclusionState([file('modified', 'modified')])).toBe('indeterminate');
+    expect(
+      commitInclusionState([file('modified', null), file(null, 'untracked')]),
+    ).toBe('indeterminate');
+  });
+});
 
 describe('splitCommitMessage', () => {
   it('separates the summary from a body after a blank line', () => {

@@ -3,6 +3,17 @@ export interface CommitMessageParts {
   body: string;
 }
 
+export type CommitInclusionState = boolean | 'indeterminate';
+
+export function commitInclusionState(
+  files: readonly { staged: unknown; unstaged: unknown }[],
+): CommitInclusionState {
+  if (files.length === 0) return false;
+  if (files.every((file) => !!file.staged && !file.unstaged)) return true;
+  if (files.some((file) => !!file.staged)) return 'indeterminate';
+  return false;
+}
+
 export function splitCommitMessage(message: string): CommitMessageParts {
   const normalized = message.replace(/\r\n/g, '\n');
   const newline = normalized.indexOf('\n');
