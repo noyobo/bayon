@@ -650,6 +650,20 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       src.lastIndexOf('Check for updates'),
     );
   });
+
+  it('status bar stays on one line and hides low-priority items as width shrinks', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('overflow-hidden whitespace-nowrap bg-canvas');
+    expect(src).toContain('max-[1100px]:hidden');
+    expect(src).toContain('max-[950px]:hidden');
+    expect(src).toContain('max-[850px]:hidden');
+    expect(src).toContain('max-[720px]:hidden');
+  });
 });
 
 describe('Accessibility - List items need proper structure', () => {

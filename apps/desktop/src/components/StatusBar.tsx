@@ -102,9 +102,9 @@ export function StatusBar() {
       {...focusGroup}
       role="toolbar"
       aria-label="Repository status"
-      className="flex h-6 shrink-0 items-center gap-3 bg-canvas px-3 text-[11px] text-muted"
+      className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap bg-canvas px-3 text-[11px] text-muted"
     >
-      <span className="flex min-w-0 items-center">
+      <span className="flex min-w-0 items-center overflow-hidden">
         <button
           type="button"
           className="flex min-w-0 max-w-56 items-center gap-1.5 rounded px-1 hover:bg-surface-raised hover:text-foreground"
@@ -166,6 +166,7 @@ export function StatusBar() {
         )}
         {lastFetchedAt != null && (
           <Hint
+            triggerClassName="shrink-0 max-[1100px]:hidden"
             label={
               fetchPeriod
                 ? `${formatDate(lastFetchedAt)} · ${fetchPeriod}`
@@ -188,12 +189,18 @@ export function StatusBar() {
           </Hint>
         )}
       </span>
-      <span className={cn('flex select-none items-center gap-1.5', changes > 0 && 'text-primary')}>
+      <span
+        className={cn(
+          'flex shrink-0 select-none items-center gap-1.5',
+          changes > 0 && 'text-primary',
+        )}
+      >
         {changes > 0 ? <Pencil className="size-3" /> : <Check className="size-3 text-success" />}
         {changes > 0 ? `${changes} change${changes === 1 ? '' : 's'}` : 'Clean'}
       </span>
       {prUrl && (
         <Hint
+          triggerClassName="shrink-0 max-[950px]:hidden"
           label={
             createInApp
               ? `Create a ${prNoun} for ${repo?.headBranch} without leaving AngKorGit`
@@ -215,7 +222,10 @@ export function StatusBar() {
 
       <span className="flex-1" />
 
-      <Hint label={`Switch to ${workspaceLayout === 'preview' ? 'standard' : 'preview'} layout`}>
+      <Hint
+        triggerClassName="shrink-0"
+        label={`Switch to ${workspaceLayout === 'preview' ? 'standard' : 'preview'} layout`}
+      >
         <ToggleButton
           className="size-5 rounded [&_svg]:size-3"
           pressed={workspaceLayout === 'preview'}
@@ -231,7 +241,10 @@ export function StatusBar() {
       </Hint>
 
       {aiConfigured && (
-        <Hint label={aiLastUsedAt ? `Last used ${formatDate(aiLastUsedAt)}` : 'Open AI settings'}>
+        <Hint
+          triggerClassName="shrink-0 max-[850px]:hidden"
+          label={aiLastUsedAt ? `Last used ${formatDate(aiLastUsedAt)}` : 'Open AI settings'}
+        >
           <button
             type="button"
             className="flex select-none items-center gap-1.5 rounded px-1 hover:bg-surface-raised hover:text-foreground"
@@ -266,7 +279,7 @@ export function StatusBar() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex select-none items-center gap-1 rounded px-1 hover:bg-surface-raised hover:text-foreground"
+            className="flex shrink-0 select-none items-center gap-1 rounded px-1 hover:bg-surface-raised hover:text-foreground"
             aria-label="UI zoom"
           >
             <ZoomIn className="size-3" />
@@ -282,7 +295,7 @@ export function StatusBar() {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Hint label="Check for updates">
+      <Hint label="Check for updates" triggerClassName="shrink-0 max-[720px]:hidden">
         <button
           type="button"
           className="select-none rounded px-1 hover:bg-surface-raised hover:text-foreground"
@@ -306,7 +319,7 @@ export function StatusBar() {
       >
         <button
           type="button"
-          className="flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground"
+          className="flex size-5 shrink-0 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground"
           aria-label="Settings"
           onClick={() => openDialog('settings')}
         >
