@@ -808,13 +808,13 @@ export function CommitGraph() {
         </div>
       </PaneHeader>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative isolate min-h-0 flex-1">
         <div
           ref={listFocusRef}
           tabIndex={0}
           role="table"
           aria-label="Commits"
-          className="flex h-full min-h-0 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+          className="peer relative z-0 flex h-full min-h-0 flex-col rounded-md outline-none"
           onKeyDown={onGraphKeyDown}
           onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
         >
@@ -1021,6 +1021,10 @@ export function CommitGraph() {
             )}
           </div>
         </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 hidden rounded-md ring-2 ring-inset ring-primary/60 peer-focus-visible:block"
+        />
       </div>
 
       {refMenu && (

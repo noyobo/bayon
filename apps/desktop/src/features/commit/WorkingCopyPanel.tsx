@@ -766,102 +766,108 @@ export function WorkingCopyPanel() {
           />
         </div>
       )}
-      <div
-        ref={listScrollRef}
-        tabIndex={0}
-        aria-label="Changed files"
-        onKeyDown={onListKeyDown}
-        onFocus={(event) => {
-          if (event.target !== event.currentTarget) return;
-          const current = useUi.getState().selectedFile;
-          const currentIsVisible =
-            current && changedFiles.some((file) => file.path === current.path);
-          if (!currentIsVisible) moveFileSelection(1);
-        }}
-        onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
-        className={cn(
-          'relative min-h-0 flex-1 overflow-y-auto px-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
-          stickyListScrollPt(),
-        )}
-      >
-        {status === null ? (
-          <div className="flex h-full items-center justify-center">
-            <Spinner className="size-5" />
-          </div>
-        ) : files.length === 0 ? (
-          <PaneEmpty
-            icon={<CircleCheck />}
-            title="Working tree clean"
-            description="There are no changes to commit."
-            className="!bg-transparent [&>svg]:hidden"
-          />
-        ) : (
-          <div>
-            <StickyListHeader
-              action={
-                files.length > 0 ? (
-                  <span className="flex items-center">
-                    {fileTree && (
-                      <FileTreeFoldButton
-                        state={foldState}
-                        onFold={(mode) => setFold((current) => nextFold(current, mode))}
-                      />
-                    )}
-                    <Hint label="Discard all changes">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Discard all changes"
-                        className="text-muted hover:text-danger"
-                        onClick={() => void confirmDiscardAllChanges(path)}
-                      >
-                        <Eraser className="size-3.5" />
-                      </Button>
-                    </Hint>
-                  </span>
-                ) : undefined
-              }
-            >
-              <Checkbox
-                checked={allChecked}
-                disabled={selectableFiles.length === 0}
-                aria-label={
-                  allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
+      <div className="relative isolate min-h-0 flex-1">
+        <div
+          ref={listScrollRef}
+          tabIndex={0}
+          aria-label="Changed files"
+          onKeyDown={onListKeyDown}
+          onFocus={(event) => {
+            if (event.target !== event.currentTarget) return;
+            const current = useUi.getState().selectedFile;
+            const currentIsVisible =
+              current && changedFiles.some((file) => file.path === current.path);
+            if (!currentIsVisible) moveFileSelection(1);
+          }}
+          onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
+          className={cn(
+            'peer relative z-0 h-full min-h-0 overflow-y-auto px-2 pb-2 outline-none',
+            stickyListScrollPt(),
+          )}
+        >
+          {status === null ? (
+            <div className="flex h-full items-center justify-center">
+              <Spinner className="size-5" />
+            </div>
+          ) : files.length === 0 ? (
+            <PaneEmpty
+              icon={<CircleCheck />}
+              title="Working tree clean"
+              description="There are no changes to commit."
+              className="!bg-transparent [&>svg]:hidden"
+            />
+          ) : (
+            <div>
+              <StickyListHeader
+                action={
+                  files.length > 0 ? (
+                    <span className="flex items-center">
+                      {fileTree && (
+                        <FileTreeFoldButton
+                          state={foldState}
+                          onFold={(mode) => setFold((current) => nextFold(current, mode))}
+                        />
+                      )}
+                      <Hint label="Discard all changes">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Discard all changes"
+                          className="text-muted hover:text-danger"
+                          onClick={() => void confirmDiscardAllChanges(path)}
+                        >
+                          <Eraser className="size-3.5" />
+                        </Button>
+                      </Hint>
+                    </span>
+                  ) : undefined
                 }
-                className="size-3.5"
-                onCheckedChange={() =>
-                  void run(
-                    () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
-                    allIncluded ? 'Exclude all failed' : 'Include all failed',
-                  )
-                }
-              />
-              Changes {countLabel(changedFiles.length, files.length)}
-            </StickyListHeader>
-            {changedFiles.length === 0 ? (
-              <p className="px-2 pb-2 text-xs text-faint">
-                {filtering && files.length > 0
-                  ? 'No changes match the filter.'
-                  : 'Working tree clean.'}
-              </p>
-            ) : fileTree ? (
-              <FileTree
-                items={changedFiles}
-                pathOf={fileStatusPath}
-                renderFile={renderFile}
-                renderFolderLeading={renderFolderLeading}
-                fold={fold}
-                onFoldState={setFoldState}
-              />
-            ) : (
-              <VirtualFileList
-                files={changedFiles}
-                scrollRef={listScrollRef}
-                renderRow={renderFile}
-              />
-            )}
-          </div>
-        )}
+              >
+                <Checkbox
+                  checked={allChecked}
+                  disabled={selectableFiles.length === 0}
+                  aria-label={
+                    allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
+                  }
+                  className="size-3.5"
+                  onCheckedChange={() =>
+                    void run(
+                      () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
+                      allIncluded ? 'Exclude all failed' : 'Include all failed',
+                    )
+                  }
+                />
+                Changes {countLabel(changedFiles.length, files.length)}
+              </StickyListHeader>
+              {changedFiles.length === 0 ? (
+                <p className="px-2 pb-2 text-xs text-faint">
+                  {filtering && files.length > 0
+                    ? 'No changes match the filter.'
+                    : 'Working tree clean.'}
+                </p>
+              ) : fileTree ? (
+                <FileTree
+                  items={changedFiles}
+                  pathOf={fileStatusPath}
+                  renderFile={renderFile}
+                  renderFolderLeading={renderFolderLeading}
+                  fold={fold}
+                  onFoldState={setFoldState}
+                />
+              ) : (
+                <VirtualFileList
+                  files={changedFiles}
+                  scrollRef={listScrollRef}
+                  renderRow={renderFile}
+                />
+              )}
+            </div>
+          )}
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 hidden rounded-md ring-2 ring-inset ring-primary/60 peer-focus-visible:block"
+        />
       </div>
 
       {fileMenu && (
