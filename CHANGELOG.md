@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Previous workspace restoration.** Startup reopens the most recently active repository from the persisted workspace; an empty workspace or failed restore still opens Welcome, and CLI open/clone requests keep priority (#94).
 - **Empty commits from a clean Working Copy.** Next to Amend last commit, Create empty commit opens the normal message editor and creates a new commit without rewriting published history — useful for Conventional Commit release and changelog triggers.
 - **Branch ops from ⌘K (and the native Branch menu).** Rename, discard all, update from main/master, compare to a branch (range diff), squash-merge, rebase, compare on the remote, and preview pull request — the GitHub Desktop Branch menu, without a sidebar. Native Merge / Rebase / Discard all no longer toast a stub.
 - **Overlong filenames keep their extension.** When even the basename is too wide, `FilePathLabel` drops the directory and ellipsizes the stem (`VeryLongComp...tsx`) via shared `truncateFilename` (#87).

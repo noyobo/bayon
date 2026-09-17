@@ -48,6 +48,13 @@ let openSeq = 0;
 let fullSeq = 0;
 let statusSeq = 0;
 
+export function startupRepositoryPath(
+  recents: RecentRepository[],
+  repoTabs: string[],
+): string | null {
+  return recents.find((recent) => repoTabs.includes(recent.path))?.path ?? null;
+}
+
 export const useRepo = create<RepoState>((set, get) => ({
   repo: null,
   status: null,

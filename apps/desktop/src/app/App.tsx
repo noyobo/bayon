@@ -3,12 +3,12 @@ import {
   applyTheme,
   FocusProvider,
   Spinner,
+  TooltipProvider,
   themeBase,
   themeForSystem,
-  TooltipProvider,
 } from '@angkorgit/design-system';
 import { MotionConfig } from 'framer-motion';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
 import { ConfirmHost } from '@/components/confirm';
@@ -30,7 +30,7 @@ const RepositoryPage = lazy(() =>
 
 import { type CliRequest, ipc, listen } from '@/core/ipc';
 import { handleMenuEvent } from '@/features/menu/menuHandler';
-import { useRepo } from '@/features/repository/store';
+import { startupRepositoryPath, useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
 import { installToastCopy } from '@/shared/toastCopy';
@@ -41,6 +41,7 @@ installToastCopy();
 function Shell() {
   const loadRecents = useRepo((s) => s.loadRecents);
   const navigate = useNavigate();
+  const [startupReady, setStartupReady] = useState(false);
 
   // Menu event listener
   useEffect(() => {
@@ -97,10 +98,16 @@ function Shell() {
     void loadRecents()
       .catch(() => undefined)
       .then(() => ipc.cliPendingOpen())
-      .then((request) => (request ? runCli(request) : undefined))
+      .then((request) => {
+        if (request) return runCli(request);
+        const path = startupRepositoryPath(useRepo.getState().recents, useUi.getState().repoTabs);
+        return path ? openFromCli(path) : undefined;
+      })
       .catch(() => undefined)
       .finally(() => {
-        if (!cancelled && !useRepo.getState().opening) goHome();
+        if (cancelled) return;
+        if (!useRepo.getState().opening) goHome();
+        setStartupReady(true);
       });
     void listen('cli-request', (payload) => {
       const request = payload as CliRequest | null;
@@ -121,6 +128,14 @@ function Shell() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (!startupReady) {
+    return (
+      <div className="flex h-full items-center justify-center bg-background">
+        <Spinner className="size-5" />
+      </div>
+    );
+  }
 
   return (
     <Suspense
