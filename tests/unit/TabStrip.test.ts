@@ -168,6 +168,11 @@ describe('TabStrip layout contract', () => {
     expect(tabStripSrc).toContain('no-drag');
   });
 
+  it('offsets shortcut hints to the outer tab edge', () => {
+    expect(tabStripSrc).toContain("size === 'sm' ? '-left-2' : '-left-2.5'");
+    expect(tabStripSrc).toContain('hintOffset');
+  });
+
   it('uses a circular Tabster mover without cross-panel handoff', () => {
     expect(tabStripSrc).toContain('useArrowFocusGroup');
     expect(tabStripSrc).toContain("axis: 'horizontal'");

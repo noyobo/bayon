@@ -30,6 +30,7 @@ const RepositoryPage = lazy(() =>
 
 import { type CliRequest, ipc, listen } from '@/core/ipc';
 import { handleMenuEvent } from '@/features/menu/menuHandler';
+import { BranchSwitchPromptHost } from '@/features/repository/branchSwitch';
 import { startupRepositoryPath, useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
@@ -217,6 +218,7 @@ export function App() {
             <StaleLocalsHost />
             <DeleteBranchesHost />
             <RecentReposDialog />
+            <BranchSwitchPromptHost />
             <SwitchBranchPanel />
             <ManageTagsPanel />
             <ManageStashesPanel />

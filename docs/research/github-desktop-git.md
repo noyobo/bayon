@@ -172,7 +172,7 @@ Context: Unpushed commit markers on the Graph (`history_unpushed`, `packages/cor
 | **High** | Merge preview without touching WD | `merge-tree --write-tree -z` | Only `merge_can_ff` | “Will this conflict?” before merge/rebase of unpushed work |
 | **Med** | Conflict state depth | porcelain v2 + `*_HEAD` + `diff --check` markers | State names + conflicted files; weak leftover-marker / ours-theirs / squash | Multi-step merge/rebase UX next to Graph |
 | **Med** | Pull when `pull.ff` unset | Inject `--ff` only if unset | Handles `only`; no default-ff-when-unset | Diverges from Desktop / common CLI expectation |
-| **Med** | Auto-stash on dirty switch | Message marker `!!GitHub_Desktop<branch>` | Safe checkout refuses; pull has `rebase.autostash` | Not Unpushed-critical; quality-of-life |
+| ~~**Med**~~ | ~~Auto-stash on dirty switch~~ | Message marker `!!GitHub_Desktop<branch>` | **Done:** ask Leave / Bring; safe checkout first, temporary stash only on overlap (#95) | Kept AngKorGit’s normal multi-stash history instead of Desktop’s overwrite rule |
 
 ### Already good enough — do not copy dugite
 
@@ -180,7 +180,7 @@ Context: Unpushed commit markers on the Graph (`history_unpushed`, `packages/cor
 - **Ahead/behind** — `graph_ahead_behind` on status and branches.
 - **Line/hunk stage & discard** — libgit2 apply in `stage.rs`.
 - **Hooks** — pre-commit / commit-msg / pre-push hard-fail (no trampoline theater).
-- **Stash CRUD** — present; only missing Desktop’s *switch-branch* auto-stash convention.
+- **Stash CRUD + dirty branch switching** — normal multi-stash history plus Leave / Bring branch-switch handling (#95).
 - **Force-with-lease-ish** — advertised tip vs upstream oid on force push.
 
 ### Suggested next slices (issue-sized)

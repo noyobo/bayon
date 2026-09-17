@@ -35,7 +35,7 @@ interface RepoState {
   lastFetchedAt: Record<string, number>;
 
   loadRecents: () => Promise<void>;
-  open: (path: string) => Promise<RepositoryInfo>;
+  open: (path: string, options?: { replacePath?: string }) => Promise<RepositoryInfo>;
   close: () => void;
   refresh: () => Promise<void>;
   refreshStatus: () => Promise<void>;
@@ -80,7 +80,7 @@ export const useRepo = create<RepoState>((set, get) => ({
     set({ recents });
   },
 
-  open: async (path: string) => {
+  open: async (path, options) => {
     const seq = ++openSeq;
     const previousPath = get().repo?.path;
     set({ opening: path });
@@ -119,7 +119,11 @@ export const useRepo = create<RepoState>((set, get) => ({
       })
       .catch(() => undefined);
     void import('@/features/ui/store').then(({ useUi }) => {
-      useUi.getState().addRepoTab(repo.path);
+      if (options?.replacePath) {
+        useUi.getState().replaceRepoTab(options.replacePath, repo.path);
+      } else {
+        useUi.getState().addRepoTab(repo.path);
+      }
       useUi.getState().markWorktreeTab(repo.path, repo.isWorktree);
     });
     try {

@@ -64,6 +64,7 @@ export function TabStrip<T extends string>({
   const hintSize = size === 'sm' ? 'text-[10px]' : 'text-[11px]';
   const iconSize = size === 'sm' ? 'size-2.5' : 'size-3';
   const padding = size === 'sm' ? 'px-2' : 'px-2.5';
+  const hintOffset = size === 'sm' ? '-left-2' : '-left-2.5';
   const hintPadding = size === 'sm' ? 'pl-1.5 pr-6' : 'pl-2 pr-7';
   const defaultHintContent = (index: number) => `⌘ ${index + 1}`;
 
@@ -123,7 +124,8 @@ export function TabStrip<T extends string>({
                 <span
                   aria-hidden
                   className={cn(
-                    'pointer-events-none absolute inset-y-0 left-0 z-[1] flex items-center whitespace-nowrap rounded-md bg-gradient-to-r from-surface from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
+                    'pointer-events-none absolute inset-y-0 z-[1] flex items-center whitespace-nowrap rounded-md bg-gradient-to-r from-surface from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
+                    hintOffset,
                     showHints ? 'opacity-100' : 'opacity-0',
                     hintSize,
                     hintPadding,

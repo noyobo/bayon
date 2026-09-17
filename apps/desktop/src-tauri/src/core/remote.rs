@@ -584,9 +584,10 @@ impl AutoStash {
     fn create_if_needed(repo: &mut Repository, should_stash: bool) -> AppResult<Self> {
         let stash_oid = if should_stash && !super::repo::is_clean(repo)? {
             let sig = repo.signature()?;
-            repo.stash_save2(&sig, Some("autostash"), Some(git2::StashFlags::DEFAULT))
-                .ok()
-                .map(|oid| oid.to_string())
+            Some(
+                repo.stash_save2(&sig, Some("autostash"), Some(git2::StashFlags::DEFAULT))?
+                    .to_string(),
+            )
         } else {
             None
         };
@@ -594,14 +595,35 @@ impl AutoStash {
         Ok(Self { stash_oid })
     }
 
-    fn pop(self, repo: &mut Repository) {
+    fn restore(self, path: &str) -> AppResult<()> {
         if let Some(stash_oid) = self.stash_oid {
-            if let Ok(oid) = git2::Oid::from_str(&stash_oid) {
-                if let Some(index) = find_stash_index(repo, oid) {
-                    let _ = repo.stash_pop(index, None);
-                }
-            }
+            let oid = git2::Oid::from_str(&stash_oid)?;
+            let mut repo = super::repo::open(path)?;
+            let index = find_stash_index(&mut repo, oid).ok_or_else(|| {
+                AppError::other(format!("autostash {stash_oid} could not be found"))
+            })?;
+            repo.stash_pop(index, None).map_err(|error| {
+                AppError::other(format!(
+                    "could not restore autostash {stash_oid}: {error}. The stash was kept for manual recovery."
+                ))
+            })?;
         }
+        Ok(())
+    }
+}
+
+fn finish_with_autostash<T>(
+    path: &str,
+    stash: AutoStash,
+    operation: AppResult<T>,
+) -> AppResult<T> {
+    match (operation, stash.restore(path)) {
+        (Ok(value), Ok(())) => Ok(value),
+        (Err(error), Ok(())) => Err(error),
+        (Ok(_), Err(restore_error)) => Err(restore_error),
+        (Err(error), Err(restore_error)) => Err(AppError::other(format!(
+            "{error}; additionally, {restore_error}"
+        ))),
     }
 }
 
@@ -649,35 +671,32 @@ pub fn pull(path: &str, remote_name: &str) -> AppResult<OpOutcome> {
     let stash = AutoStash::create_if_needed(&mut repo, policy.autostash)?;
     drop(repo);
 
-    let fetch_tags = false;
-    let fetch_prune = false;
-    fetch(path, remote_name, fetch_tags, fetch_prune)?;
+    let result = (|| {
+        fetch(path, remote_name, false, false)?;
 
-    let repo = super::repo::open(path)?;
-    let head = repo.head()?;
-    let branch_name = head
-        .shorthand()
-        .ok_or_else(|| AppError::other("HEAD is detached; cannot pull"))?
-        .to_string();
-    let branch = repo.find_branch(&branch_name, git2::BranchType::Local)?;
-    let upstream = branch
-        .upstream()
-        .map_err(|_| AppError::other(format!("branch {branch_name} has no upstream")))?;
-    let upstream_name = upstream
-        .name()?
-        .ok_or_else(|| AppError::other("invalid upstream name"))?
-        .to_string();
-    drop(upstream);
-    drop(branch);
-    drop(head);
-    drop(repo);
+        let repo = super::repo::open(path)?;
+        let head = repo.head()?;
+        let branch_name = head
+            .shorthand()
+            .ok_or_else(|| AppError::other("HEAD is detached; cannot pull"))?
+            .to_string();
+        let branch = repo.find_branch(&branch_name, git2::BranchType::Local)?;
+        let upstream = branch
+            .upstream()
+            .map_err(|_| AppError::other(format!("branch {branch_name} has no upstream")))?;
+        let upstream_name = upstream
+            .name()?
+            .ok_or_else(|| AppError::other("invalid upstream name"))?
+            .to_string();
+        drop(upstream);
+        drop(branch);
+        drop(head);
+        drop(repo);
 
-    let outcome = apply_pull_policy(path, &upstream_name, &policy, true)?;
+        apply_pull_policy(path, &upstream_name, &policy, true)
+    })();
 
-    let mut repo = super::repo::open(path)?;
-    stash.pop(&mut repo);
-
-    Ok(outcome)
+    finish_with_autostash(path, stash, result)
 }
 
 fn find_stash_index(repo: &mut Repository, oid: git2::Oid) -> Option<usize> {
@@ -901,63 +920,60 @@ pub fn pull_branch(path: &str, branch_name: &str) -> AppResult<OpOutcome> {
     let stash = AutoStash::create_if_needed(&mut repo, policy.autostash && is_head)?;
     drop(repo);
 
-    fetch(path, &remote_name, false, false)?;
+    let result = (|| {
+        fetch(path, &remote_name, false, false)?;
 
-    let repo = super::repo::open(path)?;
-    let branch = repo.find_branch(branch_name, git2::BranchType::Local)?;
-    let upstream = branch.upstream()?;
-    let local_oid = branch
-        .get()
-        .target()
-        .ok_or_else(|| AppError::other("branch has no target"))?;
-    let upstream_oid = upstream
-        .get()
-        .target()
-        .ok_or_else(|| AppError::other("upstream has no target"))?;
-
-    if local_oid == upstream_oid {
-        return Ok(OpOutcome {
-            status: "up_to_date".into(),
-            message: format!("{branch_name} is already up to date"),
-        });
-    }
-    let (ahead, behind) = repo.graph_ahead_behind(local_oid, upstream_oid)?;
-    if behind == 0 {
-        return Ok(OpOutcome {
-            status: "up_to_date".into(),
-            message: format!("{branch_name} is ahead of {upstream_name} — nothing to pull"),
-        });
-    }
-    if ahead > 0 && !is_head {
-        return Err(AppError::other(format!(
-            "{branch_name} has diverged from {upstream_name} — check it out to merge"
-        )));
-    }
-    drop(upstream);
-    drop(branch);
-    drop(repo);
-
-    let outcome = if !is_head {
         let repo = super::repo::open(path)?;
-        let mut reference = repo.find_reference(&format!("refs/heads/{branch_name}"))?;
-        reference.set_target(
-            upstream_oid,
-            &format!("pull: fast-forward to {upstream_name}"),
-        )?;
-        OpOutcome {
-            status: "fast_forward".into(),
-            message: format!("Fast-forwarded {branch_name} to {upstream_name}"),
+        let branch = repo.find_branch(branch_name, git2::BranchType::Local)?;
+        let upstream = branch.upstream()?;
+        let local_oid = branch
+            .get()
+            .target()
+            .ok_or_else(|| AppError::other("branch has no target"))?;
+        let upstream_oid = upstream
+            .get()
+            .target()
+            .ok_or_else(|| AppError::other("upstream has no target"))?;
+
+        if local_oid == upstream_oid {
+            return Ok(OpOutcome {
+                status: "up_to_date".into(),
+                message: format!("{branch_name} is already up to date"),
+            });
         }
-    } else {
-        apply_pull_policy(path, &upstream_name, &policy, is_head)?
-    };
+        let (ahead, behind) = repo.graph_ahead_behind(local_oid, upstream_oid)?;
+        if behind == 0 {
+            return Ok(OpOutcome {
+                status: "up_to_date".into(),
+                message: format!("{branch_name} is ahead of {upstream_name} — nothing to pull"),
+            });
+        }
+        if ahead > 0 && !is_head {
+            return Err(AppError::other(format!(
+                "{branch_name} has diverged from {upstream_name} — check it out to merge"
+            )));
+        }
+        drop(upstream);
+        drop(branch);
+        drop(repo);
 
-    if is_head {
-        let mut repo = super::repo::open(path)?;
-        stash.pop(&mut repo);
-    }
+        if !is_head {
+            let repo = super::repo::open(path)?;
+            let mut reference = repo.find_reference(&format!("refs/heads/{branch_name}"))?;
+            reference.set_target(
+                upstream_oid,
+                &format!("pull: fast-forward to {upstream_name}"),
+            )?;
+            Ok(OpOutcome {
+                status: "fast_forward".into(),
+                message: format!("Fast-forwarded {branch_name} to {upstream_name}"),
+            })
+        } else {
+            apply_pull_policy(path, &upstream_name, &policy, is_head)
+        }
+    })();
 
-    Ok(outcome)
+    finish_with_autostash(path, stash, result)
 }
 
 const PR_HEAD_TMP_REF: &str = "refs/angkorgit/pr-head";

@@ -7,6 +7,7 @@ import { toastOutcome } from '@/shared/toastOutcome';
 import { useGraph } from '../graph/store';
 import { useUndo } from '../history/store';
 import { ensureRepoProfile } from '../settings/profiles';
+import { checkoutBranchWithChanges } from './branchSwitch';
 import { useRepo } from './store';
 
 /**
@@ -254,12 +255,14 @@ export async function checkoutOperation(ctx: OperationContext, branch: string): 
   void logger.click('checkout', source);
 
   try {
-    await useUndo.getState().tracked({
+    const switched = await useUndo.getState().tracked({
       path,
       kind: 'checkout',
       label: `Checkout ${branch}`,
-      action: () => ipc.checkout(path, branch),
+      action: () => checkoutBranchWithChanges(path, branch),
+      shouldRecord: (value) => value !== false,
     });
+    if (switched === false) return;
     toast.success(`Checked out ${branch}`);
   } catch (error) {
     toast.error(`Checkout failed: ${(error as { message?: string }).message ?? error}`);

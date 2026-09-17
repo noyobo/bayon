@@ -185,6 +185,9 @@ export const useGraph = create<GraphState>((set, get) => {
           loading: false,
           error: null,
         });
+        if (get().selectedOid === null && useRepo.getState().status?.files.length === 0) {
+          get().select(page.commits[0]?.oid ?? null);
+        }
       } catch (error) {
         if (seq === requestSeq) set({ loading: false, error: errorText(error) });
       }

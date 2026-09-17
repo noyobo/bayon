@@ -1,11 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import {
-  type FileView,
-  type FileViewTarget,
-  fileViewOpen,
-  keepWholeFile,
-} from './workspace';
+import { replaceRepoTabPaths } from './repoTabs';
+import { type FileView, type FileViewTarget, fileViewOpen, keepWholeFile } from './workspace';
 
 export type { FileView, FileViewTarget };
 export type CenterDiffTarget = FileViewTarget;
@@ -178,6 +174,7 @@ interface UiState {
   closeBlame: () => void;
   openConflict: (file: string | null) => void;
   addRepoTab: (path: string) => void;
+  replaceRepoTab: (currentPath: string, nextPath: string) => void;
   closeRepoTab: (path: string) => void;
   closeAllTabs: () => void;
   moveRepoTab: (from: string, to: string) => void;
@@ -306,6 +303,15 @@ export const useUi = create<UiState>()(
       openConflict: (conflictFile) => set({ conflictFile }),
       addRepoTab: (path) =>
         set((s) => (s.repoTabs.includes(path) ? s : { repoTabs: [...s.repoTabs, path] })),
+      replaceRepoTab: (currentPath, nextPath) =>
+        set((s) =>
+          currentPath === nextPath
+            ? s
+            : {
+                repoTabs: replaceRepoTabPaths(s.repoTabs, currentPath, nextPath),
+                worktreeTabs: s.worktreeTabs.filter((path) => path !== currentPath),
+              },
+        ),
       closeRepoTab: (path) =>
         set((s) => ({
           repoTabs: s.repoTabs.filter((t) => t !== path),

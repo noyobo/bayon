@@ -1,11 +1,6 @@
 import type { BranchInfo, PullRequestInfo } from '@angkorgit/core';
 import { forgeNoun, pullRequestCheckoutSpec } from '@angkorgit/core';
-import {
-  cn,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  SearchInput,
-} from '@angkorgit/design-system';
+import { cn, DropdownMenuContent, DropdownMenuItem, SearchInput } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
 import { Check, Cloud, FolderTree, GitBranch, GitPullRequest } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -14,11 +9,12 @@ import { ipc } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
+import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
-import { paletteIconWellClass, paletteRowClass, PaletteShell } from './PaletteShell';
+import { PaletteShell, paletteIconWellClass, paletteRowClass } from './PaletteShell';
 import { RelativeTime } from './RelativeTime';
 
 function useSwitchBranchModel(open: boolean, onClose: () => void) {
@@ -68,12 +64,15 @@ function useSwitchBranchModel(open: boolean, onClose: () => void) {
         kind: 'checkout',
         label,
         action: op,
+        shouldRecord: (value) => value !== false,
       });
+      if (result === false) return;
       toastOutcome(result as { status?: string; message?: string } | undefined, `${label} done`);
-      await useRepo.getState().refresh();
-      await useGraph.getState().reload(repo.path);
     } catch (error) {
       toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+    } finally {
+      await useRepo.getState().refresh();
+      await useGraph.getState().reload(repo.path);
     }
   };
 
@@ -102,13 +101,13 @@ function useSwitchBranchModel(open: boolean, onClose: () => void) {
     }
     const path = repo.path;
     onClose();
-    void run(`Checkout ${name}`, () => ipc.checkout(path, name));
+    void run(`Checkout ${name}`, () => checkoutBranchWithChanges(path, name));
   };
 
   const checkoutRemote = (branch: BranchInfo) => {
     if (!repo) return;
     onClose();
-    void run(`Checkout ${branch.name}`, () => ipc.checkout(repo.path, branch.name));
+    void run(`Checkout ${branch.name}`, () => checkoutBranchWithChanges(repo.path, branch.name));
   };
 
   const checkoutPullRequest = (pr: PullRequestInfo) => {
@@ -154,9 +153,7 @@ function useSwitchBranchModel(open: boolean, onClose: () => void) {
 
 function Time({ time }: { time: number }) {
   if (time <= 0) return null;
-  return (
-    <RelativeTime time={time} className="shrink-0 text-[10px] tabular-nums text-faint" />
-  );
+  return <RelativeTime time={time} className="shrink-0 text-[10px] tabular-nums text-faint" />;
 }
 
 /** Centered ⌘K / ⌘B / Go to Panel list. */
@@ -275,7 +272,12 @@ export function SwitchBranchDropdown({ open, onClose }: { open: boolean; onClose
       <div
         className="border-b border-border p-2"
         onKeyDown={(e) => {
-          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter' && e.key !== 'Tab') {
+          if (
+            e.key !== 'ArrowDown' &&
+            e.key !== 'ArrowUp' &&
+            e.key !== 'Enter' &&
+            e.key !== 'Tab'
+          ) {
             e.stopPropagation();
           }
         }}

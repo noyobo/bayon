@@ -8,7 +8,9 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Uncommitted changes choose where to follow a branch switch.** Leave changes stashes them on the current branch; Bring changes carries them directly when safe and falls back to a temporary stash only when checkout would overwrite local work (#95).
 - **Previous workspace restoration.** Startup reopens the most recently active repository from the persisted workspace; an empty workspace or failed restore still opens Welcome, and CLI open/clone requests keep priority (#94).
+- **Repository switcher dropdown.** The toolbar repository chip now opens a compact searchable list like the adjacent branch switcher. Choosing a repository replaces the current repository tab instead of opening another one (#93).
 - **Empty commits from a clean Working Copy.** Next to Amend last commit, Create empty commit opens the normal message editor and creates a new commit without rewriting published history — useful for Conventional Commit release and changelog triggers.
 - **Branch ops from ⌘K (and the native Branch menu).** Rename, discard all, update from main/master, compare to a branch (range diff), squash-merge, rebase, compare on the remote, and preview pull request — the GitHub Desktop Branch menu, without a sidebar. Native Merge / Rebase / Discard all no longer toast a stub.
 - **Overlong filenames keep their extension.** When even the basename is too wide, `FilePathLabel` drops the directory and ellipsizes the stem (`VeryLongComp...tsx`) via shared `truncateFilename` (#87).
@@ -25,6 +27,7 @@ All notable changes to AngKorGit are documented here. The format follows
 ### Changed
 
 - **Commit Details separates message context from Files.** A subtle internal divider and raised surface frame a compact avatar / commit subject / author / time / hash header without creating a nested island. The body uses a calm reading plate; smaller tag badges wrap below a hairline, visually separating npm package names from versions, with long lists capped at two rows until expanded (#96).
+- **Clean repositories open on the latest commit.** Like GitHub Desktop history, the graph selects its first commit when no working-copy row exists; dirty repositories still open on Working Copy (#92).
 - **Pane headers share content-sized chrome.** Graph, Inspector, Diff, Editor, History, Blame, Range Diff, and Terminal now use the same `PaneHeader` inset and `border-border-subtle` divider while their controls determine height; Terminal no longer maintains separate header chrome.
 - **Working Copy follows GitHub Desktop's selection model.** Changed, staged, and conflicted files share one list without separate Changes / Staged groups. A checked file is included in the commit, an unchecked file is excluded, and a partially staged file is indeterminate. Optional folder-tree checkboxes apply recursively and reflect their descendants with checked / unchecked / indeterminate linkage. A clean tree uses the shared pane-empty layout instead of a lone text line.
 - **Active layout controls reset panel proportions.** Clicking the selected Standard or Preview control in the status bar restores that layout's default panel sizes; switching layouts still preserves each layout's saved proportions. Standalone status-bar icon buttons now keep a square hit area (#90).
@@ -83,6 +86,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Pull always restores its autostash.** Fetch, merge, and rebase failures now return local work to the working tree; restore conflicts keep the stash and report how to recover it instead of silently hiding changes (#98).
 - **Cherry-pick and revert conflicts can be completed or aborted.** Continue preserves the original commit message and cherry-pick author, resumes remaining multi-pick commits, and Abort restores the branch to its pre-operation HEAD instead of merely clearing Git state (#97).
 - **Terminal opens focused and closes with Escape.** Ctrl+` now transfers focus into a new terminal session, and global Escape closes the Terminal first even if focus has moved elsewhere.
 - **External commits keep Working Copy active.** Repository watcher refreshes now immediately confirm the current Working Copy selection before reloading HEAD, preventing a delayed Graph-to-Inspector update from reopening the previous commit when returning from another app.

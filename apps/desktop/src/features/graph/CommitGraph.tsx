@@ -58,6 +58,7 @@ import { confirmDialog } from '@/components/confirm';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { type UndoKind, useUndo } from '@/features/history/store';
+import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
 import { type OperationContext, pushOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -566,17 +567,20 @@ export function CommitGraph() {
               extra: undoable.extra,
               action: op,
               shouldRecord: (r) => {
+                if (r === false) return false;
                 const status = (r as { status?: string } | undefined)?.status;
                 return status === undefined || status === 'ok' || status === 'fast_forward';
               },
             })
         : op;
-      const result = (await run()) as { status?: string; message?: string } | undefined;
+      const result = (await run()) as { status?: string; message?: string } | false | undefined;
+      if (result === false) return;
       toastOutcome(result, `${label} done`);
-      await refresh();
-      await reload(path);
     } catch (error) {
       toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+    } finally {
+      await refresh();
+      await reload(path);
     }
   };
 
@@ -667,7 +671,7 @@ export function CommitGraph() {
         );
       return;
     }
-    void act(`Checkout ${ref.shorthand}`, () => ipc.checkout(path, ref.shorthand), {
+    void act(`Checkout ${ref.shorthand}`, () => checkoutBranchWithChanges(path, ref.shorthand), {
       kind: 'checkout',
     });
   };

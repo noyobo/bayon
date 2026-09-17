@@ -36,7 +36,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BranchChip } from '@/components/BranchChip';
 import { confirmDialog } from '@/components/confirm';
-import { RepoMark } from '@/components/RepoMark';
+import { RepositoryChip } from '@/components/RepositoryChip';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
@@ -55,43 +55,6 @@ import { type IdentityProfile, useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { capCount, modKey } from '@/shared/utils';
-
-function RepoSwitcher() {
-  const repo = useRepo((s) => s.repo);
-  const busy = useRepo((s) => s.busy);
-  const setRecentReposOpen = useUi((s) => s.setRecentReposOpen);
-
-  if (!repo) return null;
-
-  return (
-    <Hint
-      label={
-        <span className="flex items-center gap-1">
-          Recent repositories <Kbd>{modKey()}</Kbd>
-          <Kbd>O</Kbd>
-        </span>
-      }
-    >
-      <button
-        className={cn(
-          'mx-1 flex items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-raised',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
-        )}
-        disabled={!!busy}
-        onClick={() => {
-          void logger.click('repo-switcher', 'toolbar-button');
-          setRecentReposOpen(true);
-        }}
-        aria-label="Open recent repositories"
-      >
-        <RepoMark name={repo.name} size={22} />
-        <span className="select-none text-sm font-semibold leading-tight text-foreground">
-          {repo.name}
-        </span>
-      </button>
-    </Hint>
-  );
-}
 
 function ProfileButton() {
   const repo = useRepo((s) => s.repo);
@@ -460,7 +423,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           <Home />
         </Button>
       </Hint>
-      <RepoSwitcher />
+      <RepositoryChip />
       <BranchChip />
       <ProfileButton />
       <StateActions onRefresh={onRefresh} />

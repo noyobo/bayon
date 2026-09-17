@@ -3073,6 +3073,71 @@ fn pull_with_rebase_autostash_stashes_and_restores() {
 }
 
 #[test]
+fn pull_restores_autostash_when_fetch_fails() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+    git()
+        .args(["remote", "add", "origin", "/path/that/does/not/exist"])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+    local.write("a.txt", "local work\n");
+    core::set_config(Some(local.path()), "pull.rebase", "true", false).unwrap();
+    core::set_config(Some(local.path()), "rebase.autostash", "true", false).unwrap();
+
+    core::pull(local.path(), "origin").unwrap_err();
+
+    assert_eq!(local.read("a.txt"), "local work\n");
+    assert!(core::stash_list(local.path()).unwrap().is_empty());
+}
+
+#[test]
+fn pull_keeps_autostash_when_restore_conflicts() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+
+    let remote = TempRepo::bare_clone(&local);
+    git()
+        .args(["remote", "add", "origin", remote.path()])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+    git()
+        .args(["push", "-u", "origin", "master"])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+
+    let other = TempRepo::new();
+    std::fs::remove_dir_all(&other.dir).unwrap();
+    git()
+        .args(["clone", remote.path(), other.path()])
+        .output()
+        .unwrap();
+    other.write("a.txt", "remote\n");
+    git()
+        .args(["-C", other.path(), "add", "a.txt"])
+        .output()
+        .unwrap();
+    git()
+        .args(["-C", other.path(), "commit", "-m", "remote"])
+        .output()
+        .unwrap();
+    git().args(["-C", other.path(), "push"]).output().unwrap();
+
+    local.write("a.txt", "local\n");
+    core::set_config(Some(local.path()), "pull.rebase", "true", false).unwrap();
+    core::set_config(Some(local.path()), "rebase.autostash", "true", false).unwrap();
+
+    let error = core::pull(local.path(), "origin").unwrap_err();
+
+    assert!(error.to_string().contains("kept for manual recovery"));
+    assert_eq!(core::stash_list(local.path()).unwrap().len(), 1);
+}
+
+#[test]
 fn pull_branch_for_head_respects_pull_rebase_config() {
     let local = TempRepo::new();
     local.write("a.txt", "initial\n");
