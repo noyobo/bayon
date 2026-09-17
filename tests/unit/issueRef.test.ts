@@ -131,6 +131,10 @@ describe('issue link routing', () => {
     expect(browser).toContain('aria-label="Close Browser view"');
     expect(browser).toContain('aria-label="Copy error"');
     expect(browser).toContain('select-text whitespace-pre-wrap');
+    expect(browser).toContain("listen('browser-view-load-started'");
+    expect(browser).toContain("listen('browser-view-load-finished'");
+    expect(browser).toContain('role="status"');
+    expect(browser).toContain('Waiting for the remote page');
 
     const capability = JSON.parse(
       readFileSync(
@@ -148,5 +152,7 @@ describe('issue link routing', () => {
     );
     expect(commands).toContain('window.location.href = "angkorgit://browser-view/close"');
     expect(commands).toContain('event_app.emit("browser-view-escape", ())');
+    expect(commands).toContain('load_app.emit("browser-view-load-started", ())');
+    expect(commands).toContain('load_app.emit("browser-view-load-finished", ())');
   });
 });

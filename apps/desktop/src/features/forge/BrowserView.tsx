@@ -1,4 +1,4 @@
-import { Button, Hint, Kbd, PaneEmpty, PaneHeader } from '@angkorgit/design-system';
+import { Button, Hint, Kbd, PaneEmpty, PaneHeader, Spinner } from '@angkorgit/design-system';
 import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
 import type { Webview } from '@tauri-apps/api/webview';
 import { AlertTriangle, Copy, ExternalLink, Globe2, RefreshCw, X } from 'lucide-react';
@@ -32,7 +32,9 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const webviewRef = useRef<Webview | null>(null);
   const overlayOpenRef = useRef(overlayOpen);
+  const loadingRef = useRef(isTauri());
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(isTauri());
   const [reload, setReload] = useState(0);
   overlayOpenRef.current = overlayOpen;
 
@@ -49,6 +51,8 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
     const host = hostRef.current;
     if (!host) return;
     let disposed = false;
+    let stopLoadStarted: (() => void) | undefined;
+    let stopLoadFinished: (() => void) | undefined;
     const observer = new ResizeObserver(() => {
       const webview = webviewRef.current;
       if (!webview) return;
@@ -62,10 +66,31 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
     });
     observer.observe(host);
     setError(null);
+    setLoading(true);
+    loadingRef.current = true;
 
-    void import('@tauri-apps/api/webview')
-      .then(async ({ Webview }) => {
+    void Promise.all([
+      listen('browser-view-load-started', () => {
         if (disposed) return;
+        loadingRef.current = true;
+        setLoading(true);
+      }),
+      listen('browser-view-load-finished', () => {
+        if (disposed) return;
+        loadingRef.current = false;
+        setLoading(false);
+        if (!overlayOpenRef.current) void webviewRef.current?.show().catch(() => undefined);
+      }),
+      import('@tauri-apps/api/webview'),
+    ])
+      .then(async ([unlistenStarted, unlistenFinished, { Webview }]) => {
+        stopLoadStarted = unlistenStarted;
+        stopLoadFinished = unlistenFinished;
+        if (disposed) {
+          unlistenStarted();
+          unlistenFinished();
+          return;
+        }
         const bounds = host.getBoundingClientRect();
         await ipc.browserViewOpen(target.url, {
           x: bounds.left * zoom,
@@ -80,15 +105,21 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
           return;
         }
         webviewRef.current = webview;
-        if (overlayOpenRef.current) await webview.hide();
+        if (overlayOpenRef.current || loadingRef.current) await webview.hide();
+        else await webview.show();
       })
       .catch((reason) => {
-        if (!disposed) setError(message(reason));
+        if (!disposed) {
+          setLoading(false);
+          setError(message(reason));
+        }
       });
 
     return () => {
       disposed = true;
       observer.disconnect();
+      stopLoadStarted?.();
+      stopLoadFinished?.();
       const webview = webviewRef.current;
       webviewRef.current = null;
       void webview?.close();
@@ -98,7 +129,9 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
   useEffect(() => {
     const webview = webviewRef.current;
     if (!webview) return;
-    void (overlayOpen ? webview.hide() : webview.show()).catch(() => undefined);
+    void (overlayOpen || loadingRef.current ? webview.hide() : webview.show()).catch(
+      () => undefined,
+    );
   }, [overlayOpen]);
 
   return (
@@ -115,7 +148,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
             aria-label="Reload page"
             onClick={() => setReload((value) => value + 1)}
           >
-            <RefreshCw className="size-3.5" />
+            <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
           </Button>
         </Hint>
         <Hint label="Open in external browser">
@@ -183,7 +216,23 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
           </Button>
         </PaneEmpty>
       ) : (
-        <div ref={hostRef} className="min-h-0 flex-1" aria-label="Embedded browser content" />
+        <div
+          ref={hostRef}
+          className="relative min-h-0 flex-1"
+          aria-label="Embedded browser content"
+        >
+          {loading && (
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface"
+              role="status"
+              aria-live="polite"
+            >
+              <Spinner className="size-5 text-primary" />
+              <p className="text-sm font-medium text-foreground">Loading {target.label}…</p>
+              <p className="text-xs text-muted">Waiting for the remote page</p>
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

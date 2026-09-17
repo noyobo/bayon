@@ -1011,6 +1011,7 @@ pub async fn browser_view_open(
         .get_window("main")
         .ok_or_else(|| AppError::other("main window is unavailable"))?;
     let event_app = app.clone();
+    let load_app = app.clone();
     let builder = tauri::WebviewBuilder::new("browser-view", tauri::WebviewUrl::External(url))
         .initialization_script(
             r#"
@@ -1023,6 +1024,15 @@ window.addEventListener("keydown", (event) => {
 }, true);
 "#,
         )
+        .on_page_load(move |webview, payload| match payload.event() {
+            tauri::webview::PageLoadEvent::Started => {
+                let _ = webview.hide();
+                let _ = load_app.emit("browser-view-load-started", ());
+            }
+            tauri::webview::PageLoadEvent::Finished => {
+                let _ = load_app.emit("browser-view-load-finished", ());
+            }
+        })
         .on_navigation(move |url| {
             if url.as_str() == "angkorgit://browser-view/close" {
                 let _ = event_app.emit("browser-view-escape", ());
