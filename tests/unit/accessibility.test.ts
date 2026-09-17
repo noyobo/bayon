@@ -172,19 +172,19 @@ describe('Accessibility - workspace layouts', () => {
     );
     expect(settings).not.toContain('aria-label="Standard layout"');
     expect(settings).not.toContain('aria-label="Preview layout"');
-    expect(statusBar).toContain('aria-label="Standard layout"');
-    expect(statusBar).toContain('aria-label="Preview layout"');
-    expect(statusBar).toContain("aria-pressed={workspaceLayout === 'standard'}");
-    expect(statusBar).toContain("aria-pressed={workspaceLayout === 'preview'}");
+    expect(statusBar.match(/<ToggleButton/g)).toHaveLength(1);
+    expect(statusBar).toContain("pressed={workspaceLayout === 'preview'}");
+    expect(statusBar).toContain(
+      "aria-label={`Switch to ${workspaceLayout === 'preview' ? 'standard' : 'preview'} layout`}",
+    );
     expect(statusBar).toContain('Columns3');
     expect(statusBar).toContain('PanelsRightBottom');
-    expect(statusBar.match(/flex size-5 select-none items-center justify-center/g)).toHaveLength(3);
     expect(palette).not.toContain('Standard layout');
     expect(palette).not.toContain('Preview layout');
     expect(store).toContain("workspaceLayout: 'standard'");
     expect(store).toContain('setWorkspaceLayout');
-    expect(store).toContain('workspaceLayoutResetRequest');
-    expect(store).toContain("s.workspaceLayout === workspaceLayout");
+    expect(store).not.toContain('workspaceLayoutResetRequest');
+    expect(store).toContain('setWorkspaceLayout: (workspaceLayout) => set({ workspaceLayout })');
     expect(store).toContain('workspaceLayout: state.workspaceLayout');
   });
 
@@ -218,14 +218,8 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).not.toContain('framer-motion');
     expect(layout).not.toContain('onAnimationEnd');
     expect(layout).toContain('useDefaultLayout');
-    expect(layout).toContain('useGroupRef');
+    expect(layout).not.toContain('useGroupRef');
     expect(layout).toContain('onlySaveAfterUserInteractions');
-    expect(layout).toContain('groupRef={standardColsRef}');
-    expect(layout).toContain('groupRef={previewColsRef}');
-    expect(layout).toContain('groupRef={previewLeftRef}');
-    expect(layout).toContain('standardColsRef.current?.setLayout(STANDARD_DEFAULT_LAYOUT)');
-    expect(layout).toContain('previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT)');
-    expect(layout).toContain('previewLeftRef.current?.setLayout(PREVIEW_LEFT_DEFAULT_LAYOUT)');
     expect(layout).toContain('onLayoutChanged={mainLayout.onLayoutChanged}');
     expect(layout).toContain('STANDARD_GRAPH_MIN_PX = 350');
     expect(layout).toContain('minSize={STANDARD_GRAPH_MIN_PX}');

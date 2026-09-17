@@ -19,6 +19,8 @@
         "husky": "^9.1.7",
         "lint-staged": "^17.5.1",
         "playwright": "^1.63.0",
+        "react": "19",
+        "react-dom": "19",
         "typescript": "^7.0.2",
       },
     },

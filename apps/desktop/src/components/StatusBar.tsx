@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
   Hint,
   Kbd,
+  ToggleButton,
   useArrowFocusGroup,
 } from '@angkorgit/design-system';
 import {
@@ -214,33 +215,19 @@ export function StatusBar() {
 
       <span className="flex-1" />
 
-      <Hint label="Standard layout">
-        <button
-          type="button"
-          className={cn(
-            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
-            workspaceLayout === 'standard' && 'text-primary',
-          )}
-          aria-label="Standard layout"
-          aria-pressed={workspaceLayout === 'standard'}
-          onClick={() => setWorkspaceLayout('standard')}
+      <Hint label={`Switch to ${workspaceLayout === 'preview' ? 'standard' : 'preview'} layout`}>
+        <ToggleButton
+          className="size-5 rounded [&_svg]:size-3"
+          pressed={workspaceLayout === 'preview'}
+          aria-label={`Switch to ${workspaceLayout === 'preview' ? 'standard' : 'preview'} layout`}
+          onClick={() => setWorkspaceLayout(workspaceLayout === 'preview' ? 'standard' : 'preview')}
         >
-          <Columns3 className="size-3" />
-        </button>
-      </Hint>
-      <Hint label="Preview layout">
-        <button
-          type="button"
-          className={cn(
-            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
-            workspaceLayout === 'preview' && 'text-primary',
+          {workspaceLayout === 'preview' ? (
+            <PanelsRightBottom className="size-3" />
+          ) : (
+            <Columns3 className="size-3" />
           )}
-          aria-label="Preview layout"
-          aria-pressed={workspaceLayout === 'preview'}
-          onClick={() => setWorkspaceLayout('preview')}
-        >
-          <PanelsRightBottom className="size-3" />
-        </button>
+        </ToggleButton>
       </Hint>
 
       {aiConfigured && (
