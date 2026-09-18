@@ -8,7 +8,8 @@ export type WebUrlOptions =
   | { kind: 'file'; filePath: string; branch: string | null }
   | { kind: 'pr'; branch: string }
   | { kind: 'compare'; base: string; head: string }
-  | { kind: 'issue'; number: number };
+  | { kind: 'issue'; number: number }
+  | { kind: 'commit'; oid: string };
 
 /**
  * Build a forge web URL - unified URL builder for all forge link types.
@@ -60,6 +61,8 @@ export function webUrl(remoteUrl: string, options: WebUrlOptions): string | null
       return buildCompareUrl(remote, options.base, options.head);
     case 'issue':
       return buildIssueUrl(remote, options.number);
+    case 'commit':
+      return buildCommitUrl(remote, options.oid);
   }
 }
 
@@ -185,6 +188,28 @@ function buildIssueUrl(remote: ForgeRemote, number: number): string | null {
   if (!Number.isInteger(number) || number <= 0) return null;
   if (remote.kind === 'gitlab') return `${remote.webUrl}/-/issues/${number}`;
   return `${remote.webUrl}/issues/${number}`;
+}
+
+function buildCommitUrl(remote: ForgeRemote, oid: string): string | null {
+  const hash = oid.trim();
+  if (!hash) return null;
+  const encoded = encodeURIComponent(hash);
+  switch (remote.kind) {
+    case 'github':
+    case 'unknown':
+      return `${remote.webUrl}/commit/${encoded}`;
+    case 'gitlab':
+      return `${remote.webUrl}/-/commit/${encoded}`;
+    case 'bitbucket':
+      return `${remote.webUrl}/commits/${encoded}`;
+    case 'bitbucket-server': {
+      const [projectKey, ...repoParts] = [remote.owner, ...remote.repo.split('/')];
+      const repoSlug = repoParts.join('/');
+      return `${remote.scheme}://${remote.host}/projects/${projectKey.toUpperCase()}/repos/${repoSlug}/commits/${encoded}`;
+    }
+    default:
+      return `${remote.webUrl}/commit/${encoded}`;
+  }
 }
 
 /** Null only when there is no remote URL we can turn into a web host. */

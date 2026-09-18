@@ -401,4 +401,31 @@ describe('webUrl - unified forge URL builder', () => {
       expect(webUrl('git@github.com:user/repo.git', { kind: 'issue', number: 0 })).toBeNull();
     });
   });
+
+  describe('commit URLs', () => {
+    test('GitHub', () => {
+      expect(webUrl('git@github.com:user/repo.git', { kind: 'commit', oid: 'b7e0cec' })).toBe(
+        'https://github.com/user/repo/commit/b7e0cec',
+      );
+    });
+
+    test('GitLab', () => {
+      expect(
+        webUrl('https://gitlab.com/group/project.git', {
+          kind: 'commit',
+          oid: 'abc123',
+        }),
+      ).toBe('https://gitlab.com/group/project/-/commit/abc123');
+    });
+
+    test('Bitbucket Cloud', () => {
+      expect(webUrl('git@bitbucket.org:team/repo.git', { kind: 'commit', oid: 'deadbeef' })).toBe(
+        'https://bitbucket.org/team/repo/commits/deadbeef',
+      );
+    });
+
+    test('empty oid is null', () => {
+      expect(webUrl('git@github.com:user/repo.git', { kind: 'commit', oid: '  ' })).toBeNull();
+    });
+  });
 });
