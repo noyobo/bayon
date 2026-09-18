@@ -3,8 +3,8 @@ import {
   draftsFromRemotes,
   emptyRemoteDraft,
   planRemoteEdits,
-  remoteUrlProtocol,
   type RemoteDraft,
+  remoteUrlProtocol,
   sortFilesByPath,
 } from '@angkorgit/core';
 import {
@@ -338,7 +338,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised p-2 text-xs">
                 {stashPaths.map((file) => (
                   <li key={file} className="min-w-0">
-                    <Hint label={file} className="font-mono">
+                    <Hint label={file} side="left" align="start" className="font-mono">
                       <FilePathLabel path={file} />
                     </Hint>
                   </li>

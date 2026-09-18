@@ -335,6 +335,7 @@ export function CommitDetails({
         key={diff.path}
         label={diff.path}
         side="left"
+        align="start"
         className="font-mono"
         triggerClassName="min-w-0 w-full"
       >
@@ -480,147 +481,143 @@ export function CommitDetails({
               stickyListScrollPt(!!fileGroup && !fileTree),
             )}
           >
-              <StickyListHeader
-                action={
-                  <span className="flex min-w-0 items-center gap-3 text-[11px] font-normal normal-case tracking-normal">
-                    {!fileTree && !loading && !error && diffs.length > 0 && (
-                      <Hint label="Group by change">
-                        <span className="flex items-center gap-1">
-                          <Switch
-                            size="sm"
-                            checked={fileGroup}
-                            onCheckedChange={setFileGroup}
-                            aria-label="Group files by change"
-                          />
-                        </span>
-                      </Hint>
-                    )}
-                    {loading ? 'Loading…' : error ? '' : <ChangeSummary diffs={diffs} />}
-                    {fileTree && !loading && !error && (
-                      <FileTreeFoldButton
-                        state={foldState}
-                        onFold={(mode) => setFold((f) => nextFold(f, mode))}
-                      />
-                    )}
-                  </span>
-                }
-              >
-                Files
-                {!loading && !error && (
-                  <span className="ml-1 text-faint">
-                    {filtering ? (
-                      <Fragment>
-                        {shownDiffs.length}{' '}
-                        <span className="font-normal normal-case tracking-normal">
-                          of {diffs.length}
-                        </span>
-                      </Fragment>
-                    ) : (
-                      diffs.length
-                    )}
-                  </span>
-                )}
-              </StickyListHeader>
-              {stash && !loading && !error && diffs.length > 0 && (
-                <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-md border border-border-subtle bg-surface-raised px-2 py-1 text-[11px]">
-                  {picked.size === 0 ? (
-                    <Fragment>
-                      <span className="min-w-0 flex-1 text-faint">
-                        This is a stash. Tick files to apply only those to the working copy.
+            <StickyListHeader
+              action={
+                <span className="flex min-w-0 items-center gap-3 text-[11px] font-normal normal-case tracking-normal">
+                  {!fileTree && !loading && !error && diffs.length > 0 && (
+                    <Hint label="Group by change">
+                      <span className="flex items-center gap-1">
+                        <Switch
+                          size="sm"
+                          checked={fileGroup}
+                          onCheckedChange={setFileGroup}
+                          aria-label="Group files by change"
+                        />
                       </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 shrink-0 px-2 text-[11px]"
-                        onClick={() => setPicked(new Set(listedDiffs.map((d) => d.path)))}
-                      >
-                        Select all
-                      </Button>
+                    </Hint>
+                  )}
+                  {loading ? 'Loading…' : error ? '' : <ChangeSummary diffs={diffs} />}
+                  {fileTree && !loading && !error && (
+                    <FileTreeFoldButton
+                      state={foldState}
+                      onFold={(mode) => setFold((f) => nextFold(f, mode))}
+                    />
+                  )}
+                </span>
+              }
+            >
+              Files
+              {!loading && !error && (
+                <span className="ml-1 text-faint">
+                  {filtering ? (
+                    <Fragment>
+                      {shownDiffs.length}{' '}
+                      <span className="font-normal normal-case tracking-normal">
+                        of {diffs.length}
+                      </span>
                     </Fragment>
                   ) : (
-                    <Fragment>
-                      <span className="min-w-0 flex-1 text-muted">
-                        {picked.size} of {diffs.length} selected
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 shrink-0 px-2 text-[11px]"
-                        onClick={() => setPicked(new Set())}
-                      >
-                        Clear
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="h-6 shrink-0 px-2 text-[11px]"
-                        onClick={() => void restoreFromStash([...picked])}
-                      >
-                        <ArchiveRestore className="size-3" /> Apply {picked.size}{' '}
-                        {picked.size === 1 ? 'file' : 'files'}
-                      </Button>
-                    </Fragment>
+                    diffs.length
                   )}
-                </div>
+                </span>
               )}
-              {!loading && !error && fileFilterOpen && (
-                <div className="mb-1.5">
-                  <SearchInput
-                    value={fileQuery}
-                    onChange={setFileQuery}
-                    onClose={() => useUi.getState().setFileFilterOpen(false)}
-                    focusSeq={fileFilterFocusSeq}
-                    placeholder="Filter files…"
-                  />
-                </div>
-              )}
-              {loading ? (
-                <div className="space-y-1">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-7 animate-pulse rounded-md bg-surface-raised" />
-                  ))}
-                </div>
-              ) : error ? (
-                <div className="flex items-center gap-2 px-2 py-1.5">
-                  <span className="min-w-0 flex-1 text-xs text-danger [overflow-wrap:anywhere]">
-                    Could not load changes: {error}
-                  </span>
-                  <Button variant="ghost" size="sm" className="shrink-0" onClick={onRetry}>
-                    Retry
-                  </Button>
-                </div>
-              ) : listedDiffs.length === 0 && filtering ? (
-                <p className="px-2 py-1.5 text-xs text-faint">No files match the filter.</p>
-              ) : fileTree ? (
-                <FileTree
-                  items={listedDiffs}
-                  pathOf={diffPath}
-                  renderFile={renderDiffRow}
-                  fold={fold}
-                  onFoldState={setFoldState}
+            </StickyListHeader>
+            {stash && !loading && !error && diffs.length > 0 && (
+              <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-md border border-border-subtle bg-surface-raised px-2 py-1 text-[11px]">
+                {picked.size === 0 ? (
+                  <Fragment>
+                    <span className="min-w-0 flex-1 text-faint">
+                      This is a stash. Tick files to apply only those to the working copy.
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 shrink-0 px-2 text-[11px]"
+                      onClick={() => setPicked(new Set(listedDiffs.map((d) => d.path)))}
+                    >
+                      Select all
+                    </Button>
+                  </Fragment>
+                ) : (
+                  <Fragment>
+                    <span className="min-w-0 flex-1 text-muted">
+                      {picked.size} of {diffs.length} selected
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 shrink-0 px-2 text-[11px]"
+                      onClick={() => setPicked(new Set())}
+                    >
+                      Clear
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="h-6 shrink-0 px-2 text-[11px]"
+                      onClick={() => void restoreFromStash([...picked])}
+                    >
+                      <ArchiveRestore className="size-3" /> Apply {picked.size}{' '}
+                      {picked.size === 1 ? 'file' : 'files'}
+                    </Button>
+                  </Fragment>
+                )}
+              </div>
+            )}
+            {!loading && !error && fileFilterOpen && (
+              <div className="mb-1.5">
+                <SearchInput
+                  value={fileQuery}
+                  onChange={setFileQuery}
+                  onClose={() => useUi.getState().setFileFilterOpen(false)}
+                  focusSeq={fileFilterFocusSeq}
+                  placeholder="Filter files…"
                 />
-              ) : fileGroups ? (
-                // ponytail: grouped lists skip the 200-row virtualizer. Flatten header+file
-                // rows into one virtualizer if a grouped commit ever feels slow.
-                fileGroups.map((group, index) => (
-                  <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
-                    <StickyListHeader level="group">
-                      {statusMeta[group.status].label}
-                      <span className="ml-1 font-normal normal-case tracking-normal text-faint">
-                        {group.files.length}
-                      </span>
-                    </StickyListHeader>
-                    {group.files.map((diff) => renderDiffRow(diff))}
-                  </div>
-                ))
-              ) : listedDiffs.length > VIRTUAL_FILE_THRESHOLD ? (
-                <VirtualFileRows
-                  diffs={listedDiffs}
-                  scrollRef={filesRef}
-                  renderRow={renderDiffRow}
-                />
-              ) : (
-                listedDiffs.map((diff) => renderDiffRow(diff))
-              )}
+              </div>
+            )}
+            {loading ? (
+              <div className="space-y-1">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-7 animate-pulse rounded-md bg-surface-raised" />
+                ))}
+              </div>
+            ) : error ? (
+              <div className="flex items-center gap-2 px-2 py-1.5">
+                <span className="min-w-0 flex-1 text-xs text-danger [overflow-wrap:anywhere]">
+                  Could not load changes: {error}
+                </span>
+                <Button variant="ghost" size="sm" className="shrink-0" onClick={onRetry}>
+                  Retry
+                </Button>
+              </div>
+            ) : listedDiffs.length === 0 && filtering ? (
+              <p className="px-2 py-1.5 text-xs text-faint">No files match the filter.</p>
+            ) : fileTree ? (
+              <FileTree
+                items={listedDiffs}
+                pathOf={diffPath}
+                renderFile={renderDiffRow}
+                fold={fold}
+                onFoldState={setFoldState}
+              />
+            ) : fileGroups ? (
+              // ponytail: grouped lists skip the 200-row virtualizer. Flatten header+file
+              // rows into one virtualizer if a grouped commit ever feels slow.
+              fileGroups.map((group, index) => (
+                <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
+                  <StickyListHeader level="group">
+                    {statusMeta[group.status].label}
+                    <span className="ml-1 font-normal normal-case tracking-normal text-faint">
+                      {group.files.length}
+                    </span>
+                  </StickyListHeader>
+                  {group.files.map((diff) => renderDiffRow(diff))}
+                </div>
+              ))
+            ) : listedDiffs.length > VIRTUAL_FILE_THRESHOLD ? (
+              <VirtualFileRows diffs={listedDiffs} scrollRef={filesRef} renderRow={renderDiffRow} />
+            ) : (
+              listedDiffs.map((diff) => renderDiffRow(diff))
+            )}
           </div>
         </Panel>
         <ResizeSeparator className="h-px bg-border-subtle" aria-label="Resize commit message" />

@@ -177,6 +177,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
         key={diff.path}
         label={diff.path}
         side="left"
+        align="start"
         className="font-mono"
         triggerClassName="min-w-0 w-full"
       >

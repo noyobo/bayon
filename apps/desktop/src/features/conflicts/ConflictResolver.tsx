@@ -1223,7 +1223,13 @@ export function ConflictResolver({
           </p>
           <p className="flex min-w-0 items-center gap-1.5 text-sm">
             <FileTypeIcon path={file} />
-            <Hint label={file} triggerClassName="min-w-0 flex-1" className="font-mono">
+            <Hint
+              label={file}
+              side="left"
+              align="start"
+              triggerClassName="min-w-0 flex-1"
+              className="font-mono"
+            >
               <FilePathLabel path={file} className="flex-1 text-sm" />
             </Hint>
           </p>

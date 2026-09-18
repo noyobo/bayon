@@ -5,22 +5,19 @@ import { join } from 'node:path';
 const root = join(import.meta.dir, '../..');
 
 describe('Hint tooltip precision', () => {
-  it('closes on leave so adjacent toolbar icons do not keep the previous tip', () => {
+  it('keeps Provider delays for Radix tips and suspends all Hints from the shell', () => {
     const tooltip = readFileSync(
       join(root, 'packages/design-system/src/components/Tooltip.tsx'),
       'utf8',
     );
     const app = readFileSync(join(root, 'apps/desktop/src/app/App.tsx'), 'utf8');
 
-    expect(tooltip).toContain('disableHoverableContent');
-    expect(tooltip).toContain('pointer-events-none');
+    expect(tooltip).toContain('HintsSuspendedContext');
+    expect(tooltip).toContain('suspendHints');
     expect(app).toContain('disableHoverableContent');
-    // First hover waits 400ms; within 300ms of leaving a tip, the next opens instantly.
     expect(app).toContain('delayDuration={400}');
     expect(app).toContain('skipDelayDuration={300}');
     expect(app).toContain('suspendHints={hintsSuspended}');
-    expect(tooltip).toContain('HintsSuspendedContext');
-    expect(tooltip).toContain('suspendHints');
   });
 
   it('wraps the trigger in a span so disabled buttons still receive hover', () => {
@@ -30,5 +27,63 @@ describe('Hint tooltip precision', () => {
     );
     expect(tooltip).toContain('inline-flex max-w-full');
     expect(tooltip).toContain('triggerClassName');
+    expect(tooltip).toContain('onPointerEnter');
+  });
+
+  it('exposes align for wide path triggers and places them start-aware', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    expect(tooltip).toContain('align?: HintAlign');
+    expect(tooltip).toContain('align ===');
+  });
+
+  it('uses drop-shadow on tip+arrow (no CSS border seam)', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    expect(tooltip).toContain('fill-surface-overlay');
+    expect(tooltip).toContain('TooltipPrimitive.Arrow');
+    expect(tooltip).toContain('tipSurfaceClass');
+    expect(tooltip).toContain('drop-shadow');
+    expect(tooltip).toContain('Stock Radix arrow');
+    expect(tooltip).toContain("TIP_Z = 'z-[10000]'");
+    expect(tooltip).toContain('Axis-aligned polygons');
+    expect(tooltip).not.toContain('stroke-border');
+    expect(tooltip).not.toContain('border border-border bg-surface-overlay');
+    expect(tooltip).not.toContain('rotate(-90deg)');
+  });
+
+  it('hosts a singleton HintOverlay that slides between anchors', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    expect(tooltip).toContain('HintOverlay');
+    expect(tooltip).toContain('HintControllerRoot');
+    expect(tooltip).toContain('transition-[top,left,opacity]');
+    expect(tooltip).toContain('SHOW_DELAY_MS = 400');
+    expect(tooltip).toContain('SKIP_DELAY_MS = 300');
+    expect(tooltip).toContain('createPortal');
+  });
+
+  it('keeps CommitHoverCard overflow on an inner shell so the arrow is not clipped', () => {
+    const hover = readFileSync(
+      join(root, 'apps/desktop/src/features/graph/CommitHoverCard.tsx'),
+      'utf8',
+    );
+    expect(hover).toContain('overflow-hidden rounded-lg');
+    expect(hover).not.toMatch(/TooltipContent[\s\S]*?overflow-hidden rounded-lg p-0/);
+    expect(hover).toContain('<TooltipArrow />');
+  });
+
+  it('places DiffPanel path tips left/start so they do not cover the toolbar above', () => {
+    const diffPanel = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'),
+      'utf8',
+    );
+    expect(diffPanel).toMatch(/label=\{target\.path\}[\s\S]*?side="left"[\s\S]*?align="start"/);
   });
 });

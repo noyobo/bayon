@@ -165,7 +165,13 @@ function FileRow({
   // Hint's default inline-flex sizes to content — pass w-full/min-w-0 or
   // FilePathLabel measures an unconstrained width and never ellipsizes (#86).
   return (
-    <Hint label={file.path} side="left" className="font-mono" triggerClassName="min-w-0 w-full">
+    <Hint
+      label={file.path}
+      side="left"
+      align="start"
+      className="font-mono"
+      triggerClassName="min-w-0 w-full"
+    >
       {row}
     </Hint>
   );
@@ -785,85 +791,85 @@ export function WorkingCopyPanel() {
           stickyListScrollPt(),
         )}
       >
-          {status === null ? (
-            <div className="flex h-full items-center justify-center">
-              <Spinner className="size-5" />
-            </div>
-          ) : files.length === 0 ? (
-            <PaneEmpty
-              icon={<CircleCheck />}
-              title="Working tree clean"
-              description="There are no changes to commit."
-              className="!bg-transparent [&>svg]:hidden"
-            />
-          ) : (
-            <div>
-              <StickyListHeader
-                action={
-                  files.length > 0 ? (
-                    <span className="flex items-center">
-                      {fileTree && (
-                        <FileTreeFoldButton
-                          state={foldState}
-                          onFold={(mode) => setFold((current) => nextFold(current, mode))}
-                        />
-                      )}
-                      <Hint label="Discard all changes">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Discard all changes"
-                          className="text-muted hover:text-danger"
-                          onClick={() => void confirmDiscardAllChanges(path)}
-                        >
-                          <Eraser className="size-3.5" />
-                        </Button>
-                      </Hint>
-                    </span>
-                  ) : undefined
+        {status === null ? (
+          <div className="flex h-full items-center justify-center">
+            <Spinner className="size-5" />
+          </div>
+        ) : files.length === 0 ? (
+          <PaneEmpty
+            icon={<CircleCheck />}
+            title="Working tree clean"
+            description="There are no changes to commit."
+            className="!bg-transparent [&>svg]:hidden"
+          />
+        ) : (
+          <div>
+            <StickyListHeader
+              action={
+                files.length > 0 ? (
+                  <span className="flex items-center">
+                    {fileTree && (
+                      <FileTreeFoldButton
+                        state={foldState}
+                        onFold={(mode) => setFold((current) => nextFold(current, mode))}
+                      />
+                    )}
+                    <Hint label="Discard all changes">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Discard all changes"
+                        className="text-muted hover:text-danger"
+                        onClick={() => void confirmDiscardAllChanges(path)}
+                      >
+                        <Eraser className="size-3.5" />
+                      </Button>
+                    </Hint>
+                  </span>
+                ) : undefined
+              }
+            >
+              <Checkbox
+                checked={allChecked}
+                disabled={selectableFiles.length === 0}
+                aria-label={
+                  allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
                 }
-              >
-                <Checkbox
-                  checked={allChecked}
-                  disabled={selectableFiles.length === 0}
-                  aria-label={
-                    allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
-                  }
-                  className="size-3.5"
-                  onCheckedChange={() =>
-                    void run(
-                      () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
-                      allIncluded ? 'Exclude all failed' : 'Include all failed',
-                    )
-                  }
-                />
-                Changes {countLabel(changedFiles.length, files.length)}
-              </StickyListHeader>
-              {changedFiles.length === 0 ? (
-                <p className="px-2 pb-2 text-xs text-faint">
-                  {filtering && files.length > 0
-                    ? 'No changes match the filter.'
-                    : 'Working tree clean.'}
-                </p>
-              ) : fileTree ? (
-                <FileTree
-                  items={changedFiles}
-                  pathOf={fileStatusPath}
-                  renderFile={renderFile}
-                  renderFolderLeading={renderFolderLeading}
-                  fold={fold}
-                  onFoldState={setFoldState}
-                />
-              ) : (
-                <VirtualFileList
-                  files={changedFiles}
-                  scrollRef={listScrollRef}
-                  renderRow={renderFile}
-                />
-              )}
-            </div>
-          )}
-        </div>
+                className="size-3.5"
+                onCheckedChange={() =>
+                  void run(
+                    () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
+                    allIncluded ? 'Exclude all failed' : 'Include all failed',
+                  )
+                }
+              />
+              Changes {countLabel(changedFiles.length, files.length)}
+            </StickyListHeader>
+            {changedFiles.length === 0 ? (
+              <p className="px-2 pb-2 text-xs text-faint">
+                {filtering && files.length > 0
+                  ? 'No changes match the filter.'
+                  : 'Working tree clean.'}
+              </p>
+            ) : fileTree ? (
+              <FileTree
+                items={changedFiles}
+                pathOf={fileStatusPath}
+                renderFile={renderFile}
+                renderFolderLeading={renderFolderLeading}
+                fold={fold}
+                onFoldState={setFoldState}
+              />
+            ) : (
+              <VirtualFileList
+                files={changedFiles}
+                scrollRef={listScrollRef}
+                renderRow={renderFile}
+              />
+            )}
+          </div>
+        )}
+      </div>
 
       {fileMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>

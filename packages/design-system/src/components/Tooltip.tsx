@@ -1,8 +1,49 @@
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '../lib/cn';
 
 const HintsSuspendedContext = React.createContext(false);
+
+const SHOW_DELAY_MS = 400;
+const SKIP_DELAY_MS = 300;
+const HIDE_GRACE_MS = 40;
+const SIDE_OFFSET = 6;
+const ARROW_W = 12;
+const ARROW_H = 6;
+const COLLISION = { top: 40, right: 8, bottom: 24, left: 8 };
+
+/** Above FocusRingOverlay (z-9999) so the keyboard frame never covers a tip. */
+const TIP_Z = 'z-[10000]';
+
+/** Tip + arrow as one silhouette: hairline edge + lift (box-shadow would skip the arrow). */
+const tipSurfaceClass =
+  'bg-surface-overlay [filter:drop-shadow(0_0_1px_hsl(var(--border)))_drop-shadow(0_6px_16px_rgb(0_0_0_/_0.2))]';
+
+type HintSide = 'top' | 'bottom' | 'left' | 'right';
+type HintAlign = 'start' | 'center' | 'end';
+
+type HintRequest = {
+  anchor: HTMLElement;
+  label: React.ReactNode;
+  side: HintSide;
+  align: HintAlign;
+  className?: string;
+};
+
+type HintPlacement = {
+  top: number;
+  left: number;
+  side: HintSide;
+  arrowOffset: number;
+};
+
+type HintController = {
+  show: (req: HintRequest) => void;
+  hide: (anchor: HTMLElement) => void;
+};
+
+const HintControllerContext = React.createContext<HintController | null>(null);
 
 /** App-wide tip mute (drag, etc.). Wired from `useUi.hintsSuspended` in the shell. */
 export function TooltipProvider({
@@ -16,14 +57,37 @@ export function TooltipProvider({
   return (
     <TooltipPrimitive.Provider {...props}>
       <HintsSuspendedContext.Provider value={suspendHints}>
-        {children}
+        <HintControllerRoot>{children}</HintControllerRoot>
       </HintsSuspendedContext.Provider>
     </TooltipPrimitive.Provider>
   );
 }
 
+/** True while Graph drag (etc.) mutes tips via `TooltipProvider suspendHints`. */
+export function useHintsSuspended(): boolean {
+  return React.useContext(HintsSuspendedContext);
+}
+
 export const Tooltip = TooltipPrimitive.Root;
 export const TooltipTrigger = TooltipPrimitive.Trigger;
+
+/**
+ * Stock Radix arrow — fill only. Tip chrome uses `filter: drop-shadow` (not
+ * box-shadow / border) so the edge wraps tip + arrow as one shape.
+ */
+export const TooltipArrow = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Arrow>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Arrow>
+>(({ className, width = ARROW_W, height = ARROW_H, ...props }, ref) => (
+  <TooltipPrimitive.Arrow
+    ref={ref}
+    width={width}
+    height={height}
+    className={cn('fill-surface-overlay', className)}
+    {...props}
+  />
+));
+TooltipArrow.displayName = 'TooltipArrow';
 
 export const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
@@ -32,9 +96,9 @@ export const TooltipContent = React.forwardRef<
   (
     {
       className,
-      sideOffset = 6,
-      // Title bar is 38px; keep a Hint from covering the row above (e.g. Open in editor).
-      collisionPadding = { top: 40, right: 8, bottom: 24, left: 8 },
+      sideOffset = SIDE_OFFSET,
+      // Title bar is 38px; keep a tip from covering the row above (e.g. Open in editor).
+      collisionPadding = COLLISION,
       ...props
     },
     ref,
@@ -46,7 +110,9 @@ export const TooltipContent = React.forwardRef<
         avoidCollisions
         collisionPadding={collisionPadding}
         className={cn(
-          'pointer-events-none z-50 max-w-[min(20rem,calc(100vw-16px))] rounded-md border border-border bg-surface-overlay px-2.5 py-1.5 text-xs text-foreground shadow-soft animate-fade-in [overflow-wrap:anywhere]',
+          'pointer-events-none max-w-[min(20rem,calc(100vw-16px))] rounded-md px-2.5 py-1.5 text-xs text-foreground animate-fade-in [overflow-wrap:anywhere]',
+          TIP_Z,
+          tipSurfaceClass,
           className,
         )}
         {...props}
@@ -56,42 +122,343 @@ export const TooltipContent = React.forwardRef<
 );
 TooltipContent.displayName = 'TooltipContent';
 
+/** Same fill triangle as Radix Arrow, for the singleton HintOverlay (no Popper). */
+function HintArrow({ side, offset }: { side: HintSide; offset: number }) {
+  // Axis-aligned polygons — rotating a down-tip SVG mis-seats left/right bases.
+  // Pull 1px into the tip so the fill covers the edge under drop-shadow.
+  if (side === 'top') {
+    return (
+      <svg
+        width={ARROW_W}
+        height={ARROW_H}
+        viewBox={`0 0 ${ARROW_W} ${ARROW_H}`}
+        aria-hidden
+        className="absolute fill-surface-overlay"
+        style={{ left: offset, top: '100%', marginTop: -1 }}
+      >
+        <polygon points={`0,0 ${ARROW_W},0 ${ARROW_W / 2},${ARROW_H}`} />
+      </svg>
+    );
+  }
+  if (side === 'bottom') {
+    return (
+      <svg
+        width={ARROW_W}
+        height={ARROW_H}
+        viewBox={`0 0 ${ARROW_W} ${ARROW_H}`}
+        aria-hidden
+        className="absolute fill-surface-overlay"
+        style={{ left: offset, bottom: '100%', marginBottom: -1 }}
+      >
+        <polygon points={`0,${ARROW_H} ${ARROW_W},${ARROW_H} ${ARROW_W / 2},0`} />
+      </svg>
+    );
+  }
+  if (side === 'left') {
+    // Tip left of anchor → arrow on the tip's right edge, points right.
+    return (
+      <svg
+        width={ARROW_H}
+        height={ARROW_W}
+        viewBox={`0 0 ${ARROW_H} ${ARROW_W}`}
+        aria-hidden
+        className="absolute fill-surface-overlay"
+        style={{ left: '100%', top: offset, marginLeft: -1 }}
+      >
+        <polygon points={`0,0 0,${ARROW_W} ${ARROW_H},${ARROW_W / 2}`} />
+      </svg>
+    );
+  }
+  // Tip right of anchor → arrow on the tip's left edge, points left.
+  return (
+    <svg
+      width={ARROW_H}
+      height={ARROW_W}
+      viewBox={`0 0 ${ARROW_H} ${ARROW_W}`}
+      aria-hidden
+      className="absolute fill-surface-overlay"
+      style={{ right: '100%', top: offset, marginRight: -1 }}
+    >
+      <polygon points={`${ARROW_H},0 ${ARROW_H},${ARROW_W} 0,${ARROW_W / 2}`} />
+    </svg>
+  );
+}
+function clamp(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function placeHint(
+  anchor: DOMRect,
+  tipW: number,
+  tipH: number,
+  preferred: HintSide,
+  align: HintAlign,
+): HintPlacement {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const gap = SIDE_OFFSET + ARROW_H;
+
+  const alignX = () => {
+    if (align === 'start') return anchor.left;
+    if (align === 'end') return anchor.right - tipW;
+    return anchor.left + anchor.width / 2 - tipW / 2;
+  };
+  const alignY = () => {
+    if (align === 'start') return anchor.top;
+    if (align === 'end') return anchor.bottom - tipH;
+    return anchor.top + anchor.height / 2 - tipH / 2;
+  };
+
+  const candidates: HintSide[] = [preferred];
+  for (const s of ['top', 'bottom', 'left', 'right'] as HintSide[]) {
+    if (!candidates.includes(s)) candidates.push(s);
+  }
+
+  for (const side of candidates) {
+    let top = 0;
+    let left = 0;
+    if (side === 'top') {
+      top = anchor.top - tipH - gap;
+      left = alignX();
+    } else if (side === 'bottom') {
+      top = anchor.bottom + gap;
+      left = alignX();
+    } else if (side === 'left') {
+      left = anchor.left - tipW - gap;
+      top = alignY();
+    } else {
+      left = anchor.right + gap;
+      top = alignY();
+    }
+
+    left = clamp(left, COLLISION.left, vw - tipW - COLLISION.right);
+    top = clamp(top, COLLISION.top, vh - tipH - COLLISION.bottom);
+
+    const fits =
+      side === 'top'
+        ? anchor.top - tipH - gap >= COLLISION.top - 1
+        : side === 'bottom'
+          ? anchor.bottom + gap + tipH <= vh - COLLISION.bottom + 1
+          : side === 'left'
+            ? anchor.left - tipW - gap >= COLLISION.left - 1
+            : anchor.right + gap + tipW <= vw - COLLISION.right + 1;
+
+    if (fits || side === candidates[candidates.length - 1]) {
+      const arrowOffset =
+        side === 'top' || side === 'bottom'
+          ? clamp(
+              anchor.left + anchor.width / 2 - left - ARROW_W / 2,
+              8,
+              Math.max(8, tipW - ARROW_W - 8),
+            )
+          : clamp(
+              anchor.top + anchor.height / 2 - top - ARROW_W / 2,
+              8,
+              Math.max(8, tipH - ARROW_W - 8),
+            );
+      return { top, left, side, arrowOffset };
+    }
+  }
+
+  return { top: anchor.top, left: anchor.left, side: preferred, arrowOffset: tipW / 2 };
+}
+
+function HintControllerRoot({ children }: { children: React.ReactNode }) {
+  const suspended = useHintsSuspended();
+  const [active, setActive] = React.useState<HintRequest | null>(null);
+  const activeRef = React.useRef<HintRequest | null>(null);
+  const showTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastHiddenAt = React.useRef(0);
+
+  React.useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+
+  React.useEffect(() => {
+    if (!suspended) return;
+    if (showTimer.current) clearTimeout(showTimer.current);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    setActive(null);
+  }, [suspended]);
+
+  const api = React.useMemo<HintController>(
+    () => ({
+      show(req) {
+        if (suspended) return;
+        if (hideTimer.current) {
+          clearTimeout(hideTimer.current);
+          hideTimer.current = null;
+        }
+        // Already open → retarget instantly (toolbar slide).
+        if (activeRef.current) {
+          if (showTimer.current) {
+            clearTimeout(showTimer.current);
+            showTimer.current = null;
+          }
+          setActive(req);
+          return;
+        }
+        if (showTimer.current) clearTimeout(showTimer.current);
+        const delay = Date.now() - lastHiddenAt.current < SKIP_DELAY_MS ? 0 : SHOW_DELAY_MS;
+        showTimer.current = setTimeout(() => {
+          showTimer.current = null;
+          setActive(req);
+        }, delay);
+      },
+      hide(anchor) {
+        if (showTimer.current) {
+          clearTimeout(showTimer.current);
+          showTimer.current = null;
+        }
+        // A neighbor may already have claimed the tip.
+        if (activeRef.current && activeRef.current.anchor !== anchor) return;
+        if (hideTimer.current) clearTimeout(hideTimer.current);
+        hideTimer.current = setTimeout(() => {
+          hideTimer.current = null;
+          setActive(null);
+          lastHiddenAt.current = Date.now();
+        }, HIDE_GRACE_MS);
+      },
+    }),
+    [suspended],
+  );
+
+  return (
+    <HintControllerContext.Provider value={api}>
+      {children}
+      <HintOverlay active={active} />
+    </HintControllerContext.Provider>
+  );
+}
+
+function HintOverlay({ active }: { active: HintRequest | null }) {
+  const tipRef = React.useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = React.useState<HintPlacement | null>(null);
+  const [shown, setShown] = React.useState(false);
+  const [slide, setSlide] = React.useState(false);
+  const openRef = React.useRef(false);
+
+  React.useLayoutEffect(() => {
+    if (!active) {
+      setShown(false);
+      setSlide(false);
+      openRef.current = false;
+      setPlacement(null);
+      return;
+    }
+    const tip = tipRef.current;
+    if (!tip) return;
+
+    const measure = () => {
+      if (!active.anchor.isConnected) return;
+      const anchor = active.anchor.getBoundingClientRect();
+      const tipRect = tip.getBoundingClientRect();
+      const next = placeHint(
+        anchor,
+        tipRect.width || tip.offsetWidth,
+        tipRect.height || tip.offsetHeight,
+        active.side,
+        active.align,
+      );
+      setPlacement(next);
+      setShown(true);
+      // Retarget while already open → slide; first open snaps.
+      setSlide(openRef.current);
+      openRef.current = true;
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(tip);
+    ro.observe(active.anchor);
+    window.addEventListener('scroll', measure, true);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('resize', measure);
+    };
+  }, [active]);
+
+  if (!active && !placement) return null;
+
+  const side = placement?.side ?? active?.side ?? 'top';
+
+  const node = (
+    <div
+      ref={tipRef}
+      role="tooltip"
+      aria-hidden={!active}
+      className={cn(
+        'pointer-events-none fixed max-w-[min(20rem,calc(100vw-16px))] rounded-md px-2.5 py-1.5 text-xs text-foreground [overflow-wrap:anywhere]',
+        TIP_Z,
+        tipSurfaceClass,
+        shown && active ? 'opacity-100' : 'opacity-0',
+        slide
+          ? 'transition-[top,left,opacity] duration-150 ease-out'
+          : 'transition-opacity duration-100',
+        active?.className,
+      )}
+      style={{
+        top: placement?.top ?? -9999,
+        left: placement?.left ?? -9999,
+        visibility: placement ? 'visible' : 'hidden',
+      }}
+    >
+      {active?.label}
+      {placement && <HintArrow side={side} offset={placement.arrowOffset} />}
+    </div>
+  );
+
+  return createPortal(node, document.body);
+}
+
 export function Hint({
   label,
   children,
-  side,
+  side = 'top',
+  align = 'center',
   className,
   triggerClassName,
   disabled = false,
 }: {
   label: React.ReactNode;
   children: React.ReactNode;
-  side?: 'top' | 'bottom' | 'left' | 'right';
+  side?: HintSide;
+  /** Anchor along the preferred side. Use `start` for wide path / truncated-label triggers. */
+  align?: HintAlign;
   className?: string;
   /** Layout on the hover target (e.g. `min-w-0 flex-1` for truncated path rows). */
   triggerClassName?: string;
   /** Force this tip closed (per-control). Prefer `TooltipProvider suspendHints` for app-wide mute. */
   disabled?: boolean;
 }) {
-  const suspended = React.useContext(HintsSuspendedContext);
-  // disableHoverableContent: Radix's grace area keeps the previous tip open when
-  // the pointer moves sideways onto an adjacent trigger (toolbar icons). Content
-  // is already pointer-events-none, so hoverable content adds no value.
-  //
-  // Span wrapper: disabled buttons use pointer-events-none, so asChild on the
-  // button itself never receives hover. The span stays hittable (Radix pattern).
+  const suspended = useHintsSuspended();
+  const api = React.useContext(HintControllerContext);
+  const triggerRef = React.useRef<HTMLSpanElement>(null);
+
+  // Span wrapper: disabled buttons use pointer-events-none, so the span stays hittable.
   return (
-    <Tooltip
-      open={disabled || suspended ? false : undefined}
-      delayDuration={400}
-      disableHoverableContent
+    <span
+      ref={triggerRef}
+      className={cn('inline-flex max-w-full', triggerClassName)}
+      onPointerEnter={() => {
+        if (disabled || suspended || !api || !triggerRef.current) return;
+        api.show({
+          anchor: triggerRef.current,
+          label,
+          side,
+          align,
+          className,
+        });
+      }}
+      onPointerLeave={() => {
+        if (!api || !triggerRef.current) return;
+        api.hide(triggerRef.current);
+      }}
     >
-      <TooltipTrigger asChild>
-        <span className={cn('inline-flex max-w-full', triggerClassName)}>{children}</span>
-      </TooltipTrigger>
-      <TooltipContent side={side} className={className}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
+      {children}
+    </span>
   );
 }
