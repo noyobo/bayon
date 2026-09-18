@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
-import { Avatar } from '@/components/Avatar';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { DEFAULT_GRAPH_COLUMNS, type GraphColumns } from '@/features/ui/store';
@@ -28,28 +27,30 @@ export const REORDER_HANDLE_WIDTH = 40;
 export const ROW_HEIGHT = 32;
 export const GRAPH_ROW_INSET_CLASS = 'px-1.5';
 export const REF_COL_WIDTH = 150;
-export const GUTTER_GAP = 10;
+export const GUTTER_GAP = 8;
 export const AUTHOR_COL_WIDTH = 112;
 const OVERFLOW_BADGE_WIDTH = 34;
 const CHAR_WIDTH = 6.4;
 const CHIP_PADDING = 18;
 const CHIP_ICON = 14;
-export const LANE_WIDTH = 20;
-export const LANE_WIDTH_MIN = 11;
-export const GUTTER_MAX_WIDTH = 190;
-export const GUTTER_BASE = 18;
-const NODE_RADIUS = 4;
-export const AVATAR_SIZE = 20;
+/** Cursor-tight lane pitch; compresses further when maxLane is high. */
+export const LANE_WIDTH = 12;
+export const LANE_WIDTH_MIN = 8;
+export const GUTTER_MAX_WIDTH = 112;
+export const GUTTER_BASE = 10;
+export const NODE_RADIUS = 3.5;
+/** Matches `group-hover/graph:scale-[1.55]` so scaled nodes don't cover text. */
+export const NODE_HOVER_SCALE = 1.55;
 const TAIL_HEIGHT = 22;
-export const NODE_RING = 2;
-export const NODE_HALO = 1.5;
+export const NODE_RING = 1.5;
+export const NODE_HALO = 1;
 
 export function laneColor(color: number): string {
   return `hsl(var(--graph-${color % 10}))`;
 }
 
 export const laneX = (lane: number, laneWidth: number = LANE_WIDTH) =>
-  AVATAR_SIZE / 2 + NODE_RING + NODE_HALO + 1 + lane * laneWidth;
+  NODE_RADIUS + NODE_RING + NODE_HALO + 1 + lane * laneWidth;
 
 export function GraphTailDefs() {
   return (
@@ -83,65 +84,77 @@ export function gutterWidthFor(maxLane: number, laneWidth: number): number {
   return GUTTER_BASE + (maxLane + 1) * laneWidth;
 }
 
-/** Preview single-avatar gutter — square with the row (`ROW_HEIGHT`), no trailing gap. */
-export const COMPACT_GUTTER_WIDTH = ROW_HEIGHT;
-export const COMPACT_GUTTER_GAP = 0;
-const CY = ROW_HEIGHT / 2;
-
-function StashNode({ color }: { color?: number }) {
-  return (
-    <span
-      role="img"
-      aria-label="Stash"
-      className="flex items-center justify-center"
-      style={{
-        width: AVATAR_SIZE,
-        height: AVATAR_SIZE,
-        color: color === undefined ? 'hsl(var(--muted-foreground))' : laneColor(color),
-      }}
-    >
-      <Archive className="size-3" />
-    </span>
-  );
+/** Cursor wrap: message clears this lane's node (incl. hover scale). */
+export function contentInsetFor(lane: number, laneWidth: number = LANE_WIDTH): number {
+  return laneX(lane, laneWidth) + NODE_RADIUS * NODE_HOVER_SCALE + GUTTER_GAP;
 }
+
+/** Clear node + merge/passing/closing lanes so curves don't cover the message. */
+export function contentInsetForRow(
+  row: {
+    node: { lane: number; merges: { lane: number }[]; closing: { lane: number }[] };
+    passing: { lane: number }[];
+  },
+  laneWidth: number = LANE_WIDTH,
+): number {
+  let right = row.node.lane;
+  for (const p of row.passing) right = Math.max(right, p.lane);
+  for (const m of row.node.merges) right = Math.max(right, m.lane);
+  for (const c of row.node.closing) right = Math.max(right, c.lane);
+  return contentInsetFor(right, laneWidth);
+}
+
+const CY = ROW_HEIGHT / 2;
+const STASH_ICON = 10;
+/** Bleed past the row so adjacent virtual rows don't flash a seam on hover. */
+const Y0 = -1;
+const Y1 = ROW_HEIGHT + 1;
+const NODE_HOVER_CLASS =
+  'origin-center transition-transform duration-150 ease-out group-hover/graph:scale-[1.55]';
 
 function GraphGutter({
   row,
   width,
   laneWidth,
-  author,
   hasRefs,
   isStash,
   showTail,
-  gap = GUTTER_GAP,
+  /** Draw a dashed stub up to the sticky WIP row (HEAD tip has no hasIncoming). */
+  linkWip = false,
+  unpushed = false,
 }: {
   row: GraphRowData;
   width: number;
   laneWidth: number;
-  author: CommitInfo['author'];
   hasRefs: boolean;
   isStash: boolean;
   showTail: boolean;
-  gap?: number;
+  linkWip?: boolean;
+  unpushed?: boolean;
 }) {
   const { node, passing } = row;
   const x = (lane: number) => laneX(lane, laneWidth);
-  const nx = Math.min(x(node.lane), width - AVATAR_SIZE / 2 - NODE_RING - NODE_HALO - 1);
-  const total = width + gap;
+  const nx = Math.min(x(node.lane), width - NODE_RADIUS - NODE_RING - NODE_HALO - 1);
+  const stroke = laneColor(node.color);
+  const nodeOrigin = { transformOrigin: `${nx}px ${CY}px` } as const;
+  const drawIncoming = node.hasIncoming || linkWip;
+  const nodeR = unpushed && !isStash ? 6 : node.isMerge ? NODE_RADIUS : NODE_RADIUS;
+  const unpushedNode = unpushed && !isStash;
   return (
     <div
       data-graph-gutter
-      className="relative shrink-0 overflow-hidden"
-      style={{ width: total, height: ROW_HEIGHT }}
+      className="pointer-events-none absolute top-0 left-0 z-[1] overflow-visible"
+      style={{ width, height: ROW_HEIGHT }}
+      aria-hidden={!unpushedNode}
     >
-      <svg width={total} height={ROW_HEIGHT} aria-hidden>
+      <svg width={width} height={ROW_HEIGHT} className="overflow-visible">
         {showTail && (
           <>
             <rect
               data-graph-tail
               x={nx}
               y={CY - TAIL_HEIGHT / 2}
-              width={Math.max(0, total - nx - 1)}
+              width={Math.max(0, width - nx - 1)}
               height={TAIL_HEIGHT}
               rx={TAIL_HEIGHT / 2}
               fill={`url(#graph-tail-${node.color % 10})`}
@@ -149,7 +162,7 @@ function GraphGutter({
             <rect
               x={nx + 0.5}
               y={CY - TAIL_HEIGHT / 2 + 0.5}
-              width={Math.max(0, total - nx - 2)}
+              width={Math.max(0, width - nx - 2)}
               height={TAIL_HEIGHT - 1}
               rx={(TAIL_HEIGHT - 1) / 2}
               fill="none"
@@ -164,7 +177,7 @@ function GraphGutter({
             y1={CY}
             x2={nx}
             y2={CY}
-            stroke={laneColor(node.color)}
+            stroke={stroke}
             strokeOpacity={0.45}
             strokeWidth={1}
           />
@@ -173,76 +186,115 @@ function GraphGutter({
           <line
             key={`p${p.lane}`}
             x1={x(p.lane)}
-            y1={0}
+            y1={Y0}
             x2={x(p.lane)}
-            y2={ROW_HEIGHT}
+            y2={Y1}
             stroke={laneColor(p.color)}
-            strokeWidth={2}
+            strokeWidth={1.5}
           />
         ))}
         {node.closing.map((c) => (
           <path
             key={`c${c.lane}`}
-            d={`M ${x(c.lane)} 0 C ${x(c.lane)} ${CY}, ${nx} ${CY * 0.4}, ${nx} ${CY}`}
+            d={`M ${x(c.lane)} ${Y0} C ${x(c.lane)} ${CY}, ${nx} ${CY * 0.4}, ${nx} ${CY}`}
             stroke={laneColor(c.color)}
-            strokeWidth={2}
+            strokeWidth={1.5}
             fill="none"
           />
         ))}
         {node.merges.map((m) => (
           <path
             key={`m${m.lane}`}
-            d={`M ${nx} ${CY} C ${x(m.lane)} ${CY * 1.6}, ${x(m.lane)} ${CY}, ${x(m.lane)} ${ROW_HEIGHT}`}
+            d={`M ${nx} ${CY} C ${x(m.lane)} ${CY * 1.6}, ${x(m.lane)} ${CY}, ${x(m.lane)} ${Y1}`}
             stroke={laneColor(m.color)}
-            strokeWidth={2}
+            strokeWidth={1.5}
             fill="none"
           />
         ))}
-        {node.hasIncoming && (
-          <line x1={nx} y1={0} x2={nx} y2={CY} stroke={laneColor(node.color)} strokeWidth={2} />
-        )}
-        {node.continues && (
+        {drawIncoming && (
           <line
+            data-graph-wip-link={linkWip && !node.hasIncoming ? 'true' : undefined}
             x1={nx}
-            y1={CY}
+            y1={linkWip ? -8 : Y0}
             x2={nx}
-            y2={ROW_HEIGHT}
-            stroke={laneColor(node.color)}
-            strokeWidth={2}
+            y2={CY}
+            stroke={linkWip && !node.hasIncoming ? 'hsl(var(--primary))' : stroke}
+            strokeWidth={1.5}
+            strokeDasharray={linkWip && !node.hasIncoming ? '3 3' : undefined}
           />
         )}
-        {node.isMerge && (
+        {node.continues && (
+          <line x1={nx} y1={CY} x2={nx} y2={Y1} stroke={stroke} strokeWidth={1.5} />
+        )}
+        {isStash ? (
           <circle
             cx={nx}
             cy={CY}
-            r={NODE_RADIUS - 0.5}
+            r={NODE_RADIUS + 0.5}
             fill="hsl(var(--surface))"
-            stroke={laneColor(node.color)}
-            strokeWidth={2}
+            stroke={stroke}
+            strokeWidth={1.5}
+            strokeDasharray="2 1.5"
+            className={NODE_HOVER_CLASS}
+            style={nodeOrigin}
+          />
+        ) : unpushedNode || node.isMerge ? (
+          <circle
+            data-graph-node={unpushedNode ? 'unpushed' : 'merge'}
+            cx={nx}
+            cy={CY}
+            r={nodeR}
+            fill="hsl(var(--surface))"
+            stroke={stroke}
+            strokeWidth={1.75}
+            className={NODE_HOVER_CLASS}
+            style={nodeOrigin}
+          />
+        ) : (
+          <circle
+            data-graph-node="commit"
+            cx={nx}
+            cy={CY}
+            r={NODE_RADIUS}
+            fill={stroke}
+            className={NODE_HOVER_CLASS}
+            style={nodeOrigin}
           />
         )}
       </svg>
-      {!node.isMerge && (
+      {isStash && (
         <span
-          className="absolute overflow-hidden rounded-full"
-          title={isStash ? 'Stash' : author.name}
+          role="img"
+          aria-label="Stash"
+          className="absolute flex items-center justify-center"
           style={{
-            left: nx - AVATAR_SIZE / 2,
-            top: CY - AVATAR_SIZE / 2,
-            width: AVATAR_SIZE,
-            height: AVATAR_SIZE,
-            boxShadow: `0 0 0 ${NODE_HALO}px hsl(var(--background)), 0 0 0 ${NODE_HALO + NODE_RING}px ${laneColor(node.color)}`,
-            background: 'hsl(var(--surface))',
-            outline: isStash ? `1.5px dashed ${laneColor(node.color)}` : undefined,
-            outlineOffset: isStash ? -1.5 : undefined,
+            left: nx - STASH_ICON / 2,
+            top: CY - STASH_ICON / 2,
+            width: STASH_ICON,
+            height: STASH_ICON,
+            color: stroke,
           }}
         >
-          {isStash ? (
-            <StashNode color={node.color} />
-          ) : (
-            <Avatar name={author.name} email={author.email} size={AVATAR_SIZE} />
-          )}
+          <Archive className="size-2.5" />
         </span>
+      )}
+      {unpushedNode && (
+        <Hint label={UNPUSHED_LABEL} side="right">
+          <span
+            role="img"
+            aria-label={UNPUSHED_LABEL}
+            data-graph-unpushed-node
+            className="pointer-events-auto absolute flex items-center justify-center text-primary"
+            style={{
+              left: nx - nodeR,
+              top: CY - nodeR,
+              width: nodeR * 2,
+              height: nodeR * 2,
+            }}
+          >
+            <ArrowUp className="size-2.5" strokeWidth={2.75} aria-hidden />
+          </span>
+        </Hint>
       )}
     </div>
   );
@@ -503,8 +555,6 @@ interface Props {
   columns?: GraphColumns;
   showGutter?: boolean;
   showTail?: boolean;
-  /** Reserve the trailing ↑ column so dates stay aligned while any commit is Unpushed. */
-  showUnpushedSlot?: boolean;
   unpushed?: boolean;
   worktrees?: ReadonlyMap<string, string>;
   resettableBranches?: ReadonlySet<string>;
@@ -525,10 +575,10 @@ interface Props {
   reorderSquashTarget?: boolean;
   /** Non-matching find hit — dimmed and not selectable. */
   findDisabled?: boolean;
-  /** One-lane graph sizes date cells to content. */
+  /** When false, date cells size to content instead of a shared sample width. */
   equalDateWidth?: boolean;
-  /** Preview uses a tighter gutter gap after the single avatar. */
-  gutterGap?: number;
+  /** Connect this row up to the sticky WIP rail (HEAD tip). */
+  linkWip?: boolean;
   onReorderPointerDown?: (event: ReactPointerEvent, oid: string) => void;
 }
 
@@ -541,7 +591,6 @@ export function CommitRow({
   columns = DEFAULT_GRAPH_COLUMNS,
   showGutter = true,
   showTail = true,
-  showUnpushedSlot = false,
   unpushed = false,
   worktrees,
   resettableBranches,
@@ -558,7 +607,7 @@ export function CommitRow({
   reorderSquashTarget = false,
   findDisabled = false,
   equalDateWidth = true,
-  gutterGap = GUTTER_GAP,
+  linkWip = false,
   onReorderPointerDown,
 }: Props) {
   const isMergeCommit = commit.parents.length > 1;
@@ -566,6 +615,10 @@ export function CommitRow({
   const showDateCol = columns.date || reorderMode;
   const reorderLocked = reorderMode && !canReorder;
   const rowInactive = findDisabled || reorderLocked;
+  const wrapInset = showGutter
+    ? contentInsetForRow(row, laneWidth) +
+      (unpushed && !isStash ? (6 - NODE_RADIUS) * NODE_HOVER_SCALE : 0)
+    : 0;
   const refCell = columns.refs ? (
     <RefCell
       refs={commit.refs}
@@ -586,14 +639,9 @@ export function CommitRow({
       aria-disabled={rowInactive || undefined}
       data-graph-oid={commit.oid}
       className={cn(
-        'relative flex h-8 select-none items-center gap-1.5 text-sm',
+        'group/graph relative flex h-8 select-none items-center gap-1.5 overflow-visible text-sm',
         GRAPH_ROW_INSET_CLASS,
         rowInactive ? 'cursor-default opacity-40' : 'cursor-pointer',
-        reorderSquashTarget
-          ? 'bg-primary/20'
-          : selected
-            ? 'bg-primary/10'
-            : !rowInactive && 'hover:bg-surface-raised',
         commit.isHead && 'font-medium',
         reorderDragging && 'opacity-40',
       )}
@@ -623,122 +671,133 @@ export function CommitRow({
         />
       )}
       {refCell}
-      {showGutter && (
-        <GraphGutter
-          row={row}
-          width={gutterWidth}
-          laneWidth={laneWidth}
-          author={commit.author}
-          hasRefs={columns.refs && commit.refs.some((ref) => ref.kind !== 'tag')}
-          isStash={isStash}
-          showTail={showTail}
-          gap={gutterGap}
-        />
-      )}
-      {commit.isHead && commit.refs.length === 0 && <Badge tone="primary">HEAD</Badge>}
-      {columns.message ? (
-        <>
-          {isMergeCommit && <GitMerge className="size-3.5 shrink-0 text-faint" />}
-          <span
-            className={cn(
-              'flex min-w-0 flex-1 items-center gap-1.5',
-              isMergeCommit && !selected && 'text-muted',
-            )}
-            title={commit.summary || undefined}
-          >
-            <span className="min-w-0 truncate">
-              {commit.summary ? (
-                <IssueText
-                  text={stripTrailingIssueParens(commit.summary)}
-                  issues={issueNumbers(commit.summary, commit.body)}
-                />
-              ) : (
-                <span className="text-faint">(no message)</span>
-              )}
-            </span>
-            <IssueChips summary={commit.summary} body={commit.body} />
-          </span>
-        </>
-      ) : null}
-      <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
-      {unpushed ? (
-        <Hint label={UNPUSHED_LABEL} side="bottom">
-          <span
-            role="img"
-            aria-label={UNPUSHED_LABEL}
-            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"
-          >
-            <ArrowUp className="size-2.5" strokeWidth={2.75} aria-hidden />
-          </span>
-        </Hint>
-      ) : showUnpushedSlot ? (
-        <span className="w-4 shrink-0" aria-hidden />
-      ) : null}
-      {columns.author && (
-        <span
-          className="shrink-0 truncate text-[11px] text-muted"
-          style={{ width: AUTHOR_COL_WIDTH }}
-          title={`${commit.author.name} <${commit.author.email}>`}
-        >
-          {commit.author.name}
-        </span>
-      )}
-      {columns.hash && (
-        <button
-          type="button"
-          className={cn(
-            'w-14 shrink-0 rounded px-1 font-mono text-[11px] text-faint hover:bg-surface-overlay hover:text-foreground active:bg-primary/15',
-            columns.message ? 'text-right' : 'text-left',
-          )}
-          title="Copy full hash"
-          onClick={(e) => {
-            e.stopPropagation();
-            void navigator.clipboard.writeText(commit.oid);
-            toast.success('Commit hash copied');
-          }}
-        >
-          {commit.shortOid.slice(0, 7)}
-        </button>
-      )}
-      {showDateCol &&
-        (reorderMode ? (
-          <span
-            className="flex shrink-0 items-center justify-end"
-            style={{ width: REORDER_HANDLE_WIDTH }}
-          >
-            {canReorder ? (
-              <Hint label="Drag to reorder" side="left">
-                <button
-                  type="button"
-                  aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
-                  className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-primary/15"
-                  onClick={(e) => e.stopPropagation()}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    onReorderPointerDown?.(e, commit.oid);
-                  }}
-                >
-                  <SeparatorHorizontal className="size-3.5" aria-hidden />
-                </button>
-              </Hint>
-            ) : (
-              <span
-                className="inline-flex size-7 items-center justify-center text-faint/40"
-                aria-hidden
-              >
-                <BookKey className="size-3.5" />
-              </span>
-            )}
-          </span>
-        ) : (
-          <RelativeTime
-            time={commit.author.time}
-            side="right"
-            equalWidth={equalDateWidth}
-            className="text-[11px] text-faint"
+      <div className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-visible self-stretch">
+        {showGutter && (
+          <GraphGutter
+            row={row}
+            width={gutterWidth}
+            laneWidth={laneWidth}
+            hasRefs={columns.refs && commit.refs.some((ref) => ref.kind !== 'tag')}
+            isStash={isStash}
+            showTail={showTail}
+            linkWip={linkWip}
+            unpushed={unpushed}
           />
-        ))}
-      {!columns.message && <span className="min-w-0 flex-1" />}
+        )}
+        <div
+          data-graph-wrap
+          className={cn(
+            'relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-sm',
+            reorderSquashTarget
+              ? 'bg-primary/20'
+              : selected
+                ? 'bg-primary/10'
+                : !rowInactive && 'hover:bg-surface-raised',
+          )}
+          style={{ marginLeft: wrapInset }}
+        >
+          {commit.isHead && commit.refs.length === 0 && <Badge tone="primary">HEAD</Badge>}
+          {columns.message ? (
+            <>
+              {isMergeCommit && <GitMerge className="size-3.5 shrink-0 text-faint" />}
+              <span
+                className={cn(
+                  'flex min-w-0 flex-1 items-center gap-1.5',
+                  isMergeCommit && !selected && 'text-muted',
+                )}
+                title={commit.summary || undefined}
+              >
+                <span className="min-w-0 truncate">
+                  {commit.summary ? (
+                    <IssueText
+                      text={stripTrailingIssueParens(commit.summary)}
+                      issues={issueNumbers(commit.summary, commit.body)}
+                    />
+                  ) : (
+                    <span className="text-faint">(no message)</span>
+                  )}
+                </span>
+                <IssueChips summary={commit.summary} body={commit.body} />
+                {!columns.author && (
+                  <span
+                    className="max-w-[7rem] shrink-0 truncate text-[11px] text-muted"
+                    title={`${commit.author.name} <${commit.author.email}>`}
+                  >
+                    {commit.author.name}
+                  </span>
+                )}
+              </span>
+            </>
+          ) : (
+            <span className="min-w-0 flex-1" />
+          )}
+          <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
+          {columns.author && (
+            <span
+              className="shrink-0 truncate text-[11px] text-muted"
+              style={{ width: AUTHOR_COL_WIDTH }}
+              title={`${commit.author.name} <${commit.author.email}>`}
+            >
+              {commit.author.name}
+            </span>
+          )}
+          {columns.hash && (
+            <button
+              type="button"
+              className={cn(
+                'w-14 shrink-0 rounded px-1 font-mono text-[11px] text-faint hover:bg-surface-overlay hover:text-foreground active:bg-primary/15',
+                columns.message ? 'text-right' : 'text-left',
+              )}
+              title="Copy full hash"
+              onClick={(e) => {
+                e.stopPropagation();
+                void navigator.clipboard.writeText(commit.oid);
+                toast.success('Commit hash copied');
+              }}
+            >
+              {commit.shortOid.slice(0, 7)}
+            </button>
+          )}
+          {showDateCol &&
+            (reorderMode ? (
+              <span
+                className="flex shrink-0 items-center justify-end"
+                style={{ width: REORDER_HANDLE_WIDTH }}
+              >
+                {canReorder ? (
+                  <Hint label="Drag to reorder" side="left">
+                    <button
+                      type="button"
+                      aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
+                      className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-primary/15"
+                      onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onReorderPointerDown?.(e, commit.oid);
+                      }}
+                    >
+                      <SeparatorHorizontal className="size-3.5" aria-hidden />
+                    </button>
+                  </Hint>
+                ) : (
+                  <span
+                    className="inline-flex size-7 items-center justify-center text-faint/40"
+                    aria-hidden
+                  >
+                    <BookKey className="size-3.5" />
+                  </span>
+                )}
+              </span>
+            ) : (
+              <RelativeTime
+                time={commit.author.time}
+                side="right"
+                equalWidth={equalDateWidth}
+                className="text-[11px] text-faint"
+              />
+            ))}
+        </div>
+      </div>
     </div>
   );
 }

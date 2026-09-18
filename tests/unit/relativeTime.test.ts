@@ -27,10 +27,13 @@ describe('RelativeTime', () => {
       'utf8',
     );
     expect(graph).toContain('equalDateWidth={false}');
-    expect(graph).toContain('COMPACT_GUTTER_WIDTH');
-    expect(graph).toContain('COMPACT_GUTTER_GAP');
+    expect(graph).toContain('laneWidthFor(maxLane)');
+    expect(graph).toContain('gutterWidthFor(maxLane, laneWidth)');
+    expect(graph).toContain('contentInsetFor');
     expect(row).toContain('equalWidth={equalDateWidth}');
-    expect(row).toContain('COMPACT_GUTTER_WIDTH = ROW_HEIGHT');
-    expect(row).toContain('COMPACT_GUTTER_GAP = 0');
+    expect(row).toContain('data-graph-node="commit"');
+    expect(row).toContain('data-graph-node="merge"');
+    expect(row).toContain('data-graph-wrap');
+    expect(row).not.toContain('Avatar');
   });
 });

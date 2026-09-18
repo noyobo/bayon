@@ -68,8 +68,9 @@ const errorText = (error: unknown) =>
 const emptyFilters = (): GraphFilters => ({ branch: '' });
 
 function historyBranch(filters: GraphFilters): string | undefined {
+  // No filter → all refs (engine push_glob). Filter → that tip only.
   if (filters.branch) return filters.branch;
-  return useRepo.getState().repo?.headBranch || undefined;
+  return undefined;
 }
 
 const sameQuery = (a: FindQuery | null, b: FindQuery) =>

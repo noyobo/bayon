@@ -7,11 +7,12 @@ import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
 import { modKey } from '@/shared/utils';
 import {
-  AVATAR_SIZE,
+  contentInsetFor,
   GRAPH_ROW_INSET_CLASS,
-  GUTTER_GAP,
+  LANE_WIDTH,
   laneX,
   NODE_HALO,
+  NODE_RADIUS,
   NODE_RING,
   REF_COL_WIDTH,
   ROW_HEIGHT,
@@ -42,16 +43,19 @@ function WipCountBadge({
 
 export function WipRow({
   gutterWidth,
-  gutterGap = GUTTER_GAP,
   showRefs = true,
   showGutter = true,
-  /** Reserve the graph date / Move column so badges line up with commit rows. */
-  trailingWidth,
+  /** HEAD commit lane — dashed connector targets this lane. */
+  headLane = 0,
+  laneWidth = LANE_WIDTH,
+  /** Reserved for date / Move column alignment with commit rows. */
+  trailingWidth: _trailingWidth,
 }: {
   gutterWidth: number;
-  gutterGap?: number;
   showRefs?: boolean;
   showGutter?: boolean;
+  headLane?: number;
+  laneWidth?: number;
   trailingWidth?: number;
 }) {
   const status = useRepo((s) => s.status);
@@ -95,6 +99,11 @@ export function WipRow({
     </Hint>
   );
 
+  const cx = laneX(headLane, laneWidth);
+  const cy = ROW_HEIGHT / 2;
+  const nodeR = NODE_RADIUS + 0.5;
+  const wrapInset = showGutter ? contentInsetFor(headLane, laneWidth) : 0;
+
   return (
     <div
       role="row"
@@ -102,7 +111,7 @@ export function WipRow({
       aria-label={`${counts.total} uncommitted file change${counts.total === 1 ? '' : 's'}`}
       onClick={focusWorkingCopy}
       className={cn(
-        'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-hidden border-b border-dashed border-primary/40 text-sm',
+        'sticky top-0 z-10 flex cursor-pointer select-none items-center gap-2 overflow-visible border-b border-dashed border-primary/40 text-sm',
         GRAPH_ROW_INSET_CLASS,
         stickyGlassClass,
         'transition-colors hover:bg-primary/10',
@@ -111,71 +120,88 @@ export function WipRow({
       style={{ height: ROW_HEIGHT }}
     >
       {showRefs && <span className="h-full shrink-0" style={{ width: REF_COL_WIDTH }} />}
-      {showGutter && (
-        <div
-          className="relative shrink-0"
-          style={{ width: gutterWidth + gutterGap, height: ROW_HEIGHT }}
-        >
-          <svg width={gutterWidth + gutterGap} height={ROW_HEIGHT} aria-hidden>
-            <line
-              x1={laneX(0)}
-              y1={ROW_HEIGHT / 2}
-              x2={laneX(0)}
-              y2={ROW_HEIGHT}
-              stroke="hsl(var(--primary))"
-              strokeWidth={2}
-              strokeDasharray="3 3"
-            />
-          </svg>
-          <span
+      <div className="relative flex h-full min-w-0 flex-1 items-center gap-2 overflow-visible self-stretch">
+        {showGutter && (
+          <div
+            data-graph-gutter
+            className="pointer-events-none absolute top-0 left-0 z-[1] overflow-visible"
+            style={{ width: gutterWidth, height: ROW_HEIGHT }}
             aria-hidden
-            className="absolute flex items-center justify-center overflow-hidden rounded-full text-primary"
-            style={{
-              left: laneX(0) - AVATAR_SIZE / 2,
-              top: ROW_HEIGHT / 2 - AVATAR_SIZE / 2,
-              width: AVATAR_SIZE,
-              height: AVATAR_SIZE,
-              boxShadow: `0 0 0 ${NODE_HALO}px hsl(var(--background)), 0 0 0 ${NODE_HALO + NODE_RING}px hsl(var(--primary))`,
-              background: 'hsl(var(--surface))',
-              outline: '1.5px dashed hsl(var(--primary))',
-              outlineOffset: -1.5,
-            }}
           >
-            <Pencil className="size-3" />
+            <svg width={gutterWidth} height={ROW_HEIGHT} className="overflow-visible">
+              {/* Full-height dashed rail: top of WIP → node → into HEAD below */}
+              <line
+                x1={cx}
+                y1={-1}
+                x2={cx}
+                y2={ROW_HEIGHT + 8}
+                stroke="hsl(var(--primary))"
+                strokeWidth={1.5}
+                strokeDasharray="3 3"
+              />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={nodeR}
+                fill="hsl(var(--surface))"
+                stroke="hsl(var(--primary))"
+                strokeWidth={NODE_RING}
+                strokeDasharray="2 1.5"
+              />
+            </svg>
+            <span
+              aria-hidden
+              className="pointer-events-none absolute flex items-center justify-center text-primary"
+              style={{
+                left: cx - NODE_RADIUS,
+                top: cy - NODE_RADIUS,
+                width: NODE_RADIUS * 2,
+                height: NODE_RADIUS * 2,
+                boxShadow: `0 0 0 ${NODE_HALO}px hsl(var(--background))`,
+              }}
+            >
+              <Pencil className="size-2" />
+            </span>
+          </div>
+        )}
+        <div
+          data-graph-wrap
+          className="relative flex h-full min-w-0 flex-1 items-center gap-2"
+          style={{ marginLeft: wrapInset }}
+        >
+          <span className="shrink-0 font-mono text-xs text-primary">// WIP</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-xs text-primary">
+            {counts.total} uncommitted file change{counts.total === 1 ? '' : 's'}
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            {focusMessageButton}
+            {counts.conflicted > 0 && (
+              <WipCountBadge
+                tone="danger"
+                count={counts.conflicted}
+                noun="conflicted"
+                icon={<AlertTriangle className="size-3" aria-hidden />}
+              />
+            )}
+            {counts.staged > 0 && (
+              <WipCountBadge
+                tone="success"
+                count={counts.staged}
+                noun="staged"
+                icon={<CircleCheck className="size-3" aria-hidden />}
+              />
+            )}
+            {counts.unstaged > 0 && (
+              <WipCountBadge
+                tone="info"
+                count={counts.unstaged}
+                noun="modified"
+                icon={<FileDiff className="size-3" aria-hidden />}
+              />
+            )}
           </span>
         </div>
-      )}
-      <span className="shrink-0 font-mono text-xs text-primary">// WIP</span>
-      <span className="min-w-0 flex-1 truncate font-mono text-xs text-primary">
-        {counts.total} uncommitted file change{counts.total === 1 ? '' : 's'}
-      </span>
-      <span className="flex shrink-0 items-center gap-1">
-        {focusMessageButton}
-        {counts.conflicted > 0 && (
-          <WipCountBadge
-            tone="danger"
-            count={counts.conflicted}
-            noun="conflicted"
-            icon={<AlertTriangle className="size-3" aria-hidden />}
-          />
-        )}
-        {counts.staged > 0 && (
-          <WipCountBadge
-            tone="success"
-            count={counts.staged}
-            noun="staged"
-            icon={<CircleCheck className="size-3" aria-hidden />}
-          />
-        )}
-        {counts.unstaged > 0 && (
-          <WipCountBadge
-            tone="info"
-            count={counts.unstaged}
-            noun="modified"
-            icon={<FileDiff className="size-3" aria-hidden />}
-          />
-        )}
-      </span>
+      </div>
     </div>
   );
 }

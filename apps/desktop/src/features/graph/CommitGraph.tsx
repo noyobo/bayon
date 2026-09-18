@@ -2,7 +2,6 @@ import {
   type CommitInfo,
   filterSelectionToChain,
   firstParentChainFromHead,
-  flatGraphRows,
   planGraphReorder,
   type RefInfo,
   rangeSelectOnChain,
@@ -72,11 +71,11 @@ import { CommitDragGhost } from './CommitDragGhost';
 import { GraphFindBar } from './GraphFindBar';
 import {
   AUTHOR_COL_WIDTH,
-  COMPACT_GUTTER_GAP,
-  COMPACT_GUTTER_WIDTH,
   CommitRow,
+  contentInsetFor,
   GRAPH_ROW_INSET_CLASS,
-  LANE_WIDTH,
+  gutterWidthFor,
+  laneWidthFor,
   REF_COL_WIDTH,
   REORDER_HANDLE_WIDTH,
   ROW_HEIGHT,
@@ -117,6 +116,8 @@ export function CommitGraph() {
   const remotes = useRepo((s) => s.remotes);
   const unpushedOidList = useRepo((s) => s.unpushedOids);
   const commits = useGraph((s) => s.commits);
+  const listRows = useGraph((s) => s.rows);
+  const maxLane = useGraph((s) => s.maxLane);
   const hasMore = useGraph((s) => s.hasMore);
   const historyTotal = useGraph((s) => s.total);
   const loading = useGraph((s) => s.loading);
@@ -232,7 +233,6 @@ export function CommitGraph() {
   };
 
   const listCommits = commits;
-  const listRows = flatGraphRows(commits, 0, hasMore);
 
   const finishReorderDrag = async (drag: NonNullable<typeof dragRef.current>) => {
     const drop = drag.drop;
@@ -502,10 +502,14 @@ export function CommitGraph() {
     clearPendingScroll();
   }, [pendingScrollIndex, listRows.length, virtualizer, clearPendingScroll]);
 
-  const laneWidth = LANE_WIDTH;
-  const gutterWidth = COMPACT_GUTTER_WIDTH;
-  const gutterGap = COMPACT_GUTTER_GAP;
+  const laneWidth = laneWidthFor(maxLane);
+  const gutterWidth = gutterWidthFor(maxLane, laneWidth);
   const filtersActive = Boolean(filters.branch);
+  const headLane =
+    listRows.find((r) => r.node.oid === headOid)?.node.lane ??
+    listRows.find((_, i) => commits[i]?.isHead)?.node.lane ??
+    0;
+  const headerInset = contentInsetFor(0, laneWidth);
 
   const moveSelection = (step: 1 | -1 | 'home' | 'end') => {
     const ui = useUi.getState();
@@ -733,7 +737,6 @@ export function CommitGraph() {
   );
 
   const unpushedOids = new Set(unpushedOidList);
-  const showUnpushedSlot = unpushedOids.size > 0;
 
   return (
     <section className="relative flex h-full flex-col bg-transparent" aria-label="Commit history">
@@ -818,209 +821,200 @@ export function CommitGraph() {
         onKeyDown={onGraphKeyDown}
         onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
       >
-          <div
-            className={cn(
-              'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface text-[10px] font-semibold uppercase tracking-wide text-faint',
-              GRAPH_ROW_INSET_CLASS,
-            )}
-            aria-hidden
-          >
-            {graphColumns.refs && (
-              <span className="-mr-2 shrink-0 truncate" style={{ width: REF_COL_WIDTH }}>
-                Branch
-              </span>
-            )}
-            <span
-              className="shrink-0 truncate"
-              style={{ width: gutterWidth, marginRight: gutterGap }}
-            />
-            {graphColumns.message && (
-              <span className="min-w-0 flex-1 truncate">
-                Message
-                {(historyTotal != null || commits.length > 0) && (
-                  <span className="ml-1 font-normal normal-case tracking-normal">
-                    (
-                    {historyTotal != null
-                      ? historyTotal.toLocaleString()
-                      : `${commits.length.toLocaleString()}${hasMore ? '+' : ''}`}
-                    )
-                  </span>
-                )}
-              </span>
-            )}
-            {showUnpushedSlot && <span className="w-4 shrink-0" />}
-            {graphColumns.author && (
-              <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
-                Author
-              </span>
-            )}
-            {graphColumns.hash && (
-              <span
-                className={cn('w-14 shrink-0', graphColumns.message ? 'text-right' : 'text-left')}
-              >
-                Hash
-              </span>
-            )}
-            {displayColumns.date &&
-              (reorderMode ? (
-                <span
-                  className="flex shrink-0 items-center justify-end tracking-normal"
-                  style={{ width: REORDER_HANDLE_WIDTH }}
-                >
-                  Move
+        <div
+          className={cn(
+            'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface text-[10px] font-semibold uppercase tracking-wide text-faint',
+            GRAPH_ROW_INSET_CLASS,
+          )}
+          aria-hidden
+        >
+          {graphColumns.refs && (
+            <span className="-mr-2 shrink-0 truncate" style={{ width: REF_COL_WIDTH }}>
+              Branch
+            </span>
+          )}
+          <span className="shrink-0 truncate" style={{ width: headerInset }} />
+          {graphColumns.message && (
+            <span className="min-w-0 flex-1 truncate">
+              Message
+              {(historyTotal != null || commits.length > 0) && (
+                <span className="ml-1 font-normal normal-case tracking-normal">
+                  (
+                  {historyTotal != null
+                    ? historyTotal.toLocaleString()
+                    : `${commits.length.toLocaleString()}${hasMore ? '+' : ''}`}
+                  )
                 </span>
-              ) : (
-                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-faint">
-                  Date
-                </span>
-              ))}
-            {!graphColumns.message && <span className="min-w-0 flex-1" />}
-          </div>
-          <div
-            ref={scrollRef}
-            className="relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none"
-          >
-            <WipRow
-              gutterWidth={gutterWidth}
-              gutterGap={gutterGap}
-              showRefs={graphColumns.refs}
-              trailingWidth={
-                displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
-              }
-            />
-            {commits.length === 0 && !loading ? (
-              error ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">
-                  <span className="[overflow-wrap:anywhere]">
-                    Could not load the history: {error}
-                  </span>
-                  <Button variant="ghost" size="sm" onClick={() => void reload(path)}>
-                    Retry
-                  </Button>
-                </div>
-              ) : (
-                <PaneEmpty
-                  icon={filtersActive ? <Filter /> : <GitCommitHorizontal />}
-                  title={filtersActive ? 'No matching commits' : 'No commits yet'}
-                  description={
-                    filtersActive
-                      ? 'Nothing on the graph matches these filters.'
-                      : 'The first commit will appear here.'
-                  }
-                >
-                  {filtersActive ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setFilters(path, { branch: '' })}
-                    >
-                      Clear filters
-                    </Button>
-                  ) : null}
-                </PaneEmpty>
-              )
-            ) : (
-              <div
-                ref={listRef}
-                className="relative"
-                style={{ height: virtualizer.getTotalSize() }}
-              >
-                {items.map((item) => {
-                  const row = listRows[item.index];
-                  const commit = listCommits[item.index];
-                  if (!row || !commit) return null;
-                  return (
-                    <div
-                      key={commit.oid}
-                      className={cn(
-                        locatedOid === commit.oid
-                          ? 'animate-locate rounded-md bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]'
-                          : matchOids.has(commit.oid) &&
-                              'shadow-[inset_2px_0_0_hsl(var(--primary)/0.45)]',
-                      )}
-                      data-search-match={
-                        matchOids.has(commit.oid)
-                          ? locatedOid === commit.oid
-                            ? 'active'
-                            : 'true'
-                          : undefined
-                      }
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: item.size,
-                        transform: `translateY(${item.start - scrollMargin}px)`,
-                      }}
-                    >
-                      <CommitRow
-                        commit={commit}
-                        row={row}
-                        gutterWidth={gutterWidth}
-                        gutterGap={gutterGap}
-                        selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
-                        laneWidth={laneWidth}
-                        columns={displayColumns}
-                        showTail={false}
-                        showUnpushedSlot={showUnpushedSlot}
-                        unpushed={unpushedOids.has(commit.oid)}
-                        worktrees={worktreeBranches}
-                        resettableBranches={localBranchNames}
-                        onSelect={onRowSelect}
-                        onContextMenu={onContextMenu}
-                        onCheckoutRef={checkoutRef}
-                        onRefMenu={onRefMenu}
-                        onResetToRemote={resetToRemote}
-                        reorderMode={reorderMode}
-                        canReorder={reorderChain.has(commit.oid)}
-                        reorderDragging={dragOids.includes(commit.oid)}
-                        reorderInsertBefore={
-                          dropTarget?.oid === commit.oid && dropTarget.mode === 'before'
-                        }
-                        reorderInsertAfter={
-                          dropTarget?.oid === commit.oid && dropTarget.mode === 'after'
-                        }
-                        reorderSquashTarget={
-                          dropTarget?.oid === commit.oid && dropTarget.mode === 'squash'
-                        }
-                        findDisabled={findRestricts && !matchOids.has(commit.oid)}
-                        equalDateWidth={false}
-                        onReorderPointerDown={onReorderPointerDown}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {ghost &&
-              createPortal(
-                <CommitDragGhost
-                  summary={ghost.summary}
-                  shortOid={ghost.shortOid}
-                  count={ghost.count}
-                  tip={ghost.tip}
-                  x={ghost.x}
-                  y={ghost.y}
-                />,
-                document.body,
               )}
-            {error && commits.length > 0 && !loading && (
-              <div className="flex items-center justify-center gap-2 px-3 py-2 text-xs text-danger">
-                <span className="[overflow-wrap:anywhere]">
-                  Could not load more commits: {error}
-                </span>
-                <button
-                  type="button"
-                  className="shrink-0 rounded px-1 underline underline-offset-2"
-                  onClick={() => void reload(path)}
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-          </div>
+            </span>
+          )}
+          {graphColumns.author && (
+            <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
+              Author
+            </span>
+          )}
+          {graphColumns.hash && (
+            <span
+              className={cn('w-14 shrink-0', graphColumns.message ? 'text-right' : 'text-left')}
+            >
+              Hash
+            </span>
+          )}
+          {displayColumns.date &&
+            (reorderMode ? (
+              <span
+                className="flex shrink-0 items-center justify-end tracking-normal"
+                style={{ width: REORDER_HANDLE_WIDTH }}
+              >
+                Move
+              </span>
+            ) : (
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-faint">
+                Date
+              </span>
+            ))}
+          {!graphColumns.message && <span className="min-w-0 flex-1" />}
         </div>
+        <div
+          ref={scrollRef}
+          className="relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none"
+        >
+          <WipRow
+            gutterWidth={gutterWidth}
+            headLane={headLane}
+            laneWidth={laneWidth}
+            showRefs={graphColumns.refs}
+            trailingWidth={
+              displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
+            }
+          />
+          {commits.length === 0 && !loading ? (
+            error ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">
+                <span className="[overflow-wrap:anywhere]">
+                  Could not load the history: {error}
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => void reload(path)}>
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <PaneEmpty
+                icon={filtersActive ? <Filter /> : <GitCommitHorizontal />}
+                title={filtersActive ? 'No matching commits' : 'No commits yet'}
+                description={
+                  filtersActive
+                    ? 'Nothing on the graph matches these filters.'
+                    : 'The first commit will appear here.'
+                }
+              >
+                {filtersActive ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setFilters(path, { branch: '' })}
+                  >
+                    Clear filters
+                  </Button>
+                ) : null}
+              </PaneEmpty>
+            )
+          ) : (
+            <div ref={listRef} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+              {items.map((item) => {
+                const row = listRows[item.index];
+                const commit = listCommits[item.index];
+                if (!row || !commit) return null;
+                return (
+                  <div
+                    key={commit.oid}
+                    className={cn(
+                      'overflow-visible',
+                      locatedOid === commit.oid
+                        ? 'animate-locate rounded-md bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]'
+                        : matchOids.has(commit.oid) &&
+                            'shadow-[inset_2px_0_0_hsl(var(--primary)/0.45)]',
+                    )}
+                    data-search-match={
+                      matchOids.has(commit.oid)
+                        ? locatedOid === commit.oid
+                          ? 'active'
+                          : 'true'
+                        : undefined
+                    }
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: item.size,
+                      transform: `translateY(${item.start - scrollMargin}px)`,
+                    }}
+                  >
+                    <CommitRow
+                      commit={commit}
+                      row={row}
+                      gutterWidth={gutterWidth}
+                      selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
+                      laneWidth={laneWidth}
+                      columns={displayColumns}
+                      showTail={false}
+                      linkWip={hasWip && commit.oid === headOid}
+                      unpushed={unpushedOids.has(commit.oid)}
+                      worktrees={worktreeBranches}
+                      resettableBranches={localBranchNames}
+                      onSelect={onRowSelect}
+                      onContextMenu={onContextMenu}
+                      onCheckoutRef={checkoutRef}
+                      onRefMenu={onRefMenu}
+                      onResetToRemote={resetToRemote}
+                      reorderMode={reorderMode}
+                      canReorder={reorderChain.has(commit.oid)}
+                      reorderDragging={dragOids.includes(commit.oid)}
+                      reorderInsertBefore={
+                        dropTarget?.oid === commit.oid && dropTarget.mode === 'before'
+                      }
+                      reorderInsertAfter={
+                        dropTarget?.oid === commit.oid && dropTarget.mode === 'after'
+                      }
+                      reorderSquashTarget={
+                        dropTarget?.oid === commit.oid && dropTarget.mode === 'squash'
+                      }
+                      findDisabled={findRestricts && !matchOids.has(commit.oid)}
+                      equalDateWidth={false}
+                      onReorderPointerDown={onReorderPointerDown}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {ghost &&
+            createPortal(
+              <CommitDragGhost
+                summary={ghost.summary}
+                shortOid={ghost.shortOid}
+                count={ghost.count}
+                tip={ghost.tip}
+                x={ghost.x}
+                y={ghost.y}
+              />,
+              document.body,
+            )}
+          {error && commits.length > 0 && !loading && (
+            <div className="flex items-center justify-center gap-2 px-3 py-2 text-xs text-danger">
+              <span className="[overflow-wrap:anywhere]">Could not load more commits: {error}</span>
+              <button
+                type="button"
+                className="shrink-0 rounded px-1 underline underline-offset-2"
+                onClick={() => void reload(path)}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
       {refMenu && (
         <ContextMenu x={refMenu.x} y={refMenu.y} onClose={() => setRefMenu(null)}>

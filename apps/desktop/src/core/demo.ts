@@ -128,30 +128,186 @@ function demoCommitAge(i: number): number {
   return 8 * DAY + 17 * (2 * DAY + 3 * HOUR) + 62 * 6 * DAY + (i - 89) * 7 * DAY + drift;
 }
 
+function demoOid(count: number, index: number): string {
+  return `${(count - index).toString(16).padStart(6, '0')}${'a'.repeat(34)}`;
+}
+
+type DemoRef = CommitInfo['refs'][number];
+
+/**
+ * Tip topology (newest → older) for a Cursor-like multi-lane Graph in demo:
+ *
+ * ```
+ * 0  main HEAD (#68)            →1     refs: main                         ↑
+ * 1  large-file delete          →2                                        ↑
+ * 2  MERGE feature/lanes       →3,8   refs: origin/main + tags         ○
+ * 3  glyph check                →4
+ * 4                             →5     refs: upstream/main
+ * 5  stash                      →6     refs: stash
+ * 6                             →11
+ * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer          ↑ side
+ * 8  feature/lanes tip          →10    (merge side parent)                ↑ side ●
+ * 9  beta tip (ahead)           →12    refs: beta                         ↑
+ *10  feature/lanes mid          →11                                       ↑ side ●
+ *11  join                       →14
+ *12–19 beta / feature mid commits with exclusive parents                  ↑
+ *16  origin/develop             →18    refs: origin/develop
+ *20  origin/beta + develop tip →21    refs: origin/beta, develop
+ *21+ linear filler; occasional merge-into-ancestor for lane density
+ * ```
+ */
+function tipParents(count: number, i: number): string[] {
+  const o = (j: number) => demoOid(count, j);
+  const tip: Record<number, number[]> = {
+    0: [1],
+    1: [2],
+    2: [3, 8],
+    3: [4],
+    4: [5],
+    5: [6],
+    6: [11],
+    7: [13],
+    8: [10],
+    9: [12],
+    10: [11],
+    11: [14],
+    12: [17],
+    13: [15],
+    14: [15],
+    15: [16],
+    16: [18],
+    17: [19],
+    18: [20],
+    19: [20],
+    20: [21],
+    22: [23],
+    24: [25],
+  };
+  if (tip[i]) return tip[i].map(o);
+  if (i === count - 1) return [];
+  return [o(i + 1)];
+}
+
+function tipRefs(i: number): DemoRef[] {
+  if (i === 0) return [{ kind: 'localBranch', name: 'refs/heads/main', shorthand: 'main' }];
+  if (i === 2) {
+    return [
+      { kind: 'remoteBranch', name: 'refs/remotes/origin/main', shorthand: 'origin/main' },
+      { kind: 'tag', name: 'refs/tags/v0.3.0', shorthand: 'v0.3.0' },
+      { kind: 'tag', name: 'refs/tags/v0.4.0', shorthand: 'v0.4.0' },
+      {
+        kind: 'tag',
+        name: 'refs/tags/release-candidate-for-the-big-migration',
+        shorthand: 'release-candidate-for-the-big-migration',
+      },
+    ];
+  }
+  if (i === 4) {
+    return [
+      { kind: 'remoteBranch', name: 'refs/remotes/upstream/main', shorthand: 'upstream/main' },
+    ];
+  }
+  if (i === 5) {
+    return [
+      {
+        kind: 'stash',
+        name: 'stash@{0}',
+        shorthand: 'WIP on main: experiment with lane colors',
+      },
+    ];
+  }
+  if (i === 7) {
+    return [
+      {
+        kind: 'localBranch',
+        name: 'refs/heads/feature/diff-viewer',
+        shorthand: 'feature/diff-viewer',
+      },
+    ];
+  }
+  if (i === 8) {
+    return [{ kind: 'localBranch', name: 'refs/heads/feature/lanes', shorthand: 'feature/lanes' }];
+  }
+  if (i === 9) return [{ kind: 'localBranch', name: 'refs/heads/beta', shorthand: 'beta' }];
+  if (i === 16) {
+    return [
+      { kind: 'remoteBranch', name: 'refs/remotes/origin/develop', shorthand: 'origin/develop' },
+    ];
+  }
+  if (i === 20) {
+    return [
+      { kind: 'remoteBranch', name: 'refs/remotes/origin/beta', shorthand: 'origin/beta' },
+      { kind: 'localBranch', name: 'refs/heads/develop', shorthand: 'develop' },
+    ];
+  }
+  if (i === 22) {
+    return [
+      { kind: 'localBranch', name: 'refs/heads/fix/stash-race', shorthand: 'fix/stash-race' },
+    ];
+  }
+  if (i === 30) {
+    return [
+      { kind: 'localBranch', name: 'refs/heads/old-feature', shorthand: 'old-feature' },
+      {
+        kind: 'remoteBranch',
+        name: 'refs/remotes/origin/old-feature',
+        shorthand: 'origin/old-feature',
+      },
+    ];
+  }
+  if (i === 32) {
+    return [{ kind: 'localBranch', name: 'refs/heads/wip-old', shorthand: 'wip-old' }];
+  }
+  if (i === 34) {
+    return [
+      { kind: 'remoteBranch', name: 'refs/remotes/origin/wip-old', shorthand: 'origin/wip-old' },
+    ];
+  }
+  if (i === 40) {
+    return [{ kind: 'localBranch', name: 'refs/heads/ai-dev', shorthand: 'ai-dev' }];
+  }
+  return [];
+}
+
+function tipSummary(i: number, isMerge: boolean): string {
+  if (i === 0) return DEMO_ISSUE_SUMMARY;
+  if (i === DEMO_LARGE_DELETE_INDEX) return DEMO_LARGE_DELETE_SUMMARY;
+  if (i === DEMO_GLYPH_INDEX) return DEMO_GLYPH_SUMMARY;
+  if (i === 2) return "Merge branch 'feature/lanes' into main";
+  if (i === 8) return 'feat(lanes): side-branch tip for graph dots';
+  if (i === 9) return 'feat(beta): local tip ahead of origin/beta';
+  if (i === 10) return 'feat(lanes): mid commit on the curve';
+  if (i === 7) return 'feat(diff): unpublished feature tip';
+  if (i === 12) return 'feat(beta): second exclusive commit';
+  if (i === 13) return 'feat(diff): unpublished mid';
+  if (i === 16) return 'feat(develop): remote tip ahead of local';
+  if (i === 17) return 'feat(beta): third exclusive commit';
+  if (i === 19) return 'feat(beta): fourth exclusive commit';
+  if (isMerge) return `Merge branch 'feature/lane-${i % 5}'`;
+  return SUBJECTS[i % SUBJECTS.length];
+}
+
 function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): CommitInfo[] {
   const commits: CommitInfo[] = [];
   for (let i = 0; i < count; i++) {
-    const oid = `${(count - i).toString(16).padStart(6, '0')}${'a'.repeat(34)}`;
+    const oid = demoOid(count, i);
     const author = AUTHORS[i % AUTHORS.length];
-    const isMerge = i % 9 === 4 && i + 8 < count;
-    const parents = [`${(count - i - 1).toString(16).padStart(6, '0')}${'a'.repeat(34)}`];
-    if (isMerge) {
-      parents.push(`${(count - i - 3).toString(16).padStart(6, '0')}${'a'.repeat(34)}`);
-    }
+    const parents =
+      i < 25
+        ? tipParents(count, i)
+        : i === count - 1
+          ? []
+          : (() => {
+              const first = [demoOid(count, i + 1)];
+              if (i % 9 === 4 && i + 8 < count) first.push(demoOid(count, i + 3));
+              return first;
+            })();
+    const isMerge = parents.length > 1;
     const time = now - demoCommitAge(i);
     commits.push({
       oid,
       shortOid: oid.slice(0, 8),
-      summary:
-        i === 0
-          ? DEMO_ISSUE_SUMMARY
-          : i === DEMO_LARGE_DELETE_INDEX
-            ? DEMO_LARGE_DELETE_SUMMARY
-            : i === DEMO_GLYPH_INDEX
-              ? DEMO_GLYPH_SUMMARY
-              : isMerge
-                ? `Merge branch 'feature/lane-${i % 5}'`
-                : SUBJECTS[i % SUBJECTS.length],
+      summary: tipSummary(i, isMerge),
       body:
         i === DEMO_LARGE_DELETE_INDEX
           ? DEMO_LARGE_DELETE_BODY
@@ -160,42 +316,8 @@ function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): Commit
             : demoBody(i),
       author: { ...author, time },
       committer: { ...author, time },
-      parents: i === count - 1 ? [] : parents,
-      refs:
-        i === 0
-          ? [{ kind: 'localBranch', name: 'refs/heads/main', shorthand: 'main' }]
-          : i === 2
-            ? [
-                {
-                  kind: 'remoteBranch',
-                  name: 'refs/remotes/origin/main',
-                  shorthand: 'origin/main',
-                },
-                { kind: 'tag', name: 'refs/tags/v0.3.0', shorthand: 'v0.3.0' },
-                { kind: 'tag', name: 'refs/tags/v0.4.0', shorthand: 'v0.4.0' },
-                {
-                  kind: 'tag',
-                  name: 'refs/tags/release-candidate-for-the-big-migration',
-                  shorthand: 'release-candidate-for-the-big-migration',
-                },
-              ]
-            : i === 5
-              ? [
-                  {
-                    kind: 'stash',
-                    name: 'stash@{0}',
-                    shorthand: 'WIP on main: experiment with lane colors',
-                  },
-                ]
-              : i === 7
-                ? [
-                    {
-                      kind: 'localBranch',
-                      name: 'refs/heads/feature/diff-viewer',
-                      shorthand: 'feature/diff-viewer',
-                    },
-                  ]
-                : [],
+      parents,
+      refs: tipRefs(i),
       isHead: i === 0,
     });
   }
@@ -261,37 +383,39 @@ export function demoRepoAt(path: string): RepositoryInfo {
 }
 
 export function demoUnpushedOids(path: string): string[] {
-  const status = demoStatusAt(path);
   const branches = demoBranchesAt(path);
-  const head = branches.find((b) => !b.isRemote && b.isHead);
-  const headOid = demoRepoAt(path).headOid;
-  if (!headOid) return [];
   const { commits } = demoHistory({ skip: 0, limit: 200 });
   const byOid = new Map(commits.map((c) => [c.oid, c]));
 
-  if (head?.upstream) {
-    const tip = branches.find((b) => b.isRemote && b.name === head.upstream)?.targetOid;
-    if (!tip || status.ahead <= 0) return [];
-    const out: string[] = [];
-    let oid: string | undefined = headOid;
-    for (let i = 0; i < status.ahead && oid; i++) {
-      if (!byOid.has(oid) || oid === tip) break;
-      out.push(oid);
-      oid = byOid.get(oid)?.parents[0];
-    }
-    return out;
+  const remoteTips = branches.filter((b) => b.isRemote).map((b) => b.targetOid);
+  if (remoteTips.length === 0) return [];
+
+  // Reachable from any remote tip (hide set for `--not --remotes`).
+  const remoteReachable = new Set<string>();
+  const remoteStack = [...remoteTips];
+  while (remoteStack.length > 0) {
+    const oid = remoteStack.pop()!;
+    if (remoteReachable.has(oid) || !byOid.has(oid)) continue;
+    remoteReachable.add(oid);
+    for (const parent of byOid.get(oid)!.parents) remoteStack.push(parent);
   }
 
-  // Unpublished + remotes: first-parent until a remote tip (Desktop `--not --remotes`).
-  const remoteTips = new Set(branches.filter((b) => b.isRemote).map((b) => b.targetOid));
-  if (remoteTips.size === 0) return [];
-  const out: string[] = [];
-  let oid: string | undefined = headOid;
-  while (oid && byOid.has(oid) && !remoteTips.has(oid)) {
-    out.push(oid);
-    oid = byOid.get(oid)?.parents[0];
+  // Every local tip's exclusive commits (incl. side branches) — not just HEAD.
+  const out = new Set<string>();
+  for (const branch of branches.filter((b) => !b.isRemote)) {
+    const stack = [branch.targetOid];
+    const seen = new Set<string>();
+    while (stack.length > 0) {
+      const oid = stack.pop()!;
+      if (seen.has(oid) || remoteReachable.has(oid)) continue;
+      seen.add(oid);
+      if (byOid.has(oid)) out.add(oid);
+      const commit = byOid.get(oid);
+      if (!commit) continue;
+      for (const parent of commit.parents) stack.push(parent);
+    }
   }
-  return out;
+  return [...out];
 }
 
 /** Demo: newest release tag is local-only (Sidebar ↑ / Push with tags count). */
@@ -641,6 +765,7 @@ export const demoBranches: BranchInfo[] = [
     targetTime: ALL_COMMITS[0].author.time,
   },
   {
+    // Behind origin/develop (remote tip is newer at [16]).
     name: 'develop',
     isHead: false,
     isRemote: false,
@@ -651,14 +776,15 @@ export const demoBranches: BranchInfo[] = [
     targetTime: ALL_COMMITS[20].author.time,
   },
   {
+    // Four exclusive commits ahead of origin/beta ([20]).
     name: 'beta',
     isHead: false,
     isRemote: false,
     upstream: 'origin/beta',
     ahead: 4,
     behind: 0,
-    targetOid: ALL_COMMITS[5].oid,
-    targetTime: ALL_COMMITS[5].author.time,
+    targetOid: ALL_COMMITS[9].oid,
+    targetTime: ALL_COMMITS[9].author.time,
   },
   {
     name: 'feature/diff-viewer',
@@ -671,14 +797,24 @@ export const demoBranches: BranchInfo[] = [
     targetTime: ALL_COMMITS[7].author.time,
   },
   {
+    name: 'feature/lanes',
+    isHead: false,
+    isRemote: false,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: ALL_COMMITS[8].oid,
+    targetTime: ALL_COMMITS[8].author.time,
+  },
+  {
     name: 'fix/stash-race',
     isHead: false,
     isRemote: false,
     upstream: null,
     ahead: 0,
     behind: 0,
-    targetOid: ALL_COMMITS[12].oid,
-    targetTime: ALL_COMMITS[12].author.time,
+    targetOid: ALL_COMMITS[22].oid,
+    targetTime: ALL_COMMITS[22].author.time,
   },
   {
     name: 'old-feature',
@@ -728,8 +864,8 @@ export const demoBranches: BranchInfo[] = [
     upstream: null,
     ahead: 0,
     behind: 0,
-    targetOid: ALL_COMMITS[20].oid,
-    targetTime: ALL_COMMITS[20].author.time,
+    targetOid: ALL_COMMITS[16].oid,
+    targetTime: ALL_COMMITS[16].author.time,
   },
   {
     name: 'origin/beta',
@@ -738,8 +874,28 @@ export const demoBranches: BranchInfo[] = [
     upstream: null,
     ahead: 0,
     behind: 0,
-    targetOid: ALL_COMMITS[5].oid,
-    targetTime: ALL_COMMITS[5].author.time,
+    targetOid: ALL_COMMITS[20].oid,
+    targetTime: ALL_COMMITS[20].author.time,
+  },
+  {
+    name: 'origin/old-feature',
+    isHead: false,
+    isRemote: true,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: ALL_COMMITS[30].oid,
+    targetTime: ALL_COMMITS[30].author.time,
+  },
+  {
+    name: 'origin/wip-old',
+    isHead: false,
+    isRemote: true,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: ALL_COMMITS[34].oid,
+    targetTime: ALL_COMMITS[34].author.time,
   },
   {
     name: 'upstream/main',
@@ -833,7 +989,7 @@ export const demoWorktrees: WorktreeInfo[] = [
     name: 'angkorgit-fix-stash-race',
     path: '/Users/demo/projects/angkorgit-fix-stash-race',
     branch: 'fix/stash-race',
-    headOid: ALL_COMMITS[12].oid,
+    headOid: ALL_COMMITS[22].oid,
     isMain: false,
     isCurrent: false,
     isLocked: false,

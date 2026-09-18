@@ -6,7 +6,7 @@
 
 ## 1. 做了什么
 
-工作区仍是 **Graph | Inspector | File dock**。Graph 是当前分支单车道。refs 不再盖住 Graph。
+工作区仍是 **Graph | Inspector | File dock**。Graph 是全仓 refs 的紧凑多车道图。refs 不再盖住 Graph。
 
 | 切片 | 入口 | 行为 |
 | --- | --- | --- |

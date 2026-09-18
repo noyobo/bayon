@@ -10,7 +10,7 @@ const src = readFileSync(
 describe('WipRow', () => {
   it('stays a single compact row', () => {
     expect(src).toContain('// WIP');
-    expect(src).toContain('overflow-hidden');
+    expect(src).toContain('truncate');
     expect(src).not.toContain('View changes');
   });
 
@@ -30,9 +30,12 @@ describe('WipRow', () => {
   it('puts the pencil on the graph node', () => {
     expect(src).toContain('<Pencil');
     expect(src.indexOf('<Pencil')).toBeLessThan(src.indexOf('// WIP'));
-    expect(src).toContain('AVATAR_SIZE');
+    expect(src).toContain('NODE_RADIUS');
     expect(src).toContain('NODE_RING');
     expect(src).toContain('ROW_HEIGHT');
+    expect(src).toContain('headLane');
+    expect(src).toContain('data-graph-wrap');
+    expect(src).toContain('contentInsetFor(headLane, laneWidth)');
   });
 
   it('puts the focus-message control after WIP', () => {
@@ -56,8 +59,11 @@ describe('WipRow', () => {
     expect(src).not.toContain('{counts.conflicted} conflicted');
   });
 
-  it('accepts a Preview gutter gap', () => {
-    expect(src).toContain('gutterGap = GUTTER_GAP');
-    expect(src).toContain('gutterWidth + gutterGap');
+  it('wraps WIP label after the HEAD lane node', () => {
+    expect(src).toContain('data-graph-gutter');
+    expect(src).toContain('marginLeft: wrapInset');
+    expect(src).toContain('absolute top-0 left-0');
+    expect(src).toContain('y1={-1}');
+    expect(src).toContain('y2={ROW_HEIGHT + 8}');
   });
 });

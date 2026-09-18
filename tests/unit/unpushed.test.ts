@@ -49,7 +49,7 @@ describe('upstreamTipOid', () => {
 });
 
 describe('Unpushed mark on CommitRow', () => {
-  it('uses Hint + aria-label for the status glyph', () => {
+  it('puts the ↑ glyph inside the graph node', () => {
     const src = require('fs').readFileSync(
       require('path').join(__dirname, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
       'utf8',
@@ -58,7 +58,10 @@ describe('Unpushed mark on CommitRow', () => {
       "const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository'",
     );
     expect(src).toContain('aria-label={UNPUSHED_LABEL}');
+    expect(src).toContain('data-graph-unpushed-node');
+    expect(src).toContain("data-graph-node={unpushedNode ? 'unpushed' : 'merge'}");
     expect(src).toContain('<Hint');
     expect(src).toContain('ArrowUp');
+    expect(src).not.toContain('bg-primary/15 text-primary');
   });
 });
