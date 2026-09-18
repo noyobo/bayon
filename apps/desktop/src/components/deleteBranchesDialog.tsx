@@ -175,6 +175,9 @@ export function DeleteBranchesHost() {
               disabled={count === 0}
               onClick={() => {
                 const names = [...picked];
+                const timeOf = Object.fromEntries(
+                  (request?.rows ?? []).map((row) => [row.name, row.time]),
+                );
                 void confirmDialog({
                   title:
                     names.length === 1
@@ -182,7 +185,13 @@ export function DeleteBranchesHost() {
                       : `Delete ${names.length} on the remote too?`,
                   description:
                     'Removes the local branches and their remotes. This cannot be undone from AngKorGit.',
-                  list: names,
+                  list: names.map((name) => {
+                    const time = timeOf[name];
+                    return {
+                      name,
+                      meta: time && time > 0 ? timeAgo(time) : undefined,
+                    };
+                  }),
                   confirmLabel: 'Delete branches locally and remotely',
                   destructive: true,
                 }).then((ok) => {

@@ -403,9 +403,12 @@ export const ipc = {
     if (!isTauri()) return;
     return invoke('branch_create', { path, name, fromOid, checkout });
   },
-  async deleteBranch(path: string, name: string, remote: boolean): Promise<void> {
-    if (!isTauri()) return;
-    return invoke('branch_delete', { path, name, remote });
+  async deleteBranch(path: string, name: string, remote: boolean, force = false): Promise<void> {
+    if (!isTauri()) {
+      demo.demoDeleteBranch(name, remote, force);
+      return;
+    }
+    return invoke('branch_delete', { path, name, remote, force });
   },
   async deleteBranchLocalAndRemote(
     path: string,

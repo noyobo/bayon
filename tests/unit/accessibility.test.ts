@@ -771,6 +771,7 @@ describe('Accessibility - destructive actions name the object', () => {
 
     const branches = read('features/repository/deleteBranches.ts');
     expect(branches).toContain('Delete branch');
+    expect(branches).toContain("confirmLabel: names.length === 1 ? 'Force delete'");
   });
 
   it('working copy confirm names the file action', () => {

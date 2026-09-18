@@ -11,11 +11,13 @@ import { AlertTriangle } from 'lucide-react';
 import { useRef } from 'react';
 import { create } from 'zustand';
 
+export type ConfirmListItem = string | { name: string; meta?: string };
+
 export interface ConfirmOptions {
   title: string;
   description: string;
   path?: string;
-  list?: string[];
+  list?: ConfirmListItem[];
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
@@ -71,13 +73,48 @@ function PathBlock({ path }: { path: string }) {
   );
 }
 
+function listItemName(item: ConfirmListItem): string {
+  return typeof item === 'string' ? item : item.name;
+}
+
+function listItemMeta(item: ConfirmListItem): string | undefined {
+  return typeof item === 'string' ? undefined : item.meta;
+}
+
+function ConfirmList({ items }: { items: ConfirmListItem[] }) {
+  return (
+    <ul className="mt-2 max-h-48 select-text overflow-y-auto rounded-md border border-border-subtle bg-surface-raised py-1">
+      {items.map((item) => {
+        const name = listItemName(item);
+        const meta = listItemMeta(item);
+        return (
+          <li
+            key={name}
+            className="flex items-baseline gap-3 px-2.5 py-1.5 text-xs leading-relaxed"
+          >
+            <span className="min-w-0 flex-1 truncate font-mono text-foreground [overflow-wrap:anywhere]">
+              {name}
+            </span>
+            {meta && (
+              <span className="shrink-0 tabular-nums text-[10px] text-faint" title={meta}>
+                {meta}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function ConfirmHost() {
   const { request, settle } = useConfirmStore();
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const hasList = Boolean(request?.list && request.list.length > 0);
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && settle(false)}>
       <DialogContent
-        className="max-w-sm"
+        className={hasList ? 'max-w-md' : 'max-w-sm'}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           confirmRef.current?.focus();
@@ -90,15 +127,7 @@ export function ConfirmHost() {
           </DialogTitle>
           <DialogDescription>{request?.description}</DialogDescription>
           {request?.path && <PathBlock path={request.path} />}
-          {request?.list && request.list.length > 0 && (
-            <ul className="mt-1 max-h-32 select-text overflow-y-auto rounded-md border border-border-subtle bg-surface-raised px-2 py-1.5 font-mono text-xs leading-relaxed">
-              {request.list.map((name) => (
-                <li key={name} className="truncate [overflow-wrap:anywhere]">
-                  {name}
-                </li>
-              ))}
-            </ul>
-          )}
+          {hasList && request?.list && <ConfirmList items={request.list} />}
         </DialogHeader>
         <DialogFooter className="flex-wrap">
           {!request?.hideCancel && (

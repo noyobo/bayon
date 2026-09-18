@@ -2,7 +2,7 @@ import { eligibleLocals } from '@angkorgit/core';
 import { toast } from 'sonner';
 import { pickStaleLocals } from '@/components/staleLocalsDialog';
 import { ipc } from '@/core/ipc';
-import { useUndo } from '@/features/history/store';
+import { deleteLocals } from './deleteBranches';
 import { runRepositoryNetworkOperation } from './operations';
 import { useRepo } from './store';
 
@@ -47,18 +47,7 @@ export async function fetchAndClearLocalBranches(
   if (!picked?.length) return;
   const oidOf = Object.fromEntries(rows.map((row) => [row.name, row.oid]));
   try {
-    for (const name of picked) {
-      await useUndo.getState().tracked({
-        path,
-        kind: 'branchDelete',
-        label: `Delete branch ${name}`,
-        extra: { branch: name, ...(oidOf[name] ? { oid: oidOf[name] } : {}) },
-        action: () => ipc.deleteBranch(path, name, false),
-      });
-    }
-    toast.success(
-      picked.length === 1 ? `Deleted ${picked[0]}` : `Deleted ${picked.length} local branches`,
-    );
+    await deleteLocals(path, picked, oidOf);
   } catch (error) {
     toast.error(`Delete failed: ${(error as { message?: string }).message ?? error}`);
   }

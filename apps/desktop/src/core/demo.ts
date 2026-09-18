@@ -701,6 +701,17 @@ export const demoBranches: BranchInfo[] = [
     targetTime: ALL_COMMITS[32].author.time,
   },
   {
+    // Soft-delete refuses without force — demo fixture for the Force delete confirm.
+    name: 'ai-dev',
+    isHead: false,
+    isRemote: false,
+    upstream: null,
+    ahead: 3,
+    behind: 0,
+    targetOid: ALL_COMMITS[40].oid,
+    targetTime: ALL_COMMITS[40].author.time,
+  },
+  {
     name: 'origin/main',
     isHead: false,
     isRemote: true,
@@ -741,6 +752,25 @@ export const demoBranches: BranchInfo[] = [
     targetTime: ALL_COMMITS[4].author.time,
   },
 ];
+
+/** Locals whose tip is not fully merged into HEAD — soft delete refuses (matches engine). */
+const DEMO_UNMERGED_LOCALS = new Set(['ai-dev', 'wip-old']);
+
+export function demoDeleteBranch(name: string, remote: boolean, force: boolean): void {
+  if (!remote) {
+    const branch = demoBranches.find((row) => !row.isRemote && row.name === name);
+    if (!branch) throw new Error(`branch '${name}' not found`);
+    if (branch.isHead) {
+      throw new Error(`Cannot delete '${name}' while it is checked out`);
+    }
+    if (!force && DEMO_UNMERGED_LOCALS.has(name)) {
+      throw new Error(`branch '${name}' is not fully merged — use force delete if you're sure`);
+    }
+  }
+  const index = demoBranches.findIndex((row) => row.name === name && row.isRemote === remote);
+  if (index < 0) throw new Error(`branch '${name}' not found`);
+  demoBranches.splice(index, 1);
+}
 
 /** origin is HTTPS, upstream is SSH — Edit remotes and Push to / Pull from need both. */
 export const demoRemotes: RemoteInfo[] = [

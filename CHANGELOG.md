@@ -28,6 +28,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Unmerged local branch deletes ask before force.** Soft-delete first; not-fully-merged branches get one Force delete confirm (name + last tip change) instead of a hard error toast.
 - **Terminal spawn writes phase timings to the audit log.** Rust logs `term.create` (`openpty_ms` / `spawn_ms` / …) and `term.first_bytes`; the UI logs `term.ui.spawn` and `term.ui.first_data` so a slow `+` can be pinned to openpty, spawn, shell init, or IPC (#111).
 - **New terminal tabs skip the login-shell tax.** Each `+` now spawns an interactive non-login shell (same default as VS Code / Cursor) instead of `$SHELL -l`, so heavy profile scripts are not re-run on every tab (#110).
 - **Terminal chunk warms before the first open.** After a repository workspace is idle the xterm panel module is prefetched (and again on Terminal toolbar hover), so the first Ctrl+` mostly waits on the shell, not the download (#109).
