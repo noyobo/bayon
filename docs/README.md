@@ -51,14 +51,14 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 
 ### Add a feature
 
-1. **Issue first** on this repo — search, or open one. See [angkorgit-workflow](../.cursor/skills/angkorgit-workflow/SKILL.md)
+1. **Issue first** on this repo — search (no duplicates); skip side-fixes already covered by an open ticket. Label **`upstream`** vs **`fork`**. See [angkorgit-workflow](../.cursor/skills/angkorgit-workflow/SKILL.md)
 2. [Quality Checklist](./Quality-Checklist.md). UI? [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md). Git op? also [angkorgit-engine](../.cursor/skills/angkorgit-engine/SKILL.md)
 3. Unit test first ([Testing Guide](./Testing-Guide.md)); E2E only for a critical user journey
 4. Commits end with `(#N)`. User-facing? `CHANGELOG.md`
 
 ### Fix a bug
 
-1. **Issue first** (same as features). Duplicate → comment, do not open a second ticket
+1. **Issue first** (same as features). Duplicate → comment, do not open a second ticket. Engine bugs that belong upstream → `upstream` label (+ `angkorgit-issue` when filing)
 2. [Quality Checklist](./Quality-Checklist.md) § 6 — screenshot, then root cause (usually missing `role`, not timeout)
 3. Failing unit test first. Commits end with `(#N)`
 4. Recurring pattern → add a line to Quality Checklist

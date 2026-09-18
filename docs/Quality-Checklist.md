@@ -52,7 +52,7 @@ Every interactive element needs:
 **Why**: E2E tests use `getByRole('button')` — without proper roles, tests fail mysteriously with "element not found" timeouts.
 
 **Checklist**:
-- [ ] This-repo issue exists for the `feat` / `fix` (search first; English title/body)
+- [ ] This-repo issue exists for the `feat` / `fix` (search first — no duplicates; English title/body; `upstream` vs `fork`)
 - [ ] Interactive elements have `role` attribute
 - [ ] Keyboard navigation works (`tabIndex`, `onKeyDown`)
 - [ ] Screen reader friendly (`aria-label`, `aria-describedby`)

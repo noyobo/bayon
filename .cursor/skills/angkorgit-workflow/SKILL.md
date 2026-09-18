@@ -124,20 +124,47 @@ New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
 
 ## Issue first (this repo)
 
-Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. No ticket, no `feat` / `fix`.
+Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. No ticket, no standalone `feat` / `fix`.
 
-1. Search. Hit → comment, do not open a second one.
+Open issues with `unpushed` are **local ship records** until push — do **not** close them just because the code landed. After push, drop the `unpushed` label (close only when the work is abandoned or truly done and merged upstream of this fork's intent).
+
+### Search before create (no duplicates)
+
+1. Search **open and closed**. Hit on the same intent → **comment** on that issue (or reopen if closed and still needed). **Never** open a second ticket for the same topic.
    `gh issue list --state all --search "KEYWORDS"`
-2. Miss → create here (`gh issue create`). English title/body. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent. Labels: `enhancement` | `bug` | `documentation`, plus a domain (`diff` `workspace` `files` `chrome` `blame` `inspector` `graph`). End the body with the same Cursor trailer as commits:
+2. Same theme already has a parent (e.g. borrow research `#35`, one terminal epic) → comment / checklist there; do not splinter into near-duplicate `fix:` / `feat:` / `style:` tickets.
+3. Side-fix found while implementing `#N` → fold into `#N` (same commit or a follow-up commit still `(#N)`). Do **not** mint a new issue for polish, instrumentation, or a one-line guard discovered mid-work.
 
-   ```
-   > Co-authored-by: Cursor <cursoragent@cursor.com>
-   ```
+### When to skip a ticket
 
-3. Then code. Every commit subject ends with `(#N)`.
-4. Local-only: add `unpushed`. After push, drop it.
+- Typo / format-only `chore`
+- Pure follow-up inside an existing open issue's scope
+- Duplicate of an existing issue (comment instead)
 
-Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-issue`. Typo / format-only `chore` may skip a ticket.
+### Create (only on a real miss)
+
+`gh issue create`. English title/body. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent.
+
+**Labels** (pick one primary + domain + ownership):
+
+| Kind | Labels |
+| --- | --- |
+| Type | `enhancement` \| `bug` \| `documentation` |
+| Domain | `diff` `workspace` `files` `chrome` `blame` `inspector` `graph` |
+| Ownership | **`upstream`** — bug/behavior that belongs in [cheat2001/angkorgit](https://github.com/cheat2001/angkorgit) or that we must sync from/to them (e.g. Rust/libgit2 engine). File the upstream discussion via `angkorgit-issue` when ready; this-repo issue stays the fork-side record. **`fork`** — intentional personalization we will **not** push upstream. |
+| Local ship | `unpushed` while the commits exist only locally; remove after push |
+
+Do not leave ownership ambiguous on engine/`bug` tickets — add `upstream` or `fork`.
+
+End the body with:
+
+```
+> Co-authored-by: Cursor <cursoragent@cursor.com>
+```
+
+Then code. Every commit subject ends with `(#N)`.
+
+Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgit-issue`.
 
 ## Feature
 
@@ -147,7 +174,7 @@ Upstream `cheat2001/angkorgit` is a discussion, not this gate — `angkorgit-iss
    - Interactive non-semantic nodes: `role`, `tabIndex`, `aria-label`, Enter/Space `onKeyDown`.
    - Truncated / ellipsized text (paths, labels): expose the **full** string to AT (`sr-only` or `aria-label`). Hide the clipped visual with `aria-hidden`. Do **not** rely on native `title` for a11y — it is weak for keyboard/SR and doubles with `Hint`.
   - Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node. Disabled buttons still tip because `Hint` wraps a hittable span — put the unlock reason in `label`.
-  - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
+  - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; `side="left" align="start"`; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
    - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Column top strip? Use **`PaneHeader`** (`p-1.5`, content-sized) — see vocabulary above. Do not invent a fixed header height or another inset.

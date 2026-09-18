@@ -11,6 +11,8 @@ description: >-
 
 Upstream is always [cheat2001/angkorgit](https://github.com/cheat2001/angkorgit) (`--repo cheat2001/angkorgit`).
 
+On **this** fork ([noyobo/angkorgit](https://github.com/noyobo/angkorgit)), tracker issues that should eventually sync or be filed upstream carry the **`upstream`** label (see `angkorgit-workflow`). Intentional fork-only work uses **`fork`**. This skill only files the **upstream** discussion.
+
 File a **discussion**, not a feature demand. We already did the homework.
 The owner should be able to reply with a direction, not decode our fork.
 
