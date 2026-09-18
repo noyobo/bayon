@@ -8,7 +8,9 @@ describe('focus indicators inside clipped controls', () => {
   it('gives raw controls an inset fallback instead of browser outlines', () => {
     const globals = read('apps/desktop/src/app/globals.css');
 
-    expect(globals).toContain(':where(button, a[href], [role="button"][tabindex="0"]):focus-visible');
+    expect(globals).toContain(
+      ':where(button, a[href], [role="button"][tabindex="0"]):focus-visible',
+    );
     expect(globals).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
   });
 
@@ -62,6 +64,8 @@ describe('focus indicators inside clipped controls', () => {
     expect(ring).toContain('fixed z-[9999]');
     expect(ring).toContain('data-focus-ring');
     expect(ring).toContain('getBoundingClientRect');
+    expect(ring).toContain('ResizeObserver');
+    expect(ring).toContain('[data-separator="active"]');
     expect(app).toContain('<FocusRingOverlay />');
     for (const source of [graph, working, details]) {
       expect(source).toContain('data-focus-ring');
