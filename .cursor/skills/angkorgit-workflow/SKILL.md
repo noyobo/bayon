@@ -110,6 +110,15 @@ Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). New
 | Status bar ahead/behind + last fetch | Recents: `angkorgit` `main` 2↑0↓, `temple-ui` `beta` 4↑0↓, `api-gateway` `develop` 0↑4↓. Checkout follows the branch. Last fetch is seeded. |
 | `#N` issue links / chips in the graph, inspector, file history | HEAD `DEMO_ISSUE_SUMMARY` (`#68`); some `SUBJECTS`; a body with `Closes #67` / `Fixes #12 and #13` |
 | Large Diff / Show Diff | `demoLargeFileDiff` / the Yarn delete commit |
+| Conflict resolver + Continue/Abort merge | `demoRepo.state: 'merge'` + conflicted rows in `demoStatus` + `demoConflicts()` (Abort / resolve-all → clean). Re-seed via Merge `feature/lanes`. |
+| Stage / Unstage / Discard in Working Copy | `demoStageFile` / `demoUnstageFile` / `demoDiscard*` mutate `demoStatus.files` (hunk path still `demoStageHunk`) |
+| Status kind matrix | conflicted, typechange, staged `new`, submodule (`vendor/libfoo`), image (`assets/logo.png`), binary (`vendor/tool.bin`) |
+| Image / binary Diff gates | `demoImageDiff` / `demoBinaryDiff` via `demoFileDiffFor` |
+| Multi-file commit / range / PR preview Diff | `demoCommitDiff()` returns text + image + binary |
+| Unpushed tag ↑ | `release-candidate-for-the-big-migration` only (`v0.3`/`v0.4` treated as on origin) |
+| Multi-stash Manage | `demoStashes` index 0 + 1; `demoStashFiles(1)` distinct paths |
+| Detached HEAD | `demoCheckoutDetached` |
+| Forge issues list | `demoForgeResponse` `/issues` → #68 + #113 |
 
 New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
 

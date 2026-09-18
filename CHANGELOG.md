@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Browser demo fixtures cover shipped chrome end-to-end.** Working Copy seeds merge conflicts (Continue/Abort), full status kinds (conflicted / typechange / submodule / image / binary), mutating stage/unstage/discard, multi-file commit diffs, multi-stash, mutable tags/branches/worktrees, `commitInfo(oid)`, and Merge `feature/lanes` → conflicts. `temple-ui` stays clean of conflicts; Abort restores commit flow (#114).
 - **Terminal shows a starting veil while the shell warms up.** Tab chrome stays interactive; the session host gets a spinner, “Starting shell…”, and an indeterminate bar until the first PTY bytes (~0.8s of zsh init on slow profiles), then the veil clears (#112).
 - **Issue links open in an embedded Browser view.** Clicking `#N` in a commit loads the full Forge page inside the existing File view dock; ⌘/Ctrl-click still uses the system browser (#102).
 - **Uncommitted changes choose how to follow branch and PR checkout.** Stash before switching keeps work recoverable; Bring carries it directly when safe and restores overlap fallbacks by stash OID. Detached and unborn repositories only offer Bring, and branches held by worktrees open there instead (#95).

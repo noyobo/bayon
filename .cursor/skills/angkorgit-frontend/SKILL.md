@@ -37,7 +37,7 @@ async fileBlame(path: string, file: string, rev?: string | null): Promise<FileBl
 ```
 
 - `isTauri()` false → `demo.ts` synthetic data (Playwright + `bun run dev`)
-- Repo-shaped UI needs a fixture in `demo.ts`. Remotes: `origin` (https) + `upstream` (ssh). Issue links / chips: HEAD summary `(#68)` and a body with `Fixes #12`. Large diffs: the Yarn delete commit. Recents: `angkorgit` 2↑0↓, `temple-ui` 4↑0↓, `api-gateway` 0↑4↓.
+- Repo-shaped UI needs a fixture in `demo.ts`. Remotes: `origin` (https) + `upstream` (ssh). Issue links / chips: HEAD summary `(#68)` and a body with `Fixes #12`. Large diffs: the Yarn delete commit. Recents: `angkorgit` 2↑0↓, `temple-ui` 4↑0↓, `api-gateway` 0↑4↓. Conflicts: seeded `merge` state + conflicted status rows (Abort clears). Stage/discard mutate status. Image/binary paths + multi-file `demoCommitDiff`. See workflow skill demo table.
 - Command name = Rust fn name (`file_blame`)
 - Args camelCase, match `#[tauri::command]` params (`path`, `file`, `rev`)
 - Pausable git ops return `OpOutcome` (`ok` | `conflicts` | `up_to_date` | `fast_forward`), not thrown errors. Surface with existing `toastOutcome()` from `@/shared/toastOutcome`

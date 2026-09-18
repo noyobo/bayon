@@ -227,35 +227,47 @@ export const ipc = {
   },
 
   async stageFile(path: string, file: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoStageFile(file);
+      return;
+    }
     return invoke('stage_file', { path, file });
   },
   async unstageFile(path: string, file: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoUnstageFile(file);
+      return;
+    }
     return invoke('unstage_file', { path, file });
   },
   async stageAll(path: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoStageAll();
+      return;
+    }
     return invoke('stage_all', { path });
   },
   async unstageAll(path: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoUnstageAll();
+      return;
+    }
     return invoke('unstage_all', { path });
   },
   async discardFile(path: string, file: string): Promise<boolean> {
-    if (!isTauri()) return true;
+    if (!isTauri()) return demo.demoDiscardFile(file);
     return invoke('discard_file', { path, file });
   },
   async discardAll(path: string): Promise<string[]> {
-    if (!isTauri()) return [];
+    if (!isTauri()) return demo.demoDiscardAll();
     return invoke('discard_all', { path });
   },
   async discardStagedFile(path: string, file: string): Promise<boolean> {
-    if (!isTauri()) return true;
+    if (!isTauri()) return demo.demoDiscardStagedFile(file);
     return invoke('discard_staged_file', { path, file });
   },
   async discardStagedAll(path: string): Promise<string[]> {
-    if (!isTauri()) return [];
+    if (!isTauri()) return demo.demoDiscardStagedAll();
     return invoke('discard_staged_all', { path });
   },
   async stageHunk(path: string, file: string, hunkIndex: number): Promise<void> {
@@ -364,7 +376,7 @@ export const ipc = {
     return invoke('history_search', { path, query });
   },
   async commitInfo(path: string, oid: string): Promise<CommitInfo> {
-    if (!isTauri()) return demo.demoHistory({ skip: 0, limit: 1 }).commits[0];
+    if (!isTauri()) return demo.demoCommitInfo(oid);
     return invoke('history_commit', { path, oid });
   },
   async fileHistory(
@@ -400,7 +412,10 @@ export const ipc = {
     fromOid: string | null,
     checkout: boolean,
   ): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoCreateBranch(path, name, fromOid, checkout);
+      return;
+    }
     return invoke('branch_create', { path, name, fromOid, checkout });
   },
   async deleteBranch(path: string, name: string, remote: boolean, force = false): Promise<void> {
@@ -431,7 +446,10 @@ export const ipc = {
     return invoke('remote_has_ref', { path, remote, gitRef });
   },
   async renameBranch(path: string, oldName: string, newName: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoRenameBranch(oldName, newName);
+      return;
+    }
     return invoke('branch_rename', { path, oldName, newName });
   },
   async checkout(path: string, name: string): Promise<void> {
@@ -442,19 +460,25 @@ export const ipc = {
     return invoke('branch_checkout', { path, name });
   },
   async checkoutDetached(path: string, rev: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoCheckoutDetached(path, rev);
+      return;
+    }
     return invoke('checkout_detached', { path, rev });
   },
   async merge(path: string, name: string, noFf = false): Promise<OpOutcome> {
-    if (!isTauri()) return { status: 'ok', message: `Merged ${name} (demo)` };
+    if (!isTauri()) return demo.demoMerge(name);
     return invoke('branch_merge', { path, name, noFf });
   },
   async squashMerge(path: string, name: string): Promise<OpOutcome> {
-    if (!isTauri()) return { status: 'ok', message: `Squash merged ${name} (demo)` };
+    if (!isTauri()) return demo.demoMerge(name);
     return invoke('branch_squash_merge', { path, name });
   },
   async mergeAbort(path: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoClearOperation();
+      return;
+    }
     return invoke('merge_abort', { path });
   },
   async mergeMessage(path: string): Promise<string | null> {
@@ -470,11 +494,14 @@ export const ipc = {
     return invoke('branch_rebase', { path, upstream });
   },
   async rebaseContinue(path: string): Promise<OpOutcome> {
-    if (!isTauri()) return { status: 'ok', message: 'Rebase complete (demo)' };
+    if (!isTauri()) return demo.demoOperationContinue();
     return invoke('rebase_continue', { path });
   },
   async rebaseAbort(path: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoClearOperation();
+      return;
+    }
     return invoke('rebase_abort', { path });
   },
   async rebaseCommits(path: string, baseOid: string): Promise<CommitInfo[]> {
@@ -502,11 +529,14 @@ export const ipc = {
     return invoke('cherry_pick_many', { path, oids, recordOrigin });
   },
   async operationContinue(path: string): Promise<OpOutcome> {
-    if (!isTauri()) return { status: 'ok', message: 'Operation complete (demo)' };
+    if (!isTauri()) return demo.demoOperationContinue();
     return invoke('operation_continue', { path });
   },
   async operationAbort(path: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoClearOperation();
+      return;
+    }
     return invoke('operation_abort', { path });
   },
   async reset(path: string, oid: string, mode: 'soft' | 'mixed' | 'hard'): Promise<void> {
@@ -628,7 +658,7 @@ export const ipc = {
     includeUntracked: boolean,
     paths: string[] = [],
   ): Promise<string> {
-    if (!isTauri()) return 'demo-stash-oid';
+    if (!isTauri()) return demo.demoStashCreate(message);
     return invoke('stash_create', { path, message, includeUntracked, paths });
   },
   async stashApply(path: string, index: number): Promise<void> {
@@ -636,19 +666,29 @@ export const ipc = {
     return invoke('stash_apply', { path, index });
   },
   async stashPop(path: string, index: number): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoStashDrop(index);
+      return;
+    }
     return invoke('stash_pop', { path, index });
   },
   async stashPopOid(path: string, oid: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      const stash = demo.demoStashes.find((s) => s.oid === oid);
+      if (stash) demo.demoStashDrop(stash.index);
+      return;
+    }
     return invoke('stash_pop_oid', { path, oid });
   },
   async stashDrop(path: string, index: number): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoStashDrop(index);
+      return;
+    }
     return invoke('stash_drop', { path, index });
   },
   async stashFiles(path: string, index: number): Promise<CommitFileInfo[]> {
-    if (!isTauri()) return demo.demoCommitFiles();
+    if (!isTauri()) return demo.demoStashFiles(index);
     return invoke('stash_files', { path, index });
   },
   async stashRestoreFiles(path: string, index: number, paths: string[]): Promise<string[]> {
@@ -666,16 +706,24 @@ export const ipc = {
     target: string | null,
     message: string | null,
   ): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoTagCreate(name, target, message);
+      return;
+    }
     return invoke('tag_create', { path, name, target, message });
   },
   async tagDelete(path: string, name: string): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoTagDelete(name);
+      return;
+    }
     return invoke('tag_delete', { path, name });
   },
   async deleteTagLocalAndRemote(path: string, name: string, remote: string): Promise<OpOutcome> {
-    if (!isTauri())
+    if (!isTauri()) {
+      demo.demoTagDelete(name);
       return { status: 'ok', message: `Deleted ${name} and ${remote}/${name} (demo)` };
+    }
     return invoke('tag_delete_local_and_remote', { path, name, remote });
   },
 
@@ -703,16 +751,19 @@ export const ipc = {
   async worktreeAdd(path: string, request: WorktreeAddRequest): Promise<string> {
     if (!isTauri()) {
       await delay(300);
-      return request.directory;
+      return demo.demoWorktreeAdd(request.directory, request.branch);
     }
     return invoke('worktree_add', { path, request });
   },
   async worktreeRemove(path: string, name: string, force: boolean): Promise<void> {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      demo.demoWorktreeRemove(name);
+      return;
+    }
     return invoke('worktree_remove', { path, name, force });
   },
   async worktreePrune(path: string): Promise<string[]> {
-    if (!isTauri()) return demo.demoWorktrees.filter((w) => w.isMissing).map((w) => w.name);
+    if (!isTauri()) return demo.demoWorktreePrune();
     return invoke('worktree_prune', { path });
   },
 
@@ -726,7 +777,7 @@ export const ipc = {
     return invoke('diff_file', { path, file, staged, contextLines: contextLines ?? null });
   },
   async diffCommit(path: string, oid: string, contextLines?: number): Promise<FileDiff[]> {
-    if (!isTauri()) return demo.demoCommitDiff();
+    if (!isTauri()) return demo.demoCommitDiff(oid);
     return invoke('diff_commit', { path, oid, contextLines: contextLines ?? null });
   },
   async commitFiles(path: string, oid: string): Promise<CommitFileInfo[]> {
@@ -758,7 +809,7 @@ export const ipc = {
     toOid: string,
     contextLines?: number,
   ): Promise<FileDiff[]> {
-    if (!isTauri()) return demo.demoCommitDiff();
+    if (!isTauri()) return demo.demoCommitDiff(toOid);
     return invoke('diff_range', {
       path,
       fromOid,
@@ -792,7 +843,7 @@ export const ipc = {
   },
 
   async conflicts(path: string): Promise<string[]> {
-    if (!isTauri()) return demo.demoConflicts();
+    if (!isTauri()) return demo.demoConflicts(path);
     return invoke('conflict_list', { path });
   },
   async conflictRead(path: string, file: string): Promise<ConflictFile> {
@@ -939,7 +990,7 @@ export const ipc = {
   async aiCliRun(request: CliRunRequest): Promise<CliRunResult> {
     if (!isTauri()) {
       await delay(600);
-      return demo.demoCliRun();
+      return demo.demoCliRun(request.stdin);
     }
     return invoke('ai_cli_run', { request });
   },
@@ -964,6 +1015,7 @@ export const ipc = {
   ): Promise<void> {
     if (!isTauri()) {
       await delay(300);
+      demo.demoPrCheckout(path, branch, `${remote}/${sourceRef}`);
       return;
     }
     return invoke('pr_checkout', { path, remote, sourceRef, branch, track });

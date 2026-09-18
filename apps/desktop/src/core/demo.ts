@@ -7,6 +7,7 @@ import type {
   CommitInfo,
   FileBlame,
   FileDiff,
+  FileStatus,
   HistoryPage,
   HistoryPosition,
   HistoryQuery,
@@ -342,7 +343,8 @@ export const demoRepo: RepositoryInfo = {
   headOid: ALL_COMMITS[0].oid,
   isDetached: false,
   isBare: false,
-  state: 'clean',
+  // Seeded conflict files below — Abort / resolve-all clears this back to clean.
+  state: 'merge',
   isWorktree: false,
   mainPath: null,
 };
@@ -367,6 +369,20 @@ function demoHead(path: string): string {
 
 export function demoCheckout(path: string, name: string): void {
   demoHeadByPath[path] = name;
+  if (path === demoRepo.path) {
+    demoRepo.isDetached = false;
+    demoRepo.headBranch = name;
+  }
+}
+
+export function demoCheckoutDetached(path: string, rev: string): void {
+  if (path !== demoRepo.path) return;
+  const needle = rev.trim().toLowerCase();
+  const commit = ALL_COMMITS.find((c) => c.oid.startsWith(needle)) ?? ALL_COMMITS[0];
+  demoRepo.isDetached = true;
+  demoRepo.headBranch = null;
+  demoRepo.headOid = commit.oid;
+  demoHeadByPath[path] = commit.oid.slice(0, 7);
 }
 
 export function demoRecentBranches(): string[] {
@@ -378,8 +394,22 @@ export function demoRepoAt(path: string): RepositoryInfo {
   const headBranch = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === headBranch);
   const headOid = branch?.targetOid ?? demoRepo.headOid;
-  if (path === demoRepo.path && headBranch === demoRepo.headBranch) return demoRepo;
-  return { ...demoRepo, path, name, headBranch, headOid };
+  if (path === demoRepo.path) {
+    return {
+      ...demoRepo,
+      headBranch: demoRepo.isDetached ? null : headBranch,
+      headOid: demoRepo.isDetached ? demoRepo.headOid : headOid,
+    };
+  }
+  return {
+    ...demoRepo,
+    path,
+    name,
+    headBranch,
+    headOid,
+    isDetached: false,
+    state: 'clean',
+  };
 }
 
 export function demoUnpushedOids(path: string): string[] {
@@ -418,17 +448,25 @@ export function demoUnpushedOids(path: string): string[] {
   return [...out];
 }
 
-/** Demo: newest release tag is local-only (Sidebar ↑ / Push with tags count). */
+/** Demo: long RC tag is local-only; v0.3/v0.4 are treated as already on origin. */
 export function demoUnpushedTags(_path: string): string[] {
-  return demoTags.length > 0 ? [demoTags[0].name] : [];
+  return demoTags
+    .filter((t) => t.name.startsWith('release-candidate'))
+    .map((t) => t.name);
 }
 
 export function demoStatusAt(path: string): StatusSummary {
   const head = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === head);
+  const files =
+    path === DEMO_CLEAN_REPO_PATH
+      ? []
+      : path === demoRepo.path
+        ? demoStatus.files
+        : demoStatus.files.filter((f) => f.unstaged !== 'conflicted');
   return {
     ...demoStatus,
-    files: path === DEMO_CLEAN_REPO_PATH ? [] : demoStatus.files,
+    files,
     branch: head,
     ahead: branch?.ahead ?? 0,
     behind: branch?.behind ?? 0,
@@ -717,41 +755,174 @@ export function demoHistoryPosition(rev: string): { index: number; oid: string }
   return index === -1 ? null : { index, oid: ALL_COMMITS[index].oid };
 }
 
+export function demoCommitInfo(oid: string): CommitInfo {
+  const needle = oid.trim().toLowerCase();
+  return ALL_COMMITS.find((c) => c.oid.startsWith(needle)) ?? ALL_COMMITS[0];
+}
+
+const DEMO_STATUS_SEED: FileStatus[] = [
+  {
+    path: 'src/features/graph/CommitGraph.tsx',
+    origPath: null,
+    staged: 'modified',
+    unstaged: null,
+  },
+  {
+    path: 'lynx-miniapp/pages/home/index.js',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  { path: 'src/core/ipc.ts', origPath: null, staged: 'modified', unstaged: 'modified' },
+  { path: 'src/data/palette-seed.sql', origPath: null, staged: null, unstaged: 'modified' },
+  {
+    path: 'src/features/graph/GraphCanvas.tsx',
+    origPath: 'src/features/graph/GraphView.tsx',
+    staged: null,
+    unstaged: 'renamed',
+  },
+  { path: 'docs/Architecture.md', origPath: null, staged: null, unstaged: 'untracked' },
+  {
+    path: 'src/features/repository/components/working-copy/deeply/nested/WorkingCopyFileListItemContainerFactory.tsx',
+    origPath: null,
+    staged: null,
+    unstaged: 'untracked',
+  },
+  { path: 'src/old-layout.tsx', origPath: null, staged: 'deleted', unstaged: null },
+  // Conflict resolver / Continue merge chrome (synced with DEMO_CONFLICT_FILES).
+  {
+    path: 'src/features/graph/drawGraph.ts',
+    origPath: null,
+    staged: null,
+    unstaged: 'conflicted',
+  },
+  {
+    path: 'src/features/graph/laneColors.ts',
+    origPath: null,
+    staged: null,
+    unstaged: 'conflicted',
+  },
+  // Kind matrix + binary/image Diff gates.
+  {
+    path: 'src/features/settings/NewThemePanel.tsx',
+    origPath: null,
+    staged: 'new',
+    unstaged: null,
+  },
+  { path: 'README.md', origPath: null, staged: null, unstaged: 'typechange' },
+  {
+    path: 'assets/logo.png',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
+    path: 'vendor/tool.bin',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
+    path: 'vendor/libfoo',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+    isSubmodule: true,
+    submodulePointerChanged: true,
+    submoduleHasChanges: true,
+  },
+];
+
 export const demoStatus: StatusSummary = {
-  files: [
-    {
-      path: 'src/features/graph/CommitGraph.tsx',
-      origPath: null,
-      staged: 'modified',
-      unstaged: null,
-    },
-    {
-      path: 'lynx-miniapp/pages/home/index.js',
-      origPath: null,
-      staged: null,
-      unstaged: 'modified',
-    },
-    { path: 'src/core/ipc.ts', origPath: null, staged: 'modified', unstaged: 'modified' },
-    { path: 'src/data/palette-seed.sql', origPath: null, staged: null, unstaged: 'modified' },
-    {
-      path: 'src/features/graph/GraphCanvas.tsx',
-      origPath: 'src/features/graph/GraphView.tsx',
-      staged: null,
-      unstaged: 'renamed',
-    },
-    { path: 'docs/Architecture.md', origPath: null, staged: null, unstaged: 'untracked' },
-    {
-      path: 'src/features/repository/components/working-copy/deeply/nested/WorkingCopyFileListItemContainerFactory.tsx',
-      origPath: null,
-      staged: null,
-      unstaged: 'untracked',
-    },
-    { path: 'src/old-layout.tsx', origPath: null, staged: 'deleted', unstaged: null },
-  ],
+  files: DEMO_STATUS_SEED.map((f) => ({ ...f })),
   branch: 'main',
   ahead: 2,
   behind: 0,
 };
+
+export function demoStageFile(file: string): void {
+  const row = demoStatus.files.find((f) => f.path === file);
+  if (!row || row.unstaged === 'conflicted') return;
+  if (!row.unstaged) return;
+  row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
+  row.unstaged = null;
+}
+
+export function demoUnstageFile(file: string): void {
+  const row = demoStatus.files.find((f) => f.path === file);
+  if (!row || !row.staged) return;
+  if (row.staged === 'new' && !row.unstaged) {
+    row.unstaged = 'untracked';
+    row.staged = null;
+    return;
+  }
+  row.unstaged = row.unstaged ?? row.staged;
+  row.staged = null;
+}
+
+export function demoStageAll(): void {
+  for (const row of demoStatus.files) {
+    if (row.unstaged && row.unstaged !== 'conflicted') {
+      row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
+      row.unstaged = null;
+    }
+  }
+}
+
+export function demoUnstageAll(): void {
+  for (const row of [...demoStatus.files]) {
+    if (row.staged) demoUnstageFile(row.path);
+  }
+}
+
+export function demoDiscardFile(file: string): boolean {
+  const index = demoStatus.files.findIndex((f) => f.path === file);
+  if (index < 0) return false;
+  const row = demoStatus.files[index];
+  if (!row.unstaged || row.unstaged === 'conflicted') return false;
+  if (row.staged) {
+    row.unstaged = null;
+    return true;
+  }
+  demoStatus.files.splice(index, 1);
+  return true;
+}
+
+export function demoDiscardAll(): string[] {
+  const discarded: string[] = [];
+  for (const row of [...demoStatus.files]) {
+    if (row.unstaged && row.unstaged !== 'conflicted' && demoDiscardFile(row.path)) {
+      discarded.push(row.path);
+    }
+  }
+  return discarded;
+}
+
+export function demoDiscardStagedFile(file: string): boolean {
+  const index = demoStatus.files.findIndex((f) => f.path === file);
+  if (index < 0) return false;
+  const row = demoStatus.files[index];
+  if (!row.staged) return false;
+  if (row.unstaged) {
+    row.staged = null;
+    return true;
+  }
+  demoStatus.files.splice(index, 1);
+  return true;
+}
+
+export function demoDiscardStagedAll(): string[] {
+  const discarded: string[] = [];
+  for (const row of [...demoStatus.files]) {
+    if (row.staged && demoDiscardStagedFile(row.path)) discarded.push(row.path);
+  }
+  return discarded;
+}
+
+export function resetDemoStatus(): void {
+  demoStatus.files = DEMO_STATUS_SEED.map((f) => ({ ...f }));
+  seedDemoConflicts();
+}
 
 export const demoBranches: BranchInfo[] = [
   {
@@ -928,6 +1099,43 @@ export function demoDeleteBranch(name: string, remote: boolean, force: boolean):
   demoBranches.splice(index, 1);
 }
 
+export function demoCreateBranch(
+  path: string,
+  name: string,
+  fromOid: string | null,
+  checkout: boolean,
+): void {
+  if (demoBranches.some((b) => !b.isRemote && b.name === name)) {
+    throw new Error(`branch '${name}' already exists`);
+  }
+  const oid = fromOid ?? demoRepo.headOid ?? ALL_COMMITS[0].oid;
+  const tip = ALL_COMMITS.find((c) => c.oid === oid) ?? ALL_COMMITS[0];
+  demoBranches.unshift({
+    name,
+    isHead: false,
+    isRemote: false,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: tip.oid,
+    targetTime: tip.author.time,
+  });
+  if (checkout) demoCheckout(path, name);
+}
+
+export function demoRenameBranch(oldName: string, newName: string): void {
+  const branch = demoBranches.find((b) => !b.isRemote && b.name === oldName);
+  if (!branch) throw new Error(`branch '${oldName}' not found`);
+  if (demoBranches.some((b) => !b.isRemote && b.name === newName)) {
+    throw new Error(`branch '${newName}' already exists`);
+  }
+  branch.name = newName;
+  if (demoRepo.headBranch === oldName) demoRepo.headBranch = newName;
+  for (const [path, head] of Object.entries(demoHeadByPath)) {
+    if (head === oldName) demoHeadByPath[path] = newName;
+  }
+}
+
 /** origin is HTTPS, upstream is SSH — Edit remotes and Push to / Pull from need both. */
 export const demoRemotes: RemoteInfo[] = [
   { name: 'origin', url: 'https://github.com/demo/angkorgit.git' },
@@ -960,6 +1168,22 @@ export const demoTags: TagInfo[] = [
   },
 ];
 
+export function demoTagCreate(name: string, target: string | null, message: string | null): void {
+  if (demoTags.some((t) => t.name === name)) throw new Error(`tag '${name}' already exists`);
+  const oid = target ?? demoRepo.headOid ?? ALL_COMMITS[0].oid;
+  demoTags.unshift({
+    name,
+    targetOid: oid,
+    message,
+    isAnnotated: message != null && message.length > 0,
+  });
+}
+
+export function demoTagDelete(name: string): void {
+  const index = demoTags.findIndex((t) => t.name === name);
+  if (index < 0) throw new Error(`tag '${name}' not found`);
+  demoTags.splice(index, 1);
+}
 export const demoWorktrees: WorktreeInfo[] = [
   {
     name: 'angkorgit',
@@ -999,9 +1223,126 @@ export const demoWorktrees: WorktreeInfo[] = [
   },
 ];
 
+export function demoWorktreeAdd(
+  directory: string,
+  branch: string | null,
+): string {
+  const name = directory.split(/[\\/]/).filter(Boolean).pop() ?? directory;
+  demoWorktrees.push({
+    name,
+    path: directory,
+    branch,
+    headOid: demoRepo.headOid,
+    isMain: false,
+    isCurrent: false,
+    isLocked: false,
+    isDetached: branch == null,
+    isMissing: false,
+    isDirty: false,
+  });
+  return directory;
+}
+
+export function demoWorktreeRemove(name: string): void {
+  const index = demoWorktrees.findIndex((w) => w.name === name);
+  if (index < 0) throw new Error(`worktree '${name}' not found`);
+  if (demoWorktrees[index].isMain) throw new Error('Cannot remove the main worktree');
+  demoWorktrees.splice(index, 1);
+}
+
+export function demoWorktreePrune(): string[] {
+  const missing = demoWorktrees.filter((w) => w.isMissing).map((w) => w.name);
+  for (const name of missing) demoWorktreeRemove(name);
+  return missing;
+}
 export const demoStashes: StashInfo[] = [
   { index: 0, message: 'WIP on main: experiment with lane colors', oid: ALL_COMMITS[5].oid },
+  { index: 1, message: 'On develop: conflict-marker experiment', oid: ALL_COMMITS[18].oid },
 ];
+
+export function demoStashCreate(message: string | null): string {
+  const oid = `stash${String(demoStashes.length).padStart(36, '0')}`;
+  for (const stash of demoStashes) stash.index += 1;
+  demoStashes.unshift({
+    index: 0,
+    message: message?.trim() || `WIP on ${demoRepo.headBranch ?? 'HEAD'}`,
+    oid,
+  });
+  return oid;
+}
+
+export function demoStashDrop(index: number): void {
+  const i = demoStashes.findIndex((s) => s.index === index);
+  if (i < 0) throw new Error(`stash@{${index}} not found`);
+  demoStashes.splice(i, 1);
+  demoStashes.forEach((s, n) => {
+    s.index = n;
+  });
+}
+
+export function demoStashFiles(index: number): CommitFileInfo[] {
+  if (index === 1) {
+    return [
+      {
+        path: 'src/features/conflicts/ConflictResolver.tsx',
+        oldPath: null,
+        status: 'modified',
+        isBinary: false,
+        isImage: false,
+        additions: 12,
+        deletions: 3,
+      },
+      {
+        path: 'docs/Architecture.md',
+        oldPath: null,
+        status: 'new',
+        isBinary: false,
+        isImage: false,
+        additions: 40,
+        deletions: 0,
+      },
+    ];
+  }
+  return demoCommitFiles().slice(0, 4);
+}
+
+/** 1×1 PNG — image Diff gate in Working Copy / commit diffs. */
+export const DEMO_IMAGE_PATH = 'assets/logo.png';
+const DEMO_PNG_1X1 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+export const demoImageDiff: FileDiff = {
+  path: DEMO_IMAGE_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: false,
+  isImage: true,
+  oldImage: DEMO_PNG_1X1,
+  newImage: DEMO_PNG_1X1,
+  additions: 0,
+  deletions: 0,
+  oldBytes: 68,
+  newBytes: 68,
+  hunks: [],
+};
+
+/** Opaque binary — Diff shows the binary placeholder, not hunks. */
+export const DEMO_BINARY_PATH = 'vendor/tool.bin';
+
+export const demoBinaryDiff: FileDiff = {
+  path: DEMO_BINARY_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: true,
+  isImage: false,
+  oldImage: null,
+  newImage: null,
+  additions: 0,
+  deletions: 0,
+  oldBytes: 4096,
+  newBytes: 8192,
+  hunks: [],
+};
 
 export const demoFileDiff: FileDiff = {
   path: 'src/features/graph/CommitGraph.tsx',
@@ -1566,6 +1907,8 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
     return staged ? { ...DEMO_SPLIT_DIFF, additions: 0, deletions: 0, hunks: [] } : DEMO_SPLIT_DIFF;
   }
   if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(staged);
+  if (path === DEMO_IMAGE_PATH) return demoImageDiff;
+  if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
   return { ...demoFileDiff, path };
 }
 
@@ -1585,8 +1928,17 @@ export function demoFileText(path: string, staged = false): string | null {
   return `${lines.join('\n')}\n`;
 }
 
-export function demoCommitDiff(): FileDiff[] {
-  return [demoFileDiff];
+export function demoCommitDiff(oid?: string): FileDiff[] {
+  if (isLargeDeleteCommit(oid)) {
+    return [yarnDeletion ?? demoFileDiffFor(DEMO_LARGE_DELETE_PATH)].filter(Boolean) as FileDiff[];
+  }
+  return [
+    demoFileDiff,
+    { ...demoFileDiff, path: 'src/features/graph/store.ts', additions: 8, deletions: 2 },
+    { ...demoFileDiff, path: 'src/features/inspector/CommitDetails.tsx', additions: 22, deletions: 5 },
+    demoImageDiff,
+    demoBinaryDiff,
+  ];
 }
 
 const DEMO_COMMIT_FILE_PATHS = [
@@ -1694,7 +2046,46 @@ export const defaultPalette = paletteFor('angkor-dusk');
 
 const DEMO_CONFLICT_FILES = new Map<string, string>();
 
-export function demoConflicts(): string[] {
+const DEMO_CONFLICT_PATHS = [
+  'src/features/graph/drawGraph.ts',
+  'src/features/graph/laneColors.ts',
+] as const;
+
+function syncDemoRepoState(): void {
+  demoRepo.state = DEMO_CONFLICT_FILES.size > 0 ? 'merge' : 'clean';
+}
+
+function syncConflictStatusRows(): void {
+  for (const path of DEMO_CONFLICT_PATHS) {
+    const existing = demoStatus.files.find((f) => f.path === path);
+    if (DEMO_CONFLICT_FILES.has(path)) {
+      if (existing) {
+        existing.unstaged = 'conflicted';
+        existing.staged = null;
+      } else {
+        demoStatus.files.push({
+          path,
+          origPath: null,
+          staged: null,
+          unstaged: 'conflicted',
+        });
+      }
+    } else if (existing?.unstaged === 'conflicted') {
+      demoStatus.files = demoStatus.files.filter((f) => f.path !== path);
+    }
+  }
+  syncDemoRepoState();
+}
+
+export function seedDemoConflicts(): void {
+  DEMO_CONFLICT_FILES.clear();
+  DEMO_CONFLICT_FILES.set('src/features/graph/drawGraph.ts', demoConflictContent);
+  DEMO_CONFLICT_FILES.set('src/features/graph/laneColors.ts', demoLaneColorsConflict);
+  syncConflictStatusRows();
+}
+
+export function demoConflicts(path?: string): string[] {
+  if (path && path !== demoRepo.path) return [];
   return [...DEMO_CONFLICT_FILES.keys()];
 }
 
@@ -1704,6 +2095,35 @@ export function demoConflictFile(file: string): string {
 
 export function resolveDemoConflict(file: string): void {
   DEMO_CONFLICT_FILES.delete(file);
+  syncConflictStatusRows();
+}
+
+export function demoClearOperation(): void {
+  DEMO_CONFLICT_FILES.clear();
+  syncConflictStatusRows();
+}
+
+/** Merge `feature/lanes` (or any *lane*) re-seeds conflicts; other names succeed. */
+export function demoMerge(name: string): { status: 'ok' | 'conflicts'; message: string } {
+  if (/lane/i.test(name)) {
+    seedDemoConflicts();
+    return {
+      status: 'conflicts',
+      message: `Merged ${name} with conflicts (demo)`,
+    };
+  }
+  return { status: 'ok', message: `Merged ${name} (demo)` };
+}
+
+export function demoOperationContinue(): { status: 'ok' | 'conflicts'; message: string } {
+  if (DEMO_CONFLICT_FILES.size > 0) {
+    return {
+      status: 'conflicts',
+      message: 'Resolve remaining conflicts before continuing (demo)',
+    };
+  }
+  demoRepo.state = 'clean';
+  return { status: 'ok', message: 'Operation complete (demo)' };
 }
 
 export const demoConflictContent = `import { render } from './renderer';
@@ -1719,8 +2139,8 @@ export function drawGraph(rows: Row[]) {
 }
 `;
 
-DEMO_CONFLICT_FILES.set('src/features/graph/drawGraph.ts', demoConflictContent);
-DEMO_CONFLICT_FILES.set('src/features/graph/laneColors.ts', demoLaneColorsConflict);
+// Seed after demoConflictContent is defined (drawGraph + laneColors bodies above).
+seedDemoConflicts();
 
 const demoPull = (
   number: number,
@@ -1779,6 +2199,27 @@ export function demoForgeResponse(request: HttpRequest): HttpResponse {
       ]),
     };
   }
+  if (url.includes('/issues')) {
+    return {
+      status: 200,
+      body: JSON.stringify([
+        {
+          number: 68,
+          title: 'Remotes panel: add/remove without leaving Cmd+K',
+          html_url: 'https://github.com/demo/angkorgit/issues/68',
+          state: 'open',
+          user: { login: 'dara' },
+        },
+        {
+          number: 113,
+          title: 'Graph: Cursor-like multi-lane history',
+          html_url: 'https://github.com/demo/angkorgit/issues/113',
+          state: 'open',
+          user: { login: 'sokha' },
+        },
+      ]),
+    };
+  }
   if (url.includes('/pulls')) {
     return {
       status: 200,
@@ -1801,9 +2242,28 @@ export function demoForgeResponse(request: HttpRequest): HttpResponse {
 
 export const demoCliAgents: CliAgentInfo[] = [
   { id: 'claude', label: 'Claude Code', path: '/usr/local/bin/claude', version: '2.0.0 (demo)' },
+  { id: 'codex', label: 'Codex CLI', path: '/usr/local/bin/codex', version: '0.4.0 (demo)' },
 ];
 
-export function demoCliRun(): CliRunResult {
+export function demoCliRun(prompt?: string): CliRunResult {
+  const text = (prompt ?? '').toLowerCase();
+  if (text.includes('review')) {
+    return {
+      status: 0,
+      stdout:
+        '## Review\n- Prefer path-aware demo fixtures over global stubs\n- Stage/unstage should mutate Working Copy in browser demo\n- Conflict chrome needs status rows + repo.state',
+      stderr: '',
+      output: null,
+    };
+  }
+  if (text.includes('commit') || text.includes('message')) {
+    return {
+      status: 0,
+      stdout: 'feat: align demo fixtures with Working Copy and Diff gates (#114)',
+      stderr: '',
+      output: null,
+    };
+  }
   return {
     status: 0,
     stdout: 'feat: demo response — connect a real AI CLI in the desktop app',
@@ -1812,6 +2272,21 @@ export function demoCliRun(): CliRunResult {
   };
 }
 
+export function demoPrCheckout(
+  path: string,
+  branch: string,
+  sourceRef: string,
+): void {
+  if (!demoBranches.some((b) => !b.isRemote && b.name === branch)) {
+    demoCreateBranch(path, branch, ALL_COMMITS[7].oid, false);
+  }
+  const local = demoBranches.find((b) => !b.isRemote && b.name === branch);
+  if (local) {
+    local.upstream = sourceRef.includes('/') ? sourceRef : `origin/${sourceRef}`;
+    local.targetOid = ALL_COMMITS[7].oid;
+  }
+  demoCheckout(path, branch);
+}
 const BLAME_SCRIPTS: Record<string, { text: string; sizes: number[]; seed: number }> = {
   'src/core/ipc.ts': {
     seed: 0,
