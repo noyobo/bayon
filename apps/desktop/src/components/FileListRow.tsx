@@ -1,4 +1,4 @@
-import { cn, Hint } from '@angkorgit/design-system';
+import { cn, compactDangerActionClass, Hint } from '@angkorgit/design-system';
 import type { HTMLAttributes } from 'react';
 import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';
@@ -12,9 +12,11 @@ export const fileRowAdjacentClass = 'file-list-row';
 
 export const fileRowClass = `${fileRowAdjacentClass} group relative flex h-7 w-full min-w-0 shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs outline-none`;
 
-/** Label inside the overlay — Delete / Resolve. */
-export const fileRowActionClass =
-  'pointer-events-none rounded px-1 text-[11px] text-danger group-hover:pointer-events-auto focus-visible:pointer-events-auto';
+/** Label inside the overlay — Delete / Resolve. Uses compactDangerActionClass hover plate. */
+export const fileRowActionClass = cn(
+  compactDangerActionClass,
+  'pointer-events-none group-hover:pointer-events-auto focus-visible:pointer-events-auto',
+);
 
 type FileListRowProps = {
   path: string;

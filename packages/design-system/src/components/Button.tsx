@@ -8,6 +8,20 @@ import { cn } from '../lib/cn';
  */
 export const iconToggleOnClass = 'text-primary hover:text-primary';
 
+/**
+ * Compact inline text action (hunk header, dense chrome).
+ * Always a hover plate — never ink-only.
+ */
+export const compactActionClass =
+  'inline-flex shrink-0 items-center rounded px-1 transition-colors hover:bg-surface-raised hover:text-foreground';
+
+/**
+ * Destructive compact text action (file-row Delete / Resolve overlay).
+ * Always a hover plate — never ink-only.
+ */
+export const compactDangerActionClass =
+  'rounded px-1 text-[11px] text-danger transition-colors hover:bg-danger/15';
+
 const buttonVariants = cva(
   'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {

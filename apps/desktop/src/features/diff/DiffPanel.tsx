@@ -4,6 +4,7 @@ import {
   Button,
   ContextMenu,
   cn,
+  compactActionClass,
   DropdownMenuItem,
   DropdownMenuSeparator,
   Hint,
@@ -91,7 +92,7 @@ function HunkAction({ staged, onClick }: { staged: boolean; onClick: () => void 
     <button
       type="button"
       aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}
-      className="inline-flex shrink-0 items-center gap-1 rounded px-1 font-mono text-[10px] leading-5 text-faint hover:text-foreground"
+      className={cn(compactActionClass, 'gap-1 font-mono text-[10px] leading-5 text-faint')}
       onClick={onClick}
     >
       <StageIcon staged={staged} className="size-3" />

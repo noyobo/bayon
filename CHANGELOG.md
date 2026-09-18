@@ -27,6 +27,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Compact text actions use a hover plate.** Stage / Unstage hunk, and file-row Delete / Resolve, share `compactActionClass` / `compactDangerActionClass` — never ink-only hover.
 - **Repository tabs connect to the toolbar.** The selected title-bar tab now uses the toolbar surface and reaches its top edge, giving repository chrome the joined browser-tab treatment while other tab strips keep their primary plate (#103).
 - **Commit Details separates message context from Files.** A subtle internal divider and raised surface frame a compact avatar / commit subject / author / time / hash header without creating a nested island. The body uses a calm reading plate; smaller tag badges wrap below a hairline, visually separating npm package names from versions, with long lists capped at two rows until expanded (#96).
 - **Clean repositories open on the latest commit.** Like GitHub Desktop history, the graph selects its first commit when no working-copy row exists; dirty repositories still open on Working Copy (#92).

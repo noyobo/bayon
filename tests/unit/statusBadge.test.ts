@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { StatusBadge } from '../../apps/desktop/src/components/StatusBadge';
 
 describe('StatusBadge', () => {
@@ -36,6 +36,7 @@ describe('StatusBadge', () => {
     expect(row).toContain('h-7');
     expect(row).not.toContain('mt-[2px]');
     expect(row).toContain('fileRowActionClass');
+    expect(row).toContain('compactDangerActionClass');
     const working = readFileSync(join(root, 'features/commit/WorkingCopyPanel.tsx'), 'utf8');
     expect(working).not.toContain('max-w-[34rem]');
     expect(readFileSync(join(root, 'features/inspector/CommitDetails.tsx'), 'utf8')).not.toContain(
