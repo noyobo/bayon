@@ -263,6 +263,16 @@ function placeHint(
   return { top: anchor.top, left: anchor.left, side: preferred, arrowOffset: tipW / 2 };
 }
 
+const HINT_DISMISS_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Escape',
+  '[',
+  ']',
+]);
+
 function HintControllerRoot({ children }: { children: React.ReactNode }) {
   const suspended = useHintsSuspended();
   const [active, setActive] = React.useState<HintRequest | null>(null);
@@ -270,22 +280,52 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
   const showTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHiddenAt = React.useRef(0);
+  // After keyboard dismiss, ignore pointerenter from scroll-under-cursor until a real move.
+  const suppressUntilPointerMove = React.useRef(false);
 
   React.useEffect(() => {
     activeRef.current = active;
   }, [active]);
 
+  const forceHide = React.useCallback(() => {
+    if (showTimer.current) {
+      clearTimeout(showTimer.current);
+      showTimer.current = null;
+    }
+    if (hideTimer.current) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+    setActive(null);
+    lastHiddenAt.current = Date.now();
+  }, []);
+
   React.useEffect(() => {
     if (!suspended) return;
-    if (showTimer.current) clearTimeout(showTimer.current);
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    setActive(null);
-  }, [suspended]);
+    forceHide();
+  }, [suspended, forceHide]);
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!HINT_DISMISS_KEYS.has(e.key)) return;
+      suppressUntilPointerMove.current = true;
+      forceHide();
+    };
+    const onPointerMove = () => {
+      suppressUntilPointerMove.current = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointermove', onPointerMove);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointermove', onPointerMove);
+    };
+  }, [forceHide]);
 
   const api = React.useMemo<HintController>(
     () => ({
       show(req) {
-        if (suspended) return;
+        if (suspended || suppressUntilPointerMove.current) return;
         if (hideTimer.current) {
           clearTimeout(hideTimer.current);
           hideTimer.current = null;
@@ -303,6 +343,7 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
         const delay = Date.now() - lastHiddenAt.current < SKIP_DELAY_MS ? 0 : SHOW_DELAY_MS;
         showTimer.current = setTimeout(() => {
           showTimer.current = null;
+          if (suppressUntilPointerMove.current) return;
           setActive(req);
         }, delay);
       },

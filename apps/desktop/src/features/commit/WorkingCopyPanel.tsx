@@ -34,7 +34,6 @@ import {
   CircleCheck,
   Eraser,
   FileText,
-  FileX,
   FolderGit2,
   Maximize2,
   MessageCircleCheck,
@@ -75,6 +74,7 @@ import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
 import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileViewFollow';
 import { focusRequests, useUi } from '@/features/ui/store';
+import { trashLabel } from '@/shared/utils';
 import { useCommitDraft } from './store';
 
 function FileRow({
@@ -83,7 +83,6 @@ function FileRow({
   selected,
   onClick,
   onPrimary,
-  onDiscard,
   onContextMenu,
   indent,
   treeMode,
@@ -93,7 +92,6 @@ function FileRow({
   selected: boolean;
   onClick: (file: FileStatus, event: React.MouseEvent) => void;
   onPrimary: (file: FileStatus) => void;
-  onDiscard?: (file: FileStatus) => void;
   onContextMenu?: (event: React.MouseEvent, file: FileStatus) => void;
   indent?: number;
   treeMode?: boolean;
@@ -143,22 +141,6 @@ function FileRow({
           onClick={(e) => e.stopPropagation()}
         />
       }
-      action={
-        onDiscard ? (
-          <button
-            type="button"
-            aria-label={`Delete ${file.path}`}
-            className={fileRowActionClass}
-            onClick={(e) => {
-              e.stopPropagation();
-              onDiscard(file);
-            }}
-          >
-            Delete
-          </button>
-        ) : null
-      }
-      actionHint={onDiscard ? `Delete ${file.path}` : undefined}
     />
   );
   if (treeMode) return row;
@@ -167,7 +149,7 @@ function FileRow({
   return (
     <Hint
       label={file.path}
-      side="left"
+      side="right"
       align="start"
       className="font-mono"
       triggerClassName="min-w-0 w-full"
@@ -468,21 +450,14 @@ export function WorkingCopyPanel() {
   };
 
   const requestDiscard = (file: FileStatus) => {
-    const staged = !!file.staged;
     void confirmDialog({
-      title: 'Discard changes?',
-      description: staged
-        ? file.staged === 'new'
-          ? 'This file is new — discarding deletes it. This cannot be undone.'
-          : 'The file goes back to the last commit — all of its changes are reverted. This cannot be undone.'
-        : file.unstaged === 'untracked'
-          ? 'This file is new — discarding reverts it and deletes the file. This cannot be undone.'
-          : 'All changes in this file will be reverted. This cannot be undone.',
+      title: 'Confirm discard changes',
+      description: `Changes can be restored by retrieving them from the ${trashLabel()}.`,
       path: file.path,
-      confirmLabel: 'Discard',
+      confirmLabel: 'Discard changes',
       destructive: true,
     }).then((ok) => {
-      if (ok) void discardOne(file.path, staged);
+      if (ok) void discardOne(file.path, !!file.staged);
     });
   };
 
@@ -746,7 +721,6 @@ export function WorkingCopyPanel() {
         onClick={onRowClick}
         onPrimary={toggleStage}
         onContextMenu={openFileMenu}
-        onDiscard={requestDiscard}
       />
     );
 
@@ -929,26 +903,6 @@ export function WorkingCopyPanel() {
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onClick={() => requestDiscard(fileMenu.file)}>
               <Eraser /> Discard changes…
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              destructive
-              onClick={() => {
-                const file = fileMenu.file;
-                void confirmDialog({
-                  title: 'Delete file?',
-                  description:
-                    file.unstaged === 'untracked'
-                      ? 'The file is untracked — deleting it cannot be undone.'
-                      : 'The file will be removed from your working tree. It can be restored with Discard (the deletion shows as a change).',
-                  path: file.path,
-                  confirmLabel: 'Delete file',
-                  destructive: true,
-                }).then((ok) => {
-                  if (ok) void run(() => ipc.deleteFile(path, file.path), 'Delete file failed');
-                });
-              }}
-            >
-              <FileX /> Delete file…
             </DropdownMenuItem>
           </Fragment>
         </ContextMenu>

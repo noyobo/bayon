@@ -15,6 +15,7 @@ mod proc;
 mod state;
 mod terminal;
 mod watcher;
+mod window_boot;
 
 pub mod test_api {
     pub use crate::core::blame::blame_file;
@@ -71,7 +72,8 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         // macOS close hides the window; omit VISIBLE so a hidden quit does not
-        // restore as an invisible window on the next launch.
+        // restore as an invisible window on the next launch. Main is create:false;
+        // window_boot sizes it from .window-state.json and shows it, reveal only raises.
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(
@@ -80,6 +82,7 @@ pub fn run() {
                         | tauri_plugin_window_state::StateFlags::MAXIMIZED
                         | tauri_plugin_window_state::StateFlags::FULLSCREEN,
                 )
+                .skip_initial_state("main")
                 .build(),
         )
         .setup(|app| {
@@ -92,6 +95,7 @@ pub fn run() {
             if let Some(request) = cli::parse_args(&args, None) {
                 cli::queue(request);
             }
+            window_boot::create_main_window(app)?;
             let menu = menu::build_menu(app.handle())?;
             app.set_menu(menu)?;
             app.on_menu_event(|app, event| {
@@ -238,6 +242,8 @@ pub fn run() {
             commands::log_write,
             commands::open_logs_folder,
             commands::open_today_log,
+            commands::reveal_main_window,
+            commands::window_chrome_set,
         ])
         .build(tauri::generate_context!())
         .expect("error while running AngKorGit");

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { Logo, Spinner } from '@angkorgit/design-system';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -18,7 +18,6 @@ const ConflictResolver = lazy(() =>
   import('@/features/conflicts/ConflictResolver').then((m) => ({ default: m.ConflictResolver })),
 );
 
-import { Logo } from '@angkorgit/design-system';
 import { ipc, listen } from '@/core/ipc';
 import { CreatePrDialog } from '@/features/forge/CreatePrDialog';
 import { useForge } from '@/features/forge/store';
@@ -73,6 +72,7 @@ function RepoLoadingOverlay() {
 
 export function RepositoryPage() {
   const repo = useRepo((s) => s.repo);
+  const opening = useRepo((s) => s.opening);
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const reload = useGraph((s) => s.reload);
@@ -86,6 +86,7 @@ export function RepositoryPage() {
   const repoPath = repo?.path ?? null;
   useEffect(() => {
     if (!repoPath) {
+      if (opening) return;
       navigate('/welcome', { replace: true });
       return;
     }
@@ -153,7 +154,7 @@ export function RepositoryPage() {
       unlisten?.();
       void ipc.watchStop();
     };
-  }, [repoPath, reload, navigate]);
+  }, [repoPath, opening, reload, navigate]);
 
   const repoRemotes = useRepo((s) => s.remotes);
   const repoBranches = useRepo((s) => s.branches);
@@ -219,6 +220,7 @@ export function RepositoryPage() {
     if (!repo) return;
     await refresh();
     await reload(repo.path);
+    useGraph.getState().selectHome();
   };
 
   useShortcuts([
@@ -373,15 +375,19 @@ export function RepositoryPage() {
     },
   ]);
 
-  if (!repo) return <Navigate to="/welcome" replace />;
+  if (!repo) {
+    if (opening) {
+      return (
+        <div className="flex h-full items-center justify-center bg-background">
+          <Spinner className="size-5" />
+        </div>
+      );
+    }
+    return <Navigate to="/welcome" replace />;
+  }
 
   return (
-    <motion.div
-      className="flex h-full flex-col"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-    >
+    <div className="flex h-full flex-col">
       <TitleBarOverlay />
       <Toolbar onRefresh={refreshAll} />
       <div className="relative min-h-0 flex-1">
@@ -403,6 +409,6 @@ export function RepositoryPage() {
           <ConflictResolver key={conflictFile} file={conflictFile} onResolved={refreshAll} />
         </Suspense>
       )}
-    </motion.div>
+    </div>
   );
 }

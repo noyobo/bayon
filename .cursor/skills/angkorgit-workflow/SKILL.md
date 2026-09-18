@@ -174,7 +174,7 @@ Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgi
    - Interactive non-semantic nodes: `role`, `tabIndex`, `aria-label`, Enter/Space `onKeyDown`.
    - Truncated / ellipsized text (paths, labels): expose the **full** string to AT (`sr-only` or `aria-label`). Hide the clipped visual with `aria-hidden`. Do **not** rely on native `title` for a11y — it is weak for keyboard/SR and doubles with `Hint`.
   - Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node. Disabled buttons still tip because `Hint` wraps a hittable span — put the unlock reason in `label`.
-  - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; `side="left" align="start"`; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
+  - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; Diff header `side="left" align="start"`, inspector file lists `side="right" align="start"`; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
    - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Column top strip? Use **`PaneHeader`** (`p-1.5`, content-sized) — see vocabulary above. Do not invent a fixed header height or another inset.

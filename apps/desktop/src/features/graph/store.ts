@@ -52,6 +52,8 @@ interface GraphState {
   stepFind: (path: string, direction: 1 | -1) => Promise<string | null>;
   revealCommit: (path: string, oid: string) => Promise<boolean>;
   select: (oid: string | null, mode?: FileViewFollowMode) => void;
+  /** Tip of the list: WIP when dirty, otherwise the first commit. Scrolls to top. */
+  selectHome: () => void;
   flushInspector: () => void;
   toggleSelect: (oid: string) => void;
   rangeSelect: (oid: string) => void;
@@ -324,6 +326,12 @@ export const useGraph = create<GraphState>((set, get) => {
         if (get().inspectorOid === oid) return;
         set({ inspectorOid: oid });
       }, mode);
+    },
+
+    selectHome: () => {
+      const hasWip = (useRepo.getState().status?.files.length ?? 0) > 0;
+      get().select(hasWip ? null : (get().commits[0]?.oid ?? null));
+      set({ pendingScrollIndex: 0 });
     },
 
     flushInspector: () => {

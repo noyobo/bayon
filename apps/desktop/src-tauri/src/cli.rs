@@ -145,9 +145,45 @@ pub fn request_open(app: &AppHandle, path: String) {
 
 pub fn focus_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
+        bring_main_to_front(&window);
+    }
+}
+
+/// Unminimize, show, and raise above other apps (macOS needs app activation).
+pub fn bring_main_to_front(window: &tauri::WebviewWindow) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    // AppKit activation is main-thread only, and IPC/CLI callers are not there.
+    let target = window.clone();
+    let app = window.app_handle().clone();
+    if app.run_on_main_thread(move || raise(&target)).is_err() {
         let _ = window.set_focus();
+    }
+}
+
+fn raise(window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    raise_macos(window);
+    let _ = window.set_focus();
+}
+
+#[cfg(target_os = "macos")]
+fn raise_macos(window: &tauri::WebviewWindow) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::NSApplication;
+
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    // Without app activation the window opens behind the terminal that launched us.
+    #[allow(deprecated)]
+    NSApplication::sharedApplication(mtm).activateIgnoringOtherApps(true);
+    if let Ok(ns_ptr) = window.ns_window() {
+        // SAFETY: main thread, and Tauri keeps the NSWindow alive with the window.
+        unsafe {
+            let ns_window: &objc2_app_kit::NSWindow = &*ns_ptr.cast();
+            ns_window.makeKeyAndOrderFront(None);
+        }
     }
 }
 

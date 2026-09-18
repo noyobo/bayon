@@ -334,7 +334,7 @@ export function CommitDetails({
       <Hint
         key={diff.path}
         label={diff.path}
-        side="left"
+        side="right"
         align="start"
         className="font-mono"
         triggerClassName="min-w-0 w-full"

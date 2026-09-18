@@ -36,6 +36,12 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 which = "7"
 chrono = "0.4"
 once_cell = "1"
+trash = "5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-foundation = "0.3"
 
 [profile.release]
 codegen-units = 1

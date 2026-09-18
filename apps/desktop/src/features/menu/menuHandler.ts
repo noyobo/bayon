@@ -249,6 +249,7 @@ export async function handleMenuEvent(
         if (repoPath) {
           await useRepo.getState().refresh();
           await useGraph.getState().reload(repoPath);
+          useGraph.getState().selectHome();
         }
         break;
 

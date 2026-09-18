@@ -1119,6 +1119,31 @@ pub fn open_today_log() -> Result<(), String> {
     crate::logger::open_today_log()
 }
 
+/// Raise the main window once the UI has painted. `window_boot` already sized and
+/// showed it during launch — never restore/maximize here (macOS animates those).
+#[tauri::command]
+pub fn reveal_main_window(app: AppHandle) -> AppResult<()> {
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    crate::cli::bring_main_to_front(&window);
+    Ok(())
+}
+
+/// Remember the active theme canvas so the next launch paints its first frame in
+/// that color instead of a hardcoded one.
+#[tauri::command]
+pub fn window_chrome_set(app: AppHandle, background: String) -> Result<(), String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let body = serde_json::json!({ "background": background });
+    std::fs::write(
+        dir.join(crate::window_boot::CHROME_FILENAME),
+        serde_json::to_vec(&body).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::browser_view_url;

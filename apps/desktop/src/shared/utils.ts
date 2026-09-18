@@ -81,6 +81,11 @@ export function fileManagerLabel(): string {
   return 'File Manager';
 }
 
+/** OS trash name — matches GitHub Desktop (`Recycle Bin` on Windows, `Trash` elsewhere). */
+export function trashLabel(): string {
+  return isWindows ? 'Recycle Bin' : 'Trash';
+}
+
 export function basename(path: string): string {
   return path.split('/').pop() ?? path;
 }

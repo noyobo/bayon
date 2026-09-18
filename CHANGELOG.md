@@ -6,6 +6,19 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Working Copy discard matches GitHub Desktop.** Context menu is Discard only (no row button, no Delete file); confirm copy points at Trash / Recycle Bin; the engine moves worktree bytes to the OS trash before restoring HEAD/index (permanent delete only if trash fails).
+
+### Fixed
+
+- **Commit hover card links `#N` like other message surfaces.** Summary and body go through shared `IssueText` (plain click → Browser view, ⌘/Ctrl-click → system browser), matching Graph / Inspector / File history (#67).
+- **Cold launch creates the window at the last size (直出).** Reads `.window-state.json` before first show, builds the main window at those bounds (`create: false`), and restores maximized via a non-animated macOS frame snap — no post-show resize. Restorable workspace still mounts at `/repo` without Welcome (#116).
+- **Cold launch comes to the front instead of waiting behind the launcher.** The sized window is shown inside `setup`, while macOS still grants the launch its activation; the post-paint reveal then activates the app and orders the window front from the main thread (AppKit activation is ignored off it), so AngKorGit no longer needs a Dock click (#116).
+- **Startup chrome follows the last theme.** The theme canvas hex is persisted next to the window state, so Rust paints the window *and* webview in that color at create time — light themes no longer flash a dark (or white) rectangle before React mounts (#116).
+- **The window opens on the workspace layout, not on an empty rectangle.** `index.html` carries a boot shell (title bar, toolbar island, three panes, status bar) painted from the persisted theme canvas and island tokens by an inline script — on screen before the bundle downloads, and handed over only once the real panes commit (#116).
+- **Startup loads by priority instead of all at once.** Opening a repository now settles on HEAD, working copy status, conflicts, and unpushed commits; branches, tags, stashes, remotes, submodules, and worktrees land afterwards without holding the first paint. Startup mounts the workspace against the in-flight open rather than awaiting the whole refresh, and the session's first command no longer waits on a dynamic `@tauri-apps/api/core` chunk (#116).
+
 ### Added
 
 - **Browser demo fixtures cover shipped chrome end-to-end.** Working Copy seeds merge conflicts (Continue/Abort), full status kinds (conflicted / typechange / submodule / image / binary), mutating stage/unstage/discard, multi-file commit diffs, multi-stash, mutable tags/branches/worktrees, `commitInfo(oid)`, and Merge `feature/lanes` → conflicts. `temple-ui` stays clean of conflicts; Abort restores commit flow (#114).

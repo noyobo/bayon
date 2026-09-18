@@ -782,9 +782,12 @@ describe('Accessibility - destructive actions name the object', () => {
 
   it('working copy confirm names the file action', () => {
     const working = read('features/commit/WorkingCopyPanel.tsx');
-    expect(working).toContain("confirmLabel: 'Delete file'");
-    expect(working).toContain('<FileX /> Delete file…');
+    expect(working).toContain("confirmLabel: 'Discard changes'");
+    expect(working).toContain('Confirm discard changes');
+    expect(working).toContain('trashLabel()');
     expect(working).toContain('<Eraser /> Discard changes…');
+    expect(working).not.toContain('Delete file');
+    expect(working).not.toContain('<FileX');
     expect(working).not.toContain('<Trash2');
   });
 });

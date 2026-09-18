@@ -61,6 +61,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { syncWindowChrome } from '@/app/bootTheme';
 import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
 import { ipc, openExternal, pickDirectory } from '@/core/ipc';
@@ -178,8 +179,10 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const filesRequest = useRef(0);
 
   const abandonThemePreview = () => {
-    if (!themeCommitted.current && themeOrigin.current)
+    if (!themeCommitted.current && themeOrigin.current) {
       applyTheme(document.documentElement, themeOrigin.current);
+      void syncWindowChrome(themeOrigin.current);
+    }
     themeCommitted.current = false;
     themeOrigin.current = null;
   };
@@ -190,8 +193,10 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       setSearch('');
       return;
     }
-    if (!themeCommitted.current && themeOrigin.current)
+    if (!themeCommitted.current && themeOrigin.current) {
       applyTheme(document.documentElement, themeOrigin.current);
+      void syncWindowChrome(themeOrigin.current);
+    }
     themeCommitted.current = false;
     themeOrigin.current = null;
   }, [paletteOpen, paletteIntent]);
@@ -1271,7 +1276,9 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 function ThemePreviewSync() {
   const value = useCommandState((s) => s.value);
   useEffect(() => {
-    if (THEMES.some((t) => t.id === value)) applyTheme(document.documentElement, value as Theme);
+    if (!THEMES.some((t) => t.id === value)) return;
+    applyTheme(document.documentElement, value as Theme);
+    void syncWindowChrome(value as Theme);
   }, [value]);
   return null;
 }

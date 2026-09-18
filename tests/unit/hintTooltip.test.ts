@@ -69,6 +69,21 @@ describe('Hint tooltip precision', () => {
     expect(tooltip).toContain('createPortal');
   });
 
+  it('dismisses the singleton tip on arrow / Esc / bracket keys until pointer moves', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    expect(tooltip).toContain('HINT_DISMISS_KEYS');
+    expect(tooltip).toContain('suppressUntilPointerMove');
+    expect(tooltip).toContain("addEventListener('keydown'");
+    expect(tooltip).toContain("addEventListener('pointermove'");
+    expect(tooltip).toContain("'ArrowUp'");
+    expect(tooltip).toContain("'Escape'");
+    expect(tooltip).toContain("'['");
+    expect(tooltip).toContain('if (suspended || suppressUntilPointerMove.current) return');
+  });
+
   it('keeps CommitHoverCard overflow on an inner shell so the arrow is not clipped', () => {
     const hover = readFileSync(
       join(root, 'apps/desktop/src/features/graph/CommitHoverCard.tsx'),
@@ -85,5 +100,18 @@ describe('Hint tooltip precision', () => {
       'utf8',
     );
     expect(diffPanel).toMatch(/label=\{target\.path\}[\s\S]*?side="left"[\s\S]*?align="start"/);
+  });
+
+  it('places inspector file-list path tips right/start so they do not fall back over sibling rows', () => {
+    const working = readFileSync(
+      join(root, 'apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
+      'utf8',
+    );
+    const details = readFileSync(
+      join(root, 'apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    expect(working).toMatch(/label=\{file\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/);
+    expect(details).toMatch(/label=\{diff\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/);
   });
 });

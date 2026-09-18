@@ -37,7 +37,8 @@ interface RepoState {
   loadRecents: () => Promise<void>;
   open: (path: string, options?: { replacePath?: string }) => Promise<RepositoryInfo>;
   close: () => void;
-  refresh: () => Promise<void>;
+  /** `'head'` resolves once HEAD/status are in; ref lists still land on their own. */
+  refresh: (priority?: 'head') => Promise<void>;
   refreshStatus: () => Promise<void>;
   setBusy: (label: string | null) => void;
   setProfileId: (profileId: string | null) => void;
@@ -127,7 +128,8 @@ export const useRepo = create<RepoState>((set, get) => ({
       useUi.getState().markWorktreeTab(repo.path, repo.isWorktree);
     });
     try {
-      await get().refresh();
+      // Opening is done when HEAD and the working copy are in; ref lists fill in after.
+      await get().refresh('head');
     } finally {
       if (seq === openSeq) set({ refreshing: false });
     }
@@ -153,65 +155,61 @@ export const useRepo = create<RepoState>((set, get) => ({
       profileId: null,
     }),
 
-  refresh: async () => {
+  refresh: async (priority) => {
     const { repo } = get();
     if (!repo) return;
     const path = repo.path;
     const seq = ++fullSeq;
     const statusEpoch = ++statusSeq;
-    const [
-      info,
-      status,
-      branches,
-      tags,
-      stashes,
-      remotes,
-      submodules,
-      conflicts,
-      worktrees,
-      unpushedOids,
-    ] = await Promise.all([
+    const current = () => get().repo?.path === path && seq === fullSeq;
+
+    // Second tier: the ref lists behind menus and chips. They start now but must not
+    // hold up the first paint — Working Copy and Graph need HEAD, not every tag.
+    const refLists = (async () => {
+      const [branches, tags, stashes, remotes, submodules, worktrees] = await Promise.all([
+        ipc.branches(path),
+        ipc.tags(path),
+        ipc.stashes(path),
+        ipc.remotes(path),
+        ipc.submodules(path),
+        ipc.worktrees(path).catch(() => [] as WorktreeInfo[]),
+      ]);
+      if (!current()) return;
+      set({ branches, tags, stashes, remotes, submodules, worktrees });
+      // Network: offline / auth failure → empty list.
+      const remote = remotes[0]?.name ?? 'origin';
+      await ipc.unpushedTags(path, remote).then(
+        (unpushedTags) => {
+          if (current()) set({ unpushedTags });
+        },
+        () => {
+          if (current()) set({ unpushedTags: [] });
+        },
+      );
+    })();
+
+    // First tier: everything the visible panes render from.
+    const [info, status, conflicts, unpushedOids] = await Promise.all([
       ipc.repoInfo(path),
       ipc.status(path),
-      ipc.branches(path),
-      ipc.tags(path),
-      ipc.stashes(path),
-      ipc.remotes(path),
-      ipc.submodules(path),
       ipc.conflicts(path),
-      ipc.worktrees(path).catch(() => [] as WorktreeInfo[]),
       ipc.unpushedOids(path).catch(() => [] as string[]),
     ]);
-    if (get().repo?.path !== path || seq !== fullSeq) return;
-    if (statusEpoch === statusSeq) {
-      set((state) => ({
-        repo: info,
-        status,
-        branches,
-        tags,
-        stashes,
-        remotes,
-        submodules,
-        worktrees,
-        conflicts,
-        unpushedOids,
-        statusVersion: state.statusVersion + 1,
-      }));
-    } else {
-      set({ repo: info, branches, tags, stashes, remotes, submodules, worktrees, unpushedOids });
+    if (current()) {
+      if (statusEpoch === statusSeq) {
+        set((state) => ({
+          repo: info,
+          status,
+          conflicts,
+          unpushedOids,
+          statusVersion: state.statusVersion + 1,
+        }));
+      } else {
+        set({ repo: info, unpushedOids });
+      }
     }
-    // Network: don't block refresh. Offline / auth failure → empty list.
-    const remote = remotes[0]?.name ?? 'origin';
-    void ipc.unpushedTags(path, remote).then(
-      (unpushedTags) => {
-        if (get().repo?.path !== path || seq !== fullSeq) return;
-        set({ unpushedTags });
-      },
-      () => {
-        if (get().repo?.path !== path || seq !== fullSeq) return;
-        set({ unpushedTags: [] });
-      },
-    );
+    if (priority === 'head') void refLists.catch(() => undefined);
+    else await refLists;
   },
 
   refreshStatus: async () => {

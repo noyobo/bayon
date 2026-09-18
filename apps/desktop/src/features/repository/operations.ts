@@ -4,6 +4,7 @@ import { confirmDialog } from '@/components/confirm';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { toastOutcome } from '@/shared/toastOutcome';
+import { trashLabel } from '@/shared/utils';
 import { useGraph } from '../graph/store';
 import { useUndo } from '../history/store';
 import { ensureRepoProfile } from '../settings/profiles';
@@ -363,9 +364,8 @@ export async function confirmDiscardAllChanges(path: string): Promise<void> {
     return;
   }
   const ok = await confirmDialog({
-    title: `Discard all ${count} change${count === 1 ? '' : 's'}?`,
-    description:
-      'Staged, unstaged, and untracked changes will be restored or removed. This cannot be undone — not even with Undo.',
+    title: `Confirm discard all ${count} changed file${count === 1 ? '' : 's'}`,
+    description: `Changes can be restored by retrieving them from the ${trashLabel()}.`,
     confirmLabel: 'Discard all changes',
     destructive: true,
   });

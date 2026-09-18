@@ -1,8 +1,8 @@
 import type { RecentRepository } from '@angkorgit/core';
 import {
   Button,
-  cn,
   ContextMenu,
+  cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubject,
@@ -12,7 +12,6 @@ import {
   Spinner,
   TemplePattern,
 } from '@angkorgit/design-system';
-import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   Clock,
@@ -118,12 +117,7 @@ export function WelcomePage() {
   const openMenuAt = (x: number, y: number, repo: RecentRepository) => setMenu({ x, y, repo });
 
   return (
-    <motion.div
-      className="relative flex h-full items-center justify-center p-8"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
-    >
+    <div className="relative flex h-full items-center justify-center p-8">
       {isMac && (
         <div
           data-tauri-drag-region
@@ -346,6 +340,6 @@ export function WelcomePage() {
 
       <CloneDialog onCloned={(path) => void openRepository(path)} />
       <SettingsDialog />
-    </motion.div>
+    </div>
   );
 }

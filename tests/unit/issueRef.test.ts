@@ -147,6 +147,14 @@ describe('issue link routing', () => {
     expect(details).toContain('issueNumbers(commit.summary, commit.body)');
     expect(details).toContain('issues={commitIssues}');
 
+    const hover = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/graph/CommitHoverCard.tsx'),
+      'utf8',
+    );
+    expect(hover).toContain('IssueText');
+    expect(hover).toContain('issueNumbers(commit.summary, commit.body)');
+    expect(hover).toContain('issues={issues}');
+
     const capability = JSON.parse(
       readFileSync(
         join(import.meta.dir, '../../apps/desktop/src-tauri/capabilities/default.json'),

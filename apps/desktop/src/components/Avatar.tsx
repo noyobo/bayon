@@ -72,7 +72,9 @@ export function Avatar({
   return (
     <span
       className={cn(
-        'relative flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold text-white',
+        // clip-path: filter/transform on ancestors (e.g. Hint drop-shadow) can break
+        // overflow+radius clipping so a square Gravatar flashes through.
+        'relative flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold text-white [clip-path:circle(50%)]',
         className,
       )}
       style={{
@@ -92,7 +94,7 @@ export function Avatar({
           alt=""
           loading="lazy"
           className={cn(
-            'absolute inset-0 h-full w-full object-cover transition-opacity duration-150',
+            'absolute inset-0 h-full w-full rounded-full object-cover transition-opacity duration-150',
             loaded ? 'opacity-100' : 'opacity-0',
           )}
           onLoad={() => setLoaded(true)}

@@ -1,5 +1,5 @@
 import type { CommitInfo } from '@angkorgit/core';
-import { parseForgeRemote, pickForgeRemote, webUrl } from '@angkorgit/core';
+import { issueNumbers, parseForgeRemote, pickForgeRemote, webUrl } from '@angkorgit/core';
 import {
   Tooltip,
   TooltipArrow,
@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
+import { IssueText } from '@/components/IssueText';
 import { ipc, openExternal } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { formatDate, timeAgo } from '@/shared/utils';
@@ -48,6 +49,7 @@ function CommitHoverCard({
     remoteUrl != null ? webUrl(remoteUrl, { kind: 'commit', oid: commit.oid }) : null;
   const shortOid = commit.shortOid.slice(0, 7);
   const body = commit.body?.trim() ?? '';
+  const issues = issueNumbers(commit.summary, commit.body);
 
   const copyHash = () => {
     void navigator.clipboard.writeText(commit.oid);
@@ -73,11 +75,11 @@ function CommitHoverCard({
         </div>
         <div className="flex flex-col gap-1">
           <p className="font-medium leading-snug [overflow-wrap:anywhere]">
-            {commit.summary || '(no message)'}
+            <IssueText text={commit.summary || '(no message)'} issues={issues} />
           </p>
           {body && (
             <p className="max-h-24 overflow-hidden whitespace-pre-wrap text-muted [overflow-wrap:anywhere]">
-              {body}
+              <IssueText text={body} issues={issues} />
             </p>
           )}
         </div>

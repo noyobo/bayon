@@ -20,5 +20,7 @@ describe('Graph commit hover card', () => {
     expect(tip).toContain('disableHoverableContent={false}');
     expect(tip).not.toContain('@radix-ui/react-tooltip');
     expect(tip).toContain('@angkorgit/design-system');
+    expect(tip).toContain('IssueText');
+    expect(tip).toContain('issueNumbers(commit.summary, commit.body)');
   });
 });

@@ -26,6 +26,8 @@ import type {
   WorktreeAddRequest,
   WorktreeInfo,
 } from '@angkorgit/core';
+// Static: a dynamic import here costs the first command of the session a chunk fetch.
+import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { logger } from './logger';
 
 let demo = null as unknown as typeof import('./demo');
@@ -96,12 +98,23 @@ export function startWindowDrag(event: { button: number; target: EventTarget | n
   void windowApi.getCurrentWindow().startDragging();
 }
 
+/** Raise + focus the main window once the first frame is painted. */
+export async function showMainWindow(): Promise<void> {
+  if (!isTauri()) return;
+  await invoke('reveal_main_window');
+}
+
+/** Persist the theme canvas so the next cold start opens in that color. */
+export async function saveWindowChrome(background: string): Promise<void> {
+  if (!isTauri()) return;
+  await invoke('window_chrome_set', { background });
+}
+
 if (!isTauri()) {
   demo = await import('./demo');
 }
 
 async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  const { invoke: tauriInvoke } = await import('@tauri-apps/api/core');
   const start = performance.now();
   try {
     const result = await tauriInvoke<T>(command, args);

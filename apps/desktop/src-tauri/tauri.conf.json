@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "AngKorGit",
         "width": 1440,
         "height": 900,
@@ -20,6 +21,8 @@
         "center": true,
         "resizable": true,
         "decorations": true,
+        "visible": false,
+        "create": false,
         "dragDropEnabled": false,
         "backgroundColor": "#1e150d"
       }

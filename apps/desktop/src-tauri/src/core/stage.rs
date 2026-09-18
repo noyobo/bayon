@@ -1,8 +1,47 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use git2::{ApplyLocation, DiffFormat, DiffOptions, Repository};
 
 use crate::error::{AppError, AppResult};
+
+/// Move a worktree path to the OS Trash / Recycle Bin (GitHub Desktop discard model).
+/// Falls back to permanent delete when trash is unavailable (CI, immediate-delete recycle bin).
+fn trash_or_remove(path: &Path) -> AppResult<()> {
+    if path.symlink_metadata().is_err() {
+        return Ok(());
+    }
+    // ponytail: trash crate is the cross-platform OS bin; permanent remove only if trash fails.
+    if trash::delete(path).is_ok() {
+        return Ok(());
+    }
+    if path.is_dir() {
+        std::fs::remove_dir_all(path)?;
+    } else {
+        std::fs::remove_file(path)?;
+    }
+    Ok(())
+}
+
+fn workdir_file(repo: &Repository, file: &str) -> AppResult<PathBuf> {
+    let workdir = repo
+        .workdir()
+        .ok_or_else(|| AppError::other("bare repository"))?;
+    Ok(workdir.join(file))
+}
+
+fn is_submodule_path(repo: &Repository, path: &str) -> bool {
+    repo.submodule_status(path, git2::SubmoduleIgnore::Unspecified)
+        .map(|s| s.is_in_config() || s.is_in_head() || s.is_in_index())
+        .unwrap_or(false)
+}
+
+/// Trash worktree bytes unless this path is a submodule (Desktop skips those).
+fn trash_worktree_file(repo: &Repository, file: &str) -> AppResult<()> {
+    if is_submodule_path(repo, file) {
+        return Ok(());
+    }
+    trash_or_remove(&workdir_file(repo, file)?)
+}
 
 pub fn stage_file(path: &str, file: &str) -> AppResult<()> {
     let repo = super::repo::open(path)?;
@@ -80,17 +119,11 @@ fn unstaged_paths(repo: &git2::Repository) -> AppResult<Vec<String>> {
 
 pub fn discard_file(path: &str, file: &str) -> AppResult<bool> {
     let repo = super::repo::open(path)?;
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| AppError::other("bare repository"))?;
     let index = repo.index()?;
     let is_tracked = index.get_path(Path::new(file), 0).is_some();
-    if !is_tracked {
-        let full = workdir.join(file);
-        if full.is_file() {
-            std::fs::remove_file(full)?;
-        }
-    } else {
+    // Desktop: trash the current worktree bytes first, then restore from index/HEAD.
+    trash_worktree_file(&repo, file)?;
+    if is_tracked {
         let mut builder = git2::build::CheckoutBuilder::new();
         builder.path(file).force().update_index(false);
         repo.checkout_index(None, Some(&mut builder))?;
@@ -100,21 +133,17 @@ pub fn discard_file(path: &str, file: &str) -> AppResult<bool> {
 
 pub fn discard_all(path: &str) -> AppResult<Vec<String>> {
     let repo = super::repo::open(path)?;
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| AppError::other("bare repository"))?;
 
     let mut opts = git2::StatusOptions::new();
     opts.include_untracked(true).recurse_untracked_dirs(true);
     let statuses = repo.statuses(Some(&mut opts))?;
     for entry in statuses.iter() {
-        if entry.status().is_wt_new() {
-            if let Some(rel) = entry.path() {
-                let full = workdir.join(rel);
-                if full.is_file() {
-                    let _ = std::fs::remove_file(full);
-                }
-            }
+        // Desktop skips already-deleted paths; trash the rest, then checkout restores HEAD/index.
+        if entry.status().is_wt_deleted() {
+            continue;
+        }
+        if let Some(rel) = entry.path() {
+            let _ = trash_worktree_file(&repo, rel);
         }
     }
 
@@ -173,15 +202,13 @@ pub fn discard_staged_all(path: &str) -> AppResult<Vec<String>> {
 }
 
 fn discard_to_head(repo: &git2::Repository, file: &str) -> AppResult<()> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| AppError::other("bare repository"))?
-        .to_path_buf();
     let head_tree = repo.head().ok().and_then(|h| h.peel_to_tree().ok());
     let in_head = head_tree
         .as_ref()
         .map(|t| t.get_path(Path::new(file)).is_ok())
         .unwrap_or(false);
+    // Trash current bytes first (Desktop), then restore HEAD or drop the path.
+    trash_worktree_file(repo, file)?;
     if in_head {
         let tree = head_tree.as_ref().expect("checked above");
         let mut builder = git2::build::CheckoutBuilder::new();
@@ -191,10 +218,6 @@ fn discard_to_head(repo: &git2::Repository, file: &str) -> AppResult<()> {
         let mut index = repo.index()?;
         let _ = index.remove_path(Path::new(file));
         index.write()?;
-        let full = workdir.join(file);
-        if full.is_file() || full.is_symlink() {
-            std::fs::remove_file(full)?;
-        }
     }
     Ok(())
 }
