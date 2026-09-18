@@ -1,7 +1,7 @@
 import type { DiffLine, FileDiff } from '@angkorgit/core';
 import { cn, Hint, overlayTint } from '@angkorgit/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
+import { ArrowDownFromLine, ArrowUpFromLine, ListChevronsUpDown } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayLineContent, MONO_CHAR_W, windowedLineContent } from '@/shared/highlight';
 import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared';
@@ -16,8 +16,9 @@ import {
 
 export const LINE_H = 20;
 export const HEADER_H = 28;
-export const EXPAND_H = 28;
-export const EXPAND_BOTH_H = 40;
+/** Solo expand control matches a code line; stacked long-gap uses two. */
+export const EXPAND_H = LINE_H;
+export const EXPAND_BOTH_H = LINE_H * 2;
 const CHAR_W = MONO_CHAR_W;
 
 export function expandRowHeight(buttons: ExpandButton[]): number {
@@ -27,7 +28,9 @@ export function expandRowHeight(buttons: ExpandButton[]): number {
 export function flatRowHeight(row: FlatRow): number {
   if (row.kind === 'expand') return expandRowHeight(row.buttons);
   if (row.kind === 'header') {
-    return row.buttons?.length ? expandRowHeight(row.buttons) : HEADER_H;
+    // Keep hunk-header chrome when only Expand Up / All sits in the gutter.
+    if (!row.buttons?.length) return HEADER_H;
+    return Math.max(HEADER_H, expandRowHeight(row.buttons));
   }
   return LINE_H;
 }
@@ -286,9 +289,9 @@ const EXPAND_LABEL: Record<ExpandButton, string> = {
 };
 
 function ExpandIcon({ button }: { button: ExpandButton }) {
-  if (button === 'down') return <ChevronDown className="size-3" />;
-  if (button === 'up') return <ChevronUp className="size-3" />;
-  return <ChevronsUpDown className="size-3" />;
+  if (button === 'down') return <ArrowDownFromLine className="size-3" />;
+  if (button === 'up') return <ArrowUpFromLine className="size-3" />;
+  return <ListChevronsUpDown className="size-3" />;
 }
 
 export function ExpandBar({

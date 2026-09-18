@@ -9,6 +9,11 @@ import {
   getHunkExpansionType,
   splitFileLines,
 } from '../../apps/desktop/src/features/diff/textDiffExpansion';
+import {
+  EXPAND_H,
+  expandRowHeight,
+  LINE_H,
+} from '../../apps/desktop/src/features/diff/VirtualDiff';
 
 function line(newLineNo: number, oldLineNo: number, content: string): DiffLine {
   return { kind: 'context', oldLineNo, newLineNo, content };
@@ -121,6 +126,19 @@ describe('expandClickTarget', () => {
     );
     expect(src).toContain('expandClickTarget(hunkIndex, button, buttons)');
     expect(src).toContain('triggerClassName="flex h-full min-h-0 w-full flex-1"');
+    expect(src).toContain('ArrowDownFromLine');
+    expect(src).toContain('ArrowUpFromLine');
+    expect(src).toContain('ListChevronsUpDown');
+  });
+});
+
+describe('expandRowHeight', () => {
+  it('matches code line height for solo and stacked expand rows', () => {
+    expect(EXPAND_H).toBe(LINE_H);
+    expect(expandRowHeight(['down'])).toBe(LINE_H);
+    expect(expandRowHeight(['up'])).toBe(LINE_H);
+    expect(expandRowHeight(['all'])).toBe(LINE_H);
+    expect(expandRowHeight(['down', 'up'])).toBe(LINE_H * 2);
   });
 });
 

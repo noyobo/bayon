@@ -317,9 +317,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(src).not.toContain('>unstaged</Badge>');
     expect(src).not.toContain('>staged</Badge>');
     expect(src.indexOf('<DiffFileSize')).toBeLessThan(src.indexOf('<StageButton'));
-    expect(src.indexOf('<DiffViewToggle')).toBeLessThan(
-      src.indexOf('aria-label="Close diff"'),
-    );
+    expect(src.indexOf('<DiffViewToggle')).toBeLessThan(src.indexOf('aria-label="Close diff"'));
     expect(src.indexOf('aria-label="Close diff"')).toBeLessThan(src.indexOf('<FilePathLabel'));
     expect(viewToggle).toContain('pressed={split}');
     expect(viewToggle).toContain("'Show inline diff'");
@@ -421,8 +419,9 @@ describe('Accessibility - Diff hunk expand bars', () => {
     expect(src).toContain('Expand Up');
     expect(src).toContain('Expand Down');
     expect(src).toContain('Expand All');
-    expect(src).toContain('ChevronDown');
-    expect(src).toContain('ChevronUp');
+    expect(src).toContain('ArrowDownFromLine');
+    expect(src).toContain('ArrowUpFromLine');
+    expect(src).toContain('ListChevronsUpDown');
     expect(src).toContain('unmodified');
     expect(src).toContain('aria-label={labeled ? label : undefined}');
   });
@@ -579,8 +578,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('description="There are no changes to commit."');
     expect(working).toContain('className="!bg-transparent [&>svg]:hidden"');
     expect(working).toContain('Create empty commit…');
-    expect(working).toContain("setAllowEmpty(true)");
-    expect(working).toContain("allowEmpty,\n");
+    expect(working).toContain('setAllowEmpty(true)');
+    expect(working).toContain('allowEmpty,\n');
     expect(working.match(/useUi\\.getState\\(\\)\\.focusCommitSummary\\(\\)/g)).toHaveLength(2);
     expect(working).toContain('{(amend || allowEmpty) && (');
     expect(working).toContain("event.key !== 'Escape'");
@@ -590,10 +589,10 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       path.join(__dirname, '../../apps/desktop/src/features/inspector/Inspector.tsx'),
       'utf8',
     );
-    expect(inspector.indexOf("pressed={fileTree}")).toBeLessThan(
+    expect(inspector.indexOf('pressed={fileTree}')).toBeLessThan(
       inspector.indexOf('{(commit || commitError) && ('),
     );
-    expect(inspector).toContain("onClick={() => setFileTree(!fileTree)}");
+    expect(inspector).toContain('onClick={() => setFileTree(!fileTree)}');
     expect(inspector).not.toContain('<List className="size-3.5" />');
   });
 

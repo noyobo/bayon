@@ -25,6 +25,7 @@ import {
   expandRowHeight,
   flattenInlineDiff,
   flattenSplitDiff,
+  HEADER_H,
   isDiffFullyExpanded,
   type LineMenuInfo,
   VirtualInlineDiff,
@@ -482,7 +483,8 @@ export function DiffViewer({
             onHeader && onExpand && gap ? (
               <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
             ) : undefined,
-          expandHeight: onHeader && gap ? expandRowHeight(gap.buttons) : undefined,
+          expandHeight:
+            onHeader && gap ? Math.max(HEADER_H, expandRowHeight(gap.buttons)) : undefined,
         };
         return (
           <Fragment key={i}>
