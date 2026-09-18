@@ -10,6 +10,9 @@ export type DiffViewMode = 'inline' | 'split';
 
 export type WorkspaceLayoutMode = 'standard' | 'preview';
 
+/** Graph commit author: muted name after the message, or Gravatar on the left. */
+export type GraphAuthorMode = 'text' | 'avatar';
+
 export interface GraphColumns {
   refs: boolean;
   author: boolean;
@@ -148,6 +151,8 @@ interface UiState {
   commitBoxHeight: number | null;
   /** Standard = Graph|Inspector|Diff; Preview = Inspector-over-Graph | Diff. */
   workspaceLayout: WorkspaceLayoutMode;
+  /** Graph author as muted text after the message, or avatar left of the message. */
+  graphAuthorMode: GraphAuthorMode;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
@@ -155,6 +160,7 @@ interface UiState {
 
   setReorderMode: (on: boolean) => void;
   setHintsSuspended: (on: boolean) => void;
+  setGraphAuthorMode: (mode: GraphAuthorMode) => void;
   toggleTerminal: () => void;
   setPaletteOpen: (open: boolean) => void;
   openPalette: (intent?: CommandPaletteMode) => void;
@@ -252,11 +258,13 @@ export const useUi = create<UiState>()(
       commitSummaryFocusSeq: 0,
       commitBoxHeight: null,
       workspaceLayout: 'standard',
+      graphAuthorMode: 'avatar',
       reorderMode: false,
       hintsSuspended: false,
 
       setReorderMode: (reorderMode) => set({ reorderMode }),
       setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
+      setGraphAuthorMode: (graphAuthorMode) => set({ graphAuthorMode }),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (open) =>
         set(open ? { paletteOpen: true } : { paletteOpen: false, paletteIntent: 'commands' }),
@@ -393,6 +401,7 @@ export const useUi = create<UiState>()(
         fileGroup: state.fileGroup,
         commitBoxHeight: state.commitBoxHeight,
         workspaceLayout: state.workspaceLayout,
+        graphAuthorMode: state.graphAuthorMode,
       }),
     },
   ),

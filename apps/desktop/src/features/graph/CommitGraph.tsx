@@ -142,6 +142,7 @@ export function CommitGraph() {
   const setReorderMode = useUi((s) => s.setReorderMode);
   const setHintsSuspended = useUi((s) => s.setHintsSuspended);
   const graphColumns = PREVIEW_COLUMNS;
+  const authorAsAvatar = useUi((s) => s.graphAuthorMode) === 'avatar';
   const displayColumns = reorderMode ? { ...graphColumns, date: true } : graphColumns;
   const scrollRef = useRef<HTMLDivElement>(null!);
   const listRef = useRef<HTMLDivElement>(null!);
@@ -848,7 +849,7 @@ export function CommitGraph() {
               )}
             </span>
           )}
-          {graphColumns.author && (
+          {graphColumns.author && !authorAsAvatar && (
             <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
               Author
             </span>

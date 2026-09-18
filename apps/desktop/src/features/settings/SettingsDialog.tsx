@@ -70,8 +70,8 @@ import { getAiProvider } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { modKey } from '@/shared/utils';
-import { useAccounts } from './accounts';
 import { AccountsTab, providerIcon } from './AccountsTab';
+import { useAccounts } from './accounts';
 import { installCliTool } from './cliTool';
 import { isStaleEditor, useEditors } from './editors';
 import { applyProfileToRepo } from './profiles';
@@ -738,6 +738,8 @@ export function SettingsDialog() {
   const dialog = useUi((s) => s.dialog);
   const dialogContext = useUi((s) => s.dialogContext);
   const closeDialog = useUi((s) => s.closeDialog);
+  const graphAuthorMode = useUi((s) => s.graphAuthorMode);
+  const setGraphAuthorMode = useUi((s) => s.setGraphAuthorMode);
   const open = dialog === 'settings';
   const settings = useSettings();
   const { editors: installedEditors } = useEditors();
@@ -1057,6 +1059,22 @@ export function SettingsDialog() {
                         </Hint>
                       ))}
                     </div>
+                  </SettingCard>
+
+                  <SettingCard
+                    title="Graph authors"
+                    description="Avatar on the left of each commit message, or muted name after the message."
+                  >
+                    <SettingRow
+                      title="Show author avatars"
+                      description="Gravatar when available, otherwise initials. Turn off for the compact name-only row."
+                      control={
+                        <Switch
+                          checked={graphAuthorMode === 'avatar'}
+                          onCheckedChange={(on) => setGraphAuthorMode(on ? 'avatar' : 'text')}
+                        />
+                      }
+                    />
                   </SettingCard>
 
                   <SettingCard

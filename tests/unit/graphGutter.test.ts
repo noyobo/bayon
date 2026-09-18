@@ -118,7 +118,10 @@ describe('contentInsetFor (Cursor wrap)', () => {
     expect(row).toContain('absolute top-0 left-0');
     expect(row).toContain('group-hover/graph:scale-[1.55]');
     expect(row).toContain('Y0 = -1');
-    expect(row).not.toContain('Avatar');
+    expect(row).toContain('<Avatar');
+    expect(row).toContain("graphAuthorMode) === 'avatar'");
+    expect(row).toContain("'bg-primary/10'");
+    expect(row).toContain('hover:bg-surface-raised');
     expect(wip).toContain('data-graph-wrap');
     expect(wip).toContain('y1={-1}');
     expect(wip).toContain('y2={ROW_HEIGHT + 8}');

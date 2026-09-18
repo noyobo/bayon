@@ -34,6 +34,6 @@ describe('RelativeTime', () => {
     expect(row).toContain('data-graph-node="commit"');
     expect(row).toContain('data-graph-node="merge"');
     expect(row).toContain('data-graph-wrap');
-    expect(row).not.toContain('Avatar');
+    expect(row).toContain('<Avatar');
   });
 });

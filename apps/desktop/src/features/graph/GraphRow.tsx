@@ -15,9 +15,11 @@ import {
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
+import { Avatar } from '@/components/Avatar';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
-import { DEFAULT_GRAPH_COLUMNS, type GraphColumns } from '@/features/ui/store';
+import { CommitHoverTip } from '@/features/graph/CommitHoverCard';
+import { DEFAULT_GRAPH_COLUMNS, type GraphColumns, useUi } from '@/features/ui/store';
 
 const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository';
 
@@ -610,6 +612,7 @@ export function CommitRow({
   linkWip = false,
   onReorderPointerDown,
 }: Props) {
+  const authorAsAvatar = useUi((s) => s.graphAuthorMode) === 'avatar';
   const isMergeCommit = commit.parents.length > 1;
   const isStash = commit.refs.some((ref) => ref.kind === 'stash');
   const showDateCol = columns.date || reorderMode;
@@ -644,6 +647,11 @@ export function CommitRow({
         rowInactive ? 'cursor-default opacity-40' : 'cursor-pointer',
         commit.isHead && 'font-medium',
         reorderDragging && 'opacity-40',
+        reorderSquashTarget
+          ? 'bg-primary/20'
+          : selected
+            ? 'bg-primary/10'
+            : !rowInactive && 'hover:bg-surface-raised',
       )}
       onClick={(e) => {
         if (findDisabled) return;
@@ -684,119 +692,122 @@ export function CommitRow({
             unpushed={unpushed}
           />
         )}
-        <div
-          data-graph-wrap
-          className={cn(
-            'relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-sm',
-            reorderSquashTarget
-              ? 'bg-primary/20'
-              : selected
-                ? 'bg-primary/10'
-                : !rowInactive && 'hover:bg-surface-raised',
-          )}
-          style={{ marginLeft: wrapInset }}
-        >
-          {commit.isHead && commit.refs.length === 0 && <Badge tone="primary">HEAD</Badge>}
-          {columns.message ? (
-            <>
-              {isMergeCommit && <GitMerge className="size-3.5 shrink-0 text-faint" />}
-              <span
-                className={cn(
-                  'flex min-w-0 flex-1 items-center gap-1.5',
-                  isMergeCommit && !selected && 'text-muted',
-                )}
-                title={commit.summary || undefined}
-              >
-                <span className="min-w-0 truncate">
-                  {commit.summary ? (
-                    <IssueText
-                      text={stripTrailingIssueParens(commit.summary)}
-                      issues={issueNumbers(commit.summary, commit.body)}
-                    />
-                  ) : (
-                    <span className="text-faint">(no message)</span>
+        <CommitHoverTip commit={commit} disabled={rowInactive || reorderMode} side="right">
+          <div
+            data-graph-wrap
+            className="relative flex h-full min-w-0 flex-1 items-center gap-1.5"
+            style={{ marginLeft: wrapInset }}
+          >
+            {commit.isHead && commit.refs.length === 0 && <Badge tone="primary">HEAD</Badge>}
+            {authorAsAvatar && (
+              <Avatar
+                name={commit.author.name}
+                email={commit.author.email}
+                size={16}
+                className="shrink-0"
+              />
+            )}
+            {columns.message ? (
+              <>
+                {isMergeCommit && <GitMerge className="size-3.5 shrink-0 text-faint" />}
+                <span
+                  className={cn(
+                    'flex min-w-0 flex-1 items-center gap-1.5',
+                    isMergeCommit && !selected && 'text-muted',
+                  )}
+                >
+                  <span className="min-w-0 truncate">
+                    {commit.summary ? (
+                      <IssueText
+                        text={stripTrailingIssueParens(commit.summary)}
+                        issues={issueNumbers(commit.summary, commit.body)}
+                      />
+                    ) : (
+                      <span className="text-faint">(no message)</span>
+                    )}
+                  </span>
+                  <IssueChips summary={commit.summary} body={commit.body} />
+                  {!columns.author && !authorAsAvatar && (
+                    <span
+                      className="max-w-[7rem] shrink-0 truncate text-[11px] text-muted"
+                      title={`${commit.author.name} <${commit.author.email}>`}
+                    >
+                      {commit.author.name}
+                    </span>
                   )}
                 </span>
-                <IssueChips summary={commit.summary} body={commit.body} />
-                {!columns.author && (
-                  <span
-                    className="max-w-[7rem] shrink-0 truncate text-[11px] text-muted"
-                    title={`${commit.author.name} <${commit.author.email}>`}
-                  >
-                    {commit.author.name}
-                  </span>
-                )}
-              </span>
-            </>
-          ) : (
-            <span className="min-w-0 flex-1" />
-          )}
-          <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
-          {columns.author && (
-            <span
-              className="shrink-0 truncate text-[11px] text-muted"
-              style={{ width: AUTHOR_COL_WIDTH }}
-              title={`${commit.author.name} <${commit.author.email}>`}
-            >
-              {commit.author.name}
-            </span>
-          )}
-          {columns.hash && (
-            <button
-              type="button"
-              className={cn(
-                'w-14 shrink-0 rounded px-1 font-mono text-[11px] text-faint hover:bg-surface-overlay hover:text-foreground active:bg-primary/15',
-                columns.message ? 'text-right' : 'text-left',
-              )}
-              title="Copy full hash"
-              onClick={(e) => {
-                e.stopPropagation();
-                void navigator.clipboard.writeText(commit.oid);
-                toast.success('Commit hash copied');
-              }}
-            >
-              {commit.shortOid.slice(0, 7)}
-            </button>
-          )}
-          {showDateCol &&
-            (reorderMode ? (
-              <span
-                className="flex shrink-0 items-center justify-end"
-                style={{ width: REORDER_HANDLE_WIDTH }}
-              >
-                {canReorder ? (
-                  <Hint label="Drag to reorder" side="left">
-                    <button
-                      type="button"
-                      aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
-                      className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-primary/15"
-                      onClick={(e) => e.stopPropagation()}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        onReorderPointerDown?.(e, commit.oid);
-                      }}
-                    >
-                      <SeparatorHorizontal className="size-3.5" aria-hidden />
-                    </button>
-                  </Hint>
-                ) : (
-                  <span
-                    className="inline-flex size-7 items-center justify-center text-faint/40"
-                    aria-hidden
-                  >
-                    <BookKey className="size-3.5" />
-                  </span>
-                )}
-              </span>
+              </>
             ) : (
-              <RelativeTime
-                time={commit.author.time}
-                side="right"
-                equalWidth={equalDateWidth}
-                className="text-[11px] text-faint"
-              />
-            ))}
-        </div>
+              <span className="min-w-0 flex-1" />
+            )}
+            <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
+            {columns.author && !authorAsAvatar && (
+              <span
+                className="shrink-0 truncate text-[11px] text-muted"
+                style={{ width: AUTHOR_COL_WIDTH }}
+                title={`${commit.author.name} <${commit.author.email}>`}
+              >
+                {commit.author.name}
+              </span>
+            )}
+            {columns.hash && (
+              <button
+                type="button"
+                className={cn(
+                  'w-14 shrink-0 rounded px-1 font-mono text-[11px] text-faint hover:bg-surface-overlay hover:text-foreground active:bg-primary/15',
+                  columns.message ? 'text-right' : 'text-left',
+                )}
+                title="Copy full hash"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void navigator.clipboard.writeText(commit.oid);
+                  toast.success('Commit hash copied');
+                }}
+              >
+                {commit.shortOid.slice(0, 7)}
+              </button>
+            )}
+            {showDateCol &&
+              (reorderMode ? (
+                <span
+                  className="flex shrink-0 items-center justify-end"
+                  style={{ width: REORDER_HANDLE_WIDTH }}
+                >
+                  {canReorder ? (
+                    <Hint label="Drag to reorder" side="left">
+                      <button
+                        type="button"
+                        aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
+                        className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-primary/15"
+                        onClick={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          onReorderPointerDown?.(e, commit.oid);
+                        }}
+                      >
+                        <SeparatorHorizontal className="size-3.5" aria-hidden />
+                      </button>
+                    </Hint>
+                  ) : (
+                    <span
+                      className="inline-flex size-7 items-center justify-center text-faint/40"
+                      aria-hidden
+                    >
+                      <BookKey className="size-3.5" />
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <RelativeTime
+                  time={commit.author.time}
+                  side="left"
+                  equalWidth={equalDateWidth}
+                  className="text-[11px] text-faint"
+                  hintDisabled
+                />
+              ))}
+          </div>
+        </CommitHoverTip>
       </div>
     </div>
   );
