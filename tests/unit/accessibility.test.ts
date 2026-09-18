@@ -26,7 +26,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // focus-scrolls a tabindex row by a subpixel.
     expect(content).toContain('aria-label="Changed files"');
     expect(content).toContain('tabIndex={0}');
-    expect(content).toContain('focus-visible:ring-primary/60');
+    expect(content).toContain('data-focus-ring');
     expect(content).toContain(
       'onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}',
     );
@@ -451,8 +451,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).not.toContain(
       'if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
     );
-    expect(graph).toContain('focus-visible:ring-primary/60');
-    expect(graph).not.toContain('peer-focus-visible:ring-2');
+    expect(graph).toContain('data-focus-ring');
+    expect(graph).not.toContain('peer-focus-visible');
     expect(graph).not.toContain("combo: 'arrowdown'");
     expect(graph).not.toContain("combo: 'arrowup'");
     expect(graph).toContain('onKeyDown={onGraphKeyDown}');
@@ -520,8 +520,9 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('stickyListScrollPt');
     expect(src).toContain('StickyListHeader');
     expect(src).toContain('level="group"');
+    expect(src).toContain('data-focus-ring');
     expect(src).toContain('focus-visible:ring-primary/60');
-    expect(src).not.toContain('peer-focus-visible:ring-2');
+    expect(src).not.toContain('peer-focus-visible');
     expect(src).not.toContain('Show full message');
     expect(src).toContain(
       "aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}",

@@ -51,4 +51,21 @@ describe('focus indicators inside clipped controls', () => {
     expect(terminal).toContain('className="terminal-host min-h-0 flex-1 p-1.5 outline-none"');
     expect(globals.match(/\.terminal-host \{([^}]*)\}/)?.[1]).not.toContain('padding');
   });
+
+  it('draws focus rings from one fixed overlay', () => {
+    const ring = read('apps/desktop/src/components/FocusRingOverlay.tsx');
+    const app = read('apps/desktop/src/app/App.tsx');
+    const graph = read('apps/desktop/src/features/graph/CommitGraph.tsx');
+    const working = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
+    const details = read('apps/desktop/src/features/inspector/CommitDetails.tsx');
+
+    expect(ring).toContain('fixed z-[9999]');
+    expect(ring).toContain('data-focus-ring');
+    expect(ring).toContain('getBoundingClientRect');
+    expect(app).toContain('<FocusRingOverlay />');
+    for (const source of [graph, working, details]) {
+      expect(source).toContain('data-focus-ring');
+      expect(source).not.toContain('peer-focus-visible');
+    }
+  });
 });

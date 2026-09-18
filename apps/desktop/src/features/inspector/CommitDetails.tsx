@@ -468,18 +468,18 @@ export function CommitDetails({
         onLayoutChanged={splitLayout.onLayoutChanged}
       >
         <Panel id="files" defaultSize="72%" minSize="30%" className="min-h-0">
-          <div className="relative h-full">
-            <div
-              ref={filesRef}
-              tabIndex={0}
-              aria-label="Commit files"
-              onKeyDown={onFilesKeyDown}
-              onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
-              className={cn(
-                'relative h-full overflow-y-auto rounded-md px-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
-                stickyListScrollPt(!!fileGroup && !fileTree),
-              )}
-            >
+          <div
+            ref={filesRef}
+            tabIndex={0}
+            aria-label="Commit files"
+            data-focus-ring
+            onKeyDown={onFilesKeyDown}
+            onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
+            className={cn(
+              'h-full overflow-y-auto rounded-md px-2 pb-2 outline-none',
+              stickyListScrollPt(!!fileGroup && !fileTree),
+            )}
+          >
               <StickyListHeader
                 action={
                   <span className="flex min-w-0 items-center gap-3 text-[11px] font-normal normal-case tracking-normal">
@@ -621,7 +621,6 @@ export function CommitDetails({
               ) : (
                 listedDiffs.map((diff) => renderDiffRow(diff))
               )}
-            </div>
           </div>
         </Panel>
         <ResizeSeparator className="h-px bg-border-subtle" aria-label="Resize commit message" />
@@ -701,16 +700,17 @@ export function CommitDetails({
               </Hint>
             )}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col px-3 pb-2">
+          <div className="flex min-h-0 flex-1 flex-col">
             <pre
               tabIndex={0}
               data-select-scope
+              data-focus-ring
               aria-label="Commit message"
               aria-readonly="true"
               contentEditable
               suppressContentEditableWarning
               spellCheck={false}
-              className="my-1.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-surface px-2.5 py-2 font-sans text-xs leading-5 text-muted caret-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+              className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-md px-2.5 py-2 font-sans text-xs leading-5 text-muted caret-transparent outline-none"
               onBeforeInput={(e) => e.preventDefault()}
               onCut={(e) => e.preventDefault()}
               onPaste={(e) => e.preventDefault()}

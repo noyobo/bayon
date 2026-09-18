@@ -766,25 +766,25 @@ export function WorkingCopyPanel() {
           />
         </div>
       )}
-      <div className="relative isolate min-h-0 flex-1">
-        <div
-          ref={listScrollRef}
-          tabIndex={0}
-          aria-label="Changed files"
-          onKeyDown={onListKeyDown}
-          onFocus={(event) => {
-            if (event.target !== event.currentTarget) return;
-            const current = useUi.getState().selectedFile;
-            const currentIsVisible =
-              current && changedFiles.some((file) => file.path === current.path);
-            if (!currentIsVisible) moveFileSelection(1);
-          }}
-          onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
-          className={cn(
-            'peer relative z-0 h-full min-h-0 overflow-y-auto px-2 pb-2 outline-none',
-            stickyListScrollPt(),
-          )}
-        >
+      <div
+        ref={listScrollRef}
+        tabIndex={0}
+        aria-label="Changed files"
+        data-focus-ring
+        onKeyDown={onListKeyDown}
+        onFocus={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const current = useUi.getState().selectedFile;
+          const currentIsVisible =
+            current && changedFiles.some((file) => file.path === current.path);
+          if (!currentIsVisible) moveFileSelection(1);
+        }}
+        onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto px-2 pb-2 outline-none',
+          stickyListScrollPt(),
+        )}
+      >
           {status === null ? (
             <div className="flex h-full items-center justify-center">
               <Spinner className="size-5" />
@@ -864,11 +864,6 @@ export function WorkingCopyPanel() {
             </div>
           )}
         </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-10 hidden rounded-md ring-2 ring-inset ring-primary/60 peer-focus-visible:block"
-        />
-      </div>
 
       {fileMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>

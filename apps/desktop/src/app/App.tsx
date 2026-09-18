@@ -14,6 +14,7 @@ import { Toaster, toast } from 'sonner';
 import { ConfirmHost } from '@/components/confirm';
 import { DeleteBranchesHost } from '@/components/deleteBranchesDialog';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { FocusRingOverlay } from '@/components/FocusRingOverlay';
 import { ManageStashesPanel } from '@/components/ManageStashesPanel';
 import { ManageTagsPanel } from '@/components/ManageTagsPanel';
 import { ManageWorktreesPanel } from '@/components/ManageWorktreesPanel';
@@ -213,6 +214,7 @@ export function App() {
                 <Shell />
               </ErrorBoundary>
             </div>
+            <FocusRingOverlay />
             <ConfirmHost />
             <ProfilePromptHost />
             <StaleLocalsHost />

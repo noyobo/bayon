@@ -808,16 +808,16 @@ export function CommitGraph() {
         </div>
       </PaneHeader>
 
-      <div className="relative isolate min-h-0 flex-1">
-        <div
-          ref={listFocusRef}
-          tabIndex={0}
-          role="table"
-          aria-label="Commits"
-          className="peer relative z-0 flex h-full min-h-0 flex-col rounded-md outline-none"
-          onKeyDown={onGraphKeyDown}
-          onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
-        >
+      <div
+        ref={listFocusRef}
+        tabIndex={0}
+        role="table"
+        aria-label="Commits"
+        data-focus-ring
+        className="flex min-h-0 flex-1 flex-col rounded-md outline-none"
+        onKeyDown={onGraphKeyDown}
+        onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
+      >
           <div
             className={cn(
               'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface text-[10px] font-semibold uppercase tracking-wide text-faint',
@@ -1021,11 +1021,6 @@ export function CommitGraph() {
             )}
           </div>
         </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-10 hidden rounded-md ring-2 ring-inset ring-primary/60 peer-focus-visible:block"
-        />
-      </div>
 
       {refMenu && (
         <ContextMenu x={refMenu.x} y={refMenu.y} onClose={() => setRefMenu(null)}>
