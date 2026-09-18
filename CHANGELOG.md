@@ -27,6 +27,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Diff Minimap highlights the active N/P change.** Pressing N or P pulses then keeps that overview tick brighter so the current change is obvious on long files; stripes stay read-only (WebStorm Diff research Phase 1, #107).
+- **Diff Minimap floats like a macOS overlay scrubber.** While mounted it always hides the native scrollbar so macOS / Windows / Linux match; the soft borderless thumb appears whenever the pane overflows, with optional diff-token change ticks (#106).
 - **Compact text actions use a hover plate.** Stage / Unstage hunk, and file-row Delete / Resolve, share `compactActionClass` / `compactDangerActionClass` — never ink-only hover.
 - **Repository tabs connect to the toolbar.** The selected title-bar tab now uses the toolbar surface and reaches its top edge, giving repository chrome the joined browser-tab treatment while other tab strips keep their primary plate (#103).
 - **Commit Details separates message context from Files.** A subtle internal divider and raised surface frame a compact avatar / commit subject / author / time / hash header without creating a nested island. The body uses a calm reading plate; smaller tag badges wrap below a hairline, visually separating npm package names from versions, with long lists capped at two rows until expanded (#96).
@@ -80,7 +82,7 @@ All notable changes to AngKorGit are documented here. The format follows
 - **↑ past the first commit selects WIP** when the working copy has changes.
 - **List focus ring marks which pane owns the arrows.** ↑/↓ move only in the focused Commits or Files list. Tab leaves the list; Go to Panel jumps to another region. The inset ring appears on keyboard focus, not on mouse selection.
 - **In Preview, clicking a commit opens its first file.** The dock shows Diff / Blame / History for that file. Standard keeps the graph visible; open a file from the inspector when you want the center view.
-- **Previous/next change highlights the hunk and stops at the ends.** P / N and the chevrons tint the jumped-to hunk like Stage hunk hover, only after you start moving. The first press lands on the first change. Up is disabled until you leave it, down on the last.
+- **Previous/next change stops at the ends.** P / N and the chevrons jump between changes; Up is disabled until you leave the first, down on the last. N/P briefly flashes the landed change lines only (not the whole hunk); Stage hunk hover still owns the sustained hunk tint; minimap keeps the active tick (#107).
 - **Diff file identity sits on its own row.** The path, −/+ line counts, change count, and close button live under the tool row so a long path is no longer squeezed next to the view toggles.
 - **Preview layout is a Settings preference.** Switch it in Settings → Appearance
   (or the command palette), not the status bar. In Preview, ⌘L slides the Sidebar
@@ -89,6 +91,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Keyboard shortcuts no longer double-fire with the native menu.** Combos the frontend already owns (Ctrl+`, zoom, switch branch, refresh, view on remote, …) drop their menu accelerators; Zoom menu clicks still work through the frontend handler.
 - **Diff expand controls use directional line icons.** Expand Down / Up / All map to `ArrowDownFromLine` / `ArrowUpFromLine` / `ListChevronsUpDown`, and solo expand rows match code-line height (#105).
 - **Side-by-side diffs remount when expansion data arrives.** Late-loaded full-file text now adds the virtual Expand row instead of reserving blank content under extended gutter separators; inline and split views keep separate row types and identities, and a ruled `EOF` gutter row closes fully expanded files (#104).
 - **Clone follows the remote default branch and can be cancelled.** Leaving Branch empty now honors the remote HEAD; Cancel stops transfer at the next callback, removes partial output, excludes it from recents, and suppresses repository opening (#101).

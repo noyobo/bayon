@@ -25,6 +25,7 @@
 ### 🔬 Research
 
 1. **[GitHub Desktop git commands](./research/github-desktop-git.md)** — dugite argv / scenario map for borrowing into AngKorGit
+2. **[WebStorm Diff interaction map](./research/webstorm-diff.md)** — Diff Viewer vs AngKorGit phases (nav / overview / code lens)
 
 ### ⚛️ React 19.x
 
@@ -88,6 +89,7 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 | [Coding-Standards.md](./Coding-Standards.md) | Reference | Developers | ⭐ Medium |
 | [adr/](./adr/) | Decisions | Developers | ⭐ Medium |
 | [research/github-desktop-git.md](./research/github-desktop-git.md) | Research | Developers / AI | Medium |
+| [research/webstorm-diff.md](./research/webstorm-diff.md) | Research | Developers / AI | Medium |
 | [react/](./react/README.md) | Reference | AI / Developers | ⭐⭐ High (when touching 19.x APIs) |
 | [../README.md](../README.md) | Overview | All | ⭐ Medium |
 | [../TESTING_STRATEGY.md](../TESTING_STRATEGY.md) | Overview | Developers | Medium |

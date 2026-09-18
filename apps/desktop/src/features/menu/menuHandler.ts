@@ -35,6 +35,9 @@ type MenuEventId =
   | 'show-worktrees'
   | 'go-summary'
   | 'toggle-terminal'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'zoom-reset'
   | 'push'
   | 'pull'
   | 'fetch'
@@ -154,6 +157,18 @@ export async function handleMenuEvent(
 
       case 'toggle-terminal':
         ui.toggleTerminal();
+        break;
+
+      case 'zoom-in':
+        useSettings.getState().zoomIn();
+        break;
+
+      case 'zoom-out':
+        useSettings.getState().zoomOut();
+        break;
+
+      case 'zoom-reset':
+        useSettings.getState().zoomReset();
         break;
 
       // Repository menu

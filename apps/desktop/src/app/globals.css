@@ -205,10 +205,27 @@ pre,
   z-index: 10;
 }
 
-@keyframes caret-blink {
-  50% {
-    opacity: 0;
+@keyframes minimap-tick {
+  0% {
+    transform: scaleX(1);
+    filter: brightness(1);
   }
+  45% {
+    transform: scaleX(2.4);
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: scaleX(1.6);
+    filter: brightness(1.2);
+  }
+}
+
+.animate-minimap-tick {
+  animation: minimap-tick 280ms ease-out forwards;
+}
+
+.reduce-motion .animate-minimap-tick {
+  animation: none;
 }
 
 .reduce-motion *,

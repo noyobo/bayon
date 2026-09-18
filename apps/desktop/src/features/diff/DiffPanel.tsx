@@ -110,7 +110,7 @@ function DiffSide({
   lineCount,
   hunkActions,
   onLineContextMenu,
-  highlightHunk,
+  flashChangeIndex,
 }: {
   label: string;
   shown: FileDiff;
@@ -120,7 +120,7 @@ function DiffSide({
   lineCount: number | null;
   hunkActions?: (hunkIndex: number) => React.ReactNode;
   onLineContextMenu: (event: React.MouseEvent, info: LineMenuInfo) => void;
-  highlightHunk?: number | null;
+  flashChangeIndex?: number | null;
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-border-subtle last:border-b-0">
@@ -136,7 +136,7 @@ function DiffSide({
           newLineCount={lineCount}
           hunkActions={hunkActions}
           onLineContextMenu={onLineContextMenu}
-          highlightHunk={highlightHunk}
+          flashChangeIndex={flashChangeIndex}
         />
       </div>
     </div>
@@ -173,8 +173,15 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
   const unstagedScrollRef = useRef<HTMLDivElement>(null!);
   const stagedScrollRef = useRef<HTMLDivElement>(null!);
-  const [highlightHunk, setHighlightHunk] = useState<number | null>(null);
   const [changeIndex, setChangeIndex] = useState(-1);
+  const [flashChangeIndex, setFlashChangeIndex] = useState<number | null>(null);
+  const flashClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (flashClearRef.current) clearTimeout(flashClearRef.current);
+    },
+    [],
+  );
   const [lineMenu, setLineMenu] = useState<{
     x: number;
     y: number;
@@ -328,7 +335,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     autoJumpKey.current = key;
     const apply = () => {
       setChangeIndex(-1);
-      setHighlightHunk(null);
+      setFlashChangeIndex(null);
+      if (flashClearRef.current) clearTimeout(flashClearRef.current);
       if (blocks.length > 0) scrollToFraction(el, blocks[0].fraction, 'auto');
       else el.scrollTo({ top: 0 });
     };
@@ -345,7 +353,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     const next = changeIndex < 0 ? (direction === 1 ? 0 : -1) : changeIndex + direction;
     if (!el || next < 0 || next >= blocks.length) return;
     setChangeIndex(next);
-    setHighlightHunk(blocks[next].hunkIndex);
+    setFlashChangeIndex(next);
+    if (flashClearRef.current) clearTimeout(flashClearRef.current);
+    flashClearRef.current = setTimeout(() => setFlashChangeIndex(null), 450);
     scrollToFraction(el, blocks[next].fraction);
   };
   jumpChangeRef.current = jumpChange;
@@ -763,7 +773,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               lineCount={unstagedExp.expandable ? unstagedExp.lineCount : null}
               hunkActions={hunkActionsFor(false, unstagedDiff, unstagedExp.shown)}
               onLineContextMenu={(e, info) => openLineMenu(e, info, false)}
-              highlightHunk={target.staged ? null : highlightHunk}
+              flashChangeIndex={target.staged ? null : flashChangeIndex}
             />
             <DiffSide
               label="Staged"
@@ -774,7 +784,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               lineCount={stagedExp.expandable ? stagedExp.lineCount : null}
               hunkActions={hunkActionsFor(true, stagedDiff, stagedExp.shown)}
               onLineContextMenu={(e, info) => openLineMenu(e, info, true)}
-              highlightHunk={target.staged ? highlightHunk : null}
+              flashChangeIndex={target.staged ? flashChangeIndex : null}
             />
           </Fragment>
         ) : (
@@ -823,7 +833,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                   isWorkingCopy ? (target.staged ? stagedDiff : unstagedDiff) : diff,
                   shown,
                 )}
-                highlightHunk={highlightHunk}
+                flashChangeIndex={flashChangeIndex}
               />
             ) : (
               <PaneEmpty
@@ -835,7 +845,12 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           </div>
         )}
         {shown && !loading && !mixed && (
-          <DiffMinimap diff={shown} view={diffView} scrollRef={scrollRef} />
+          <DiffMinimap
+            diff={shown}
+            view={diffView}
+            scrollRef={scrollRef}
+            activeIndex={changeIndex}
+          />
         )}
       </div>
 

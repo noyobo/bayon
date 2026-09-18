@@ -1,9 +1,12 @@
 // Native system menu following GitHub Desktop's grouping model
 // Adapted for AngKorGit's capabilities and keyboard shortcuts
 //
+// Accelerator ownership: if the frontend already binds a combo in useShortcuts,
+// the matching MenuItem MUST use None. Native + JS both fire on the same key;
+// toggles cancel out, one-shots can double (open URL twice, zoom twice, …).
+// Same rule as Push/Pull/Fetch. Demo mode only has the JS path.
+//
 // Shortcut conflicts with AngKorGit (deliberately NOT matching Desktop):
-// - Cmd+B: AngKorGit = sidebar toggle; Desktop = branches list
-//   → Branches accessible via palette/menu only (no global shortcut)
 // - Cmd+Shift+W: AngKorGit = close all tabs; Desktop = new worktree
 //   → New Worktree keeps menu entry, no conflicting shortcut
 // - Cmd+Shift+O: Desktop = clone; AngKorGit leaves unbound for now
@@ -24,8 +27,9 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     // macOS Application menu
     if IS_MACOS {
+        // Settings: frontend owns mod+,
         let settings_item =
-            MenuItem::with_id(app, "settings", "Settings…", true, Some("CmdOrCtrl+,"))?;
+            MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
         let quit_item =
             MenuItem::with_id(app, "quit", "Quit AngKorGit", true, Some("CmdOrCtrl+Q"))?;
 
@@ -72,8 +76,9 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         );
 
     if !IS_MACOS {
+        // Settings: frontend owns mod+,
         let settings_item =
-            MenuItem::with_id(app, "settings", "&Options…", true, Some("CmdOrCtrl+,"))?;
+            MenuItem::with_id(app, "settings", "&Options…", true, None::<&str>)?;
         let quit_item = MenuItem::with_id(app, "quit", "E&xit", true, Some("CmdOrCtrl+Q"))?;
         file_menu = file_menu
             .separator()
@@ -83,13 +88,13 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     }
     builder = builder.item(&file_menu.build()?);
 
-    // Edit menu
+    // Edit menu — Find: frontend owns mod+f (CommitGraph)
     let find_item = MenuItem::with_id(
         app,
         "find",
         if IS_MACOS { "Find" } else { "&Find" },
         true,
-        Some("CmdOrCtrl+F"),
+        None::<&str>,
     )?;
     let edit_menu = SubmenuBuilder::new(app, if IS_MACOS { "Edit" } else { "&Edit" })
         .item(&PredefinedMenuItem::undo(app, None)?)
@@ -104,7 +109,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
     builder = builder.item(&edit_menu);
 
-    // View menu - Desktop-aligned shortcuts
+    // View menu — show-branches / go-summary / zoom: frontend owns mod+b / mod+g / mod+=|-|0
     let show_tabs = MenuItem::with_id(
         app,
         "show-tabs",
@@ -125,7 +130,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "Switch &branch…"
         },
         true,
-        Some("CmdOrCtrl+B"),
+        None::<&str>,
     )?;
     let go_summary = MenuItem::with_id(
         app,
@@ -136,8 +141,9 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "Go to commit &summary"
         },
         true,
-        Some("CmdOrCtrl+G"),
+        None::<&str>,
     )?;
+    // Terminal: frontend owns ctrl+`
     let toggle_terminal = MenuItem::with_id(
         app,
         "toggle-terminal",
@@ -147,28 +153,28 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "Toggle t&erminal"
         },
         true,
-        Some("Ctrl+`"),
+        None::<&str>,
     )?;
     let zoom_in = MenuItem::with_id(
         app,
         "zoom-in",
         if IS_MACOS { "Zoom In" } else { "Zoom in" },
         true,
-        Some("CmdOrCtrl+="),
+        None::<&str>,
     )?;
     let zoom_out = MenuItem::with_id(
         app,
         "zoom-out",
         if IS_MACOS { "Zoom Out" } else { "Zoom out" },
         true,
-        Some("CmdOrCtrl+-"),
+        None::<&str>,
     )?;
     let zoom_reset = MenuItem::with_id(
         app,
         "zoom-reset",
         if IS_MACOS { "Reset Zoom" } else { "Reset zoom" },
         true,
-        Some("CmdOrCtrl+0"),
+        None::<&str>,
     )?;
     let dev_tools = MenuItem::with_id(
         app,
@@ -231,9 +237,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     builder = builder.item(&view_menu);
 
     // Repository menu
-    // NOTE: No accelerators for Push/Pull/Fetch - frontend keyboard shortcuts handle these
-    // to avoid double-firing (native accelerator + frontend handler both triggering on the same key).
-    // This matches GitHub Desktop's approach where keyboard shortcuts are handled by a single layer.
+    // Push/Pull/Fetch, view-on-forge, refresh, close-all-tabs: frontend owns the combos.
     let push_item = MenuItem::with_id(
         app,
         "push",
@@ -301,14 +305,14 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "View on &remote"
         },
         true,
-        Some("CmdOrCtrl+Shift+G"),
+        None::<&str>,
     )?;
     let refresh_item = MenuItem::with_id(
         app,
         "refresh",
         if IS_MACOS { "Refresh" } else { "&Refresh" },
         true,
-        Some("CmdOrCtrl+R"),
+        None::<&str>,
     )?;
     let close_all_tabs = MenuItem::with_id(
         app,
@@ -319,7 +323,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "Close all &tabs"
         },
         true,
-        Some("CmdOrCtrl+Shift+W"),
+        None::<&str>,
     )?;
 
     let repo_menu = SubmenuBuilder::new(
@@ -354,7 +358,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     .build()?;
     builder = builder.item(&repo_menu);
 
-    // Branch menu
+    // Branch menu — new-branch / stash: frontend owns mod+shift+n / mod+shift+s
     let new_branch = MenuItem::with_id(
         app,
         "new-branch",
@@ -364,7 +368,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "New &branch…"
         },
         true,
-        Some("CmdOrCtrl+Shift+N"),
+        None::<&str>,
     )?;
     let rename_branch = MenuItem::with_id(
         app,
@@ -397,7 +401,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "&Stash changes…"
         },
         true,
-        Some("CmdOrCtrl+Shift+S"),
+        None::<&str>,
     )?;
     let merge_branch = MenuItem::with_id(
         app,
@@ -516,14 +520,14 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
     builder = builder.item(&branch_menu);
 
-    // Window menu (macOS)
+    // Window menu (macOS) — close-all-tabs: frontend owns mod+shift+w
     if IS_MACOS {
         let close_all_tabs_win = MenuItem::with_id(
             app,
             "close-all-tabs",
             "Close All Tabs",
             true,
-            Some("CmdOrCtrl+Shift+W"),
+            None::<&str>,
         )?;
         let window_menu = SubmenuBuilder::new(app, "Window")
             .item(&PredefinedMenuItem::minimize(app, None)?)

@@ -4,6 +4,7 @@ import { CircleAlert, FileText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
+import { changeRegionLines } from './DiffMinimap';
 import {
   CodeLine,
   gutter,
@@ -42,6 +43,7 @@ interface HunkProps {
   expand?: React.ReactNode;
   expandHeight?: number;
   hovered?: boolean;
+  flashLines?: Set<DiffLine> | null;
   commentEpoch?: number;
 }
 
@@ -126,6 +128,7 @@ function WrappedInlineHunk({
   expand,
   expandHeight,
   hovered,
+  flashLines,
   commentEpoch,
 }: HunkProps) {
   const pairs = pairHunkLines(hunk);
@@ -152,7 +155,11 @@ function WrappedInlineHunk({
       {hunk.lines.map((line, i) => (
         <div
           key={i}
-          className={cn('relative flex', lineBg(line.kind), overlayTint(!!hovered))}
+          className={cn(
+            'relative flex',
+            lineBg(line.kind),
+            overlayTint(!!hovered || !!flashLines?.has(line)),
+          )}
           style={searchTint(line, search)}
           data-search-current={isCurrent(line, search)}
         >
@@ -197,6 +204,7 @@ function WrappedSplitHunk({
   expand,
   expandHeight,
   hovered,
+  flashLines,
   commentEpoch,
 }: HunkProps) {
   const pairs = pairHunkLines(hunk);
@@ -217,7 +225,10 @@ function WrappedSplitHunk({
               pair.left
                 ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
                 : 'bg-surface-raised',
-              overlayTint(!!hovered && pair.left?.kind === 'deletion'),
+              overlayTint(
+                (!!hovered || (!!pair.left && flashLines?.has(pair.left))) &&
+                  pair.left?.kind === 'deletion',
+              ),
             )}
             style={searchTint(pair.left, search)}
             data-search-current={isCurrent(pair.left, search)}
@@ -245,7 +256,10 @@ function WrappedSplitHunk({
               pair.right
                 ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
                 : 'bg-surface-raised',
-              overlayTint(!!hovered && pair.right?.kind === 'addition'),
+              overlayTint(
+                (!!hovered || (!!pair.right && flashLines?.has(pair.right))) &&
+                  pair.right?.kind === 'addition',
+              ),
             )}
             style={searchTint(pair.right, search)}
             data-search-current={isCurrent(pair.right, search)}
@@ -345,7 +359,7 @@ export function DiffViewer({
   search,
   onExpand,
   newLineCount,
-  highlightHunk,
+  flashChangeIndex = null,
 }: {
   diff: FileDiff;
   scrollRef?: React.RefObject<HTMLDivElement>;
@@ -354,7 +368,7 @@ export function DiffViewer({
   search?: SearchRanges;
   onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
   newLineCount?: number | null;
-  highlightHunk?: number | null;
+  flashChangeIndex?: number | null;
 }) {
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
@@ -392,7 +406,8 @@ export function DiffViewer({
   const showEof = isDiffFullyExpanded(diff, newLineCount);
 
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
-  const tintHunk = hoverHunk ?? highlightHunk ?? null;
+  const flashLines =
+    flashChangeIndex != null ? changeRegionLines(diff, diffView, flashChangeIndex) : null;
   const actions = hunkActions
     ? (i: number) => (
         <span
@@ -447,7 +462,8 @@ export function DiffViewer({
       onLineContextMenu,
       search,
       onExpand: showExpand ? onExpand : undefined,
-      hoverHunk: tintHunk,
+      hoverHunk,
+      flashLines,
       commentEpoch,
     };
     const expansionLineCount = newLineCount;
@@ -477,7 +493,8 @@ export function DiffViewer({
           useWordDiff: useWord,
           actions: actions?.(i),
           search,
-          hovered: tintHunk === i,
+          hovered: hoverHunk === i,
+          flashLines,
           commentEpoch,
           expand:
             onHeader && onExpand && gap ? (

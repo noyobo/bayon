@@ -25,6 +25,7 @@
 ### 调研
 
 1. **[GitHub Desktop Git 命令](./research/github-desktop-git-zh.md)** — dugite 场景 / argv 对照，供 AngKorGit 借鉴
+2. **[WebStorm Diff 交互对照](./research/webstorm-diff-zh.md)** — Diff Viewer vs AngKorGit 分阶段（导航 / overview / code lens）
 
 ### React 19.x
 
@@ -91,6 +92,7 @@ tests/                     单元 + E2E
 | [E2E-TESTING-zh.md](./E2E-TESTING-zh.md) | [E2E-TESTING.md](./E2E-TESTING.md) |
 | [Coding-Standards-zh.md](./Coding-Standards-zh.md) | [Coding-Standards.md](./Coding-Standards.md) |
 | [research/github-desktop-git-zh.md](./research/github-desktop-git-zh.md) | [research/github-desktop-git.md](./research/github-desktop-git.md) |
+| [research/webstorm-diff-zh.md](./research/webstorm-diff-zh.md) | [research/webstorm-diff.md](./research/webstorm-diff.md) |
 | [TESTING_STRATEGY-zh.md](../TESTING_STRATEGY-zh.md) | [TESTING_STRATEGY.md](../TESTING_STRATEGY.md) |
 | [根 README-zh.md](../README-zh.md) | [根 README.md](../README.md) |
 
@@ -98,4 +100,4 @@ tests/                     单元 + E2E
 
 ---
 
-*更新：2026-09-13*
+*更新：2026-09-18*

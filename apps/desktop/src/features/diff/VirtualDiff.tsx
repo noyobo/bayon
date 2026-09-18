@@ -279,6 +279,7 @@ interface CommonProps<TRow extends FlatRow = FlatRow> {
   search?: SearchRanges;
   onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
   hoverHunk?: number | null;
+  flashLines?: Set<DiffLine> | null;
   commentEpoch?: number;
 }
 
@@ -353,8 +354,23 @@ function ExpandCaption({ hidden }: { hidden: number }) {
   );
 }
 
-function rowShell(row: FlatRow, hoverHunk: number | null): string {
-  const tint = overlayTint(row.kind !== 'expand' && row.hunkIndex === hoverHunk);
+function rowFlashed(row: FlatRow, flashLines?: Set<DiffLine> | null): boolean {
+  if (!flashLines?.size) return false;
+  if (row.kind === 'line') return flashLines.has(row.line);
+  if (row.kind === 'pair') {
+    return (!!row.left && flashLines.has(row.left)) || (!!row.right && flashLines.has(row.right));
+  }
+  return false;
+}
+
+function rowShell(
+  row: FlatRow,
+  hoverHunk: number | null,
+  flashLines?: Set<DiffLine> | null,
+): string {
+  const tint = overlayTint(
+    (row.kind !== 'expand' && row.hunkIndex === hoverHunk) || rowFlashed(row, flashLines),
+  );
   if (row.kind === 'header' || row.kind === 'expand') {
     return cn('border-y border-border-subtle bg-surface-raised', tint);
   }
@@ -639,6 +655,7 @@ export function VirtualInlineDiff({
   search,
   onExpand,
   hoverHunk = null,
+  flashLines = null,
   commentEpoch,
 }: CommonProps<InlineFlatRow>) {
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
@@ -667,7 +684,7 @@ export function VirtualInlineDiff({
           return (
             <div
               key={item.key}
-              className={cn('absolute left-0 flex w-full', rowShell(row, hoverHunk))}
+              className={cn('absolute left-0 flex w-full', rowShell(row, hoverHunk, flashLines))}
               style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
             >
               {row.kind === 'line' && (
@@ -720,7 +737,7 @@ export function VirtualInlineDiff({
             return (
               <div
                 key={item.key}
-                className={cn('absolute left-0 w-full', rowShell(row, hoverHunk))}
+                className={cn('absolute left-0 w-full', rowShell(row, hoverHunk, flashLines))}
                 style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
               />
             );
@@ -816,6 +833,7 @@ function SplitHalf({
   search,
   onExpand,
   hoverHunk = null,
+  flashLines = null,
   commentEpoch,
   paintOf,
 }: CommonProps<SplitFlatRow> & {
@@ -830,10 +848,11 @@ function SplitHalf({
   const bgOf = (row: FlatRow): string => {
     const hovered = row.kind !== 'expand' && row.hunkIndex === hoverHunk;
     const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
+    const flashed = !!line && !!flashLines?.has(line);
     const tint = overlayTint(
-      hovered &&
+      (hovered || flashed) &&
         (row.kind === 'header'
-          ? side === 'old'
+          ? side === 'old' && hovered
           : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition')),
     );
     if (row.kind === 'header' || row.kind === 'expand') {

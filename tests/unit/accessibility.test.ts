@@ -386,7 +386,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(viewer).toContain('<Button variant="outline" onClick={onShow}>');
   });
 
-  it('Previous/next change highlights the hunk and disables at the ends', () => {
+  it('Previous/next change stops at the ends, flashes change lines, and drives minimap activeIndex', () => {
     const fs = require('fs');
     const path = require('path');
     const panel = fs.readFileSync(
@@ -399,11 +399,14 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(panel).toContain('disabled={!canPrevChange}');
     expect(panel).toContain('disabled={!canNextChange}');
-    expect(panel).toContain('setHighlightHunk(blocks[next].hunkIndex)');
-    expect(panel).toContain('setHighlightHunk(null)');
+    expect(panel).toContain('activeIndex={changeIndex}');
+    expect(panel).toContain('setFlashChangeIndex(next)');
+    expect(panel).toContain('setTimeout(() => setFlashChangeIndex(null), 450)');
+    expect(panel).not.toContain('setHighlightHunk(blocks[next].hunkIndex)');
     expect(panel).toContain('changeIndex < 0 ? (direction === 1 ? 0 : -1)');
-    expect(viewer).toContain('highlightHunk');
-    expect(viewer).toContain('hoverHunk ?? highlightHunk');
+    expect(viewer).toContain('changeRegionLines');
+    expect(viewer).toContain('flashLines');
+    expect(viewer).toContain('setHoverHunk');
   });
 });
 
