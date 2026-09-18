@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { BranchInfo } from '@angkorgit/core';
+import { dismissBootShell } from '../../apps/desktop/src/app/bootTheme';
 import { ipc } from '../../apps/desktop/src/core/ipc';
 import { useRepo } from '../../apps/desktop/src/features/repository/store';
 
@@ -38,6 +39,65 @@ describe('startup refresh priority', () => {
     } finally {
       branches.restore();
       useRepo.getState().close();
+    }
+  });
+
+  it('does not re-read the info repo_open just returned', async () => {
+    const real = ipc.repoInfo;
+    let calls = 0;
+    ipc.repoInfo = (path: string) => {
+      calls += 1;
+      return real(path);
+    };
+    try {
+      useRepo.setState({ repo: await real('/repos/demo'), status: null });
+      calls = 0;
+      await useRepo.getState().refresh('head');
+      expect(calls).toBe(0);
+      await useRepo.getState().refresh();
+      expect(calls).toBe(1);
+    } finally {
+      ipc.repoInfo = real;
+      useRepo.getState().close();
+    }
+  });
+
+  it('lets the unpushed markers ride with the ref lists', async () => {
+    useRepo.setState({
+      repo: await ipc.repoInfo('/repos/demo'),
+      unpushedOids: ['pending'],
+      branches: [],
+    });
+    const branches = pendingBranches();
+    try {
+      await useRepo.getState().refresh('head');
+      expect(useRepo.getState().unpushedOids).toEqual(['pending']);
+
+      branches.land([]);
+      await flush();
+      expect(useRepo.getState().unpushedOids).not.toEqual(['pending']);
+    } finally {
+      branches.restore();
+      useRepo.getState().close();
+    }
+  });
+
+  it('hands over from the boot shell once, and times it once', async () => {
+    document.body.innerHTML = '<div id="boot-shell"></div>';
+    const original = console.log;
+    const lines: string[] = [];
+    console.log = (...args: unknown[]) => {
+      lines.push(String(args[0]));
+    };
+    try {
+      // The dismiss effect re-runs on every startup state change.
+      dismissBootShell('/repo');
+      dismissBootShell('/repo');
+      await flush();
+      expect(document.getElementById('boot-shell')).toBeNull();
+      expect(lines.filter((line) => line.includes('startup.paint'))).toHaveLength(1);
+    } finally {
+      console.log = original;
     }
   });
 

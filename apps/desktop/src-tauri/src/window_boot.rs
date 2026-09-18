@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use std::time::Instant;
 
 use serde::Deserialize;
 use tauri::utils::config::Color;
@@ -35,7 +36,7 @@ struct SavedChrome {
     background: String,
 }
 
-pub fn create_main_window(app: &mut App) -> tauri::Result<()> {
+pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
     let saved = load_saved_main(app);
     let window = if let Some(existing) = app.get_webview_window("main") {
         // Platform conf merge can still auto-create; reuse and size it.
@@ -63,6 +64,10 @@ pub fn create_main_window(app: &mut App) -> tauri::Result<()> {
     // `makeKeyAndOrderFront` on windows already visible at `didFinishLaunching`, so a
     // window shown after first paint opens behind whatever launched us.
     let _ = window.show();
+    crate::logger::perf(
+        "startup.window",
+        serde_json::json!({ "shown_ms": launch.elapsed().as_millis() }),
+    );
 
     Ok(())
 }

@@ -113,6 +113,8 @@ export const useRepo = create<RepoState>((set, get) => ({
     } else {
       set({ repo, profileId: null, opening: null, refreshing: true });
     }
+    // Splits the boot timeline: git cost is behind this mark, React mount is ahead of it.
+    performance.mark('repo-head');
     void ipc
       .configGet(repo.path, 'angkorgit.profile')
       .then((profileId) => {
@@ -166,16 +168,20 @@ export const useRepo = create<RepoState>((set, get) => ({
     // Second tier: the ref lists behind menus and chips. They start now but must not
     // hold up the first paint — Working Copy and Graph need HEAD, not every tag.
     const refLists = (async () => {
-      const [branches, tags, stashes, remotes, submodules, worktrees] = await Promise.all([
-        ipc.branches(path),
-        ipc.tags(path),
-        ipc.stashes(path),
-        ipc.remotes(path),
-        ipc.submodules(path),
-        ipc.worktrees(path).catch(() => [] as WorktreeInfo[]),
-      ]);
+      // `unpushedOids` only decorates graph rows and the push count, and it costs a
+      // revwalk against the upstream — it rides with the ref lists, not with HEAD.
+      const [branches, tags, stashes, remotes, submodules, worktrees, unpushedOids] =
+        await Promise.all([
+          ipc.branches(path),
+          ipc.tags(path),
+          ipc.stashes(path),
+          ipc.remotes(path),
+          ipc.submodules(path),
+          ipc.worktrees(path).catch(() => [] as WorktreeInfo[]),
+          ipc.unpushedOids(path).catch(() => [] as string[]),
+        ]);
       if (!current()) return;
-      set({ branches, tags, stashes, remotes, submodules, worktrees });
+      set({ branches, tags, stashes, remotes, submodules, worktrees, unpushedOids });
       // Network: offline / auth failure → empty list.
       const remote = remotes[0]?.name ?? 'origin';
       await ipc.unpushedTags(path, remote).then(
@@ -188,12 +194,12 @@ export const useRepo = create<RepoState>((set, get) => ({
       );
     })();
 
-    // First tier: everything the visible panes render from.
-    const [info, status, conflicts, unpushedOids] = await Promise.all([
-      ipc.repoInfo(path),
+    // First tier: everything the visible panes render from. On open, `repo` is already
+    // the info `repo_open` just produced — re-reading it is a duplicate revwalk.
+    const [info, status, conflicts] = await Promise.all([
+      priority === 'head' ? Promise.resolve(repo) : ipc.repoInfo(path),
       ipc.status(path),
       ipc.conflicts(path),
-      ipc.unpushedOids(path).catch(() => [] as string[]),
     ]);
     if (current()) {
       if (statusEpoch === statusSeq) {
@@ -201,11 +207,10 @@ export const useRepo = create<RepoState>((set, get) => ({
           repo: info,
           status,
           conflicts,
-          unpushedOids,
           statusVersion: state.statusVersion + 1,
         }));
       } else {
-        set({ repo: info, unpushedOids });
+        set({ repo: info });
       }
     }
     if (priority === 'head') void refLists.catch(() => undefined);

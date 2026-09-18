@@ -12,6 +12,7 @@ import { CommitGraph } from '@/features/graph/CommitGraph';
 import { FileHistoryPanel } from '@/features/history/FileHistoryPanel';
 import { Inspector } from '@/features/inspector/Inspector';
 import { loadTerminalPanel } from '@/features/terminal/preload';
+import { whenIdle } from '@/shared/idle';
 import { type BrowserViewTarget, type RangeDiffTarget, useUi } from './store';
 import { type FileView, workspaceView } from './workspace';
 
@@ -152,24 +153,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   }, []);
 
   // Warm the xterm chunk while the workspace is idle; first open still spawns the PTY.
-  useEffect(() => {
-    let cancelled = false;
-    const warm = () => {
-      if (!cancelled) void loadTerminalPanel();
-    };
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(warm);
-      return () => {
-        cancelled = true;
-        cancelIdleCallback(id);
-      };
-    }
-    const id = window.setTimeout(warm, 1);
-    return () => {
-      cancelled = true;
-      clearTimeout(id);
-    };
-  }, [repoPath]);
+  useEffect(() => whenIdle(() => void loadTerminalPanel(), 2000), [repoPath]);
 
   const mainLayout = useSavedLayout(
     'angkorgit-preview-v3',

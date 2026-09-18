@@ -7,6 +7,7 @@ import {
   themeForSystem,
 } from '@angkorgit/design-system';
 import { isTauri, saveWindowChrome } from '@/core/ipc';
+import { logger } from '@/core/logger';
 
 const SETTINGS_KEY = 'angkorgit-settings';
 /** Colors the boot shell in index.html paints with on the next cold start. */
@@ -42,10 +43,13 @@ function canvasHex(theme: Theme): string {
   return THEMES.find((t) => t.id === theme)?.swatch.bg ?? '#1e150d';
 }
 
-/** Live token value, or null while it is still an unsubstituted `var()` reference. */
+/**
+ * Live HSL triplet for a token, or null while it is still an unsubstituted `var()`.
+ * The shell composes its own alphas, so the raw triplet travels, not `hsl(…)`.
+ */
 function token(name: string): string | null {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return !raw || raw.includes('var(') ? null : `hsl(${raw})`;
+  return !raw || raw.includes('var(') ? null : raw;
 }
 
 /**
@@ -55,17 +59,33 @@ function token(name: string): string | null {
 export function rememberWindowChrome(theme: Theme): void {
   const background = canvasHex(theme);
   const island = token('--island') ?? token('--surface');
+  const fg = token('--foreground');
   try {
-    localStorage.setItem(CHROME_KEY, JSON.stringify({ background, island }));
+    localStorage.setItem(CHROME_KEY, JSON.stringify({ background, island, fg }));
   } catch {
     // Private mode / quota — the shell falls back to its built-in colors.
   }
   void saveWindowChrome(background);
 }
 
-/** Drop the boot shell once the real panes have committed. */
-export function dismissBootShell(): void {
-  document.getElementById('boot-shell')?.remove();
+/**
+ * Drop the boot shell once the real panes have committed, and record the timeline.
+ * Both marks are on the webview clock (navigation start); Rust logs the native half
+ * — process launch to window shown — so the two lines sit next to each other.
+ */
+export function dismissBootShell(entry: string): void {
+  const shell = document.getElementById('boot-shell');
+  if (!shell) return;
+  shell.remove();
+  // Optional call: instrumentation must never be what breaks a startup.
+  const mark = (name: string) =>
+    Math.round(performance.getEntriesByName?.(name)[0]?.startTime ?? 0);
+  void logger.perf('startup.paint', {
+    entry,
+    bundle_ms: mark('bundle-ready'),
+    head_ms: mark('repo-head'),
+    paint_ms: Math.round(performance.now()),
+  });
 }
 
 /** Paint document + native window chrome to match the active theme canvas. */

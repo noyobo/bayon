@@ -33,8 +33,9 @@ export function RecentReposDialog() {
     }
   }, [recentReposOpen]);
 
+  // Stat-ing every recent costs hundreds of ms; only the open list shows the result.
   useEffect(() => {
-    if (recents.length === 0) {
+    if (!recentReposOpen || recents.length === 0) {
       setMissing(new Set());
       return;
     }

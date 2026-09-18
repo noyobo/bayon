@@ -1,14 +1,11 @@
 import { Logo, Spinner } from '@angkorgit/design-system';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { CommandPalette } from '@/components/CommandPalette';
 import { StatusBar } from '@/components/StatusBar';
 import { TitleBarOverlay } from '@/components/TitleBarOverlay';
 import { Toolbar } from '@/components/Toolbar';
 import { commitShortcut } from '@/features/commit/WorkingCopyPanel';
 import { editorCloseShortcut } from '@/features/editor/EditorPanel';
-import { InteractiveRebaseDialog } from '@/features/graph/InteractiveRebaseDialog';
-import { SquashCommitsDialog } from '@/features/graph/SquashCommitsDialog';
 import { useGraph } from '@/features/graph/store';
 import { useUi } from '@/features/ui/store';
 import { WorkspaceLayout } from '@/features/ui/WorkspaceLayout';
@@ -17,20 +14,19 @@ import { useRepo } from './store';
 const ConflictResolver = lazy(() =>
   import('@/features/conflicts/ConflictResolver').then((m) => ({ default: m.ConflictResolver })),
 );
+const RepoOverlays = lazy(() =>
+  import('./RepoOverlays').then((m) => ({ default: m.RepoOverlays })),
+);
 
 import { ipc, listen } from '@/core/ipc';
-import { CreatePrDialog } from '@/features/forge/CreatePrDialog';
 import { useForge } from '@/features/forge/store';
 import { useUndo } from '@/features/history/store';
-import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
-import { CreateWorktreeDialog } from '@/features/worktrees/CreateWorktreeDialog';
+import { useAfterPaint, whenIdle } from '@/shared/idle';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { basename } from '@/shared/utils';
-import { CloneDialog } from './CloneDialog';
 import { serializeNetworkOperation } from './networkOperation';
-import { RepoDialogs } from './RepoDialogs';
 
 const OVERLAY_SHOW_DELAY = 250;
 const OVERLAY_MIN_VISIBLE = 450;
@@ -82,6 +78,7 @@ export function RepositoryPage() {
   const conflictFile = useUi((s) => s.conflictFile);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
   const closeRangeDiff = useUi((s) => s.closeRangeDiff);
+  const afterPaint = useAfterPaint();
 
   const repoPath = repo?.path ?? null;
   useEffect(() => {
@@ -208,9 +205,14 @@ export function RepositoryPage() {
     };
     const id = window.setInterval(() => void tick(), autoFetchMinutes * 60_000);
     const onFocus = () => void tick();
-    window.addEventListener('focus', onFocus);
-    void tick();
+    // The first fetch is network plus a repo lock; on a cold start it must queue behind
+    // the panes, and the focus we take at launch must not jump the queue either.
+    const cancelIdle = whenIdle(() => {
+      window.addEventListener('focus', onFocus);
+      void tick();
+    }, 2000);
     return () => {
+      cancelIdle();
       window.clearInterval(id);
       window.removeEventListener('focus', onFocus);
     };
@@ -396,14 +398,11 @@ export function RepositoryPage() {
       </div>
       <StatusBar />
 
-      <CommandPalette onRefresh={refreshAll} />
-      <SettingsDialog />
-      <RepoDialogs onDone={refreshAll} />
-      <CreatePrDialog />
-      <CreateWorktreeDialog />
-      <InteractiveRebaseDialog />
-      <SquashCommitsDialog />
-      <CloneDialog onCloned={() => void refreshAll()} />
+      {afterPaint && (
+        <Suspense fallback={null}>
+          <RepoOverlays onRefresh={refreshAll} />
+        </Suspense>
+      )}
       {conflictFile && (
         <Suspense fallback={null}>
           <ConflictResolver key={conflictFile} file={conflictFile} onResolved={refreshAll} />

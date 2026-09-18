@@ -9,6 +9,10 @@ import { bootTheme } from './app/bootTheme';
 
 bootTheme();
 
+// Everything above is the boot bundle: parse + eval of React and the app tree.
+// `dismissBootShell` reads this mark to separate bundle cost from git cost.
+performance.mark('bundle-ready');
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <App />

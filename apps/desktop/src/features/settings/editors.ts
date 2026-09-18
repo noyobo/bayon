@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { create } from 'zustand';
 import { type EditorInfo, ipc, isTauri } from '@/core/ipc';
 import { type ExternalEditor, externalEditorLabel } from '@/features/settings/store';
+import { whenIdle } from '@/shared/idle';
 import { isStaleEditor, showOpenInEditorControl } from '@/shared/openInEditor';
 
 export { isStaleEditor, showOpenInEditorControl };
@@ -42,7 +43,10 @@ export function loadEditors(force = false): Promise<EditorInfo[]> {
   return useEditors.getState().load(force);
 }
 
-void loadEditors();
+// Detection walks the filesystem for installed editors (~200ms of IPC). Nothing on the
+// first frame reads it — the Open-in-editor control hides while `loading` — so let the
+// repo open first.
+whenIdle(() => void loadEditors());
 
 export async function openInChosenEditor(target: string, editorId: string): Promise<void> {
   if (editorId === 'none') {

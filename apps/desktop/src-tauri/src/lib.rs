@@ -63,6 +63,9 @@ pub mod test_api {
 }
 
 pub fn run() {
+    // Native half of the startup timeline; the webview logs its own marks against
+    // navigation start (see bootTheme.ts).
+    let launch = std::time::Instant::now();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             cli::on_second_instance(app, argv, cwd);
@@ -85,7 +88,7 @@ pub fn run() {
                 .skip_initial_state("main")
                 .build(),
         )
-        .setup(|app| {
+        .setup(move |app| {
             use tauri::Manager;
             if let Ok(dir) = app.path().app_config_dir() {
                 logger::init_logger(dir.clone());
@@ -95,7 +98,7 @@ pub fn run() {
             if let Some(request) = cli::parse_args(&args, None) {
                 cli::queue(request);
             }
-            window_boot::create_main_window(app)?;
+            window_boot::create_main_window(app, launch)?;
             let menu = menu::build_menu(app.handle())?;
             app.set_menu(menu)?;
             app.on_menu_event(|app, event| {

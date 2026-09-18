@@ -8,32 +8,24 @@ import {
   themeForSystem,
 } from '@angkorgit/design-system';
 import { MotionConfig } from 'framer-motion';
-import { type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
-import { ConfirmHost } from '@/components/confirm';
-import { DeleteBranchesHost } from '@/components/deleteBranchesDialog';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FocusRingOverlay } from '@/components/FocusRingOverlay';
-import { ManageStashesPanel } from '@/components/ManageStashesPanel';
-import { ManageTagsPanel } from '@/components/ManageTagsPanel';
-import { ManageWorktreesPanel } from '@/components/ManageWorktreesPanel';
-import { PanelsDialog } from '@/components/PanelsDialog';
-import { ProfilePromptHost } from '@/components/profilePrompt';
-import { RecentReposDialog } from '@/components/RecentReposDialog';
-import { SwitchBranchPanel } from '@/components/SwitchBranchPanel';
-import { StaleLocalsHost } from '@/components/staleLocalsDialog';
 import { type CliRequest, ipc, listen, showMainWindow } from '@/core/ipc';
 import { handleMenuEvent } from '@/features/menu/menuHandler';
-import { BranchSwitchPromptHost } from '@/features/repository/branchSwitch';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { startupRepositoryPath, useRepo } from '@/features/repository/store';
 import { WelcomePage } from '@/features/repository/WelcomePage';
 import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
+import { useAfterPaint } from '@/shared/idle';
 import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { dismissBootShell, rememberWindowChrome, syncWindowChrome } from './bootTheme';
+
+const AppOverlays = lazy(() => import('./overlays').then((m) => ({ default: m.AppOverlays })));
 
 installToastCopy();
 
@@ -141,23 +133,18 @@ function StartupFallback() {
 }
 
 function AppChrome({ children }: { children: ReactNode }) {
+  const afterPaint = useAfterPaint();
   return (
     <>
       <div className="h-full">
         <ErrorBoundary>{children}</ErrorBoundary>
       </div>
       <FocusRingOverlay />
-      <ConfirmHost />
-      <ProfilePromptHost />
-      <StaleLocalsHost />
-      <DeleteBranchesHost />
-      <RecentReposDialog />
-      <BranchSwitchPromptHost />
-      <SwitchBranchPanel />
-      <ManageTagsPanel />
-      <ManageStashesPanel />
-      <ManageWorktreesPanel />
-      <PanelsDialog />
+      {afterPaint ? (
+        <Suspense fallback={null}>
+          <AppOverlays />
+        </Suspense>
+      ) : null}
     </>
   );
 }
@@ -188,20 +175,21 @@ export function App() {
 
   // Hand the screen over from the boot shell only once the real chrome is committed.
   useLayoutEffect(() => {
-    if (repoReady || startupSettled) dismissBootShell();
-  }, [repoReady, startupSettled]);
+    if (repoReady || startupSettled) dismissBootShell(startupEntry ?? 'unknown');
+  }, [repoReady, startupSettled, startupEntry]);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        await useRepo
-          .getState()
-          .loadRecents()
-          .catch(() => undefined);
-        if (cancelled) return;
-
-        const request = await ipc.cliPendingOpen();
+        // Two independent reads: one round trip, not two, before git can start.
+        const [, request] = await Promise.all([
+          useRepo
+            .getState()
+            .loadRecents()
+            .catch(() => undefined),
+          ipc.cliPendingOpen(),
+        ]);
         if (cancelled) return;
         if (request?.kind === 'clone') {
           setPendingClone({ url: request.url, into: request.into, branch: request.branch });

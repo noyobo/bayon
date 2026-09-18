@@ -73,6 +73,33 @@ describe('startup router gate', () => {
   });
 });
 
+describe('first-frame work', () => {
+  const read = (path: string) =>
+    readFileSync(join(import.meta.dir, '../../apps/desktop/src', path), 'utf8');
+  const app = read('app/App.tsx');
+  const page = read('features/repository/RepositoryPage.tsx');
+
+  it('loads the closed overlays after the workspace is on screen', () => {
+    for (const src of [app, page]) {
+      expect(src).toContain('useAfterPaint');
+      expect(src).toContain('lazy(');
+    }
+    // Neither the app-wide prompts nor the palette/dialogs sit in the boot chunk.
+    expect(app).not.toContain("from '@/components/PanelsDialog'");
+    expect(page).not.toContain("from '@/components/CommandPalette'");
+    expect(page).not.toContain("from '@/features/settings/SettingsDialog'");
+  });
+
+  it('keeps editor detection and recents stat-ing off the critical path', () => {
+    expect(read('features/settings/editors.ts')).toContain('whenIdle(() => void loadEditors())');
+    expect(read('components/RecentReposDialog.tsx')).toContain('if (!recentReposOpen ||');
+  });
+
+  it('asks for the recents and the CLI request in one round trip', () => {
+    expect(app).toContain('const [, request] = await Promise.all([');
+  });
+});
+
 describe('boot shell', () => {
   const html = readFileSync(join(import.meta.dir, '../../apps/desktop/index.html'), 'utf8');
 
@@ -82,13 +109,23 @@ describe('boot shell', () => {
     expect(html).toContain('class="title"');
     expect(html).toContain('class="toolbar"');
     expect(html).toContain('class="status"');
-    expect(html.match(/<div style="flex: \d+"><\/div>/g) ?? []).toHaveLength(3);
+    expect(html.match(/class="pane"/g)).toHaveLength(3);
+  });
+
+  it('blocks in the panes so the handover is not a jump', () => {
+    // Pane headers and row rhythm, not three flat rectangles.
+    expect(html.match(/class="head"/g)).toHaveLength(3);
+    expect(html).toContain('class="rows"');
+    expect(html).toContain('repeating-linear-gradient');
+    expect(html).toContain('class="chip"');
   });
 
   it('takes its colors from the persisted theme, with a fallback for first run', () => {
     expect(html).toContain("localStorage.getItem('angkorgit-chrome')");
-    expect(html).toContain('--boot-canvas');
-    expect(html).toContain('--boot-island');
+    for (const token of ['--boot-canvas', '--boot-island', '--boot-fg']) {
+      expect(html).toContain(token);
+    }
     expect(html).toContain('var(--boot-canvas, #1e150d)');
+    expect(html).toContain('hsl(var(--boot-island, 26 22% 9.5%))');
   });
 });
