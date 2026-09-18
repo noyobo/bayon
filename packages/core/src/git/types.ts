@@ -183,7 +183,8 @@ export interface HistoryQuery {
   limit: number;
   search?: string;
   author?: string;
-  branch?: string;
+  /** Walk tips. Empty walks every ref (heads, remotes, tags, stashes). */
+  refs: string[];
 }
 
 export interface HistoryPage {
@@ -200,7 +201,8 @@ export interface HistoryPosition {
 export interface HistorySearchQuery {
   search: string;
   author?: string;
-  branch?: string;
+  /** Walk tips, same meaning as `HistoryQuery.refs`. */
+  refs: string[];
 }
 
 export interface HistorySearch {

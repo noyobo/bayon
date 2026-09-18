@@ -12,7 +12,7 @@ const ANGKOR = '/Users/demo/projects/angkorgit';
 describe('demo graph fixture topology', () => {
   it('keeps a multi-lane tip with side-branch dots and a hollow merge', () => {
     resetDemoHistory();
-    const { commits } = demoHistory({ skip: 0, limit: 40 });
+    const { commits } = demoHistory({ skip: 0, limit: 40, refs: [] });
     const { rows, maxLane } = layoutGraph(commits);
 
     expect(maxLane).toBeGreaterThanOrEqual(1);
@@ -53,7 +53,7 @@ describe('demo graph fixture topology', () => {
   it('marks unpushed on HEAD ahead and on other local-only branch commits', () => {
     resetDemoHistory();
     const unpushed = new Set(demoUnpushedOids(ANGKOR));
-    const { commits } = demoHistory({ skip: 0, limit: 50 });
+    const { commits } = demoHistory({ skip: 0, limit: 50, refs: [] });
 
     const mainTip = commits[0]!;
     const mainAhead = commits[1]!;
@@ -80,7 +80,7 @@ describe('demo graph fixture topology', () => {
 
   it('decorates tip commits with the ref kinds the Graph chips need', () => {
     resetDemoHistory();
-    const { commits } = demoHistory({ skip: 0, limit: 45 });
+    const { commits } = demoHistory({ skip: 0, limit: 45, refs: [] });
     const kinds = new Set(commits.flatMap((c) => c.refs.map((r) => r.kind)));
     expect(kinds.has('localBranch')).toBe(true);
     expect(kinds.has('remoteBranch')).toBe(true);

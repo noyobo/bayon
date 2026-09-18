@@ -19,8 +19,8 @@ import {
   demoStageFile,
   demoStashCreate,
   demoStashDrop,
-  demoStashFiles,
   demoStashes,
+  demoStashFiles,
   demoStatus,
   demoStatusAt,
   demoTagCreate,
@@ -51,9 +51,7 @@ describe('demo fixture coverage', () => {
   });
 
   it('covers status kind matrix and binary/image diffs', () => {
-    const kinds = new Set(
-      demoStatus.files.flatMap((f) => [f.staged, f.unstaged]).filter(Boolean),
-    );
+    const kinds = new Set(demoStatus.files.flatMap((f) => [f.staged, f.unstaged]).filter(Boolean));
     expect(kinds.has('conflicted')).toBe(true);
     expect(kinds.has('typechange')).toBe(true);
     expect(kinds.has('new')).toBe(true);
@@ -87,8 +85,8 @@ describe('demo fixture coverage', () => {
   });
 
   it('resolves commitInfo by oid and returns multi-file commit diffs', () => {
-    const tip = demoHistory({ skip: 0, limit: 1 }).commits[0];
-    const other = demoHistory({ skip: 3, limit: 1 }).commits[0];
+    const tip = demoHistory({ skip: 0, limit: 1, refs: [] }).commits[0];
+    const other = demoHistory({ skip: 3, limit: 1, refs: [] }).commits[0];
     expect(demoCommitInfo(other.oid.slice(0, 8)).oid).toBe(other.oid);
     expect(demoCommitInfo(tip.oid).oid).toBe(tip.oid);
     expect(demoCommitDiff().length).toBeGreaterThanOrEqual(4);

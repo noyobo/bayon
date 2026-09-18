@@ -13,7 +13,7 @@ Repo 文本按**形态**分字脸，不按页面：
 
 ## 强制手段
 
-1. **共享原语自带字脸** — `FileListRow`、Graph `RefCell` / `CommitTags`、inspector ref 徽章内置 `font-mono`，调用方无法漏。
+1. **共享原语自带字脸** — `FileListRow`、Graph `RefChips` / `CommitTags`、inspector ref 徽章内置 `font-mono`，调用方无法漏。
 2. **单测读源码** — 断言上述原语含 `font-mono`；断言 `RelativeTime` **不再**强制 JetBrains（对齐用 Inter + `tabular-nums`）。
 3. 全局仍自托管完整 `InterVariable.woff2`，并设 `font-feature-settings: "ss02" 1`（[#73](https://github.com/noyobo/angkorgit/issues/73)）。
 

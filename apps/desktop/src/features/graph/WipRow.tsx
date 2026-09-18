@@ -14,7 +14,6 @@ import {
   NODE_HALO,
   NODE_RADIUS,
   NODE_RING,
-  REF_COL_WIDTH,
   ROW_HEIGHT,
 } from './GraphRow';
 import { useGraph } from './store';
@@ -43,7 +42,6 @@ function WipCountBadge({
 
 export function WipRow({
   gutterWidth,
-  showRefs = true,
   showGutter = true,
   /** HEAD commit lane — dashed connector targets this lane. */
   headLane = 0,
@@ -52,7 +50,6 @@ export function WipRow({
   trailingWidth: _trailingWidth,
 }: {
   gutterWidth: number;
-  showRefs?: boolean;
   showGutter?: boolean;
   headLane?: number;
   laneWidth?: number;
@@ -119,7 +116,6 @@ export function WipRow({
       )}
       style={{ height: ROW_HEIGHT }}
     >
-      {showRefs && <span className="h-full shrink-0" style={{ width: REF_COL_WIDTH }} />}
       <div className="relative flex h-full min-w-0 flex-1 items-center gap-2 overflow-visible self-stretch">
         {showGutter && (
           <div

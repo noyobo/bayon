@@ -377,9 +377,14 @@ export const ipc = {
     if (!isTauri()) return demo.demoUnpushedTags(path);
     return invoke('remote_unpushed_tags', { path, remote });
   },
-  async historyPosition(path: string, rev: string): Promise<HistoryPosition | null> {
-    if (!isTauri()) return demo.demoHistoryPosition(rev);
-    return invoke('history_position', { path, rev });
+  /** Row index of `rev` in the walk `history` builds — pass the same `refs`. */
+  async historyPosition(
+    path: string,
+    rev: string,
+    refs: string[],
+  ): Promise<HistoryPosition | null> {
+    if (!isTauri()) return demo.demoHistoryPosition(rev, refs);
+    return invoke('history_position', { path, rev, refs });
   },
   async historySearch(path: string, query: HistorySearchQuery): Promise<HistorySearch> {
     if (!isTauri()) {
@@ -520,7 +525,7 @@ export const ipc = {
   async rebaseCommits(path: string, baseOid: string): Promise<CommitInfo[]> {
     if (!isTauri()) {
       await delay(60);
-      const all = demo.demoHistory({ skip: 0, limit: 200 }).commits;
+      const all = demo.demoHistory({ skip: 0, limit: 200, refs: [] }).commits;
       const end = all.findIndex((c) => c.oid === baseOid);
       return all.slice(0, end === -1 ? 5 : end).filter((c) => c.parents.length <= 1);
     }

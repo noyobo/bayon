@@ -5,7 +5,7 @@ import {
   Archive,
   ArrowUp,
   BookKey,
-  Check,
+  CircleDot,
   Cloud,
   FolderTree,
   GitMerge,
@@ -28,7 +28,8 @@ export const REORDER_HANDLE_WIDTH = 40;
 
 export const ROW_HEIGHT = 32;
 export const GRAPH_ROW_INSET_CLASS = 'px-1.5';
-export const REF_COL_WIDTH = 150;
+/** Max width for end-of-row branch chips before +N overflow. */
+export const REF_CHIPS_MAX = 168;
 export const GUTTER_GAP = 8;
 export const AUTHOR_COL_WIDTH = 112;
 const OVERFLOW_BADGE_WIDTH = 34;
@@ -47,8 +48,9 @@ const TAIL_HEIGHT = 22;
 export const NODE_RING = 1.5;
 export const NODE_HALO = 1;
 
-export function laneColor(color: number): string {
-  return `hsl(var(--graph-${color % 10}))`;
+export function laneColor(color: number, alpha?: number): string {
+  const hsl = `var(--graph-${color % 10})`;
+  return alpha === undefined ? `hsl(${hsl})` : `hsl(${hsl} / ${alpha})`;
 }
 
 export const laneX = (lane: number, laneWidth: number = LANE_WIDTH) =>
@@ -118,7 +120,6 @@ function GraphGutter({
   row,
   width,
   laneWidth,
-  hasRefs,
   isStash,
   showTail,
   /** Draw a dashed stub up to the sticky WIP row (HEAD tip has no hasIncoming). */
@@ -128,7 +129,6 @@ function GraphGutter({
   row: GraphRowData;
   width: number;
   laneWidth: number;
-  hasRefs: boolean;
   isStash: boolean;
   showTail: boolean;
   linkWip?: boolean;
@@ -172,17 +172,6 @@ function GraphGutter({
               strokeWidth={1}
             />
           </>
-        )}
-        {hasRefs && (
-          <line
-            x1={0}
-            y1={CY}
-            x2={nx}
-            y2={CY}
-            stroke={stroke}
-            strokeOpacity={0.45}
-            strokeWidth={1}
-          />
         )}
         {passing.map((p) => (
           <line
@@ -378,17 +367,23 @@ export function groupRefs(refs: RefInfo[]): RefGroup[] {
   return out.sort((a, b) => groupRank(a) - groupRank(b));
 }
 
+/** Remote-only chips keep the `origin/` prefix; local chips stay bare. */
+export function chipLabel(group: RefGroup): string {
+  return group.remote && !group.local ? group.primary.shorthand : group.label;
+}
+
 export function estimateChipWidth(group: RefGroup, head: boolean): number {
+  const label = chipLabel(group);
   const icons =
     (group.local ? 1 : 0) +
     (group.remote ? 1 : 0) +
     (group.tag ? 1 : 0) +
     (group.stash ? 1 : 0) +
     (head || group.detachedHead ? 1 : 0);
-  return Math.round(group.label.length * CHAR_WIDTH + CHIP_PADDING + icons * CHIP_ICON);
+  return Math.round(label.length * CHAR_WIDTH + CHIP_PADDING + icons * CHIP_ICON);
 }
 
-function fitGroups(groups: RefGroup[], available: number, isHead: boolean): RefGroup[] {
+export function fitGroups(groups: RefGroup[], available: number, isHead: boolean): RefGroup[] {
   if (groups.length <= 1) return groups;
   const shown: RefGroup[] = [];
   let used = 0;
@@ -403,75 +398,75 @@ function fitGroups(groups: RefGroup[], available: number, isHead: boolean): RefG
   return shown;
 }
 
-function RefCell({
+function RefChips({
   refs,
   isHead,
   color,
-  width,
   worktrees,
-  resettableBranches,
-  onCheckoutRef,
+  onCompareRef,
   onRefMenu,
-  onResetToRemote,
 }: {
   refs: RefInfo[];
   isHead: boolean;
   color: number;
-  width: number;
   worktrees?: ReadonlyMap<string, string>;
-  resettableBranches?: ReadonlySet<string>;
-  onCheckoutRef: (ref: RefInfo) => void;
+  onCompareRef: (ref: RefInfo) => void;
   onRefMenu: (event: React.MouseEvent, ref: RefInfo) => void;
-  onResetToRemote: (ref: RefInfo) => void;
 }) {
   const groups = groupRefs(refs);
+  if (groups.length === 0) return null;
   let headMarked = false;
-  const shown = fitGroups(groups, width - 8, isHead);
+  const shown = fitGroups(groups, REF_CHIPS_MAX, isHead);
   const hidden = groups.slice(shown.length);
   return (
-    <span className="-mr-2 flex h-full shrink-0 items-center gap-1" style={{ width }}>
+    <span className="flex max-w-[12rem] shrink-0 items-center gap-1">
       {shown.map((group) => {
         const head = (isHead && group.local && !headMarked) || group.detachedHead;
         if (head) headMarked = true;
         const worktree = group.local ? worktrees?.get(group.label) : undefined;
-        const separated =
-          group.remote && !group.local && (resettableBranches?.has(group.label) ?? false);
+        const filled = group.remote && !group.local;
+        const comparable = !group.tag && !group.stash && !group.detachedHead && !head;
+        const label = chipLabel(group);
         return (
           <Badge
             key={group.primary.name}
-            tone={
+            tone="neutral"
+            // Chip wears its lane color so a tip reads back to its line.
+            style={
               group.stash
-                ? 'neutral'
-                : group.tag || group.detachedHead
-                  ? 'primary'
-                  : group.local
-                    ? 'success'
-                    : 'info'
+                ? undefined
+                : filled
+                  ? {
+                      background: laneColor(color),
+                      borderColor: laneColor(color),
+                      color: 'hsl(var(--background))',
+                    }
+                  : {
+                      background: 'hsl(var(--surface))',
+                      borderColor: laneColor(color),
+                      color: laneColor(color),
+                    }
             }
             className={cn(
               'min-w-0 shrink whitespace-nowrap',
-              !group.tag &&
-                !group.stash &&
-                'cursor-pointer hover:z-20 hover:shrink-0 hover:!bg-surface-overlay hover:shadow-soft',
+              comparable && 'cursor-pointer hover:z-20 hover:shrink-0 hover:shadow-soft',
               group.stash && 'max-w-[11rem] cursor-pointer border-dashed hover:!bg-surface-overlay',
-              head && 'border-success bg-success text-background shadow-soft hover:!bg-success',
             )}
             title={
               group.stash
-                ? `${group.label}\nStash — click the row to see its files, right-click to apply, pop or drop`
+                ? `${label}\nStash — click the row to see its files, right-click to apply, pop or drop`
                 : group.tag || group.detachedHead
                   ? group.detachedHead
                     ? 'HEAD is detached at this commit'
-                    : group.label
-                  : separated
-                    ? `${group.primary.shorthand} — double-click to reset ${group.label} to it, right-click for actions`
-                    : `${group.label}${group.local ? ' · local' : ''}${group.remote ? ' · origin' : ''}${worktree ? ` · in worktree ${worktree}` : ''} — ${worktree ? 'double-click to switch to that worktree' : 'double-click to checkout'}, right-click for actions`
+                    : label
+                  : head
+                    ? `${label} — current branch`
+                    : `${label}${group.local ? ' · local' : ''}${group.remote ? ' · origin' : ''}${worktree ? ` · in worktree ${worktree}` : ''} — click to compare with current branch, right-click for actions`
             }
-            onDoubleClick={(e) => {
-              if (group.tag || group.detachedHead || group.stash) return;
+            onClick={(e) => {
+              if (!comparable) return;
               e.stopPropagation();
-              if (separated) onResetToRemote(group.primary);
-              else onCheckoutRef(group.primary);
+              onCompareRef(group.primary);
             }}
             onContextMenu={(e) => {
               if (group.detachedHead) return;
@@ -480,26 +475,20 @@ function RefCell({
               onRefMenu(e, group.primary);
             }}
           >
-            {head && <Check className="size-2.5 shrink-0" />}
+            {head && <CircleDot className="size-2.5 shrink-0" />}
             {group.tag && <TagIcon className="size-2.5 shrink-0" />}
             {group.stash && <Archive className="size-2.5 shrink-0" />}
-            <span className="truncate font-mono">{group.label}</span>
-            {group.local && !worktree && <Monitor className="size-2.5 shrink-0" />}
+            <span className="truncate font-mono">{label}</span>
+            {group.local && !worktree && !head && <Monitor className="size-2.5 shrink-0" />}
             {worktree && <FolderTree className="size-2.5 shrink-0" />}
             {group.remote && <Cloud className="size-2.5 shrink-0" />}
           </Badge>
         );
       })}
       {hidden.length > 0 && (
-        <Badge className="shrink-0" title={hidden.map((g) => g.label).join(', ')}>
+        <Badge className="shrink-0" title={hidden.map((g) => chipLabel(g)).join(', ')}>
           +{hidden.length}
         </Badge>
-      )}
-      {groups.length > 0 && (
-        <span
-          className="h-px min-w-1 flex-1"
-          style={{ background: laneColor(color), opacity: 0.45 }}
-        />
       )}
     </span>
   );
@@ -559,12 +548,10 @@ interface Props {
   showTail?: boolean;
   unpushed?: boolean;
   worktrees?: ReadonlyMap<string, string>;
-  resettableBranches?: ReadonlySet<string>;
   onSelect: (oid: string, event: React.MouseEvent) => void;
   onContextMenu: (event: React.MouseEvent, commit: CommitInfo) => void;
-  onCheckoutRef: (ref: RefInfo) => void;
+  onCompareRef: (ref: RefInfo, commit: CommitInfo) => void;
   onRefMenu: (event: React.MouseEvent, ref: RefInfo, commit: CommitInfo) => void;
-  onResetToRemote: (ref: RefInfo, commit: CommitInfo) => void;
   reorderMode?: boolean;
   canReorder?: boolean;
   /** Dim while this oid is in the active drag set. */
@@ -595,12 +582,10 @@ export function CommitRow({
   showTail = true,
   unpushed = false,
   worktrees,
-  resettableBranches,
   onSelect,
   onContextMenu: onRowContextMenu,
-  onCheckoutRef,
+  onCompareRef,
   onRefMenu,
-  onResetToRemote,
   reorderMode = false,
   canReorder = false,
   reorderDragging = false,
@@ -622,19 +607,6 @@ export function CommitRow({
     ? contentInsetForRow(row, laneWidth) +
       (unpushed && !isStash ? (6 - NODE_RADIUS) * NODE_HOVER_SCALE : 0)
     : 0;
-  const refCell = columns.refs ? (
-    <RefCell
-      refs={commit.refs}
-      isHead={commit.isHead}
-      color={row.node.color}
-      width={REF_COL_WIDTH}
-      worktrees={worktrees}
-      resettableBranches={resettableBranches}
-      onCheckoutRef={onCheckoutRef}
-      onRefMenu={(e, ref) => onRefMenu(e, ref, commit)}
-      onResetToRemote={(ref) => onResetToRemote(ref, commit)}
-    />
-  ) : null;
   return (
     <div
       role="row"
@@ -678,14 +650,12 @@ export function CommitRow({
           className="pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 translate-y-1/2 rounded-full bg-primary"
         />
       )}
-      {refCell}
       <div className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-visible self-stretch">
         {showGutter && (
           <GraphGutter
             row={row}
             width={gutterWidth}
             laneWidth={laneWidth}
-            hasRefs={columns.refs && commit.refs.some((ref) => ref.kind !== 'tag')}
             isStash={isStash}
             showTail={showTail}
             linkWip={linkWip}
@@ -740,6 +710,14 @@ export function CommitRow({
             ) : (
               <span className="min-w-0 flex-1" />
             )}
+            <RefChips
+              refs={commit.refs}
+              isHead={commit.isHead}
+              color={row.node.color}
+              worktrees={worktrees}
+              onCompareRef={(ref) => onCompareRef(ref, commit)}
+              onRefMenu={(e, ref) => onRefMenu(e, ref, commit)}
+            />
             <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
             {columns.author && !authorAsAvatar && (
               <span

@@ -38,3 +38,4 @@ export * from './git/types';
 export * from './git/unpushed';
 export * from './git/worktree';
 export * from './graph/layout';
+export * from './graph/scope';

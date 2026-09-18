@@ -11,6 +11,7 @@ import {
   gutterWidthFor,
   LANE_WIDTH,
   LANE_WIDTH_MIN,
+  laneColor,
   laneWidthFor,
   laneX,
   NODE_HOVER_SCALE,
@@ -46,7 +47,7 @@ describe('graph gutter sizing', () => {
     expect(gutterWidthFor(0, LANE_WIDTH)).toBe(GUTTER_BASE + LANE_WIDTH);
   });
 
-  it('defaults history to all refs and wires store rows into CommitGraph', () => {
+  it('defaults history to the auto scope and wires store rows into CommitGraph', () => {
     const store = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/features/graph/store.ts'),
       'utf8',
@@ -55,8 +56,8 @@ describe('graph gutter sizing', () => {
       join(import.meta.dir, '../../apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
     );
-    expect(store).toContain('return undefined;');
-    expect(store).not.toContain('headBranch || undefined');
+    expect(store).toContain('scope: AUTO_SCOPE');
+    expect(store).toContain('refs: historyRefs(scope)');
     expect(graph).toContain('useGraph((s) => s.rows)');
     expect(graph).toContain('useGraph((s) => s.maxLane)');
     expect(graph).toContain('contentInsetFor');
@@ -129,5 +130,18 @@ describe('contentInsetFor (Cursor wrap)', () => {
     expect(wip).toContain('marginLeft: wrapInset');
     expect(row).toContain('linkWip');
     expect(row).toContain('data-graph-wip-link');
+  });
+
+  it('paints end-of-row ref chips in their lane color', () => {
+    expect(laneColor(3)).toBe('hsl(var(--graph-3))');
+    expect(laneColor(13, 0.15)).toBe('hsl(var(--graph-3) / 0.15)');
+    const row = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
+      'utf8',
+    );
+    expect(row).toContain('borderColor: laneColor(color)');
+    expect(row).toContain("color: 'hsl(var(--background))'"); // remote filled stays readable
+    expect(row).not.toContain('border-success bg-success');
+    expect(row).not.toContain('REF_COL_WIDTH');
   });
 });

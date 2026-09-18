@@ -105,8 +105,9 @@ pub struct HistorySearchQuery {
     pub search: String,
     #[serde(default)]
     pub author: Option<String>,
+    /// Walk tips. Empty walks every ref.
     #[serde(default)]
-    pub branch: Option<String>,
+    pub refs: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -127,8 +128,9 @@ pub struct HistoryQuery {
     pub search: Option<String>,
     #[serde(default)]
     pub author: Option<String>,
+    /// Walk tips. Empty walks every ref (heads, remotes, tags, stashes).
     #[serde(default)]
-    pub branch: Option<String>,
+    pub refs: Vec<String>,
 }
 
 #[derive(Serialize, Clone)]

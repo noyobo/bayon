@@ -414,7 +414,7 @@ export function demoRepoAt(path: string): RepositoryInfo {
 
 export function demoUnpushedOids(path: string): string[] {
   const branches = demoBranchesAt(path);
-  const { commits } = demoHistory({ skip: 0, limit: 200 });
+  const { commits } = demoHistory({ skip: 0, limit: 200, refs: [] });
   const byOid = new Map(commits.map((c) => [c.oid, c]));
 
   const remoteTips = branches.filter((b) => b.isRemote).map((b) => b.targetOid);
@@ -450,9 +450,7 @@ export function demoUnpushedOids(path: string): string[] {
 
 /** Demo: long RC tag is local-only; v0.3/v0.4 are treated as already on origin. */
 export function demoUnpushedTags(_path: string): string[] {
-  return demoTags
-    .filter((t) => t.name.startsWith('release-candidate'))
-    .map((t) => t.name);
+  return demoTags.filter((t) => t.name.startsWith('release-candidate')).map((t) => t.name);
 }
 
 export function demoStatusAt(path: string): StatusSummary {
@@ -565,8 +563,42 @@ export function demoFileHistory(file: string, limit = 25, skip = 0): HistoryPage
   };
 }
 
+/** Tip of a walk ref: `refs/heads/x`, `refs/remotes/origin/x`, `HEAD`, or a picked name. */
+function demoRefTip(ref: string): string | null {
+  if (ref === 'HEAD') return demoRepo.headOid;
+  if (ref.startsWith('refs/heads/')) {
+    const name = ref.slice('refs/heads/'.length);
+    return demoBranches.find((b) => !b.isRemote && b.name === name)?.targetOid ?? null;
+  }
+  if (ref.startsWith('refs/remotes/')) {
+    const name = ref.slice('refs/remotes/'.length);
+    return demoBranches.find((b) => b.isRemote && b.name === name)?.targetOid ?? null;
+  }
+  return (
+    demoBranches.find((b) => !b.isRemote && b.name === ref)?.targetOid ??
+    demoBranches.find((b) => b.isRemote && b.name === ref)?.targetOid ??
+    demoTags.find((t) => t.name === ref)?.targetOid ??
+    null
+  );
+}
+
+/** Commits reachable from `refs` — the demo mirror of the engine's scoped revwalk. */
+function scopedCommits(refs: readonly string[]): CommitInfo[] {
+  if (refs.length === 0) return ALL_COMMITS;
+  const byOid = new Map(ALL_COMMITS.map((c) => [c.oid, c]));
+  const reachable = new Set<string>();
+  const stack = refs.map(demoRefTip).filter((oid): oid is string => oid !== null);
+  while (stack.length > 0) {
+    const oid = stack.pop()!;
+    if (reachable.has(oid) || !byOid.has(oid)) continue;
+    reachable.add(oid);
+    for (const parent of byOid.get(oid)!.parents) stack.push(parent);
+  }
+  return ALL_COMMITS.filter((c) => reachable.has(c.oid));
+}
+
 export function demoHistory(query: HistoryQuery): HistoryPage {
-  let commits = ALL_COMMITS;
+  let commits = scopedCommits(query.refs);
   if (query.search) {
     const q = query.search.toLowerCase();
     commits = commits.filter((c) => c.summary.toLowerCase().includes(q) || c.oid.startsWith(q));
@@ -737,7 +769,7 @@ export function demoHistorySearch(query: HistorySearchQuery): HistorySearch {
   const author = query.author?.trim().toLowerCase() ?? '';
   const matches: HistoryPosition[] = [];
   if (q || author) {
-    ALL_COMMITS.forEach((c, index) => {
+    scopedCommits(query.refs).forEach((c, index) => {
       const textOk = !q || c.summary.toLowerCase().includes(q) || c.oid.includes(q);
       const authorOk =
         !author ||
@@ -749,10 +781,14 @@ export function demoHistorySearch(query: HistorySearchQuery): HistorySearch {
   return { matches, truncated: false };
 }
 
-export function demoHistoryPosition(rev: string): { index: number; oid: string } | null {
+export function demoHistoryPosition(
+  rev: string,
+  refs: readonly string[] = [],
+): { index: number; oid: string } | null {
   const needle = rev.trim().toLowerCase();
-  const index = ALL_COMMITS.findIndex((c) => c.oid.startsWith(needle));
-  return index === -1 ? null : { index, oid: ALL_COMMITS[index].oid };
+  const commits = scopedCommits(refs);
+  const index = commits.findIndex((c) => c.oid.startsWith(needle));
+  return index === -1 ? null : { index, oid: commits[index].oid };
 }
 
 export function demoCommitInfo(oid: string): CommitInfo {
@@ -1223,10 +1259,7 @@ export const demoWorktrees: WorktreeInfo[] = [
   },
 ];
 
-export function demoWorktreeAdd(
-  directory: string,
-  branch: string | null,
-): string {
+export function demoWorktreeAdd(directory: string, branch: string | null): string {
   const name = directory.split(/[\\/]/).filter(Boolean).pop() ?? directory;
   demoWorktrees.push({
     name,
@@ -1935,7 +1968,12 @@ export function demoCommitDiff(oid?: string): FileDiff[] {
   return [
     demoFileDiff,
     { ...demoFileDiff, path: 'src/features/graph/store.ts', additions: 8, deletions: 2 },
-    { ...demoFileDiff, path: 'src/features/inspector/CommitDetails.tsx', additions: 22, deletions: 5 },
+    {
+      ...demoFileDiff,
+      path: 'src/features/inspector/CommitDetails.tsx',
+      additions: 22,
+      deletions: 5,
+    },
     demoImageDiff,
     demoBinaryDiff,
   ];
@@ -2272,11 +2310,7 @@ export function demoCliRun(prompt?: string): CliRunResult {
   };
 }
 
-export function demoPrCheckout(
-  path: string,
-  branch: string,
-  sourceRef: string,
-): void {
+export function demoPrCheckout(path: string, branch: string, sourceRef: string): void {
   if (!demoBranches.some((b) => !b.isRemote && b.name === branch)) {
     demoCreateBranch(path, branch, ALL_COMMITS[7].oid, false);
   }

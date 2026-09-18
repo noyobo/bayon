@@ -7,7 +7,7 @@ Desktop's Changes / History tabs are not our surfaces. ⌘1–9 switch Repositor
 ## Surfaces
 
 **Graph**:
-The commit history drawn as a compact multi-lane graph of all refs. Message text starts just after each row's node (Cursor wrap), with muted author and date. Filter scopes the walk to one branch; Find never changes the walk.
+The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one picked ref. It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk.
 _Avoid_: History tab（历史标签）, commit list（提交列表）, CommitGraph, 历史视图
 
 **Working copy**:

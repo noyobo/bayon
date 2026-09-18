@@ -25,6 +25,8 @@ export interface GraphRow {
 interface ActiveLane {
   expects: string;
   color: number;
+  /** Holds the lane for a tip that has not been walked yet; draws nothing. */
+  reserved?: boolean;
 }
 
 export class GraphLayout {
@@ -34,6 +36,17 @@ export class GraphLayout {
   private nextColor = 0;
   private colorByOid = new Map<string, number>();
   private _maxLane = 0;
+
+  /**
+   * `headOid` keeps lane 0 and color 0 for the checked-out branch, so its line
+   * is the leftmost one even when a ref that is ahead fills the rows above it.
+   * Pass it only when the commit is in the first batch, or lane 0 stays blank.
+   */
+  constructor(headOid?: string | null) {
+    if (headOid) {
+      this.lanes[0] = { expects: headOid, color: this.allocColor(headOid), reserved: true };
+    }
+  }
 
   get rowCount(): number {
     return this.rows.length;
@@ -74,22 +87,29 @@ export class GraphLayout {
     }
 
     const waiting = before.filter((b) => b.active.expects === commit.oid);
+    const held = waiting.find((w) => w.active.reserved);
+    const incoming = waiting.filter((w) => !w.active.reserved);
 
     let lane: number;
     let color: number;
 
-    if (waiting.length === 0) {
+    if (held) {
+      lane = held.index;
+      color = held.active.color;
+      for (const w of waiting) this.lanes[w.index] = null;
+    } else if (incoming.length === 0) {
       lane = this.firstFreeLane();
       color = this.allocColor(commit.oid);
     } else {
-      lane = waiting[0].index;
-      color = waiting[0].active.color;
-      for (const w of waiting) this.lanes[w.index] = null;
+      lane = incoming[0].index;
+      color = incoming[0].active.color;
+      for (const w of incoming) this.lanes[w.index] = null;
     }
 
-    const closing: LaneRef[] = waiting
-      .slice(1)
-      .map((w) => ({ lane: w.index, color: w.active.color }));
+    const closing: LaneRef[] = (held ? incoming : incoming.slice(1)).map((w) => ({
+      lane: w.index,
+      color: w.active.color,
+    }));
 
     const [firstParent, ...restParents] = commit.parents;
     if (firstParent !== undefined) {
@@ -102,7 +122,9 @@ export class GraphLayout {
     for (const parent of restParents) {
       const existing = this.lanes.findIndex((l) => l?.expects === parent);
       if (existing >= 0) {
-        merges.push({ lane: existing, color: this.lanes[existing]!.color });
+        const active = this.lanes[existing]!;
+        active.reserved = false; // a merge edge makes the held lane visible
+        merges.push({ lane: existing, color: active.color });
       } else {
         const newLane = this.firstFreeLane();
         const newColor = this.allocColor(parent);
@@ -113,7 +135,7 @@ export class GraphLayout {
 
     const waitingSet = new Set(waiting.map((w) => w.index));
     const passing: LaneRef[] = before
-      .filter((b) => !waitingSet.has(b.index) && b.index !== lane)
+      .filter((b) => !waitingSet.has(b.index) && b.index !== lane && !b.active.reserved)
       .map((b) => ({ lane: b.index, color: b.active.color }));
 
     for (const p of passing) this._maxLane = Math.max(this._maxLane, p.lane);
@@ -128,7 +150,7 @@ export class GraphLayout {
         lane,
         color,
         isMerge: commit.parents.length > 1,
-        hasIncoming: waiting.length > 0,
+        hasIncoming: incoming.length > 0,
         continues: firstParent !== undefined,
         closing,
         merges,
@@ -167,11 +189,14 @@ export function flatGraphRows(
   }));
 }
 
-export function layoutGraph(commits: readonly CommitInfo[]): {
+export function layoutGraph(
+  commits: readonly CommitInfo[],
+  headOid?: string | null,
+): {
   rows: readonly GraphRow[];
   maxLane: number;
 } {
-  const layout = new GraphLayout();
+  const layout = new GraphLayout(headOid);
   layout.add(commits);
   return { rows: layout.getRows(), maxLane: layout.maxLane };
 }

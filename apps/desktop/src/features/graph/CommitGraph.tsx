@@ -76,7 +76,6 @@ import {
   GRAPH_ROW_INSET_CLASS,
   gutterWidthFor,
   laneWidthFor,
-  REF_COL_WIDTH,
   REORDER_HANDLE_WIDTH,
   ROW_HEIGHT,
 } from './GraphRow';
@@ -94,12 +93,12 @@ interface RefMenuState {
   x: number;
   y: number;
   ref: RefInfo;
+  commit: CommitInfo;
 }
 
 const stashIndexOf = (ref: RefInfo) => Number(/\{(\d+)\}/.exec(ref.name)?.[1] ?? 0);
 
 const PREVIEW_COLUMNS = {
-  refs: false,
   author: false,
   message: true,
   hash: false,
@@ -122,7 +121,7 @@ export function CommitGraph() {
   const historyTotal = useGraph((s) => s.total);
   const loading = useGraph((s) => s.loading);
   const error = useGraph((s) => s.error);
-  const filters = useGraph((s) => s.filters);
+  const scope = useGraph((s) => s.scope);
   const find = useGraph((s) => s.find);
   const locatedOid = useGraph((s) => s.locatedOid);
   const selectedOid = useGraph((s) => s.selectedOid);
@@ -130,7 +129,7 @@ export function CommitGraph() {
   const pendingScrollIndex = useGraph((s) => s.pendingScrollIndex);
   const loadMore = useGraph((s) => s.loadMore);
   const reload = useGraph((s) => s.reload);
-  const setFilters = useGraph((s) => s.setFilters);
+  const setScope = useGraph((s) => s.setScope);
   const setFind = useGraph((s) => s.setFind);
   const stepFind = useGraph((s) => s.stepFind);
   const select = useGraph((s) => s.select);
@@ -505,7 +504,12 @@ export function CommitGraph() {
 
   const laneWidth = laneWidthFor(maxLane);
   const gutterWidth = gutterWidthFor(maxLane, laneWidth);
-  const filtersActive = Boolean(filters.branch);
+  const scopeLabel =
+    scope.kind === 'all'
+      ? 'All branches'
+      : scope.kind === 'ref'
+        ? scope.name
+        : (repo?.headBranch ?? 'HEAD');
   const headLane =
     listRows.find((r) => r.node.oid === headOid)?.node.lane ??
     listRows.find((_, i) => commits[i]?.isHead)?.node.lane ??
@@ -610,7 +614,7 @@ export function CommitGraph() {
     event.preventDefault();
     const stashRef = commit.refs.find((ref) => ref.kind === 'stash');
     if (stashRef) {
-      setRefMenu({ x: event.clientX, y: event.clientY, ref: stashRef });
+      setRefMenu({ x: event.clientX, y: event.clientY, ref: stashRef, commit });
       return;
     }
     setMenu({ x: event.clientX, y: event.clientY, commit });
@@ -685,8 +689,8 @@ export function CommitGraph() {
     });
   };
 
-  const onRefMenu = (event: React.MouseEvent, ref: RefInfo) => {
-    setRefMenu({ x: event.clientX, y: event.clientY, ref });
+  const onRefMenu = (event: React.MouseEvent, ref: RefInfo, commit: CommitInfo) => {
+    setRefMenu({ x: event.clientX, y: event.clientY, ref, commit });
   };
 
   const resetToRemote = (ref: RefInfo, commit: CommitInfo) => {
@@ -733,10 +737,6 @@ export function CommitGraph() {
     });
   };
 
-  const localBranchNames = new Set(
-    branches.filter((b) => !b.isRemote && b.ahead > 0).map((b) => b.name),
-  );
-
   const unpushedOids = new Set(unpushedOidList);
 
   return (
@@ -749,15 +749,16 @@ export function CommitGraph() {
           onQueryChange={onFindQueryChange}
           onStep={(delta) => void stepFind(path, delta)}
         />
-        {filters.branch && (
+        {/* Default scope is the current branch — the title bar already names it. */}
+        {scope.kind !== 'auto' && (
           <span className="flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary">
             <Filter className="size-3" />
-            {filters.branch}
+            <span className="max-w-[10rem] truncate">{scopeLabel}</span>
             <button
               type="button"
-              aria-label="Clear branch filter"
+              aria-label="Show the current branch on the graph"
               className="rounded p-0.5 focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-0"
-              onClick={() => setFilters(path, { branch: '' })}
+              onClick={() => setScope(path, { kind: 'auto' })}
             >
               <X className="size-3" />
             </button>
@@ -829,11 +830,6 @@ export function CommitGraph() {
           )}
           aria-hidden
         >
-          {graphColumns.refs && (
-            <span className="-mr-2 shrink-0 truncate" style={{ width: REF_COL_WIDTH }}>
-              Branch
-            </span>
-          )}
           <span className="shrink-0 truncate" style={{ width: headerInset }} />
           {graphColumns.message && (
             <span className="min-w-0 flex-1 truncate">
@@ -884,7 +880,6 @@ export function CommitGraph() {
             gutterWidth={gutterWidth}
             headLane={headLane}
             laneWidth={laneWidth}
-            showRefs={graphColumns.refs}
             trailingWidth={
               displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
             }
@@ -901,23 +896,19 @@ export function CommitGraph() {
               </div>
             ) : (
               <PaneEmpty
-                icon={filtersActive ? <Filter /> : <GitCommitHorizontal />}
-                title={filtersActive ? 'No matching commits' : 'No commits yet'}
+                icon={scope.kind === 'all' ? <GitCommitHorizontal /> : <Filter />}
+                title={scope.kind === 'all' ? 'No commits yet' : 'No matching commits'}
                 description={
-                  filtersActive
-                    ? 'Nothing on the graph matches these filters.'
-                    : 'The first commit will appear here.'
+                  scope.kind === 'all'
+                    ? 'The first commit will appear here.'
+                    : `Nothing on ${scopeLabel} to show.`
                 }
               >
-                {filtersActive ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setFilters(path, { branch: '' })}
-                  >
-                    Clear filters
+                {scope.kind === 'all' ? null : (
+                  <Button variant="ghost" size="sm" onClick={() => setScope(path, { kind: 'all' })}>
+                    Show all branches
                   </Button>
-                ) : null}
+                )}
               </PaneEmpty>
             )
           ) : (
@@ -963,12 +954,19 @@ export function CommitGraph() {
                       linkWip={hasWip && commit.oid === headOid}
                       unpushed={unpushedOids.has(commit.oid)}
                       worktrees={worktreeBranches}
-                      resettableBranches={localBranchNames}
                       onSelect={onRowSelect}
                       onContextMenu={onContextMenu}
-                      onCheckoutRef={checkoutRef}
+                      onCompareRef={(ref, commit) => {
+                        const toOid = repo?.headOid;
+                        if (!toOid || commit.oid === toOid) return;
+                        useUi.getState().openRangeDiff({
+                          fromOid: commit.oid,
+                          toOid,
+                          fromLabel: ref.shorthand,
+                          toLabel: repo?.headBranch ?? 'HEAD',
+                        });
+                      }}
                       onRefMenu={onRefMenu}
-                      onResetToRemote={resetToRemote}
                       reorderMode={reorderMode}
                       canReorder={reorderChain.has(commit.oid)}
                       reorderDragging={dragOids.includes(commit.oid)}
@@ -1063,6 +1061,15 @@ export function CommitGraph() {
               <DropdownMenuItem onClick={() => checkoutRef(refMenu.ref)}>
                 <Check /> Checkout {refMenu.ref.shorthand}
               </DropdownMenuItem>
+              {refMenu.ref.kind === 'remoteBranch' &&
+                branches.some(
+                  (b) =>
+                    !b.isRemote && b.name === refMenu.ref.shorthand.split('/').slice(1).join('/'),
+                ) && (
+                  <DropdownMenuItem onClick={() => resetToRemote(refMenu.ref, refMenu.commit)}>
+                    <RotateCcw /> Reset local branch to this
+                  </DropdownMenuItem>
+                )}
               <DropdownMenuItem
                 onClick={() =>
                   void act(

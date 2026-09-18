@@ -121,38 +121,59 @@ pub fn commit_info(
     }
 }
 
+/// Walk tips for `refs`, mirroring Cursor's SCM graph: the caller picks the refs
+/// (current branch + upstream + base), and an empty list means every ref.
+///
+/// Unresolvable refs are skipped — a stale upstream should not blank the graph —
+/// but a list where nothing resolves propagates the error instead of silently
+/// falling back to every ref.
 fn open_walk<'r>(
     repo: &'r Repository,
-    branch: Option<&str>,
+    refs: &[String],
 ) -> AppResult<(git2::Revwalk<'r>, StashWalk)> {
     let mut walk = repo.revwalk()?;
     walk.set_sorting(Sort::TOPOLOGICAL | Sort::TIME)?;
-    match branch {
-        Some(branch) => {
-            let reference = match super::branch::resolve_branch_ref(repo, branch) {
-                Ok(r) => r,
-                Err(_) => repo.find_reference(branch)?,
-            };
-            if let Some(oid) = reference.peel_to_commit().ok().map(|c| c.id()) {
+    if refs.is_empty() {
+        let _ = walk.push_glob("refs/heads/*");
+        let _ = walk.push_glob("refs/remotes/*");
+        let _ = walk.push_glob("refs/tags/*");
+        let _ = walk.push_head();
+        let stashes = push_stashes(repo, &mut walk);
+        return Ok((walk, stashes));
+    }
+
+    let mut last_error = None;
+    let mut pushed = false;
+    for name in refs {
+        match resolve_tip(repo, name) {
+            Ok(oid) => {
                 walk.push(oid)?;
+                pushed = true;
             }
-            Ok((
-                walk,
-                StashWalk {
-                    commits: HashSet::new(),
-                    skipped: HashSet::new(),
-                },
-            ))
-        }
-        None => {
-            let _ = walk.push_glob("refs/heads/*");
-            let _ = walk.push_glob("refs/remotes/*");
-            let _ = walk.push_glob("refs/tags/*");
-            let _ = walk.push_head();
-            let stashes = push_stashes(repo, &mut walk);
-            Ok((walk, stashes))
+            Err(error) => last_error = Some(error),
         }
     }
+    if let (false, Some(error)) = (pushed, last_error) {
+        return Err(error);
+    }
+    Ok((
+        walk,
+        StashWalk {
+            commits: HashSet::new(),
+            skipped: HashSet::new(),
+        },
+    ))
+}
+
+fn resolve_tip(repo: &Repository, name: &str) -> AppResult<Oid> {
+    if name == "HEAD" {
+        return Ok(repo.head()?.peel_to_commit()?.id());
+    }
+    let reference = match super::branch::resolve_branch_ref(repo, name) {
+        Ok(r) => r,
+        Err(_) => repo.find_reference(name)?,
+    };
+    Ok(reference.peel_to_commit()?.id())
 }
 
 fn text_matches(commit: &git2::Commit, oid: Oid, needle: &str) -> bool {
@@ -181,7 +202,7 @@ fn non_empty_lowercase(value: Option<&str>) -> Option<String> {
 
 pub fn list(path: &str, query: HistoryQuery) -> AppResult<HistoryPage> {
     let repo = super::repo::open(path)?;
-    let (walk, stashes) = open_walk(&repo, query.branch.as_deref())?;
+    let (walk, stashes) = open_walk(&repo, &query.refs)?;
 
     let decorations = ref_decorations(&repo);
     let head_oid = repo.head().ok().and_then(|h| h.target());
@@ -243,7 +264,9 @@ pub fn list(path: &str, query: HistoryQuery) -> AppResult<HistoryPage> {
     })
 }
 
-pub fn position(path: &str, rev: &str) -> AppResult<Option<HistoryPosition>> {
+/// Row index of `rev` in the same walk `list` builds — pass the scope's refs or
+/// the index will not match the rendered list.
+pub fn position(path: &str, rev: &str, refs: &[String]) -> AppResult<Option<HistoryPosition>> {
     let repo = super::repo::open(path)?;
     let Ok(object) = repo.revparse_single(rev) else {
         return Ok(None);
@@ -253,7 +276,7 @@ pub fn position(path: &str, rev: &str) -> AppResult<Option<HistoryPosition>> {
     };
     let target = commit.id();
 
-    let (walk, stashes) = open_walk(&repo, None)?;
+    let (walk, stashes) = open_walk(&repo, refs)?;
 
     for (index, oid) in walk
         .flatten()
@@ -279,7 +302,7 @@ pub fn search(path: &str, query: HistorySearchQuery) -> AppResult<HistorySearch>
     if needle.is_none() && author.is_none() {
         return Ok(HistorySearch { matches, truncated });
     }
-    let (walk, stashes) = open_walk(&repo, query.branch.as_deref())?;
+    let (walk, stashes) = open_walk(&repo, &query.refs)?;
 
     for (index, oid) in walk
         .flatten()

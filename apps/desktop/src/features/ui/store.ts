@@ -1,3 +1,4 @@
+import type { GraphScope } from '@angkorgit/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { replaceRepoTabPaths } from './repoTabs';
@@ -14,7 +15,6 @@ export type WorkspaceLayoutMode = 'standard' | 'preview';
 export type GraphAuthorMode = 'text' | 'avatar';
 
 export interface GraphColumns {
-  refs: boolean;
   author: boolean;
   message: boolean;
   hash: boolean;
@@ -22,7 +22,6 @@ export interface GraphColumns {
 }
 
 export const DEFAULT_GRAPH_COLUMNS: GraphColumns = {
-  refs: true,
   author: true,
   message: true,
   hash: true,
@@ -155,6 +154,8 @@ interface UiState {
   workspaceLayoutResetRequest: { mode: WorkspaceLayoutMode } | null;
   /** Graph author as muted text after the message, or avatar left of the message. */
   graphAuthorMode: GraphAuthorMode;
+  /** Which refs the Graph walks, per repository path — Cursor keeps this per repo too. */
+  graphScopes: Record<string, GraphScope>;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
@@ -163,6 +164,7 @@ interface UiState {
   setReorderMode: (on: boolean) => void;
   setHintsSuspended: (on: boolean) => void;
   setGraphAuthorMode: (mode: GraphAuthorMode) => void;
+  setGraphScope: (path: string, scope: GraphScope) => void;
   toggleTerminal: () => void;
   setPaletteOpen: (open: boolean) => void;
   openPalette: (intent?: CommandPaletteMode) => void;
@@ -262,12 +264,15 @@ export const useUi = create<UiState>()(
       workspaceLayout: 'standard',
       workspaceLayoutResetRequest: null,
       graphAuthorMode: 'avatar',
+      graphScopes: {},
       reorderMode: false,
       hintsSuspended: false,
 
       setReorderMode: (reorderMode) => set({ reorderMode }),
       setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
       setGraphAuthorMode: (graphAuthorMode) => set({ graphAuthorMode }),
+      setGraphScope: (path, scope) =>
+        set((s) => ({ graphScopes: { ...s.graphScopes, [path]: scope } })),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (open) =>
         set(open ? { paletteOpen: true } : { paletteOpen: false, paletteIntent: 'commands' }),
@@ -410,6 +415,7 @@ export const useUi = create<UiState>()(
         commitBoxHeight: state.commitBoxHeight,
         workspaceLayout: state.workspaceLayout,
         graphAuthorMode: state.graphAuthorMode,
+        graphScopes: state.graphScopes,
       }),
     },
   ),

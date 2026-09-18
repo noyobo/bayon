@@ -97,6 +97,35 @@ describe('GraphLayout', () => {
     expect(maxLane).toBe(1);
   });
 
+  it('holds lane 0 for HEAD when another ref is ahead of it', () => {
+    // main is two commits ahead of the checked-out branch, which sits at f1.
+    const { rows } = layoutGraph(
+      [commit('m2', ['m1']), commit('m1', ['f1']), commit('f1', ['base']), commit('base', [])],
+      'f1',
+    );
+    const [m2, m1, f1] = rows;
+    expect(m2.node.lane).toBe(1);
+    expect(m2.passing).toHaveLength(0); // the held lane draws nothing above HEAD
+    expect(m1.passing).toHaveLength(0);
+    expect(f1.node.lane).toBe(0);
+    expect(f1.node.color).toBe(0);
+    expect(f1.node.hasIncoming).toBe(false); // the reservation is not an edge
+    expect(f1.node.closing).toEqual([{ lane: 1, color: m2.node.color }]);
+    expect(rows[3].node.lane).toBe(0);
+  });
+
+  it('draws the held lane once a merge edge points into it', () => {
+    const { rows } = layoutGraph(
+      [commit('m1', ['m0', 'f1']), commit('m0', ['base']), commit('f1', ['base'])],
+      'f1',
+    );
+    const [m1, m0, f1] = rows;
+    expect(m1.node.merges).toEqual([{ lane: 0, color: 0 }]);
+    expect(m0.passing).toEqual([{ lane: 0, color: 0 }]); // no gap under the merge curve
+    expect(f1.node.lane).toBe(0);
+    expect(f1.node.hasIncoming).toBe(true);
+  });
+
   it('explodes lanes when parents are filtered out (why filtered views need flatGraphRows)', () => {
     const disconnected = Array.from({ length: 20 }, (_, i) => commit(`c${i}`, [`missing${i}`]));
     const { maxLane } = layoutGraph(disconnected);

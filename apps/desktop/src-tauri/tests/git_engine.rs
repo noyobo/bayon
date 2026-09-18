@@ -124,7 +124,7 @@ fn stage_commit_and_history() {
             limit: 10,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -150,7 +150,7 @@ fn commit_can_create_an_empty_child_commit() {
             limit: 2,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -180,7 +180,7 @@ fn unstage_and_amend() {
             limit: 10,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -315,7 +315,7 @@ fn merge_message_includes_into_branch() {
             limit: 1,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -511,7 +511,7 @@ fn history_shows_stashes_as_single_parent_commits_and_hides_their_helpers() {
             limit: 20,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -535,7 +535,7 @@ fn history_shows_stashes_as_single_parent_commits_and_hides_their_helpers() {
     assert_eq!(decoration.name, "stash@{0}");
     assert_eq!(decoration.shorthand, "On master: wip graph");
 
-    let position = core::history_position(repo.path(), &stash_oid)
+    let position = core::history_position(repo.path(), &stash_oid, &[])
         .unwrap()
         .expect("position");
     assert_eq!(position.index, 0);
@@ -547,7 +547,7 @@ fn history_shows_stashes_as_single_parent_commits_and_hides_their_helpers() {
             limit: 20,
             search: None,
             author: None,
-            branch: Some("master".into()),
+            refs: vec!["master".into()],
         },
     )
     .unwrap();
@@ -1132,7 +1132,7 @@ fn revert_creates_inverse_commit() {
             limit: 1,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -1185,7 +1185,7 @@ fn reset_modes() {
             limit: 10,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -1234,7 +1234,7 @@ fn history_pagination_without_filters() {
             limit: 2,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -1249,7 +1249,7 @@ fn history_pagination_without_filters() {
             limit: 2,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -1275,7 +1275,7 @@ fn history_pagination_with_search_filter() {
             limit: 2,
             search: Some("feature".into()),
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -1497,7 +1497,7 @@ fn history_summaries(repo: &TempRepo) -> Vec<String> {
             limit: 20,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap()
@@ -1566,7 +1566,7 @@ fn interactive_rebase_squashes_and_rewords() {
             limit: 1,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -1838,7 +1838,7 @@ fn history_branch_filter_prefers_branch_over_tag() {
             limit: 10,
             search: None,
             author: None,
-            branch: Some("demo".into()),
+            refs: vec!["demo".into()],
         },
     )
     .unwrap();
@@ -1896,7 +1896,7 @@ fn drag_merge_sequence_checkout_target_then_merge_source() {
             limit: 1,
             search: None,
             author: None,
-            branch: Some("production".into()),
+            refs: vec!["production".into()],
         },
     )
     .unwrap();
@@ -1929,7 +1929,7 @@ fn squash_merge_is_a_single_parent_commit() {
             limit: 1,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -1965,7 +1965,7 @@ fn merge_no_ff_creates_merge_commit_when_fast_forward_possible() {
             limit: 1,
             search: None,
             author: None,
-            branch: Some("master".into()),
+            refs: vec!["master".into()],
         },
     )
     .unwrap();
@@ -2353,24 +2353,124 @@ fn history_position_locates_a_commit_in_the_default_walk() {
     repo.write("a.txt", "three\n");
     let third = commit_all(&repo, "third");
 
-    let head = core::history_position(repo.path(), &third)
+    let head = core::history_position(repo.path(), &third, &[])
         .unwrap()
         .unwrap();
     assert_eq!(head.index, 0);
     assert_eq!(head.oid, third);
 
-    let oldest = core::history_position(repo.path(), &first[..8])
+    let oldest = core::history_position(repo.path(), &first[..8], &[])
         .unwrap()
         .unwrap();
     assert_eq!(oldest.index, 2);
     assert_eq!(oldest.oid, first);
 
-    assert!(core::history_position(repo.path(), "deadbeef")
+    assert!(core::history_position(repo.path(), "deadbeef", &[])
         .unwrap()
         .is_none());
-    assert!(core::history_position(repo.path(), "not a rev")
+    assert!(core::history_position(repo.path(), "not a rev", &[])
         .unwrap()
         .is_none());
+}
+
+/// `refs` scopes the walk like Cursor's SCM graph: one ref hides sibling
+/// branches, several take the union, and an empty list still walks everything.
+#[test]
+fn history_refs_scope_the_walk() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "feature", None, true).unwrap();
+    repo.write("feature.txt", "feature\n");
+    commit_all(&repo, "feature work");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    core::branch_create(repo.path(), "unrelated", None, true).unwrap();
+    repo.write("unrelated.txt", "unrelated\n");
+    commit_all(&repo, "unrelated work");
+
+    let summaries = |refs: Vec<String>| -> Vec<String> {
+        core::history(
+            repo.path(),
+            core::HistoryQuery {
+                skip: 0,
+                limit: 20,
+                search: None,
+                author: None,
+                refs,
+            },
+        )
+        .unwrap()
+        .commits
+        .into_iter()
+        .map(|c| c.summary)
+        .collect()
+    };
+
+    assert_eq!(summaries(vec!["feature".into()]), vec!["feature work", "base"]);
+    let union = summaries(vec!["feature".into(), "unrelated".into()]);
+    assert_eq!(union.len(), 3);
+    assert!(union.contains(&"feature work".to_string()));
+    assert!(union.contains(&"unrelated work".to_string()));
+    assert_eq!(summaries(Vec::new()).len(), 3);
+}
+
+/// A stale ref in the list is skipped, but a list where nothing resolves errors
+/// instead of quietly showing every ref.
+#[test]
+fn history_skips_unresolvable_refs_unless_all_fail() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "feature", None, true).unwrap();
+    repo.write("feature.txt", "feature\n");
+    commit_all(&repo, "feature work");
+
+    let query = |refs: Vec<String>| {
+        core::history(
+            repo.path(),
+            core::HistoryQuery {
+                skip: 0,
+                limit: 20,
+                search: None,
+                author: None,
+                refs,
+            },
+        )
+    };
+
+    let page = query(vec!["feature".into(), "origin/gone".into()]).unwrap();
+    assert_eq!(page.commits.len(), 2);
+    assert!(query(vec!["origin/gone".into()]).is_err());
+}
+
+/// `position` must walk the caller's refs, otherwise reveal/find scroll to the
+/// wrong row while a scope is active.
+#[test]
+fn history_position_follows_the_scoped_walk() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    let base = commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "feature", None, true).unwrap();
+    repo.write("feature.txt", "feature\n");
+    commit_all(&repo, "feature work");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    repo.write("a.txt", "master moved\n");
+    commit_all(&repo, "master work");
+
+    let scoped = core::history_position(repo.path(), &base, &["feature".to_string()])
+        .unwrap()
+        .expect("position");
+    assert_eq!(scoped.index, 1);
+
+    let full = core::history_position(repo.path(), &base, &[])
+        .unwrap()
+        .expect("position");
+    assert_eq!(full.index, 2);
 }
 
 #[test]
@@ -2388,7 +2488,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
         core::HistorySearchQuery {
             search: "LANES".into(),
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -2405,7 +2505,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
         core::HistorySearchQuery {
             search: first[..7].to_string(),
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -2417,7 +2517,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
         core::HistorySearchQuery {
             search: "nothing here".into(),
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -2428,7 +2528,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
         core::HistorySearchQuery {
             search: "   ".into(),
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -2441,7 +2541,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
             limit: 1,
             search: None,
             author: None,
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -2451,7 +2551,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
         core::HistorySearchQuery {
             search: String::new(),
             author: Some(author_name.to_uppercase()),
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -2463,7 +2563,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
         core::HistorySearchQuery {
             search: "lanes".into(),
             author: Some(author_name),
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -2474,7 +2574,7 @@ fn history_search_lists_match_positions_in_the_displayed_walk() {
         core::HistorySearchQuery {
             search: String::new(),
             author: Some("nobody-else".into()),
-            branch: None,
+            refs: Vec::new(),
         },
     )
     .unwrap();
@@ -3110,7 +3210,7 @@ fn pull_respects_pull_rebase_config() {
         limit: 100,
         search: None,
         author: None,
-        branch: None,
+        refs: Vec::new(),
     };
     let page = core::history(local.path(), query).unwrap();
     assert_eq!(page.commits.len(), 3);
@@ -3328,7 +3428,7 @@ fn pull_branch_for_head_respects_pull_rebase_config() {
         limit: 100,
         search: None,
         author: None,
-        branch: None,
+        refs: Vec::new(),
     };
     let page = core::history(local.path(), query).unwrap();
     assert_eq!(page.commits.len(), 3);

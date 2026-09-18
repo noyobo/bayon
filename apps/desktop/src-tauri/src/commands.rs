@@ -391,8 +391,12 @@ pub async fn history_commit(path: String, oid: String) -> AppResult<CommitInfo> 
 }
 
 #[tauri::command]
-pub async fn history_position(path: String, rev: String) -> AppResult<Option<HistoryPosition>> {
-    blocking(move || history::position(&path, &rev)).await
+pub async fn history_position(
+    path: String,
+    rev: String,
+    refs: Vec<String>,
+) -> AppResult<Option<HistoryPosition>> {
+    blocking(move || history::position(&path, &rev, &refs)).await
 }
 
 #[tauri::command]

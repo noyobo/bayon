@@ -106,7 +106,7 @@ const REF_PICKER_COPY: Record<
 > = {
   showOnGraph: {
     placeholder: 'Search a branch to show on the graph…',
-    heading: 'Show on graph',
+    heading: 'Graph scope',
   },
   merge: {
     placeholder: 'Search a branch to merge…',
@@ -129,6 +129,7 @@ const REF_PICKER_COPY: Record<
 export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const repo = useRepo((s) => s.repo);
   const busy = useRepo((s) => s.busy);
+  const graphScope = useGraph((s) => s.scope);
   const branches = useRepo((s) => s.branches);
   const remotes = useRepo((s) => s.remotes);
   const recents = useRepo((s) => s.recents);
@@ -572,6 +573,32 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               .heading
           }
         >
+          {mode === 'showOnGraph' && (
+            <>
+              <PaletteItem
+                icon={<GitBranch />}
+                label="Current branch"
+                keywords={['auto', 'head', 'default']}
+                active={graphScope.kind === 'auto'}
+                onSelect={() => {
+                  if (!path) return;
+                  close();
+                  useGraph.getState().setScope(path, { kind: 'auto' });
+                }}
+              />
+              <PaletteItem
+                icon={<GitCommitHorizontal />}
+                label="All branches"
+                keywords={['every', 'refs', 'tags', 'stashes']}
+                active={graphScope.kind === 'all'}
+                onSelect={() => {
+                  if (!path) return;
+                  close();
+                  useGraph.getState().setScope(path, { kind: 'all' });
+                }}
+              />
+            </>
+          )}
           {pickerBranches.map((branch) => (
             <PaletteItem
               key={`${mode}:${branch.name}`}
@@ -587,11 +614,16 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 )
               }
               label={branch.name}
+              active={
+                mode === 'showOnGraph' &&
+                graphScope.kind === 'ref' &&
+                graphScope.name === branch.name
+              }
               onSelect={() => {
                 if (!path) return;
                 if (mode === 'showOnGraph') {
                   close();
-                  useGraph.getState().setFilters(path, { branch: branch.name });
+                  useGraph.getState().setScope(path, { kind: 'ref', name: branch.name });
                   return;
                 }
                 if (mode === 'compare') {

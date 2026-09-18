@@ -182,6 +182,10 @@ export const useRepo = create<RepoState>((set, get) => ({
         ]);
       if (!current()) return;
       set({ branches, tags, stashes, remotes, submodules, worktrees, unpushedOids });
+      // The Graph's `auto` scope needs the branch list (upstream + base) that just landed.
+      void import('@/features/graph/store').then(({ useGraph }) => {
+        if (current()) useGraph.getState().rescopeIfStale(path);
+      });
       // Network: offline / auth failure → empty list.
       const remote = remotes[0]?.name ?? 'origin';
       await ipc.unpushedTags(path, remote).then(

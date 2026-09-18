@@ -196,7 +196,7 @@ export function CreatePrDialog() {
         }
       }
       if (!commitLines) {
-        const page = await ipc.history(path, { skip: 0, limit: 15, branch: source });
+        const page = await ipc.history(path, { skip: 0, limit: 15, refs: [source] });
         commitLines = page.commits.map((c) => `${c.shortOid} ${c.summary}`).join('\n');
       }
       const text = await aiCapabilities.generatePrDescription(getAiProvider(), commitLines, '');

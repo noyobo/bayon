@@ -1,15 +1,14 @@
-import type { CommitInfo, HistoryPage, HistoryPosition } from '@angkorgit/core';
-import { GraphLayout, type GraphRow } from '@angkorgit/core';
+import type { CommitInfo, GraphScope, HistoryPage, HistoryPosition } from '@angkorgit/core';
+import { GraphLayout, type GraphRow, graphScopeRefs } from '@angkorgit/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
+import { useUi } from '@/features/ui/store';
 
 const PAGE_SIZE = 200;
 
-interface GraphFilters {
-  branch: string;
-}
+export const AUTO_SCOPE: GraphScope = { kind: 'auto' };
 
 export interface FindQuery {
   text: string;
@@ -32,7 +31,8 @@ interface GraphState {
   total: number | null;
   loading: boolean;
   error: string | null;
-  filters: GraphFilters;
+  /** Which refs the walk starts from. Defaults to `auto` (Cursor's current + upstream + base). */
+  scope: GraphScope;
   find: FindState | null;
   locatedOid: string | null;
   selectedOid: string | null;
@@ -45,7 +45,9 @@ interface GraphState {
 
   reload: (path: string) => Promise<void>;
   loadMore: (path: string) => Promise<void>;
-  setFilters: (path: string, filters: Partial<GraphFilters>) => void;
+  /** Reload when the scope now resolves to other refs — the branch list lands after the walk. */
+  rescopeIfStale: (path: string) => void;
+  setScope: (path: string, scope: GraphScope) => void;
   retargetBranchFilter: (from: string, to: string) => void;
   setFind: (path: string, query: FindQuery) => Promise<string | null>;
   goToMatch: (path: string, index: number) => Promise<string | null>;
@@ -62,17 +64,21 @@ interface GraphState {
 
 let requestSeq = 0;
 let findSeq = 0;
+/** Refs the loaded rows came from, so a refresh keeps its pages but a new scope resets them. */
+let loadedRefsKey: string | null = null;
 const inspectorFollow = createFileViewFollower();
+
+const refsKey = (refs: readonly string[]) => refs.join('\n');
+
+const savedScope = (path: string): GraphScope => useUi.getState().graphScopes[path] ?? AUTO_SCOPE;
 
 const errorText = (error: unknown) =>
   (error as { message?: string } | undefined)?.message ?? String(error);
 
-const emptyFilters = (): GraphFilters => ({ branch: '' });
-
-function historyBranch(filters: GraphFilters): string | undefined {
-  // No filter → all refs (engine push_glob). Filter → that tip only.
-  if (filters.branch) return filters.branch;
-  return undefined;
+/** Walk tips for the current scope. `all` sends `[]`, which the engine reads as every ref. */
+function historyRefs(scope: GraphScope): string[] {
+  const { repo, branches } = useRepo.getState();
+  return graphScopeRefs(scope, repo, branches);
 }
 
 const sameQuery = (a: FindQuery | null, b: FindQuery) =>
@@ -94,14 +100,14 @@ export const useGraph = create<GraphState>((set, get) => {
   };
 
   const fetchMore = async (path: string, limit: number): Promise<boolean> => {
-    const { commits, filters, layout } = get();
+    const { commits, scope, layout } = get();
     const seq = ++requestSeq;
     set({ loading: true });
     try {
       const page = await ipc.history(path, {
         skip: commits.length,
         limit,
-        branch: historyBranch(filters),
+        refs: historyRefs(scope),
       });
       if (seq !== requestSeq || get().lastPath !== path || get().layout !== layout) return false;
       appendPage(page, layout);
@@ -118,6 +124,15 @@ export const useGraph = create<GraphState>((set, get) => {
     return fetchMore(path, index - loaded + PAGE_SIZE);
   };
 
+  const applyScope = async (path: string, scope: GraphScope): Promise<void> => {
+    useUi.getState().setGraphScope(path, scope);
+    set({ scope });
+    await get().reload(path);
+    const find = get().find;
+    if (find && get().lastPath === path)
+      await get().setFind(path, { text: find.text, author: find.author });
+  };
+
   return {
     commits: [],
     rows: [],
@@ -126,7 +141,7 @@ export const useGraph = create<GraphState>((set, get) => {
     total: null,
     loading: false,
     error: null,
-    filters: emptyFilters(),
+    scope: AUTO_SCOPE,
     find: null,
     locatedOid: null,
     selectedOid: null,
@@ -139,9 +154,14 @@ export const useGraph = create<GraphState>((set, get) => {
     reload: async (path: string) => {
       const samePath = get().lastPath === path;
       if (samePath) {
-        const name = get().filters.branch;
-        if (name && !useRepo.getState().branches.some((b) => b.name === name)) {
-          set({ filters: { branch: '' } });
+        const scope = get().scope;
+        if (
+          scope.kind === 'ref' &&
+          !useRepo.getState().branches.some((b) => b.name === scope.name)
+        ) {
+          // The picked ref is gone (deleted branch) — fall back instead of erroring.
+          set({ scope: AUTO_SCOPE });
+          useUi.getState().setGraphScope(path, AUTO_SCOPE);
         }
       }
       if (!samePath) {
@@ -157,7 +177,7 @@ export const useGraph = create<GraphState>((set, get) => {
           selectedOid: null,
           inspectorOid: null,
           selectedOids: [],
-          filters: emptyFilters(),
+          scope: savedScope(path),
           find: null,
           locatedOid: null,
           layout: new GraphLayout(),
@@ -165,18 +185,22 @@ export const useGraph = create<GraphState>((set, get) => {
           pendingScrollIndex: null,
         });
       }
-      const { filters } = get();
-      const loadedCount = samePath && !filters.branch ? get().commits.length : 0;
+      const refs = historyRefs(get().scope);
+      const keepLoaded = samePath && loadedRefsKey === refsKey(refs);
+      const loadedCount = keepLoaded ? get().commits.length : 0;
       const seq = ++requestSeq;
       set({ loading: true });
       try {
         const page = await ipc.history(path, {
           skip: 0,
           limit: loadedCount > PAGE_SIZE ? Math.max(PAGE_SIZE, loadedCount) : PAGE_SIZE,
-          branch: historyBranch(filters),
+          refs,
         });
         if (seq !== requestSeq || get().lastPath !== path) return;
-        const layout = new GraphLayout();
+        loadedRefsKey = refsKey(refs);
+        // Reserve lane 0 for HEAD only when it is on this page; otherwise the
+        // held lane would render as a blank leftmost column.
+        const layout = new GraphLayout(page.commits.find((c) => c.isHead)?.oid);
         layout.add(page.commits);
         set({
           commits: page.commits,
@@ -189,7 +213,9 @@ export const useGraph = create<GraphState>((set, get) => {
           error: null,
         });
         if (get().selectedOid === null && useRepo.getState().status?.files.length === 0) {
-          get().select(page.commits[0]?.oid ?? null);
+          // HEAD first: on a branch that is behind, row 0 belongs to another ref.
+          const head = page.commits.find((c) => c.isHead) ?? page.commits[0];
+          get().select(head?.oid ?? null);
         }
       } catch (error) {
         if (seq === requestSeq) set({ loading: false, error: errorText(error) });
@@ -202,20 +228,23 @@ export const useGraph = create<GraphState>((set, get) => {
       await fetchMore(path, PAGE_SIZE);
     },
 
-    retargetBranchFilter: (from, to) => {
-      if (!from || from === to || get().filters.branch !== from) return;
-      set({ filters: { branch: to } });
+    rescopeIfStale: (path) => {
+      if (get().lastPath !== path) return;
+      if (refsKey(historyRefs(get().scope)) === loadedRefsKey) return;
+      void get().reload(path);
     },
 
-    setFilters: (path, partial) => {
-      set((s) => ({ filters: { ...s.filters, ...partial } }));
-      void get()
-        .reload(path)
-        .then(() => {
-          const find = get().find;
-          if (find && get().lastPath === path)
-            void get().setFind(path, { text: find.text, author: find.author });
-        });
+    retargetBranchFilter: (from, to) => {
+      const scope = get().scope;
+      if (!from || from === to || scope.kind !== 'ref' || scope.name !== from) return;
+      const next: GraphScope = { kind: 'ref', name: to };
+      set({ scope: next });
+      const path = get().lastPath;
+      if (path) useUi.getState().setGraphScope(path, next);
+    },
+
+    setScope: (path, scope) => {
+      void applyScope(path, scope);
     },
 
     setFind: async (path, query) => {
@@ -227,7 +256,7 @@ export const useGraph = create<GraphState>((set, get) => {
         return null;
       }
       const seq = findSeq;
-      const { filters } = get();
+      const { scope } = get();
       const wanted = { text, author };
       set((s) => ({
         find: {
@@ -242,7 +271,7 @@ export const useGraph = create<GraphState>((set, get) => {
         const result = await ipc.historySearch(path, {
           search: text,
           author: author || undefined,
-          branch: historyBranch(filters),
+          refs: historyRefs(scope),
         });
         if (seq !== findSeq || get().lastPath !== path) return null;
         set({
@@ -281,7 +310,13 @@ export const useGraph = create<GraphState>((set, get) => {
     },
 
     revealCommit: async (path, oid) => {
-      const target = await ipc.historyPosition(path, oid);
+      let target = await ipc.historyPosition(path, oid, historyRefs(get().scope));
+      if (!target && get().scope.kind !== 'all') {
+        // Outside the scope (another branch, a stash) — widen instead of failing.
+        await applyScope(path, { kind: 'all' });
+        if (get().lastPath !== path) return false;
+        target = await ipc.historyPosition(path, oid, []);
+      }
       if (!target || get().lastPath !== path) return false;
       const ok = await ensureLoaded(path, target.index);
       if (!ok || get().lastPath !== path) return false;
