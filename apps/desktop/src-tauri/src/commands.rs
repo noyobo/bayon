@@ -838,9 +838,10 @@ pub async fn term_create(
     cwd: String,
     cols: u16,
     rows: u16,
+    dark: bool,
 ) -> AppResult<u32> {
     let sessions = state.sessions();
-    blocking(move || crate::terminal::create(&app, &sessions, &cwd, cols, rows)).await
+    blocking(move || crate::terminal::create(&app, &sessions, &cwd, cols, rows, dark)).await
 }
 
 #[tauri::command]

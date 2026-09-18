@@ -228,6 +228,25 @@ pre,
   animation: none;
 }
 
+@keyframes terminal-indeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.terminal-indeterminate {
+  animation: terminal-indeterminate 1.1s ease-in-out infinite;
+}
+
+.reduce-motion .terminal-indeterminate {
+  animation: none;
+  width: 100%;
+  opacity: 0.55;
+}
+
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {

@@ -8,6 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Terminal shows a starting veil while the shell warms up.** Tab chrome stays interactive; the session host gets a spinner, “Starting shell…”, and an indeterminate bar until the first PTY bytes (~0.8s of zsh init on slow profiles), then the veil clears (#112).
 - **Issue links open in an embedded Browser view.** Clicking `#N` in a commit loads the full Forge page inside the existing File view dock; ⌘/Ctrl-click still uses the system browser (#102).
 - **Uncommitted changes choose how to follow branch and PR checkout.** Stash before switching keeps work recoverable; Bring carries it directly when safe and restores overlap fallbacks by stash OID. Detached and unborn repositories only offer Bring, and branches held by worktrees open there instead (#95).
 - **Previous workspace restoration.** Startup reopens the most recently active repository from the persisted workspace; an empty workspace or failed restore still opens Welcome, and CLI open/clone requests keep priority (#94).
@@ -27,6 +28,10 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Terminal spawn writes phase timings to the audit log.** Rust logs `term.create` (`openpty_ms` / `spawn_ms` / …) and `term.first_bytes`; the UI logs `term.ui.spawn` and `term.ui.first_data` so a slow `+` can be pinned to openpty, spawn, shell init, or IPC (#111).
+- **New terminal tabs skip the login-shell tax.** Each `+` now spawns an interactive non-login shell (same default as VS Code / Cursor) instead of `$SHELL -l`, so heavy profile scripts are not re-run on every tab (#110).
+- **Terminal chunk warms before the first open.** After a repository workspace is idle the xterm panel module is prefetched (and again on Terminal toolbar hover), so the first Ctrl+` mostly waits on the shell, not the download (#109).
+- **Terminal text stays readable across themes.** xterm uses a 4.5:1 minimum contrast floor (Cursor / VS Code default), new shells get `COLORFGBG` for the current dark/light panel, and every live tab re-paints when the app theme or accent changes (#108).
 - **Diff Minimap highlights the active N/P change.** Pressing N or P pulses then keeps that overview tick brighter so the current change is obvious on long files; stripes stay read-only (WebStorm Diff research Phase 1, #107).
 - **Diff Minimap floats like a macOS overlay scrubber.** While mounted it always hides the native scrollbar so macOS / Windows / Linux match; the soft borderless thumb appears whenever the pane overflows, with optional diff-token change ticks (#106).
 - **Compact text actions use a hover plate.** Stage / Unstage hunk, and file-row Delete / Resolve, share `compactActionClass` / `compactDangerActionClass` — never ink-only hover.
@@ -92,7 +97,7 @@ All notable changes to AngKorGit are documented here. The format follows
 ### Fixed
 
 - **Keyboard shortcuts no longer double-fire with the native menu.** Combos the frontend already owns (Ctrl+`, zoom, switch branch, refresh, view on remote, …) drop their menu accelerators; Zoom menu clicks still work through the frontend handler.
-- **Diff expand controls use directional line icons.** Expand Down / Up / All map to `ArrowDownFromLine` / `ArrowUpFromLine` / `ListChevronsUpDown`, and solo expand rows match code-line height (#105).
+- **Diff expand controls use directional line icons.** Expand Down / Up / All map to `ArrowDownFromLine` / `ArrowUpFromLine` / `ListChevronsUpDown`, and expand rows (including Expand Up on the hunk header) match code-line height (#105).
 - **Side-by-side diffs remount when expansion data arrives.** Late-loaded full-file text now adds the virtual Expand row instead of reserving blank content under extended gutter separators; inline and split views keep separate row types and identities, and a ruled `EOF` gutter row closes fully expanded files (#104).
 - **Clone follows the remote default branch and can be cancelled.** Leaving Branch empty now honors the remote HEAD; Cancel stops transfer at the next callback, removes partial output, excludes it from recents, and suppresses repository opening (#101).
 - **Discard all means every Working Copy change everywhere.** Working Copy, Command Palette, and the native menu now share one confirmed flow that removes staged, unstaged, and untracked changes and reports submodules that must be cleaned separately (#100).

@@ -1,5 +1,17 @@
 import type { ITheme } from '@xterm/xterm';
 
+/** VS Code / Cursor default — lift or darken fg until WCAG AA against the cell bg. */
+export const TERMINAL_MINIMUM_CONTRAST_RATIO = 4.5;
+
+/** Shell `COLORFGBG` for dark (`15;0`) or light (`0;15`) panels. */
+export function colorFgBg(dark: boolean): string {
+  return dark ? '15;0' : '0;15';
+}
+
+export function isDocumentDark(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+}
+
 const FALLBACK_DARK: ITheme = { background: '#0D1220', foreground: '#E2E6EF', cursor: '#D97706' };
 const FALLBACK_LIGHT: ITheme = { background: '#FFFFFF', foreground: '#1A2233', cursor: '#D97706' };
 

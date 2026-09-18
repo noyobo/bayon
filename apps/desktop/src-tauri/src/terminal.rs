@@ -1,13 +1,15 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
+use serde_json::json;
 use tauri::{AppHandle, Emitter};
 
 use crate::error::{AppError, AppResult};
+use crate::logger::{self, PerfSpan};
 
 struct PtySession {
     writer: Box<dyn Write + Send>,
@@ -35,17 +37,32 @@ struct TermData {
     data: String,
 }
 
-fn default_shell() -> CommandBuilder {
+fn shell_path() -> String {
     #[cfg(target_os = "windows")]
     {
-        CommandBuilder::new("powershell.exe")
+        "powershell.exe".into()
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
+        std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string())
+    }
+}
+
+fn default_shell(dark: bool) -> CommandBuilder {
+    let color_fg_bg = if dark { "15;0" } else { "0;15" };
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = CommandBuilder::new("powershell.exe");
+        cmd.env("COLORFGBG", color_fg_bg);
+        cmd
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let shell = shell_path();
         let mut cmd = CommandBuilder::new(&shell);
-        cmd.arg("-l");
+        // Interactive non-login (VS Code / Cursor). `-l` re-runs profile on every tab.
         cmd.env("TERM", "xterm-256color");
+        cmd.env("COLORFGBG", color_fg_bg);
         cmd
     }
 }
@@ -56,7 +73,12 @@ pub fn create(
     cwd: &str,
     cols: u16,
     rows: u16,
+    dark: bool,
 ) -> AppResult<u32> {
+    let mut span = PerfSpan::new("term.create");
+    let started = span.start();
+    let shell = shell_path();
+
     let pty_system = native_pty_system();
     let pair = pty_system
         .openpty(PtySize {
@@ -66,13 +88,15 @@ pub fn create(
             pixel_height: 0,
         })
         .map_err(|e| AppError::other(format!("failed to open pty: {e}")))?;
+    span.mark("openpty");
 
-    let mut cmd = default_shell();
+    let mut cmd = default_shell(dark);
     cmd.cwd(cwd);
     let mut child = pair
         .slave
         .spawn_command(cmd)
         .map_err(|e| AppError::other(format!("failed to spawn shell: {e}")))?;
+    span.mark("spawn");
     let killer = child.clone_killer();
 
     let id = state.next_id.fetch_add(1, Ordering::SeqCst) + 1;
@@ -85,6 +109,7 @@ pub fn create(
         .master
         .take_writer()
         .map_err(|e| AppError::other(format!("failed to take pty writer: {e}")))?;
+    span.mark("io");
 
     state.sessions.lock().unwrap().insert(
         id,
@@ -94,14 +119,35 @@ pub fn create(
             killer,
         },
     );
+    span.mark("insert");
+
+    span.finish(json!({
+        "id": id,
+        "shell": shell,
+        "cols": cols,
+        "rows": rows,
+        "dark": dark,
+        "cwd_len": cwd.len(),
+    }));
 
     let app_handle = app.clone();
+    let first_bytes = AtomicBool::new(false);
     std::thread::spawn(move || {
         let mut buf = [0u8; 8192];
         loop {
             match reader.read(&mut buf) {
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
+                    if !first_bytes.swap(true, Ordering::Relaxed) {
+                        logger::perf(
+                            "term.first_bytes",
+                            json!({
+                                "id": id,
+                                "ms": started.elapsed().as_millis(),
+                                "bytes": n,
+                            }),
+                        );
+                    }
                     let data = String::from_utf8_lossy(&buf[..n]).to_string();
                     let _ = app_handle.emit(&format!("term-data-{id}"), TermData { data });
                 }

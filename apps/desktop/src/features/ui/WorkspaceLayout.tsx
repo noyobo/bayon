@@ -1,6 +1,6 @@
 import { cn, IslandPanel, Kbd, PaneEmpty } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
-import { lazy, type ReactNode, Suspense, useLayoutEffect } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
@@ -11,12 +11,11 @@ import { BrowserView } from '@/features/forge/BrowserView';
 import { CommitGraph } from '@/features/graph/CommitGraph';
 import { FileHistoryPanel } from '@/features/history/FileHistoryPanel';
 import { Inspector } from '@/features/inspector/Inspector';
+import { loadTerminalPanel } from '@/features/terminal/preload';
 import { type BrowserViewTarget, type RangeDiffTarget, useUi } from './store';
 import { type FileView, workspaceView } from './workspace';
 
-const TerminalPanel = lazy(() =>
-  import('@/features/terminal/TerminalPanel').then((m) => ({ default: m.TerminalPanel })),
-);
+const TerminalPanel = lazy(loadTerminalPanel);
 
 const STANDARD_DIFF_DEFAULT = '48%';
 /** Graph column floor — GraphFindBar is `w-72` + PaneHeader `p-1.5` + trailing icons. */
@@ -137,6 +136,26 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   useLayoutEffect(() => {
     migrateStandardColsStorage();
   }, []);
+
+  // Warm the xterm chunk while the workspace is idle; first open still spawns the PTY.
+  useEffect(() => {
+    let cancelled = false;
+    const warm = () => {
+      if (!cancelled) void loadTerminalPanel();
+    };
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(warm);
+      return () => {
+        cancelled = true;
+        cancelIdleCallback(id);
+      };
+    }
+    const id = window.setTimeout(warm, 1);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, [repoPath]);
 
   const mainLayout = useSavedLayout(
     'angkorgit-preview-v3',

@@ -1,8 +1,12 @@
 import {
+  applyAccent,
+  applyTheme,
   Button,
+  cn,
   Hint,
   Kbd,
   PaneHeader,
+  Spinner,
   TabStrip,
   useAppUncontrolledFocus,
 } from '@angkorgit/design-system';
@@ -12,12 +16,14 @@ import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { ipc, isTauri, listen } from '@/core/ipc';
+import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { useShortcuts } from '@/shared/useShortcuts';
 import {
   addTab,
+  applyThemeToAllSessions,
   createTabId,
   getRepoTabs,
   getTab,
@@ -26,7 +32,7 @@ import {
   type TerminalSession,
   type TerminalTab,
 } from './sessions';
-import { terminalThemeFromTokens } from './theme';
+import { isDocumentDark, TERMINAL_MINIMUM_CONTRAST_RATIO, terminalThemeFromTokens } from './theme';
 
 function newSession(): TerminalSession {
   const container = document.createElement('div');
@@ -37,6 +43,7 @@ function newSession(): TerminalSession {
     fontSize: 12,
     cursorBlink: true,
     scrollback: 5000,
+    minimumContrastRatio: TERMINAL_MINIMUM_CONTRAST_RATIO,
     theme: terminalThemeFromTokens(),
   });
   const fit = new FitAddon();
@@ -49,10 +56,17 @@ function newSession(): TerminalSession {
     unlisteners: [],
     killed: false,
     exited: false,
+    ready: false,
   };
 }
 
-function spawnShell(session: TerminalSession, repoPath: string): void {
+function markReady(session: TerminalSession, onReady?: () => void): void {
+  if (session.ready) return;
+  session.ready = true;
+  onReady?.();
+}
+
+function spawnShell(session: TerminalSession, repoPath: string, onReady?: () => void): void {
   const { terminal } = session;
   if (!isTauri()) {
     terminal.writeln('AngKorGit demo terminal — PTY available in the desktop app.');
@@ -62,17 +76,31 @@ function spawnShell(session: TerminalSession, repoPath: string): void {
       else if (data === '\x7f') terminal.write('\b \b');
       else terminal.write(data);
     });
+    markReady(session, onReady);
     return;
   }
   void (async () => {
+    const t0 = performance.now();
+    let firstData = true;
     try {
-      const id = await ipc.termCreate(repoPath, terminal.cols, terminal.rows);
+      const id = await ipc.termCreate(repoPath, terminal.cols, terminal.rows, isDocumentDark());
+      const createMs = Math.round(performance.now() - t0);
       if (session.killed) {
         void ipc.termKill(id);
         return;
       }
       session.termId = id;
+      const listenStart = performance.now();
       const dataUnlisten = await listen(`term-data-${id}`, (payload) => {
+        if (firstData) {
+          firstData = false;
+          void logger.perf('term.ui.first_data', {
+            id,
+            ms: Math.round(performance.now() - t0),
+            createMs,
+          });
+          markReady(session, onReady);
+        }
         terminal.write((payload as { data: string }).data);
       });
       if (session.killed) {
@@ -82,6 +110,7 @@ function spawnShell(session: TerminalSession, repoPath: string): void {
       session.unlisteners.push(dataUnlisten);
       const exitUnlisten = await listen(`term-exit-${id}`, () => {
         session.exited = true;
+        markReady(session, onReady);
         terminal.writeln('\r\n[process exited]');
       });
       if (session.killed) {
@@ -89,16 +118,51 @@ function spawnShell(session: TerminalSession, repoPath: string): void {
         return;
       }
       session.unlisteners.push(exitUnlisten);
+      const listenMs = Math.round(performance.now() - listenStart);
+      void logger.perf('term.ui.spawn', {
+        id,
+        createMs,
+        listenMs,
+        totalMs: Math.round(performance.now() - t0),
+        cols: terminal.cols,
+        rows: terminal.rows,
+      });
       terminal.onData((data) => void ipc.termWrite(id, data));
       terminal.onResize(({ cols, rows }) => void ipc.termResize(id, cols, rows));
     } catch (error) {
       if (session.killed) return;
       session.exited = true;
+      markReady(session, onReady);
+      void logger.perf('term.ui.spawn_error', {
+        ms: Math.round(performance.now() - t0),
+        error: String((error as { message?: string }).message ?? error),
+      });
       terminal.writeln(
         `\r\n[could not start shell: ${(error as { message?: string }).message ?? error}]`,
       );
     }
   })();
+}
+
+function StartingVeil({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return (
+    <div
+      className={cn(
+        'pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3',
+        'bg-surface/80 backdrop-blur-[1px] animate-fade-in',
+      )}
+      role="status"
+      aria-live="polite"
+      aria-label="Starting shell"
+    >
+      <Spinner className="size-5 text-primary" />
+      <p className="text-xs text-muted">Starting shell…</p>
+      <div className="relative h-0.5 w-36 overflow-hidden rounded-full bg-border" aria-hidden>
+        <div className="terminal-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-primary" />
+      </div>
+    </div>
+  );
 }
 
 export function TerminalPanel() {
@@ -112,15 +176,33 @@ export function TerminalPanel() {
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [tabs, setTabs] = useState<TerminalTab[]>([]);
   const [showHints, setShowHints] = useState(false);
+  const [readyEpoch, setReadyEpoch] = useState(0);
+  const [showStarting, setShowStarting] = useState(false);
+
+  const bumpReady = () => setReadyEpoch((n) => n + 1);
+
+  // `readyEpoch` forces a re-read of session.ready after the first PTY bytes.
+  const activeReady =
+    !repoPath || !activeTabId
+      ? true
+      : readyEpoch >= 0 && (getTab(repoPath, activeTabId)?.session.ready ?? true);
 
   useEffect(() => {
-    const next = terminalThemeFromTokens();
-    if (!repoPath) return;
-    const currentTabs = getRepoTabs(repoPath);
-    for (const tab of currentTabs) {
-      tab.session.terminal.options.theme = next;
+    if (activeReady) {
+      setShowStarting(false);
+      return;
     }
-  }, [theme, accent, repoPath]);
+    // Avoid a flash when the shell is already warm.
+    const timer = window.setTimeout(() => setShowStarting(true), 100);
+    return () => clearTimeout(timer);
+  }, [activeReady, activeTabId]);
+
+  // Apply DOM tokens first — App's effect may run after this child effect.
+  useEffect(() => {
+    applyTheme(document.documentElement, theme);
+    applyAccent(document.documentElement, accent);
+    applyThemeToAllSessions(terminalThemeFromTokens());
+  }, [theme, accent]);
 
   const createNewTab = () => {
     if (!repoPath) return;
@@ -192,7 +274,7 @@ export function TerminalPanel() {
     if (fresh) {
       session.terminal.open(session.container);
       session.fit.fit();
-      spawnShell(session, repoPath);
+      spawnShell(session, repoPath, bumpReady);
     } else {
       session.terminal.options.theme = terminalThemeFromTokens();
       session.fit.fit();
@@ -343,9 +425,7 @@ export function TerminalPanel() {
           </Button>
         </Hint>
         <div className="ml-auto flex h-full min-w-0 items-center">
-          <span className="mx-2 min-w-0 truncate font-mono text-[10px] text-faint">
-            {repoPath}
-          </span>
+          <span className="mx-2 min-w-0 truncate font-mono text-[10px] text-faint">{repoPath}</span>
           <Hint
             label={
               <span className="flex items-center gap-1">
@@ -365,13 +445,17 @@ export function TerminalPanel() {
           </Hint>
         </div>
       </PaneHeader>
-      <div
-        {...uncontrolledFocus}
-        ref={hostRef}
-        tabIndex={0}
-        aria-label="Terminal session"
-        className="terminal-host min-h-0 flex-1 p-1.5 outline-none"
-      />
+      <div className="relative min-h-0 flex-1">
+        <StartingVeil visible={showStarting} />
+        <div
+          {...uncontrolledFocus}
+          ref={hostRef}
+          tabIndex={0}
+          aria-label="Terminal session"
+          aria-busy={showStarting || undefined}
+          className="terminal-host h-full min-h-0 p-1.5 outline-none"
+        />
+      </div>
     </div>
   );
 }

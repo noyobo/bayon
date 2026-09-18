@@ -1,5 +1,5 @@
 import type { FitAddon } from '@xterm/addon-fit';
-import type { Terminal } from '@xterm/xterm';
+import type { ITheme, Terminal } from '@xterm/xterm';
 import { ipc } from '@/core/ipc';
 
 export interface TerminalSession {
@@ -10,6 +10,8 @@ export interface TerminalSession {
   unlisteners: Array<() => void>;
   killed: boolean;
   exited: boolean;
+  /** False until first PTY bytes (or demo / spawn error). */
+  ready: boolean;
 }
 
 export interface TerminalTab {
@@ -76,4 +78,15 @@ export function killTerminalSession(repoPath: string): void {
     removeTab(repoPath, tabId);
   }
   repoSessions.delete(repoPath);
+}
+
+/** Re-paint every live tab after the app theme or accent changes. */
+export function applyThemeToAllSessions(theme: ITheme): void {
+  for (const tabs of repoSessions.values()) {
+    for (const tab of tabs.values()) {
+      const term = tab.session.terminal;
+      term.options.theme = theme;
+      term.refresh(0, Math.max(0, term.rows - 1));
+    }
+  }
 }

@@ -52,6 +52,7 @@ import {
 import { useRepo } from '@/features/repository/store';
 import { applyProfileToRepo } from '@/features/settings/profiles';
 import { type IdentityProfile, useSettings } from '@/features/settings/store';
+import { loadTerminalPanel } from '@/features/terminal/preload';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { capCount, modKey } from '@/shared/utils';
@@ -717,6 +718,9 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             variant="ghost"
             size="icon"
             aria-label="Toggle terminal"
+            onPointerEnter={() => {
+              void loadTerminalPanel();
+            }}
             onClick={() => {
               void logger.click('toggle-terminal', 'toolbar-button');
               toggleTerminal();

@@ -35,8 +35,8 @@ For transparency, the app's security-relevant surface is:
   lookup by email hash), the AI provider you explicitly configure, and the
   updater, which checks GitHub Releases for a new signed build shortly after
   startup. There is **no telemetry and no analytics.**
-- **PTY** — the built-in terminal runs your login shell in the repository
-  directory, with your user's normal permissions.
+- **PTY** — the built-in terminal runs your interactive shell in the repository
+  directory (non-login, like VS Code / Cursor), with your user's normal permissions.
 
 ## Reporting a Vulnerability
 

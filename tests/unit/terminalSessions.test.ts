@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   addTab,
+  applyThemeToAllSessions,
   createTabId,
   getRepoTabs,
   getTab,
@@ -25,6 +26,9 @@ function createMockSession(): TerminalSession {
   return {
     terminal: {
       dispose: mock(() => {}),
+      options: { theme: {} },
+      rows: 24,
+      refresh: mock(() => {}),
     } as any,
     fit: {} as any,
     container: {
@@ -34,6 +38,7 @@ function createMockSession(): TerminalSession {
     unlisteners: [mock(() => {})],
     killed: false,
     exited: false,
+    ready: true,
   };
 }
 
@@ -288,6 +293,23 @@ describe('terminal sessions', () => {
 
       expect(getRepoTabs(repo1)).toEqual([]);
       expect(getRepoTabs(repo2)).toEqual([tab2]);
+    });
+  });
+
+  describe('applyThemeToAllSessions', () => {
+    it('updates theme and refreshes every live tab', () => {
+      const theme = { background: '#111', foreground: '#eee' };
+      const a = createMockSession();
+      const b = createMockSession();
+      addTab('/a', { id: 't1', session: a, title: 'A' });
+      addTab('/b', { id: 't2', session: b, title: 'B' });
+
+      applyThemeToAllSessions(theme as any);
+
+      expect(a.terminal.options.theme).toEqual(theme);
+      expect(b.terminal.options.theme).toEqual(theme);
+      expect(a.terminal.refresh).toHaveBeenCalledWith(0, 23);
+      expect(b.terminal.refresh).toHaveBeenCalledWith(0, 23);
     });
   });
 });

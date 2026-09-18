@@ -9,7 +9,8 @@ export type LogType =
   | 'stderr'
   | 'push'
   | 'lifecycle'
-  | 'console';
+  | 'console'
+  | 'perf';
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 interface LogEntry {
@@ -177,6 +178,11 @@ export const logger = {
   // Lifecycle events
   async lifecycle(event: string, meta?: Record<string, unknown>) {
     await writeLog('system', 'lifecycle', 'info', event, meta);
+  },
+
+  // Timed spans (terminal spawn, etc.)
+  async perf(op: string, meta?: Record<string, unknown>) {
+    await writeLog('ui', 'perf', 'info', op, meta);
   },
 
   // General info

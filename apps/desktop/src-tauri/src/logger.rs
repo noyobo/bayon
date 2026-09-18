@@ -2,10 +2,12 @@
 use chrono::Local;
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::Instant;
 
 static LOG_DIR: Lazy<Mutex<Option<PathBuf>>> = Lazy::new(|| Mutex::new(None));
 
@@ -13,7 +15,7 @@ static LOG_DIR: Lazy<Mutex<Option<PathBuf>>> = Lazy::new(|| Mutex::new(None));
 pub struct LogEntry {
     pub layer: String, // ui|menu|ipc|git|rust|system
     #[serde(rename = "type")]
-    pub log_type: String, // key|click|cmd|stdout|stderr|push|lifecycle
+    pub log_type: String, // key|click|cmd|stdout|stderr|push|lifecycle|perf
     pub level: String, // debug|info|warn|error
     pub message: String,
     pub meta: Option<serde_json::Value>,
@@ -70,6 +72,54 @@ pub fn write_log(entry: LogEntry) -> Result<(), String> {
     writeln!(file, "{}", line).map_err(|e| format!("Failed to write log entry: {}", e))?;
 
     Ok(())
+}
+
+/// Timed audit line. `meta` should include millisecond fields (`*_ms` / `total_ms`).
+pub fn perf(op: &str, meta: serde_json::Value) {
+    let _ = write_log(LogEntry {
+        layer: "rust".into(),
+        log_type: "perf".into(),
+        level: "info".into(),
+        message: op.into(),
+        meta: Some(meta),
+    });
+}
+
+/// Wall-clock span for multi-phase ops. Call [`PerfSpan::mark`] then [`PerfSpan::finish`].
+pub struct PerfSpan {
+    op: String,
+    start: Instant,
+    marks: serde_json::Map<String, serde_json::Value>,
+}
+
+impl PerfSpan {
+    pub fn new(op: impl Into<String>) -> Self {
+        Self {
+            op: op.into(),
+            start: Instant::now(),
+            marks: serde_json::Map::new(),
+        }
+    }
+
+    pub fn start(&self) -> Instant {
+        self.start
+    }
+
+    pub fn mark(&mut self, name: &str) {
+        self.marks
+            .insert(format!("{name}_ms"), json!(self.start.elapsed().as_millis()));
+    }
+
+    pub fn finish(mut self, extra: serde_json::Value) {
+        self.marks
+            .insert("total_ms".into(), json!(self.start.elapsed().as_millis()));
+        if let serde_json::Value::Object(map) = extra {
+            for (k, v) in map {
+                self.marks.insert(k, v);
+            }
+        }
+        perf(&self.op, serde_json::Value::Object(self.marks));
+    }
 }
 
 pub fn open_logs_folder() -> Result<(), String> {
