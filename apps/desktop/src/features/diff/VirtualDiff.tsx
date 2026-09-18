@@ -28,9 +28,9 @@ export function expandRowHeight(buttons: ExpandButton[]): number {
 export function flatRowHeight(row: FlatRow): number {
   if (row.kind === 'expand') return expandRowHeight(row.buttons);
   if (row.kind === 'header') {
-    // Keep hunk-header chrome when only Expand Up / All sits in the gutter.
-    if (!row.buttons?.length) return HEADER_H;
-    return Math.max(HEADER_H, expandRowHeight(row.buttons));
+    // Expand Up / All share the header row — match code-line height, not chrome.
+    if (row.buttons?.length) return expandRowHeight(row.buttons);
+    return HEADER_H;
   }
   return LINE_H;
 }

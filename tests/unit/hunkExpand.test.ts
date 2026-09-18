@@ -12,6 +12,8 @@ import {
 import {
   EXPAND_H,
   expandRowHeight,
+  flatRowHeight,
+  HEADER_H,
   LINE_H,
 } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
@@ -139,6 +141,16 @@ describe('expandRowHeight', () => {
     expect(expandRowHeight(['up'])).toBe(LINE_H);
     expect(expandRowHeight(['all'])).toBe(LINE_H);
     expect(expandRowHeight(['down', 'up'])).toBe(LINE_H * 2);
+  });
+
+  it('Expand Up on a hunk header matches code-line height', () => {
+    expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['up'] })).toBe(
+      LINE_H,
+    );
+    expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['all'] })).toBe(
+      LINE_H,
+    );
+    expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@' })).toBe(HEADER_H);
   });
 });
 

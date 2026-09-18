@@ -66,17 +66,24 @@ function markReady(session: TerminalSession, onReady?: () => void): void {
   onReady?.();
 }
 
+/** Demo-only: hold the starting veil long enough to review (#112). */
+const DEMO_SHELL_WARMUP_MS = 1800;
+
 function spawnShell(session: TerminalSession, repoPath: string, onReady?: () => void): void {
   const { terminal } = session;
   if (!isTauri()) {
-    terminal.writeln('AngKorGit demo terminal — PTY available in the desktop app.');
-    terminal.write('$ ');
     terminal.onData((data) => {
+      if (!session.ready) return;
       if (data === '\r') terminal.write('\r\n$ ');
       else if (data === '\x7f') terminal.write('\b \b');
       else terminal.write(data);
     });
-    markReady(session, onReady);
+    window.setTimeout(() => {
+      if (session.killed) return;
+      terminal.writeln('AngKorGit demo terminal — PTY available in the desktop app.');
+      terminal.write('$ ');
+      markReady(session, onReady);
+    }, DEMO_SHELL_WARMUP_MS);
     return;
   }
   void (async () => {
