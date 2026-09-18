@@ -7,7 +7,6 @@ import {
   DropdownMenuTrigger,
   Hint,
   Kbd,
-  ToggleButton,
   useArrowFocusGroup,
 } from '@angkorgit/design-system';
 import {
@@ -224,20 +223,37 @@ export function StatusBar() {
 
       <Hint
         triggerClassName="shrink-0"
-        label={`Switch to ${workspaceLayout === 'preview' ? 'standard' : 'preview'} layout`}
+        label={workspaceLayout === 'standard' ? 'Reset layout' : 'Standard layout'}
       >
-        <ToggleButton
-          className="size-5 rounded [&_svg]:size-3"
-          pressed={workspaceLayout === 'preview'}
-          aria-label={`Switch to ${workspaceLayout === 'preview' ? 'standard' : 'preview'} layout`}
-          onClick={() => setWorkspaceLayout(workspaceLayout === 'preview' ? 'standard' : 'preview')}
-        >
-          {workspaceLayout === 'preview' ? (
-            <PanelsRightBottom className="size-3" />
-          ) : (
-            <Columns3 className="size-3" />
+        <button
+          type="button"
+          className={cn(
+            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
+            workspaceLayout === 'standard' && 'text-primary',
           )}
-        </ToggleButton>
+          aria-label="Standard layout"
+          aria-pressed={workspaceLayout === 'standard'}
+          onClick={() => setWorkspaceLayout('standard')}
+        >
+          <Columns3 className="size-3" />
+        </button>
+      </Hint>
+      <Hint
+        triggerClassName="shrink-0"
+        label={workspaceLayout === 'preview' ? 'Reset layout' : 'Preview layout'}
+      >
+        <button
+          type="button"
+          className={cn(
+            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
+            workspaceLayout === 'preview' && 'text-primary',
+          )}
+          aria-label="Preview layout"
+          aria-pressed={workspaceLayout === 'preview'}
+          onClick={() => setWorkspaceLayout('preview')}
+        >
+          <PanelsRightBottom className="size-3" />
+        </button>
       </Hint>
 
       {aiConfigured && (
