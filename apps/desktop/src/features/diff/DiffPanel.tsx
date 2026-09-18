@@ -21,6 +21,7 @@ import {
   ChevronRight,
   ChevronUp,
   CircleCheck,
+  Columns2,
   Copy,
   Eraser,
   FileDiff,
