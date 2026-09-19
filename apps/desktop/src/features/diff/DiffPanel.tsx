@@ -51,6 +51,7 @@ import { DiffViewer } from './DiffViewer';
 import { DiffViewToggle } from './DiffViewToggle';
 import { useDiffSelectAll } from './diffCopy';
 import { useDiffDocument } from './diffDocument';
+import { contentReachesBottom } from './diffRow';
 import { useDiffFind } from './diffSearch';
 import { wrapUnavailable } from './diffShared';
 import type { LineMenuInfo } from './VirtualDiff';
@@ -97,7 +98,8 @@ function DiffSide({
   hunkActions,
   onLineContextMenu,
   flashChangeIndex,
-  closeBottom = false,
+  borderTop = false,
+  flushLastWhenFilled = false,
 }: {
   label: string;
   shown: FileDiff;
@@ -108,16 +110,47 @@ function DiffSide({
   hunkActions?: (hunkIndex: number) => React.ReactNode;
   onLineContextMenu: (event: React.MouseEvent, info: LineMenuInfo) => void;
   flashChangeIndex?: number | null;
-  closeBottom?: boolean;
+  /** Staged sits under Unstaged — draw the pane seam here. */
+  borderTop?: boolean;
+  /** Drop last chrome bottom when content reaches this scrollport (avoids stacking with borderTop below). */
+  flushLastWhenFilled?: boolean;
 }) {
+  const [closeBottom, setCloseBottom] = useState(false);
+  useLayoutEffect(() => {
+    if (!flushLastWhenFilled) {
+      setCloseBottom(false);
+      return;
+    }
+    const el = scrollRef.current;
+    if (!el) return;
+    let marked: Element | null = null;
+    const ro = new ResizeObserver(() => {
+      const next = el.querySelector('[data-diff-content-h], [data-diff-body]');
+      if (next && next !== marked) {
+        if (marked) ro.unobserve(marked);
+        marked = next;
+        ro.observe(marked);
+      }
+      setCloseBottom(contentReachesBottom(el));
+    });
+    ro.observe(el);
+    const next = el.querySelector('[data-diff-content-h], [data-diff-body]');
+    if (next) {
+      marked = next;
+      ro.observe(marked);
+    }
+    setCloseBottom(contentReachesBottom(el));
+    return () => ro.disconnect();
+  }, [flushLastWhenFilled, scrollRef, shown]);
+
   return (
-    <div
-      className={cn(
-        'flex min-h-0 min-w-0 flex-1 flex-col',
-        closeBottom && 'border-b border-border-subtle',
-      )}
-    >
-      <div className="flex h-6 shrink-0 items-center border-b border-border-subtle bg-surface-raised px-3 font-mono text-[10px] leading-5 text-faint">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        className={cn(
+          'flex h-6 shrink-0 items-center border-b border-border-subtle bg-surface-raised px-3 font-mono text-[10px] font-semibold uppercase leading-5 tracking-wide text-faint',
+          borderTop && 'border-t',
+        )}
+      >
         {label}
       </div>
       <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -130,7 +163,7 @@ function DiffSide({
           hunkActions={hunkActions}
           onLineContextMenu={onLineContextMenu}
           flashChangeIndex={flashChangeIndex}
-          closeBottom={closeBottom}
+          closeBottom={flushLastWhenFilled && closeBottom}
         />
       </div>
     </div>
@@ -641,10 +674,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         {findBar}
         {selectAllOverlay}
         {mixed && unstagedExp?.shown && stagedExp?.shown ? (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <DiffSide
               label="Unstaged"
-              closeBottom
+              flushLastWhenFilled
               shown={unstagedExp.shown}
               scrollRef={unstagedScrollRef}
               search={target.staged ? undefined : search}
@@ -656,6 +689,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             />
             <DiffSide
               label="Staged"
+              borderTop
               shown={stagedExp.shown}
               scrollRef={stagedScrollRef}
               search={target.staged ? search : undefined}

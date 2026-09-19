@@ -8,6 +8,7 @@ import { changeRegionLines } from './DiffMinimap';
 import {
   DiffGutter,
   eofRule,
+  HEADER_H,
   hunkHeaderTextClass,
   hunkRule,
   LINE_H,
@@ -76,7 +77,7 @@ function HunkHeader({
         hunkRule(!!flushTop),
         overlayTint(!!hovered),
       )}
-      style={rowStyle(expandHeight ?? LINE_H)}
+      style={rowStyle(expandHeight != null ? Math.max(HEADER_H, expandHeight) : HEADER_H)}
     >
       {expand}
       <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
@@ -349,7 +350,7 @@ export function DiffViewer({
   onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
   newLineCount?: number | null;
   flashChangeIndex?: number | null;
-  /** Parent pane already draws the bottom rule. */
+  /** Neighbor below draws a top rule — last chrome omits its bottom when flush. */
   closeBottom?: boolean;
 }) {
   const diffView = useUi((s) => s.diffView);
@@ -442,58 +443,60 @@ export function DiffViewer({
 
   return (
     <div className="select-text" style={{ minHeight: '100%' }}>
-      {diff.hunks.map((hunk, i) => {
-        const gap = gaps.find((g) => g.at === i);
-        const onHeader = gap ? attachesToHunkHeader(gap.buttons) : false;
-        const expandFirst = !!(gap && !onHeader && onExpand && i === 0);
-        const props: HunkProps = {
-          hunk,
-          language,
-          useWordDiff: useWord,
-          actions: actions?.(i),
-          search,
-          hovered: hoverHunk === i,
-          flashLines,
-          commentEpoch,
-          flushTop: isChromeFlushTop(i) && !expandFirst,
-          expand:
-            onHeader && onExpand && gap ? (
-              <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
-            ) : undefined,
-          expandHeight: onHeader && gap ? expandRowHeight(gap.buttons) : undefined,
-        };
-        return (
-          <Fragment key={i}>
-            {gap && !onHeader && onExpand && (
-              <div
-                className={cn('flex', hunkRule(isChromeFlushTop(i)))}
-                style={rowStyle(expandRowHeight(gap.buttons))}
-              >
+      <div data-diff-body>
+        {diff.hunks.map((hunk, i) => {
+          const gap = gaps.find((g) => g.at === i);
+          const onHeader = gap ? attachesToHunkHeader(gap.buttons) : false;
+          const expandFirst = !!(gap && !onHeader && onExpand && i === 0);
+          const props: HunkProps = {
+            hunk,
+            language,
+            useWordDiff: useWord,
+            actions: actions?.(i),
+            search,
+            hovered: hoverHunk === i,
+            flashLines,
+            commentEpoch,
+            flushTop: isChromeFlushTop(i) && !expandFirst,
+            expand:
+              onHeader && onExpand && gap ? (
                 <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
-                <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">
-                  {unmodifiedLabel(gap.hidden)}
-                </span>
-              </div>
-            )}
-            {split ? <WrappedSplitHunk {...props} /> : <WrappedInlineHunk {...props} />}
-          </Fragment>
-        );
-      })}
-      {gaps
-        .filter((g) => g.at === diff.hunks.length)
-        .map((g) => (
-          <div
-            key={`expand-end-${g.buttons.join('-')}`}
-            className={cn('flex', showEof ? seam('top') : hunkRule(false, closeBottom))}
-            style={rowStyle(expandRowHeight(g.buttons))}
-          >
-            <ExpandBar hunkIndex={g.hunkIndex} buttons={g.buttons} onExpand={onExpand!} />
-            <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">
-              {unmodifiedLabel(g.hidden)}
-            </span>
-          </div>
-        ))}
-      {showEof && <WrappedEofRow split={split} closeBottom={closeBottom} />}
+              ) : undefined,
+            expandHeight: onHeader && gap ? expandRowHeight(gap.buttons) : undefined,
+          };
+          return (
+            <Fragment key={i}>
+              {gap && !onHeader && onExpand && (
+                <div
+                  className={cn('flex', hunkRule(isChromeFlushTop(i)))}
+                  style={rowStyle(expandRowHeight(gap.buttons))}
+                >
+                  <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
+                  <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">
+                    {unmodifiedLabel(gap.hidden)}
+                  </span>
+                </div>
+              )}
+              {split ? <WrappedSplitHunk {...props} /> : <WrappedInlineHunk {...props} />}
+            </Fragment>
+          );
+        })}
+        {gaps
+          .filter((g) => g.at === diff.hunks.length)
+          .map((g) => (
+            <div
+              key={`expand-end-${g.buttons.join('-')}`}
+              className={cn('flex', showEof ? seam('top') : hunkRule(false, closeBottom))}
+              style={rowStyle(expandRowHeight(g.buttons))}
+            >
+              <ExpandBar hunkIndex={g.hunkIndex} buttons={g.buttons} onExpand={onExpand!} />
+              <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">
+                {unmodifiedLabel(g.hidden)}
+              </span>
+            </div>
+          ))}
+        {showEof && <WrappedEofRow split={split} closeBottom={closeBottom} />}
+      </div>
     </div>
   );
 }

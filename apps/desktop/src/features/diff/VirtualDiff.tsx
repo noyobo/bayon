@@ -8,6 +8,7 @@ import {
   DiffGutter,
   eofRule,
   frameStyle,
+  HEADER_H,
   hunkHeaderTextClass,
   hunkRule,
   LINE_H,
@@ -23,10 +24,10 @@ import {
   unmodifiedLabel,
 } from './textDiffExpansion';
 
-export { LINE_H } from './diffRow';
-/** Solo expand control matches a code line; stacked long-gap uses two. */
-export const EXPAND_H = LINE_H;
-export const EXPAND_BOTH_H = LINE_H * 2;
+export { HEADER_H, LINE_H } from './diffRow';
+/** Expand / unmodified chrome matches hunk header height; stacked long-gap uses two. */
+export const EXPAND_H = HEADER_H;
+export const EXPAND_BOTH_H = HEADER_H * 2;
 const CHAR_W = MONO_CHAR_W;
 
 export function expandRowHeight(buttons: ExpandButton[]): number {
@@ -35,7 +36,10 @@ export function expandRowHeight(buttons: ExpandButton[]): number {
 
 export function flatRowHeight(row: FlatRow): number {
   if (row.kind === 'expand') return expandRowHeight(row.buttons);
-  if (row.kind === 'header' && row.buttons?.length) return expandRowHeight(row.buttons);
+  if (row.kind === 'header') {
+    if (row.buttons?.length) return expandRowHeight(row.buttons);
+    return HEADER_H;
+  }
   return LINE_H;
 }
 
@@ -273,7 +277,7 @@ interface CommonProps<TRow extends FlatRow = FlatRow> {
   hoverHunk?: number | null;
   flashLines?: Set<DiffLine> | null;
   commentEpoch?: number;
-  /** Pane already draws the bottom rule — last row must not add another. */
+  /** Neighbor below draws a top rule — drop last chrome bottom only when content fills. */
   closeBottom?: boolean;
 }
 
@@ -316,11 +320,15 @@ export function ExpandBar({
             tabIndex={labeled ? undefined : -1}
             onClick={handle}
             className={cn(
-              'flex h-full min-h-0 w-full flex-1 items-center justify-center text-faint hover:bg-surface-overlay hover:text-muted',
+              // Hover wash insets 1px so the row's top/bottom hairlines stay visible.
+              'relative flex h-full min-h-0 w-full flex-1 items-center justify-center text-faint hover:text-muted',
+              "hover:before:pointer-events-none hover:before:absolute hover:before:inset-x-0 hover:before:top-px hover:before:bottom-px hover:before:bg-surface-overlay hover:before:content-['']",
               i < buttons.length - 1 && 'border-b border-border-subtle',
             )}
           >
-            <ExpandIcon button={button} />
+            <span className="relative z-[1]">
+              <ExpandIcon button={button} />
+            </span>
           </button>
         );
         return labeled ? (
@@ -683,7 +691,7 @@ export function VirtualInlineDiffView({
   const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
 
   return (
-    <div className="flex items-start" style={frameStyle(total)}>
+    <div className="flex items-start" style={frameStyle(total)} data-diff-content-h={total}>
       <div
         className="relative w-[104px] shrink-0 border-r border-border-subtle bg-surface"
         style={{ height: total }}
@@ -1062,7 +1070,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
 
   return (
-    <div className="flex items-start" style={frameStyle(total)}>
+    <div className="flex items-start" style={frameStyle(total)} data-diff-content-h={total}>
       <SplitHalf
         {...props}
         items={items}

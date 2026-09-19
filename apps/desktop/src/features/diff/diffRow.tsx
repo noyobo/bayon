@@ -7,6 +7,9 @@ import { cn } from '@angkorgit/design-system';
  */
 export const LINE_H = 20;
 
+/** Hunk chrome (@@ header, expand / unmodified). Taller than a code line for actions. */
+export const HEADER_H = 28;
+
 export function rowStyle(height: number = LINE_H): React.CSSProperties {
   return { height, overflow: 'hidden' };
 }
@@ -44,6 +47,22 @@ export function hunkRule(flushTop: boolean, flushBottom = false): string {
 
 export function eofRule(flushBottom = false): string {
   return seam(flushBottom ? 'top' : 'both', 'bg-surface');
+}
+
+/**
+ * True when painted diff content reaches the scrollport bottom.
+ * Prefer `data-diff-content-h` — VirtualDiff's frame uses `minHeight: 100%`, so
+ * scrollHeight alone always looks full even for a short file.
+ */
+export function contentReachesBottom(scroll: HTMLElement): boolean {
+  const marked = scroll.querySelector('[data-diff-content-h]') as HTMLElement | null;
+  if (marked) {
+    const h = Number(marked.dataset.diffContentH);
+    if (Number.isFinite(h)) return h >= scroll.clientHeight;
+  }
+  const body = scroll.querySelector('[data-diff-body]') as HTMLElement | null;
+  if (body) return body.offsetHeight >= scroll.clientHeight;
+  return false;
 }
 
 export const gutterClass = [

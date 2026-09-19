@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { eofRule, hunkRule } from '../../apps/desktop/src/features/diff/diffRow';
+import {
+  contentReachesBottom,
+  eofRule,
+  hunkRule,
+} from '../../apps/desktop/src/features/diff/diffRow';
 import {
   DEFAULT_EXPAND_STEP,
   expandClickTarget,
@@ -16,6 +20,7 @@ import {
   flatRowHeight,
   flattenInlineDiff,
   flattenSplitDiff,
+  HEADER_H,
   isDiffFullyExpanded,
   LINE_H,
 } from '../../apps/desktop/src/features/diff/VirtualDiff';
@@ -131,6 +136,10 @@ describe('expandClickTarget', () => {
     );
     expect(src).toContain('expandClickTarget(hunkIndex, button, buttons)');
     expect(src).toContain('triggerClassName="flex h-full min-h-0 w-full flex-1"');
+    expect(src).toContain('hover:before:top-px');
+    expect(src).toContain('hover:before:bottom-px');
+    expect(src).toContain('hover:before:bg-surface-overlay');
+    expect(src).not.toContain('hover:bg-surface-overlay hover:text-muted');
     expect(src).toContain('ArrowDownFromLine');
     expect(src).toContain('ArrowUpFromLine');
     expect(src).toContain('ListChevronsUpDown');
@@ -138,33 +147,34 @@ describe('expandClickTarget', () => {
 });
 
 describe('expandRowHeight', () => {
-  it('matches code line height for solo and stacked expand rows', () => {
-    expect(EXPAND_H).toBe(LINE_H);
-    expect(expandRowHeight(['down'])).toBe(LINE_H);
-    expect(expandRowHeight(['up'])).toBe(LINE_H);
-    expect(expandRowHeight(['all'])).toBe(LINE_H);
-    expect(expandRowHeight(['down', 'up'])).toBe(LINE_H * 2);
+  it('matches hunk header height for solo and stacked expand rows', () => {
+    expect(EXPAND_H).toBe(HEADER_H);
+    expect(expandRowHeight(['down'])).toBe(HEADER_H);
+    expect(expandRowHeight(['up'])).toBe(HEADER_H);
+    expect(expandRowHeight(['all'])).toBe(HEADER_H);
+    expect(expandRowHeight(['down', 'up'])).toBe(HEADER_H * 2);
   });
 
-  it('keeps every hunk state on the same stride except a stacked expand', () => {
+  it('keeps code lines on LINE_H and chrome (header / expand) on HEADER_H', () => {
     const sample = line(1, 1, 'L1');
-    expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@' })).toBe(LINE_H);
+    expect(HEADER_H).toBeGreaterThan(LINE_H);
+    expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@' })).toBe(HEADER_H);
     expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['up'] })).toBe(
-      LINE_H,
+      HEADER_H,
     );
     expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['all'] })).toBe(
-      LINE_H,
+      HEADER_H,
     );
     expect(
       flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['down', 'up'] }),
-    ).toBe(LINE_H * 2);
+    ).toBe(HEADER_H * 2);
     expect(
       flatRowHeight({ kind: 'line', line: sample, pair: null, hunkIndex: 0, lineIndex: 0 }),
     ).toBe(LINE_H);
     expect(flatRowHeight({ kind: 'pair', left: sample, right: null, hunkIndex: 0 })).toBe(LINE_H);
     expect(flatRowHeight({ kind: 'eof', hunkIndex: 0 })).toBe(LINE_H);
     expect(flatRowHeight({ kind: 'expand', hunkIndex: 0, buttons: ['down'], hidden: 4 })).toBe(
-      LINE_H,
+      HEADER_H,
     );
   });
 
@@ -174,7 +184,10 @@ describe('expandRowHeight', () => {
     const root = path.join(__dirname, '../../apps/desktop/src/features/diff');
     const virtual = fs.readFileSync(path.join(root, 'VirtualDiff.tsx'), 'utf8');
     const viewer = fs.readFileSync(path.join(root, 'DiffViewer.tsx'), 'utf8');
-    expect(virtual).not.toContain('HEADER_H');
+    const row = fs.readFileSync(path.join(root, 'diffRow.tsx'), 'utf8');
+    expect(row).toContain('HEADER_H');
+    expect(virtual).toContain('HEADER_H');
+    expect(viewer).toContain('HEADER_H');
     expect(virtual).toContain('placedRow');
     expect(viewer).toContain('rowStyle');
     expect(viewer).not.toContain('minHeight: expandHeight');
@@ -277,6 +290,17 @@ describe('isDiffFullyExpanded', () => {
     expect(eofRule()).toContain('inset_0_-1px_0');
     expect(eofRule(true)).toContain('inset_0_1px_0');
     expect(eofRule(true)).not.toContain('inset_0_-1px_0');
+  });
+
+  it('contentReachesBottom uses painted height, not minHeight fill', () => {
+    const scroll = document.createElement('div');
+    Object.defineProperty(scroll, 'clientHeight', { value: 200 });
+    const short = document.createElement('div');
+    short.dataset.diffContentH = '80';
+    scroll.append(short);
+    expect(contentReachesBottom(scroll)).toBe(false);
+    short.dataset.diffContentH = '200';
+    expect(contentReachesBottom(scroll)).toBe(true);
   });
 });
 
