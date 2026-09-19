@@ -1,6 +1,7 @@
 import type { CommitInfo, RecentRepository, RepositoryInfo } from '@angkorgit/core';
 import { seedGraphTip } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
+import { useUi } from '@/features/ui/store';
 
 /** Rust `initialization_script` payload. Absent in the browser demo. */
 export type AngkorBoot = {
@@ -9,6 +10,8 @@ export type AngkorBoot = {
   info: RepositoryInfo;
   tip: CommitInfo | null;
   dirty: boolean | null;
+  /** Tabs Rust used to pick `path`. Seeds zustand so fallback open agrees. */
+  tabs?: string[] | null;
 };
 
 declare global {
@@ -29,6 +32,10 @@ export function hydrateTipFrame(): 'tip' | 'empty' {
   const path = boot.path;
   const current = useRepo.getState();
   if (current.provisional && current.repo?.path === path) return 'tip';
+
+  if (boot.tabs && boot.tabs.length > 0) {
+    useUi.setState({ repoTabs: boot.tabs });
+  }
 
   const tip: CommitInfo = { ...boot.tip, isHead: true };
   useRepo.setState({

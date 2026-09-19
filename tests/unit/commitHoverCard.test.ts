@@ -13,6 +13,7 @@ describe('Graph commit hover card', () => {
       'utf8',
     );
     expect(row).toContain('CommitHoverTip');
+    expect(row).toContain('CommitHoverTipLazy');
     expect(row).toContain('hintDisabled');
     expect(tip).toContain('commitFiles');
     expect(tip).toContain("kind: 'commit'");

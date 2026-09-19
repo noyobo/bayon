@@ -6,6 +6,22 @@ Desktop's Changes / History tabs are not our surfaces. ⌘1–9 switch Repositor
 
 ## Surfaces
 
+**Tip Frame**:
+The host-injected first paint: Rust writes `__ANGKOR_BOOT__` (HEAD tip for the stamped workspace tab) before the bundle runs. The stamp is tip identity — hydrate opens `boot.path` without re-deriving the path in JS. The stamp carries the tabs Rust used so zustand can seed the same list. Missing stamp waits for the normal open.
+_Avoid_: dual path policy (`startupRepositoryPath` vs stamp), hand-maintained boot skeleton, covering an on-screen tip with a logo veil
+
+**Startup open**:
+Finish-open after Tip Frame. The tip path starts `open` immediately; recents and CLI discovery run in parallel. CLI open wins only when it names a different path. No stamp → `startupRepositoryPath`.
+_Avoid_: waiting on recents before finishing the tip open
+
+**First file open**:
+One decision for opening the first listed file when Tip Frame's subject is ready and the File dock is empty. Working Copy and Commit details share it; each still runs the open. Waits while the repo is provisional.
+_Avoid_: two prose-only `wantFirstFile` contracts
+
+**Graph tip paint**:
+The CommitGraph surface on the Tip Frame boot path. It paints the tip / list row and virtualizer without parsing Find, commit hover cards, reorder ghost, or network/confirm ops until idle prefetch or the first interaction.
+_Avoid_: loading Find or Hover for the first HEAD row
+
 **Graph**:
 The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one picked ref. It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Side-lane commits open MultiDiff in the File dock; the current branch keeps Inspector → Diff. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk.
 _Avoid_: History tab（历史标签）, commit list（提交列表）, CommitGraph, 历史视图
@@ -41,10 +57,6 @@ _Avoid_: DiffViewer remount key, item.index === 0 at call sites
 **Subject follow**:
 Delayed Inspector / File view after a list cursor moves (ADR-0008). Graph highlight (`selectedOid`) updates immediately; `inspectorOid` and the File view trail after idle (or now on click / edge row). Graph selection writes only through `select` / `setSelection`. Each list cursor owns a follower instance; the idle policy lives in one module.
 _Avoid_: `setState({ selectedOid })` in Graph UI, a single global timer for every list
-
-**Tip Frame**:
-The host-injected first paint: Rust writes `__ANGKOR_BOOT__` (HEAD tip for the stamped workspace tab) before the bundle runs. The stamp is tip identity — hydrate opens `boot.path` without re-deriving the path in JS. Missing stamp waits for the normal open.
-_Avoid_: dual path policy (`startupRepositoryPath` vs stamp), hand-maintained boot skeleton, covering an on-screen tip with a logo veil
 
 **Blame**:
 A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit. A large file paints immediately, windowed the same way as Diff.

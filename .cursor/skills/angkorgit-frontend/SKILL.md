@@ -65,18 +65,18 @@ Agent rule (file-scoped): [`.cursor/rules/boot-path-components.mdc`](../../rules
 
 **When writing or wiring a component:**
 
-1. Ask: does the tip frame need this module? If no → `React.lazy` / dynamic `import()` at the pane or dialog boundary, not a static import from `App`, `RepositoryPage`, `Toolbar`, `WorkspaceLayout`, or Graph chrome.
+1. Ask: does the tip frame need this module? If no → `React.lazy` / dynamic `import()` at the pane or dialog boundary, not a static import from `App`, `RepositoryPage`, `Toolbar`, `WorkspaceLayout`, or Graph chrome. `CommitGraph` peels Find / Hover / ops (ADR-0021); menu handlers and Toolbar ops load on use.
 2. Share a constant or shortcut without pulling the panel: tiny sibling file (`commitShortcut.ts`, `editorClose.ts`), not a static import of `WorkingCopyPanel` / `EditorPanel`.
 3. Heavy libs stay pane-local: Tabster via `@angkorgit/design-system/focus` **inside** Editor / Terminal / PanelsDialog; framer-motion only under `ReducedMotion` inside that pane; Select from `@angkorgit/design-system/select`. Do **not** re-export those from the design-system barrel.
 4. Toolbar / StatusBar / TabStrip arrows use `useArrowFocusGroup` from the barrel (`arrowGroup.ts`) — not Tabster.
 5. Never invent Working Copy `FileStatus` for the tip. WIP uses real `status` or stamp `dirty` only. Do not cover a provisional / same-path open with the Logo draw-loop veil.
-6. Welcome stays the empty-state screen (no repo); it is lazy. Do not put it back on the boot graph. Nav is `useNav` (`/repo` \| `/welcome`), not react-router.
+6. Welcome stays the empty-state screen (no repo); it is lazy. Do not put it back on the boot graph. Nav is `useNav` (`/repo` \| `/welcome`), not react-router. Finish-open is `resolveStartupOpen` (ADR-0022) — tip path opens immediately.
 7. rspack: keep `splitChunks.vendor.chunks: 'initial'`. Do not flip vendor to `chunks: 'all'`. Prefer shrinking the import graph over new optimization knobs. Packages: `"sideEffects": false` (or `["**/*.css"]` for design-system).
 8. Do not wrap the tip in ViewTransition + Suspense “loading sequence” for fonts/images — that delays paint; fonts are `@fontsource` CSS in `main.tsx`.
 
-**Boot-path files (treat imports as costly):** `main.tsx`, `app/App.tsx`, `app/bootFrame.ts`, `features/ui/WorkspaceLayout.tsx`, `components/Toolbar.tsx`, `features/graph/CommitGraph.tsx`, repository / graph / ui stores used at hydrate.
+**Boot-path files (treat imports as costly):** `main.tsx`, `app/App.tsx`, `app/bootFrame.ts`, `app/startupOpen.ts`, `features/ui/WorkspaceLayout.tsx`, `components/Toolbar.tsx`, `features/graph/CommitGraph.tsx`, repository / graph / ui stores used at hydrate.
 
-**Prove structure in unit tests** (source-string / import asserts), same pattern as `tests/unit/startupRepository.test.ts`, `bootFrame.test.ts`, `workspaceFocus.test.ts`.
+**Prove structure in unit tests** (source-string / import asserts), same pattern as `tests/unit/startupRepository.test.ts`, `bootFrame.test.ts`, `workspaceFocus.test.ts`, `graphTipPaint.test.ts`, `startupOpen.test.ts`.
 
 Zustand: read with a selector (`useUi((s) => s.dialog)`). Event handlers use `getState()`. Dialog forms and view-scoped fetch stay in `useState`. Do not subscribe to a whole store (`useUi()`). File name is `store.ts`, not `*Store.ts`. Shared IPC lists (editors, hosting accounts) are Zustand, not ad-hoc listener sets. Native menus that need a branch pick call `useUi.getState().openPalette('merge' | 'rebase' | 'squashMerge' | 'compare')` — CommandPalette reads `paletteIntent`. Do not toast a stub. Workspace layout mode is `workspaceLayout: 'standard' | 'preview'` (StatusBar two icons; click the active one resets pane proportions via `workspaceLayoutResetRequest`; ADR 0012) — not Settings.
 

@@ -511,9 +511,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('angkorgit-commit-details');
     expect(src).toContain('const wantFirstFile = useRef(true)');
     expect(src).toContain('if (!loading && listedDiffs.length > 0) openFileAt(0)');
-    expect(src).toContain(
-      'if (!wantFirstFile.current || loading || listedDiffs.length === 0) return',
-    );
+    expect(src).toContain('firstFileOpenDecision');
     expect(src).toContain('openFileAt(0)');
     expect(src).not.toContain('if (active) closeCenterDiff()');
     expect(src).toContain('setCursor(null)');

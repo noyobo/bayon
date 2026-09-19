@@ -126,6 +126,7 @@ describe('workspace focus ownership', () => {
   it('opens the first Working Copy file when status lands with no selection', () => {
     const source = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
     expect(source).toContain('const wantFirstFile = useRef(true)');
+    expect(source).toContain('firstFileOpenDecision');
     expect(source).toContain('if (useGraph.getState().selectedOid !== null)');
     expect(source).toContain('showDiff(first, diffSide(first))');
   });

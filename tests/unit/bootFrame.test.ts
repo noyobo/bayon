@@ -43,13 +43,17 @@ function recent(): RecentRepository {
   return { path, name: 'demo', lastOpenedAt: 1 };
 }
 
-function stamp(dirty: boolean | null, opts?: { infoPath?: string; tip?: CommitInfo | null }) {
+function stamp(
+  dirty: boolean | null,
+  opts?: { infoPath?: string; tip?: CommitInfo | null; tabs?: string[] },
+) {
   window.__ANGKOR_BOOT__ = {
     path,
     recents: [recent()],
     info: info(opts?.infoPath ?? path),
     tip: opts?.tip === undefined ? tip() : opts.tip,
     dirty,
+    tabs: opts?.tabs,
   };
 }
 
@@ -85,6 +89,17 @@ describe('hydrateTipFrame', () => {
       expect(hydrateTipFrame()).toBe('tip');
       expect(useRepo.getState().provisionalDirty).toBe(false);
       expect(useGraph.getState().selectedOid).toBe(oid);
+    } finally {
+      restore();
+    }
+  });
+
+  it('seeds zustand tabs from the stamp list Rust used', () => {
+    useUi.setState({ repoTabs: [] });
+    stamp(false, { tabs: [path, '/repos/other'] });
+    try {
+      expect(hydrateTipFrame()).toBe('tip');
+      expect(useUi.getState().repoTabs).toEqual([path, '/repos/other']);
     } finally {
       restore();
     }

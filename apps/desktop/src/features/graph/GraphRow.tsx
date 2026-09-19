@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
-import { CommitHoverTip } from '@/features/graph/CommitHoverCard';
+import { CommitHoverTip } from '@/features/graph/CommitHoverTipLazy';
 import { DEFAULT_GRAPH_COLUMNS, type GraphColumns, useUi } from '@/features/ui/store';
 
 const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository';

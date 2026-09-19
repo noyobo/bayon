@@ -35,24 +35,45 @@ import { Fragment, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useNav } from '@/app/nav';
 import { BranchChip } from '@/components/BranchChip';
-import { confirmDialog } from '@/components/confirm';
+import type { ConfirmOptions } from '@/components/confirm';
 import { RepositoryChip } from '@/components/RepositoryChip';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useUndo } from '@/features/history/store';
 import { abortMergeFlow } from '@/features/repository/merge';
-import {
-  fetchOperation,
-  type OperationContext,
-  pullOperation,
-  pushOperation,
-} from '@/features/repository/operations';
+import type { OperationContext } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { applyProfileToRepo } from '@/features/settings/profiles';
 import { type IdentityProfile, useSettings } from '@/features/settings/store';
 import { loadTerminalPanel } from '@/features/terminal/preload';
 import { useUi } from '@/features/ui/store';
+
+function confirmDialog(options: ConfirmOptions) {
+  return import('@/components/confirm').then((m) => m.confirmDialog(options));
+}
+
+async function fetchOperation(
+  ...args: Parameters<typeof import('@/features/repository/operations')['fetchOperation']>
+) {
+  const { fetchOperation: run } = await import('@/features/repository/operations');
+  return run(...args);
+}
+
+async function pullOperation(
+  ...args: Parameters<typeof import('@/features/repository/operations')['pullOperation']>
+) {
+  const { pullOperation: run } = await import('@/features/repository/operations');
+  return run(...args);
+}
+
+async function pushOperation(
+  ...args: Parameters<typeof import('@/features/repository/operations')['pushOperation']>
+) {
+  const { pushOperation: run } = await import('@/features/repository/operations');
+  return run(...args);
+}
+
 import { toastOutcome } from '@/shared/toastOutcome';
 import { capCount, modKey } from '@/shared/utils';
 

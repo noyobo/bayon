@@ -67,6 +67,7 @@ import {
   fileViewFollowMode,
   useFileViewFollow,
 } from '@/features/ui/fileViewFollow';
+import { firstFileOpenDecision } from '@/features/ui/firstFileOpen';
 import { focusRequests, useUi } from '@/features/ui/store';
 import { basename } from '@/shared/utils';
 
@@ -292,9 +293,16 @@ export function CommitDetails({
     else wantFirstFile.current = true;
   }, [inspectorFocusSeq, activeIndex, loading, listedDiffs, openFileAt]);
   useEffect(() => {
-    if (!wantFirstFile.current || loading || listedDiffs.length === 0) return;
+    const decision = firstFileOpenDecision({
+      armed: wantFirstFile.current,
+      listingCount: loading ? null : listedDiffs.length,
+      subjectOwns: true,
+      dockEmpty: !useUi.getState().fileView,
+      repoSettled: !useRepo.getState().provisional,
+    });
+    if (decision === 'wait') return;
     wantFirstFile.current = false;
-    openFileAt(0);
+    if (decision === 'open') openFileAt(0);
   }, [loading, listedDiffs, openFileAt]);
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

@@ -24,6 +24,9 @@ pub struct BootStamp {
     pub info: RepositoryInfo,
     pub tip: Option<CommitInfo>,
     pub dirty: Option<bool>,
+    /// Workspace tabs Rust used to pick `path`. Frontend seeds zustand from this
+    /// so the no-stamp fallback and the tip agree on the same list.
+    pub tabs: Option<Vec<String>>,
 }
 
 #[derive(Serialize, Clone)]

@@ -53,8 +53,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  lazy,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -63,24 +65,19 @@ import {
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
-import { confirmDialog } from '@/components/confirm';
+import type { ConfirmOptions } from '@/components/confirm';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { type UndoKind, useUndo } from '@/features/history/store';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
-import {
-  type OperationContext,
-  pushOperation,
-  runRepositoryNetworkOperation,
-} from '@/features/repository/operations';
+import type { OperationContext } from '@/features/repository/operations';
 import { showsWip, useRepo } from '@/features/repository/store';
 import { fileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
+import { whenIdle } from '@/shared/idle';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { modKey } from '@/shared/utils';
-import { CommitDragGhost } from './CommitDragGhost';
-import { GraphFindBar } from './GraphFindBar';
 import {
   AUTHOR_COL_WIDTH,
   CommitRow,
@@ -94,6 +91,17 @@ import {
 import { nextGraphCursor } from './graphCursor';
 import { useGraph } from './store';
 import { WipRow } from './WipRow';
+
+const GraphFindBar = lazy(() =>
+  import('./GraphFindBar').then((m) => ({ default: m.GraphFindBar })),
+);
+const CommitDragGhost = lazy(() =>
+  import('./CommitDragGhost').then((m) => ({ default: m.CommitDragGhost })),
+);
+
+function confirmDialog(options: ConfirmOptions) {
+  return import('@/components/confirm').then((m) => m.confirmDialog(options));
+}
 
 interface MenuState {
   x: number;
@@ -194,6 +202,17 @@ export function CommitGraph() {
 
   const path = repo?.path ?? '';
   const headOid = repo?.headOid ?? commits.find((c) => c.isHead)?.oid ?? '';
+
+  // Tip Frame paints the list first. Find and Hover warm after that frame.
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void import('./GraphFindBar');
+        void import('./CommitHoverCard');
+      }),
+    [],
+  );
+
   const refMenuSource =
     refMenu && (refMenu.ref.kind === 'localBranch' || refMenu.ref.kind === 'remoteBranch')
       ? refMenu.ref.shorthand
@@ -638,6 +657,7 @@ export function CommitGraph() {
       remotes,
       source: 'graph-commit-menu',
     });
+    const { pushOperation } = await import('@/features/repository/operations');
     await pushOperation(makeContext(), { branch, label: `Push ${branch}` });
   };
 
@@ -788,13 +808,15 @@ export function CommitGraph() {
   return (
     <section className="relative flex h-full flex-col bg-transparent" aria-label="Commit history">
       <PaneHeader className="overflow-hidden">
-        <GraphFindBar
-          find={find}
-          authors={findAuthors}
-          inputRef={searchInputRef}
-          onQueryChange={onFindQueryChange}
-          onStep={(delta) => void stepFind(path, delta)}
-        />
+        <Suspense fallback={<div className="h-7 min-w-0 flex-1" aria-hidden />}>
+          <GraphFindBar
+            find={find}
+            authors={findAuthors}
+            inputRef={searchInputRef}
+            onQueryChange={onFindQueryChange}
+            onStep={(delta) => void stepFind(path, delta)}
+          />
+        </Suspense>
         {/* Default scope is the current branch — the title bar already names it. */}
         {scope.kind === 'ref' && (
           <span className="flex shrink-0 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary">
@@ -1084,14 +1106,16 @@ export function CommitGraph() {
           )}
           {ghost &&
             createPortal(
-              <CommitDragGhost
-                summary={ghost.summary}
-                shortOid={ghost.shortOid}
-                count={ghost.count}
-                tip={ghost.tip}
-                x={ghost.x}
-                y={ghost.y}
-              />,
+              <Suspense fallback={null}>
+                <CommitDragGhost
+                  summary={ghost.summary}
+                  shortOid={ghost.shortOid}
+                  count={ghost.count}
+                  tip={ghost.tip}
+                  x={ghost.x}
+                  y={ghost.y}
+                />
+              </Suspense>,
               document.body,
             )}
           {error && commits.length > 0 && !loading && (
@@ -1224,11 +1248,16 @@ export function CommitGraph() {
                 <>
                   <DropdownMenuItem
                     onClick={() =>
-                      void act(`Pull ${refMenu.ref.shorthand}`, () =>
-                        runRepositoryNetworkOperation(path, `Pull ${refMenu.ref.shorthand}`, () =>
-                          ipc.pullBranch(path, refMenu.ref.shorthand),
-                        ),
-                      )
+                      void act(`Pull ${refMenu.ref.shorthand}`, async () => {
+                        const { runRepositoryNetworkOperation } = await import(
+                          '@/features/repository/operations'
+                        );
+                        return runRepositoryNetworkOperation(
+                          path,
+                          `Pull ${refMenu.ref.shorthand}`,
+                          () => ipc.pullBranch(path, refMenu.ref.shorthand),
+                        );
+                      })
                     }
                   >
                     <ArrowDownToLine /> Pull

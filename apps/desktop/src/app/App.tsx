@@ -9,12 +9,12 @@ import {
 import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { useNav } from '@/app/nav';
+import { resolveStartupOpen } from '@/app/startupOpen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FocusRingOverlay } from '@/components/FocusRingOverlay';
 import { type CliRequest, ipc, listen, showMainWindow } from '@/core/ipc';
-import { handleMenuEvent } from '@/features/menu/menuHandler';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
-import { startupRepositoryPath, useRepo } from '@/features/repository/store';
+import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
 import { useAfterPaint } from '@/shared/idle';
@@ -65,7 +65,9 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
     void listen('menu-event', (eventId) => {
-      void handleMenuEvent(eventId as any, navigate);
+      void import('@/features/menu/menuHandler').then(({ handleMenuEvent }) =>
+        handleMenuEvent(eventId as never, navigate),
+      );
     }).then((fn) => {
       if (cancelled) fn();
       else unlisten = fn;
@@ -191,38 +193,30 @@ export function App() {
     let cancelled = false;
     void (async () => {
       try {
-        // Two independent reads: one round trip, not two, before git can start.
-        const [, request] = await Promise.all([
-          useRepo
-            .getState()
-            .loadRecents()
-            .catch(() => undefined),
-          ipc.cliPendingOpen(),
-        ]);
+        const result = await resolveStartupOpen({
+          openRepository,
+          loadRecents: () => useRepo.getState().loadRecents(),
+          cliPendingOpen: () => ipc.cliPendingOpen(),
+          provisionalPath: () => {
+            const s = useRepo.getState();
+            return s.provisional ? (s.repo?.path ?? null) : null;
+          },
+          recents: () => useRepo.getState().recents,
+          repoTabs: () => useUi.getState().repoTabs,
+        });
         if (cancelled) return;
-        if (request?.kind === 'clone') {
-          setPendingClone({ url: request.url, into: request.into, branch: request.branch });
+        if (result.kind === 'clone') {
+          setPendingClone(result.preset);
           enter('/welcome');
           return;
         }
-
-        const tipPath = useRepo.getState().provisional ? useRepo.getState().repo?.path : null;
-        const path =
-          request?.kind === 'open'
-            ? request.path
-            : (tipPath ??
-              startupRepositoryPath(useRepo.getState().recents, useUi.getState().repoTabs));
-        if (!path) {
+        if (result.kind === 'welcome') {
           enter('/welcome');
           return;
         }
-        // Start the open first: it marks the repo as opening synchronously, so the
-        // workspace mounts against it instead of bouncing to Welcome. Then mount —
-        // the panes paint as soon as HEAD lands, not after every ref list.
-        // A failed open leaves no repo, and RepositoryPage's own guard redirects.
-        const opened = openRepository(path);
+        // Mount against the in-flight open so panes paint as HEAD lands.
         enter('/repo');
-        await opened;
+        await result.opened;
       } catch {
         if (!cancelled) enter('/welcome');
       } finally {

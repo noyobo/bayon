@@ -121,6 +121,7 @@ pub fn boot_stamp(recents: Vec<RecentRepository>, tabs: Option<Vec<String>>) -> 
         // libgit2's binding only offers a full status walk, which would hold the
         // window back. WIP appears when the real status lands.
         dirty: None,
+        tabs,
     })
 }
 
