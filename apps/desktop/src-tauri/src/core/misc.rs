@@ -378,12 +378,12 @@ pub fn stash_restore_files(path: &str, index: usize, paths: &[String]) -> AppRes
             .or_else(|| untracked.as_ref().and_then(|t| t.get_path(rel).ok()));
         match entry {
             Some(entry) if entry.kind() == Some(git2::ObjectType::Blob) => {
-                let blob = repo.find_blob(entry.id())?;
+                let content = super::checkout::smudged(&repo, file, entry.id())?;
                 let target = workdir.join(rel);
                 if let Some(parent) = target.parent() {
                     std::fs::create_dir_all(parent)?;
                 }
-                std::fs::write(&target, blob.content())?;
+                std::fs::write(&target, content)?;
                 set_executable(&target, entry.filemode() == 0o100755);
                 restored.push(file.clone());
             }

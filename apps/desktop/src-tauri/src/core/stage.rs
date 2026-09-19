@@ -208,6 +208,7 @@ pub fn discard_staged_all(path: &str) -> AppResult<Vec<String>> {
 }
 
 fn discard_to_head(repo: &git2::Repository, file: &str) -> AppResult<()> {
+    // filters: repaired by the caller, once per batch rather than once per file.
     let head_tree = repo.head().ok().and_then(|h| h.peel_to_tree().ok());
     let in_head = head_tree
         .as_ref()

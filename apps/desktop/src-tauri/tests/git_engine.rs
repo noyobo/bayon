@@ -4258,3 +4258,39 @@ fn a_conflicted_filtered_path_does_not_break_the_repair() {
     assert_eq!(repo.read("asset.bin"), "REAL master\n");
     assert_eq!(core::repo_info(repo.path()).unwrap().state, "clean");
 }
+
+#[cfg(unix)]
+#[test]
+fn stash_restore_files_runs_the_smudge_filter() {
+    let repo = TempRepo::new();
+    install_pointer_filter(&repo);
+    repo.write("asset.bin", "REAL base\n");
+    cli_commit_all(&repo, "base");
+
+    repo.write("asset.bin", "REAL dirty\n");
+    // git's own stash, so the blob is stored in the cleaned form a real LFS
+    // stash has. libgit2 would have stored the working copy verbatim.
+    let stashed = git()
+        .args(["stash", "push", "-q", "-m", "wip"])
+        .current_dir(&repo.dir)
+        .status()
+        .expect("git CLI available");
+    assert!(stashed.success());
+    assert_eq!(repo.read("asset.bin"), "REAL base\n");
+
+    let stored = git()
+        .args(["cat-file", "-p", "stash@{0}:asset.bin"])
+        .current_dir(&repo.dir)
+        .output()
+        .expect("git CLI available");
+    assert_eq!(
+        String::from_utf8(stored.stdout).unwrap(),
+        "PTR dirty\n",
+        "clean filter never ran, so restoring it would be trivially correct"
+    );
+
+    let restored = core::stash_restore_files(repo.path(), 0, &["asset.bin".into()]).unwrap();
+
+    assert_eq!(restored, vec!["asset.bin".to_string()]);
+    assert_eq!(repo.read("asset.bin"), "REAL dirty\n");
+}

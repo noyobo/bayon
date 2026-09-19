@@ -66,6 +66,49 @@ fn smudge_drivers(repo: &Repository) -> Vec<String> {
     drivers
 }
 
+fn owned_by_driver(repo: &Repository, path: &str, drivers: &[String]) -> bool {
+    repo.get_attr(Path::new(path), "filter", git2::AttrCheckFlags::empty())
+        .ok()
+        .flatten()
+        .is_some_and(|driver| drivers.iter().any(|known| known == driver))
+}
+
+/// Blob bytes as git would place them in the working copy, with `path`'s smudge
+/// filter applied. Returns the blob verbatim when no driver owns the path, which
+/// is what libgit2 would have written anyway.
+///
+/// For writes that do not come from the index — restoring one file out of a
+/// stash, say — [`restore_filtered`] cannot help, because it recognises raw
+/// content by comparing against the index blob and this content is a different
+/// one. Filter such bytes on the way out instead.
+pub fn smudged(repo: &Repository, path: &str, oid: Oid) -> AppResult<Vec<u8>> {
+    let raw = repo.find_blob(oid)?.content().to_vec();
+    let Some(workdir) = repo.workdir() else {
+        return Ok(raw);
+    };
+    let drivers = smudge_drivers(repo);
+    if drivers.is_empty() || !owned_by_driver(repo, path, &drivers) {
+        return Ok(raw);
+    }
+    let output = crate::proc::git()
+        .args([
+            "cat-file",
+            "--filters",
+            &format!("--path={path}"),
+            &oid.to_string(),
+        ])
+        .current_dir(workdir)
+        .output()
+        .map_err(|e| AppError::other(format!("could not run git to apply smudge filters: {e}")))?;
+    if !output.status.success() {
+        return Err(AppError::other(format!(
+            "could not apply the smudge filter to {path}:\n{}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
+    Ok(output.stdout)
+}
+
 /// Paths a smudge driver owns whose working copy is still the verbatim blob.
 ///
 /// A smudged file differs from the blob — that is what the driver is for — and
@@ -92,12 +135,7 @@ fn stale_paths(
         let Ok(path) = String::from_utf8(entry.path.clone()) else {
             continue;
         };
-        let owned = repo
-            .get_attr(Path::new(&path), "filter", git2::AttrCheckFlags::empty())
-            .ok()
-            .flatten()
-            .is_some_and(|driver| drivers.iter().any(|known| known == driver));
-        if !owned {
+        if !owned_by_driver(repo, &path, drivers) {
             continue;
         }
         let full = workdir.join(&path);
@@ -191,7 +229,7 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     /// Calls that put bytes in the working copy. libgit2 runs no external filter
-    /// for any of them, so a module that makes one has to repair afterwards.
+    /// for any of them, so a function that makes one has to repair afterwards.
     const WORKTREE_WRITES: &[&str] = &[
         ".checkout_tree(",
         ".checkout_index(",
@@ -202,6 +240,35 @@ mod tests {
         "RepoBuilder",
         ".worktree(",
     ];
+
+    /// Either of these leaves the function in the clear.
+    const REPAIRS: &[&str] = &[
+        "restore_filtered",
+        "checkout::finish",
+        "checkout::smudged",
+        // For a function whose caller repairs once for the whole batch, so that
+        // the sweep does not run per item.
+        "filters: repaired by the caller",
+    ];
+
+    /// Crude, and deliberately so: top-level `fn` lines start at column zero, and
+    /// every call site this guards is a free function. A method inside an `impl`
+    /// would fold into the chunk above it.
+    fn functions(text: &str) -> Vec<String> {
+        let mut chunks = vec![String::new()];
+        for line in text.lines() {
+            if line.starts_with("fn ")
+                || line.starts_with("pub fn ")
+                || line.starts_with("pub(crate) fn ")
+            {
+                chunks.push(String::new());
+            }
+            let last = chunks.last_mut().expect("seeded above");
+            last.push_str(line);
+            last.push('\n');
+        }
+        chunks
+    }
 
     fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
         for entry in std::fs::read_dir(dir).expect("read src dir").flatten() {
@@ -214,14 +281,11 @@ mod tests {
         }
     }
 
-    /// Grepping for `checkout_tree` is how the rebase and clone paths got missed
-    /// the first time — neither one calls it.
-    ///
-    /// ponytail: file-level, like `every_spawn_goes_through_hidden`. Catches a new
-    /// module that writes the working copy and forgets, not a second site added to
-    /// a module that already repairs somewhere.
+    /// Grepping for `checkout_tree` is how the rebase and clone paths got missed,
+    /// and a file-level version of this test then passed `stash_restore_files`
+    /// because its module repaired somewhere else. Hence per function.
     #[test]
-    fn every_module_that_writes_the_worktree_repairs_filters() {
+    fn every_function_that_writes_the_worktree_repairs_filters() {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut files = Vec::new();
         rust_sources(&src, &mut files);
@@ -232,21 +296,31 @@ mod tests {
                 continue;
             }
             let text = std::fs::read_to_string(&file).expect("read source");
-            let writes: Vec<&str> = WORKTREE_WRITES
-                .iter()
-                .copied()
-                .filter(|call| text.contains(call))
-                .collect();
-            if writes.is_empty() {
-                continue;
-            }
-            if !text.contains("restore_filtered") && !text.contains("checkout::finish") {
-                offenders.push(format!("{} ({})", file.display(), writes.join(", ")));
+            for chunk in functions(&text) {
+                // Writing a blob straight out of the object database is the same
+                // hazard without any of the calls above: `stash_restore_files`.
+                let raw_blob_write = chunk.contains("find_blob") && chunk.contains("fs::write(");
+                let writes: Vec<&str> = WORKTREE_WRITES
+                    .iter()
+                    .copied()
+                    .filter(|call| chunk.contains(call))
+                    .collect();
+                if writes.is_empty() && !raw_blob_write {
+                    continue;
+                }
+                if REPAIRS.iter().any(|repair| chunk.contains(repair)) {
+                    continue;
+                }
+                let name = chunk
+                    .lines()
+                    .find(|line| line.contains("fn "))
+                    .unwrap_or("<module header>");
+                offenders.push(format!("{}: {}", file.display(), name.trim()));
             }
         }
         assert!(
             offenders.is_empty(),
-            "writes the working copy without repairing smudge filters \
+            "writes the working copy without applying smudge filters \
              (an LFS repository silently gets pointer files): {}",
             offenders.join("; ")
         );
