@@ -5,7 +5,6 @@ import {
   ContextMenu,
   cn,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   Hint,
   Kbd,
   PaneHeader,
@@ -272,7 +271,22 @@ function TerminalPanelBody() {
       session.terminal.focus();
     }
   };
-  const selectAll = () => activeSession()?.terminal.selectAll();
+  const selectAll = () => {
+    const session = activeSession();
+    if (!session) return;
+    session.terminal.selectAll();
+    session.terminal.focus();
+  };
+  const copyAll = () => {
+    const session = activeSession();
+    if (!session) return;
+    const { terminal } = session;
+    terminal.selectAll();
+    const text = terminal.getSelection();
+    terminal.clearSelection();
+    if (text) void navigator.clipboard.writeText(text);
+    terminal.focus();
+  };
   const clearTerminal = () => {
     const session = activeSession();
     if (!session) return;
@@ -484,6 +498,33 @@ function TerminalPanelBody() {
         </Hint>
         <div className="ml-auto flex h-full min-w-0 items-center">
           <span className="mx-2 min-w-0 truncate font-mono text-[10px] text-faint">{repoPath}</span>
+          <Hint label="Select all">
+            <Button variant="ghost" size="icon-sm" aria-label="Select all" onClick={selectAll}>
+              <TextSelect className="size-3" />
+            </Button>
+          </Hint>
+          <Hint label="Copy all">
+            <Button variant="ghost" size="icon-sm" aria-label="Copy all" onClick={copyAll}>
+              <Copy className="size-3" />
+            </Button>
+          </Hint>
+          <Hint
+            label={
+              <span className="flex items-center gap-1">
+                Clear terminal <Kbd>{modKey()}</Kbd>
+                <Kbd>K</Kbd>
+              </span>
+            }
+          >
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Clear terminal"
+              onClick={clearTerminal}
+            >
+              <Eraser className="size-3" />
+            </Button>
+          </Hint>
           <Hint
             label={
               <span className="flex items-center gap-1">
@@ -533,17 +574,6 @@ function TerminalPanelBody() {
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void paste()}>
               <ClipboardPaste /> Paste
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={selectAll}>
-              <TextSelect /> Select all
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={clearTerminal}>
-              <Eraser /> Clear terminal
-              <span className="ml-auto flex items-center gap-0.5 pl-3">
-                <Kbd>{modKey()}</Kbd>
-                <Kbd>K</Kbd>
-              </span>
             </DropdownMenuItem>
           </ContextMenu>
         )}

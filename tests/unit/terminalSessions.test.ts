@@ -237,6 +237,26 @@ describe('terminal sessions', () => {
       expect(src).toContain('<PaneHeader className="gap-0 overflow-hidden">');
       expect(src).toContain('className="!h-7 px-0"');
     });
+
+    it('puts Select all, Copy all, and Clear in the header; context menu keeps Copy and Paste', () => {
+      const src = readFileSync(
+        join(import.meta.dir, '../../apps/desktop/src/features/terminal/TerminalPanel.tsx'),
+        'utf8',
+      );
+      expect(src).toContain('aria-label="Select all"');
+      expect(src).toContain('aria-label="Copy all"');
+      expect(src).toContain('aria-label="Clear terminal"');
+      expect(src).toContain('onClick={selectAll}');
+      expect(src).toContain('onClick={copyAll}');
+      expect(src).toContain('onClick={clearTerminal}');
+      expect(src).toContain('terminal.selectAll()');
+      expect(src).toContain('terminal.getSelection()');
+      expect(src).toContain('terminal.clearSelection()');
+      expect(src).toContain('<Copy /> Copy');
+      expect(src).toContain('<ClipboardPaste /> Paste');
+      expect(src).not.toMatch(/DropdownMenuItem[^>]*>[\s\S]*Select all/);
+      expect(src).not.toMatch(/DropdownMenuItem[^>]*>[\s\S]*Clear terminal/);
+    });
   });
 
   describe('killTerminalSession', () => {
