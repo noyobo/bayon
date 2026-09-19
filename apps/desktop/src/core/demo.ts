@@ -2265,7 +2265,10 @@ export function demoClearOperation(): void {
 }
 
 /** Merge `feature/lanes` (or any *lane*) re-seeds conflicts; other names succeed. */
-export function demoMerge(name: string): { status: 'ok' | 'conflicts'; message: string } {
+export function demoMerge(name: string): {
+  status: 'ok' | 'conflicts' | 'fast_forward';
+  message: string;
+} {
   if (/lane/i.test(name)) {
     seedDemoConflicts();
     return {
@@ -2273,7 +2276,31 @@ export function demoMerge(name: string): { status: 'ok' | 'conflicts'; message: 
       message: `Merged ${name} with conflicts (demo)`,
     };
   }
+  const head = demoBranches.find((b) => b.isHead && !b.isRemote)?.name;
+  if (head && demoMergeCanFastForward(head, name)) {
+    return { status: 'fast_forward', message: `Fast-forwarded to ${name} (demo)` };
+  }
   return { status: 'ok', message: `Merged ${name} (demo)` };
+}
+
+/** True when `target` (usually HEAD) is a strict ancestor of `source` — same as merge_can_ff. */
+export function demoMergeCanFastForward(target: string, source: string): boolean {
+  if (target === source) return false;
+  const targetOid = demoBranches.find((b) => b.name === target)?.targetOid;
+  const sourceOid = demoBranches.find((b) => b.name === source)?.targetOid;
+  if (!targetOid || !sourceOid || targetOid === sourceOid) return false;
+  const byOid = new Map(ALL_COMMITS.map((c) => [c.oid, c]));
+  const seen = new Set<string>();
+  const stack = [sourceOid];
+  while (stack.length > 0) {
+    const oid = stack.pop()!;
+    if (oid === targetOid) return true;
+    if (seen.has(oid)) continue;
+    seen.add(oid);
+    const commit = byOid.get(oid);
+    if (commit) for (const parent of commit.parents) stack.push(parent);
+  }
+  return false;
 }
 
 export function demoOperationContinue(): { status: 'ok' | 'conflicts'; message: string } {

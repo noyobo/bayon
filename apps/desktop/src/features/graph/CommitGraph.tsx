@@ -35,6 +35,7 @@ import {
   CircleMinus,
   Combine,
   Copy,
+  FastForward,
   Filter,
   FolderTree,
   GitBranch,
@@ -163,6 +164,7 @@ export function CommitGraph() {
   });
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [refMenu, setRefMenu] = useState<RefMenuState | null>(null);
+  const [refMenuFf, setRefMenuFf] = useState<boolean | null>(null);
   const [draggingOid, setDraggingOid] = useState<string | null>(null);
   const [dragOids, setDragOids] = useState<string[]>([]);
   const [ghost, setGhost] = useState<{
@@ -191,6 +193,27 @@ export function CommitGraph() {
 
   const path = repo?.path ?? '';
   const headOid = repo?.headOid ?? commits.find((c) => c.isHead)?.oid ?? '';
+  const refMenuSource =
+    refMenu && (refMenu.ref.kind === 'localBranch' || refMenu.ref.kind === 'remoteBranch')
+      ? refMenu.ref.shorthand
+      : null;
+  useEffect(() => {
+    setRefMenuFf(null);
+    if (!refMenuSource) return;
+    const head = useRepo.getState().repo?.headBranch;
+    if (!head || head === refMenuSource) {
+      setRefMenuFf(false);
+      return;
+    }
+    let cancelled = false;
+    void ipc
+      .mergeCanFastForward(path, head, refMenuSource)
+      .then((ok) => !cancelled && setRefMenuFf(ok))
+      .catch(() => !cancelled && setRefMenuFf(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [path, refMenuSource]);
   const reorderChainList = (() => {
     if (!reorderMode || !headOid) return [] as string[];
     return firstParentChainFromHead(commits, headOid);
@@ -1153,6 +1176,21 @@ export function CommitGraph() {
                 }
               >
                 <GitMerge /> Merge into current branch
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={refMenuFf !== true}
+                onClick={() =>
+                  void act(
+                    `Fast-forward to ${refMenu.ref.shorthand}`,
+                    () => ipc.merge(path, refMenu.ref.shorthand, false),
+                    {
+                      kind: 'merge',
+                      extra: { branch: refMenu.ref.shorthand },
+                    },
+                  )
+                }
+              >
+                <FastForward /> Fast-forward current to this
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() =>

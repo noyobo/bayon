@@ -141,7 +141,14 @@ export async function listen(
   if (!isTauri()) return () => {};
   const { listen } = await import('@tauri-apps/api/event');
   const unlisten = await listen(event, (e) => handler(e.payload));
-  return unlisten;
+  // Tauri's unlisten throws if called twice (`listeners[eventId]` already gone).
+  // Effect cleanups + "already cancelled" paths often hit the same fn twice.
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    void unlisten();
+  };
 }
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -510,7 +517,7 @@ export const ipc = {
     return invoke('merge_message', { path });
   },
   async mergeCanFastForward(path: string, target: string, source: string): Promise<boolean> {
-    if (!isTauri()) return false;
+    if (!isTauri()) return demo.demoMergeCanFastForward(target, source);
     return invoke('merge_can_ff', { path, target, source });
   },
   async rebase(path: string, upstream: string): Promise<OpOutcome> {
