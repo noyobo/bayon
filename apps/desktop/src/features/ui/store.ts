@@ -221,8 +221,6 @@ interface UiState {
   markWorktreeTab: (path: string, isWorktree: boolean) => void;
   setCommitBoxHeight: (height: number | null) => void;
   setWorkspaceLayout: (mode: WorkspaceLayoutMode) => void;
-  setDesktopSurface: (surface: DesktopSurface) => void;
-  setDesktopHistoryOid: (oid: string | null) => void;
   setFileTree: (on: boolean) => void;
   setFileGroup: (on: boolean) => void;
   setFileFilterOpen: (on: boolean) => void;
@@ -413,8 +411,6 @@ export const useUi = create<UiState>()(
               ? { workspaceLayout, desktopSurface: 'changes' as const }
               : { workspaceLayout },
         ),
-      setDesktopSurface: (desktopSurface) => set({ desktopSurface }),
-      setDesktopHistoryOid: (desktopHistoryOid) => set({ desktopHistoryOid }),
       setFileTree: (fileTree) => set({ fileTree }),
       setFileGroup: (fileGroup) => set({ fileGroup }),
       setFileFilterOpen: (on) =>

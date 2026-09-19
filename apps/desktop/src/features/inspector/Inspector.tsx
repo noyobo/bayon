@@ -8,6 +8,7 @@ import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject, followFileSubject } from '@/features/ui/workspace';
+import { hideWorkingCopyChrome as chromeHidden } from '@/features/ui/workspaceNavigation';
 import { InspectorFileListTools } from './InspectorFileListTools';
 
 const WorkingCopyPanel = lazy(() =>
@@ -24,7 +25,7 @@ export function Inspector() {
   const repoPath = useRepo((s) => s.repo?.path);
   const workspaceLayout = useUi((s) => s.workspaceLayout);
   /** Desktop Changes tabs own the Working copy chrome — skip the duplicate PaneHeader. */
-  const hideWorkingCopyChrome = workspaceLayout === 'desktop' && !inspectorOid;
+  const hideWorkingCopyChrome = chromeHidden(workspaceLayout, inspectorOid);
 
   const [commit, setCommit] = useState<CommitInfo | null>(null);
   const [diffs, setDiffs] = useState<CommitFileInfo[]>([]);

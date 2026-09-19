@@ -29,8 +29,8 @@ import { useForge } from '@/features/forge/store';
 import { fetchOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
-import { switchDesktopSurface } from '@/features/ui/desktopSurface';
 import { useUi } from '@/features/ui/store';
+import { enterDesktop } from '@/features/ui/workspaceNavigation';
 import {
   autoFetchPeriodLabel,
   capCount,
@@ -270,9 +270,8 @@ export function StatusBar() {
           aria-label="Desktop layout"
           aria-pressed={workspaceLayout === 'desktop'}
           onClick={() => {
-            const prev = useUi.getState().workspaceLayout;
-            setWorkspaceLayout('desktop');
-            if (prev !== 'desktop') switchDesktopSurface('changes');
+            if (useUi.getState().workspaceLayout === 'desktop') setWorkspaceLayout('desktop');
+            else enterDesktop();
           }}
         >
           <PanelLeft className="size-3" />

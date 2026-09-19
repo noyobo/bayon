@@ -25,6 +25,7 @@ import {
 import React, { useEffect, useState } from 'react';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
+import { focusableRegions } from '@/features/ui/workspaceNavigation';
 import { modKey } from '@/shared/utils';
 import { PaletteItem, PaletteShell, visiblePaletteItems } from './PaletteShell';
 import { TagPlus } from './TagPlus';
@@ -73,7 +74,7 @@ function PanelsDialogBody() {
 
   const workspaceLayout = useUi((s) => s.workspaceLayout);
   const desktopSurface = useUi((s) => s.desktopSurface);
-  const hideGraphFocus = workspaceLayout === 'desktop' && desktopSurface === 'changes';
+  const hideGraphFocus = !focusableRegions(workspaceLayout, desktopSurface).includes('graph');
 
   const panels: PanelEntry[] = [
     {

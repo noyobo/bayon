@@ -39,7 +39,8 @@ describe('Desktop layout mode', () => {
     );
     expect(tabs).toContain('role="tablist"');
     expect(tabs).toContain('role="tab"');
-    expect(tabs).toContain('switchDesktopSurface');
+    expect(tabs).toContain('showChanges');
+    expect(tabs).toContain('showHistory');
     expect(tabs).toContain("'CHANGES'");
     expect(tabs).toContain("'HISTORY'");
     expect(tabs).toContain('PaneHeader');
@@ -69,7 +70,7 @@ describe('Desktop layout mode', () => {
       'utf8',
     );
     expect(inspector).toContain('hideWorkingCopyChrome');
-    expect(inspector).toContain("workspaceLayout === 'desktop' && !inspectorOid");
+    expect(inspector).toContain('chromeHidden');
     expect(inspector).toContain('InspectorFileListTools');
   });
 
@@ -78,26 +79,24 @@ describe('Desktop layout mode', () => {
       join(root, 'apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
     );
-    expect(graph).toContain("workspaceLayout !== 'desktop'");
+    expect(graph).toContain('graphShowsWip');
     expect(graph).toContain('{hasWip ? (');
     const store = readFileSync(join(root, 'apps/desktop/src/features/graph/store.ts'), 'utf8');
-    expect(store).toContain("workspaceLayout === 'desktop'");
-    expect(store).toContain('WIP lives on the Changes tab');
+    expect(store).toContain('graphShowsWip');
   });
 
   it('menu and WIP route Desktop surfaces', () => {
     const menu = readFileSync(join(root, 'apps/desktop/src/features/menu/menuHandler.ts'), 'utf8');
-    expect(menu).toContain("ui.workspaceLayout === 'desktop'");
-    expect(menu).toContain("switchDesktopSurface('changes')");
-    expect(menu).toContain("switchDesktopSurface('history')");
+    expect(menu).toContain('showChanges()');
+    expect(menu).toContain('showHistory()');
+    expect(menu).not.toContain("workspaceLayout === 'desktop'");
     const wip = readFileSync(join(root, 'apps/desktop/src/features/graph/WipRow.tsx'), 'utf8');
-    expect(wip).toContain("desktopSurface === 'history'");
-    expect(wip).toContain("switchDesktopSurface('changes')");
+    expect(wip).toContain('showChanges()');
   });
 
   it('Go to Panel omits Graph on Desktop Changes', () => {
     const panels = readFileSync(join(root, 'apps/desktop/src/components/PanelsDialog.tsx'), 'utf8');
     expect(panels).toContain('hideGraphFocus');
-    expect(panels).toContain("desktopSurface === 'changes'");
+    expect(panels).toContain('focusableRegions');
   });
 });

@@ -1,7 +1,7 @@
 import { cn, PaneHeader } from '@angkorgit/design-system';
 import { useRepo } from '@/features/repository/store';
-import { switchDesktopSurface } from './desktopSurface';
 import { type DesktopSurface } from './store';
+import { showChanges, showHistory } from './workspaceNavigation';
 
 const SURFACES: { id: DesktopSurface; label: string }[] = [
   { id: 'changes', label: 'CHANGES' },
@@ -40,7 +40,7 @@ export function DesktopSurfaceTabs({ surface }: { surface: DesktopSurface }) {
                   ? 'font-semibold text-foreground'
                   : 'font-medium text-muted hover:text-foreground',
               )}
-              onClick={() => switchDesktopSurface(tab.id)}
+              onClick={() => (tab.id === 'changes' ? showChanges() : showHistory())}
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
@@ -49,7 +49,8 @@ export function DesktopSurfaceTabs({ surface }: { surface: DesktopSurface }) {
                   e.key === 'ArrowRight'
                     ? SURFACES[(i + 1) % SURFACES.length]
                     : SURFACES[(i - 1 + SURFACES.length) % SURFACES.length];
-                switchDesktopSurface(next.id);
+                if (next.id === 'changes') showChanges();
+                else showHistory();
                 requestAnimationFrame(() => {
                   document.getElementById(`desktop-tab-${next.id}`)?.focus();
                 });

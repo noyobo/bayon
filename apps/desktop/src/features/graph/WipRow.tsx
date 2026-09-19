@@ -4,9 +4,9 @@ import { type ReactNode } from 'react';
 import { stickyGlassClass } from '@/components/StickyListHeader';
 import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
 import { useRepo } from '@/features/repository/store';
-import { switchDesktopSurface } from '@/features/ui/desktopSurface';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
+import { showChanges } from '@/features/ui/workspaceNavigation';
 import { modKey } from '@/shared/utils';
 import {
   contentInsetFor,
@@ -76,7 +76,7 @@ export function WipRow({
   const focusWorkingCopy = () => {
     const ui = useUi.getState();
     if (ui.workspaceLayout === 'desktop' && ui.desktopSurface === 'history') {
-      switchDesktopSurface('changes');
+      showChanges();
       return;
     }
     select(null);
