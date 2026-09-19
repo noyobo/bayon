@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { demoFileDiffFor, demoFileText } from '../../apps/desktop/src/core/demo';
 import { DiffViewer } from '../../apps/desktop/src/features/diff/DiffViewer';
@@ -13,6 +14,7 @@ import {
   flatRowsHeight,
   flattenInlineDiff,
   flattenSplitDiff,
+  VirtualSplitDiff,
   virtualDiffKey,
 } from '../../apps/desktop/src/features/diff/VirtualDiff';
 import { useUi } from '../../apps/desktop/src/features/ui/store';
@@ -171,5 +173,62 @@ describe('split diff rows', () => {
     );
 
     await waitFor(() => expect(view.getAllByText('EOF')).toHaveLength(2));
+  });
+
+  it('paints lines below the first window after the scrollport moves', async () => {
+    const count = 400;
+    const lines: DiffLine[] = Array.from({ length: count }, (_, i) => ({
+      kind: 'deletion',
+      oldLineNo: i + 1,
+      newLineNo: null,
+      content: `marker-line-${i}`,
+    }));
+    const diff = file(lines);
+    diff.status = 'deleted';
+    diff.hunks[0].header = `@@ -1,${count} +0,0 @@`;
+    diff.hunks[0].oldLines = count;
+    diff.hunks[0].newStart = 0;
+    diff.hunks[0].newLines = 0;
+    diff.deletions = count;
+
+    const scroll = document.createElement('div');
+    Object.defineProperties(scroll, {
+      clientWidth: { configurable: true, value: 800 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    document.body.append(scroll);
+    const scrollRef = { current: scroll };
+
+    const view = render(
+      createElement(VirtualSplitDiff, {
+        diff,
+        scrollRef,
+        language: null,
+        useWordDiff: false,
+      }),
+      { container: scroll },
+    );
+
+    expect(view.getAllByText('marker-line-0').length).toBeGreaterThan(0);
+    expect(view.queryByText('marker-line-200')).toBeNull();
+
+    scroll.scrollTop = 200 * 20;
+    await act(async () => {
+      scroll.dispatchEvent(new Event('scroll', { bubbles: true }));
+    });
+
+    await waitFor(() => expect(view.queryByText('marker-line-200')).not.toBeNull());
+  });
+
+  it('opts virtual diff painters out of the React Compiler', () => {
+    const src = readFileSync(
+      new URL('../../apps/desktop/src/features/diff/VirtualDiff.tsx', import.meta.url),
+      'utf8',
+    );
+    for (const name of ['VirtualInlineDiffView', 'VirtualSplitDiffView']) {
+      const start = src.indexOf(`function ${name}`);
+      const brace = src.indexOf('{', start);
+      expect(src.slice(brace, brace + 40)).toContain("'use no memo'");
+    }
   });
 });

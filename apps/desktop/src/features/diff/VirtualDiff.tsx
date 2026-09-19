@@ -651,6 +651,8 @@ export function isChromeFlushTop(index: number): boolean {
   return index === 0;
 }
 
+// 'use no memo': the compiler caches getVirtualItems() on the stable virtualizer,
+// so a long file stays on the first window (~viewport + overscan).
 export function VirtualInlineDiffView({
   rows,
   language,
@@ -665,6 +667,7 @@ export function VirtualInlineDiffView({
   commentEpoch,
   closeBottom = false,
 }: CommonProps<InlineFlatRow>) {
+  'use no memo';
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
   const items = virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(rows));
@@ -1038,7 +1041,9 @@ function SplitHalf({
   );
 }
 
+// Same opt-out as VirtualInlineDiffView — split is the yarn-delete path.
 export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
+  'use no memo';
   const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef);
   const items =
     props.rows.length <= EAGER_SPLIT_ROW_LIMIT

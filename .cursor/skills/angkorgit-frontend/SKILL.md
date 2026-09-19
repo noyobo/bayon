@@ -18,7 +18,7 @@ UI work in **demo mode** (`bun run dev`) unless the bug is Tauri/libgit2-only.
 
 Pinned: **`react@19.3`**. Before adopting a new 19.x API (View Transitions, Activity, `useEffectEvent`, Actions, …), read the local mirrors in [`docs/react/`](../../../docs/react/README.md) — start with that README’s **AngKorGit usage** table, then the matching release note (`19.3.0.md`, `19.2.0.md`, …). Do not invent patterns from memory when the note is in-tree.
 
-**React Compiler (in use):** Enabled via `jsc.transform.reactCompiler: true` in `apps/desktop/rspack.config.js` (`builtin:swc-loader`). Do **not** add `useCallback` / `useMemo` / `React.memo` by default — the compiler memoizes. Keep a hook only when you need a stable identity the compiler cannot infer (rare; e.g. some external lib APIs), or for expensive pure work that is clearly not a React component/hook boundary. Prefer plain functions and inline handlers.
+**React Compiler (in use):** Enabled via `jsc.transform.reactCompiler: true` in `apps/desktop/rspack.config.js` (`builtin:swc-loader`). Do **not** add `useCallback` / `useMemo` / `React.memo` by default — the compiler memoizes. Keep a hook only when you need a stable identity the compiler cannot infer (rare; e.g. some external lib APIs), or for expensive pure work that is clearly not a React component/hook boundary. Prefer plain functions and inline handlers. Virtual painters that call `getVirtualItems()` must start with `'use no memo'` — the compiler caches that call on the stable virtualizer instance, so the first window never scrolls.
 
 **Activity / useEffectEvent:** Available; use only when the 19.2 note’s problem matches (keep hidden UI state / Effect-event without re-subscribe). Not a default for every conditional pane.
 

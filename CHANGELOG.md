@@ -16,6 +16,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Large diffs keep painting past the first screen.** The React Compiler cached `getVirtualItems()` on the stable virtualizer, so scrolling a long file (the yarn delete) left only the first window — about forty rows — and blank space below. Inline and split painters opt out.
 - **Diff Expand no longer flashes when switching files.** A Diff document owns load and file text; the previous FileDiff stays until the next arrives, and late Expand text measures in place instead of remounting the virtual list (#122).
 - **Diff Minimap and N/P jump share FlatDiff row heights.** Expand and EOF count toward scroll fractions, matching the virtual list (#123).
 - **Virtual Diff owns remount and the first-row hairline.** DiffViewer passes the FileDiff only; wrap and virtual share `isChromeFlushTop` (#124).
