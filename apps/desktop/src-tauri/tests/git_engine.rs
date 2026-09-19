@@ -1208,6 +1208,60 @@ fn staging_a_broken_symlink_adds_it_to_the_index() {
 }
 
 #[test]
+fn status_marks_submodules_and_leaves_plain_files_unmarked() {
+    let child = TempRepo::new();
+    child.write("lib.txt", "v1\n");
+    commit_all(&child, "child base");
+
+    let parent = TempRepo::new();
+    parent.write("a.txt", "a\n");
+    commit_all(&parent, "parent base");
+
+    // git refuses file:// submodules since CVE-2022-39253 unless asked.
+    let added = git()
+        .args([
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "--quiet",
+            "add",
+            child.path(),
+            "sub",
+        ])
+        .current_dir(&parent.dir)
+        .status()
+        .expect("git CLI available");
+    assert!(added.success(), "git submodule add failed");
+    commit_all(&parent, "add submodule");
+    assert!(core::status(parent.path()).unwrap().files.is_empty());
+
+    // A commit inside the checkout moves the pointer the parent records.
+    std::fs::write(parent.dir.join("sub").join("lib.txt"), "v2\n").unwrap();
+    let bumped = git()
+        .args(["commit", "-q", "-am", "bump submodule"])
+        .current_dir(parent.dir.join("sub"))
+        .status()
+        .expect("git CLI available");
+    assert!(bumped.success());
+
+    parent.write("a.txt", "changed\n");
+    let status = core::status(parent.path()).unwrap();
+
+    let sub = status
+        .files
+        .iter()
+        .find(|f| f.path == "sub")
+        .expect("submodule shows up in status");
+    assert_eq!(sub.is_submodule, Some(true));
+    assert_eq!(sub.submodule_pointer_changed, Some(true));
+
+    let plain = status.files.iter().find(|f| f.path == "a.txt").unwrap();
+    assert_eq!(plain.is_submodule, None);
+    assert_eq!(plain.submodule_pointer_changed, None);
+    assert_eq!(plain.unstaged.as_deref(), Some("modified"));
+}
+
+#[test]
 fn reset_rejects_unknown_mode() {
     let repo = TempRepo::new();
     repo.write("a.txt", "v1\n");

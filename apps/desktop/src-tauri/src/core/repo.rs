@@ -1,8 +1,11 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use git2::{Repository, RepositoryState, StatusOptions, SubmoduleIgnore};
+use serde_json::json;
 
 use crate::error::{AppError, AppResult};
+use crate::logger::PerfSpan;
 
 use super::types::{FileStatus, RepositoryInfo, StatusSummary};
 
@@ -149,7 +152,9 @@ fn check_submodule_status(repo: &Repository, path: &str) -> Option<(bool, bool, 
 }
 
 pub fn status(path: &str) -> AppResult<StatusSummary> {
+    let mut span = PerfSpan::new("repo.status");
     let repo = open(path)?;
+    span.mark("open");
     let mut opts = StatusOptions::new();
     opts.include_untracked(true)
         .recurse_untracked_dirs(true)
@@ -158,6 +163,20 @@ pub fn status(path: &str) -> AppResult<StatusSummary> {
         .include_ignored(false);
 
     let statuses = repo.statuses(Some(&mut opts))?;
+    span.mark("statuses");
+
+    // Reading the submodule map once beats asking per changed file: libgit2
+    // rebuilds it from .gitmodules, the index and HEAD on every query.
+    let submodule_paths: HashSet<String> = repo
+        .submodules()
+        .map(|subs| {
+            subs.iter()
+                .filter_map(|sub| sub.path().to_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    span.mark("submodules");
+
     let mut files = Vec::with_capacity(statuses.len());
     for entry in statuses.iter() {
         let s = entry.status();
@@ -175,9 +194,13 @@ pub fn status(path: &str) -> AppResult<StatusSummary> {
             .filter(|old| *old != path);
 
         let (is_submodule, submodule_pointer_changed, submodule_has_changes) =
-            check_submodule_status(&repo, &path)
-                .map(|(is_sub, ptr, changes)| (Some(is_sub), Some(ptr), Some(changes)))
-                .unwrap_or((None, None, None));
+            if submodule_paths.contains(&path) {
+                check_submodule_status(&repo, &path)
+                    .map(|(is_sub, ptr, changes)| (Some(is_sub), Some(ptr), Some(changes)))
+                    .unwrap_or((None, None, None))
+            } else {
+                (None, None, None)
+            };
 
         files.push(FileStatus {
             path,
@@ -190,7 +213,17 @@ pub fn status(path: &str) -> AppResult<StatusSummary> {
         });
     }
 
+    span.mark("collect");
+
     let (branch, ahead, behind) = upstream_divergence(&repo);
+    span.mark("divergence");
+
+    span.finish(json!({
+        "files": files.len(),
+        "ahead": ahead,
+        "behind": behind,
+    }));
+
     Ok(StatusSummary {
         files,
         branch,
