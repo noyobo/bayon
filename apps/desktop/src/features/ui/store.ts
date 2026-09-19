@@ -43,6 +43,7 @@ export type DialogKind =
   | 'cherryPick'
   | 'createWorktree'
   | 'editRemotes'
+  | 'commitBox'
   | null;
 
 export type CommandPaletteMode =

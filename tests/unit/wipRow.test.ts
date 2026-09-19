@@ -21,9 +21,9 @@ describe('WipRow', () => {
 
   it('focuses the commit box from a nested button', () => {
     expect(src).toContain('role="row"');
-    expect(src).toContain('Focus commit message');
+    expect(src).toContain('Commit message');
     expect(src).toContain('stopPropagation');
-    expect(src).toContain('focusCommitSummary');
+    expect(src).toContain('focusOrOpenCommitBox');
     expect(src).not.toContain('role="button"');
   });
 

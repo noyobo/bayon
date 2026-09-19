@@ -8,7 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
-- **Settings can hide the Working Copy commit box.** Git → Commit box (on by default). Turn it off for more file-list space; Amend, empty commit, and merge still open the box when those modes need it (#131).
+- **Settings can hide the Working Copy commit box.** Appearance → Commit box (on by default). Turn it off for more file-list space; Amend, empty commit, and merge still open the box when those modes need it. ⌘K → Commit box… opens the same form in a dialog; the WIP message button and ⌘G do the same when the inline box is hidden (#131).
 
 ### Changed
 

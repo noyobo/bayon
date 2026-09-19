@@ -43,6 +43,7 @@ import {
   Layers2,
   ListRestart,
   MessageCircleCode,
+  MessageCirclePlus,
   MessageCircleReply,
   Moon,
   Palette,
@@ -68,6 +69,7 @@ import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
 import { ipc, openExternal, pickDirectory } from '@/core/ipc';
 import { logger } from '@/core/logger';
+import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
 import { useCommitDraft } from '@/features/commit/store';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
@@ -1077,6 +1079,15 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               />
             )}
             <PaletteItem
+              icon={<MessageCirclePlus />}
+              label="Commit box…"
+              keywords={['commit message', 'summary', 'description']}
+              onSelect={() => {
+                close();
+                openDialog('commitBox');
+              }}
+            />
+            <PaletteItem
               icon={<MessageCircleReply />}
               label="Amend last commit"
               onSelect={() => {
@@ -1092,7 +1103,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               hint={`${modKey()}G`}
               onSelect={() => {
                 close();
-                useUi.getState().focusCommitSummary();
+                focusOrOpenCommitBox();
               }}
             />
             {nextUndo && (

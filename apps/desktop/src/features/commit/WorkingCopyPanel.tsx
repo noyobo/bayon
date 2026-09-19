@@ -1028,7 +1028,7 @@ export function WorkingCopyPanel() {
             <MessageCirclePlus className="size-3" /> Create empty commit…
           </Button>
         </div>
-      ) : showCommitBox || amend || allowEmpty || repo?.state === 'merge' ? (
+      ) : showCommitBox || amend || allowEmpty ? (
         <div
           className="relative shrink-0 border-t border-border-subtle p-3"
           onKeyDown={(event) => {
@@ -1286,6 +1286,27 @@ export function WorkingCopyPanel() {
               </Button>
             </Hint>
           </div>
+        </div>
+      ) : repo?.state === 'merge' ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-1 border-t border-border-subtle px-3 py-2">
+          <Hint label="Reset the working copy to the state before the merge started">
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-danger hover:text-danger"
+              onClick={() => void abortMergeFlow(path)}
+            >
+              Abort merge
+            </Button>
+          </Hint>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto text-muted"
+            onClick={() => useUi.getState().openDialog('commitBox')}
+          >
+            <MessageCirclePlus className="size-3" /> Commit…
+          </Button>
         </div>
       ) : null}
 

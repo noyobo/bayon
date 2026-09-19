@@ -1,4 +1,5 @@
 import { CommandPalette } from '@/components/CommandPalette';
+import { CommitBoxDialog } from '@/features/commit/CommitBoxDialog';
 import { CreatePrDialog } from '@/features/forge/CreatePrDialog';
 import { InteractiveRebaseDialog } from '@/features/graph/InteractiveRebaseDialog';
 import { SquashCommitsDialog } from '@/features/graph/SquashCommitsDialog';
@@ -18,6 +19,7 @@ export function RepoOverlays({ onRefresh }: { onRefresh: () => Promise<void> }) 
       <CommandPalette onRefresh={onRefresh} />
       <SettingsDialog />
       <RepoDialogs onDone={onRefresh} />
+      <CommitBoxDialog />
       <CreatePrDialog />
       <CreateWorktreeDialog />
       <InteractiveRebaseDialog />

@@ -98,7 +98,7 @@ const SECTIONS: Array<{
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, accent color, zoom and motion',
+    description: 'Theme, accent color, zoom, motion and Working Copy',
     icon: Palette,
   },
   {
@@ -1137,6 +1137,17 @@ export function SettingsDialog() {
                       />
                     }
                   />
+
+                  <SettingCard
+                    title="Commit box"
+                    description="Show the summary, description, and commit actions at the bottom of Working Copy. When off, use ⌘K → Commit box… or the WIP message button."
+                    action={
+                      <Switch
+                        checked={settings.showCommitBox}
+                        onCheckedChange={(v) => settings.setShowCommitBox(v === true)}
+                      />
+                    }
+                  />
                 </div>
               )}
 
@@ -1170,17 +1181,6 @@ export function SettingsDialog() {
                       <Switch
                         checked={settings.showPullRequests}
                         onCheckedChange={settings.setShowPullRequests}
-                      />
-                    }
-                  />
-
-                  <SettingCard
-                    title="Commit box"
-                    description="Show the summary, description, and commit actions at the bottom of Working Copy. Turn off for more room in the file list; Amend and empty commit still open the box when you need them."
-                    action={
-                      <Switch
-                        checked={settings.showCommitBox}
-                        onCheckedChange={settings.setShowCommitBox}
                       />
                     }
                   />

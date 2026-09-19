@@ -2,6 +2,7 @@ import { Badge, Button, cn, Hint } from '@angkorgit/design-system';
 import { AlertTriangle, CircleCheck, FileDiff, MessageCircleCode, Pencil } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { stickyGlassClass } from '@/components/StickyListHeader';
+import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
@@ -78,16 +79,16 @@ export function WipRow({
   };
 
   const focusMessageButton = (
-    <Hint label={`Focus commit message (${modKey()}G)`}>
+    <Hint label={`Commit message (${modKey()}G)`}>
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
-        aria-label="Focus commit message"
+        aria-label="Commit message"
         onClick={(event) => {
           event.stopPropagation();
           focusWorkingCopy();
-          useUi.getState().focusCommitSummary();
+          focusOrOpenCommitBox();
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >

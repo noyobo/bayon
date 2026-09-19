@@ -5,6 +5,7 @@ import { StatusBar } from '@/components/StatusBar';
 import { TitleBarOverlay } from '@/components/TitleBarOverlay';
 import { Toolbar } from '@/components/Toolbar';
 import { commitShortcut } from '@/features/commit/commitShortcut';
+import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
 import { editorCloseShortcut } from '@/features/editor/editorClose';
 import { useGraph } from '@/features/graph/store';
 import { useUi } from '@/features/ui/store';
@@ -258,7 +259,7 @@ export function RepositoryPage() {
     },
 
     // Commit flow - Desktop-aligned
-    { combo: 'mod+g', handler: () => useUi.getState().focusCommitSummary() }, // Focus commit summary (Desktop: Cmd+G)
+    { combo: 'mod+g', handler: () => focusOrOpenCommitBox() }, // Focus commit summary / open commit box dialog
 
     // View on forge - git-open equivalent (Desktop: Cmd+Shift+G)
     {
