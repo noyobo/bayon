@@ -1,0 +1,13 @@
+---
+description: Do not post on the upstream repo or put upstream repository links in commits, issues, or comments. Use plain text unless this turn explicitly asks.
+alwaysApply: true
+---
+
+# No upstream repo posts or links
+
+Unless this turn's message explicitly says so:
+
+- Do not comment, file issues, open PRs, or otherwise post on the upstream repo (`cheat2001/angkorgit`).
+- Do not put upstream repository URLs in commits, issues, PRs, comments, or docs written this turn.
+
+Name the version, commit, or file in plain text instead (for example `upstream v0.15.0`, `b3faaf1`). This-repo issues and comments on `noyobo/angkorgit` are fine.
