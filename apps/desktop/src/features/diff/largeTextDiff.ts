@@ -27,26 +27,3 @@ function* hunkContents(diff: FileDiff): Iterable<string> {
     for (const line of hunk.lines) yield line.content;
   }
 }
-
-/** Session-only. DiffViewer unmounts on file switch; this is what Show Diff survives. */
-const revealed = new Set<string>();
-
-export function revealLargeDiff(path: string): void {
-  revealed.add(path);
-}
-
-export function isLargeDiffRevealed(path: string): boolean {
-  return revealed.has(path);
-}
-
-export function isGatedLargeText(path: string, lines: Iterable<string>): boolean {
-  return isLargeTextLines(lines) && !revealed.has(path);
-}
-
-export function isGatedLargeTextDiff(diff: FileDiff): boolean {
-  return isLargeTextDiff(diff) && !revealed.has(diff.path);
-}
-
-export function resetRevealedLargeDiffs(): void {
-  revealed.clear();
-}

@@ -28,7 +28,7 @@ describe('demoFileBlame', () => {
     expect(blame.lines[0]).toContain(added?.path.split('/').pop() ?? '');
   });
 
-  it('gates the yarn deletion like a large text diff', () => {
+  it('keeps the yarn deletion as a long-line fixture', () => {
     const blame = demoFileBlame(DEMO_LARGE_DELETE_PATH, 'abc');
     expect(isLargeTextLines(blame.lines)).toBe(true);
   });

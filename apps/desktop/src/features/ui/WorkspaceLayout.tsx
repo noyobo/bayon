@@ -130,7 +130,7 @@ function FileViewHost({
       </Suspense>
     );
   if (fileView)
-    // No spinner: Diff is warmed on idle, and large text already waits on Show Diff.
+    // No spinner: Diff is warmed on idle. Large text paints immediately; lines stay windowed.
     // A fallback spinner was a second flash after the file was already selected.
     return (
       <Suspense fallback={null}>

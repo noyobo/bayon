@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDownFromLine, ArrowUpFromLine, ListChevronsUpDown } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayLineContent, MONO_CHAR_W, windowedLineContent } from '@/shared/highlight';
+import { DiffGutter, eofRule, hunkHeaderTextClass, hunkRule, LINE_H, placedRow } from './diffRow';
 import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared';
 import {
   attachesToHunkHeader,
@@ -14,8 +15,7 @@ import {
   unmodifiedLabel,
 } from './textDiffExpansion';
 
-export const LINE_H = 20;
-export const HEADER_H = 28;
+export { LINE_H } from './diffRow';
 /** Solo expand control matches a code line; stacked long-gap uses two. */
 export const EXPAND_H = LINE_H;
 export const EXPAND_BOTH_H = LINE_H * 2;
@@ -27,11 +27,7 @@ export function expandRowHeight(buttons: ExpandButton[]): number {
 
 export function flatRowHeight(row: FlatRow): number {
   if (row.kind === 'expand') return expandRowHeight(row.buttons);
-  if (row.kind === 'header') {
-    // Expand Up / All share the header row — match code-line height, not chrome.
-    if (row.buttons?.length) return expandRowHeight(row.buttons);
-    return HEADER_H;
-  }
+  if (row.kind === 'header' && row.buttons?.length) return expandRowHeight(row.buttons);
   return LINE_H;
 }
 
@@ -245,19 +241,6 @@ function* rowContents(rows: FlatRow[]): Iterable<string> {
 
 const ROW_W: React.CSSProperties = { width: '100%', overflow: 'hidden' };
 
-function GutterCell({ text, className }: { text: string; className?: string }) {
-  return (
-    <span
-      className={cn(
-        'block w-10 pr-1.5 text-right font-mono text-[10px] leading-5 text-faint',
-        className,
-      )}
-    >
-      {text}
-    </span>
-  );
-}
-
 function marker(kind: DiffLine['kind']): { char: string; cls: string } {
   if (kind === 'addition') return { char: '+', cls: 'text-success' };
   if (kind === 'deletion') return { char: '−', cls: 'text-danger' };
@@ -372,10 +355,8 @@ function rowShell(
   const tint = overlayTint(
     (row.kind !== 'expand' && row.hunkIndex === hoverHunk) || rowFlashed(row, flashLines),
   );
-  if (row.kind === 'header' || row.kind === 'expand') {
-    return cn(flushTop ? 'border-b' : 'border-y', 'border-border-subtle bg-surface-raised', tint);
-  }
-  if (row.kind === 'eof') return 'border-t border-border-subtle bg-surface';
+  if (row.kind === 'header' || row.kind === 'expand') return cn(hunkRule(flushTop), tint);
+  if (row.kind === 'eof') return eofRule();
   if (row.kind === 'line') return cn(lineBg(row.line.kind), tint);
   return tint;
 }
@@ -640,7 +621,7 @@ function HeaderContent({
 }) {
   return (
     <div className="flex h-full w-full max-w-full items-center gap-2 px-3">
-      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-info">{header}</span>
+      <span className={hunkHeaderTextClass}>{header}</span>
       {hunkActions?.(hunkIndex)}
     </div>
   );
@@ -689,15 +670,15 @@ export function VirtualInlineDiff({
                 'absolute left-0 flex w-full',
                 rowShell(row, hoverHunk, flashLines, item.index === 0),
               )}
-              style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+              style={placedRow(item.start, item.size)}
             >
               {row.kind === 'line' && (
                 <Fragment>
-                  <GutterCell
+                  <DiffGutter
                     text={row.line.oldLineNo?.toString() ?? ''}
                     className="border-r border-border-subtle"
                   />
-                  <GutterCell
+                  <DiffGutter
                     text={row.line.newLineNo?.toString() ?? ''}
                     className="border-r border-border-subtle"
                   />
@@ -713,8 +694,8 @@ export function VirtualInlineDiff({
               )}
               {row.kind === 'eof' && (
                 <Fragment>
-                  <GutterCell text="EOF" className="border-r border-border-subtle" />
-                  <GutterCell text="EOF" className="border-r border-border-subtle" />
+                  <DiffGutter text="EOF" className="border-r border-border-subtle" />
+                  <DiffGutter text="EOF" className="border-r border-border-subtle" />
                 </Fragment>
               )}
               {row.kind === 'header' && row.buttons && onExpand && (
@@ -745,7 +726,7 @@ export function VirtualInlineDiff({
                   'absolute left-0 w-full',
                   rowShell(row, hoverHunk, flashLines, item.index === 0),
                 )}
-                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+                style={placedRow(item.start, item.size)}
               />
             );
           })}
@@ -764,9 +745,7 @@ export function VirtualInlineDiff({
                 key={item.key}
                 className="absolute left-0"
                 style={{
-                  top: 0,
-                  height: item.size,
-                  transform: `translateY(${item.start}px)`,
+                  ...placedRow(item.start, item.size),
                   ...ROW_W,
                 }}
                 onContextMenu={
@@ -797,7 +776,7 @@ export function VirtualInlineDiff({
               <div
                 key={item.key}
                 className={cn('absolute left-0 w-full', overlayTint(row.hunkIndex === hoverHunk))}
-                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+                style={placedRow(item.start, item.size)}
               >
                 <HeaderContent
                   header={row.header}
@@ -812,7 +791,7 @@ export function VirtualInlineDiff({
               <div
                 key={item.key}
                 className="absolute left-0 w-full"
-                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+                style={placedRow(item.start, item.size)}
               >
                 <ExpandCaption hidden={row.hidden} />
               </div>
@@ -862,10 +841,8 @@ function SplitHalf({
           ? side === 'old' && hovered
           : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition')),
     );
-    if (row.kind === 'header' || row.kind === 'expand') {
-      return cn(flushTop ? 'border-b' : 'border-y', 'border-border-subtle bg-surface-raised', tint);
-    }
-    if (row.kind === 'eof') return 'border-t border-border-subtle bg-surface';
+    if (row.kind === 'header' || row.kind === 'expand') return cn(hunkRule(flushTop), tint);
+    if (row.kind === 'eof') return eofRule();
     if (row.kind !== 'pair') return tint;
     if (!line) return 'bg-surface-raised';
     return cn(
@@ -893,14 +870,14 @@ function SplitHalf({
             <div
               key={item.key}
               className={cn('absolute left-0 w-full', bgOf(row, item.index === 0))}
-              style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+              style={placedRow(item.start, item.size)}
             >
               {line && (
-                <GutterCell
+                <DiffGutter
                   text={(side === 'old' ? line.oldLineNo : line.newLineNo)?.toString() ?? ''}
                 />
               )}
-              {row.kind === 'eof' && <GutterCell text="EOF" />}
+              {row.kind === 'eof' && <DiffGutter text="EOF" />}
               {row.kind === 'header' && row.buttons && onExpand && (
                 <ExpandBar
                   hunkIndex={row.hunkIndex}
@@ -935,7 +912,7 @@ function SplitHalf({
               <div
                 key={item.key}
                 className={cn('absolute left-0 w-full', bgOf(row, item.index === 0))}
-                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+                style={placedRow(item.start, item.size)}
               />
             );
           })}
@@ -956,9 +933,7 @@ function SplitHalf({
                 key={item.key}
                 className="absolute left-0"
                 style={{
-                  top: 0,
-                  height: item.size,
-                  transform: `translateY(${item.start}px)`,
+                  ...placedRow(item.start, item.size),
                   ...ROW_W,
                 }}
                 onContextMenu={
@@ -992,7 +967,7 @@ function SplitHalf({
                   'absolute left-0 w-full',
                   overlayTint(side === 'old' && row.hunkIndex === hoverHunk),
                 )}
-                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+                style={placedRow(item.start, item.size)}
               >
                 {side === 'old' ? (
                   <HeaderContent
@@ -1009,7 +984,7 @@ function SplitHalf({
               <div
                 key={item.key}
                 className="absolute left-0 w-full"
-                style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
+                style={placedRow(item.start, item.size)}
               >
                 {side === 'old' ? <ExpandCaption hidden={row.hidden} /> : null}
               </div>

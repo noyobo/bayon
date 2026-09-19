@@ -78,8 +78,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).not.toContain('y: 6');
     expect(content).toContain(') : !blame ? (');
     expect(content).not.toContain('top-10');
-    expect(content).toContain('isGatedLargeText');
-    expect(content).toContain('Show Blame');
+    expect(content).not.toContain('Show Blame');
     expect(content).toContain('windowedLineContent');
   });
 
@@ -379,17 +378,16 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(viewer).toContain('hoverHunk');
   });
 
-  it('large diffs wait for a Show Diff button', () => {
+  it('large diffs paint without a Show Diff prompt', () => {
     const fs = require('fs');
     const path = require('path');
     const viewer = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
       'utf8',
     );
-    expect(viewer).toContain('isGatedLargeTextDiff');
-    expect(viewer).toContain('Show Diff');
-    expect(viewer).toContain('The {noun} is too large to be displayed by default.');
-    expect(viewer).toContain('<Button variant="outline" onClick={onShow}>');
+    expect(viewer).not.toContain('isGatedLargeTextDiff');
+    expect(viewer).not.toContain('Show Diff');
+    expect(viewer).toContain('VirtualInlineDiff');
   });
 
   it('Previous/next change stops at the ends, flashes change lines, and drives minimap activeIndex', () => {

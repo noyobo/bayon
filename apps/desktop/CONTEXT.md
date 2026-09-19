@@ -23,11 +23,11 @@ The family of looking at one selected file: Diff, Blame, and File history. It do
 _Avoid_: center view（中间视图）, file preview（口头）, Blame target（一份独立的 file+rev）
 
 **Diff**:
-A File view: a comparison of the selected file. A large text Diff (about 4.4MB, or any line longer than 5,000 characters) stays a blank slate until Show Diff. File history uses that same Diff.
+A File view: a comparison of the selected file. A large text Diff paints immediately; each line is windowed to the viewport. File history uses that same Diff.
 _Avoid_: DiffPanel, center view（中间视图）
 
 **Blame**:
-A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit. A large file stays a blank slate until Show Blame, same gates as Diff.
+A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit. A large file paints immediately, windowed the same way as Diff.
 _Avoid_: Blame panel（当指一块独立工作面）, Blame target（一份独立的 file+rev）, 注解, 追溯（口头）
 
 **Hunk**:

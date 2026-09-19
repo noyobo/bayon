@@ -1,10 +1,19 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { Button, cn, overlayTint, PaneEmpty } from '@angkorgit/design-system';
-import { CircleAlert, FileText } from 'lucide-react';
+import { cn, overlayTint, PaneEmpty } from '@angkorgit/design-system';
+import { FileText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
 import { changeRegionLines } from './DiffMinimap';
+import {
+  DiffGutter,
+  eofRule,
+  hunkHeaderTextClass,
+  hunkRule,
+  LINE_H,
+  rowStyle,
+  seam,
+} from './diffRow';
 import {
   CodeLine,
   gutter,
@@ -14,7 +23,6 @@ import {
   type SearchRanges,
   wrapUnavailable,
 } from './diffShared';
-import { isGatedLargeTextDiff, revealLargeDiff } from './largeTextDiff';
 import {
   attachesToHunkHeader,
   type ExpansionKind,
@@ -66,55 +74,45 @@ function HunkHeader({
   return (
     <div
       className={cn(
-        'sticky left-0 flex items-stretch bg-surface-raised',
-        flushTop ? 'border-b border-border-subtle' : 'border-y border-border-subtle',
+        'sticky left-0 flex items-stretch',
+        hunkRule(!!flushTop),
         overlayTint(!!hovered),
       )}
-      style={expandHeight ? { minHeight: expandHeight } : undefined}
+      style={rowStyle(expandHeight ?? LINE_H)}
     >
       {expand}
-      <div className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1">
-        <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-info">
-          {hunk.header}
-        </span>
+      <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
+        <span className={hunkHeaderTextClass}>{hunk.header}</span>
         {actions}
       </div>
     </div>
   );
 }
 
-function EofGutter() {
-  return (
-    <span className="w-10 shrink-0 select-none border-r border-border-subtle pr-1.5 text-right font-mono text-[10px] leading-5 text-faint">
-      EOF
-    </span>
-  );
-}
-
 function WrappedEofRow({ split }: { split: boolean }) {
   if (split) {
     return (
-      <div className="flex h-5 border-t border-border-subtle bg-surface">
+      <div className={cn('flex', eofRule())} style={rowStyle()}>
         <div className="flex w-1/2 border-r border-border-subtle">
-          <EofGutter />
+          <DiffGutter text="EOF" className="border-r border-border-subtle" />
         </div>
         <div className="flex w-1/2">
-          <EofGutter />
+          <DiffGutter text="EOF" className="border-r border-border-subtle" />
         </div>
       </div>
     );
   }
   return (
-    <div className="flex h-5 border-t border-border-subtle bg-surface">
-      <EofGutter />
-      <EofGutter />
+    <div className={cn('flex', eofRule())} style={rowStyle()}>
+      <DiffGutter text="EOF" className="border-r border-border-subtle" />
+      <DiffGutter text="EOF" className="border-r border-border-subtle" />
     </div>
   );
 }
 
-function searchTint(line: DiffLine | null, search?: SearchRanges): React.CSSProperties | undefined {
+function searchTint(line: DiffLine | null, search?: SearchRanges): React.CSSProperties {
   const ranges = line ? search?.get(line) : undefined;
-  if (!ranges) return undefined;
+  if (!ranges) return {};
   const current = ranges.some((r) => r.current);
   return { backgroundColor: `hsl(var(--primary) / ${current ? 0.28 : 0.14})` };
 }
@@ -166,15 +164,11 @@ function WrappedInlineHunk({
             lineBg(line.kind),
             overlayTint(!!hovered || !!flashLines?.has(line)),
           )}
-          style={searchTint(line, search)}
+          style={{ minHeight: LINE_H, ...searchTint(line, search) }}
           data-search-current={isCurrent(line, search)}
         >
-          <span className="w-10 shrink-0 select-none border-r border-border-subtle pr-1.5 text-right font-mono text-[10px] leading-5 text-faint">
-            {gutter(line.oldLineNo)}
-          </span>
-          <span className="w-10 shrink-0 select-none border-r border-border-subtle pr-1.5 text-right font-mono text-[10px] leading-5 text-faint">
-            {gutter(line.newLineNo)}
-          </span>
+          <DiffGutter text={gutter(line.oldLineNo)} className="border-r border-border-subtle" />
+          <DiffGutter text={gutter(line.newLineNo)} className="border-r border-border-subtle" />
           <span
             className={cn(
               'w-5 shrink-0 select-none text-center font-mono text-xs leading-5',
@@ -238,12 +232,13 @@ function WrappedSplitHunk({
                   pair.left?.kind === 'deletion',
               ),
             )}
-            style={searchTint(pair.left, search)}
+            style={{ minHeight: LINE_H, ...searchTint(pair.left, search) }}
             data-search-current={isCurrent(pair.left, search)}
           >
-            <span className="w-10 shrink-0 select-none border-r border-border-subtle pr-1.5 text-right font-mono text-[10px] leading-5 text-faint">
-              {pair.left ? gutter(pair.left.oldLineNo) : ''}
-            </span>
+            <DiffGutter
+              text={pair.left ? gutter(pair.left.oldLineNo) : ''}
+              className="border-r border-border-subtle"
+            />
             <div className="min-w-0 flex-1 px-1.5">
               {pair.left && (
                 <CodeLine
@@ -269,12 +264,13 @@ function WrappedSplitHunk({
                   pair.right?.kind === 'addition',
               ),
             )}
-            style={searchTint(pair.right, search)}
+            style={{ minHeight: LINE_H, ...searchTint(pair.right, search) }}
             data-search-current={isCurrent(pair.right, search)}
           >
-            <span className="w-10 shrink-0 select-none border-r border-border-subtle pr-1.5 text-right font-mono text-[10px] leading-5 text-faint">
-              {pair.right ? gutter(pair.right.newLineNo) : ''}
-            </span>
+            <DiffGutter
+              text={pair.right ? gutter(pair.right.newLineNo) : ''}
+              className="border-r border-border-subtle"
+            />
             <div className="min-w-0 flex-1 px-1.5">
               {pair.right && (
                 <CodeLine
@@ -291,33 +287,6 @@ function WrappedSplitHunk({
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-export function LargeTextBlankslate({
-  noun,
-  action,
-  onShow,
-}: {
-  noun: string;
-  action: string;
-  onShow: () => void;
-}) {
-  return (
-    <div className="flex h-full min-h-64 flex-col items-center justify-center gap-4 px-6">
-      <CircleAlert className="size-10 text-faint" aria-hidden />
-      <div className="max-w-md text-center">
-        <p className="text-sm text-foreground">
-          The {noun} is too large to be displayed by default.
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          You can try to show it anyway, but performance may be negatively impacted.
-        </p>
-      </div>
-      <Button variant="outline" onClick={onShow}>
-        {action}
-      </Button>
     </div>
   );
 }
@@ -382,11 +351,8 @@ export function DiffViewer({
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
   const language = languageOf(diff.path);
-  const [, setRevealed] = useState(0);
-  const gated = isGatedLargeTextDiff(diff);
   const [commentEpoch, setCommentEpoch] = useState(0);
   useEffect(() => {
-    if (gated) return;
     let cancelled = false;
     const run = () => {
       if (cancelled) return;
@@ -405,12 +371,11 @@ export function DiffViewer({
       cancelled = true;
       clearTimeout(id);
     };
-  }, [diff, language, gated]);
+  }, [diff, language]);
   const split = diffView === 'split';
   const wrap = wrapLines && !wrapUnavailable(diff);
   const showExpand = !!onExpand && newLineCount != null;
-  const gaps =
-    !gated && showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : [];
+  const gaps = showExpand && newLineCount != null ? expansionRows(diff, newLineCount) : [];
   const showEof = isDiffFullyExpanded(diff, newLineCount);
 
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
@@ -445,18 +410,6 @@ export function DiffViewer({
         icon={<FileText />}
         title="No changes"
         description="This revision matches the previous one."
-      />
-    );
-  }
-  if (gated) {
-    return (
-      <LargeTextBlankslate
-        noun="diff"
-        action="Show Diff"
-        onShow={() => {
-          revealLargeDiff(diff.path);
-          setRevealed((n) => n + 1);
-        }}
       />
     );
   }
@@ -515,11 +468,8 @@ export function DiffViewer({
           <Fragment key={i}>
             {gap && !onHeader && onExpand && (
               <div
-                className={cn(
-                  'flex bg-surface-raised',
-                  i === 0 ? 'border-b border-border-subtle' : 'border-y border-border-subtle',
-                )}
-                style={{ height: expandRowHeight(gap.buttons) }}
+                className={cn('flex', hunkRule(i === 0))}
+                style={rowStyle(expandRowHeight(gap.buttons))}
               >
                 <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
                 <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">
@@ -536,11 +486,8 @@ export function DiffViewer({
         .map((g) => (
           <div
             key={`expand-end-${g.buttons.join('-')}`}
-            className={cn(
-              'flex bg-surface-raised',
-              showEof ? 'border-t border-border-subtle' : 'border-y border-border-subtle',
-            )}
-            style={{ height: expandRowHeight(g.buttons) }}
+            className={cn('flex', showEof ? seam('top') : hunkRule(false))}
+            style={rowStyle(expandRowHeight(g.buttons))}
           >
             <ExpandBar hunkIndex={g.hunkIndex} buttons={g.buttons} onExpand={onExpand!} />
             <span className="flex items-center px-3 font-mono text-[10px] leading-5 text-faint">

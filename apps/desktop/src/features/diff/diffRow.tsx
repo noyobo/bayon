@@ -1,0 +1,50 @@
+import { cn } from '@angkorgit/design-system';
+
+/**
+ * One hunk row. Matches Tailwind `leading-5` (1.25rem at the 16px root).
+ * Every painter — virtual, wrapped, inline, split — reads this. A second
+ * number here is what makes switching files jump.
+ */
+export const LINE_H = 20;
+
+export function rowStyle(height: number = LINE_H): React.CSSProperties {
+  return { height, overflow: 'hidden' };
+}
+
+export function placedRow(start: number, size: number): React.CSSProperties {
+  return {
+    top: 0,
+    height: size,
+    overflow: 'hidden',
+    transform: `translateY(${start}px)`,
+  };
+}
+
+/** Hairline drawn inside the row so it cannot change the 20px stride. */
+export function seam(edge: 'top' | 'bottom' | 'both', bg = 'bg-surface-raised'): string {
+  const top = 'shadow-[inset_0_1px_0_hsl(var(--border-subtle))]';
+  const bottom = 'shadow-[inset_0_-1px_0_hsl(var(--border-subtle))]';
+  const both =
+    'shadow-[inset_0_1px_0_hsl(var(--border-subtle)),inset_0_-1px_0_hsl(var(--border-subtle))]';
+  return cn(bg, edge === 'top' ? top : edge === 'bottom' ? bottom : both);
+}
+
+export function hunkRule(flushTop: boolean): string {
+  return seam(flushTop ? 'bottom' : 'both');
+}
+
+export function eofRule(): string {
+  return seam('top', 'bg-surface');
+}
+
+export const gutterClass = [
+  'block w-10 shrink-0 select-none overflow-hidden pr-1.5',
+  'text-right font-mono text-[10px] leading-5 text-faint',
+].join(' ');
+
+export const hunkHeaderTextClass =
+  'min-w-0 flex-1 truncate font-mono text-[10px] leading-5 text-info';
+
+export function DiffGutter({ text, className }: { text: string; className?: string }) {
+  return <span className={cn(gutterClass, className)}>{text}</span>;
+}

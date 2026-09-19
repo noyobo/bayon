@@ -30,8 +30,6 @@ import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
-import { LargeTextBlankslate } from '@/features/diff/DiffViewer';
-import { isGatedLargeText, revealLargeDiff } from '@/features/diff/largeTextDiff';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
@@ -55,7 +53,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   const openFileHistory = useUi((s) => s.openFileHistory);
   const [blame, setBlame] = useState<FileBlame | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [, setRevealed] = useState(0);
   const [panX, setPanX] = useState(0);
   const [viewW, setViewW] = useState(960);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -100,7 +97,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   }, [file]);
 
   useLayoutEffect(() => {
-    if (!blame || gated) return;
+    if (!blame) return;
     const el = codeScrollRef.current;
     if (!el) return;
     const update = () => setViewW(el.clientWidth);
@@ -108,10 +105,10 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [blame, gated]);
+  }, [blame]);
 
   useEffect(() => {
-    if (!blame || gated) return;
+    if (!blame) return;
     const el = codeScrollRef.current;
     if (!el) return;
     const maxX = MAX_HIGHLIGHT_LENGTH * MONO_CHAR_W;
@@ -123,9 +120,8 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [blame, gated]);
+  }, [blame]);
 
-  const gated = blame ? isGatedLargeText(blame.path, blame.lines) : false;
   const language = target ? languageOf(target.path) : '';
   const hunkOfLine: (BlameHunk | undefined)[] = [];
   for (const hunk of blame?.hunks ?? []) {
@@ -240,15 +236,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               ? empty
               : 'Pick a file that already has commits.'
           }
-        />
-      ) : gated && blame ? (
-        <LargeTextBlankslate
-          noun="blame"
-          action="Show Blame"
-          onShow={() => {
-            revealLargeDiff(blame.path);
-            setRevealed((n) => n + 1);
-          }}
         />
       ) : error ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6">

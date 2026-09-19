@@ -32,6 +32,8 @@ All notable changes to AngKorGit are documented here. The format follows
 - **Prod minify drops `console.log` / `info` / `debug`.** Core and the design system declare `sideEffects` so unused re-exports can leave the boot script; `react-router-dom` is gone from the desktop package now that navigation is a store (#116).
 - **Startup keeps the tip selection and opens the first file.** Mounting the workspace no longer clears the Graph selection Tip Frame just set, Working Copy auto-opens its first path when dirty, and Diff no longer paints a spinner over an already-chosen file (#116).
 - **Tauri event unlistens are idempotent.** Calling the same stop fn twice no longer throws `listeners[eventId].handlerId`; BrowserView and the repo watcher no longer double-unregister on dispose / `opening` flips (#116).
+- **Large diffs paint immediately.** The Show Diff / Show Blame blank slate is gone. A long line is still capped and windowed to the viewport, and only virtual rows mount — that is what the WebKit timings said was cheap (#116).
+- **Hunk rows share one height.** Header, code line, expand, and EOF used to mix 28px and 20px (and the wrapped painter sized the header from padding), so switching files shifted the scroll. They now take the same 20px stride from one row box; a stacked Expand Up + Down is the only double row.
 
 ### Added
 

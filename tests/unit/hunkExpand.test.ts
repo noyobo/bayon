@@ -13,7 +13,6 @@ import {
   EXPAND_H,
   expandRowHeight,
   flatRowHeight,
-  HEADER_H,
   LINE_H,
 } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
@@ -143,14 +142,39 @@ describe('expandRowHeight', () => {
     expect(expandRowHeight(['down', 'up'])).toBe(LINE_H * 2);
   });
 
-  it('Expand Up on a hunk header matches code-line height', () => {
+  it('keeps every hunk state on the same stride except a stacked expand', () => {
+    const sample = line(1, 1, 'L1');
+    expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@' })).toBe(LINE_H);
     expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['up'] })).toBe(
       LINE_H,
     );
     expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['all'] })).toBe(
       LINE_H,
     );
-    expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@' })).toBe(HEADER_H);
+    expect(
+      flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['down', 'up'] }),
+    ).toBe(LINE_H * 2);
+    expect(
+      flatRowHeight({ kind: 'line', line: sample, pair: null, hunkIndex: 0, lineIndex: 0 }),
+    ).toBe(LINE_H);
+    expect(flatRowHeight({ kind: 'pair', left: sample, right: null, hunkIndex: 0 })).toBe(LINE_H);
+    expect(flatRowHeight({ kind: 'eof', hunkIndex: 0 })).toBe(LINE_H);
+    expect(flatRowHeight({ kind: 'expand', hunkIndex: 0, buttons: ['down'], hidden: 4 })).toBe(
+      LINE_H,
+    );
+  });
+
+  it('both painters take row height from diffRow', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const root = path.join(__dirname, '../../apps/desktop/src/features/diff');
+    const virtual = fs.readFileSync(path.join(root, 'VirtualDiff.tsx'), 'utf8');
+    const viewer = fs.readFileSync(path.join(root, 'DiffViewer.tsx'), 'utf8');
+    expect(virtual).not.toContain('HEADER_H');
+    expect(virtual).toContain('placedRow');
+    expect(viewer).toContain('rowStyle');
+    expect(viewer).not.toContain('minHeight: expandHeight');
+    expect(viewer).not.toContain('py-1');
   });
 });
 
