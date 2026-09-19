@@ -4,6 +4,12 @@ A modern, fast Git client built with Tauri and React.
 
 [中文](./README-zh.md)
 
+## Requirements
+
+**git 2.36 or newer, on PATH.** Repository hooks are run through `git hook run`,
+which is where git 2.36 put them; on anything older AngKorGit says so and
+refuses the operation rather than committing as if the hook had passed.
+
 ## Install
 
 ```bash

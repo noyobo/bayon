@@ -10,9 +10,10 @@
 //!
 //! Needs git 2.36 for the `hook` subcommand.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 
 use git2::Repository;
 
@@ -20,29 +21,87 @@ use crate::error::{AppError, AppResult};
 
 /// `--ignore-missing` is load-bearing: without it a repository with no such
 /// hook exits 1, which we would read as the hook having vetoed the operation.
-fn hook_command(repo: &Repository, name: &str) -> AppResult<Command> {
+fn hook_command(
+    repo: &Repository,
+    name: &str,
+    args: &[&OsStr],
+    stdin: Option<&StdinFile>,
+) -> AppResult<Command> {
     let workdir = repo
         .workdir()
         .ok_or_else(|| AppError::other(format!("cannot run {name} in a bare repository")))?;
-    // The one git call that does not go through `proc::git()`: its locale pin
-    // would reach the user's own scripts, and their output is shown to them
-    // rather than parsed by us.
-    let mut command = crate::proc::hidden("git");
+
+    let to_stdin = stdin.map(StdinFile::arg);
+    let mut git: Vec<&OsStr> = vec![
+        OsStr::new("git"),
+        OsStr::new("hook"),
+        OsStr::new("run"),
+        OsStr::new("--ignore-missing"),
+    ];
+    if let Some(arg) = &to_stdin {
+        git.push(arg);
+    }
+    git.push(OsStr::new(name));
+    if !args.is_empty() {
+        git.push(OsStr::new("--"));
+        git.extend_from_slice(args);
+    }
+
+    let mut command = launcher(&git);
     command
-        .args(["hook", "run", "--ignore-missing"])
-        .env("GIT_TERMINAL_PROMPT", "0")
         .current_dir(workdir)
+        .env("GIT_TERMINAL_PROMPT", "0")
         // So a hook that stages something writes to the index this operation
         // is building — the linked worktree case, where it is not .git/index.
-        .env("GIT_INDEX_FILE", repo.path().join("index"));
+        .env("GIT_INDEX_FILE", repo.path().join("index"))
+        // The same courtesy `GITHUB_DESKTOP` extends: a hook can tell it was
+        // not run from a terminal.
+        .env("ANGKORGIT", "1");
     Ok(command)
 }
 
-fn with_args(command: &mut Command, name: &str, args: &[&OsStr]) {
-    command.arg(name);
-    if !args.is_empty() {
-        command.arg("--").args(args);
+/// Hooks run under the user's login shell, because a GUI process does not
+/// inherit one. Launched from the Dock we get launchd's environment, whose
+/// PATH has no node, no npx and no version manager — husky's hooks would be
+/// found and then fail on their first line. Windows GUI processes are handed
+/// the user's PATH by the system and need none of this.
+#[cfg(unix)]
+fn launcher(argv: &[&OsStr]) -> Command {
+    let shell = std::env::var_os("SHELL").unwrap_or_else(|| OsString::from("/bin/sh"));
+    let mut command = crate::proc::hidden(shell);
+    // Interactive as well as login: PATH is as likely to be set in .zshrc as
+    // in .zprofile, and version managers install themselves into the former.
+    command.arg("-ilc").arg(shell_script(argv));
+    command
+}
+
+#[cfg(not(unix))]
+fn launcher(argv: &[&OsStr]) -> Command {
+    let mut command = crate::proc::hidden(argv[0]);
+    command.args(&argv[1..]);
+    command
+}
+
+/// Single quotes with `'\''` for an embedded quote — the one escaping bash,
+/// zsh, dash and fish all agree on. Bytes rather than text, so a path that is
+/// not valid UTF-8 survives.
+#[cfg(unix)]
+fn shell_script(argv: &[&OsStr]) -> OsString {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+    let mut script = b"exec".to_vec();
+    for arg in argv {
+        script.push(b' ');
+        script.push(b'\'');
+        for &byte in arg.as_bytes() {
+            match byte {
+                b'\'' => script.extend_from_slice(b"'\\''"),
+                _ => script.push(byte),
+            }
+        }
+        script.push(b'\'');
     }
+    OsString::from_vec(script)
 }
 
 /// `--to-stdin` takes a path rather than a pipe, so a hook body has to land on
@@ -59,8 +118,10 @@ impl StdinFile {
         Ok(Self(path))
     }
 
-    fn arg(&self) -> String {
-        format!("--to-stdin={}", self.0.display())
+    fn arg(&self) -> OsString {
+        let mut arg = OsString::from("--to-stdin=");
+        arg.push(&self.0);
+        arg
     }
 }
 
@@ -73,17 +134,11 @@ impl Drop for StdinFile {
 /// Hooks that can veto the work ahead of them: a non-zero exit is the whole
 /// point, so it becomes the error the user sees.
 fn run_gate(repo: &Repository, name: &str, args: &[&OsStr]) -> AppResult<()> {
-    let mut command = hook_command(repo, name)?;
-    with_args(&mut command, name, args);
-    let output = command
+    let output = hook_command(repo, name, args, None)?
         .output()
         .map_err(|e| AppError::other(format!("could not run {name} hook: {e}")))?;
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(AppError::other(format!(
-            "{name} hook failed:\n{}",
-            stderr.trim()
-        )));
+        return Err(failed(name, &output.stderr));
     }
     Ok(())
 }
@@ -91,11 +146,47 @@ fn run_gate(repo: &Repository, name: &str, args: &[&OsStr]) -> AppResult<()> {
 /// Hooks git fires once the work is already done. Git ignores their exit code
 /// and so do we — there is nothing left to abort.
 fn run_after(repo: &Repository, name: &str, args: &[&OsStr]) {
-    let Ok(mut command) = hook_command(repo, name) else {
+    let Ok(mut command) = hook_command(repo, name, args, None) else {
         return;
     };
-    with_args(&mut command, name, args);
     let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+}
+
+/// A hook that exits non-zero has usually said no, and its own output is the
+/// explanation. The exception is a git too old to have the `hook` subcommand,
+/// where the failure is ours and saying "the hook failed" would send the user
+/// looking in the wrong place.
+fn failed(name: &str, stderr: &[u8]) -> AppError {
+    if let Some(problem) = unusable_git() {
+        return AppError::other(problem);
+    }
+    AppError::other(format!(
+        "{name} hook failed:\n{}",
+        String::from_utf8_lossy(stderr).trim()
+    ))
+}
+
+/// Only ever consulted after something already went wrong, so the probe costs
+/// nothing on the path that matters.
+fn unusable_git() -> Option<String> {
+    static VERSION: OnceLock<Option<(u32, u32)>> = OnceLock::new();
+    let version = *VERSION.get_or_init(|| {
+        let output = crate::proc::git().arg("--version").output().ok()?;
+        parse_version(&String::from_utf8_lossy(&output.stdout))
+    });
+    match version {
+        None => Some("git was not found. AngKorGit needs git 2.36 or newer on PATH to run repository hooks.".into()),
+        Some((major, minor)) if (major, minor) < (2, 36) => Some(format!(
+            "git {major}.{minor} cannot run repository hooks. AngKorGit needs 2.36 or newer, which is where `git hook run` was added."
+        )),
+        Some(_) => None,
+    }
+}
+
+fn parse_version(reported: &str) -> Option<(u32, u32)> {
+    let rest = reported.trim().strip_prefix("git version ")?;
+    let mut parts = rest.split(['.', '-', ' ']);
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
 }
 
 pub fn run_pre_commit(repo: &Repository) -> AppResult<()> {
@@ -159,22 +250,16 @@ pub fn run_pre_push(
         .collect::<String>();
 
     let stdin = StdinFile::new(repo, "pre-push", &body)?;
-    let mut command = hook_command(repo, "pre-push")?;
-    command.arg(stdin.arg());
-    with_args(
-        &mut command,
+    let output = hook_command(
+        repo,
         "pre-push",
         &[OsStr::new(remote_name), OsStr::new(remote_url)],
-    );
-    let output = command
-        .output()
-        .map_err(|e| AppError::other(format!("could not run pre-push hook: {e}")))?;
+        Some(&stdin),
+    )?
+    .output()
+    .map_err(|e| AppError::other(format!("could not run pre-push hook: {e}")))?;
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(AppError::other(format!(
-            "pre-push hook failed:\n{}",
-            stderr.trim()
-        )));
+        return Err(failed("pre-push", &output.stderr));
     }
     Ok(())
 }
@@ -220,13 +305,45 @@ pub fn run_post_rewrite(repo: &Repository, reason: &str, rewritten: &str) {
     if rewritten.trim().is_empty() {
         return;
     }
-    let (Ok(stdin), Ok(mut command)) = (
-        StdinFile::new(repo, "post-rewrite", rewritten),
-        hook_command(repo, "post-rewrite"),
-    ) else {
+    let Ok(stdin) = StdinFile::new(repo, "post-rewrite", rewritten) else {
         return;
     };
-    command.arg(stdin.arg());
-    with_args(&mut command, "post-rewrite", &[OsStr::new(reason)]);
+    let Ok(mut command) = hook_command(repo, "post-rewrite", &[OsStr::new(reason)], Some(&stdin))
+    else {
+        return;
+    };
     let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn quoting_survives_a_trip_through_the_shell() {
+        // Everything a path or a remote URL could plausibly carry.
+        let nasty = "it's $HOME `whoami` \"q\" ;rm -rf /|& \\ *";
+        let script = shell_script(&[OsStr::new("printf"), OsStr::new("%s"), OsStr::new(nasty)]);
+
+        let output = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(&script)
+            .output()
+            .expect("/bin/sh");
+
+        assert_eq!(String::from_utf8_lossy(&output.stdout), nasty);
+    }
+
+    #[test]
+    fn version_parses_what_git_actually_prints() {
+        assert_eq!(parse_version("git version 2.55.0\n"), Some((2, 55)));
+        // Apple ships its own suffix, Git for Windows its own shape.
+        assert_eq!(
+            parse_version("git version 2.39.5 (Apple Git-154)"),
+            Some((2, 39))
+        );
+        assert_eq!(parse_version("git version 2.36.0.windows.1"), Some((2, 36)));
+        assert_eq!(parse_version("not git at all"), None);
+    }
 }

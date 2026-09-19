@@ -4,6 +4,12 @@
 
 [English](./README.md)
 
+## 运行要求
+
+**PATH 上有 git 2.36 或更新版本。** 仓库 hook 通过 `git hook run` 执行，这个子命令是
+git 2.36 加的；版本更低时 AngKorGit 会直接说明原因并中止操作，而不是当作 hook 通过了
+继续提交。
+
 ## 安装
 
 ```bash
