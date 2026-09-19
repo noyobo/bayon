@@ -1,71 +1,81 @@
+//! Client-side hooks, all of them through `git hook run`.
+//!
+//! Spawning `.git/hooks/<name>` ourselves meant owning rules git already has:
+//! `core.hooksPath` (husky and lefthook both move the directory), the
+//! executable bit, and the advice git prints when it skips a hook. The one
+//! that cannot be owned is Windows, where a `#!/bin/sh` hook — which is nearly
+//! all of them — has no shebang handling and cannot be launched as a process
+//! at all. Git for Windows runs it under its own sh; delegating is the only
+//! correct answer there, so we delegate everywhere.
+//!
+//! Needs git 2.36 for the `hook` subcommand.
+
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use git2::Repository;
 
 use crate::error::{AppError, AppResult};
 
-/// Where git would look. `core.hooksPath` is not an exotic setting — husky and
-/// lefthook both point git at a tracked directory, so a client that only reads
-/// `.git/hooks` runs nothing at all in most JavaScript repositories, this one
-/// included.
-fn hooks_dir(repo: &Repository) -> PathBuf {
-    let configured = repo
-        .config()
-        .ok()
-        .and_then(|config| config.get_path("core.hooksPath").ok());
-    match configured {
-        // git resolves a relative path from the top of the working tree, not
-        // from the git dir and not from wherever the process happens to be.
-        Some(path) if path.is_relative() => match repo.workdir() {
-            Some(workdir) => workdir.join(path),
-            None => repo.path().join(path),
-        },
-        Some(path) => path,
-        None => repo.path().join("hooks"),
+/// `--ignore-missing` is load-bearing: without it a repository with no such
+/// hook exits 1, which we would read as the hook having vetoed the operation.
+fn hook_command(repo: &Repository, name: &str) -> AppResult<Command> {
+    let workdir = repo
+        .workdir()
+        .ok_or_else(|| AppError::other(format!("cannot run {name} in a bare repository")))?;
+    // The one git call that does not go through `proc::git()`: its locale pin
+    // would reach the user's own scripts, and their output is shown to them
+    // rather than parsed by us.
+    let mut command = crate::proc::hidden("git");
+    command
+        .args(["hook", "run", "--ignore-missing"])
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .current_dir(workdir)
+        // So a hook that stages something writes to the index this operation
+        // is building — the linked worktree case, where it is not .git/index.
+        .env("GIT_INDEX_FILE", repo.path().join("index"));
+    Ok(command)
+}
+
+fn with_args(command: &mut Command, name: &str, args: &[&OsStr]) {
+    command.arg(name);
+    if !args.is_empty() {
+        command.arg("--").args(args);
     }
 }
 
-fn hook_path(repo: &Repository, name: &str) -> Option<PathBuf> {
-    let hook = hooks_dir(repo).join(name);
-    if hook.exists() && is_executable(&hook) {
-        Some(hook)
-    } else {
-        None
+/// `--to-stdin` takes a path rather than a pipe, so a hook body has to land on
+/// disk first. It goes in the git dir, next to the scratch files git itself
+/// keeps there, and is removed either way.
+struct StdinFile(PathBuf);
+
+impl StdinFile {
+    fn new(repo: &Repository, name: &str, body: &str) -> AppResult<Self> {
+        let path = repo
+            .path()
+            .join(format!("angkorgit-{name}-{}.stdin", std::process::id()));
+        std::fs::write(&path, body)?;
+        Ok(Self(path))
+    }
+
+    fn arg(&self) -> String {
+        format!("--to-stdin={}", self.0.display())
     }
 }
 
-#[cfg(unix)]
-fn is_executable(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    path.metadata()
-        .ok()
-        .map(|m| m.permissions().mode() & 0o111 != 0)
-        .unwrap_or(false)
-}
-
-#[cfg(not(unix))]
-fn is_executable(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .map(|e| matches!(e, "exe" | "bat" | "cmd"))
-        .unwrap_or(false)
-        || !path.extension().is_some()
+impl Drop for StdinFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 /// Hooks that can veto the work ahead of them: a non-zero exit is the whole
 /// point, so it becomes the error the user sees.
 fn run_gate(repo: &Repository, name: &str, args: &[&OsStr]) -> AppResult<()> {
-    let Some(hook) = hook_path(repo, name) else {
-        return Ok(());
-    };
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| AppError::other(format!("cannot run {name} in a bare repository")))?;
-    let output = crate::proc::hidden(&hook)
-        .args(args)
-        .current_dir(workdir)
-        .env("GIT_INDEX_FILE", repo.path().join("index"))
+    let mut command = hook_command(repo, name)?;
+    with_args(&mut command, name, args);
+    let output = command
         .output()
         .map_err(|e| AppError::other(format!("could not run {name} hook: {e}")))?;
     if !output.status.success() {
@@ -76,6 +86,16 @@ fn run_gate(repo: &Repository, name: &str, args: &[&OsStr]) -> AppResult<()> {
         )));
     }
     Ok(())
+}
+
+/// Hooks git fires once the work is already done. Git ignores their exit code
+/// and so do we — there is nothing left to abort.
+fn run_after(repo: &Repository, name: &str, args: &[&OsStr]) {
+    let Ok(mut command) = hook_command(repo, name) else {
+        return;
+    };
+    with_args(&mut command, name, args);
+    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
 }
 
 pub fn run_pre_commit(repo: &Repository) -> AppResult<()> {
@@ -116,79 +136,47 @@ pub fn run_pre_push(
     remote_url: &str,
     refspecs: &[String],
 ) -> AppResult<()> {
-    if let Some(hook) = hook_path(repo, "pre-push") {
-        let workdir = repo
-            .workdir()
-            .ok_or_else(|| AppError::other("cannot run pre-push in a bare repository"))?;
+    let body = refspecs
+        .iter()
+        .filter_map(|spec| {
+            if spec.starts_with(':') {
+                return None;
+            }
+            let parts: Vec<&str> = spec.trim_start_matches('+').split(':').collect();
+            let [local_ref, remote_ref] = parts[..] else {
+                return None;
+            };
+            let local_sha = repo.revparse_single(local_ref).ok()?.id();
+            let remote_sha = repo
+                .find_reference(remote_ref)
+                .ok()
+                .and_then(|r| r.target())
+                .unwrap_or_else(git2::Oid::zero);
+            Some(format!(
+                "{local_ref} {local_sha} {remote_ref} {remote_sha}\n"
+            ))
+        })
+        .collect::<String>();
 
-        let stdin_content = refspecs
-            .iter()
-            .filter_map(|spec| {
-                if spec.starts_with(':') {
-                    return None;
-                }
-                let parts: Vec<&str> = spec.trim_start_matches('+').split(':').collect();
-                if parts.len() == 2 {
-                    let local_ref = parts[0];
-                    let remote_ref = parts[1];
-                    if let Ok(local_obj) = repo.revparse_single(local_ref) {
-                        let local_sha = local_obj.id();
-                        let remote_sha = repo
-                            .find_reference(remote_ref)
-                            .ok()
-                            .and_then(|r| r.target())
-                            .unwrap_or_else(git2::Oid::zero);
-                        return Some(format!(
-                            "{} {} {} {}\n",
-                            local_ref, local_sha, remote_ref, remote_sha
-                        ));
-                    }
-                }
-                None
-            })
-            .collect::<String>();
-
-        let mut child = crate::proc::hidden(&hook)
-            .args([remote_name, remote_url])
-            .current_dir(workdir)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .map_err(|e| AppError::other(format!("could not run pre-push hook: {e}")))?;
-
-        if let Some(mut stdin) = child.stdin.take() {
-            use std::io::Write;
-            let _ = stdin.write_all(stdin_content.as_bytes());
-        }
-
-        let output = child
-            .wait_with_output()
-            .map_err(|e| AppError::other(format!("pre-push hook failed: {e}")))?;
-
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(AppError::other(format!(
-                "pre-push hook failed:\n{}",
-                stderr.trim()
-            )));
-        }
+    let stdin = StdinFile::new(repo, "pre-push", &body)?;
+    let mut command = hook_command(repo, "pre-push")?;
+    command.arg(stdin.arg());
+    with_args(
+        &mut command,
+        "pre-push",
+        &[OsStr::new(remote_name), OsStr::new(remote_url)],
+    );
+    let output = command
+        .output()
+        .map_err(|e| AppError::other(format!("could not run pre-push hook: {e}")))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(AppError::other(format!(
+            "pre-push hook failed:\n{}",
+            stderr.trim()
+        )));
     }
     Ok(())
-}
-
-/// Hooks git fires once the work is already done. Git ignores their exit code
-/// and so do we — there is nothing left to abort.
-fn run_after(repo: &Repository, name: &str, args: &[&str]) {
-    let (Some(hook), Some(workdir)) = (hook_path(repo, name), repo.workdir()) else {
-        return;
-    };
-    let _ = crate::proc::hidden(&hook)
-        .args(args)
-        .current_dir(workdir)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status();
 }
 
 pub fn run_post_checkout(
@@ -201,9 +189,9 @@ pub fn run_post_checkout(
         repo,
         "post-checkout",
         &[
-            &previous.to_string(),
-            &new.to_string(),
-            if branch_switch { "1" } else { "0" },
+            OsStr::new(&previous.to_string()),
+            OsStr::new(&new.to_string()),
+            OsStr::new(if branch_switch { "1" } else { "0" }),
         ],
     );
 }
@@ -213,7 +201,11 @@ pub fn run_post_commit(repo: &Repository) {
 }
 
 pub fn run_post_merge(repo: &Repository, squash: bool) {
-    run_after(repo, "post-merge", &[if squash { "1" } else { "0" }]);
+    run_after(
+        repo,
+        "post-merge",
+        &[OsStr::new(if squash { "1" } else { "0" })],
+    );
 }
 
 /// One `<old> <new>` line per commit that was replaced, in the order they were
@@ -228,45 +220,13 @@ pub fn run_post_rewrite(repo: &Repository, reason: &str, rewritten: &str) {
     if rewritten.trim().is_empty() {
         return;
     }
-    let (Some(hook), Some(workdir)) = (hook_path(repo, "post-rewrite"), repo.workdir()) else {
+    let (Ok(stdin), Ok(mut command)) = (
+        StdinFile::new(repo, "post-rewrite", rewritten),
+        hook_command(repo, "post-rewrite"),
+    ) else {
         return;
     };
-    let Ok(mut child) = crate::proc::hidden(&hook)
-        .arg(reason)
-        .current_dir(workdir)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-    else {
-        return;
-    };
-    if let Some(mut stdin) = child.stdin.take() {
-        use std::io::Write;
-        let _ = stdin.write_all(rewritten.as_bytes());
-    }
-    let _ = child.wait();
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[cfg(unix)]
-    #[test]
-    fn executable_check_requires_exec_bit_on_unix() {
-        let temp = std::env::temp_dir().join("hook-test");
-        std::fs::write(&temp, "#!/bin/sh\necho test").ok();
-        assert!(!is_executable(&temp));
-        std::fs::remove_file(&temp).ok();
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn executable_check_recognizes_windows_extensions() {
-        assert!(is_executable(Path::new("hook.exe")));
-        assert!(is_executable(Path::new("hook.bat")));
-        assert!(is_executable(Path::new("hook.cmd")));
-        assert!(!is_executable(Path::new("hook.txt")));
-    }
+    command.arg(stdin.arg());
+    with_args(&mut command, "post-rewrite", &[OsStr::new(reason)]);
+    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
 }

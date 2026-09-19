@@ -4440,3 +4440,19 @@ fn a_hook_under_core_hooks_path_runs_too() {
         "core.hooksPath must be honored, got: {err}"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_hook_without_the_executable_bit_is_skipped_not_failed() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    commit_all(&repo, "first");
+    let hook = std::path::Path::new(repo.path()).join(".git/hooks/pre-commit");
+    std::fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+
+    repo.write("a.txt", "two\n");
+    core::stage_all(repo.path()).unwrap();
+
+    // Git's own rule: no executable bit, no hook. It must not read as a veto.
+    core::commit(repo.path(), "second").expect("a non-executable hook blocks nothing");
+}
