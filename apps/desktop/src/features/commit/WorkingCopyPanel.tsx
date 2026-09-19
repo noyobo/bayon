@@ -7,11 +7,13 @@ import {
   commitButtonHint,
   commitInclusionState,
   filterFiles,
+  gitignoreFileMenu,
   hashText,
   joinCommitMessage,
   PROJECT_REVIEW_FILE,
   sortFilesByPath,
   splitCommitMessage,
+  truncateMiddle,
 } from '@angkorgit/core';
 import {
   Button,
@@ -20,6 +22,9 @@ import {
   cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   dismissHints,
   EditableShell,
   Hint,
@@ -35,7 +40,9 @@ import {
   CircleCheck,
   Eraser,
   FileText,
+  FileX,
   FolderGit2,
+  FolderX,
   Maximize2,
   MessageCircleCheck,
   MessageCirclePlus,
@@ -444,6 +451,7 @@ export function WorkingCopyPanel() {
   const isFullyIncluded = (file: FileStatus) => commitInclusionState([file]) === true;
   const inclusionState = (file: FileStatus) => commitInclusionState([file]);
   const diffSide = (file: FileStatus) => isFullyIncluded(file);
+  const ignoreMenu = fileMenu ? gitignoreFileMenu(fileMenu.file.path) : null;
 
   const toggleStage = (file: FileStatus) => {
     const included = isFullyIncluded(file);
@@ -891,7 +899,7 @@ export function WorkingCopyPanel() {
         )}
       </div>
 
-      {fileMenu && (
+      {fileMenu && ignoreMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>
           <Fragment>
             <FileMenuLabel path={fileMenu.file.path} />
@@ -946,6 +954,46 @@ export function WorkingCopyPanel() {
             >
               <Archive /> Stash this file…
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={!ignoreMenu.enabled}
+              onClick={() =>
+                void run(() => ipc.appendGitignore(path, ignoreMenu.file.pattern), 'Ignore failed')
+              }
+            >
+              <FileX /> {ignoreMenu.file.label}
+            </DropdownMenuItem>
+            {ignoreMenu.folders.length > 0 && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger disabled={!ignoreMenu.enabled}>
+                  <FolderX /> Ignore Folder (Add to .gitignore)
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent compact>
+                  {ignoreMenu.folders.map((folder) => (
+                    <DropdownMenuItem
+                      key={folder.pattern}
+                      className="font-mono"
+                      aria-label={folder.label}
+                      onClick={() =>
+                        void run(() => ipc.appendGitignore(path, folder.pattern), 'Ignore failed')
+                      }
+                    >
+                      {truncateMiddle(folder.label, 42)}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+            {ignoreMenu.extension && (
+              <DropdownMenuItem
+                onClick={() => {
+                  const pattern = ignoreMenu.extension?.pattern;
+                  if (pattern) void run(() => ipc.appendGitignore(path, pattern), 'Ignore failed');
+                }}
+              >
+                <FileX /> {ignoreMenu.extension.label}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onClick={() => requestDiscard(fileMenu.file)}>
               <Eraser /> Discard changes…

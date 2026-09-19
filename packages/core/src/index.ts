@@ -28,6 +28,7 @@ export * from './git/fileFilter';
 export * from './git/fileList';
 export * from './git/filePath';
 export * from './git/fileSize';
+export * from './git/gitignore';
 export * from './git/graphReorder';
 export * from './git/issueRef';
 export * from './git/remoteEdits';

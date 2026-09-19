@@ -24,6 +24,7 @@ import type {
   TagInfo,
   WorktreeInfo,
 } from '@angkorgit/core';
+import { appendGitignoreRule, pathMatchesGitignorePattern } from '@angkorgit/core';
 
 const AUTHORS = [
   { name: 'Sokha Chan', email: 'sokha@angkorgit.dev' },
@@ -908,6 +909,32 @@ export const demoStatus: StatusSummary = {
   behind: 0,
 };
 
+let demoGitignore = '';
+
+/** Demo: append one rule and drop untracked files it covers. Tracked files stay. */
+export function demoAppendGitignore(pattern: string): void {
+  const next = appendGitignoreRule(demoGitignore, pattern);
+  if (next === demoGitignore) return;
+  demoGitignore = next;
+  demoStatus.files = demoStatus.files.filter(
+    (file) =>
+      file.unstaged !== 'untracked' ||
+      file.staged != null ||
+      !pathMatchesGitignorePattern(file.path, pattern),
+  );
+  const row = demoStatus.files.find((file) => file.path === '.gitignore');
+  if (!row) {
+    demoStatus.files.push({
+      path: '.gitignore',
+      origPath: null,
+      staged: null,
+      unstaged: 'untracked',
+    });
+  } else if (row.staged && !row.unstaged) {
+    row.unstaged = 'modified';
+  }
+}
+
 export function demoStageFile(file: string): void {
   const row = demoStatus.files.find((f) => f.path === file);
   if (!row || row.unstaged === 'conflicted') return;
@@ -988,6 +1015,7 @@ export function demoDiscardStagedAll(): string[] {
 }
 
 export function resetDemoStatus(): void {
+  demoGitignore = '';
   demoStatus.files = DEMO_STATUS_SEED.map((f) => ({ ...f }));
   seedDemoConflicts();
 }

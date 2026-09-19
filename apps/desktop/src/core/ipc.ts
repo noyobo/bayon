@@ -26,6 +26,7 @@ import type {
   WorktreeAddRequest,
   WorktreeInfo,
 } from '@angkorgit/core';
+import { appendGitignoreRule } from '@angkorgit/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { logger } from './logger';
@@ -329,6 +330,21 @@ export const ipc = {
   async writeFile(path: string, file: string, content: string): Promise<void> {
     if (!isTauri()) return;
     return invoke('write_file', { path, file, content });
+  },
+  async appendGitignore(path: string, pattern: string): Promise<void> {
+    if (!isTauri()) {
+      demo.demoAppendGitignore(pattern);
+      return;
+    }
+    let current = '';
+    try {
+      current = await invoke<string>('read_file', { path, file: '.gitignore' });
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'not_found') throw error;
+    }
+    const next = appendGitignoreRule(current, pattern);
+    if (next === current) return;
+    await invoke('write_file', { path, file: '.gitignore', content: next });
   },
   async openPath(target: string): Promise<void> {
     if (!isTauri()) return;

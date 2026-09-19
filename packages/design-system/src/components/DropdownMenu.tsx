@@ -104,7 +104,7 @@ export const DropdownMenuSubTrigger = React.forwardRef<
   <Menu.SubTrigger
     ref={ref}
     className={cn(
-      'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground outline-none focus:bg-surface-raised data-[state=open]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted',
+      'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground outline-none focus:bg-surface-raised data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[state=open]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted',
       className,
     )}
     {...props}
