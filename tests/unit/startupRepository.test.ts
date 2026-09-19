@@ -24,35 +24,35 @@ describe('startupRepositoryPath', () => {
 describe('startup router gate', () => {
   const app = readFileSync(join(import.meta.dir, '../../apps/desktop/src/app/App.tsx'), 'utf8');
 
-  it('keeps the router unmounted until the startup entry is known', () => {
+  it('keeps the page unmounted until the startup entry is known', () => {
     expect(app).toContain('startupEntry');
-    expect(app).toContain('useState<StartupEntry | null>(null)');
+    expect(app).toContain('if (!useRepo.getState().provisional) return null');
     expect(app).toContain('startupEntry ? (');
-    expect(app.indexOf('startupEntry ?')).toBeLessThan(app.indexOf('<MemoryRouter'));
+    expect(app).not.toContain('MemoryRouter');
+    expect(app).not.toContain("from 'react-router-dom'");
   });
 
-  it('mounts MemoryRouter at /repo or /welcome, never at /', () => {
-    expect(app).toContain('initialEntries={[startupEntry]}');
+  it('opens /repo or /welcome, never at /', () => {
+    expect(app).toContain("enter('/repo')");
+    expect(app).toContain("enter('/welcome')");
     expect(app).not.toContain("initialEntries={['/']}");
   });
 
   it('mounts /repo against the in-flight open instead of awaiting the refresh', () => {
     expect(app).toContain('startupRepositoryPath');
-    expect(app).toContain("setStartupEntry('/repo')");
+    expect(app).toContain("enter('/repo')");
     // The open starts before the mount (so `opening` is set), and is awaited after.
     expect(app).toContain('const opened = openRepository(path)');
     const startup = app.slice(app.indexOf('startupRepositoryPath('));
     expect(startup.indexOf('const opened = openRepository(path)')).toBeLessThan(
-      startup.indexOf("setStartupEntry('/repo')"),
+      startup.indexOf("enter('/repo')"),
     );
-    expect(startup.indexOf("setStartupEntry('/repo')")).toBeLessThan(
-      startup.indexOf('await opened'),
-    );
+    expect(startup.indexOf("enter('/repo')")).toBeLessThan(startup.indexOf('await opened'));
   });
 
   it('does not use Welcome as the catch-all route', () => {
-    expect(app).toContain('StartupFallback');
-    expect(app).not.toMatch(/path="\*"\s+element=\{<WelcomePage/);
+    expect(app).toContain("page === '/welcome' ? <WelcomePage /> : <RepositoryPage />");
+    expect(app).not.toContain('path="*"');
   });
 
   it('reveals the native window only after the first UI paint', () => {
@@ -66,10 +66,14 @@ describe('startup router gate', () => {
     expect(app.match(/StartupSpinner/g)).toHaveLength(2);
   });
 
-  it('drops the boot shell in a layout effect once the chrome commits', () => {
-    expect(app).toContain('dismissBootShell');
+  it('logs the first paint once the chrome commits', () => {
+    expect(app).toContain('logFirstPaint');
     expect(app).toContain('useLayoutEffect');
     expect(app).toContain('repoReady || startupSettled');
+  });
+
+  it('does not treat the boot tip as an already-open repository', () => {
+    expect(app).toContain('if (!provisional && (opening === path || repo?.path === path))');
   });
 });
 
@@ -98,34 +102,36 @@ describe('first-frame work', () => {
   it('asks for the recents and the CLI request in one round trip', () => {
     expect(app).toContain('const [, request] = await Promise.all([');
   });
+
+  it('keeps Diff, Editor, and framer-motion off the boot chunk', () => {
+    const layout = read('features/ui/WorkspaceLayout.tsx');
+    expect(layout).toContain("import('@/features/diff/DiffPanel')");
+    expect(layout).not.toContain("from '@/features/diff/DiffPanel'");
+    expect(layout).not.toContain("from '@/features/editor/EditorPanel'");
+    expect(app).not.toContain("from 'framer-motion'");
+    expect(app).not.toContain('FocusProvider');
+    expect(app).not.toContain("from 'react-router-dom'");
+    expect(app).toContain("import('@/features/repository/WelcomePage')");
+    expect(app).not.toContain("from '@/features/repository/WelcomePage'");
+    expect(page).not.toContain("from '@/features/editor/EditorPanel'");
+    expect(page).toContain("from '@/features/editor/editorClose'");
+    expect(page).toContain("from '@/features/commit/commitShortcut'");
+    expect(page).not.toContain("from '@/features/commit/WorkingCopyPanel'");
+    const inspector = read('features/inspector/Inspector.tsx');
+    expect(inspector).toContain("import('@/features/commit/WorkingCopyPanel')");
+    expect(inspector).not.toContain("from '@/features/commit/WorkingCopyPanel'");
+    const chip = read('components/BranchChip.tsx');
+    expect(chip).toContain("import('@/components/SwitchBranchPanel')");
+    expect(chip).not.toContain("from '@/components/SwitchBranchPanel'");
+  });
 });
 
-describe('boot shell', () => {
+describe('boot canvas', () => {
   const html = readFileSync(join(import.meta.dir, '../../apps/desktop/index.html'), 'utf8');
 
-  it('paints the workspace layout before the bundle loads', () => {
-    expect(html).toContain('id="boot-shell"');
-    // Title bar, toolbar island, three panes, status bar.
-    expect(html).toContain('class="title"');
-    expect(html).toContain('class="toolbar"');
-    expect(html).toContain('class="status"');
-    expect(html.match(/class="pane"/g)).toHaveLength(3);
-  });
-
-  it('blocks in the panes so the handover is not a jump', () => {
-    // Pane headers and row rhythm, not three flat rectangles.
-    expect(html.match(/class="head"/g)).toHaveLength(3);
-    expect(html).toContain('class="rows"');
-    expect(html).toContain('repeating-linear-gradient');
-    expect(html).toContain('class="chip"');
-  });
-
-  it('takes its colors from the persisted theme, with a fallback for first run', () => {
+  it('paints the theme canvas before the bundle, without a second layout', () => {
+    expect(html).not.toContain('id="boot-shell"');
     expect(html).toContain("localStorage.getItem('angkorgit-chrome')");
-    for (const token of ['--boot-canvas', '--boot-island', '--boot-fg']) {
-      expect(html).toContain(token);
-    }
     expect(html).toContain('var(--boot-canvas, #1e150d)');
-    expect(html).toContain('hsl(var(--boot-island, 26 22% 9.5%))');
   });
 });

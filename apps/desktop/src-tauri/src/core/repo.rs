@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use git2::{Repository, RepositoryState, StatusOptions, SubmoduleIgnore};
@@ -7,7 +7,7 @@ use serde_json::json;
 use crate::error::{AppError, AppResult};
 use crate::logger::PerfSpan;
 
-use super::types::{FileStatus, RepositoryInfo, StatusSummary};
+use super::types::{BootStamp, FileStatus, RecentRepository, RepositoryInfo, StatusSummary};
 
 pub fn open(path: &str) -> AppResult<Repository> {
     Ok(Repository::open(path)?)
@@ -96,6 +96,43 @@ pub fn info(path: &str) -> AppResult<RepositoryInfo> {
             None
         },
     })
+}
+
+/// HEAD commit for the window's initialization script. `dirty` stays null: the
+/// git2 binding's status walk cannot stop early, and a full walk would delay show.
+/// `tabs` is the last workspace tab list (`None` = never written; empty = Welcome).
+pub fn boot_stamp(recents: Vec<RecentRepository>, tabs: Option<Vec<String>>) -> Option<BootStamp> {
+    let path = match tabs.as_deref() {
+        Some([]) => return None,
+        Some(tabs) => recents
+            .iter()
+            .find(|recent| tabs.iter().any(|tab| tab == &recent.path))?
+            .path
+            .clone(),
+        None => recents.first()?.path.clone(),
+    };
+    let info = info(&path).ok()?;
+    let repo = open(&path).ok()?;
+    Some(BootStamp {
+        path: info.path.clone(),
+        recents,
+        info,
+        tip: head_tip(&repo),
+        // libgit2's binding only offers a full status walk, which would hold the
+        // window back. WIP appears when the real status lands.
+        dirty: None,
+    })
+}
+
+fn head_tip(repo: &Repository) -> Option<super::types::CommitInfo> {
+    let oid = repo.head().ok()?.target()?;
+    let commit = repo.find_commit(oid).ok()?;
+    Some(super::history::commit_info(
+        repo,
+        &commit,
+        &HashMap::new(),
+        Some(oid),
+    ))
 }
 
 fn status_kind(status: git2::Status, staged: bool) -> Option<String> {

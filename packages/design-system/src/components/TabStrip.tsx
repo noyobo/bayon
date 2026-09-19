@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useArrowFocusGroup } from '../focus';
+import { useArrowFocusGroup } from '../lib/arrowGroup';
 import { cn } from '../lib/cn';
 
 const CONNECTED_SHOULDER_PATH = 'M10 0V10H0C5.523 10 10 5.523 10 0Z';

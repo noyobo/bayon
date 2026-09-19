@@ -18,6 +18,9 @@ use tauri_plugin_window_state::DEFAULT_FILENAME;
 /// Canvas hex of the theme the user last had open, so the pre-paint frame is not
 /// a hardcoded dusk (or white) rectangle. Written by the frontend on theme change.
 pub const CHROME_FILENAME: &str = "window-chrome.json";
+/// Workspace tab paths from the last session. Tip Frame stamps the repo that
+/// `startupRepositoryPath` would reopen, not merely `recents[0]`.
+pub const BOOT_TABS_FILENAME: &str = "boot-tabs.json";
 
 #[derive(Debug, Deserialize)]
 struct SavedWindow {
@@ -53,6 +56,8 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
         if let Some(color) = load_saved_chrome(app) {
             builder = builder.background_color(color);
         }
+        // Lynx-style initData: HEAD tip is in the page before the bundle evaluates.
+        builder = builder.initialization_script(boot_script(app));
         builder.build()?
     };
 
@@ -70,6 +75,30 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
     );
 
     Ok(())
+}
+
+/// `null` when there is no recent repository or it cannot be opened. `<` is escaped
+/// so a path cannot close the script tag Tauri wraps this source in.
+fn boot_script(app: &App) -> String {
+    let tabs = load_boot_tabs(app);
+    let stamp = crate::state::recent_list(app.handle())
+        .ok()
+        .and_then(|recents| crate::core::repo::boot_stamp(recents, tabs));
+    let json = match stamp.and_then(|stamp| serde_json::to_string(&stamp).ok()) {
+        Some(json) => json,
+        None => "null".into(),
+    };
+    format!("window.__ANGKOR_BOOT__={};", json.replace('<', "\\u003c"))
+}
+
+fn load_boot_tabs(app: &App) -> Option<Vec<String>> {
+    let path = app.path().app_config_dir().ok()?.join(BOOT_TABS_FILENAME);
+    let raw = fs::read(path).ok()?;
+    #[derive(Deserialize)]
+    struct BootTabs {
+        tabs: Vec<String>,
+    }
+    Some(serde_json::from_slice::<BootTabs>(&raw).ok()?.tabs)
 }
 
 fn load_saved_chrome(app: &App) -> Option<Color> {

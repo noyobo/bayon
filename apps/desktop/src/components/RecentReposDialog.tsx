@@ -2,8 +2,8 @@ import { Badge, cn, Kbd, Spinner } from '@angkorgit/design-system';
 import { Command } from 'cmdk';
 import { AlertTriangle, Clock, FolderGit2, FolderOpen, FolderTree } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useNav } from '@/app/nav';
 import { pickDirectory } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -17,7 +17,7 @@ function shortenHome(path: string): string {
 }
 
 export function RecentReposDialog() {
-  const navigate = useNavigate();
+  const navigate = useNav((s) => s.go);
   const recents = useRepo((s) => s.recents);
   const open = useRepo((s) => s.open);
   const opening = useRepo((s) => s.opening);

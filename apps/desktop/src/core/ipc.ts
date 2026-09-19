@@ -110,6 +110,12 @@ export async function saveWindowChrome(background: string): Promise<void> {
   await invoke('window_chrome_set', { background });
 }
 
+/** Persist workspace tabs so the next Tip Frame stamps the same repository. */
+export async function saveBootTabs(tabs: string[]): Promise<void> {
+  if (!isTauri()) return;
+  await invoke('boot_tabs_set', { tabs });
+}
+
 if (!isTauri()) {
   demo = await import('./demo');
 }

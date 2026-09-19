@@ -10,14 +10,16 @@ import {
   DialogHeader,
   DialogTitle,
   Hint,
+  Spinner,
+  Textarea,
+} from '@angkorgit/design-system';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Spinner,
-  Textarea,
-} from '@angkorgit/design-system';
+} from '@angkorgit/design-system/select';
 import { SeparatorHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';

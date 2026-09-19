@@ -5,16 +5,19 @@ import { join } from 'node:path';
 const read = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
 
 describe('workspace focus ownership', () => {
-  it('uses Tabster for plain horizontal composites', () => {
-    const focus = read('packages/design-system/src/focus.tsx');
+  it('keeps Tabster off the strips that paint with the workspace', () => {
     const toolbar = read('apps/desktop/src/components/Toolbar.tsx');
     const status = read('apps/desktop/src/components/StatusBar.tsx');
     const tabs = read('packages/design-system/src/components/TabStrip.tsx');
+    const arrows = read('packages/design-system/src/lib/arrowGroup.ts');
 
-    expect(focus).toContain('useArrowNavigationGroup');
+    expect(arrows).toContain('ArrowLeft');
+    expect(arrows).not.toContain('@fluentui/react-tabster');
     for (const source of [toolbar, status, tabs]) {
       expect(source).toContain('useArrowFocusGroup');
       expect(source).toContain("axis: 'horizontal'");
+      expect(source).not.toContain('@fluentui/react-tabster');
+      expect(source).not.toContain("from '../focus'");
     }
   });
 
@@ -78,7 +81,7 @@ describe('workspace focus ownership', () => {
     expect(palette).toContain('bg-transparent pl-3');
     expect(conflict).toContain('bg-transparent px-1 py-0');
     expect(details).toContain('break-words rounded-md px-2.5 py-2');
-    expect(terminal).toContain('terminal-host min-h-0 flex-1 p-1.5');
+    expect(terminal).toContain('terminal-host h-full min-h-0 p-1.5');
     expect(dialog).toContain('rounded-sm p-1 text-muted');
     expect(misc).toContain('focus-visible:ring-1 focus-visible:ring-inset');
     expect(tabs).toContain('items-center gap-1.5 rounded-md px-1 focus-visible:outline-none');

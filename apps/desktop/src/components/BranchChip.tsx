@@ -1,12 +1,18 @@
 import { cn, DropdownMenu, DropdownMenuTrigger, Hint } from '@angkorgit/design-system';
 import { ChevronDown, GitBranch } from 'lucide-react';
-import { useState } from 'react';
-import { SwitchBranchDropdown } from '@/components/SwitchBranchPanel';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useRepo } from '@/features/repository/store';
+import { whenIdle } from '@/shared/idle';
+
+const SwitchBranchDropdown = lazy(() =>
+  import('@/components/SwitchBranchPanel').then((m) => ({ default: m.SwitchBranchDropdown })),
+);
 
 export function BranchChip() {
   const repo = useRepo((s) => s.repo);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => whenIdle(() => void import('@/components/SwitchBranchPanel'), 800), []);
 
   if (!repo) return null;
 
@@ -35,7 +41,11 @@ export function BranchChip() {
           </button>
         </DropdownMenuTrigger>
       </Hint>
-      <SwitchBranchDropdown open={open} onClose={() => setOpen(false)} />
+      {open ? (
+        <Suspense fallback={null}>
+          <SwitchBranchDropdown open={open} onClose={() => setOpen(false)} />
+        </Suspense>
+      ) : null}
     </DropdownMenu>
   );
 }

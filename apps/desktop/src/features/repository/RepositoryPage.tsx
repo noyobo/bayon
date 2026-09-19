@@ -1,11 +1,11 @@
-import { Logo, Spinner } from '@angkorgit/design-system';
+import { Spinner } from '@angkorgit/design-system';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNav } from '@/app/nav';
 import { StatusBar } from '@/components/StatusBar';
 import { TitleBarOverlay } from '@/components/TitleBarOverlay';
 import { Toolbar } from '@/components/Toolbar';
-import { commitShortcut } from '@/features/commit/WorkingCopyPanel';
-import { editorCloseShortcut } from '@/features/editor/EditorPanel';
+import { commitShortcut } from '@/features/commit/commitShortcut';
+import { editorCloseShortcut } from '@/features/editor/editorClose';
 import { useGraph } from '@/features/graph/store';
 import { useUi } from '@/features/ui/store';
 import { WorkspaceLayout } from '@/features/ui/WorkspaceLayout';
@@ -32,7 +32,9 @@ const OVERLAY_SHOW_DELAY = 250;
 const OVERLAY_MIN_VISIBLE = 450;
 
 function useRepoLoadingOverlay(): boolean {
-  const active = useRepo((s) => s.opening !== null || s.refreshing);
+  // The tip frame is already the workspace. Covering it with the draw-on logo
+  // was a second paint. Only a switch to a repo that is not on screen waits.
+  const active = useRepo((s) => s.opening !== null && !s.provisional && s.repo?.path !== s.opening);
   const [visible, setVisible] = useState(false);
   const shownAt = useRef(0);
   useEffect(() => {
@@ -60,7 +62,7 @@ function RepoLoadingOverlay() {
   const name = opening ? basename(opening) : repoName;
   return (
     <div className="animate-fade-in absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-background/95 backdrop-blur-sm">
-      <Logo size={64} animated="loop" className="logo-draw-loop text-foreground" />
+      <Spinner className="size-5" />
       {name && <span className="max-w-md truncate text-sm text-muted">Opening {name}…</span>}
     </div>
   );
@@ -72,7 +74,7 @@ export function RepositoryPage() {
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const reload = useGraph((s) => s.reload);
-  const navigate = useNavigate();
+  const navigate = useNav((s) => s.go);
   const toggleTerminal = useUi((s) => s.toggleTerminal);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const conflictFile = useUi((s) => s.conflictFile);
@@ -386,7 +388,7 @@ export function RepositoryPage() {
         </div>
       );
     }
-    return <Navigate to="/welcome" replace />;
+    return null;
   }
 
   return (

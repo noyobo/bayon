@@ -8,6 +8,7 @@ import {
 } from '@angkorgit/design-system';
 import { isTauri, saveWindowChrome } from '@/core/ipc';
 import { logger } from '@/core/logger';
+import { useRepo } from '@/features/repository/store';
 
 const SETTINGS_KEY = 'angkorgit-settings';
 /** Colors the boot shell in index.html paints with on the next cold start. */
@@ -69,23 +70,29 @@ export function rememberWindowChrome(theme: Theme): void {
 }
 
 /**
- * Drop the boot shell once the real panes have committed, and record the timeline.
- * Both marks are on the webview clock (navigation start); Rust logs the native half
- * — process launch to window shown — so the two lines sit next to each other.
+ * Record the first real paint and drop any leftover boot shell.
+ * `frame=tip` means the Graph's first commit came from the host stamp.
  */
-export function dismissBootShell(entry: string): void {
-  const shell = document.getElementById('boot-shell');
-  if (!shell) return;
-  shell.remove();
-  // Optional call: instrumentation must never be what breaks a startup.
+let paintLogged = false;
+
+export function logFirstPaint(entry: string): void {
+  document.getElementById('boot-shell')?.remove();
+  if (paintLogged) return;
+  paintLogged = true;
   const mark = (name: string) =>
     Math.round(performance.getEntriesByName?.(name)[0]?.startTime ?? 0);
   void logger.perf('startup.paint', {
     entry,
+    frame: useRepo.getState().provisional ? 'tip' : 'empty',
     bundle_ms: mark('bundle-ready'),
     head_ms: mark('repo-head'),
     paint_ms: Math.round(performance.now()),
   });
+}
+
+/** @deprecated Use `logFirstPaint`. Kept so older call sites stay valid. */
+export function dismissBootShell(entry: string): void {
+  logFirstPaint(entry);
 }
 
 /** Paint document + native window chrome to match the active theme canvas. */

@@ -2,7 +2,7 @@ import type { CommitInfo, GraphScope, HistoryPage, HistoryPosition } from '@angk
 import { GraphLayout, type GraphRow, graphScopeRefs, isSideLaneOid } from '@angkorgit/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
-import { useRepo } from '@/features/repository/store';
+import { showsWip, useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
 
@@ -245,7 +245,7 @@ export const useGraph = create<GraphState>((set, get) => {
           loading: false,
           error: null,
         });
-        if (get().selectedOid === null && useRepo.getState().status?.files.length === 0) {
+        if (get().selectedOid === null && !showsWip(useRepo.getState())) {
           // HEAD first: on a branch that is behind, row 0 belongs to another ref.
           const head = page.commits.find((c) => c.isHead) ?? page.commits[0];
           get().select(head?.oid ?? null);
@@ -441,3 +441,25 @@ export const useGraph = create<GraphState>((set, get) => {
     },
   };
 });
+
+/** One real HEAD row, before `history_list` replaces it. Lane 0 is that commit. */
+export function seedGraphTip(path: string, tip: CommitInfo, selectOid: string | null): void {
+  const layout = new GraphLayout(tip.oid);
+  layout.add([tip]);
+  loadedRefsKey = null;
+  useGraph.setState({
+    commits: [tip],
+    rows: layout.getRows(),
+    maxLane: layout.maxLane,
+    hasMore: true,
+    total: null,
+    loading: false,
+    error: null,
+    lastPath: path,
+    layout,
+    selectedOid: selectOid,
+    inspectorOid: selectOid,
+    selectedOids: [],
+    pendingScrollIndex: null,
+  });
+}

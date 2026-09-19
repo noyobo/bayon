@@ -1,23 +1,47 @@
-import { cn, IslandPanel, Kbd, PaneEmpty } from '@angkorgit/design-system';
+import { cn, IslandPanel, Kbd, PaneEmpty, Spinner } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-panels';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
-import { BlamePanel } from '@/features/blame/BlamePanel';
-import { DiffPanel } from '@/features/diff/DiffPanel';
-import { MultiDiffPanel } from '@/features/diff/MultiDiffPanel';
-import { RangeDiffPanel } from '@/features/diff/RangeDiffPanel';
-import { EditorPanel } from '@/features/editor/EditorPanel';
-import { BrowserView } from '@/features/forge/BrowserView';
 import { CommitGraph } from '@/features/graph/CommitGraph';
-import { FileHistoryPanel } from '@/features/history/FileHistoryPanel';
 import { Inspector } from '@/features/inspector/Inspector';
 import { loadTerminalPanel } from '@/features/terminal/preload';
 import { whenIdle } from '@/shared/idle';
 import { type BrowserViewTarget, type MultiDiffTarget, type RangeDiffTarget, useUi } from './store';
 import { type FileView, workspaceView } from './workspace';
 
+function loadDiffPanel() {
+  return import('@/features/diff/DiffPanel').then((m) => ({ default: m.DiffPanel }));
+}
+
 const TerminalPanel = lazy(loadTerminalPanel);
+const DiffPanel = lazy(loadDiffPanel);
+const MultiDiffPanel = lazy(() =>
+  import('@/features/diff/MultiDiffPanel').then((m) => ({ default: m.MultiDiffPanel })),
+);
+const RangeDiffPanel = lazy(() =>
+  import('@/features/diff/RangeDiffPanel').then((m) => ({ default: m.RangeDiffPanel })),
+);
+const BlamePanel = lazy(() =>
+  import('@/features/blame/BlamePanel').then((m) => ({ default: m.BlamePanel })),
+);
+const EditorPanel = lazy(() =>
+  import('@/features/editor/EditorPanel').then((m) => ({ default: m.EditorPanel })),
+);
+const BrowserView = lazy(() =>
+  import('@/features/forge/BrowserView').then((m) => ({ default: m.BrowserView })),
+);
+const FileHistoryPanel = lazy(() =>
+  import('@/features/history/FileHistoryPanel').then((m) => ({ default: m.FileHistoryPanel })),
+);
+
+function PaneFallback() {
+  return (
+    <div className="flex h-full items-center justify-center">
+      <Spinner className="size-4" />
+    </div>
+  );
+}
 
 const STANDARD_DIFF_DEFAULT = '48%';
 /** Graph column floor — GraphFindBar is `w-72` + PaneHeader `p-1.5` + trailing icons. */
@@ -81,11 +105,36 @@ function FileViewHost({
   multiDiff: MultiDiffTarget | null;
   empty: boolean;
 }) {
-  if (browserView) return <BrowserView target={browserView} />;
-  if (multiDiff) return <MultiDiffPanel oid={multiDiff.oid} />;
-  if (fileView?.kind === 'history') return <FileHistoryPanel file={fileView.target.path} />;
-  if (fileView?.kind === 'blame') return <BlamePanel target={fileView.target} />;
-  if (fileView) return <DiffPanel target={fileView.target} />;
+  if (browserView)
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <BrowserView target={browserView} />
+      </Suspense>
+    );
+  if (multiDiff)
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <MultiDiffPanel oid={multiDiff.oid} />
+      </Suspense>
+    );
+  if (fileView?.kind === 'history')
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <FileHistoryPanel file={fileView.target.path} />
+      </Suspense>
+    );
+  if (fileView?.kind === 'blame')
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <BlamePanel target={fileView.target} />
+      </Suspense>
+    );
+  if (fileView)
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <DiffPanel target={fileView.target} />
+      </Suspense>
+    );
   if (empty) {
     return (
       <PaneEmpty
@@ -121,14 +170,18 @@ function GraphPane({
         <CommitGraph key={repoPath} />
       </div>
       {centerEditor ? (
-        <EditorPanel key={centerEditor} file={centerEditor} />
+        <Suspense fallback={<PaneFallback />}>
+          <EditorPanel key={centerEditor} file={centerEditor} />
+        </Suspense>
       ) : rangeDiff ? (
-        <RangeDiffPanel
-          fromOid={rangeDiff.fromOid}
-          toOid={rangeDiff.toOid}
-          fromLabel={rangeDiff.fromLabel}
-          toLabel={rangeDiff.toLabel}
-        />
+        <Suspense fallback={<PaneFallback />}>
+          <RangeDiffPanel
+            fromOid={rangeDiff.fromOid}
+            toOid={rangeDiff.toOid}
+            fromLabel={rangeDiff.fromLabel}
+            toLabel={rangeDiff.toLabel}
+          />
+        </Suspense>
       ) : null}
     </>
   );
@@ -159,6 +212,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
 
   // Warm the xterm chunk while the workspace is idle; first open still spawns the PTY.
   useEffect(() => whenIdle(() => void loadTerminalPanel(), 2000), [repoPath]);
+  useEffect(() => whenIdle(() => void loadDiffPanel(), 800), [repoPath]);
 
   const mainLayout = useSavedLayout(
     'angkorgit-preview-v3',

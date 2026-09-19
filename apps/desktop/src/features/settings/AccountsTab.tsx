@@ -8,13 +8,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
+  Spinner,
+} from '@angkorgit/design-system';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Spinner,
-} from '@angkorgit/design-system';
+} from '@angkorgit/design-system/select';
 import {
   AlertTriangle,
   CheckCircle2,

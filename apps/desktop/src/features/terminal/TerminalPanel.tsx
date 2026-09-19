@@ -8,8 +8,8 @@ import {
   PaneHeader,
   Spinner,
   TabStrip,
-  useAppUncontrolledFocus,
 } from '@angkorgit/design-system';
+import { FocusProvider, useAppUncontrolledFocus } from '@angkorgit/design-system/focus';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { Plus, X } from 'lucide-react';
@@ -173,6 +173,14 @@ function StartingVeil({ visible }: { visible: boolean }) {
 }
 
 export function TerminalPanel() {
+  return (
+    <FocusProvider targetDocument={document}>
+      <TerminalPanelBody />
+    </FocusProvider>
+  );
+}
+
+function TerminalPanelBody() {
   const uncontrolledFocus = useAppUncontrolledFocus();
   const repoPath = useRepo((s) => s.repo?.path ?? null);
   const toggleTerminal = useUi((s) => s.toggleTerminal);

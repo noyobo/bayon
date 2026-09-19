@@ -1,10 +1,24 @@
 import { cn, themeBase } from '@angkorgit/design-system';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useSettings } from '@/features/settings/store';
-import { fileTypeIconId } from '@/shared/fileTypeIcon';
+import {
+  fileTypeIconId,
+  getFileTypeManifest,
+  loadFileTypeManifest,
+  subscribeFileTypeManifest,
+} from '@/shared/fileTypeIcon';
 
 export function FileTypeIcon({ path, className }: { path: string; className?: string }) {
   const theme = useSettings((s) => s.theme);
-  const id = fileTypeIconId(path, themeBase(theme) === 'light');
+  const manifest = useSyncExternalStore(
+    subscribeFileTypeManifest,
+    getFileTypeManifest,
+    getFileTypeManifest,
+  );
+  useEffect(() => {
+    void loadFileTypeManifest();
+  }, []);
+  const id = fileTypeIconId(path, themeBase(theme) === 'light', manifest);
   return (
     <img
       src={`/material-icons/${id}.svg`}

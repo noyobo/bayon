@@ -32,8 +32,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useNav } from '@/app/nav';
 import { BranchChip } from '@/components/BranchChip';
 import { confirmDialog } from '@/components/confirm';
 import { RepositoryChip } from '@/components/RepositoryChip';
@@ -41,7 +41,6 @@ import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useUndo } from '@/features/history/store';
-import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
 import { abortMergeFlow } from '@/features/repository/merge';
 import {
   fetchOperation,
@@ -365,7 +364,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const toggleTerminal = useUi((s) => s.toggleTerminal);
   const openDialog = useUi((s) => s.openDialog);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
-  const navigate = useNavigate();
+  const navigate = useNav((s) => s.go);
   const [spinning, setSpinning] = useState(false);
 
   if (!repo) return null;
@@ -470,10 +469,13 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             <DropdownMenuItem
               onClick={() => {
                 const ctx = makeContext();
-                void fetchAndClearLocalBranches(
-                  ctx.path,
-                  ctx.remotes[0]?.name ?? 'origin',
-                  onRefresh,
+                void import('@/features/repository/fetchClear').then(
+                  ({ fetchAndClearLocalBranches }) =>
+                    fetchAndClearLocalBranches(
+                      ctx.path,
+                      ctx.remotes[0]?.name ?? 'origin',
+                      onRefresh,
+                    ),
                 );
               }}
             >

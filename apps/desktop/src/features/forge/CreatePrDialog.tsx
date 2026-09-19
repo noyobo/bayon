@@ -16,14 +16,16 @@ import {
   Hint,
   Input,
   Logo,
+  Spinner,
+  Textarea,
+} from '@angkorgit/design-system';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Spinner,
-  Textarea,
-} from '@angkorgit/design-system';
+} from '@angkorgit/design-system/select';
 import { ArrowRight, Eye, GitPullRequest, Sparkles, Square, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';

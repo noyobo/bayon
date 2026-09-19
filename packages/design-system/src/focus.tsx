@@ -1,7 +1,5 @@
 import { FluentProvider } from '@fluentui/react-provider';
 import {
-  type UseArrowNavigationGroupOptions,
-  useArrowNavigationGroup,
   useFocusFinders,
   useRestoreFocusSource,
   useRestoreFocusTarget,
@@ -21,10 +19,6 @@ export function FocusProvider({
       {children}
     </FluentProvider>
   );
-}
-
-export function useArrowFocusGroup(options: UseArrowNavigationGroupOptions) {
-  return useArrowNavigationGroup(options);
 }
 
 export function useAppFocusFinders() {

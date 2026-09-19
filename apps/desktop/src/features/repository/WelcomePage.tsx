@@ -23,8 +23,8 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useNav } from '@/app/nav';
 import { RelativeTime } from '@/components/RelativeTime';
 import { RepoMark } from '@/components/RepoMark';
 import { appVersion, ipc, pickDirectory, startWindowDrag } from '@/core/ipc';
@@ -41,7 +41,7 @@ function shortenHome(path: string): string {
 }
 
 export function WelcomePage() {
-  const navigate = useNavigate();
+  const navigate = useNav((s) => s.go);
   const recents = useRepo((s) => s.recents);
   const open = useRepo((s) => s.open);
   const opening = useRepo((s) => s.opening);

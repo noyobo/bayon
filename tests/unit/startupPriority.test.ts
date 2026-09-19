@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { BranchInfo } from '@angkorgit/core';
-import { dismissBootShell } from '../../apps/desktop/src/app/bootTheme';
+import { dismissBootShell, logFirstPaint } from '../../apps/desktop/src/app/bootTheme';
 import { ipc } from '../../apps/desktop/src/core/ipc';
 import { useRepo } from '../../apps/desktop/src/features/repository/store';
 
@@ -90,8 +90,7 @@ describe('startup refresh priority', () => {
       lines.push(String(args[0]));
     };
     try {
-      // The dismiss effect re-runs on every startup state change.
-      dismissBootShell('/repo');
+      logFirstPaint('/repo');
       dismissBootShell('/repo');
       await flush();
       expect(document.getElementById('boot-shell')).toBeNull();

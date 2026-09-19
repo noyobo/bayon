@@ -1148,6 +1148,21 @@ pub fn window_chrome_set(app: AppHandle, background: String) -> Result<(), Strin
     .map_err(|e| e.to_string())
 }
 
+/// Persist the workspace tab list so the next Tip Frame stamps the same repo
+/// `startupRepositoryPath` would reopen.
+#[tauri::command]
+#[allow(non_snake_case)]
+pub fn boot_tabs_set(app: AppHandle, tabs: Vec<String>) -> Result<(), String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let body = serde_json::json!({ "tabs": tabs });
+    std::fs::write(
+        dir.join(crate::window_boot::BOOT_TABS_FILENAME),
+        serde_json::to_vec(&body).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::browser_view_url;

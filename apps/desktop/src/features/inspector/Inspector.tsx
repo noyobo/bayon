@@ -1,15 +1,27 @@
 import type { CommitFileInfo, CommitInfo } from '@angkorgit/core';
-import { Button, Hint, PaneEmpty, PaneHeader, ToggleButton } from '@angkorgit/design-system';
+import {
+  Button,
+  Hint,
+  PaneEmpty,
+  PaneHeader,
+  Spinner,
+  ToggleButton,
+} from '@angkorgit/design-system';
 import { FolderTree, Layers, Search, X } from 'lucide-react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
-import { WorkingCopyPanel } from '@/features/commit/WorkingCopyPanel';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject, followFileSubject } from '@/features/ui/workspace';
-import { CommitDetails } from './CommitDetails';
+
+const WorkingCopyPanel = lazy(() =>
+  import('@/features/commit/WorkingCopyPanel').then((m) => ({ default: m.WorkingCopyPanel })),
+);
+const CommitDetails = lazy(() =>
+  import('./CommitDetails').then((m) => ({ default: m.CommitDetails })),
+);
 
 export function Inspector() {
   const inspectorOid = useGraph((s) => s.inspectorOid);
@@ -141,33 +153,41 @@ export function Inspector() {
       </PaneHeader>
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        {inMultiDiff ? (
-          <PaneEmpty
-            icon={<Layers />}
-            title="Changes are in MultiDiff"
-            description="Every file from this commit is stacked in the File dock. Press Esc to close, or select a commit on the current branch for the usual file list."
-          />
-        ) : commit ? (
-          <CommitDetails
-            key={commit.oid}
-            commit={commit}
-            diffs={diffs}
-            loading={loadingDiffs}
-            error={diffsError}
-            onRetry={retry}
-          />
-        ) : commitError ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
-            <p className="text-xs text-danger [overflow-wrap:anywhere]">
-              Could not load commit: {commitError}
-            </p>
-            <Button variant="ghost" size="sm" onClick={retry}>
-              Retry
-            </Button>
-          </div>
-        ) : (
-          <WorkingCopyPanel />
-        )}
+        <Suspense
+          fallback={
+            <div className="flex h-full items-center justify-center">
+              <Spinner className="size-4" />
+            </div>
+          }
+        >
+          {inMultiDiff ? (
+            <PaneEmpty
+              icon={<Layers />}
+              title="Changes are in MultiDiff"
+              description="Every file from this commit is stacked in the File dock. Press Esc to close, or select a commit on the current branch for the usual file list."
+            />
+          ) : commit ? (
+            <CommitDetails
+              key={commit.oid}
+              commit={commit}
+              diffs={diffs}
+              loading={loadingDiffs}
+              error={diffsError}
+              onRetry={retry}
+            />
+          ) : commitError ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
+              <p className="text-xs text-danger [overflow-wrap:anywhere]">
+                Could not load commit: {commitError}
+              </p>
+              <Button variant="ghost" size="sm" onClick={retry}>
+                Retry
+              </Button>
+            </div>
+          ) : (
+            <WorkingCopyPanel />
+          )}
+        </Suspense>
       </div>
     </aside>
   );

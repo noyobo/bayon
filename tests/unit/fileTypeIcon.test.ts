@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'bun:test';
+import { beforeAll, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileTypeIconId } from '../../apps/desktop/src/shared/fileTypeIcon';
+import { fileTypeIconId, loadFileTypeManifest } from '../../apps/desktop/src/shared/fileTypeIcon';
+
+beforeAll(() => loadFileTypeManifest());
 
 describe('fileTypeIconId', () => {
   it('prefers filename over extension', () => {

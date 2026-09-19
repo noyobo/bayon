@@ -72,7 +72,7 @@ import {
   pushOperation,
   runRepositoryNetworkOperation,
 } from '@/features/repository/operations';
-import { useRepo } from '@/features/repository/store';
+import { showsWip, useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
@@ -117,7 +117,7 @@ const PREVIEW_COLUMNS = {
 
 export function CommitGraph() {
   const repo = useRepo((s) => s.repo);
-  const hasWip = useRepo((s) => (s.status?.files.length ?? 0) > 0);
+  const hasWip = useRepo(showsWip);
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const worktrees = useRepo((s) => s.worktrees);
@@ -536,7 +536,7 @@ export function CommitGraph() {
       g.selectedOid,
       g.commits.map((c) => c.oid),
       step,
-      (useRepo.getState().status?.files.length ?? 0) > 0,
+      showsWip(useRepo.getState()),
       findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null,
     );
     if (!next) return false;

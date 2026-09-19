@@ -24,11 +24,6 @@ import {
   Input,
   Kbd,
   Logo,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Separator,
   Spinner,
   Switch,
@@ -36,6 +31,13 @@ import {
   THEME_PAIRS,
   THEMES,
 } from '@angkorgit/design-system';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@angkorgit/design-system/select';
 import {
   Check,
   ChevronDown,

@@ -49,6 +49,15 @@ export default defineConfig({
         __dirname,
         '../../packages/design-system/src/index.ts',
       ),
+      // Direct file so the barrel does not pull Tabster into the boot chunk.
+      '@angkorgit/design-system/focus': path.resolve(
+        __dirname,
+        '../../packages/design-system/src/focus.tsx',
+      ),
+      '@angkorgit/design-system/select': path.resolve(
+        __dirname,
+        '../../packages/design-system/src/components/Select.tsx',
+      ),
       // Ensure all modules use the same React instance (fixes "Invalid hook call")
       react: path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
@@ -59,7 +68,9 @@ export default defineConfig({
       {
         test: /\.css$/,
         use: [
-          'style-loader',
+          // Prod emits a real stylesheet the webview loads beside the bundle. Dev keeps
+          // style-loader so CSS still hot-swaps.
+          isDev ? 'style-loader' : rspack.CssExtractRspackPlugin.loader,
           'css-loader',
           {
             loader: 'postcss-loader',
@@ -116,6 +127,7 @@ export default defineConfig({
         { from: path.resolve(__dirname, 'public/demo'), to: 'demo' },
       ],
     }),
+    !isDev && new rspack.CssExtractRspackPlugin({ filename: '[name].[contenthash].css' }),
     isDev && !isCi && new ReactRefreshRspackPlugin(),
     new rspack.DefinePlugin({
       __GIT_HASH__: JSON.stringify(getGitHash()),
@@ -140,12 +152,29 @@ export default defineConfig({
   },
   optimization: {
     minimize: !isDev,
+    // Replacing the default minimizer list — keep Lightning CSS beside SWC.
+    minimizer: !isDev
+      ? [
+          new rspack.SwcJsMinimizerRspackPlugin({
+            minimizerOptions: {
+              compress: {
+                // Keep warn/error for real failures; strip chatter from prod parse.
+                pure_funcs: ['console.log', 'console.info', 'console.debug'],
+              },
+            },
+          }),
+          new rspack.LightningCssMinimizerRspackPlugin(),
+        ]
+      : undefined,
     splitChunks: {
       chunks: 'all',
       cacheGroups: {
         vendor: {
           test: /[\\/]node_modules[\\/]/,
           name: 'vendors',
+          // Async chunks (Diff, terminal, dialogs) keep their own deps. `all` here
+          // stuffed xterm and cmdk into the script tag the first paint waits on.
+          chunks: 'initial',
           priority: 10,
         },
       },

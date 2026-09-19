@@ -34,6 +34,7 @@ import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
+import { ReducedMotion } from '@/shared/reducedMotion';
 import { basename, modKey } from '@/shared/utils';
 
 type Side = 'current' | 'incoming';
@@ -1200,374 +1201,376 @@ export function ConflictResolver({
         : 'Pick lines from A and B above. Click any result line to edit it by hand.';
 
   return (
-    <motion.div
-      ref={overlayRef}
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
-      style={{ ['--gutter' as string]: `${gutterWidth(paneModel.lastLine)}px` }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Resolve conflicts in ${file}`}
-      onKeyDown={onKeyDown}
-    >
-      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface px-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-danger/15 text-danger">
-          <GitMerge className="size-4" />
-        </span>
-        <div className="min-w-0 leading-tight">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">
-            Resolve conflicts
-          </p>
-          <p className="flex min-w-0 items-center gap-1.5 text-sm">
-            <Hint
-              label={file}
-              side="left"
-              align="start"
-              triggerClassName="min-w-0 flex-1"
-              className="font-mono"
-            >
-              <FileLabel path={file} />
-            </Hint>
-          </p>
-        </div>
-        {conflicts.length > 1 && fileIndex >= 0 && (
-          <span className="flex shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
-            <Hint label="Previous conflicted file">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="h-5 w-5"
-                aria-label="Previous file"
-                onClick={() => void switchFile(-1)}
-              >
-                <ChevronLeft className="size-3.5" />
-              </Button>
-            </Hint>
-            <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
-              File {fileIndex + 1} of {conflicts.length}
-            </span>
-            <Hint label="Next conflicted file">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="h-5 w-5"
-                aria-label="Next file"
-                onClick={() => void switchFile(1)}
-              >
-                <ChevronRight className="size-3.5" />
-              </Button>
-            </Hint>
+    <ReducedMotion>
+      <motion.div
+        ref={overlayRef}
+        tabIndex={-1}
+        className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
+        style={{ ['--gutter' as string]: `${gutterWidth(paneModel.lastLine)}px` }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Resolve conflicts in ${file}`}
+        onKeyDown={onKeyDown}
+      >
+        <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface px-4">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-danger/15 text-danger">
+            <GitMerge className="size-4" />
           </span>
-        )}
-        {total > 0 && (
-          <div
-            className="flex shrink-0 items-center gap-2"
-            aria-label={`${resolvedCount} of ${total} conflicts resolved`}
-          >
-            <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-raised">
+          <div className="min-w-0 leading-tight">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">
+              Resolve conflicts
+            </p>
+            <p className="flex min-w-0 items-center gap-1.5 text-sm">
+              <Hint
+                label={file}
+                side="left"
+                align="start"
+                triggerClassName="min-w-0 flex-1"
+                className="font-mono"
+              >
+                <FileLabel path={file} />
+              </Hint>
+            </p>
+          </div>
+          {conflicts.length > 1 && fileIndex >= 0 && (
+            <span className="flex shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
+              <Hint label="Previous conflicted file">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="h-5 w-5"
+                  aria-label="Previous file"
+                  onClick={() => void switchFile(-1)}
+                >
+                  <ChevronLeft className="size-3.5" />
+                </Button>
+              </Hint>
+              <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
+                File {fileIndex + 1} of {conflicts.length}
+              </span>
+              <Hint label="Next conflicted file">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="h-5 w-5"
+                  aria-label="Next file"
+                  onClick={() => void switchFile(1)}
+                >
+                  <ChevronRight className="size-3.5" />
+                </Button>
+              </Hint>
+            </span>
+          )}
+          {total > 0 && (
+            <div
+              className="flex shrink-0 items-center gap-2"
+              aria-label={`${resolvedCount} of ${total} conflicts resolved`}
+            >
+              <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-raised">
+                <span
+                  className={cn(
+                    'block h-full rounded-full transition-[width] duration-300',
+                    resolvedCount === total ? 'bg-success' : 'bg-primary',
+                  )}
+                  style={{ width: `${Math.round((resolvedCount / total) * 100)}%` }}
+                />
+              </span>
               <span
                 className={cn(
-                  'block h-full rounded-full transition-[width] duration-300',
-                  resolvedCount === total ? 'bg-success' : 'bg-primary',
+                  'text-xs tabular-nums',
+                  resolvedCount === total ? 'text-success' : 'text-muted',
                 )}
-                style={{ width: `${Math.round((resolvedCount / total) * 100)}%` }}
-              />
-            </span>
-            <span
-              className={cn(
-                'text-xs tabular-nums',
-                resolvedCount === total ? 'text-success' : 'text-muted',
-              )}
+              >
+                {resolvedCount} of {total} resolved
+              </span>
+            </div>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <Hint
+              label={
+                manualHasMarkers || (manualText === null && blockEditsHaveMarkers) ? (
+                  'Remove the remaining <<<<<<< markers from the result first'
+                ) : !canSave ? (
+                  'Pick lines for every conflict (or edit the result by hand) first'
+                ) : saving ? (
+                  'Saving…'
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    Write the result and mark the file resolved <Kbd>{modKey()}⏎</Kbd>
+                  </span>
+                )
+              }
             >
-              {resolvedCount} of {total} resolved
-            </span>
+              <Button size="sm" disabled={!canSave || saving} onClick={() => void save()}>
+                {saving ? <Spinner className="text-primary-foreground" /> : <Check />}
+                Mark resolved
+              </Button>
+            </Hint>
+            <Hint label="Close">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Close"
+                onClick={() => void requestClose()}
+              >
+                <X />
+              </Button>
+            </Hint>
           </div>
-        )}
-        <div className="ml-auto flex items-center gap-2">
-          <Hint
-            label={
-              manualHasMarkers || (manualText === null && blockEditsHaveMarkers) ? (
-                'Remove the remaining <<<<<<< markers from the result first'
-              ) : !canSave ? (
-                'Pick lines for every conflict (or edit the result by hand) first'
-              ) : saving ? (
-                'Saving…'
-              ) : (
-                <span className="flex items-center gap-1.5">
-                  Write the result and mark the file resolved <Kbd>{modKey()}⏎</Kbd>
-                </span>
-              )
-            }
-          >
-            <Button size="sm" disabled={!canSave || saving} onClick={() => void save()}>
-              {saving ? <Spinner className="text-primary-foreground" /> : <Check />}
-              Mark resolved
-            </Button>
-          </Hint>
-          <Hint label="Close">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Close"
-              onClick={() => void requestClose()}
-            >
-              <X />
-            </Button>
-          </Hint>
-        </div>
-      </header>
+        </header>
 
-      {!blocks ? (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner className="size-6" />
-        </div>
-      ) : (
-        <Group
-          orientation="vertical"
-          id="angkorgit-conflict-v2"
-          className="min-h-0 flex-1"
-          defaultLayout={splitLayout.defaultLayout}
-          onLayoutChanged={splitLayout.onLayoutChanged}
-        >
-          <Panel id="sides" defaultSize="60%" minSize="25%" className="relative">
-            <div ref={topScrollRef} className="relative h-full overflow-y-auto pb-6">
-              <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-border-subtle bg-surface">
-                <label className="flex cursor-pointer items-center gap-2 border-r border-t-2 border-border-subtle border-t-info/60 px-3 py-1.5">
-                  <Checkbox
-                    checked={allOfSidePicked('current')}
-                    onCheckedChange={() => void togglePaneSide('current')}
-                    aria-label="Take all lines from side A"
-                  />
-                  <Badge tone="info">A</Badge>
-                  <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-info">
-                    {aLabel}
-                  </span>
-                  <Hint label={sideHint(repoState, 'current')}>
-                    <span className="shrink-0 cursor-help text-[10px] uppercase tracking-wide text-faint">
-                      current
+        {!blocks ? (
+          <div className="flex flex-1 items-center justify-center">
+            <Spinner className="size-6" />
+          </div>
+        ) : (
+          <Group
+            orientation="vertical"
+            id="angkorgit-conflict-v2"
+            className="min-h-0 flex-1"
+            defaultLayout={splitLayout.defaultLayout}
+            onLayoutChanged={splitLayout.onLayoutChanged}
+          >
+            <Panel id="sides" defaultSize="60%" minSize="25%" className="relative">
+              <div ref={topScrollRef} className="relative h-full overflow-y-auto pb-6">
+                <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-border-subtle bg-surface">
+                  <label className="flex cursor-pointer items-center gap-2 border-r border-t-2 border-border-subtle border-t-info/60 px-3 py-1.5">
+                    <Checkbox
+                      checked={allOfSidePicked('current')}
+                      onCheckedChange={() => void togglePaneSide('current')}
+                      aria-label="Take all lines from side A"
+                    />
+                    <Badge tone="info">A</Badge>
+                    <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-info">
+                      {aLabel}
                     </span>
-                  </Hint>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 border-t-2 border-t-success/60 px-3 py-1.5">
-                  <Checkbox
-                    checked={allOfSidePicked('incoming')}
-                    onCheckedChange={() => void togglePaneSide('incoming')}
-                    aria-label="Take all lines from side B"
-                  />
-                  <Badge tone="success">B</Badge>
-                  <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-success">
-                    {bLabel}
-                  </span>
-                  <Hint label={sideHint(repoState, 'incoming')}>
-                    <span className="shrink-0 cursor-help text-[10px] uppercase tracking-wide text-faint">
-                      incoming
+                    <Hint label={sideHint(repoState, 'current')}>
+                      <span className="shrink-0 cursor-help text-[10px] uppercase tracking-wide text-faint">
+                        current
+                      </span>
+                    </Hint>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 border-t-2 border-t-success/60 px-3 py-1.5">
+                    <Checkbox
+                      checked={allOfSidePicked('incoming')}
+                      onCheckedChange={() => void togglePaneSide('incoming')}
+                      aria-label="Take all lines from side B"
+                    />
+                    <Badge tone="success">B</Badge>
+                    <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-success">
+                      {bLabel}
                     </span>
-                  </Hint>
-                </label>
-              </div>
-              {virtualized ? (
-                <div
-                  ref={topListRef}
-                  className="relative"
-                  style={{ height: topVirtualizer.getTotalSize() }}
-                >
-                  {topVirtualizer.getVirtualItems().map((item) => (
-                    <div
-                      key={item.key}
-                      ref={topVirtualizer.measureElement}
-                      data-index={item.index}
-                      className="absolute left-0 w-full"
-                      style={{ transform: `translateY(${item.start - topMargin}px)` }}
-                    >
-                      {renderPaneRow(paneModel.rows[item.index])}
-                    </div>
-                  ))}
+                    <Hint label={sideHint(repoState, 'incoming')}>
+                      <span className="shrink-0 cursor-help text-[10px] uppercase tracking-wide text-faint">
+                        incoming
+                      </span>
+                    </Hint>
+                  </label>
                 </div>
-              ) : (
-                <div ref={topListRef}>
-                  {paneModel.rows.map((row) => (
-                    <div
-                      key={paneRowKey(row)}
-                      ref={row.kind === 'header' ? registerBlock(row.block) : undefined}
-                    >
-                      {renderPaneRow(row)}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            {(aiBusy || aiText) && (
-              <div className="absolute bottom-3 right-3 z-20 flex max-h-[60%] w-[min(480px,90%)] flex-col overflow-hidden rounded-md border border-primary/30 bg-surface-overlay shadow-soft">
-                <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1.5">
-                  <Sparkles className="size-3.5 text-primary" />
-                  <span className="text-xs font-semibold">
-                    {aiBusy ? 'Explaining conflict…' : 'AI explanation'}
-                  </span>
-                  <Hint label={aiBusy ? 'Stop explaining' : 'Dismiss'}>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="ml-auto h-5 w-5"
-                      aria-label={aiBusy ? 'Stop the AI explanation' : 'Dismiss AI explanation'}
-                      onClick={() => (aiBusy ? stopExplain() : setAiText(null))}
-                    >
-                      <X className="size-3" />
-                    </Button>
-                  </Hint>
-                </div>
-                {aiBusy ? (
-                  <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted">
-                    <Logo size={16} animated="loop" className="logo-draw-loop shrink-0" /> Reading
-                    both sides of the conflict…
-                  </div>
-                ) : (
-                  <div className="overflow-y-auto px-3 py-2 text-xs leading-relaxed">
-                    <AiText text={aiText ?? ''} />
-                  </div>
-                )}
-              </div>
-            )}
-          </Panel>
-          <ResizeSeparator className="h-px" aria-label="Resize conflict panels" />
-          <Panel id="result" defaultSize="40%" minSize="20%" className="relative flex flex-col">
-            <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                Result
-              </span>
-              {total > 0 && (
-                <span className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
-                  <Hint label="Previous conflict (↑)">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="h-5 w-5"
-                      aria-label="Previous conflict"
-                      onClick={() => jump(-1)}
-                    >
-                      <ChevronUp className="size-3.5" />
-                    </Button>
-                  </Hint>
-                  <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
-                    Conflict {activeConflict + 1} of {total}
-                  </span>
-                  <Hint label="Next conflict (↓)">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="h-5 w-5"
-                      aria-label="Next conflict"
-                      onClick={() => jump(1)}
-                    >
-                      <ChevronDown className="size-3.5" />
-                    </Button>
-                  </Hint>
-                </span>
-              )}
-              {manualText !== null ? (
-                <>
-                  <Badge tone="primary">
-                    <Pencil className="size-2.5" /> edited by hand
-                  </Badge>
-                  {manualHasMarkers && <Badge tone="danger">markers remain</Badge>}
-                </>
-              ) : (
-                <>
-                  <span className="min-w-0 truncate text-[10px] text-faint">{resultStatus}</span>
-                  {blockEdits.size > 0 && (
-                    <Badge tone="primary" className="shrink-0">
-                      <Pencil className="size-2.5" /> {blockEdits.size} edited by hand
-                    </Badge>
-                  )}
-                </>
-              )}
-              <span className="ml-auto flex shrink-0 items-center gap-1">
-                {manualText === null ? (
-                  <Hint label="Edit the whole result by hand">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Edit output by hand"
-                      onClick={() => {
-                        setEditingBlock(null);
-                        setManualText(buildResult());
-                      }}
-                    >
-                      <Pencil className="size-3.5" />
-                    </Button>
-                  </Hint>
-                ) : (
-                  <Hint label="Discard the hand-written result and rebuild from the checkboxes">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Reset manual edits"
-                      onClick={() => void discardManual()}
-                    >
-                      <RotateCcw className="size-3.5" />
-                    </Button>
-                  </Hint>
-                )}
-                <Hint label="Clear every pick and start over">
-                  <Button variant="ghost" size="sm" onClick={() => void reset()}>
-                    Reset
-                  </Button>
-                </Hint>
-              </span>
-            </div>
-            {manualText !== null ? (
-              <textarea
-                value={manualText}
-                onChange={(e) => setManualText(e.target.value)}
-                spellCheck={false}
-                aria-label="Resolved file content (editable)"
-                className={cn(
-                  'min-h-0 flex-1 resize-none bg-transparent px-4 py-2 font-mono text-xs leading-5 text-foreground',
-                  'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary/40',
-                )}
-              />
-            ) : (
-              <div ref={outputScrollRef} className="relative min-h-0 flex-1 overflow-y-auto py-1">
                 {virtualized ? (
                   <div
-                    ref={outputListRef}
+                    ref={topListRef}
                     className="relative"
-                    style={{ height: outputVirtualizer.getTotalSize() }}
+                    style={{ height: topVirtualizer.getTotalSize() }}
                   >
-                    {outputVirtualizer.getVirtualItems().map((item) => (
+                    {topVirtualizer.getVirtualItems().map((item) => (
                       <div
                         key={item.key}
-                        ref={outputVirtualizer.measureElement}
+                        ref={topVirtualizer.measureElement}
                         data-index={item.index}
                         className="absolute left-0 w-full"
-                        style={{ transform: `translateY(${item.start - outputMargin}px)` }}
+                        style={{ transform: `translateY(${item.start - topMargin}px)` }}
                       >
-                        {renderOutputRow(outputModel.rows[item.index])}
+                        {renderPaneRow(paneModel.rows[item.index])}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div ref={outputListRef}>
-                    {outputModel.rows.map((row, i) => (
+                  <div ref={topListRef}>
+                    {paneModel.rows.map((row) => (
                       <div
-                        key={row.key}
-                        ref={
-                          row.kind !== 'text' && outputModel.blockRow.get(row.block) === i
-                            ? registerOutputBlock(row.block)
-                            : undefined
-                        }
+                        key={paneRowKey(row)}
+                        ref={row.kind === 'header' ? registerBlock(row.block) : undefined}
                       >
-                        {renderOutputRow(row)}
+                        {renderPaneRow(row)}
                       </div>
                     ))}
                   </div>
                 )}
               </div>
-            )}
-          </Panel>
-        </Group>
-      )}
-    </motion.div>
+              {(aiBusy || aiText) && (
+                <div className="absolute bottom-3 right-3 z-20 flex max-h-[60%] w-[min(480px,90%)] flex-col overflow-hidden rounded-md border border-primary/30 bg-surface-overlay shadow-soft">
+                  <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1.5">
+                    <Sparkles className="size-3.5 text-primary" />
+                    <span className="text-xs font-semibold">
+                      {aiBusy ? 'Explaining conflict…' : 'AI explanation'}
+                    </span>
+                    <Hint label={aiBusy ? 'Stop explaining' : 'Dismiss'}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="ml-auto h-5 w-5"
+                        aria-label={aiBusy ? 'Stop the AI explanation' : 'Dismiss AI explanation'}
+                        onClick={() => (aiBusy ? stopExplain() : setAiText(null))}
+                      >
+                        <X className="size-3" />
+                      </Button>
+                    </Hint>
+                  </div>
+                  {aiBusy ? (
+                    <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted">
+                      <Logo size={16} animated="loop" className="logo-draw-loop shrink-0" /> Reading
+                      both sides of the conflict…
+                    </div>
+                  ) : (
+                    <div className="overflow-y-auto px-3 py-2 text-xs leading-relaxed">
+                      <AiText text={aiText ?? ''} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </Panel>
+            <ResizeSeparator className="h-px" aria-label="Resize conflict panels" />
+            <Panel id="result" defaultSize="40%" minSize="20%" className="relative flex flex-col">
+              <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  Result
+                </span>
+                {total > 0 && (
+                  <span className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
+                    <Hint label="Previous conflict (↑)">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="h-5 w-5"
+                        aria-label="Previous conflict"
+                        onClick={() => jump(-1)}
+                      >
+                        <ChevronUp className="size-3.5" />
+                      </Button>
+                    </Hint>
+                    <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
+                      Conflict {activeConflict + 1} of {total}
+                    </span>
+                    <Hint label="Next conflict (↓)">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="h-5 w-5"
+                        aria-label="Next conflict"
+                        onClick={() => jump(1)}
+                      >
+                        <ChevronDown className="size-3.5" />
+                      </Button>
+                    </Hint>
+                  </span>
+                )}
+                {manualText !== null ? (
+                  <>
+                    <Badge tone="primary">
+                      <Pencil className="size-2.5" /> edited by hand
+                    </Badge>
+                    {manualHasMarkers && <Badge tone="danger">markers remain</Badge>}
+                  </>
+                ) : (
+                  <>
+                    <span className="min-w-0 truncate text-[10px] text-faint">{resultStatus}</span>
+                    {blockEdits.size > 0 && (
+                      <Badge tone="primary" className="shrink-0">
+                        <Pencil className="size-2.5" /> {blockEdits.size} edited by hand
+                      </Badge>
+                    )}
+                  </>
+                )}
+                <span className="ml-auto flex shrink-0 items-center gap-1">
+                  {manualText === null ? (
+                    <Hint label="Edit the whole result by hand">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Edit output by hand"
+                        onClick={() => {
+                          setEditingBlock(null);
+                          setManualText(buildResult());
+                        }}
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                    </Hint>
+                  ) : (
+                    <Hint label="Discard the hand-written result and rebuild from the checkboxes">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Reset manual edits"
+                        onClick={() => void discardManual()}
+                      >
+                        <RotateCcw className="size-3.5" />
+                      </Button>
+                    </Hint>
+                  )}
+                  <Hint label="Clear every pick and start over">
+                    <Button variant="ghost" size="sm" onClick={() => void reset()}>
+                      Reset
+                    </Button>
+                  </Hint>
+                </span>
+              </div>
+              {manualText !== null ? (
+                <textarea
+                  value={manualText}
+                  onChange={(e) => setManualText(e.target.value)}
+                  spellCheck={false}
+                  aria-label="Resolved file content (editable)"
+                  className={cn(
+                    'min-h-0 flex-1 resize-none bg-transparent px-4 py-2 font-mono text-xs leading-5 text-foreground',
+                    'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary/40',
+                  )}
+                />
+              ) : (
+                <div ref={outputScrollRef} className="relative min-h-0 flex-1 overflow-y-auto py-1">
+                  {virtualized ? (
+                    <div
+                      ref={outputListRef}
+                      className="relative"
+                      style={{ height: outputVirtualizer.getTotalSize() }}
+                    >
+                      {outputVirtualizer.getVirtualItems().map((item) => (
+                        <div
+                          key={item.key}
+                          ref={outputVirtualizer.measureElement}
+                          data-index={item.index}
+                          className="absolute left-0 w-full"
+                          style={{ transform: `translateY(${item.start - outputMargin}px)` }}
+                        >
+                          {renderOutputRow(outputModel.rows[item.index])}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div ref={outputListRef}>
+                      {outputModel.rows.map((row, i) => (
+                        <div
+                          key={row.key}
+                          ref={
+                            row.kind !== 'text' && outputModel.blockRow.get(row.block) === i
+                              ? registerOutputBlock(row.block)
+                              : undefined
+                          }
+                        >
+                          {renderOutputRow(row)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </Panel>
+          </Group>
+        )}
+      </motion.div>
+    </ReducedMotion>
   );
 }

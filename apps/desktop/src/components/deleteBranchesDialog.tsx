@@ -8,12 +8,14 @@ import {
   DialogHeader,
   DialogTitle,
   SearchInput,
+} from '@angkorgit/design-system';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@angkorgit/design-system';
+} from '@angkorgit/design-system/select';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';

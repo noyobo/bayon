@@ -1,4 +1,4 @@
-import { useAppFocusFinders } from '@angkorgit/design-system';
+import { FocusProvider, useAppFocusFinders } from '@angkorgit/design-system/focus';
 import { Command } from 'cmdk';
 import {
   Archive,
@@ -38,6 +38,14 @@ interface PanelEntry {
 }
 
 export function PanelsDialog() {
+  return (
+    <FocusProvider targetDocument={document}>
+      <PanelsDialogBody />
+    </FocusProvider>
+  );
+}
+
+function PanelsDialogBody() {
   const panelsOpen = useUi((s) => s.panelsOpen);
   const setPanelsOpen = useUi((s) => s.setPanelsOpen);
   const openDialog = useUi((s) => s.openDialog);

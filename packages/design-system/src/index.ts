@@ -15,33 +15,26 @@ export * from './components/TabStrip';
 export * from './components/Tabs';
 export * from './components/TemplePattern';
 export * from './components/Tooltip';
-export {
-  FocusProvider,
-  useAppFocusFinders,
-  useAppRestoreFocusSource,
-  useAppRestoreFocusTarget,
-  useAppUncontrolledFocus,
-  useArrowFocusGroup,
-} from './focus';
+export { useArrowFocusGroup } from './lib/arrowGroup';
 export { cn } from './lib/cn';
 export { overlayTint } from './lib/overlayTint';
 export { default as tailwindPreset } from './tailwind-preset';
 export { applyAccent, applyTheme } from './themeDom';
 export {
   ACCENTS,
+  type AccentId,
   effectiveThemePalette,
   findThemePair,
   generateThemesCss,
-  type AccentId,
   type SemanticThemeOverrides,
   type SemanticThemeToken,
-  type Theme,
-  type ThemeBase,
   THEME_DEFINITIONS,
-  type ThemeMeta,
-  type ThemePair,
   THEME_PAIRS,
   THEMES,
+  type Theme,
+  type ThemeBase,
+  type ThemeMeta,
+  type ThemePair,
   themeBase,
   themeForSystem,
 } from './themeRegistry';

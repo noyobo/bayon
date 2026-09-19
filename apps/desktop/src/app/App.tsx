@@ -1,31 +1,31 @@
 import {
   applyAccent,
   applyTheme,
-  FocusProvider,
   Spinner,
   TooltipProvider,
   themeBase,
   themeForSystem,
 } from '@angkorgit/design-system';
-import { MotionConfig } from 'framer-motion';
 import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
-import { MemoryRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
+import { useNav } from '@/app/nav';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FocusRingOverlay } from '@/components/FocusRingOverlay';
 import { type CliRequest, ipc, listen, showMainWindow } from '@/core/ipc';
 import { handleMenuEvent } from '@/features/menu/menuHandler';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { startupRepositoryPath, useRepo } from '@/features/repository/store';
-import { WelcomePage } from '@/features/repository/WelcomePage';
 import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
 import { useAfterPaint } from '@/shared/idle';
 import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
-import { dismissBootShell, rememberWindowChrome, syncWindowChrome } from './bootTheme';
+import { logFirstPaint, rememberWindowChrome, syncWindowChrome } from './bootTheme';
 
 const AppOverlays = lazy(() => import('./overlays').then((m) => ({ default: m.AppOverlays })));
+const WelcomePage = lazy(() =>
+  import('@/features/repository/WelcomePage').then((m) => ({ default: m.WelcomePage })),
+);
 
 installToastCopy();
 
@@ -40,8 +40,9 @@ function StartupSpinner() {
 }
 
 async function openRepository(path: string): Promise<boolean> {
-  const { repo, opening } = useRepo.getState();
-  if (opening === path || repo?.path === path) return true;
+  const { repo, opening, provisional } = useRepo.getState();
+  // The boot tip already set `repo` so the panes can paint; it is not a finished open.
+  if (!provisional && (opening === path || repo?.path === path)) return true;
   try {
     await useRepo.getState().open(path);
     return true;
@@ -52,7 +53,8 @@ async function openRepository(path: string): Promise<boolean> {
 }
 
 function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
-  const navigate = useNavigate();
+  const page = useNav((s) => s.page);
+  const navigate = useNav((s) => s.go);
 
   useEffect(() => {
     if (!pendingClone) return;
@@ -118,18 +120,9 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
 
   return (
     <Suspense fallback={<StartupSpinner />}>
-      <Routes>
-        <Route path="/welcome" element={<WelcomePage />} />
-        <Route path="/repo" element={<RepositoryPage />} />
-        <Route path="*" element={<StartupFallback />} />
-      </Routes>
+      {page === '/welcome' ? <WelcomePage /> : <RepositoryPage />}
     </Suspense>
   );
-}
-
-function StartupFallback() {
-  const repo = useRepo((s) => s.repo);
-  return <Navigate to={repo ? '/repo' : '/welcome'} replace />;
 }
 
 function AppChrome({ children }: { children: ReactNode }) {
@@ -154,15 +147,23 @@ export function App() {
   const accent = useSettings((s) => s.accent);
   const followSystem = useSettings((s) => s.followSystem);
   const themePairId = useSettings((s) => s.themePairId);
-  const reduceMotion = useSettings((s) => s.reduceMotion);
   const sshKeyPath = useSettings((s) => s.sshKeyPath);
   const sshUseAgent = useSettings((s) => s.sshUseAgent);
   const useCredentialHelper = useSettings((s) => s.useCredentialHelper);
   const hintsSuspended = useUi((s) => s.hintsSuspended);
-  const [startupEntry, setStartupEntry] = useState<StartupEntry | null>(null);
+  const [startupEntry, setStartupEntry] = useState<StartupEntry | null>(() => {
+    if (!useRepo.getState().provisional) return null;
+    useNav.setState({ page: '/repo' });
+    return '/repo';
+  });
   const [startupSettled, setStartupSettled] = useState(false);
   const [pendingClone, setPendingClone] = useState<ClonePreset | null>(null);
   const repoReady = useRepo((s) => s.repo !== null);
+
+  const enter = (page: StartupEntry) => {
+    useNav.setState({ page });
+    setStartupEntry(page);
+  };
 
   // The window is already up (window_boot showed it at the restored size); this
   // raises and focuses it now that the shell is on screen.
@@ -173,9 +174,10 @@ export function App() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Hand the screen over from the boot shell only once the real chrome is committed.
+  // Hand the screen over once the real chrome is committed. A tip frame is already
+  // that chrome; Welcome still waits until startup settles.
   useLayoutEffect(() => {
-    if (repoReady || startupSettled) dismissBootShell(startupEntry ?? 'unknown');
+    if (repoReady || startupSettled) logFirstPaint(startupEntry ?? 'unknown');
   }, [repoReady, startupSettled, startupEntry]);
 
   useEffect(() => {
@@ -193,7 +195,7 @@ export function App() {
         if (cancelled) return;
         if (request?.kind === 'clone') {
           setPendingClone({ url: request.url, into: request.into, branch: request.branch });
-          setStartupEntry('/welcome');
+          enter('/welcome');
           return;
         }
 
@@ -202,7 +204,7 @@ export function App() {
             ? request.path
             : startupRepositoryPath(useRepo.getState().recents, useUi.getState().repoTabs);
         if (!path) {
-          setStartupEntry('/welcome');
+          enter('/welcome');
           return;
         }
         // Start the open first: it marks the repo as opening synchronously, so the
@@ -210,10 +212,10 @@ export function App() {
         // the panes paint as soon as HEAD lands, not after every ref list.
         // A failed open leaves no repo, and RepositoryPage's own guard redirects.
         const opened = openRepository(path);
-        setStartupEntry('/repo');
+        enter('/repo');
         await opened;
       } catch {
-        if (!cancelled) setStartupEntry('/welcome');
+        if (!cancelled) enter('/welcome');
       } finally {
         if (!cancelled) setStartupSettled(true);
       }
@@ -259,44 +261,38 @@ export function App() {
   }, []);
 
   return (
-    <FocusProvider targetDocument={document}>
-      <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
-        <TooltipProvider
-          delayDuration={400}
-          skipDelayDuration={300}
-          disableHoverableContent
-          suspendHints={hintsSuspended}
-        >
-          {startupEntry ? (
-            <MemoryRouter initialEntries={[startupEntry]}>
-              <AppChrome>
-                <Shell pendingClone={pendingClone} />
-              </AppChrome>
-            </MemoryRouter>
-          ) : null}
-          <Toaster
-            position="bottom-left"
-            theme={themeBase(theme)}
-            closeButton
-            gap={8}
-            toastOptions={{
-              style: {
-                background: 'hsl(var(--surface-overlay))',
-                border: '1px solid hsl(var(--border))',
-                color: 'hsl(var(--foreground))',
-                boxShadow: 'var(--shadow-soft)',
-                borderRadius: 'var(--radius)',
-              },
-              classNames: {
-                success: '!border-l-[3px] !border-l-success',
-                error: '!border-l-[3px] !border-l-danger',
-                warning: '!border-l-[3px] !border-l-primary',
-                info: '!border-l-[3px] !border-l-info',
-              },
-            }}
-          />
-        </TooltipProvider>
-      </MotionConfig>
-    </FocusProvider>
+    <TooltipProvider
+      delayDuration={400}
+      skipDelayDuration={300}
+      disableHoverableContent
+      suspendHints={hintsSuspended}
+    >
+      {startupEntry ? (
+        <AppChrome>
+          <Shell pendingClone={pendingClone} />
+        </AppChrome>
+      ) : null}
+      <Toaster
+        position="bottom-left"
+        theme={themeBase(theme)}
+        closeButton
+        gap={8}
+        toastOptions={{
+          style: {
+            background: 'hsl(var(--surface-overlay))',
+            border: '1px solid hsl(var(--border))',
+            color: 'hsl(var(--foreground))',
+            boxShadow: 'var(--shadow-soft)',
+            borderRadius: 'var(--radius)',
+          },
+          classNames: {
+            success: '!border-l-[3px] !border-l-success',
+            error: '!border-l-[3px] !border-l-danger',
+            warning: '!border-l-[3px] !border-l-primary',
+            info: '!border-l-[3px] !border-l-info',
+          },
+        }}
+      />
+    </TooltipProvider>
   );
 }

@@ -1,6 +1,8 @@
 import type { GraphScope } from '@angkorgit/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { saveBootTabs } from '@/core/ipc';
+import { whenIdle } from '@/shared/idle';
 import { replaceRepoTabPaths } from './repoTabs';
 import { type FileView, type FileViewTarget, fileViewOpen, keepWholeFile } from './workspace';
 
@@ -435,3 +437,13 @@ export const useUi = create<UiState>()(
     },
   ),
 );
+
+{
+  let last = '';
+  useUi.subscribe((state) => {
+    const key = state.repoTabs.join('\0');
+    if (key === last) return;
+    last = key;
+    whenIdle(() => void saveBootTabs(state.repoTabs));
+  });
+}

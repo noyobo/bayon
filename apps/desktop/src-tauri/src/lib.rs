@@ -247,6 +247,7 @@ pub fn run() {
             commands::open_today_log,
             commands::reveal_main_window,
             commands::window_chrome_set,
+            commands::boot_tabs_set,
         ])
         .build(tauri::generate_context!())
         .expect("error while running AngKorGit");

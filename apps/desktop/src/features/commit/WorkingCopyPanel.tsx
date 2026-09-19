@@ -48,6 +48,10 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
+import { commitShortcut } from './commitShortcut';
+
+export { commitShortcut };
+
 import {
   FileTree,
   type FileTreeFold,
@@ -162,7 +166,6 @@ function FileRow({
 
 const fileStatusPath = (file: FileStatus) => file.path;
 
-export const commitShortcut = { current: null as (() => void) | null };
 const COMMIT_BOX_MIN = 72;
 const COMMIT_BOX_AUTO_MAX = 260;
 const COMMIT_BOX_MAX = 600;

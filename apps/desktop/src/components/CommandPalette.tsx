@@ -61,9 +61,9 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { syncWindowChrome } from '@/app/bootTheme';
+import { useNav } from '@/app/nav';
 import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
 import { ipc, openExternal, pickDirectory } from '@/core/ipc';
@@ -157,7 +157,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const forgeAccount = useForge((s) => s.hasAccount);
   const undoStack = useUndo((s) => s.undoStack);
   const redoStack = useUndo((s) => s.redoStack);
-  const navigate = useNavigate();
+  const navigate = useNav((s) => s.go);
 
   const path = repo?.path ?? '';
   const repoState = repo?.state ?? 'clean';

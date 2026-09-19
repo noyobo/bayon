@@ -31,6 +31,10 @@ interface RepoState {
   busy: string | null;
   opening: string | null;
   refreshing: boolean;
+  /** True while the on-screen repo/graph still came from the boot stamp, not `refresh`. */
+  provisional: boolean;
+  /** Boot stamp said the worktree was dirty, before `status.files` exists. Never a fake file list. */
+  provisionalDirty: boolean;
   profileId: string | null;
   lastFetchedAt: Record<string, number>;
 
@@ -56,6 +60,14 @@ export function startupRepositoryPath(
   return recents.find((recent) => repoTabs.includes(recent.path))?.path ?? null;
 }
 
+/** WIP row: real status, or the boot stamp's dirty bit until status lands. */
+export function showsWip(state: {
+  status: StatusSummary | null;
+  provisionalDirty: boolean;
+}): boolean {
+  return (state.status?.files.length ?? 0) > 0 || state.provisionalDirty;
+}
+
 export const useRepo = create<RepoState>((set, get) => ({
   repo: null,
   status: null,
@@ -73,6 +85,8 @@ export const useRepo = create<RepoState>((set, get) => ({
   busy: null,
   opening: null,
   refreshing: false,
+  provisional: false,
+  provisionalDirty: false,
   profileId: null,
   lastFetchedAt: {},
 
@@ -89,7 +103,14 @@ export const useRepo = create<RepoState>((set, get) => ({
     try {
       repo = await ipc.openRepository(path);
     } catch (error) {
-      if (seq === openSeq) set({ opening: null });
+      if (seq === openSeq) {
+        // A failed open must not leave the boot tip on screen as if it were the repo.
+        if (get().provisional) {
+          set({ opening: null, provisional: false, provisionalDirty: false, repo: null });
+        } else {
+          set({ opening: null });
+        }
+      }
       throw error;
     }
     if (seq !== openSeq) return repo;
@@ -109,6 +130,8 @@ export const useRepo = create<RepoState>((set, get) => ({
         conflicts: [],
         unpushedOids: [],
         unpushedTags: [],
+        provisional: false,
+        provisionalDirty: false,
       });
     } else {
       set({ repo, profileId: null, opening: null, refreshing: true });
@@ -155,6 +178,8 @@ export const useRepo = create<RepoState>((set, get) => ({
       opening: null,
       refreshing: false,
       profileId: null,
+      provisional: false,
+      provisionalDirty: false,
     }),
 
   refresh: async (priority) => {
@@ -211,10 +236,12 @@ export const useRepo = create<RepoState>((set, get) => ({
           repo: info,
           status,
           conflicts,
+          provisional: false,
+          provisionalDirty: false,
           statusVersion: state.statusVersion + 1,
         }));
       } else {
-        set({ repo: info });
+        set({ repo: info, provisional: false, provisionalDirty: false });
       }
     }
     if (priority === 'head') void refLists.catch(() => undefined);

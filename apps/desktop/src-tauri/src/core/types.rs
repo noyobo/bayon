@@ -14,6 +14,18 @@ pub struct RepositoryInfo {
     pub main_path: Option<String>,
 }
 
+/// First-frame payload injected before the bundle runs. `dirty` is null when the
+/// cheap probe failed — the webview then waits for real status instead of guessing.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BootStamp {
+    pub path: String,
+    pub recents: Vec<RecentRepository>,
+    pub info: RepositoryInfo,
+    pub tip: Option<CommitInfo>,
+    pub dirty: Option<bool>,
+}
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct WorktreeInfo {
