@@ -87,7 +87,7 @@ impl Drop for TempRepo {
 
 fn commit_all(repo: &TempRepo, message: &str) -> String {
     core::stage_all(repo.path()).unwrap();
-    core::commit(repo.path(), message).unwrap()
+    core::commit(repo.path(), message, false).unwrap()
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn stage_commit_and_history() {
     assert_eq!(status.files.len(), 1);
     assert_eq!(status.files[0].staged.as_deref(), Some("new"));
 
-    let oid = core::commit(repo.path(), "feat: initial commit").unwrap();
+    let oid = core::commit(repo.path(), "feat: initial commit", false).unwrap();
     assert_eq!(oid.len(), 40);
 
     let page = core::history(
@@ -139,7 +139,7 @@ fn commit_can_create_an_empty_child_commit() {
     repo.write("a.txt", "hello\n");
     let first = commit_all(&repo, "feat: initial commit");
 
-    let empty = core::commit(repo.path(), "chore: trigger release").unwrap();
+    let empty = core::commit(repo.path(), "chore: trigger release", false).unwrap();
 
     assert_ne!(empty, first);
     assert!(core::status(repo.path()).unwrap().files.is_empty());
@@ -172,7 +172,7 @@ fn unstage_and_amend() {
     assert_eq!(status.files[0].unstaged.as_deref(), Some("modified"));
 
     core::stage_file(repo.path(), "a.txt").unwrap();
-    core::amend(repo.path(), Some("first (amended)")).unwrap();
+    core::amend(repo.path(), Some("first (amended)"), false).unwrap();
     let page = core::history(
         repo.path(),
         core::HistoryQuery {
@@ -199,7 +199,7 @@ fn branch_create_checkout_merge_ff_and_normal() {
     commit_all(&repo, "feature work");
 
     core::checkout_branch(repo.path(), "master").unwrap();
-    let outcome = core::merge(repo.path(), "feature", false).unwrap();
+    let outcome = core::merge(repo.path(), "feature", false, false).unwrap();
     assert_eq!(outcome.status, "fast_forward");
     assert!(repo.dir.join("b.txt").exists());
 
@@ -209,7 +209,7 @@ fn branch_create_checkout_merge_ff_and_normal() {
     core::checkout_branch(repo.path(), "master").unwrap();
     repo.write("d.txt", "master\n");
     commit_all(&repo, "master work");
-    let outcome = core::merge(repo.path(), "topic", false).unwrap();
+    let outcome = core::merge(repo.path(), "topic", false, false).unwrap();
     assert_eq!(outcome.status, "ok");
 }
 
@@ -257,7 +257,7 @@ fn merge_conflict_detect_and_resolve() {
     repo.write("a.txt", "master change\n");
     commit_all(&repo, "master");
 
-    let outcome = core::merge(repo.path(), "other", false).unwrap();
+    let outcome = core::merge(repo.path(), "other", false, false).unwrap();
     assert_eq!(outcome.status, "conflicts");
 
     let conflicts = core::conflict_list(repo.path()).unwrap();
@@ -267,7 +267,7 @@ fn merge_conflict_detect_and_resolve() {
 
     core::conflict_resolve(repo.path(), "a.txt", "resolved content\n").unwrap();
     assert_eq!(core::conflict_list(repo.path()).unwrap().len(), 0);
-    core::commit(repo.path(), "merge other").unwrap();
+    core::commit(repo.path(), "merge other", false).unwrap();
     assert_eq!(repo.read("a.txt"), "resolved content\n");
 }
 
@@ -306,7 +306,7 @@ fn merge_message_includes_into_branch() {
     repo.write("m.txt", "master\n");
     commit_all(&repo, "master work");
 
-    let outcome = core::merge(repo.path(), "topic", false).unwrap();
+    let outcome = core::merge(repo.path(), "topic", false, false).unwrap();
     assert_eq!(outcome.status, "ok");
     let page = core::history(
         repo.path(),
@@ -800,7 +800,7 @@ fn push_is_up_to_date_when_the_remote_already_has_the_tip() {
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
-    let outcome = core::push(local.path(), "origin", None, false, false, true).unwrap();
+    let outcome = core::push(local.path(), "origin", None, false, false, true, false).unwrap();
     assert_eq!(outcome.status, "up_to_date");
 }
 
@@ -1694,7 +1694,7 @@ fn cleanup_state_clears_a_stale_rebase_without_touching_files() {
     assert_eq!(core::repo_info(repo.path()).unwrap().state, "rebase");
 
     core::conflict_resolve(repo.path(), "f.txt", "resolved\n").unwrap();
-    core::commit(repo.path(), "resolved by hand").unwrap();
+    core::commit(repo.path(), "resolved by hand", false).unwrap();
     assert_eq!(core::repo_info(repo.path()).unwrap().state, "rebase");
 
     core::cleanup_state(repo.path()).unwrap();
@@ -1846,7 +1846,7 @@ fn merge_prefers_branch_over_same_named_tag() {
     core::tag_create(repo.path(), "demo", Some(&base), None).unwrap();
 
     core::checkout_branch(repo.path(), "production").unwrap();
-    let outcome = core::merge(repo.path(), "demo", false).unwrap();
+    let outcome = core::merge(repo.path(), "demo", false, false).unwrap();
     assert_eq!(outcome.status, "fast_forward");
     assert!(repo.dir.join("demo.txt").exists());
     assert_eq!(repo.read("demo.txt"), "demo work\n");
@@ -1914,7 +1914,7 @@ fn merge_fast_forward_preserves_uncommitted_changes() {
     repo.write("a.txt", "local edit\n");
     repo.write("wip.txt", "untracked\n");
 
-    let outcome = core::merge(repo.path(), "feature", false).unwrap();
+    let outcome = core::merge(repo.path(), "feature", false, false).unwrap();
     assert_eq!(outcome.status, "fast_forward");
     assert!(repo.dir.join("b.txt").exists());
     assert_eq!(repo.read("a.txt"), "local edit\n");
@@ -1938,7 +1938,7 @@ fn drag_merge_sequence_checkout_target_then_merge_source() {
     core::checkout_branch(repo.path(), "master").unwrap();
 
     core::checkout_branch(repo.path(), "production").unwrap();
-    let outcome = core::merge(repo.path(), "demo", false).unwrap();
+    let outcome = core::merge(repo.path(), "demo", false, false).unwrap();
     assert_eq!(outcome.status, "ok");
     assert_eq!(repo.read("feature.txt"), "demo change\n");
     assert_eq!(repo.read("prod.txt"), "production change\n");
@@ -2008,7 +2008,7 @@ fn merge_no_ff_creates_merge_commit_when_fast_forward_possible() {
     commit_all(&repo, "release work");
 
     core::checkout_branch(repo.path(), "master").unwrap();
-    let outcome = core::merge(repo.path(), "production", true).unwrap();
+    let outcome = core::merge(repo.path(), "production", true, false).unwrap();
     assert_eq!(outcome.status, "ok");
     assert_eq!(repo.read("prod.txt"), "released\n");
 
@@ -2029,7 +2029,7 @@ fn merge_no_ff_creates_merge_commit_when_fast_forward_possible() {
     );
     assert_eq!(page.commits[0].parents.len(), 2);
 
-    let outcome = core::merge(repo.path(), "production", true).unwrap();
+    let outcome = core::merge(repo.path(), "production", true, false).unwrap();
     assert_eq!(outcome.status, "up_to_date");
 }
 
@@ -2048,7 +2048,7 @@ fn merge_message_available_during_conflicted_merge_only() {
     repo.write("a.txt", "master change\n");
     commit_all(&repo, "master");
 
-    let outcome = core::merge(repo.path(), "other", false).unwrap();
+    let outcome = core::merge(repo.path(), "other", false, false).unwrap();
     assert_eq!(outcome.status, "conflicts");
 
     let message = core::merge_message(repo.path()).unwrap().unwrap();
@@ -2056,7 +2056,7 @@ fn merge_message_available_during_conflicted_merge_only() {
     assert!(!message.contains('#'));
 
     core::conflict_resolve(repo.path(), "a.txt", "resolved\n").unwrap();
-    core::commit(repo.path(), &message).unwrap();
+    core::commit(repo.path(), &message, false).unwrap();
     assert_eq!(core::merge_message(repo.path()).unwrap(), None);
 }
 
@@ -2189,7 +2189,7 @@ fn amend_re_signs_the_commit() {
     commit_all(&repo, "feat: original");
     repo.write("a.txt", "two\n");
     core::stage_all(repo.path()).unwrap();
-    core::amend(repo.path(), Some("feat: amended")).unwrap();
+    core::amend(repo.path(), Some("feat: amended"), false).unwrap();
 
     let header = commit_header(&repo, "HEAD");
     assert!(header.contains("SSH SIGNATURE"));
@@ -2212,7 +2212,7 @@ fn merge_commit_is_signed_when_signing_enabled() {
     repo.write("c.txt", "master\n");
     commit_all(&repo, "master work");
 
-    let outcome = core::merge(repo.path(), "feature", false).unwrap();
+    let outcome = core::merge(repo.path(), "feature", false, false).unwrap();
     assert_eq!(outcome.status, "ok");
 
     let header = commit_header(&repo, "HEAD");
@@ -2238,7 +2238,7 @@ fn signing_failure_blocks_the_commit_and_leaves_the_repo_untouched() {
 
     repo.write("a.txt", "two\n");
     core::stage_all(repo.path()).unwrap();
-    let err = core::commit(repo.path(), "second").unwrap_err();
+    let err = core::commit(repo.path(), "second", false).unwrap_err();
     assert!(err.to_string().contains("user.signingKey"));
 
     let head = git()
@@ -2947,7 +2947,7 @@ fn unpushed_oids_match_upstream_dot_dot_head() {
 
     let remote = TempRepo::bare_clone(&local);
     core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
-    core::push(local.path(), "origin", None, false, false, true).unwrap();
+    core::push(local.path(), "origin", None, false, false, true, false).unwrap();
     assert!(core::unpushed_oids(local.path()).unwrap().is_empty());
 
     local.write("b.txt", "one\n");
@@ -2970,7 +2970,7 @@ fn unpushed_oids_without_upstream_use_not_remotes() {
 
     let remote = TempRepo::bare_clone(&local);
     core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
-    core::push(local.path(), "origin", None, false, false, true).unwrap();
+    core::push(local.path(), "origin", None, false, false, true, false).unwrap();
 
     core::branch_create(local.path(), "topic", None, true).unwrap();
     local.write("b.txt", "one\n");
@@ -3001,7 +3001,7 @@ fn push_delete_is_up_to_date_when_ref_already_gone() {
 
     let remote = TempRepo::bare_clone(&local);
     core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
-    core::push(local.path(), "origin", Some("feature"), false, false, true).unwrap();
+    core::push(local.path(), "origin", Some("feature"), false, false, true, false).unwrap();
 
     core::branch_delete(local.path(), "feature", false).unwrap();
     core::push_delete(local.path(), "origin", "refs/heads/feature").unwrap();
@@ -3019,7 +3019,7 @@ fn delete_local_and_remote_succeeds_when_remote_ref_already_gone() {
 
     let remote = TempRepo::bare_clone(&local);
     core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
-    core::push(local.path(), "origin", Some("feature"), false, false, true).unwrap();
+    core::push(local.path(), "origin", Some("feature"), false, false, true, false).unwrap();
 
     core::push_delete(local.path(), "origin", "refs/heads/feature").unwrap();
 
@@ -3117,7 +3117,7 @@ fn force_with_lease_refuses_when_remote_moved_unexpectedly() {
 
     let remote = TempRepo::bare_clone(&local);
     core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
-    core::push(local.path(), "origin", None, false, false, true).unwrap();
+    core::push(local.path(), "origin", None, false, false, true, false).unwrap();
 
     let other = TempRepo::new();
     std::fs::remove_dir_all(&other.dir).unwrap();
@@ -3139,7 +3139,7 @@ fn force_with_lease_refuses_when_remote_moved_unexpectedly() {
     local.write("c.txt", "local work\n");
     commit_all(&local, "local");
 
-    let err = core::push(local.path(), "origin", None, true, false, false).unwrap_err();
+    let err = core::push(local.path(), "origin", None, true, false, false, false).unwrap_err();
     assert!(err.to_string().contains("moved unexpectedly"));
 }
 
@@ -3609,7 +3609,7 @@ fn pull_branch_for_non_head_accepts_the_fetch_fast_forward_without_autostash() {
     core::checkout_branch(local.path(), "feature").unwrap();
     local.write("f.txt", "feature\n");
     commit_all(&local, "feature");
-    core::push(local.path(), "origin", Some("feature"), false, false, true).unwrap();
+    core::push(local.path(), "origin", Some("feature"), false, false, true, false).unwrap();
 
     core::checkout_branch(local.path(), "master").unwrap();
 
@@ -4027,7 +4027,7 @@ fn amend_noop_keeps_same_oid() {
     let repo = TempRepo::new();
     repo.write("a.txt", "one\n");
     let first = commit_all(&repo, "first");
-    let again = core::amend(repo.path(), None).unwrap();
+    let again = core::amend(repo.path(), None, false).unwrap();
     assert_eq!(
         first, again,
         "amend with same tree+message must be a no-op (same oid)"
@@ -4188,7 +4188,7 @@ fn amend_fires_the_post_rewrite_hook() {
 
     repo.write("a.txt", "two\n");
     core::stage_all(repo.path()).unwrap();
-    let amended = core::amend(repo.path(), Some("first amended")).unwrap();
+    let amended = core::amend(repo.path(), Some("first amended"), false).unwrap();
 
     assert_eq!(repo.read("hook.log"), format!("amend\n{first} {amended}\n"));
 }
@@ -4335,7 +4335,7 @@ fn amend_tells_prepare_commit_msg_which_commit_it_replaces() {
 
     repo.write("a.txt", "two\n");
     core::stage_all(repo.path()).unwrap();
-    core::amend(repo.path(), Some("first amended")).unwrap();
+    core::amend(repo.path(), Some("first amended"), false).unwrap();
 
     assert_eq!(repo.read("source.log"), format!("commit {first}"));
 }
@@ -4360,7 +4360,7 @@ fn a_merge_commit_runs_pre_merge_commit_instead_of_pre_commit() {
         "printf 'pre-merge-commit ' >> ran.log",
     );
 
-    let outcome = core::merge(repo.path(), "feature", true).unwrap();
+    let outcome = core::merge(repo.path(), "feature", true, false).unwrap();
 
     assert_eq!(outcome.status, "ok");
     assert_eq!(
@@ -4433,7 +4433,7 @@ fn a_hook_under_core_hooks_path_runs_too() {
 
     repo.write("a.txt", "two\n");
     core::stage_all(repo.path()).unwrap();
-    let err = core::commit(repo.path(), "second").unwrap_err();
+    let err = core::commit(repo.path(), "second", false).unwrap_err();
 
     assert!(
         err.to_string().contains("lint failed"),
@@ -4454,5 +4454,47 @@ fn a_hook_without_the_executable_bit_is_skipped_not_failed() {
     core::stage_all(repo.path()).unwrap();
 
     // Git's own rule: no executable bit, no hook. It must not read as a veto.
-    core::commit(repo.path(), "second").expect("a non-executable hook blocks nothing");
+    core::commit(repo.path(), "second", false).expect("a non-executable hook blocks nothing");
+}
+
+#[cfg(unix)]
+#[test]
+fn no_verify_skips_the_gates_but_still_shapes_the_message() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    commit_all(&repo, "first");
+    install_hook(&repo, "pre-commit", "echo 'lint failed' >&2; exit 1");
+    install_hook(&repo, "commit-msg", "echo 'bad message' >&2; exit 1");
+    install_hook(&repo, "prepare-commit-msg", "echo 'PREFIX:' > \"$1\"");
+
+    repo.write("a.txt", "two\n");
+    core::stage_all(repo.path()).unwrap();
+
+    // Both gates would have refused this commit.
+    assert!(core::commit(repo.path(), "second", false).is_err());
+
+    core::commit(repo.path(), "second", true).expect("no_verify clears both gates");
+
+    // git bypasses the hooks that pass judgement, not the one that writes the
+    // message, so the prefix must still be here.
+    assert_eq!(head_message(&repo).trim(), "PREFIX:");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_refusing_hook_is_reported_as_one_the_user_can_overrule() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    commit_all(&repo, "first");
+    install_hook(&repo, "pre-commit", "echo 'lint failed' >&2; exit 1");
+
+    repo.write("a.txt", "two\n");
+    core::stage_all(repo.path()).unwrap();
+    let err = core::commit(repo.path(), "second", false).unwrap_err();
+
+    // The UI offers "commit anyway" off this code, so it must not read as a
+    // generic failure.
+    let payload = serde_json::to_value(&err).unwrap();
+    assert_eq!(payload["code"], "hook");
+    assert!(payload["message"].as_str().unwrap().contains("lint failed"));
 }

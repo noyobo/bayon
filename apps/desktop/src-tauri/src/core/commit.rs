@@ -10,22 +10,29 @@ pub(crate) fn default_signature(repo: &Repository) -> AppResult<git2::Signature<
     })
 }
 
-pub fn commit(path: &str, message: &str) -> AppResult<String> {
+/// `no_verify` is git's `--no-verify`: it skips the hooks that can refuse the
+/// commit, and deliberately not `prepare-commit-msg`, which git still runs
+/// because it shapes the message rather than passing judgement on it.
+pub fn commit(path: &str, message: &str, no_verify: bool) -> AppResult<String> {
     let mut repo = super::repo::open(path)?;
     let sig = default_signature(&repo)?;
 
     let is_merge = repo.state() == git2::RepositoryState::Merge;
-    if is_merge {
-        super::hooks::run_pre_merge_commit(&repo)?;
-    } else {
-        super::hooks::run_pre_commit(&repo)?;
+    if !no_verify {
+        if is_merge {
+            super::hooks::run_pre_merge_commit(&repo)?;
+        } else {
+            super::hooks::run_pre_commit(&repo)?;
+        }
     }
 
     let message_file = repo.path().join("COMMIT_EDITMSG");
     std::fs::write(&message_file, message)?;
     let source = if is_merge { "merge" } else { "message" };
     super::hooks::run_prepare_commit_msg(&repo, &message_file, source, None)?;
-    super::hooks::run_commit_msg(&repo, &message_file)?;
+    if !no_verify {
+        super::hooks::run_commit_msg(&repo, &message_file)?;
+    }
     let message = std::fs::read_to_string(&message_file)?;
 
     let mut merge_oids: Vec<git2::Oid> = Vec::new();
@@ -94,10 +101,12 @@ pub fn revert(path: &str, oid: &str) -> AppResult<OpOutcome> {
     super::operation::revert(path, oid)
 }
 
-pub fn amend(path: &str, message: Option<&str>) -> AppResult<String> {
+pub fn amend(path: &str, message: Option<&str>, no_verify: bool) -> AppResult<String> {
     let repo = super::repo::open(path)?;
 
-    super::hooks::run_pre_commit(&repo)?;
+    if !no_verify {
+        super::hooks::run_pre_commit(&repo)?;
+    }
 
     let head = repo
         .head()
@@ -116,7 +125,9 @@ pub fn amend(path: &str, message: Option<&str>) -> AppResult<String> {
         "commit",
         Some(&commit.id().to_string()),
     )?;
-    super::hooks::run_commit_msg(&repo, &message_file)?;
+    if !no_verify {
+        super::hooks::run_commit_msg(&repo, &message_file)?;
+    }
     let message = std::fs::read_to_string(&message_file)?;
 
     let mut index = repo.index()?;

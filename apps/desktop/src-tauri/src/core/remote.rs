@@ -649,14 +649,14 @@ fn apply_pull_policy(
             })
         } else if repo.graph_descendant_of(target_oid, head_oid)? {
             drop(repo);
-            super::branch::merge(path, upstream_name, false)
+            super::branch::merge(path, upstream_name, false, false)
         } else {
             Err(AppError::other(format!(
                 "Cannot fast-forward to {upstream_name} — merge or rebase required"
             )))
         }
     } else if is_head {
-        super::branch::merge(path, upstream_name, false)
+        super::branch::merge(path, upstream_name, false, false)
     } else {
         Ok(OpOutcome {
             status: "fast_forward".into(),
@@ -790,6 +790,7 @@ pub fn push(
     force: bool,
     with_tags: bool,
     set_upstream: bool,
+    no_verify: bool,
 ) -> AppResult<OpOutcome> {
     let repo = super::repo::open(path)?;
     let branch_name = match branch {
@@ -851,7 +852,9 @@ pub fn push(
         .url()
         .unwrap_or("")
         .to_string();
-    super::hooks::run_pre_push(&repo, remote_name, &remote_url, &refspecs)?;
+    if !no_verify {
+        super::hooks::run_pre_push(&repo, remote_name, &remote_url, &refspecs)?;
+    }
 
     let mut remote = repo.find_remote(remote_name)?;
     let mut opts = PushOptions::new();

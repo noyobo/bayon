@@ -334,7 +334,7 @@ pub fn checkout_detached(path: &str, rev: &str) -> AppResult<()> {
     super::checkout::finish(&repo, previous, true)
 }
 
-pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
+pub fn merge(path: &str, branch: &str, no_ff: bool, no_verify: bool) -> AppResult<OpOutcome> {
     let repo = super::repo::open(path)?;
     let reference = resolve_branch_ref(&repo, branch)?;
     let annotated = repo.reference_to_annotated_commit(&reference)?;
@@ -382,11 +382,15 @@ pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
 
     // Same gate git puts in front of an automatic merge commit. Failing here
     // leaves the merge staged, which is what `git merge` does too.
-    super::hooks::run_pre_merge_commit(&repo)?;
+    if !no_verify {
+        super::hooks::run_pre_merge_commit(&repo)?;
+    }
     let message_file = repo.path().join("COMMIT_EDITMSG");
     std::fs::write(&message_file, format!("Merge branch '{branch}' into {into}"))?;
     super::hooks::run_prepare_commit_msg(&repo, &message_file, "merge", None)?;
-    super::hooks::run_commit_msg(&repo, &message_file)?;
+    if !no_verify {
+        super::hooks::run_commit_msg(&repo, &message_file)?;
+    }
     let message = std::fs::read_to_string(&message_file)?;
 
     super::sign::create_commit(

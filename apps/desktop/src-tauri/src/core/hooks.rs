@@ -160,10 +160,10 @@ fn failed(name: &str, stderr: &[u8]) -> AppError {
     if let Some(problem) = unusable_git() {
         return AppError::other(problem);
     }
-    AppError::other(format!(
-        "{name} hook failed:\n{}",
-        String::from_utf8_lossy(stderr).trim()
-    ))
+    AppError::Hook {
+        hook: name.to_string(),
+        output: String::from_utf8_lossy(stderr).trim().to_string(),
+    }
 }
 
 /// Only ever consulted after something already went wrong, so the probe costs

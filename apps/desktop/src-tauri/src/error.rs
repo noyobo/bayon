@@ -12,6 +12,10 @@ pub enum AppError {
     NoRepository,
     #[error("operation would conflict: {0}")]
     Conflict(String),
+    /// A hook said no. Separate from `Other` so the UI can recognise the one
+    /// refusal the user is allowed to overrule, by retrying without verify.
+    #[error("{hook} hook failed:\n{output}")]
+    Hook { hook: String, output: String },
 }
 
 const HTTP_STATUS_MARKER: &str = "unexpected http status code: ";
@@ -79,6 +83,7 @@ impl AppError {
             AppError::Other(_) => "other",
             AppError::NoRepository => "no_repository",
             AppError::Conflict(_) => "conflict",
+            AppError::Hook { .. } => "hook",
         }
     }
 }

@@ -346,13 +346,21 @@ pub async fn unstage_hunk(path: String, file: String, hunkIndex: usize) -> AppRe
 }
 
 #[tauri::command]
-pub async fn commit_create(path: String, message: String) -> AppResult<String> {
-    blocking(move || commit::commit(&path, &message)).await
+pub async fn commit_create(
+    path: String,
+    message: String,
+    noVerify: Option<bool>,
+) -> AppResult<String> {
+    blocking(move || commit::commit(&path, &message, noVerify.unwrap_or(false))).await
 }
 
 #[tauri::command]
-pub async fn commit_amend(path: String, message: Option<String>) -> AppResult<String> {
-    blocking(move || commit::amend(&path, message.as_deref())).await
+pub async fn commit_amend(
+    path: String,
+    message: Option<String>,
+    noVerify: Option<bool>,
+) -> AppResult<String> {
+    blocking(move || commit::amend(&path, message.as_deref(), noVerify.unwrap_or(false))).await
 }
 
 #[tauri::command]
@@ -472,8 +480,21 @@ pub async fn checkout_detached(path: String, rev: String) -> AppResult<()> {
 }
 
 #[tauri::command]
-pub async fn branch_merge(path: String, name: String, noFf: Option<bool>) -> AppResult<OpOutcome> {
-    blocking(move || branch::merge(&path, &name, noFf.unwrap_or(false))).await
+pub async fn branch_merge(
+    path: String,
+    name: String,
+    noFf: Option<bool>,
+    noVerify: Option<bool>,
+) -> AppResult<OpOutcome> {
+    blocking(move || {
+        branch::merge(
+            &path,
+            &name,
+            noFf.unwrap_or(false),
+            noVerify.unwrap_or(false),
+        )
+    })
+    .await
 }
 
 #[tauri::command]
@@ -587,6 +608,7 @@ pub async fn remote_push(
     force: bool,
     withTags: bool,
     setUpstream: bool,
+    noVerify: Option<bool>,
 ) -> AppResult<OpOutcome> {
     blocking(move || {
         remote::push(
@@ -596,6 +618,7 @@ pub async fn remote_push(
             force,
             withTags,
             setUpstream,
+            noVerify.unwrap_or(false),
         )
     })
     .await
