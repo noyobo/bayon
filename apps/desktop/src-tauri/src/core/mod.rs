@@ -2,6 +2,7 @@ pub mod accounts;
 pub mod ai_keys;
 pub mod blame;
 pub mod branch;
+pub mod checkout;
 pub mod commit;
 pub mod conflict;
 pub mod diff;

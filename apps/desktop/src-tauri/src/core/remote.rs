@@ -193,7 +193,7 @@ pub fn credential_approve(host: &str, username: &str, password: &str) -> AppResu
     use std::io::Write;
     use std::process::Stdio;
 
-    let mut child = crate::proc::hidden("git")
+    let mut child = crate::proc::git()
         .args(["credential", "approve"])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -225,9 +225,8 @@ fn credentials_from_git_cli(url: &str, username: Option<&str>) -> Option<(String
     }
     input.push('\n');
 
-    let mut child = crate::proc::hidden("git")
+    let mut child = crate::proc::git()
         .args(["credential", "fill"])
-        .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -1051,13 +1050,14 @@ fn point_branch_and_checkout(
             )));
         }
     }
+    let previous = repo.head().ok().and_then(|head| head.target());
     let commit = repo.find_commit(target)?;
     let mut builder = CheckoutBuilder::new();
     builder.safe();
     repo.checkout_tree(commit.as_object(), Some(&mut builder))?;
     repo.reference(&branch_ref, target, true, "pull request checkout")?;
     repo.set_head(&branch_ref)?;
-    Ok(())
+    super::checkout::finish(repo, previous, true)
 }
 
 pub fn push_tag(path: &str, remote_name: &str, tag: &str) -> AppResult<OpOutcome> {

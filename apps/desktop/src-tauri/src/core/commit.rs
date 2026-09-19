@@ -62,6 +62,7 @@ pub fn commit(path: &str, message: &str) -> AppResult<String> {
     if is_merge {
         repo.cleanup_state()?;
     }
+    super::hooks::run_post_commit(&repo);
     Ok(oid.to_string())
 }
 
@@ -111,6 +112,7 @@ pub fn amend(path: &str, message: Option<&str>) -> AppResult<String> {
     let tree = repo.find_tree(tree_oid)?;
     if super::sign::signing_config(&repo)?.is_none() {
         let oid = commit.amend(Some("HEAD"), None, None, None, Some(&message), Some(&tree))?;
+        super::hooks::run_post_commit(&repo);
         return Ok(oid.to_string());
     }
     let author = commit.author();
@@ -126,5 +128,6 @@ pub fn amend(path: &str, message: Option<&str>) -> AppResult<String> {
         &tree,
         &parent_refs,
     )?;
+    super::hooks::run_post_commit(&repo);
     Ok(oid.to_string())
 }

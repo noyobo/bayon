@@ -177,6 +177,7 @@ fn stash_paths(
         }
     }
     real_index.write()?;
+    super::checkout::finish(&repo, None, false)?;
     Ok(stash_oid.to_string())
 }
 
@@ -282,10 +283,9 @@ fn stash_via_cli(repo: &Repository, verb: &str, index: usize) -> AppResult<()> {
     let workdir = repo
         .workdir()
         .ok_or_else(|| AppError::other("cannot apply a stash in a bare repository"))?;
-    let output = crate::proc::hidden("git")
+    let output = crate::proc::git()
         .args(["stash", verb, "--quiet", &format!("stash@{{{index}}}")])
         .current_dir(workdir)
-        .env("GIT_TERMINAL_PROMPT", "0")
         .output()
         .map_err(|e| AppError::other(format!("could not run git stash {verb}: {e}")))?;
     if output.status.success() {

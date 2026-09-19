@@ -17,6 +17,18 @@ pub fn hidden<S: AsRef<OsStr>>(program: S) -> Command {
     Command::new(program)
 }
 
+/// `git`, pinned to the C locale so messages we surface or parse do not shift
+/// with the host's `LANG`, and with prompting off so it can never block on a
+/// terminal we do not have.
+pub fn git() -> Command {
+    let mut command = hidden("git");
+    command
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
+        .env("GIT_TERMINAL_PROMPT", "0");
+    command
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;

@@ -294,6 +294,7 @@ fn fast_forward_and_checkout(
     target: &git2::Commit,
 ) -> AppResult<()> {
     let refname = format!("refs/heads/{local_name}");
+    let previous = head_oid(repo);
     let mut builder = CheckoutBuilder::new();
     builder.safe();
     repo.checkout_tree(target.as_object(), Some(&mut builder))?;
@@ -304,27 +305,33 @@ fn fast_forward_and_checkout(
         &format!("checkout: fast-forward {local_name} to its upstream"),
     )?;
     repo.set_head(&refname)?;
-    Ok(())
+    super::checkout::finish(repo, previous, true)
+}
+
+fn head_oid(repo: &Repository) -> Option<git2::Oid> {
+    repo.head().ok().and_then(|head| head.target())
 }
 
 fn do_checkout(repo: &Repository, refname: &str) -> AppResult<()> {
+    let previous = head_oid(repo);
     let obj = repo.revparse_single(refname)?;
     let mut builder = CheckoutBuilder::new();
     builder.safe();
     repo.checkout_tree(&obj, Some(&mut builder))?;
     repo.set_head(refname)?;
-    Ok(())
+    super::checkout::finish(repo, previous, true)
 }
 
 pub fn checkout_detached(path: &str, rev: &str) -> AppResult<()> {
     let repo = super::repo::open(path)?;
+    let previous = head_oid(&repo);
     let obj = repo.revparse_single(rev)?;
     let commit = obj.peel(git2::ObjectType::Commit)?;
     let mut builder = CheckoutBuilder::new();
     builder.safe();
     repo.checkout_tree(&commit, Some(&mut builder))?;
     repo.set_head_detached(commit.id())?;
-    Ok(())
+    super::checkout::finish(&repo, previous, true)
 }
 
 pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
@@ -342,12 +349,15 @@ pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
 
     if analysis.is_fast_forward() && !no_ff {
         let target = annotated.id();
+        let previous = head_oid(&repo);
         let target_commit = repo.find_commit(target)?;
         let mut builder = CheckoutBuilder::new();
         builder.safe();
         repo.checkout_tree(target_commit.as_object(), Some(&mut builder))?;
         let mut head_ref = repo.head()?;
         head_ref.set_target(target, &format!("fast-forward merge {branch}"))?;
+        super::checkout::finish(&repo, previous, true)?;
+        super::hooks::run_post_merge(&repo, false);
         return Ok(OpOutcome {
             status: "fast_forward".into(),
             message: format!("Fast-forwarded to {branch}"),
@@ -380,6 +390,8 @@ pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
         &[&head_commit, &their_commit],
     )?;
     repo.cleanup_state()?;
+    super::checkout::finish(&repo, Some(head_commit.id()), true)?;
+    super::hooks::run_post_merge(&repo, false);
     Ok(OpOutcome {
         status: "ok".into(),
         message: format!("Merged {branch}"),
@@ -664,6 +676,7 @@ pub fn cherry_pick_many(path: &str, oids: &[String], record_origin: bool) -> App
 
 pub fn reset(path: &str, oid: &str, mode: &str) -> AppResult<()> {
     let repo = super::repo::open(path)?;
+    let previous = head_oid(&repo);
     let obj = repo.find_object(git2::Oid::from_str(oid)?, None)?;
     let kind = match mode {
         "soft" => ResetType::Soft,
@@ -732,11 +745,14 @@ pub fn reset(path: &str, oid: &str, mode: &str) -> AppResult<()> {
             if paths.iter().any(|path| target_tree.get_path(path).is_ok()) {
                 repo.checkout_tree(&obj, Some(&mut checkout))?;
             }
-            return Ok(());
+            return super::checkout::finish(&repo, previous, true);
         }
         _ => return Err(AppError::other(format!("unknown reset mode: {mode}"))),
     };
     repo.reset(&obj, kind, None)?;
+    if matches!(kind, ResetType::Hard) {
+        super::checkout::finish(&repo, previous, true)?;
+    }
     Ok(())
 }
 

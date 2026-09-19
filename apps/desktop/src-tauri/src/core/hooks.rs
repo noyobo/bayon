@@ -141,6 +141,45 @@ pub fn run_pre_push(
     Ok(())
 }
 
+/// Hooks git fires once the work is already done. Git ignores their exit code
+/// and so do we — there is nothing left to abort.
+fn run_after(repo: &Repository, name: &str, args: &[&str]) {
+    let (Some(hook), Some(workdir)) = (hook_path(repo, name), repo.workdir()) else {
+        return;
+    };
+    let _ = crate::proc::hidden(&hook)
+        .args(args)
+        .current_dir(workdir)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+}
+
+pub fn run_post_checkout(
+    repo: &Repository,
+    previous: git2::Oid,
+    new: git2::Oid,
+    branch_switch: bool,
+) {
+    run_after(
+        repo,
+        "post-checkout",
+        &[
+            &previous.to_string(),
+            &new.to_string(),
+            if branch_switch { "1" } else { "0" },
+        ],
+    );
+}
+
+pub fn run_post_commit(repo: &Repository) {
+    run_after(repo, "post-commit", &[]);
+}
+
+pub fn run_post_merge(repo: &Repository, squash: bool) {
+    run_after(repo, "post-merge", &[if squash { "1" } else { "0" }]);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

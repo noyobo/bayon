@@ -4033,3 +4033,136 @@ fn amend_noop_keeps_same_oid() {
         "amend with same tree+message must be a no-op (same oid)"
     );
 }
+
+/// A stand-in for Git LFS: what the object database holds is the short `PTR`
+/// form, and the working copy is only correct once the smudge command has run.
+/// libgit2 cannot run either half, so staging here has to go through the CLI.
+#[cfg(unix)]
+fn install_pointer_filter(repo: &TempRepo) {
+    core::set_config(
+        Some(repo.path()),
+        "filter.fake.clean",
+        "sed s/REAL/PTR/",
+        false,
+    )
+    .unwrap();
+    core::set_config(
+        Some(repo.path()),
+        "filter.fake.smudge",
+        "sed s/PTR/REAL/",
+        false,
+    )
+    .unwrap();
+    repo.write(".gitattributes", "*.bin filter=fake\n");
+}
+
+#[cfg(unix)]
+fn cli_commit_all(repo: &TempRepo, message: &str) -> String {
+    for args in [
+        ["add", "-A"].as_slice(),
+        ["commit", "-q", "-m", message].as_slice(),
+    ] {
+        let status = git()
+            .args(args)
+            .current_dir(&repo.dir)
+            .status()
+            .expect("git CLI available");
+        assert!(status.success(), "git {args:?} failed");
+    }
+    let head = git()
+        .args(["rev-parse", "HEAD"])
+        .current_dir(&repo.dir)
+        .output()
+        .expect("git CLI available");
+    String::from_utf8(head.stdout).unwrap().trim().to_string()
+}
+
+#[cfg(unix)]
+fn make_executable(hook: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn checkout_runs_the_smudge_filter_libgit2_cannot() {
+    let repo = TempRepo::new();
+    install_pointer_filter(&repo);
+    repo.write("asset.bin", "REAL master\n");
+    cli_commit_all(&repo, "master asset");
+
+    core::branch_create(repo.path(), "other", None, false).unwrap();
+    core::checkout_branch(repo.path(), "other").unwrap();
+    repo.write("asset.bin", "REAL other\n");
+    cli_commit_all(&repo, "other asset");
+
+    let stored = git()
+        .args(["cat-file", "-p", "master:asset.bin"])
+        .current_dir(&repo.dir)
+        .output()
+        .expect("git CLI available");
+    assert_eq!(
+        String::from_utf8(stored.stdout).unwrap(),
+        "PTR master\n",
+        "clean filter never ran, so the checkout under test would be trivially correct"
+    );
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    assert_eq!(repo.read("asset.bin"), "REAL master\n");
+    core::checkout_branch(repo.path(), "other").unwrap();
+    assert_eq!(repo.read("asset.bin"), "REAL other\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn checkout_leaves_a_locally_edited_filtered_file_alone() {
+    let repo = TempRepo::new();
+    install_pointer_filter(&repo);
+    repo.write("asset.bin", "REAL base\n");
+    repo.write("plain.txt", "base\n");
+    cli_commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "feature", None, false).unwrap();
+    core::checkout_branch(repo.path(), "feature").unwrap();
+    repo.write("plain.txt", "feature\n");
+    cli_commit_all(&repo, "feature");
+    core::checkout_branch(repo.path(), "master").unwrap();
+
+    repo.write("asset.bin", "REAL edited by hand\n");
+    core::checkout_branch(repo.path(), "feature").unwrap();
+    assert_eq!(repo.read("asset.bin"), "REAL edited by hand\n");
+    assert_eq!(repo.read("plain.txt"), "feature\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn branch_checkout_fires_the_post_checkout_hook() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    let base = commit_all(&repo, "base");
+    core::branch_create(repo.path(), "feature", None, false).unwrap();
+
+    let hook = std::path::Path::new(repo.path()).join(".git/hooks/post-checkout");
+    std::fs::write(
+        &hook,
+        "#!/bin/sh\nprintf '%s %s %s' \"$1\" \"$2\" \"$3\" > hook.log\n",
+    )
+    .unwrap();
+    make_executable(&hook);
+
+    core::checkout_branch(repo.path(), "feature").unwrap();
+    assert_eq!(repo.read("hook.log"), format!("{base} {base} 1"));
+}
+
+#[cfg(unix)]
+#[test]
+fn commit_fires_the_post_commit_hook() {
+    let repo = TempRepo::new();
+    let hook = std::path::Path::new(repo.path()).join(".git/hooks/post-commit");
+    std::fs::write(&hook, "#!/bin/sh\nprintf ran > hook.log\n").unwrap();
+    make_executable(&hook);
+
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+    assert_eq!(repo.read("hook.log"), "ran");
+}

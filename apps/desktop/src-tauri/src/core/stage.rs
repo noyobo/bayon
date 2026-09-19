@@ -127,6 +127,7 @@ pub fn discard_file(path: &str, file: &str) -> AppResult<bool> {
         let mut builder = git2::build::CheckoutBuilder::new();
         builder.path(file).force().update_index(false);
         repo.checkout_index(None, Some(&mut builder))?;
+        super::checkout::finish(&repo, None, false)?;
     }
     Ok(!unstaged_paths(&repo)?.iter().any(|p| p == file))
 }
@@ -150,6 +151,7 @@ pub fn discard_all(path: &str) -> AppResult<Vec<String>> {
     let mut builder = git2::build::CheckoutBuilder::new();
     builder.force().update_index(false);
     repo.checkout_index(None, Some(&mut builder))?;
+    super::checkout::finish(&repo, None, false)?;
 
     unstaged_paths(&repo)
 }
@@ -157,6 +159,7 @@ pub fn discard_all(path: &str) -> AppResult<Vec<String>> {
 pub fn discard_staged_file(path: &str, file: &str) -> AppResult<bool> {
     let repo = super::repo::open(path)?;
     discard_to_head(&repo, file)?;
+    super::checkout::finish(&repo, None, false)?;
     Ok(!touched_paths(&repo)?.iter().any(|p| p == file))
 }
 
@@ -194,6 +197,9 @@ pub fn discard_staged_all(path: &str) -> AppResult<Vec<String>> {
     for file in staged.iter().chain(renamed_targets.iter()) {
         discard_to_head(&repo, file)?;
     }
+    // Once for the whole batch: the repair sweeps the index, so per-file would
+    // make this quadratic.
+    super::checkout::finish(&repo, None, false)?;
     let remaining = touched_paths(&repo)?;
     Ok(staged
         .into_iter()
