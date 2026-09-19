@@ -295,6 +295,9 @@ pub fn add(path: &str, request: &WorktreeAddRequest) -> AppResult<String> {
     let mut opts = WorktreeAddOptions::new();
     opts.reference(Some(&reference));
     let created = main.worktree(&name, &target, Some(&opts))?;
+    if let Ok(repo) = Repository::open_from_worktree(&created) {
+        super::checkout::finish(&repo, None, true)?;
+    }
     Ok(clean_string(created.path()))
 }
 

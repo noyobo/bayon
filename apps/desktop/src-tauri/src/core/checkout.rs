@@ -73,9 +73,15 @@ fn stale_paths(
     workdir: &Path,
     drivers: &[String],
 ) -> AppResult<Vec<(String, Oid)>> {
+    // Conflicted paths have no stage-0 entry, only the three sides, and
+    // `checkout-index` refuses to write them. Skip anything unmerged.
+    const STAGE_MASK: u16 = 0x3000;
     let odb = repo.odb()?;
     let mut stale = Vec::new();
     for entry in repo.index()?.iter() {
+        if entry.flags & STAGE_MASK != 0 {
+            continue;
+        }
         let Ok(path) = String::from_utf8(entry.path.clone()) else {
             continue;
         };
@@ -171,4 +177,71 @@ fn checkout_index(workdir: &Path, stale: &[(String, Oid)]) -> AppResult<()> {
         )));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    /// Calls that put bytes in the working copy. libgit2 runs no external filter
+    /// for any of them, so a module that makes one has to repair afterwards.
+    const WORKTREE_WRITES: &[&str] = &[
+        ".checkout_tree(",
+        ".checkout_index(",
+        ".checkout_head(",
+        "ResetType::Hard",
+        ".cherrypick(",
+        ".revert(",
+        "RepoBuilder",
+        ".worktree(",
+    ];
+
+    fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(dir).expect("read src dir").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                rust_sources(&path, out);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    /// Grepping for `checkout_tree` is how the rebase and clone paths got missed
+    /// the first time — neither one calls it.
+    ///
+    /// ponytail: file-level, like `every_spawn_goes_through_hidden`. Catches a new
+    /// module that writes the working copy and forgets, not a second site added to
+    /// a module that already repairs somewhere.
+    #[test]
+    fn every_module_that_writes_the_worktree_repairs_filters() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = Vec::new();
+        rust_sources(&src, &mut files);
+
+        let mut offenders = Vec::new();
+        for file in files {
+            if file.file_name().is_some_and(|name| name == "checkout.rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&file).expect("read source");
+            let writes: Vec<&str> = WORKTREE_WRITES
+                .iter()
+                .copied()
+                .filter(|call| text.contains(call))
+                .collect();
+            if writes.is_empty() {
+                continue;
+            }
+            if !text.contains("restore_filtered") && !text.contains("checkout::finish") {
+                offenders.push(format!("{} ({})", file.display(), writes.join(", ")));
+            }
+        }
+        assert!(
+            offenders.is_empty(),
+            "writes the working copy without repairing smudge filters \
+             (an LFS repository silently gets pointer files): {}",
+            offenders.join("; ")
+        );
+    }
 }

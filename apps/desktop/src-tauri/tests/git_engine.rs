@@ -4213,3 +4213,48 @@ fn interactive_rebase_fires_the_post_rewrite_hook() {
     assert_ne!(head, second);
     assert_eq!(repo.read("hook.log"), format!("rebase\n{second} {head}\n"));
 }
+
+#[cfg(unix)]
+#[test]
+fn worktree_add_runs_the_smudge_filter() {
+    let repo = TempRepo::new();
+    install_pointer_filter(&repo);
+    repo.write("asset.bin", "REAL base\n");
+    cli_commit_all(&repo, "base");
+    core::branch_create(repo.path(), "feature", None, false).unwrap();
+    let (dir, _cleanup) = worktree_target(&repo, "filtered");
+
+    add_worktree(&repo, &dir, "feature", false);
+
+    assert_eq!(
+        std::fs::read_to_string(dir.join("asset.bin")).unwrap(),
+        "REAL base\n",
+        "a linked worktree is checked out by libgit2 too"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_conflicted_filtered_path_does_not_break_the_repair() {
+    let repo = TempRepo::new();
+    install_pointer_filter(&repo);
+    repo.write("asset.bin", "REAL base\n");
+    cli_commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "source", None, true).unwrap();
+    repo.write("asset.bin", "REAL source\n");
+    let picked = cli_commit_all(&repo, "source change");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    repo.write("asset.bin", "REAL master\n");
+    cli_commit_all(&repo, "master change");
+
+    // The repair runs mid-operation, with the filtered path unmerged. Its three
+    // index stages must not reach checkout-index, which refuses to write them.
+    let outcome = core::cherry_pick(repo.path(), &picked, true).unwrap();
+    assert_eq!(outcome.status, "conflicts");
+
+    core::operation_abort(repo.path()).unwrap();
+    assert_eq!(repo.read("asset.bin"), "REAL master\n");
+    assert_eq!(core::repo_info(repo.path()).unwrap().state, "clean");
+}

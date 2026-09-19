@@ -305,7 +305,7 @@ fn apply_current(repo: &mut Repository, journal: &OperationJournal) -> AppResult
             repo.revert(&target, Some(&mut options))?;
         }
     }
-    Ok(())
+    super::checkout::restore_filtered(repo)
 }
 
 fn conflict_outcome(journal: &OperationJournal) -> OpOutcome {
@@ -446,5 +446,6 @@ pub fn abort_operation(path: &str) -> AppResult<()> {
     let original = repo.find_object(Oid::from_str(&journal.original_head)?, None)?;
     repo.reset(&original, ResetType::Hard, None)?;
     repo.cleanup_state()?;
+    super::checkout::restore_filtered(&repo)?;
     clear(&repo)
 }

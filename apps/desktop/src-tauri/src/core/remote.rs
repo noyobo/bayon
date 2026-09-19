@@ -1185,6 +1185,9 @@ pub fn clone(
         }
         Err(error) => return Err(error.into()),
     };
+    // A fresh clone is the worst case for the raw-blob problem: without this the
+    // user's first look at the repository is nothing but pointer files.
+    super::checkout::finish(&repo, None, true)?;
     let root = repo
         .workdir()
         .unwrap_or_else(|| repo.path())
@@ -1192,14 +1195,6 @@ pub fn clone(
         .trim_end_matches('/')
         .to_string();
     Ok(root)
-}
-
-#[allow(dead_code)]
-pub fn checkout_head_force(repo: &Repository) -> AppResult<()> {
-    let mut builder = CheckoutBuilder::new();
-    builder.force();
-    repo.checkout_head(Some(&mut builder))?;
-    Ok(())
 }
 
 #[cfg(test)]
