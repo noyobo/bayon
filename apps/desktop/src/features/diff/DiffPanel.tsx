@@ -836,7 +836,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 )}
                 flashChangeIndex={flashChangeIndex}
               />
-            ) : loading ? null : (
+            ) : loading ? (
+              <div className="h-full" />
+            ) : (
               <PaneEmpty
                 icon={<Columns2 />}
                 title="No diff to show"

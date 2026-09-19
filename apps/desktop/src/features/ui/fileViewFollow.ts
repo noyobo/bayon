@@ -4,6 +4,11 @@ export const FILE_VIEW_FOLLOW_MS = 80;
 
 export type FileViewFollowMode = 'now' | 'idle';
 
+/** 'now' on the first or last row. Further repeats do not move the cursor. */
+export function fileViewFollowMode(canMoveFurther: boolean): FileViewFollowMode {
+  return canMoveFurther ? 'idle' : 'now';
+}
+
 export function createFileViewFollower(
   schedule: (fn: () => void, ms: number) => number = (fn, ms) => window.setTimeout(fn, ms),
   cancel: (id: number) => void = (id) => window.clearTimeout(id),

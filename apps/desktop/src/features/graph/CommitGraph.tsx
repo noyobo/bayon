@@ -74,6 +74,7 @@ import {
   runRepositoryNetworkOperation,
 } from '@/features/repository/operations';
 import { showsWip, useRepo } from '@/features/repository/store';
+import { fileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
@@ -555,15 +556,16 @@ export function CommitGraph() {
     const g = useGraph.getState();
     const find = g.find;
     const findRestricts = Boolean(find && (find.text || find.author));
-    const next = nextGraphCursor(
-      g.selectedOid,
-      g.commits.map((c) => c.oid),
-      step,
-      showsWip(useRepo.getState()),
-      findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null,
-    );
+    const oids = g.commits.map((c) => c.oid);
+    const hasWip = showsWip(useRepo.getState());
+    const selectable = findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null;
+    const next = nextGraphCursor(g.selectedOid, oids, step, hasWip, selectable);
     if (!next) return false;
-    g.select(next.oid, 'idle');
+    const further =
+      step === 'home' || step === 'end'
+        ? null
+        : nextGraphCursor(next.oid, oids, step, hasWip, selectable);
+    g.select(next.oid, fileViewFollowMode(further != null));
     if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
     return true;
   };

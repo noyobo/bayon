@@ -11,6 +11,12 @@ export function rowStyle(height: number = LINE_H): React.CSSProperties {
   return { height, overflow: 'hidden' };
 }
 
+export function frameStyle(height: number): React.CSSProperties {
+  // Fill the dock the empty state just left, and lock the scroll height so
+  // the first paint cannot shrink and then grow.
+  return { height, minHeight: '100%' };
+}
+
 export function placedRow(start: number, size: number): React.CSSProperties {
   return {
     top: 0,

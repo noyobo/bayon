@@ -16,6 +16,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Arrow hold opens the file when the cursor hits the first or last row.** Further repeats do not move the list, so the File view no longer waits for keyup.
 - **Commit hover card links `#N` like other message surfaces.** Summary and body go through shared `IssueText` (plain click → Browser view, ⌘/Ctrl-click → system browser), matching Graph / Inspector / File history (#67).
 - **Cold launch creates the window at the last size (直出).** Reads `.window-state.json` before first show, builds the main window at those bounds (`create: false`), and restores maximized via a non-animated macOS frame snap — no post-show resize. Restorable workspace still mounts at `/repo` without Welcome (#116).
 - **Cold launch comes to the front instead of waiting behind the launcher.** The sized window is shown inside `setup`, while macOS still grants the launch its activation; the post-paint reveal then activates the app and orders the window front from the main thread (AppKit activation is ignored off it), so AngKorGit no longer needs a Dock click (#116).
@@ -34,6 +35,7 @@ All notable changes to AngKorGit are documented here. The format follows
 - **Tauri event unlistens are idempotent.** Calling the same stop fn twice no longer throws `listeners[eventId].handlerId`; BrowserView and the repo watcher no longer double-unregister on dispose / `opening` flips (#116).
 - **Large diffs paint immediately.** The Show Diff / Show Blame blank slate is gone. A long line is still capped and windowed to the viewport, and only virtual rows mount — that is what the WebKit timings said was cheap (#116).
 - **Hunk rows share one height.** Header, code line, expand, and EOF used to mix 28px and 20px (and the wrapped painter sized the header from padding), so switching files shifted the scroll. They now take the same 20px stride from one row box; a stacked Expand Up + Down is the only double row.
+- **Diff reserves its height before lines paint.** Leaving "Select a file to preview" no longer collapses the dock and then grows the diff. The scroll height is the row stride up front, and the first paint uses the dock size instead of a 1px viewport.
 
 ### Added
 

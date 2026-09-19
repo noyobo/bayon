@@ -62,7 +62,11 @@ import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
-import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileViewFollow';
+import {
+  type FileViewFollowMode,
+  fileViewFollowMode,
+  useFileViewFollow,
+} from '@/features/ui/fileViewFollow';
 import { focusRequests, useUi } from '@/features/ui/store';
 import { basename } from '@/shared/utils';
 
@@ -300,7 +304,7 @@ export function CommitDetails({
       const step = e.key === 'ArrowDown' ? 1 : -1;
       const next = activeIndex < 0 ? (step === 1 ? 0 : listedDiffs.length - 1) : activeIndex + step;
       if (next < 0 || next >= listedDiffs.length) return;
-      openFileAt(next, 'idle');
+      openFileAt(next, fileViewFollowMode(next + step >= 0 && next + step < listedDiffs.length));
       return;
     }
     if (e.key === 'Enter' && listedDiffs.length > 0) {

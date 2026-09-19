@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { createFileViewFollower } from '../../apps/desktop/src/features/ui/fileViewFollow';
+import {
+  createFileViewFollower,
+  fileViewFollowMode,
+} from '../../apps/desktop/src/features/ui/fileViewFollow';
 
 function fakeTimers() {
   const timers: Array<{ id: number; fn: () => void }> = [];
@@ -21,6 +24,16 @@ function fakeTimers() {
     },
   };
 }
+
+describe('fileViewFollowMode', () => {
+  it('stays idle while another row is in that direction', () => {
+    expect(fileViewFollowMode(true)).toBe('idle');
+  });
+
+  it('opens now on the first or last row', () => {
+    expect(fileViewFollowMode(false)).toBe('now');
+  });
+});
 
 describe('createFileViewFollower', () => {
   it('coalesces idle follows to the last run', () => {

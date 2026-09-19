@@ -4,7 +4,15 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDownFromLine, ArrowUpFromLine, ListChevronsUpDown } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayLineContent, MONO_CHAR_W, windowedLineContent } from '@/shared/highlight';
-import { DiffGutter, eofRule, hunkHeaderTextClass, hunkRule, LINE_H, placedRow } from './diffRow';
+import {
+  DiffGutter,
+  eofRule,
+  frameStyle,
+  hunkHeaderTextClass,
+  hunkRule,
+  LINE_H,
+  placedRow,
+} from './diffRow';
 import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared';
 import {
   attachesToHunkHeader,
@@ -524,6 +532,9 @@ export function diffRangeExtractor(rows: FlatRow[], range: DiffVirtualRange): nu
 }
 
 function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivElement>) {
+  // The scrollport is already the dock (the empty state filled it). A 1px
+  // initial rect paints nothing, then the real size arrives and the view jumps.
+  const el = scrollRef.current;
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -534,7 +545,10 @@ function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivE
     getItemKey: (index) => diffRowKey(rows[index], index),
     rangeExtractor: (range) => diffRangeExtractor(rows, range),
     overscan: 8,
-    initialRect: { width: 1, height: 1 },
+    initialRect:
+      el && el.clientWidth > 0 && el.clientHeight > 0
+        ? { width: el.clientWidth, height: el.clientHeight }
+        : { width: 960, height: 720 },
     observeElementRect: observeDiffScrollRect,
   });
   useLayoutEffect(() => {
@@ -655,7 +669,7 @@ export function VirtualInlineDiff({
   const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
 
   return (
-    <div className="flex items-start">
+    <div className="flex items-start" style={frameStyle(total)}>
       <div
         className="relative w-[104px] shrink-0 border-r border-border-subtle bg-surface"
         style={{ height: total }}
@@ -1016,7 +1030,7 @@ export function VirtualSplitDiff(props: CommonProps<SplitFlatRow>) {
   const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
 
   return (
-    <div className="flex items-start">
+    <div className="flex items-start" style={frameStyle(total)}>
       <SplitHalf
         {...props}
         items={items}

@@ -78,7 +78,11 @@ import { confirmDiscardAllChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
-import { type FileViewFollowMode, useFileViewFollow } from '@/features/ui/fileViewFollow';
+import {
+  type FileViewFollowMode,
+  fileViewFollowMode,
+  useFileViewFollow,
+} from '@/features/ui/fileViewFollow';
 import { focusRequests, useUi } from '@/features/ui/store';
 import { trashLabel } from '@/shared/utils';
 import { useCommitDraft } from './store';
@@ -623,7 +627,11 @@ export function WorkingCopyPanel() {
     if (conflictedPaths.has(next.path)) {
       selectFile({ path: next.path, staged: false });
     } else {
-      showDiff(next, diffSide(next), 'idle');
+      showDiff(
+        next,
+        diffSide(next),
+        fileViewFollowMode(Boolean(changedFiles[nextIndex + direction])),
+      );
     }
     requestAnimationFrame(() => {
       listScrollRef.current

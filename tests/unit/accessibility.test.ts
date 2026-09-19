@@ -128,7 +128,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Should not have standalone Blame menu items
     // (all should be through FileActionsMenu)
     expect(matches).toBeFalsy();
-    expect(content).toContain("showDiff(next, diffSide(next), 'idle')");
+    expect(content).toContain('fileViewFollowMode(Boolean(changedFiles[nextIndex + direction]))');
   });
 
   it('CommitDetails file menu does not duplicate Inspect items', () => {
@@ -462,7 +462,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).toContain('onKeyDown={onGraphKeyDown}');
     expect(graph).not.toContain('data-island-mode');
     expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
-    expect(graph).toContain("g.select(next.oid, 'idle')");
+    expect(graph).toContain('g.select(next.oid, fileViewFollowMode(further != null))');
     expect(graph).toContain('flushInspector()');
   });
 
@@ -517,7 +517,10 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('openFileAt(0)');
     expect(src).not.toContain('if (active) closeCenterDiff()');
     expect(src).toContain('setCursor(null)');
-    expect(src).toContain("openFileAt(next, 'idle')");
+    expect(src).toContain('openFileAt(');
+    expect(src).toContain(
+      'fileViewFollowMode(next + step >= 0 && next + step < listedDiffs.length)',
+    );
     expect(src).toContain('useFileViewFollow');
     expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');

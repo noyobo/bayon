@@ -130,14 +130,17 @@ describe('workspace focus ownership', () => {
     expect(source).toContain('showDiff(first, diffSide(first))');
   });
 
-  it('does not flash a Diff spinner while the panel loads', () => {
+  it('keeps the file dock full height while Diff loads', () => {
     const layout = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
     const diff = read('apps/desktop/src/features/diff/DiffPanel.tsx');
+    const viewer = read('apps/desktop/src/features/diff/VirtualDiff.tsx');
     const diffHost = layout.slice(layout.indexOf('if (fileView)'), layout.indexOf('if (empty)'));
-    expect(diffHost).toContain('fallback={null}');
+    expect(diffHost).toContain('fallback={<div className="h-full" />}');
     expect(diffHost).not.toContain('PaneFallback');
     expect(diff).not.toContain('Spinner');
-    expect(diff).toContain('loading ? null');
+    expect(diff).toContain('<div className="h-full" />');
+    expect(viewer).toContain('frameStyle(total)');
+    expect(viewer).not.toContain('height: 1');
   });
 
   it('makes Tauri event unlistens safe to call twice', () => {

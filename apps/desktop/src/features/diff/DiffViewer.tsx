@@ -444,7 +444,7 @@ export function DiffViewer({
   }
 
   return (
-    <div className="select-text">
+    <div className="select-text" style={{ minHeight: '100%' }}>
       {diff.hunks.map((hunk, i) => {
         const gap = gaps.find((g) => g.at === i);
         const onHeader = gap ? attachesToHunkHeader(gap.buttons) : false;
