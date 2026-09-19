@@ -16,6 +16,11 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **Diff Expand no longer flashes when switching files.** A Diff document owns load and file text; the previous FileDiff stays until the next arrives, and late Expand text measures in place instead of remounting the virtual list (#122).
+- **Diff Minimap and N/P jump share FlatDiff row heights.** Expand and EOF count toward scroll fractions, matching the virtual list (#123).
+- **Virtual Diff owns remount and the first-row hairline.** DiffViewer passes the FileDiff only; wrap and virtual share `isChromeFlushTop` (#124).
+- **Graph selection writes only through Subject follow.** Reorder and range select use `setSelection` so highlight, MultiDiff sync, and inspector trail stay one path (#125).
+- **Tip Frame trusts `__ANGKOR_BOOT__` as tip identity.** Hydrate opens the stamp path without re-checking zustand tabs; post-boot open prefers the provisional tip (#126).
 - **Arrow hold opens the file when the cursor hits the first or last row.** Further repeats do not move the list, so the File view no longer waits for keyup.
 - **Commit hover card links `#N` like other message surfaces.** Summary and body go through shared `IssueText` (plain click → Browser view, ⌘/Ctrl-click → system browser), matching Graph / Inspector / File history (#67).
 - **Cold launch creates the window at the last size (直出).** Reads `.window-state.json` before first show, builds the main window at those bounds (`create: false`), and restores maximized via a non-animated macOS frame snap — no post-show resize. Restorable workspace still mounts at `/repo` without Welcome (#116).

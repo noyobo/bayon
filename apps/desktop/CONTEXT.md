@@ -26,6 +26,26 @@ _Avoid_: center view（中间视图）, file preview（口头）, Blame target�
 A File view: a comparison of the selected file. A large text Diff paints immediately; each line is windowed to the viewport. File history uses that same Diff.
 _Avoid_: DiffPanel, center view（中间视图）
 
+**Diff document**:
+The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy mixed exposes unstaged and staged sides. MultiDiff does not use it yet.
+_Avoid_: DiffPanel state, dual useExpandedDiff wires, clearing fileText to remount
+
+**FlatDiff**:
+The ordered row list for one Diff paint — Hunk headers, Expand gaps, lines / pairs, and EOF. Virtual list, Diff Minimap / N/P, and find scroll share it. Fractions use row height so Expand and EOF count. Wrap mode does not use FlatDiff.
+_Avoid_: logicalRows, separate minimap walk
+
+**Virtual paint**:
+The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Owns FlatDiff flatten, remount key, and first-row hairline flush. DiffViewer does not set React keys or call flatten for the virtual path.
+_Avoid_: DiffViewer remount key, item.index === 0 at call sites
+
+**Subject follow**:
+Delayed Inspector / File view after a list cursor moves (ADR-0008). Graph highlight (`selectedOid`) updates immediately; `inspectorOid` and the File view trail after idle (or now on click / edge row). Graph selection writes only through `select` / `setSelection`. Each list cursor owns a follower instance; the idle policy lives in one module.
+_Avoid_: `setState({ selectedOid })` in Graph UI, a single global timer for every list
+
+**Tip Frame**:
+The host-injected first paint: Rust writes `__ANGKOR_BOOT__` (HEAD tip for the stamped workspace tab) before the bundle runs. The stamp is tip identity — hydrate opens `boot.path` without re-deriving the path in JS. Missing stamp waits for the normal open.
+_Avoid_: dual path policy (`startupRepositoryPath` vs stamp), hand-maintained boot skeleton, covering an on-screen tip with a logo veil
+
 **Blame**:
 A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit. A large file paints immediately, windowed the same way as Diff.
 _Avoid_: Blame panel（当指一块独立工作面）, Blame target（一份独立的 file+rev）, 注解, 追溯（口头）
