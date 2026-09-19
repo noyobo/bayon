@@ -91,3 +91,5 @@ cd apps/desktop/src-tauri && cargo test
 截断文本：完整字符串用 `sr-only` / `aria-label` 给 AT，可见截断部分 `aria-hidden`。鼠标 tip 用 `Hint`，同一节点不要再挂原生 `title`。仓库相对路径用 `FilePathLabel` + 调用方 `Hint` + 行上 `aria-label={path}`。
 
 列表之间共用一个键盘光标：焦点框画在**整列**（`:focus-visible`），选中行只留浅底。↑/↓ 在当前列里走，→ 从 Commits 进 Files，← 返回。见 [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)。File view 停住再跟上，不要每按一下就开 Diff。见 [ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)。Graph ↑/↓ 立刻走高亮，Inspector 停住再跟上。大文本 Diff / Blame 直接画，长行按视口切开。见 [ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)。路径 / OID / ref 用 JetBrains Mono；commit 句子留 Inter+ss02。见 [ADR 0010](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)。
+
+**Menu flash（快捷键确认闪烁）：** 快捷键已执行、且有可见的 toolbar 按钮或菜单项对应该命令时，用该控件已有的 hover / 底板短暂亮约 150–200ms，让用户感到键被认出（macOS 菜单标题闪烁同一约定，对象换成 chrome）。不要改 toggle 的 `pressed`，也不要复用 `animate-locate` / Diff `flashLines`（那些标内容落点）。正在输入、焦点在 Editor / Terminal、或结果已占满画面时不闪。`.reduce-motion` 下不播动画。完整约定见 [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md) § Visual。

@@ -17,6 +17,7 @@ export function SplitButton({
   menu,
   menuLabel,
   menuAlign = 'start',
+  menuFlashId,
 }: {
   children: ReactNode;
   hint?: ReactNode;
@@ -29,6 +30,8 @@ export function SplitButton({
   menu?: ReactNode;
   menuLabel?: string;
   menuAlign?: 'start' | 'end' | 'center';
+  /** Marks the action for shortcut menu flash (`data-menu-flash`). */
+  menuFlashId?: string;
 }) {
   const action = (
     <Button
@@ -38,6 +41,7 @@ export function SplitButton({
       disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel}
+      data-menu-flash={menuFlashId}
     >
       {children}
     </Button>

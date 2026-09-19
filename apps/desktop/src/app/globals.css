@@ -273,6 +273,10 @@ pre,
   box-shadow: inset 3px 0 0 hsl(var(--primary));
 }
 
+.reduce-motion .animate-menu-flash {
+  animation: none !important;
+}
+
 .reduce-motion {
   scroll-behavior: auto !important;
 }

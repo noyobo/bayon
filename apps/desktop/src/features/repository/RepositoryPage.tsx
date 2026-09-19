@@ -24,6 +24,7 @@ import { useUndo } from '@/features/history/store';
 import { useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useAfterPaint, whenIdle } from '@/shared/idle';
+import { flashMenu } from '@/shared/menuFlash';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { basename } from '@/shared/utils';
 import { serializeNetworkOperation } from './networkOperation';
@@ -248,7 +249,13 @@ export function RepositoryPage() {
 
     // View toggles - Desktop-aligned shortcuts
     { combo: 'mod+b', handler: () => useUi.getState().setBranchSwitcherOpen(true) },
-    { combo: 'ctrl+`', handler: () => toggleTerminal() },
+    {
+      combo: 'ctrl+`',
+      handler: () => {
+        flashMenu('terminal');
+        toggleTerminal();
+      },
+    },
 
     // Commit flow - Desktop-aligned
     { combo: 'mod+g', handler: () => useUi.getState().focusCommitSummary() }, // Focus commit summary (Desktop: Cmd+G)
@@ -288,13 +295,14 @@ export function RepositoryPage() {
       skipInInput: true,
       handler: () => {
         const path = useRepo.getState().repo?.path;
-        if (path)
-          void useUndo
-            .getState()
-            .undo(path)
-            .then((ok) => {
-              if (ok) void refreshAll();
-            });
+        if (!path) return;
+        flashMenu('undo');
+        void useUndo
+          .getState()
+          .undo(path)
+          .then((ok) => {
+            if (ok) void refreshAll();
+          });
       },
     },
     {
@@ -302,18 +310,25 @@ export function RepositoryPage() {
       skipInInput: true,
       handler: () => {
         const path = useRepo.getState().repo?.path;
-        if (path)
-          void useUndo
-            .getState()
-            .redo(path)
-            .then((ok) => {
-              if (ok) void refreshAll();
-            });
+        if (!path) return;
+        flashMenu('redo');
+        void useUndo
+          .getState()
+          .redo(path)
+          .then((ok) => {
+            if (ok) void refreshAll();
+          });
       },
     },
 
     // Repository actions
-    { combo: 'mod+r', handler: () => void refreshAll() }, // Refresh (AngKorGit-specific)
+    {
+      combo: 'mod+r',
+      handler: () => {
+        flashMenu('refresh');
+        void refreshAll();
+      },
+    },
     { combo: 'mod+enter', handler: () => commitShortcut.current?.() }, // Commit when focused
 
     // Repository sync operations - Desktop-aligned
@@ -321,6 +336,7 @@ export function RepositoryPage() {
       combo: 'mod+p',
       handler: async () => {
         if (!repo || busy) return;
+        flashMenu('push');
         const { pushOperation } = await import('./operations');
         await pushOperation({
           path: repo.path,
@@ -334,6 +350,7 @@ export function RepositoryPage() {
       combo: 'mod+shift+p',
       handler: async () => {
         if (!repo || busy) return;
+        flashMenu('pull');
         const { pullOperation } = await import('./operations');
         await pullOperation({
           path: repo.path,
@@ -347,6 +364,7 @@ export function RepositoryPage() {
       combo: 'mod+shift+t',
       handler: async () => {
         if (!repo || busy) return;
+        flashMenu('fetch');
         const { fetchOperation } = await import('./operations');
         await fetchOperation({
           path: repo.path,
@@ -357,7 +375,7 @@ export function RepositoryPage() {
       },
     },
 
-    // Branch operations - Desktop-aligned
+    // Branch operations - Desktop-aligned (dialogs fill the screen — no menu flash)
     {
       combo: 'mod+shift+n',
       handler: () => useUi.getState().openDialog('createBranch'),

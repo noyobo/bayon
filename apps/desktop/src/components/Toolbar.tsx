@@ -335,6 +335,7 @@ function UndoRedoButtons({ onRefresh }: { onRefresh: () => Promise<void> }) {
           size="icon"
           aria-label="Undo"
           disabled={!nextUndo}
+          data-menu-flash="undo"
           onClick={() => run('undo')}
         >
           <Undo2 />
@@ -358,6 +359,7 @@ function UndoRedoButtons({ onRefresh }: { onRefresh: () => Promise<void> }) {
           size="icon"
           aria-label="Redo"
           disabled={!nextRedo}
+          data-menu-flash="redo"
           onClick={() => run('redo')}
         >
           <Redo2 />
@@ -456,6 +458,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
       <SplitButton
         aria-label="Fetch"
         menuLabel="Fetch options"
+        menuFlashId="fetch"
         disabled={!!busy}
         hint={
           <span className="flex items-center gap-1">
@@ -513,6 +516,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
       <SplitButton
         aria-label="Pull"
         menuLabel="Pull options"
+        menuFlashId="pull"
         disabled={!!busy}
         hint={
           <span className="flex items-center gap-1">
@@ -552,6 +556,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
       <SplitButton
         aria-label="Push"
         menuLabel="Push options"
+        menuFlashId="push"
         disabled={!!busy}
         hint={
           <span className="flex items-center gap-1">
@@ -741,6 +746,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             variant="ghost"
             size="icon"
             aria-label="Toggle terminal"
+            data-menu-flash="terminal"
             onPointerEnter={() => {
               void loadTerminalPanel();
             }}
@@ -764,6 +770,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             variant="ghost"
             size="icon"
             aria-label="Refresh"
+            data-menu-flash="refresh"
             onClick={() => {
               void logger.click('refresh', 'toolbar-button');
               setSpinning(true);

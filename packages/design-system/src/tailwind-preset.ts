@@ -70,6 +70,11 @@ const preset: Partial<Config> = {
             boxShadow: 'inset 3px 0 0 hsl(var(--primary)), 0 0 0 0 hsl(var(--primary) / 0)',
           },
         },
+        // Menu flash: shortcut acknowledgment on chrome (~180ms hover plate).
+        'menu-flash': {
+          '0%, 35%': { backgroundColor: 'hsl(var(--surface-raised))' },
+          '100%': { backgroundColor: 'transparent' },
+        },
         'fade-in': {
           from: { opacity: '0' },
           to: { opacity: '1' },
@@ -85,6 +90,7 @@ const preset: Partial<Config> = {
       },
       animation: {
         locate: 'locate 1100ms cubic-bezier(0.16, 1, 0.3, 1) both',
+        'menu-flash': 'menu-flash 180ms ease-out',
         'fade-in': 'fade-in 150ms ease-out',
         'slide-up': 'slide-up 180ms cubic-bezier(0.16, 1, 0.3, 1)',
         'dialog-in': 'dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1)',
