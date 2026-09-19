@@ -2,7 +2,10 @@ import {
   applyAccent,
   applyTheme,
   Button,
+  ContextMenu,
   cn,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   Hint,
   Kbd,
   PaneHeader,
@@ -12,7 +15,7 @@ import {
 import { FocusProvider, useAppUncontrolledFocus } from '@angkorgit/design-system/focus';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
-import { Plus, X } from 'lucide-react';
+import { ClipboardPaste, Copy, Eraser, Plus, TextSelect, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { ipc, isTauri, listen } from '@/core/ipc';
@@ -21,6 +24,7 @@ import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { isMac, modKey } from '@/shared/utils';
 import {
   addTab,
   applyThemeToAllSessions,
@@ -191,6 +195,7 @@ function TerminalPanelBody() {
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [tabs, setTabs] = useState<TerminalTab[]>([]);
   const [showHints, setShowHints] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; hasSelection: boolean } | null>(null);
   const [readyEpoch, setReadyEpoch] = useState(0);
   const [showStarting, setShowStarting] = useState(false);
 
@@ -249,6 +254,30 @@ function TerminalPanelBody() {
         setActiveTabId(null);
       }
     }
+  };
+
+  const activeSession = () =>
+    repoPath && activeTabId ? getTab(repoPath, activeTabId)?.session : undefined;
+  const copySelection = () => {
+    const text = activeSession()?.terminal.getSelection() ?? '';
+    if (text) void navigator.clipboard.writeText(text);
+  };
+  const paste = async () => {
+    const session = activeSession();
+    if (!session) return;
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) session.terminal.paste(text);
+    } finally {
+      session.terminal.focus();
+    }
+  };
+  const selectAll = () => activeSession()?.terminal.selectAll();
+  const clearTerminal = () => {
+    const session = activeSession();
+    if (!session) return;
+    session.terminal.clear();
+    session.terminal.focus();
   };
 
   useEffect(() => {
@@ -314,6 +343,9 @@ function TerminalPanelBody() {
     return panel.contains(active);
   };
 
+  const clearRef = useRef(clearTerminal);
+  clearRef.current = clearTerminal;
+
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
@@ -334,6 +366,17 @@ function TerminalPanelBody() {
     updateFocusState();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      const clearCombo =
+        event.key.toLowerCase() === 'k' &&
+        !event.shiftKey &&
+        !event.altKey &&
+        (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
+      if (clearCombo && isFocused()) {
+        event.preventDefault();
+        event.stopPropagation();
+        clearRef.current();
+        return;
+      }
       if (
         event.key !== 'Escape' ||
         event.metaKey ||
@@ -469,7 +512,41 @@ function TerminalPanelBody() {
           aria-label="Terminal session"
           aria-busy={showStarting || undefined}
           className="terminal-host h-full min-h-0 p-1.5 outline-none"
+          onContextMenu={(event) => {
+            event.preventDefault();
+            setMenu({
+              x: event.clientX,
+              y: event.clientY,
+              hasSelection: activeSession()?.terminal.hasSelection() ?? false,
+            });
+          }}
         />
+        {menu && (
+          <ContextMenu
+            x={menu.x}
+            y={menu.y}
+            onClose={() => setMenu(null)}
+            onCloseAutoFocus={(event) => event.preventDefault()}
+          >
+            <DropdownMenuItem disabled={!menu.hasSelection} onSelect={copySelection}>
+              <Copy /> Copy
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void paste()}>
+              <ClipboardPaste /> Paste
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={selectAll}>
+              <TextSelect /> Select all
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={clearTerminal}>
+              <Eraser /> Clear terminal
+              <span className="ml-auto flex items-center gap-0.5 pl-3">
+                <Kbd>{modKey()}</Kbd>
+                <Kbd>K</Kbd>
+              </span>
+            </DropdownMenuItem>
+          </ContextMenu>
+        )}
       </div>
     </div>
   );
