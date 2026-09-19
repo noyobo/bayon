@@ -37,6 +37,37 @@ struct TermData {
     data: String,
 }
 
+/// PTY reads split mid-codepoint. `from_utf8_lossy` on each chunk turns one
+/// CJK char into three U+FFFD. Hold an incomplete tail until the next read.
+fn decode_pty_chunk(carry: &mut Vec<u8>, chunk: &[u8]) -> String {
+    carry.extend_from_slice(chunk);
+    let mut out = String::new();
+    loop {
+        match std::str::from_utf8(carry) {
+            Ok(s) => {
+                out.push_str(s);
+                carry.clear();
+                break;
+            }
+            Err(e) => {
+                let valid = e.valid_up_to();
+                out.push_str(std::str::from_utf8(&carry[..valid]).expect("valid utf-8 prefix"));
+                match e.error_len() {
+                    None => {
+                        carry.drain(..valid);
+                        break;
+                    }
+                    Some(len) => {
+                        out.push('\u{FFFD}');
+                        carry.drain(..valid + len);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 fn shell_path() -> String {
     #[cfg(target_os = "windows")]
     {
@@ -134,9 +165,16 @@ pub fn create(
     let first_bytes = AtomicBool::new(false);
     std::thread::spawn(move || {
         let mut buf = [0u8; 8192];
+        let mut carry = Vec::new();
         loop {
             match reader.read(&mut buf) {
-                Ok(0) | Err(_) => break,
+                Ok(0) | Err(_) => {
+                    if !carry.is_empty() {
+                        let data = String::from_utf8_lossy(&carry).into_owned();
+                        let _ = app_handle.emit(&format!("term-data-{id}"), TermData { data });
+                    }
+                    break;
+                }
                 Ok(n) => {
                     if !first_bytes.swap(true, Ordering::Relaxed) {
                         logger::perf(
@@ -148,7 +186,10 @@ pub fn create(
                             }),
                         );
                     }
-                    let data = String::from_utf8_lossy(&buf[..n]).to_string();
+                    let data = decode_pty_chunk(&mut carry, &buf[..n]);
+                    if data.is_empty() {
+                        continue;
+                    }
                     let _ = app_handle.emit(&format!("term-data-{id}"), TermData { data });
                 }
             }
@@ -201,4 +242,26 @@ pub fn kill(state: &TerminalSessions, id: u32) -> AppResult<()> {
         session.killer.kill().ok();
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_pty_chunk;
+
+    #[test]
+    fn rejoins_a_cjk_char_split_across_pty_reads() {
+        // 题 = E9 A2 98. Lossy-per-chunk made this three U+FFFD after a complete 问.
+        let mut carry = Vec::new();
+        assert_eq!(decode_pty_chunk(&mut carry, &[0xE9]), "");
+        assert_eq!(carry, vec![0xE9]);
+        assert_eq!(decode_pty_chunk(&mut carry, &[0xA2, 0x98]), "题");
+        assert!(carry.is_empty());
+    }
+
+    #[test]
+    fn still_replaces_a_real_invalid_byte() {
+        let mut carry = Vec::new();
+        assert_eq!(decode_pty_chunk(&mut carry, b"a\xffb"), "a\u{FFFD}b");
+        assert!(carry.is_empty());
+    }
 }
