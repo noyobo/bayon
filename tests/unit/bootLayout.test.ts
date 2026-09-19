@@ -11,6 +11,10 @@ describe('boot layout stamp', () => {
     localStorage.removeItem('react-resizable-panels:angkorgit-standard-cols-v1');
     localStorage.removeItem('react-resizable-panels:angkorgit-preview-cols-v1');
     localStorage.removeItem('react-resizable-panels:angkorgit-preview-left-v1');
+    localStorage.removeItem('react-resizable-panels:angkorgit-desktop-cols-v1');
+    localStorage.removeItem('react-resizable-panels:angkorgit-desktop-history-right-v1');
+    localStorage.removeItem('react-resizable-panels:angkorgit-desktop-changes-v1');
+    localStorage.removeItem('react-resizable-panels:angkorgit-desktop-history-v1');
     localStorage.removeItem('react-resizable-panels:angkorgit-preview-v3');
   });
 
@@ -19,6 +23,17 @@ describe('boot layout stamp', () => {
     expect(stamp.mode).toBe('standard');
     expect(stamp.standard).toEqual({ graph: 28, inspector: 24, diff: 48 });
     expect(stamp.terminal?.open).toBe(false);
+  });
+
+  it('collects desktop left/right proportions for cold start', () => {
+    localStorage.setItem(
+      'react-resizable-panels:angkorgit-desktop-cols-v1',
+      JSON.stringify({ left: 40, right: 60 }),
+    );
+    const stamp = collectBootLayout('desktop', false);
+    expect(stamp.mode).toBe('desktop');
+    expect(stamp.desktop?.left).toBe(40);
+    expect(stamp.desktop?.right).toBe(60);
   });
 
   it('reads saved panel percentages', () => {

@@ -150,7 +150,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
 });
 
 describe('Accessibility - workspace layouts', () => {
-  it('StatusBar toggles Standard and Preview; Settings and ⌘K do not', () => {
+  it('StatusBar toggles Standard, Preview, and Desktop; Settings and ⌘K do not', () => {
     const fs = require('fs');
     const path = require('path');
     const settings = fs.readFileSync(
@@ -171,17 +171,22 @@ describe('Accessibility - workspace layouts', () => {
     );
     expect(settings).not.toContain('aria-label="Standard layout"');
     expect(settings).not.toContain('aria-label="Preview layout"');
+    expect(settings).not.toContain('aria-label="Desktop layout"');
     expect(statusBar).toContain('aria-label="Standard layout"');
     expect(statusBar).toContain('aria-label="Preview layout"');
+    expect(statusBar).toContain('aria-label="Desktop layout"');
     expect(statusBar).toContain("aria-pressed={workspaceLayout === 'standard'}");
     expect(statusBar).toContain("aria-pressed={workspaceLayout === 'preview'}");
+    expect(statusBar).toContain("aria-pressed={workspaceLayout === 'desktop'}");
     expect(statusBar).toContain('Columns3');
     expect(statusBar).toContain('PanelsRightBottom');
+    expect(statusBar).toContain('PanelLeft');
     expect(
       statusBar.match(/flex size-5(?: shrink-0)? select-none items-center justify-center/g),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     expect(palette).not.toContain('Standard layout');
     expect(palette).not.toContain('Preview layout');
+    expect(palette).not.toContain('Desktop layout');
     expect(store).toContain("workspaceLayout: 'standard'");
     expect(store).toContain('setWorkspaceLayout');
     expect(store).toContain('workspaceLayoutResetRequest');
@@ -189,7 +194,7 @@ describe('Accessibility - workspace layouts', () => {
     expect(store).toContain('workspaceLayout: state.workspaceLayout');
   });
 
-  it('Standard is three columns; Preview stacks Inspector over Graph', () => {
+  it('Standard is three columns; Preview stacks Inspector over Graph; Desktop has Changes/History', () => {
     const fs = require('fs');
     const path = require('path');
     const layout = fs.readFileSync(
@@ -235,6 +240,8 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).toContain('angkorgit-standard-cols-v1');
     expect(layout).toContain('angkorgit-preview-cols-v1');
     expect(layout).toContain('angkorgit-preview-left-v1');
+    expect(layout).toContain('angkorgit-desktop-cols-v1');
+    expect(layout).toContain('angkorgit-desktop-history-right-v1');
     expect(layout).toContain('PREVIEW_LEFT_MIN_PX = 400');
     expect(layout).toContain('minSize={PREVIEW_LEFT_MIN_PX}');
     expect(layout).toContain('defaultSize="20%"');
@@ -243,6 +250,7 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).toContain('defaultSize="30%"');
     expect(layout).toContain('data-workspace-layout={workspaceLayout}');
     expect(layout).toContain("workspaceLayout === 'preview'");
+    expect(layout).toContain("workspaceLayout === 'desktop'");
   });
 
   it('vertical composites keep arrows local and never close adjacent surfaces', () => {

@@ -14,6 +14,7 @@ import {
   Columns3,
   GitBranch,
   GitPullRequest,
+  PanelLeft,
   PanelsRightBottom,
   Pencil,
   RefreshCw,
@@ -28,6 +29,7 @@ import { useForge } from '@/features/forge/store';
 import { fetchOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
+import { switchDesktopSurface } from '@/features/ui/desktopSurface';
 import { useUi } from '@/features/ui/store';
 import {
   autoFetchPeriodLabel,
@@ -253,6 +255,27 @@ export function StatusBar() {
           onClick={() => setWorkspaceLayout('preview')}
         >
           <PanelsRightBottom className="size-3" />
+        </button>
+      </Hint>
+      <Hint
+        triggerClassName="shrink-0"
+        label={workspaceLayout === 'desktop' ? 'Reset layout' : 'Desktop layout'}
+      >
+        <button
+          type="button"
+          className={cn(
+            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
+            workspaceLayout === 'desktop' && 'text-primary',
+          )}
+          aria-label="Desktop layout"
+          aria-pressed={workspaceLayout === 'desktop'}
+          onClick={() => {
+            const prev = useUi.getState().workspaceLayout;
+            setWorkspaceLayout('desktop');
+            if (prev !== 'desktop') switchDesktopSurface('changes');
+          }}
+        >
+          <PanelLeft className="size-3" />
         </button>
       </Hint>
 

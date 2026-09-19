@@ -2,12 +2,14 @@
 
 **Supersedes** the “Preview is the only layout” claim in [0011](./0011-preview-is-the-only-layout.md). Refs still live in PaletteShell panels (0011’s other half stays).
 
-The workspace has two modes, switched from the StatusBar (not Settings):
+The workspace has three modes, switched from the StatusBar (not Settings). Standard and Preview (this ADR):
 
 | Mode | Shape | Defaults |
 | --- | --- | --- |
 | **Standard** (`Columns3`) | Graph \| Inspector \| Diff | `28% / 24% / 48%` |
 | **Preview** (`PanelsRightBottom`) | Left: Inspector over Graph; right: Diff | Horizontal `20% / 80%` (left min **400px**); vertical `70% / 30%` |
+
+**Desktop** (Changes / History tabs) is [0024](./0024-desktop-layout-mode.md).
 
 Default on first launch is **Standard**. Preference persists in `angkorgit-ui` as `workspaceLayout`.
 

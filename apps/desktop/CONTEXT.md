@@ -2,9 +2,21 @@
 
 The desktop app's language for **surfaces** (where the user stands), **panels** (what they open and dismiss), and **operations** (what they do to a Repository). Folder names under `features/` are not terms.
 
-Desktop's Changes / History tabs are not our surfaces. ⌘1–9 switch Repository tabs, never those two views. See [#3](https://github.com/noyobo/angkorgit/issues/3).
+⌘1–9 switch Repository tabs, never Changes / History. Those two views exist only inside the **Desktop** workspace layout (ADR 0024). See [#3](https://github.com/noyobo/angkorgit/issues/3), [#132](https://github.com/noyobo/angkorgit/issues/132).
 
 ## Surfaces
+
+**Desktop layout**:
+StatusBar third mode: left **Changes** / **History** tabs (GitHub Desktop sidebar pattern). **Changes** is two columns — Working copy | File view (WIP lives here). **History** is the existing three columns — Graph (no WIP row) | Inspector | File view. Entering the layout always lands on Changes.
+_Avoid_: treating Changes/History as global surfaces outside Desktop layout; mapping ⌘1/⌘2 to those tabs; showing the Graph WIP row in Desktop layout
+
+**Changes** (Desktop layout only):
+The Changes tab: Working copy beside the File view. Graph is not shown. This is where uncommitted work lives instead of a Graph WIP row.
+_Avoid_: History three-column content on this tab
+
+**History** (Desktop layout only):
+The History tab: CommitGraph with Inspector and File view (same islands as Standard). No WIP row — switch to Changes for working copy. Opt-in from Changes.
+_Avoid_: flat commit list without Graph; opening History on cold start; Graph WIP row
 
 **Tip Frame**:
 The host-injected first paint: Rust writes `__ANGKOR_BOOT__` (HEAD tip for the stamped workspace tab) before the bundle runs. The stamp is tip identity — hydrate opens `boot.path` without re-deriving the path in JS. The stamp carries the tabs Rust used so zustand can seed the same list. Missing stamp waits for the normal open.
@@ -23,15 +35,15 @@ The CommitGraph surface on the Tip Frame boot path. It paints the tip / list row
 _Avoid_: loading Find or Hover for the first HEAD row
 
 **Graph**:
-The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one picked ref. It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Side-lane commits open MultiDiff in the File dock; the current branch keeps Inspector → Diff. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk.
-_Avoid_: History tab（历史标签）, commit list（提交列表）, CommitGraph, 历史视图
+The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one picked ref. It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Side-lane commits open MultiDiff in the File dock; the current branch keeps Inspector → Diff. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk. In Desktop layout, Graph lives under the History tab.
+_Avoid_: commit list（提交列表）, CommitGraph, calling Graph the Changes tab
 
 **Working copy**:
-The Inspector's uncommitted side: Conflicts, Changes, Staged, and the commit box.
-_Avoid_: Changes tab（更改标签）, status（状态）, WorkingCopyPanel, 工作区（当指 Desktop 的 Changes）
+The Inspector's uncommitted side: Conflicts, Changes, Staged, and the commit box. In Desktop layout this is the Changes tab body.
+_Avoid_: status（状态）, WorkingCopyPanel, calling Working copy the History tab
 
 **Inspector**:
-The Working copy / Commit details region. In Standard it sits between Graph and the File dock; in Preview it stacks above the Graph on the left.
+The Working copy / Commit details region. In Standard it sits between Graph and the File dock; in Preview it stacks above the Graph on the left; in Desktop Changes it is the sole left column, in Desktop History it sits beside Graph.
 _Avoid_: right panel（右侧面板）, details pane（详情栏）
 
 **File view**:
@@ -130,7 +142,7 @@ _Avoid_: Worktrees sidebar（已删除）
 
 ## Layout
 
-Graph | Inspector | File dock (**Standard**), or Inspector-over-Graph | File dock (**Preview**). Diff, Blame, and File history stay in the right dock. Switch layouts from the StatusBar (`Columns3` / `PanelsRightBottom`). Browse refs from Switch branch, Manage tags, Manage stashes, and Manage worktrees — not a fourth column.
+Graph | Inspector | File dock (**Standard**), Inspector-over-Graph | File dock (**Preview**), or **Desktop** (Changes = Working copy | File dock; History = Graph | Inspector | File dock, no Graph WIP — ADR 0024). Diff, Blame, and File history stay in the right dock. Switch layouts from the StatusBar (`Columns3` / `PanelsRightBottom` / `PanelLeft`). Browse refs from Switch branch, Manage tags, Manage stashes, and Manage worktrees — not a fourth column.
 _Avoid_: Preview Layer（那是旧 Layout 名，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）, Sidebar（已删除）
 
 **Island**:

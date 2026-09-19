@@ -18,6 +18,7 @@ import { useRepo } from '@/features/repository/store';
 import { openInChosenEditor } from '@/features/settings/editors';
 import { useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
+import { switchDesktopSurface } from '@/features/ui/desktopSurface';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 
@@ -118,15 +119,23 @@ export async function handleMenuEvent(
       // View menu
       case 'show-changes':
         if (repo) {
-          useGraph.getState().select(null); // Deselect to show working copy
-          ui.focusGraph();
+          if (ui.workspaceLayout === 'desktop') {
+            switchDesktopSurface('changes');
+          } else {
+            useGraph.getState().select(null); // Deselect to show working copy
+            ui.focusGraph();
+          }
         }
         break;
 
       case 'show-history':
         if (repo) {
-          // Just focus graph (already showing history)
-          ui.focusGraph();
+          if (ui.workspaceLayout === 'desktop') {
+            switchDesktopSurface('history');
+          } else {
+            // Just focus graph (already showing history)
+            ui.focusGraph();
+          }
         }
         break;
 

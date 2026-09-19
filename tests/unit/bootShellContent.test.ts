@@ -83,6 +83,8 @@ describe('bootShellContent', () => {
     expect(html).toMatch(/#boot-shell\s*\{[^}]*z-index:\s*2/s);
     expect(html).toMatch(/#root\s*\{[^}]*background:\s*transparent/s);
     expect(html).toContain('standard: { graph: 28, inspector: 24, diff: 48 }');
+    expect(html).toContain("layout.mode === 'desktop'");
+    expect(html).toMatch(/d\.left|changesLeft/);
     // Still stamp tip only — no invented WIP / FileStatus.
     expect(html).not.toContain('FileStatus');
     expect(html).not.toContain('Working Copy');

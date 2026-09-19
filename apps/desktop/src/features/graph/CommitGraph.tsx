@@ -127,7 +127,9 @@ const PREVIEW_COLUMNS = {
 
 export function CommitGraph() {
   const repo = useRepo((s) => s.repo);
-  const hasWip = useRepo(showsWip);
+  const workspaceLayout = useUi((s) => s.workspaceLayout);
+  /** Desktop layout parks WIP on the Changes tab — Graph has no WIP row. */
+  const hasWip = useRepo(showsWip) && workspaceLayout !== 'desktop';
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const worktrees = useRepo((s) => s.worktrees);
@@ -575,7 +577,7 @@ export function CommitGraph() {
     const find = g.find;
     const findRestricts = Boolean(find && (find.text || find.author));
     const oids = g.commits.map((c) => c.oid);
-    const hasWip = showsWip(useRepo.getState());
+    const hasWip = showsWip(useRepo.getState()) && useUi.getState().workspaceLayout !== 'desktop';
     const selectable = findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null;
     const next = nextGraphCursor(g.selectedOid, oids, step, hasWip, selectable);
     if (!next) return false;
@@ -996,14 +998,16 @@ export function CommitGraph() {
           ref={scrollRef}
           className="relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none"
         >
-          <WipRow
-            gutterWidth={gutterWidth}
-            headLane={headLane}
-            laneWidth={laneWidth}
-            trailingWidth={
-              displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
-            }
-          />
+          {hasWip ? (
+            <WipRow
+              gutterWidth={gutterWidth}
+              headLane={headLane}
+              laneWidth={laneWidth}
+              trailingWidth={
+                displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
+              }
+            />
+          ) : null}
           {commits.length === 0 && !loading ? (
             error ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">

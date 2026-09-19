@@ -1,13 +1,6 @@
 import type { CommitFileInfo, CommitInfo } from '@angkorgit/core';
-import {
-  Button,
-  Hint,
-  PaneEmpty,
-  PaneHeader,
-  Spinner,
-  ToggleButton,
-} from '@angkorgit/design-system';
-import { FolderTree, Layers, Search, X } from 'lucide-react';
+import { Button, Hint, PaneEmpty, PaneHeader, Spinner } from '@angkorgit/design-system';
+import { Layers, X } from 'lucide-react';
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
@@ -15,6 +8,7 @@ import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject, followFileSubject } from '@/features/ui/workspace';
+import { InspectorFileListTools } from './InspectorFileListTools';
 
 const WorkingCopyPanel = lazy(() =>
   import('@/features/commit/WorkingCopyPanel').then((m) => ({ default: m.WorkingCopyPanel })),
@@ -28,8 +22,9 @@ export function Inspector() {
   const multiDiffOid = useUi((s) => s.multiDiff?.oid ?? null);
   const inMultiDiff = !!inspectorOid && multiDiffOid === inspectorOid;
   const repoPath = useRepo((s) => s.repo?.path);
-  const fileTree = useUi((s) => s.fileTree);
-  const setFileTree = useUi((s) => s.setFileTree);
+  const workspaceLayout = useUi((s) => s.workspaceLayout);
+  /** Desktop Changes tabs own the Working copy chrome — skip the duplicate PaneHeader. */
+  const hideWorkingCopyChrome = workspaceLayout === 'desktop' && !inspectorOid;
 
   const [commit, setCommit] = useState<CommitInfo | null>(null);
   const [diffs, setDiffs] = useState<CommitFileInfo[]>([]);
@@ -98,59 +93,41 @@ export function Inspector() {
   }, [inspectorOid, repoPath, retrySeq, inMultiDiff]);
 
   const retry = () => setRetrySeq((n) => n + 1);
-  const fileFilterOpen = useUi((s) => s.fileFilterOpen);
-  const setFileFilterOpen = useUi((s) => s.setFileFilterOpen);
   const isStash = useRepo(
     (s) => !!inspectorOid && s.stashes.some((entry) => entry.oid === inspectorOid),
   );
 
   return (
     <aside className="flex h-full flex-col bg-transparent" aria-label="Inspector">
-      <PaneHeader>
-        <span className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
-          {commit || commitError ? (isStash ? 'Stash' : 'Commit') : 'Working copy'}
-        </span>
-        <div className="ml-auto flex items-center gap-0.5">
-          <Hint label={fileFilterOpen ? 'Hide file filter' : 'Filter files'}>
-            <ToggleButton
-              pressed={fileFilterOpen}
-              aria-label={fileFilterOpen ? 'Hide file filter' : 'Filter files'}
-              onClick={() => setFileFilterOpen(!fileFilterOpen)}
-            >
-              <Search className="size-3.5" />
-            </ToggleButton>
-          </Hint>
-          <span className="mx-1 h-4 w-px bg-border-subtle" />
-          <Hint label={fileTree ? 'Show flat file list' : 'Show folder tree'}>
-            <ToggleButton
-              pressed={fileTree}
-              aria-label={fileTree ? 'Show flat file list' : 'Show folder tree'}
-              onClick={() => setFileTree(!fileTree)}
-            >
-              <FolderTree className="size-3.5" />
-            </ToggleButton>
-          </Hint>
-          {(commit || commitError) && (
-            <Fragment>
-              <span className="mx-1 h-4 w-px bg-border-subtle" />
-              <Hint label="Back to working copy">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Back to working copy"
-                  onClick={() => {
-                    const ui = useUi.getState();
-                    useGraph.getState().select(null);
-                    if (!fileViewFollowsSubject(ui.fileView)) ui.closeCenterDiff();
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Hint>
-            </Fragment>
-          )}
-        </div>
-      </PaneHeader>
+      {!hideWorkingCopyChrome ? (
+        <PaneHeader>
+          <span className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+            {commit || commitError ? (isStash ? 'Stash' : 'Commit') : 'Working copy'}
+          </span>
+          <div className="ml-auto flex items-center gap-0.5">
+            <InspectorFileListTools />
+            {(commit || commitError) && (
+              <Fragment>
+                <span className="mx-1 h-4 w-px bg-border-subtle" />
+                <Hint label="Back to working copy">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Back to working copy"
+                    onClick={() => {
+                      const ui = useUi.getState();
+                      useGraph.getState().select(null);
+                      if (!fileViewFollowsSubject(ui.fileView)) ui.closeCenterDiff();
+                    }}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </Hint>
+              </Fragment>
+            )}
+          </div>
+        </PaneHeader>
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-hidden">
         <Suspense

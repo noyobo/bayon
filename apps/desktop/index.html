@@ -191,7 +191,12 @@
             layout = null;
           }
         }
-        if (!layout || (layout.mode !== 'standard' && layout.mode !== 'preview')) {
+        if (
+          !layout ||
+          (layout.mode !== 'standard' &&
+            layout.mode !== 'preview' &&
+            layout.mode !== 'desktop')
+        ) {
           layout = { mode: 'standard', standard: { graph: 28, inspector: 24, diff: 48 } };
         }
 
@@ -358,6 +363,18 @@
               left.appendChild(graphPlate);
               cols.appendChild(left);
               cols.appendChild(plate(String(p.diff)));
+            } else if (layout.mode === 'desktop') {
+              // Desktop cold start always paints Changes (Working copy | Diff), not History.
+              // No Graph tip row — Changes plates stay empty until React (ADR-0024).
+              var d = layout.desktop || {
+                left: 32,
+                right: 68,
+                changesLeft: 32,
+                changesDiff: 68,
+              };
+              cols.appendChild(plate(String(d.left != null ? d.left : d.changesLeft || 32)));
+              cols.appendChild(plate(String(d.right != null ? d.right : d.changesDiff || 68)));
+              graphPlate = null;
             } else {
               var s = layout.standard || { graph: 28, inspector: 24, diff: 48 };
               graphPlate = plate(String(s.graph));
@@ -381,7 +398,7 @@
 
             var labels = bootShellLabels(window.__ANGKOR_BOOT__);
             fillToolbar(toolbar, labels);
-            fillTip(graphPlate, labels);
+            if (graphPlate) fillTip(graphPlate, labels);
 
             document.body.insertBefore(shell, document.body.firstChild);
           }

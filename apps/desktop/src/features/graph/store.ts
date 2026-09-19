@@ -255,9 +255,15 @@ export const useGraph = create<GraphState>((set, get) => {
           error: null,
         });
         if (get().selectedOid === null && !showsWip(useRepo.getState())) {
-          // HEAD first: on a branch that is behind, row 0 belongs to another ref.
-          const head = page.commits.find((c) => c.isHead) ?? page.commits[0];
-          get().select(head?.oid ?? null);
+          // Desktop Changes keeps selection on Working copy even when clean.
+          const ui = useUi.getState();
+          if (ui.workspaceLayout === 'desktop' && ui.desktopSurface === 'changes') {
+            // stay on null
+          } else {
+            // HEAD first: on a branch that is behind, row 0 belongs to another ref.
+            const head = page.commits.find((c) => c.isHead) ?? page.commits[0];
+            get().select(head?.oid ?? null);
+          }
         }
       } catch (error) {
         if (seq === requestSeq) set({ loading: false, error: errorText(error) });
@@ -409,7 +415,9 @@ export const useGraph = create<GraphState>((set, get) => {
     },
 
     selectHome: () => {
-      const hasWip = (useRepo.getState().status?.files.length ?? 0) > 0;
+      // Desktop layout: WIP lives on the Changes tab, not the Graph.
+      const desktop = useUi.getState().workspaceLayout === 'desktop';
+      const hasWip = !desktop && (useRepo.getState().status?.files.length ?? 0) > 0;
       get().select(hasWip ? null : (get().commits[0]?.oid ?? null));
       set({ pendingScrollIndex: 0 });
     },

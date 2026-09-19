@@ -80,6 +80,7 @@ import { useAiWork } from '@/features/ai/store';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useUndo } from '@/features/history/store';
+import { InspectorFileListTools } from '@/features/inspector/InspectorFileListTools';
 import { abortMergeFlow } from '@/features/repository/merge';
 import { confirmDiscardAllChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
@@ -833,9 +834,11 @@ export function WorkingCopyPanel() {
         ) : (
           <div>
             <StickyListHeader
+              className="normal-case tracking-normal"
               action={
                 files.length > 0 ? (
                   <span className="flex items-center">
+                    <InspectorFileListTools />
                     {fileTree && (
                       <FileTreeFoldButton
                         state={foldState}

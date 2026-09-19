@@ -71,6 +71,10 @@ function PanelsDialogBody() {
     }
   }, [panelsOpen]);
 
+  const workspaceLayout = useUi((s) => s.workspaceLayout);
+  const desktopSurface = useUi((s) => s.desktopSurface);
+  const hideGraphFocus = workspaceLayout === 'desktop' && desktopSurface === 'changes';
+
   const panels: PanelEntry[] = [
     {
       id: 'command-palette',
@@ -82,12 +86,16 @@ function PanelsDialogBody() {
         setPaletteOpen(true);
       },
     },
-    {
-      id: 'focus-graph',
-      icon: <ListOrdered />,
-      label: 'Focus Graph',
-      action: () => focusWorkspaceRegion('graph'),
-    },
+    ...(hideGraphFocus
+      ? []
+      : [
+          {
+            id: 'focus-graph',
+            icon: <ListOrdered />,
+            label: 'Focus Graph',
+            action: () => focusWorkspaceRegion('graph'),
+          } satisfies PanelEntry,
+        ]),
     {
       id: 'focus-inspector',
       icon: <Layers />,

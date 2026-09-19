@@ -1,6 +1,6 @@
 import { cn, IslandPanel, Kbd, PaneEmpty, Spinner } from '@angkorgit/design-system';
 import { FileText } from 'lucide-react';
-import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
+import { Activity, lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-panels';
 import { scheduleBootLayout } from '@/app/bootLayout';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
@@ -8,6 +8,7 @@ import { CommitGraph } from '@/features/graph/CommitGraph';
 import { Inspector } from '@/features/inspector/Inspector';
 import { loadTerminalPanel } from '@/features/terminal/preload';
 import { whenIdle } from '@/shared/idle';
+import { DesktopSurfaceTabs } from './DesktopSurfaceTabs';
 import { type BrowserViewTarget, type MultiDiffTarget, type RangeDiffTarget, useUi } from './store';
 import { type FileView, workspaceView } from './workspace';
 
@@ -51,14 +52,24 @@ const STANDARD_INSPECTOR_MIN_PX = 300;
 /** Preview left stack floor — WC + commit box stay usable. */
 const PREVIEW_LEFT_MIN_PX = 400;
 const PREVIEW_DIFF_MIN = '22%';
+/** Desktop Changes left floor — WC + commit box stay usable. */
+const DESKTOP_LEFT_MIN_PX = 320;
 const STANDARD_DEFAULT_LAYOUT = { graph: 28, inspector: 24, diff: 48 };
 const PREVIEW_DEFAULT_LAYOUT = { left: 20, diff: 80 };
 const PREVIEW_LEFT_DEFAULT_LAYOUT = { inspector: 70, graph: 30 };
+/** Shared left|right shell so Changes ↔ History keeps the same left width. */
+const DESKTOP_DEFAULT_LAYOUT = { left: 32, right: 68 };
+const DESKTOP_HISTORY_RIGHT_DEFAULT_LAYOUT = { inspector: 32, diff: 68 };
 
 const OLD_STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v3';
 const NEW_STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-standard-cols-v1';
 const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v1';
 const PREVIEW_LEFT_KEY = 'react-resizable-panels:angkorgit-preview-left-v1';
+const DESKTOP_COLS_KEY = 'react-resizable-panels:angkorgit-desktop-cols-v1';
+const DESKTOP_HISTORY_RIGHT_KEY = 'react-resizable-panels:angkorgit-desktop-history-right-v1';
+/** Legacy keys cleared on reset / migration. */
+const DESKTOP_CHANGES_KEY = 'react-resizable-panels:angkorgit-desktop-changes-v1';
+const DESKTOP_HISTORY_KEY = 'react-resizable-panels:angkorgit-desktop-history-v1';
 
 function migrateStandardColsStorage() {
   try {
@@ -201,6 +212,7 @@ function TerminalSlot() {
 export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const terminalOpen = useUi((s) => s.terminalOpen);
   const workspaceLayout = useUi((s) => s.workspaceLayout);
+  const desktopSurface = useUi((s) => s.desktopSurface);
   const workspaceLayoutResetRequest = useUi((s) => s.workspaceLayoutResetRequest);
   const fileView = useUi((s) => s.fileView);
   const browserView = useUi((s) => s.browserView);
@@ -229,9 +241,13 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const standardColsLayout = useSavedLayout('angkorgit-standard-cols-v1');
   const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v1');
   const previewLeftLayout = useSavedLayout('angkorgit-preview-left-v1');
+  const desktopColsLayout = useSavedLayout('angkorgit-desktop-cols-v1');
+  const desktopHistoryRightLayout = useSavedLayout('angkorgit-desktop-history-right-v1');
   const standardColsRef = useGroupRef();
   const previewColsRef = useGroupRef();
   const previewLeftRef = useGroupRef();
+  const desktopColsRef = useGroupRef();
+  const desktopHistoryRightRef = useGroupRef();
 
   const onMainLayoutChanged: typeof mainLayout.onLayoutChanged = (layout, meta) => {
     mainLayout.onLayoutChanged(layout, meta);
@@ -249,6 +265,17 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     previewLeftLayout.onLayoutChanged(layout, meta);
     scheduleBootLayout(workspaceLayout, terminalOpen);
   };
+  const onDesktopColsChanged: typeof desktopColsLayout.onLayoutChanged = (layout, meta) => {
+    desktopColsLayout.onLayoutChanged(layout, meta);
+    scheduleBootLayout(workspaceLayout, terminalOpen);
+  };
+  const onDesktopHistoryRightChanged: typeof desktopHistoryRightLayout.onLayoutChanged = (
+    layout,
+    meta,
+  ) => {
+    desktopHistoryRightLayout.onLayoutChanged(layout, meta);
+    scheduleBootLayout(workspaceLayout, terminalOpen);
+  };
 
   useLayoutEffect(() => {
     if (workspaceLayoutResetRequest?.mode === 'standard') {
@@ -260,8 +287,26 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT);
       previewLeftRef.current?.setLayout(PREVIEW_LEFT_DEFAULT_LAYOUT);
       scheduleBootLayout('preview', terminalOpen);
+    } else if (workspaceLayoutResetRequest?.mode === 'desktop') {
+      clearSavedLayouts(
+        DESKTOP_COLS_KEY,
+        DESKTOP_HISTORY_RIGHT_KEY,
+        DESKTOP_CHANGES_KEY,
+        DESKTOP_HISTORY_KEY,
+      );
+      desktopColsRef.current?.setLayout(DESKTOP_DEFAULT_LAYOUT);
+      desktopHistoryRightRef.current?.setLayout(DESKTOP_HISTORY_RIGHT_DEFAULT_LAYOUT);
+      scheduleBootLayout('desktop', terminalOpen);
     }
-  }, [workspaceLayoutResetRequest, standardColsRef, previewColsRef, previewLeftRef, terminalOpen]);
+  }, [
+    workspaceLayoutResetRequest,
+    standardColsRef,
+    previewColsRef,
+    previewLeftRef,
+    desktopColsRef,
+    desktopHistoryRightRef,
+    terminalOpen,
+  ]);
 
   const graph = (
     <GraphPane
@@ -272,8 +317,75 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     />
   );
 
+  const fileDock = (
+    <Island id="file-view" label="File view">
+      <FileViewHost fileView={fileView} browserView={browserView} multiDiff={multiDiff} empty />
+    </Island>
+  );
+
+  const desktopColumns = (
+    <Group
+      orientation="horizontal"
+      id="angkorgit-desktop-cols-v1"
+      groupRef={desktopColsRef}
+      defaultLayout={desktopColsLayout.defaultLayout}
+      onLayoutChanged={onDesktopColsChanged}
+      className="h-full"
+    >
+      <Panel id="left" defaultSize="32%" minSize={DESKTOP_LEFT_MIN_PX}>
+        <Island id="desktop-sidebar" label={desktopSurface === 'changes' ? 'Changes' : 'History'}>
+          <div className="flex h-full min-h-0 flex-col">
+            <DesktopSurfaceTabs surface={desktopSurface} />
+            <div className="relative min-h-0 flex-1">
+              {desktopSurface === 'changes' ? (
+                <div className="h-full">
+                  <Inspector />
+                </div>
+              ) : null}
+              <Activity mode={desktopSurface === 'history' ? 'visible' : 'hidden'}>
+                <div className="h-full">{graph}</div>
+              </Activity>
+            </div>
+          </div>
+        </Island>
+      </Panel>
+      <ResizeSeparator className="w-1.5" />
+      <Panel id="right" defaultSize="68%" minSize="22%">
+        {desktopSurface === 'changes' ? (
+          fileDock
+        ) : (
+          <Group
+            orientation="horizontal"
+            id="angkorgit-desktop-history-right-v1"
+            groupRef={desktopHistoryRightRef}
+            defaultLayout={desktopHistoryRightLayout.defaultLayout}
+            onLayoutChanged={onDesktopHistoryRightChanged}
+            className="h-full"
+          >
+            <Panel
+              id="inspector"
+              defaultSize="32%"
+              minSize={STANDARD_INSPECTOR_MIN_PX}
+              maxSize="50%"
+            >
+              <Island id="inspector" label="Inspector">
+                <Inspector />
+              </Island>
+            </Panel>
+            <ResizeSeparator className="w-1.5" />
+            <Panel id="diff" defaultSize="68%" minSize="22%">
+              {fileDock}
+            </Panel>
+          </Group>
+        )}
+      </Panel>
+    </Group>
+  );
+
   const columns = view.showDiffDock ? (
-    workspaceLayout === 'preview' ? (
+    workspaceLayout === 'desktop' ? (
+      desktopColumns
+    ) : workspaceLayout === 'preview' ? (
       <Group
         orientation="horizontal"
         id="angkorgit-preview-cols-v1"
@@ -356,7 +468,11 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   );
 
   return (
-    <div className="h-full bg-canvas" data-workspace-layout={workspaceLayout}>
+    <div
+      className="h-full bg-canvas"
+      data-workspace-layout={workspaceLayout}
+      data-desktop-surface={workspaceLayout === 'desktop' ? desktopSurface : undefined}
+    >
       <Group
         orientation="vertical"
         id="angkorgit-preview-v3"

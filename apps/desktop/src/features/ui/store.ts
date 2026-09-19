@@ -11,7 +11,10 @@ export type CenterDiffTarget = FileViewTarget;
 
 export type DiffViewMode = 'inline' | 'split';
 
-export type WorkspaceLayoutMode = 'standard' | 'preview';
+export type WorkspaceLayoutMode = 'standard' | 'preview' | 'desktop';
+
+/** Changes / History tab inside Desktop layout — session-only; always starts on Changes. */
+export type DesktopSurface = 'changes' | 'history';
 
 /** Graph commit author: muted name after the message, or Gravatar on the left. */
 export type GraphAuthorMode = 'text' | 'avatar';
@@ -158,10 +161,14 @@ interface UiState {
   graphFocusSeq: number;
   commitSummaryFocusSeq: number;
   commitBoxHeight: number | null;
-  /** Standard = Graph|Inspector|Diff; Preview = Inspector-over-Graph | Diff. */
+  /** Standard = Graph|Inspector|Diff; Preview = Inspector-over-Graph | Diff; Desktop = Changes/History. */
   workspaceLayout: WorkspaceLayoutMode;
   /** Session-only: clicking the active layout requests its default panel proportions. */
   workspaceLayoutResetRequest: { mode: WorkspaceLayoutMode } | null;
+  /** Session-only Desktop tab; not persisted — reload / enter Desktop always Changes. */
+  desktopSurface: DesktopSurface;
+  /** Session-only: last History commit so Changes → History can restore selection. */
+  desktopHistoryOid: string | null;
   /** Graph author as muted text after the message, or avatar left of the message. */
   graphAuthorMode: GraphAuthorMode;
   /** Which refs the Graph walks, per repository path — Cursor keeps this per repo too. */
@@ -214,6 +221,8 @@ interface UiState {
   markWorktreeTab: (path: string, isWorktree: boolean) => void;
   setCommitBoxHeight: (height: number | null) => void;
   setWorkspaceLayout: (mode: WorkspaceLayoutMode) => void;
+  setDesktopSurface: (surface: DesktopSurface) => void;
+  setDesktopHistoryOid: (oid: string | null) => void;
   setFileTree: (on: boolean) => void;
   setFileGroup: (on: boolean) => void;
   setFileFilterOpen: (on: boolean) => void;
@@ -276,6 +285,8 @@ export const useUi = create<UiState>()(
       commitBoxHeight: null,
       workspaceLayout: 'standard',
       workspaceLayoutResetRequest: null,
+      desktopSurface: 'changes',
+      desktopHistoryOid: null,
       graphAuthorMode: 'avatar',
       graphScopes: {},
       reorderMode: false,
@@ -398,8 +409,12 @@ export const useUi = create<UiState>()(
         set((s) =>
           s.workspaceLayout === workspaceLayout
             ? { workspaceLayoutResetRequest: { mode: workspaceLayout } }
-            : { workspaceLayout },
+            : workspaceLayout === 'desktop'
+              ? { workspaceLayout, desktopSurface: 'changes' as const }
+              : { workspaceLayout },
         ),
+      setDesktopSurface: (desktopSurface) => set({ desktopSurface }),
+      setDesktopHistoryOid: (desktopHistoryOid) => set({ desktopHistoryOid }),
       setFileTree: (fileTree) => set({ fileTree }),
       setFileGroup: (fileGroup) => set({ fileGroup }),
       setFileFilterOpen: (on) =>
