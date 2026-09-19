@@ -81,13 +81,10 @@ export function diffRowKey(row: FlatRow | undefined, index: number): string {
   return `p:${row.hunkIndex}:${row.left?.oldLineNo ?? 'x'}:${row.right?.newLineNo ?? 'x'}:${row.left?.kind ?? ''}:${row.right?.kind ?? ''}`;
 }
 
-export function virtualDiffKey(
-  mode: 'inline' | 'split',
-  diff: FileDiff,
-  newLineCount?: number | null,
-): string {
+/** Remount when mode or Hunk contents change — not when Expand text arrives late. */
+export function virtualDiffKey(mode: 'inline' | 'split', diff: FileDiff): string {
   const hunks = diff.hunks.map((hunk) => `${hunk.header}:${hunk.lines.length}`).join('|');
-  return `${mode}:${newLineCount ?? 'collapsed'}:${hunks}`;
+  return `${mode}:${hunks}`;
 }
 
 function flattenDiffRows<TRow extends LineRow | PairRow>(
@@ -368,7 +365,7 @@ function rowShell(
   flushBottom = false,
 ): string {
   const tint = overlayTint(
-    (row.kind !== 'expand' && row.hunkIndex === hoverHunk) || rowFlashed(row, flashLines),
+    !!((row.kind !== 'expand' && row.hunkIndex === hoverHunk) || rowFlashed(row, flashLines)),
   );
   if (row.kind === 'header' || row.kind === 'expand')
     return cn(hunkRule(flushTop, flushBottom), tint);
@@ -649,7 +646,12 @@ function HeaderContent({
   );
 }
 
-export function VirtualInlineDiff({
+/** First FlatDiff / wrap chrome row — no top hairline under the file header. */
+export function isChromeFlushTop(index: number): boolean {
+  return index === 0;
+}
+
+export function VirtualInlineDiffView({
   rows,
   language,
   useWordDiff,
@@ -695,7 +697,7 @@ export function VirtualInlineDiff({
                   row,
                   hoverHunk,
                   flashLines,
-                  item.index === 0,
+                  isChromeFlushTop(item.index),
                   closeBottom && item.index === rows.length - 1,
                 ),
               )}
@@ -757,7 +759,7 @@ export function VirtualInlineDiff({
                     row,
                     hoverHunk,
                     flashLines,
-                    item.index === 0,
+                    isChromeFlushTop(item.index),
                     closeBottom && item.index === rows.length - 1,
                   ),
                 )}
@@ -843,7 +845,6 @@ function SplitHalf({
   rows,
   items,
   total,
-  width,
   side,
   language,
   useWordDiff,
@@ -861,7 +862,6 @@ function SplitHalf({
 }: CommonProps<SplitFlatRow> & {
   items: DiffVirtualItem[];
   total: number;
-  width: number;
   side: 'old' | 'new';
   paneRef: React.RefObject<HTMLDivElement>;
   layerRef: React.RefObject<HTMLDivElement>;
@@ -872,10 +872,12 @@ function SplitHalf({
     const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
     const flashed = !!line && !!flashLines?.has(line);
     const tint = overlayTint(
-      (hovered || flashed) &&
+      !!(
+        (hovered || flashed) &&
         (row.kind === 'header'
           ? side === 'old' && hovered
-          : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition')),
+          : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition'))
+      ),
     );
     if (row.kind === 'header' || row.kind === 'expand')
       return cn(hunkRule(flushTop, flushBottom), tint);
@@ -888,7 +890,7 @@ function SplitHalf({
     );
   };
   const ruled = (row: FlatRow, index: number) =>
-    bgOf(row, index === 0, closeBottom && index === rows.length - 1);
+    bgOf(row, isChromeFlushTop(index), closeBottom && index === rows.length - 1);
 
   return (
     <div
@@ -1036,7 +1038,7 @@ function SplitHalf({
   );
 }
 
-export function VirtualSplitDiff(props: CommonProps<SplitFlatRow>) {
+export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef);
   const items =
     props.rows.length <= EAGER_SPLIT_ROW_LIMIT
@@ -1060,7 +1062,6 @@ export function VirtualSplitDiff(props: CommonProps<SplitFlatRow>) {
         {...props}
         items={items}
         total={total}
-        width={width}
         side="old"
         paneRef={paneL}
         layerRef={layerL}
@@ -1070,12 +1071,37 @@ export function VirtualSplitDiff(props: CommonProps<SplitFlatRow>) {
         {...props}
         items={items}
         total={total}
-        width={width}
         side="new"
         paneRef={paneR}
         layerRef={layerR}
         paintOf={paintOf}
       />
     </div>
+  );
+}
+
+type VirtualDiffProps = Omit<CommonProps, 'rows'> & {
+  diff: FileDiff;
+  newLineCount?: number | null;
+};
+
+/** Owns flatten + remount key. DiffViewer only passes diff and expansion line count. */
+export function VirtualInlineDiff({ diff, newLineCount, ...props }: VirtualDiffProps) {
+  return (
+    <VirtualInlineDiffView
+      key={virtualDiffKey('inline', diff)}
+      rows={flattenInlineDiff(diff, newLineCount)}
+      {...props}
+    />
+  );
+}
+
+export function VirtualSplitDiff({ diff, newLineCount, ...props }: VirtualDiffProps) {
+  return (
+    <VirtualSplitDiffView
+      key={virtualDiffKey('split', diff)}
+      rows={flattenSplitDiff(diff, newLineCount)}
+      {...props}
+    />
   );
 }

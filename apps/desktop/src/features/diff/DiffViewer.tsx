@@ -32,13 +32,11 @@ import {
 import {
   ExpandBar,
   expandRowHeight,
-  flattenInlineDiff,
-  flattenSplitDiff,
+  isChromeFlushTop,
   isDiffFullyExpanded,
   type LineMenuInfo,
   VirtualInlineDiff,
   VirtualSplitDiff,
-  virtualDiffKey,
 } from './VirtualDiff';
 
 interface HunkProps {
@@ -228,8 +226,10 @@ function WrappedSplitHunk({
                 ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
                 : 'bg-surface-raised',
               overlayTint(
-                (!!hovered || (!!pair.left && flashLines?.has(pair.left))) &&
-                  pair.left?.kind === 'deletion',
+                !!(
+                  (!!hovered || (!!pair.left && flashLines?.has(pair.left))) &&
+                  pair.left?.kind === 'deletion'
+                ),
               ),
             )}
             style={{ minHeight: LINE_H, ...searchTint(pair.left, search) }}
@@ -260,8 +260,10 @@ function WrappedSplitHunk({
                 ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
                 : 'bg-surface-raised',
               overlayTint(
-                (!!hovered || (!!pair.right && flashLines?.has(pair.right))) &&
-                  pair.right?.kind === 'addition',
+                !!(
+                  (!!hovered || (!!pair.right && flashLines?.has(pair.right))) &&
+                  pair.right?.kind === 'addition'
+                ),
               ),
             )}
             style={{ minHeight: LINE_H, ...searchTint(pair.right, search) }}
@@ -383,7 +385,9 @@ export function DiffViewer({
 
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
   const flashLines =
-    flashChangeIndex != null ? changeRegionLines(diff, diffView, flashChangeIndex) : null;
+    flashChangeIndex != null
+      ? changeRegionLines(diff, diffView, flashChangeIndex, newLineCount)
+      : null;
   const actions = hunkActions
     ? (i: number) => (
         <span
@@ -419,6 +423,8 @@ export function DiffViewer({
 
   if (!wrap && scrollRef) {
     const props = {
+      diff,
+      newLineCount,
       language,
       useWordDiff: useWord,
       scrollRef,
@@ -431,20 +437,7 @@ export function DiffViewer({
       commentEpoch,
       closeBottom,
     };
-    const expansionLineCount = newLineCount;
-    return split ? (
-      <VirtualSplitDiff
-        key={virtualDiffKey('split', diff, expansionLineCount)}
-        {...props}
-        rows={flattenSplitDiff(diff, expansionLineCount)}
-      />
-    ) : (
-      <VirtualInlineDiff
-        key={virtualDiffKey('inline', diff, expansionLineCount)}
-        {...props}
-        rows={flattenInlineDiff(diff, expansionLineCount)}
-      />
-    );
+    return split ? <VirtualSplitDiff {...props} /> : <VirtualInlineDiff {...props} />;
   }
 
   return (
@@ -452,6 +445,7 @@ export function DiffViewer({
       {diff.hunks.map((hunk, i) => {
         const gap = gaps.find((g) => g.at === i);
         const onHeader = gap ? attachesToHunkHeader(gap.buttons) : false;
+        const expandFirst = !!(gap && !onHeader && onExpand && i === 0);
         const props: HunkProps = {
           hunk,
           language,
@@ -461,7 +455,7 @@ export function DiffViewer({
           hovered: hoverHunk === i,
           flashLines,
           commentEpoch,
-          flushTop: i === 0 && !(gap && !onHeader && onExpand),
+          flushTop: isChromeFlushTop(i) && !expandFirst,
           expand:
             onHeader && onExpand && gap ? (
               <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
@@ -472,7 +466,7 @@ export function DiffViewer({
           <Fragment key={i}>
             {gap && !onHeader && onExpand && (
               <div
-                className={cn('flex', hunkRule(i === 0))}
+                className={cn('flex', hunkRule(isChromeFlushTop(i)))}
                 style={rowStyle(expandRowHeight(gap.buttons))}
               >
                 <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
