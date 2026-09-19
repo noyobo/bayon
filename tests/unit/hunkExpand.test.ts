@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { hunkRule } from '../../apps/desktop/src/features/diff/diffRow';
+import { eofRule, hunkRule } from '../../apps/desktop/src/features/diff/diffRow';
 import {
   DEFAULT_EXPAND_STEP,
   expandClickTarget,
@@ -273,6 +273,10 @@ describe('isDiffFullyExpanded', () => {
     expect(hunkRule(false, true)).not.toContain('inset_0_-1px_0');
     expect(hunkRule(false)).toContain('inset_0_1px_0');
     expect(hunkRule(false)).toContain('inset_0_-1px_0');
+    expect(eofRule()).toContain('inset_0_1px_0');
+    expect(eofRule()).toContain('inset_0_-1px_0');
+    expect(eofRule(true)).toContain('inset_0_1px_0');
+    expect(eofRule(true)).not.toContain('inset_0_-1px_0');
   });
 });
 

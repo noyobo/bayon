@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import {
   DEMO_BINARY_PATH,
   DEMO_IMAGE_PATH,
+  DEMO_SHORT_PATH,
   demoBranches,
   demoClearOperation,
   demoCommitDiff,
@@ -59,6 +60,13 @@ describe('demo fixture coverage', () => {
     expect(demoStatus.files.some((f) => f.isSubmodule)).toBe(true);
     expect(demoFileDiffFor(DEMO_IMAGE_PATH).isImage).toBe(true);
     expect(demoFileDiffFor(DEMO_BINARY_PATH).isBinary).toBe(true);
+    expect(
+      demoStatus.files.some((f) => f.path === DEMO_SHORT_PATH && f.unstaged === 'untracked'),
+    ).toBe(true);
+    const short = demoFileDiffFor(DEMO_SHORT_PATH, false);
+    expect(short.status).toBe('new');
+    expect(short.hunks[0]?.newLines).toBeLessThan(10);
+    expect(demoFileDiffFor(DEMO_SHORT_PATH, true).hunks).toEqual([]);
   });
 
   it('mutates Working Copy on stage / unstage / discard', () => {

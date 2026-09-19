@@ -372,7 +372,7 @@ function rowShell(
   );
   if (row.kind === 'header' || row.kind === 'expand')
     return cn(hunkRule(flushTop, flushBottom), tint);
-  if (row.kind === 'eof') return eofRule();
+  if (row.kind === 'eof') return eofRule(flushBottom);
   if (row.kind === 'line') return cn(lineBg(row.line.kind), tint);
   return tint;
 }
@@ -879,7 +879,7 @@ function SplitHalf({
     );
     if (row.kind === 'header' || row.kind === 'expand')
       return cn(hunkRule(flushTop, flushBottom), tint);
-    if (row.kind === 'eof') return eofRule();
+    if (row.kind === 'eof') return eofRule(flushBottom);
     if (row.kind !== 'pair') return tint;
     if (!line) return 'bg-surface-raised';
     return cn(

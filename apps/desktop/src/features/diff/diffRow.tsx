@@ -42,8 +42,8 @@ export function hunkRule(flushTop: boolean, flushBottom = false): string {
   return seam(flushTop ? 'bottom' : 'both');
 }
 
-export function eofRule(): string {
-  return seam('top', 'bg-surface');
+export function eofRule(flushBottom = false): string {
+  return seam(flushBottom ? 'top' : 'both', 'bg-surface');
 }
 
 export const gutterClass = [

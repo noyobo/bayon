@@ -829,6 +829,9 @@ export function demoCommitInfo(oid: string): CommitInfo {
   return ALL_COMMITS.find((c) => c.oid.startsWith(needle)) ?? ALL_COMMITS[0];
 }
 
+/** Untracked file short enough that the diff is the whole file. */
+export const DEMO_SHORT_PATH = 'src/short.ts';
+
 const DEMO_STATUS_SEED: FileStatus[] = [
   {
     path: 'src/features/graph/CommitGraph.tsx',
@@ -851,6 +854,7 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     unstaged: 'renamed',
   },
   { path: 'docs/Architecture.md', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: DEMO_SHORT_PATH, origPath: null, staged: null, unstaged: 'untracked' },
   {
     path: 'src/features/repository/components/working-copy/deeply/nested/WorkingCopyFileListItemContainerFactory.tsx',
     origPath: null,
@@ -2000,6 +2004,26 @@ function demoPartialFileDiff(staged: boolean): FileDiff {
   };
 }
 
+const DEMO_SHORT_TEXT = `/** Whole file fits in the diff. */
+export function shortNote() {
+  return 'eof';
+}
+`;
+
+function demoShortFileDiff(staged: boolean): FileDiff {
+  const row = demoStatus.files.find((f) => f.path === DEMO_SHORT_PATH);
+  const present = staged ? row?.staged != null : row?.unstaged != null;
+  const diff = demoStatusDiff(
+    DEMO_SHORT_PATH,
+    'new',
+    DEMO_SHORT_TEXT.replace(/\n$/, '')
+      .split('\n')
+      .map((content) => ['+', content] as const),
+  );
+  if (!present) return { ...diff, additions: 0, deletions: 0, hunks: [] };
+  return diff;
+}
+
 export function demoFileDiffFor(path: string, staged = false, oid?: string): FileDiff {
   if (path === DEMO_LARGE_DELETE_PATH) {
     return (
@@ -2025,6 +2049,7 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
     return staged ? { ...DEMO_SPLIT_DIFF, additions: 0, deletions: 0, hunks: [] } : DEMO_SPLIT_DIFF;
   }
   if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(staged);
+  if (path === DEMO_SHORT_PATH) return demoShortFileDiff(staged);
   if (path === DEMO_IMAGE_PATH) return demoImageDiff;
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
   return { ...demoFileDiff, path };
@@ -2033,6 +2058,11 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
 export function demoFileText(path: string, staged = false): string | null {
   if (path === DEMO_LARGE_DELETE_PATH) return null;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
+  if (path === DEMO_SHORT_PATH) {
+    const row = demoStatus.files.find((f) => f.path === path);
+    const present = staged ? row?.staged != null : row?.unstaged != null;
+    return present ? DEMO_SHORT_TEXT : null;
+  }
   const diff = demoFileDiffFor(path, staged);
   let max = 0;
   for (const hunk of diff.hunks) max = Math.max(max, hunk.newStart + hunk.newLines - 1);

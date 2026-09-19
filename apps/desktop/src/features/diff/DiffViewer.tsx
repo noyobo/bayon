@@ -89,10 +89,10 @@ function HunkHeader({
   );
 }
 
-function WrappedEofRow({ split }: { split: boolean }) {
+function WrappedEofRow({ split, closeBottom }: { split: boolean; closeBottom?: boolean }) {
   if (split) {
     return (
-      <div className={cn('flex', eofRule())} style={rowStyle()}>
+      <div className={cn('flex', eofRule(closeBottom))} style={rowStyle()}>
         <div className="flex w-1/2 border-r border-border-subtle">
           <DiffGutter text="EOF" className="border-r border-border-subtle" />
         </div>
@@ -103,7 +103,7 @@ function WrappedEofRow({ split }: { split: boolean }) {
     );
   }
   return (
-    <div className={cn('flex', eofRule())} style={rowStyle()}>
+    <div className={cn('flex', eofRule(closeBottom))} style={rowStyle()}>
       <DiffGutter text="EOF" className="border-r border-border-subtle" />
       <DiffGutter text="EOF" className="border-r border-border-subtle" />
     </div>
@@ -499,7 +499,7 @@ export function DiffViewer({
             </span>
           </div>
         ))}
-      {showEof && <WrappedEofRow split={split} />}
+      {showEof && <WrappedEofRow split={split} closeBottom={closeBottom} />}
     </div>
   );
 }
