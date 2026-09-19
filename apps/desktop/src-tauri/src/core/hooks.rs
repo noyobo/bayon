@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use git2::Repository;
@@ -32,46 +33,61 @@ fn is_executable(path: &Path) -> bool {
         || !path.extension().is_some()
 }
 
-pub fn run_pre_commit(repo: &Repository) -> AppResult<()> {
-    if let Some(hook) = hook_path(repo, "pre-commit") {
-        let workdir = repo
-            .workdir()
-            .ok_or_else(|| AppError::other("cannot run pre-commit in a bare repository"))?;
-        let output = crate::proc::hidden(&hook)
-            .current_dir(workdir)
-            .env("GIT_INDEX_FILE", repo.path().join("index"))
-            .output()
-            .map_err(|e| AppError::other(format!("could not run pre-commit hook: {e}")))?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(AppError::other(format!(
-                "pre-commit hook failed:\n{}",
-                stderr.trim()
-            )));
-        }
+/// Hooks that can veto the work ahead of them: a non-zero exit is the whole
+/// point, so it becomes the error the user sees.
+fn run_gate(repo: &Repository, name: &str, args: &[&OsStr]) -> AppResult<()> {
+    let Some(hook) = hook_path(repo, name) else {
+        return Ok(());
+    };
+    let workdir = repo
+        .workdir()
+        .ok_or_else(|| AppError::other(format!("cannot run {name} in a bare repository")))?;
+    let output = crate::proc::hidden(&hook)
+        .args(args)
+        .current_dir(workdir)
+        .env("GIT_INDEX_FILE", repo.path().join("index"))
+        .output()
+        .map_err(|e| AppError::other(format!("could not run {name} hook: {e}")))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(AppError::other(format!(
+            "{name} hook failed:\n{}",
+            stderr.trim()
+        )));
     }
     Ok(())
 }
 
-pub fn run_commit_msg(repo: &Repository, message_file: &Path) -> AppResult<()> {
-    if let Some(hook) = hook_path(repo, "commit-msg") {
-        let workdir = repo
-            .workdir()
-            .ok_or_else(|| AppError::other("cannot run commit-msg in a bare repository"))?;
-        let output = crate::proc::hidden(&hook)
-            .arg(message_file)
-            .current_dir(workdir)
-            .output()
-            .map_err(|e| AppError::other(format!("could not run commit-msg hook: {e}")))?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(AppError::other(format!(
-                "commit-msg hook failed:\n{}",
-                stderr.trim()
-            )));
-        }
+pub fn run_pre_commit(repo: &Repository) -> AppResult<()> {
+    run_gate(repo, "pre-commit", &[])
+}
+
+/// What git runs in place of `pre-commit` when the commit being created is a
+/// merge. A repository whose `pre-commit` lints staged files does not expect it
+/// on a merge, which is why git splits them.
+pub fn run_pre_merge_commit(repo: &Repository) -> AppResult<()> {
+    run_gate(repo, "pre-merge-commit", &[])
+}
+
+/// Runs before the message is final, so a hook can rewrite the file in place —
+/// ticket prefixes and commit templates work this way. `source` is git's second
+/// argument: `message` for one we were handed, `merge`, or `commit` when
+/// amending, in which case `sha` is the commit being replaced.
+pub fn run_prepare_commit_msg(
+    repo: &Repository,
+    message_file: &Path,
+    source: &str,
+    sha: Option<&str>,
+) -> AppResult<()> {
+    let mut args: Vec<&OsStr> = vec![message_file.as_os_str(), OsStr::new(source)];
+    if let Some(sha) = sha {
+        args.push(OsStr::new(sha));
     }
-    Ok(())
+    run_gate(repo, "prepare-commit-msg", &args)
+}
+
+pub fn run_commit_msg(repo: &Repository, message_file: &Path) -> AppResult<()> {
+    run_gate(repo, "commit-msg", &[message_file.as_os_str()])
 }
 
 pub fn run_pre_push(

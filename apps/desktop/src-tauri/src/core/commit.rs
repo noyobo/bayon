@@ -14,14 +14,20 @@ pub fn commit(path: &str, message: &str) -> AppResult<String> {
     let mut repo = super::repo::open(path)?;
     let sig = default_signature(&repo)?;
 
-    super::hooks::run_pre_commit(&repo)?;
+    let is_merge = repo.state() == git2::RepositoryState::Merge;
+    if is_merge {
+        super::hooks::run_pre_merge_commit(&repo)?;
+    } else {
+        super::hooks::run_pre_commit(&repo)?;
+    }
 
     let message_file = repo.path().join("COMMIT_EDITMSG");
     std::fs::write(&message_file, message)?;
+    let source = if is_merge { "merge" } else { "message" };
+    super::hooks::run_prepare_commit_msg(&repo, &message_file, source, None)?;
     super::hooks::run_commit_msg(&repo, &message_file)?;
     let message = std::fs::read_to_string(&message_file)?;
 
-    let is_merge = repo.state() == git2::RepositoryState::Merge;
     let mut merge_oids: Vec<git2::Oid> = Vec::new();
     if is_merge {
         repo.mergehead_foreach(|oid| {
@@ -104,6 +110,12 @@ pub fn amend(path: &str, message: Option<&str>) -> AppResult<String> {
 
     let message_file = repo.path().join("COMMIT_EDITMSG");
     std::fs::write(&message_file, &message)?;
+    super::hooks::run_prepare_commit_msg(
+        &repo,
+        &message_file,
+        "commit",
+        Some(&commit.id().to_string()),
+    )?;
     super::hooks::run_commit_msg(&repo, &message_file)?;
     let message = std::fs::read_to_string(&message_file)?;
 

@@ -4294,3 +4294,68 @@ fn stash_restore_files_runs_the_smudge_filter() {
     assert_eq!(restored, vec!["asset.bin".to_string()]);
     assert_eq!(repo.read("asset.bin"), "REAL dirty\n");
 }
+
+#[cfg(unix)]
+fn install_hook(repo: &TempRepo, name: &str, body: &str) {
+    let hook = std::path::Path::new(repo.path()).join(".git/hooks").join(name);
+    std::fs::write(&hook, format!("#!/bin/sh\n{body}\n")).unwrap();
+    make_executable(&hook);
+}
+
+#[cfg(unix)]
+#[test]
+fn prepare_commit_msg_can_rewrite_the_message() {
+    let repo = TempRepo::new();
+    install_hook(
+        &repo,
+        "prepare-commit-msg",
+        "printf 'ABC-1 %s' \"$(cat \"$1\")\" > \"$1\"\nprintf '%s' \"$2\" > source.log",
+    );
+
+    repo.write("a.txt", "one\n");
+    commit_all(&repo, "add a");
+
+    assert_eq!(head_message(&repo).trim(), "ABC-1 add a");
+    assert_eq!(repo.read("source.log"), "message");
+}
+
+#[cfg(unix)]
+#[test]
+fn amend_tells_prepare_commit_msg_which_commit_it_replaces() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    let first = commit_all(&repo, "first");
+    install_hook(&repo, "prepare-commit-msg", "printf '%s %s' \"$2\" \"$3\" > source.log");
+
+    repo.write("a.txt", "two\n");
+    core::stage_all(repo.path()).unwrap();
+    core::amend(repo.path(), Some("first amended")).unwrap();
+
+    assert_eq!(repo.read("source.log"), format!("commit {first}"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_merge_commit_runs_pre_merge_commit_instead_of_pre_commit() {
+    let repo = TempRepo::new();
+    repo.write("base.txt", "base\n");
+    commit_all(&repo, "base");
+    core::branch_create(repo.path(), "feature", None, true).unwrap();
+    repo.write("feature.txt", "feature\n");
+    commit_all(&repo, "feature");
+    core::checkout_branch(repo.path(), "master").unwrap();
+    repo.write("master.txt", "master\n");
+    commit_all(&repo, "master");
+
+    install_hook(&repo, "pre-commit", "printf 'pre-commit ' >> ran.log");
+    install_hook(&repo, "pre-merge-commit", "printf 'pre-merge-commit ' >> ran.log");
+
+    let outcome = core::merge(repo.path(), "feature", true).unwrap();
+
+    assert_eq!(outcome.status, "ok");
+    assert_eq!(
+        repo.read("ran.log"),
+        "pre-merge-commit ",
+        "git splits these two so a staged-file linter does not fire on a merge"
+    );
+}
