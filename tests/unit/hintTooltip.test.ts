@@ -69,6 +69,16 @@ describe('Hint tooltip precision', () => {
     expect(tooltip).toContain('createPortal');
   });
 
+  it('clears the singleton when the trigger unmounts or the anchor disconnects', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    expect(tooltip).toContain('onAnchorGone');
+    expect(tooltip).toContain('if (!active.anchor.isConnected)');
+    expect(tooltip).toContain('api.hide(node, true)');
+  });
+
   it('dismisses the singleton tip on arrow / Esc / bracket keys until pointer moves', () => {
     const tooltip = readFileSync(
       join(root, 'packages/design-system/src/components/Tooltip.tsx'),

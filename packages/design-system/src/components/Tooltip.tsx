@@ -40,7 +40,8 @@ type HintPlacement = {
 
 type HintController = {
   show: (req: HintRequest) => void;
-  hide: (anchor: HTMLElement) => void;
+  /** @param immediate skip hover-transfer grace (trigger unmount / disconnected anchor). */
+  hide: (anchor: HTMLElement, immediate?: boolean) => void;
 };
 
 const HintControllerContext = React.createContext<HintController | null>(null);
@@ -298,25 +299,6 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
   }, [active]);
 
   const forceHide = React.useCallback(() => {
-    // #region agent log
-    fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-      body: JSON.stringify({
-        sessionId: '608e92',
-        runId: 'post-fix',
-        hypothesisId: 'B',
-        location: 'Tooltip.tsx:forceHide',
-        message: 'forceHide',
-        data: {
-          hadActive: !!activeRef.current,
-          hadShowTimer: !!showTimer.current,
-          suppress: suppressUntilPointerMove.current,
-        },
-        timestamp: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
     if (showTimer.current) {
       clearTimeout(showTimer.current);
       showTimer.current = null;
@@ -342,47 +324,10 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const matched = HINT_DISMISS_KEYS.has(e.key);
-      // #region agent log
-      fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-        body: JSON.stringify({
-          sessionId: '608e92',
-          runId: 'post-fix',
-          hypothesisId: matched ? 'B' : 'A',
-          location: 'Tooltip.tsx:onKeyDown',
-          message: matched ? 'dismiss key' : 'keydown ignored',
-          data: {
-            key: e.key,
-            matched,
-            hadActive: !!activeRef.current,
-            target: (e.target as HTMLElement | null)?.tagName ?? null,
-            capture: true,
-          },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
-      if (!matched) return;
+      if (!HINT_DISMISS_KEYS.has(e.key)) return;
       dismissFromKeyboard();
     };
     const onDismissEvent = () => {
-      // #region agent log
-      fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-        body: JSON.stringify({
-          sessionId: '608e92',
-          runId: 'post-fix',
-          hypothesisId: 'F',
-          location: 'Tooltip.tsx:HINT_DISMISS_EVENT',
-          message: 'dismissHints event',
-          data: { hadActive: !!activeRef.current },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
       dismissFromKeyboard();
     };
     const onPointerMove = (e: PointerEvent) => {
@@ -394,39 +339,9 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
       const dx = e.clientX - suppressOrigin.current.x;
       const dy = e.clientY - suppressOrigin.current.y;
       if (dx * dx + dy * dy < 9) return;
-      // #region agent log
-      fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-        body: JSON.stringify({
-          sessionId: '608e92',
-          runId: 'post-fix',
-          hypothesisId: 'C',
-          location: 'Tooltip.tsx:onPointerMove',
-          message: 'cleared suppress after real move',
-          data: { dx, dy },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
       suppressUntilPointerMove.current = false;
       suppressOrigin.current = null;
     };
-    // #region agent log
-    fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-      body: JSON.stringify({
-        sessionId: '608e92',
-        runId: 'post-fix',
-        hypothesisId: 'E',
-        location: 'Tooltip.tsx:useEffect',
-        message: 'keydown capture + dismissHints listeners mounted',
-        data: {},
-        timestamp: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener(HINT_DISMISS_EVENT, onDismissEvent);
     window.addEventListener('pointermove', onPointerMove);
@@ -440,25 +355,6 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
   const api = React.useMemo<HintController>(
     () => ({
       show(req) {
-        // #region agent log
-        fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-          body: JSON.stringify({
-            sessionId: '608e92',
-            hypothesisId: 'B',
-            location: 'Tooltip.tsx:show',
-            message: 'show called',
-            data: {
-              suspended,
-              suppress: suppressUntilPointerMove.current,
-              hadActive: !!activeRef.current,
-              label: typeof req.label === 'string' ? req.label.slice(0, 80) : '[node]',
-            },
-            timestamp: Date.now(),
-          }),
-        }).catch(() => {});
-        // #endregion
         if (suspended || suppressUntilPointerMove.current) return;
         if (hideTimer.current) {
           clearTimeout(hideTimer.current);
@@ -478,26 +374,10 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
         showTimer.current = setTimeout(() => {
           showTimer.current = null;
           if (suppressUntilPointerMove.current) return;
-          // #region agent log
-          fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-            body: JSON.stringify({
-              sessionId: '608e92',
-              hypothesisId: 'B',
-              location: 'Tooltip.tsx:showTimer',
-              message: 'show timer fired → setActive',
-              data: {
-                label: typeof req.label === 'string' ? req.label.slice(0, 80) : '[node]',
-              },
-              timestamp: Date.now(),
-            }),
-          }).catch(() => {});
-          // #endregion
           setActive(req);
         }, delay);
       },
-      hide(anchor) {
+      hide(anchor, immediate = false) {
         if (showTimer.current) {
           clearTimeout(showTimer.current);
           showTimer.current = null;
@@ -505,6 +385,12 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
         // A neighbor may already have claimed the tip.
         if (activeRef.current && activeRef.current.anchor !== anchor) return;
         if (hideTimer.current) clearTimeout(hideTimer.current);
+        if (immediate) {
+          hideTimer.current = null;
+          setActive(null);
+          lastHiddenAt.current = Date.now();
+          return;
+        }
         hideTimer.current = setTimeout(() => {
           hideTimer.current = null;
           setActive(null);
@@ -515,40 +401,22 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
     [suspended],
   );
 
-  // #region agent log
-  React.useEffect(() => {
-    fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
-      body: JSON.stringify({
-        sessionId: '608e92',
-        hypothesisId: 'D',
-        location: 'Tooltip.tsx:activeEffect',
-        message: 'active changed',
-        data: {
-          active: !!active,
-          label:
-            active && typeof active.label === 'string'
-              ? active.label.slice(0, 80)
-              : active
-                ? '[node]'
-                : null,
-        },
-        timestamp: Date.now(),
-      }),
-    }).catch(() => {});
-  }, [active]);
-  // #endregion
-
   return (
     <HintControllerContext.Provider value={api}>
       {children}
-      <HintOverlay active={active} />
+      <HintOverlay active={active} onAnchorGone={forceHide} />
     </HintControllerContext.Provider>
   );
 }
 
-function HintOverlay({ active }: { active: HintRequest | null }) {
+function HintOverlay({
+  active,
+  onAnchorGone,
+}: {
+  active: HintRequest | null;
+  /** Trigger unmounted (click-to-close panel) — pointerleave often never fires. */
+  onAnchorGone: () => void;
+}) {
   const tipRef = React.useRef<HTMLDivElement>(null);
   const [placement, setPlacement] = React.useState<HintPlacement | null>(null);
   const [shown, setShown] = React.useState(false);
@@ -567,7 +435,11 @@ function HintOverlay({ active }: { active: HintRequest | null }) {
     if (!tip) return;
 
     const measure = () => {
-      if (!active.anchor.isConnected) return;
+      // Portal outlives the trigger; clearing here is the singleton-safe path.
+      if (!active.anchor.isConnected) {
+        onAnchorGone();
+        return;
+      }
       const anchor = active.anchor.getBoundingClientRect();
       const tipRect = tip.getBoundingClientRect();
       const next = placeHint(
@@ -585,6 +457,9 @@ function HintOverlay({ active }: { active: HintRequest | null }) {
     };
 
     measure();
+    // Already disconnected on first paint (panel closed under the tip).
+    if (!active.anchor.isConnected) return;
+
     const ro = new ResizeObserver(measure);
     ro.observe(tip);
     ro.observe(active.anchor);
@@ -595,7 +470,7 @@ function HintOverlay({ active }: { active: HintRequest | null }) {
       window.removeEventListener('scroll', measure, true);
       window.removeEventListener('resize', measure);
     };
-  }, [active]);
+  }, [active, onAnchorGone]);
 
   if (!active && !placement) return null;
 
@@ -653,6 +528,14 @@ export function Hint({
   const suspended = useHintsSuspended();
   const api = React.useContext(HintControllerContext);
   const triggerRef = React.useRef<HTMLSpanElement>(null);
+
+  // Unmount (close panel under a hover tip) skips pointerleave — clear the singleton.
+  React.useEffect(() => {
+    const node = triggerRef.current;
+    return () => {
+      if (api && node) api.hide(node, true);
+    };
+  }, [api]);
 
   // Span wrapper: disabled buttons use pointer-events-none, so the span stays hittable.
   return (
