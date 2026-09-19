@@ -18,6 +18,11 @@ const preset: Partial<Config> = {
         },
         glass: 'hsl(var(--glass) / <alpha-value>)',
         scrim: 'hsl(var(--scrim) / <alpha-value>)',
+        // Ghost hover / press / menu flash — alphas live in tokens.css
+        control: {
+          hover: 'hsl(var(--foreground) / var(--control-hover-a))',
+          active: 'hsl(var(--foreground) / var(--control-active-a))',
+        },
         border: {
           DEFAULT: 'hsl(var(--border) / <alpha-value>)',
           subtle: 'hsl(var(--border-subtle) / <alpha-value>)',
@@ -70,9 +75,9 @@ const preset: Partial<Config> = {
             boxShadow: 'inset 3px 0 0 hsl(var(--primary)), 0 0 0 0 hsl(var(--primary) / 0)',
           },
         },
-        // Menu flash: shortcut acknowledgment on chrome (~180ms hover plate).
+        // Menu flash = control active plate (~180ms).
         'menu-flash': {
-          '0%, 35%': { backgroundColor: 'hsl(var(--surface-raised))' },
+          '0%, 35%': { backgroundColor: 'hsl(var(--foreground) / var(--control-active-a))' },
           '100%': { backgroundColor: 'transparent' },
         },
         'fade-in': {

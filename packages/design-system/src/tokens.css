@@ -18,6 +18,15 @@
   /* Modal / sheet dimmer — always near-black; pair with /60 in components */
   --scrim: 0 0% 0%;
 
+  /*
+   * Control interaction plates (ghost hover / press / menu flash).
+   * Ink is --foreground so light and dark themes share one pair of alphas —
+   * tune these two numbers; do not invent per-component washes.
+   * hover < active; menu flash uses active.
+   */
+  --control-hover-a: 0.05;
+  --control-active-a: 0.12;
+
   /* Graph lane colors (10-step wheel tuned for both themes) */
   --graph-0: 32 93% 54%;
   --graph-1: 199 89% 48%;

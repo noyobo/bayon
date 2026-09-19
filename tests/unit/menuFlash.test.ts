@@ -46,7 +46,19 @@ describe('menu flash', () => {
     expect(helper).toContain('animate-menu-flash');
     expect(helper).not.toContain('animate-locate');
     expect(preset).toContain("'menu-flash'");
+    expect(preset).toContain('control-active-a');
+    expect(preset).toContain("active: 'hsl(var(--foreground) / var(--control-active-a))'");
     expect(globals).toContain('.reduce-motion .animate-menu-flash');
+
+    const tokens = readFileSync(join(root, 'packages/design-system/src/tokens.css'), 'utf8');
+    expect(tokens).toContain('--control-hover-a');
+    expect(tokens).toContain('--control-active-a');
+    const button = readFileSync(
+      join(root, 'packages/design-system/src/components/Button.tsx'),
+      'utf8',
+    );
+    expect(button).toContain('hover:bg-control-hover');
+    expect(button).toContain('active:bg-control-active');
 
     for (const id of ['undo', 'redo', 'terminal', 'refresh'] as const) {
       expect(toolbar).toContain(`data-menu-flash="${id}"`);
