@@ -177,7 +177,7 @@ fn stash_paths(
         }
     }
     real_index.write()?;
-    super::checkout::finish(&repo, None, false)?;
+    super::checkout::restore_filtered(&repo)?;
     Ok(stash_oid.to_string())
 }
 

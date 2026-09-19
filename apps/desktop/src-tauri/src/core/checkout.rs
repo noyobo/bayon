@@ -20,6 +20,10 @@ use crate::error::{AppError, AppResult};
 
 /// Repair the working copy, then run `post-checkout`.
 ///
+/// Only for the operations git fires that hook on — checkout and switch, plus
+/// the path-scoped form. Reset, stash and rebase write the working copy too, so
+/// they need [`restore_filtered`], but git runs no `post-checkout` for them.
+///
 /// `previous` is HEAD before the checkout; `branch_switch` is the hook's third
 /// argument (true when HEAD moved, false for a path-scoped restore).
 pub fn finish(repo: &Repository, previous: Option<Oid>, branch_switch: bool) -> AppResult<()> {
@@ -106,7 +110,9 @@ fn stale_paths(
     Ok(stale)
 }
 
-fn restore_filtered(repo: &Repository) -> AppResult<()> {
+/// Rewrite every path libgit2 wrote raw through git's filter chain. Safe to
+/// call after anything that touches the working copy.
+pub fn restore_filtered(repo: &Repository) -> AppResult<()> {
     let drivers = smudge_drivers(repo);
     if drivers.is_empty() {
         return Ok(());

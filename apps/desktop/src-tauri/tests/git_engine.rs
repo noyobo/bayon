@@ -4166,3 +4166,50 @@ fn commit_fires_the_post_commit_hook() {
     commit_all(&repo, "base");
     assert_eq!(repo.read("hook.log"), "ran");
 }
+
+#[cfg(unix)]
+fn install_rewrite_hook(repo: &TempRepo) {
+    let hook = std::path::Path::new(repo.path()).join(".git/hooks/post-rewrite");
+    std::fs::write(
+        &hook,
+        "#!/bin/sh\nprintf '%s\\n' \"$1\" > hook.log\ncat >> hook.log\n",
+    )
+    .unwrap();
+    make_executable(&hook);
+}
+
+#[cfg(unix)]
+#[test]
+fn amend_fires_the_post_rewrite_hook() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    let first = commit_all(&repo, "first");
+    install_rewrite_hook(&repo);
+
+    repo.write("a.txt", "two\n");
+    core::stage_all(repo.path()).unwrap();
+    let amended = core::amend(repo.path(), Some("first amended")).unwrap();
+
+    assert_eq!(repo.read("hook.log"), format!("amend\n{first} {amended}\n"));
+}
+
+#[cfg(unix)]
+#[test]
+fn interactive_rebase_fires_the_post_rewrite_hook() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    let base = commit_all(&repo, "base");
+    repo.write("a.txt", "two\n");
+    let second = commit_all(&repo, "second");
+    install_rewrite_hook(&repo);
+
+    let head = core::rebase_interactive(
+        repo.path(),
+        &base,
+        &[todo_entry(&second, "reword", Some("second reworded"))],
+    )
+    .unwrap();
+
+    assert_ne!(head, second);
+    assert_eq!(repo.read("hook.log"), format!("rebase\n{second} {head}\n"));
+}

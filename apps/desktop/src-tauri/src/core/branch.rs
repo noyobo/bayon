@@ -349,14 +349,13 @@ pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
 
     if analysis.is_fast_forward() && !no_ff {
         let target = annotated.id();
-        let previous = head_oid(&repo);
         let target_commit = repo.find_commit(target)?;
         let mut builder = CheckoutBuilder::new();
         builder.safe();
         repo.checkout_tree(target_commit.as_object(), Some(&mut builder))?;
         let mut head_ref = repo.head()?;
         head_ref.set_target(target, &format!("fast-forward merge {branch}"))?;
-        super::checkout::finish(&repo, previous, true)?;
+        super::checkout::restore_filtered(&repo)?;
         super::hooks::run_post_merge(&repo, false);
         return Ok(OpOutcome {
             status: "fast_forward".into(),
@@ -390,7 +389,7 @@ pub fn merge(path: &str, branch: &str, no_ff: bool) -> AppResult<OpOutcome> {
         &[&head_commit, &their_commit],
     )?;
     repo.cleanup_state()?;
-    super::checkout::finish(&repo, Some(head_commit.id()), true)?;
+    super::checkout::restore_filtered(&repo)?;
     super::hooks::run_post_merge(&repo, false);
     Ok(OpOutcome {
         status: "ok".into(),
@@ -447,7 +446,39 @@ pub fn abort_merge(path: &str) -> AppResult<()> {
     let head = repo.head()?.peel(git2::ObjectType::Commit)?;
     repo.reset(&head, ResetType::Hard, None)?;
     repo.cleanup_state()?;
-    Ok(())
+    super::checkout::restore_filtered(&repo)
+}
+
+/// Git accumulates the rewrite pairs in the rebase state directory so a rebase
+/// that pauses on conflicts can still report every commit once it finishes. We
+/// use the same file, which means libgit2 discards it for us on finish or abort.
+fn rewritten_list(repo: &Repository) -> Option<std::path::PathBuf> {
+    ["rebase-merge", "rebase-apply"]
+        .into_iter()
+        .map(|dir| repo.path().join(dir))
+        .find(|dir| dir.is_dir())
+        .map(|dir| dir.join("rewritten-list"))
+}
+
+fn record_rewritten(repo: &Repository, old: git2::Oid, new: git2::Oid) {
+    let Some(list) = rewritten_list(repo) else {
+        return;
+    };
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(list)
+    {
+        use std::io::Write;
+        let _ = file.write_all(super::hooks::rewritten_line(old, new).as_bytes());
+    }
+}
+
+/// Must be read before `finish`, which takes the state directory with it.
+fn take_rewritten(repo: &Repository) -> String {
+    rewritten_list(repo)
+        .and_then(|list| std::fs::read_to_string(list).ok())
+        .unwrap_or_default()
 }
 
 pub fn rebase(path: &str, upstream: &str) -> AppResult<OpOutcome> {
@@ -460,7 +491,7 @@ pub fn rebase(path: &str, upstream: &str) -> AppResult<OpOutcome> {
     let mut rebase = repo.rebase(None, Some(&upstream_annotated), None, Some(&mut opts))?;
 
     while let Some(op) = rebase.next() {
-        op?;
+        let old = op?.id();
         let index = repo.index()?;
         if index.has_conflicts() {
             return Ok(OpOutcome {
@@ -469,12 +500,15 @@ pub fn rebase(path: &str, upstream: &str) -> AppResult<OpOutcome> {
             });
         }
         match rebase.commit(None, &sig, None) {
-            Ok(_) => {}
+            Ok(new) => record_rewritten(&repo, old, new),
             Err(e) if e.code() == git2::ErrorCode::Applied => {}
             Err(e) => return Err(e.into()),
         }
     }
+    let rewritten = take_rewritten(&repo);
     rebase.finish(Some(&sig))?;
+    super::checkout::restore_filtered(&repo)?;
+    super::hooks::run_post_rewrite(&repo, "rebase", &rewritten);
     Ok(OpOutcome {
         status: "ok".into(),
         message: format!("Rebased onto {upstream}"),
@@ -495,14 +529,24 @@ pub fn rebase_continue(path: &str) -> AppResult<OpOutcome> {
             });
         }
     }
+    // The paused operation is the one the user just resolved, so its rewrite
+    // pair is only discoverable here.
+    let resolved = rebase
+        .operation_current()
+        .and_then(|index| rebase.nth(index))
+        .map(|op| op.id());
     match rebase.commit(None, &sig, None) {
-        Ok(_) => {}
+        Ok(new) => {
+            if let Some(old) = resolved {
+                record_rewritten(&repo, old, new);
+            }
+        }
         Err(e) if e.code() == git2::ErrorCode::Applied => {}
         Err(e) => return Err(e.into()),
     }
 
     while let Some(op) = rebase.next() {
-        op?;
+        let old = op?.id();
         let index = repo.index()?;
         if index.has_conflicts() {
             return Ok(OpOutcome {
@@ -511,12 +555,15 @@ pub fn rebase_continue(path: &str) -> AppResult<OpOutcome> {
             });
         }
         match rebase.commit(None, &sig, None) {
-            Ok(_) => {}
+            Ok(new) => record_rewritten(&repo, old, new),
             Err(e) if e.code() == git2::ErrorCode::Applied => {}
             Err(e) => return Err(e.into()),
         }
     }
+    let rewritten = take_rewritten(&repo);
     rebase.finish(Some(&sig))?;
+    super::checkout::restore_filtered(&repo)?;
+    super::hooks::run_post_rewrite(&repo, "rebase", &rewritten);
     Ok(OpOutcome {
         status: "ok".into(),
         message: "Rebase complete".into(),
@@ -527,7 +574,7 @@ pub fn rebase_abort(path: &str) -> AppResult<()> {
     let repo = super::repo::open(path)?;
     let mut rebase = repo.open_rebase(None)?;
     rebase.abort()?;
-    Ok(())
+    super::checkout::restore_filtered(&repo)
 }
 
 const MAX_INTERACTIVE_COMMITS: usize = 500;
@@ -615,6 +662,7 @@ pub fn rebase_interactive(path: &str, base: &str, todo: &[RebaseTodoEntry]) -> A
     let base_commit = repo.find_commit(git2::Oid::from_str(base)?)?;
     let mut parent = base_commit;
     let mut built_any = false;
+    let mut rewritten = String::new();
     for entry in todo {
         if entry.action == "drop" {
             continue;
@@ -650,6 +698,7 @@ pub fn rebase_interactive(path: &str, base: &str, todo: &[RebaseTodoEntry]) -> A
             let grandparents: Vec<git2::Commit> = parent.parents().collect();
             let parent_refs: Vec<&git2::Commit> = grandparents.iter().collect();
             let oid = repo.commit(None, &parent.author(), &sig, &message, &tree, &parent_refs)?;
+            rewritten.push_str(&super::hooks::rewritten_line(commit.id(), oid));
             parent = repo.find_commit(oid)?;
         } else {
             let message = match entry.message.as_deref().map(str::trim) {
@@ -657,12 +706,15 @@ pub fn rebase_interactive(path: &str, base: &str, todo: &[RebaseTodoEntry]) -> A
                 _ => commit.message().unwrap_or("").to_string(),
             };
             let oid = repo.commit(None, &commit.author(), &sig, &message, &tree, &[&parent])?;
+            rewritten.push_str(&super::hooks::rewritten_line(commit.id(), oid));
             parent = repo.find_commit(oid)?;
             built_any = true;
         }
     }
 
     repo.reset(parent.as_object(), ResetType::Hard, None)?;
+    super::checkout::restore_filtered(&repo)?;
+    super::hooks::run_post_rewrite(&repo, "rebase", &rewritten);
     Ok(parent.id().to_string())
 }
 
@@ -676,7 +728,6 @@ pub fn cherry_pick_many(path: &str, oids: &[String], record_origin: bool) -> App
 
 pub fn reset(path: &str, oid: &str, mode: &str) -> AppResult<()> {
     let repo = super::repo::open(path)?;
-    let previous = head_oid(&repo);
     let obj = repo.find_object(git2::Oid::from_str(oid)?, None)?;
     let kind = match mode {
         "soft" => ResetType::Soft,
@@ -745,13 +796,13 @@ pub fn reset(path: &str, oid: &str, mode: &str) -> AppResult<()> {
             if paths.iter().any(|path| target_tree.get_path(path).is_ok()) {
                 repo.checkout_tree(&obj, Some(&mut checkout))?;
             }
-            return super::checkout::finish(&repo, previous, true);
+            return super::checkout::restore_filtered(&repo);
         }
         _ => return Err(AppError::other(format!("unknown reset mode: {mode}"))),
     };
     repo.reset(&obj, kind, None)?;
     if matches!(kind, ResetType::Hard) {
-        super::checkout::finish(&repo, previous, true)?;
+        super::checkout::restore_filtered(&repo)?;
     }
     Ok(())
 }

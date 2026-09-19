@@ -180,6 +180,38 @@ pub fn run_post_merge(repo: &Repository, squash: bool) {
     run_after(repo, "post-merge", &[if squash { "1" } else { "0" }]);
 }
 
+/// One `<old> <new>` line per commit that was replaced, in the order they were
+/// rewritten. This is the body `post-rewrite` reads from stdin.
+pub fn rewritten_line(old: git2::Oid, new: git2::Oid) -> String {
+    format!("{old} {new}\n")
+}
+
+/// `reason` is `amend` or `rebase`. Like the other after-the-fact hooks its
+/// exit code is ignored, and an empty rewrite list means git would not run it.
+pub fn run_post_rewrite(repo: &Repository, reason: &str, rewritten: &str) {
+    if rewritten.trim().is_empty() {
+        return;
+    }
+    let (Some(hook), Some(workdir)) = (hook_path(repo, "post-rewrite"), repo.workdir()) else {
+        return;
+    };
+    let Ok(mut child) = crate::proc::hidden(&hook)
+        .arg(reason)
+        .current_dir(workdir)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    else {
+        return;
+    };
+    if let Some(mut stdin) = child.stdin.take() {
+        use std::io::Write;
+        let _ = stdin.write_all(rewritten.as_bytes());
+    }
+    let _ = child.wait();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
