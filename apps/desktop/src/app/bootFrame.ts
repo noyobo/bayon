@@ -1,7 +1,6 @@
 import type { CommitInfo, RecentRepository, RepositoryInfo } from '@angkorgit/core';
 import { seedGraphTip } from '@/features/graph/store';
-import { startupRepositoryPath, useRepo } from '@/features/repository/store';
-import { useUi } from '@/features/ui/store';
+import { useRepo } from '@/features/repository/store';
 
 /** Rust `initialization_script` payload. Absent in the browser demo. */
 export type AngkorBoot = {
@@ -19,24 +18,22 @@ declare global {
 }
 
 /**
- * Paint the real Graph from the host's HEAD tip before any IPC. Returns `empty`
- * when the stamp is missing, has no commit, or is not the repository the
- * persisted tabs would open — those cases wait for the normal open.
+ * Paint the real Graph from the host tip before any IPC. The stamp is tip
+ * identity (ADR-0020): path policy already ran in Rust `boot_stamp`. Missing
+ * tip or a corrupt path/info pair waits for the normal open.
  */
 export function hydrateTipFrame(): 'tip' | 'empty' {
   const boot = window.__ANGKOR_BOOT__;
-  if (!boot?.tip) return 'empty';
+  if (!boot?.tip || !boot.path || boot.info?.path !== boot.path) return 'empty';
 
-  const path = startupRepositoryPath(boot.recents ?? [], useUi.getState().repoTabs);
-  if (!path || path !== boot.path || boot.info?.path !== path) return 'empty';
-
+  const path = boot.path;
   const current = useRepo.getState();
   if (current.provisional && current.repo?.path === path) return 'tip';
 
   const tip: CommitInfo = { ...boot.tip, isHead: true };
   useRepo.setState({
     repo: boot.info,
-    recents: boot.recents,
+    recents: boot.recents ?? [],
     provisional: true,
     provisionalDirty: boot.dirty === true,
     opening: null,

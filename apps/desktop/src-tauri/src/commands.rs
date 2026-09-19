@@ -1172,7 +1172,7 @@ pub fn window_chrome_set(app: AppHandle, background: String) -> Result<(), Strin
 }
 
 /// Persist the workspace tab list so the next Tip Frame stamps the same repo
-/// `startupRepositoryPath` would reopen.
+/// Rust `boot_stamp` would select.
 #[tauri::command]
 #[allow(non_snake_case)]
 pub fn boot_tabs_set(app: AppHandle, tabs: Vec<String>) -> Result<(), String> {

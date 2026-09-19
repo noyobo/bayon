@@ -59,7 +59,7 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 
 ## Boot path / Tip Frame (cold start)
 
-First paint is a **host tip**: Rust injects `__ANGKOR_BOOT__` (HEAD commit for the workspace tab) before the bundle runs. There is no hand-maintained skeleton. Anything statically imported from `main.tsx` → `App` → workspace chrome is **parse time before that row**.
+First paint is a **host tip**: Rust injects `__ANGKOR_BOOT__` (HEAD commit for the workspace tab) before the bundle runs. There is no hand-maintained skeleton. The stamp is **tip identity** (ADR-0020): `hydrateTipFrame` opens `boot.path` without re-running `startupRepositoryPath` against zustand tabs. Anything statically imported from `main.tsx` → `App` → workspace chrome is **parse time before that row**.
 
 Agent rule (file-scoped): [`.cursor/rules/boot-path-components.mdc`](../../rules/boot-path-components.mdc). Ship record: [#116](https://github.com/noyobo/angkorgit/issues/116).
 

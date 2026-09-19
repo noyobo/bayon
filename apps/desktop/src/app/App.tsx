@@ -206,10 +206,12 @@ export function App() {
           return;
         }
 
+        const tipPath = useRepo.getState().provisional ? useRepo.getState().repo?.path : null;
         const path =
           request?.kind === 'open'
             ? request.path
-            : startupRepositoryPath(useRepo.getState().recents, useUi.getState().repoTabs);
+            : (tipPath ??
+              startupRepositoryPath(useRepo.getState().recents, useUi.getState().repoTabs));
         if (!path) {
           enter('/welcome');
           return;

@@ -40,10 +40,11 @@ describe('startup router gate', () => {
 
   it('mounts /repo against the in-flight open instead of awaiting the refresh', () => {
     expect(app).toContain('startupRepositoryPath');
+    expect(app).toContain('tipPath');
     expect(app).toContain("enter('/repo')");
     // The open starts before the mount (so `opening` is set), and is awaited after.
     expect(app).toContain('const opened = openRepository(path)');
-    const startup = app.slice(app.indexOf('startupRepositoryPath('));
+    const startup = app.slice(app.indexOf('const tipPath'));
     expect(startup.indexOf('const opened = openRepository(path)')).toBeLessThan(
       startup.indexOf("enter('/repo')"),
     );

@@ -19,7 +19,8 @@ use tauri_plugin_window_state::DEFAULT_FILENAME;
 /// a hardcoded dusk (or white) rectangle. Written by the frontend on theme change.
 pub const CHROME_FILENAME: &str = "window-chrome.json";
 /// Workspace tab paths from the last session. Tip Frame stamps the repo that
-/// `startupRepositoryPath` would reopen, not merely `recents[0]`.
+/// Rust `boot_stamp` selects from these tabs (and recents) — the frontend does
+/// not re-derive the tip path.
 pub const BOOT_TABS_FILENAME: &str = "boot-tabs.json";
 
 #[derive(Debug, Deserialize)]

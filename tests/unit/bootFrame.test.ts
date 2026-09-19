@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { CommitInfo, RecentRepository, RepositoryInfo } from '@angkorgit/core';
 import { hydrateTipFrame } from '../../apps/desktop/src/app/bootFrame';
 import { useGraph } from '../../apps/desktop/src/features/graph/store';
@@ -23,9 +25,9 @@ function tip(): CommitInfo {
   };
 }
 
-function info(): RepositoryInfo {
+function info(repoPath = path): RepositoryInfo {
   return {
-    path,
+    path: repoPath,
     name: 'demo',
     headBranch: 'main',
     headOid: oid,
@@ -41,12 +43,12 @@ function recent(): RecentRepository {
   return { path, name: 'demo', lastOpenedAt: 1 };
 }
 
-function stamp(dirty: boolean | null) {
+function stamp(dirty: boolean | null, opts?: { infoPath?: string; tip?: CommitInfo | null }) {
   window.__ANGKOR_BOOT__ = {
     path,
     recents: [recent()],
-    info: info(),
-    tip: tip(),
+    info: info(opts?.infoPath ?? path),
+    tip: opts?.tip === undefined ? tip() : opts.tip,
     dirty,
   };
 }
@@ -61,7 +63,6 @@ describe('hydrateTipFrame', () => {
   };
 
   it('seeds one HEAD row and a WIP selection when the stamp says dirty', () => {
-    useUi.setState({ repoTabs: [path] });
     stamp(true);
     try {
       expect(hydrateTipFrame()).toBe('tip');
@@ -79,7 +80,6 @@ describe('hydrateTipFrame', () => {
   });
 
   it('does not invent a WIP row when dirty is unknown', () => {
-    useUi.setState({ repoTabs: [path] });
     stamp(null);
     try {
       expect(hydrateTipFrame()).toBe('tip');
@@ -90,14 +90,42 @@ describe('hydrateTipFrame', () => {
     }
   });
 
-  it('stays empty when the persisted tabs would not open that repository', () => {
+  it('trusts the stamp path even when zustand tabs would not reopen that repo', () => {
     useUi.setState({ repoTabs: [] });
     stamp(false);
+    try {
+      expect(hydrateTipFrame()).toBe('tip');
+      expect(useRepo.getState().repo?.path).toBe(path);
+    } finally {
+      restore();
+    }
+  });
+
+  it('stays empty when the stamp has no tip', () => {
+    stamp(false, { tip: null });
     try {
       expect(hydrateTipFrame()).toBe('empty');
       expect(useRepo.getState().repo).toBeNull();
     } finally {
       restore();
     }
+  });
+
+  it('stays empty when info.path disagrees with boot.path', () => {
+    stamp(false, { infoPath: '/repos/other' });
+    try {
+      expect(hydrateTipFrame()).toBe('empty');
+      expect(useRepo.getState().repo).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it('does not re-check startupRepositoryPath against tabs', () => {
+    const src = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/app/bootFrame.ts'),
+      'utf8',
+    );
+    expect(src).not.toContain('startupRepositoryPath');
   });
 });
