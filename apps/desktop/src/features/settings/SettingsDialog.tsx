@@ -1174,6 +1174,17 @@ export function SettingsDialog() {
                     }
                   />
 
+                  <SettingCard
+                    title="Commit box"
+                    description="Show the summary, description, and commit actions at the bottom of Working Copy. Turn off for more room in the file list; Amend and empty commit still open the box when you need them."
+                    action={
+                      <Switch
+                        checked={settings.showCommitBox}
+                        onCheckedChange={settings.setShowCommitBox}
+                      />
+                    }
+                  />
+
                   <CliToolCard />
 
                   <SettingCard

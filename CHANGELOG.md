@@ -6,6 +6,10 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Settings can hide the Working Copy commit box.** Git → Commit box (on by default). Turn it off for more file-list space; Amend, empty commit, and merge still open the box when those modes need it (#131).
+
 ### Changed
 
 - **Graph walks the current branch instead of every ref.** Like Cursor's SCM graph, the default scope is the checked-out branch, its upstream, and the branch it forked from — a branch that is behind no longer lists unrelated branches' commits above its own tip. ⌘K → Show on graph now picks Current branch, All branches, or one ref, remembered per repository; the Graph header only shows a chip when the scope is not the default. Revealing a commit outside the scope (another branch, a stash) widens to All branches instead of failing, and reveal / Find row indices now walk the same refs as the list — with a filter active they used to come from the full walk (#113).

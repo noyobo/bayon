@@ -10,13 +10,9 @@ import {
   type ReviewStyle,
   seedAiLastUsedAt,
 } from '@angkorgit/core';
+import { type AccentId, findThemePair, type Theme } from '@angkorgit/design-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import {
-  findThemePair,
-  type AccentId,
-  type Theme,
-} from '@angkorgit/design-system';
 import { ipc, isTauri } from '@/core/ipc';
 
 export function applyReduceMotion(reduceMotion: boolean): void {
@@ -126,6 +122,7 @@ interface SettingsState {
   reduceMotion: boolean;
   autoFetchMinutes: number;
   showPullRequests: boolean;
+  showCommitBox: boolean;
   cherryPickRecordOrigin: boolean;
   worktreeRoot: string | null;
   externalEditor: ExternalEditor;
@@ -149,6 +146,7 @@ interface SettingsState {
   setReduceMotion: (value: boolean) => void;
   setAutoFetchMinutes: (minutes: number) => void;
   setShowPullRequests: (value: boolean) => void;
+  setShowCommitBox: (value: boolean) => void;
   setCherryPickRecordOrigin: (value: boolean) => void;
   setWorktreeRoot: (value: string | null) => void;
   setExternalEditor: (editor: ExternalEditor) => void;
@@ -204,6 +202,7 @@ export const useSettings = create<SettingsState>()(
       useCredentialHelper: true,
       autoFetchMinutes: 1,
       showPullRequests: true,
+      showCommitBox: true,
       cherryPickRecordOrigin: true,
       worktreeRoot: null,
       externalEditor: 'cursor',
@@ -236,6 +235,7 @@ export const useSettings = create<SettingsState>()(
       setUseCredentialHelper: (useCredentialHelper) => set({ useCredentialHelper }),
       setAutoFetchMinutes: (autoFetchMinutes) => set({ autoFetchMinutes }),
       setShowPullRequests: (showPullRequests) => set({ showPullRequests }),
+      setShowCommitBox: (showCommitBox) => set({ showCommitBox }),
       setCherryPickRecordOrigin: (cherryPickRecordOrigin) => set({ cherryPickRecordOrigin }),
       setWorktreeRoot: (worktreeRoot) => set({ worktreeRoot }),
       setExternalEditor: (externalEditor) => set({ externalEditor }),
@@ -344,7 +344,6 @@ export const useSettings = create<SettingsState>()(
           if (migrate) useSettings.setState({ aiKeysMigrated: true });
           if (!useSettings.getState().ai.apiKey) void loadAiKey(active);
         });
-
       },
     },
   ),

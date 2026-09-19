@@ -256,6 +256,7 @@ export function WorkingCopyPanel() {
   const openConflict = useUi((s) => s.openConflict);
   const fileTree = useUi((s) => s.fileTree);
   const externalEditor = useSettings((s) => s.externalEditor);
+  const showCommitBox = useSettings((s) => s.showCommitBox);
   const path = repo?.path ?? '';
   const sequencerInProgress = repo?.state === 'cherrypick' || repo?.state === 'revert';
   const message = useCommitDraft((s) => (path ? (s.drafts[path] ?? '') : ''));
@@ -1027,7 +1028,7 @@ export function WorkingCopyPanel() {
             <MessageCirclePlus className="size-3" /> Create empty commit…
           </Button>
         </div>
-      ) : (
+      ) : showCommitBox || amend || allowEmpty || repo?.state === 'merge' ? (
         <div
           className="relative shrink-0 border-t border-border-subtle p-3"
           onKeyDown={(event) => {
@@ -1286,7 +1287,7 @@ export function WorkingCopyPanel() {
             </Hint>
           </div>
         </div>
-      )}
+      ) : null}
 
       <AiResultDialog
         open={reviewExpanded && !!review && reviewCurrent}
