@@ -61,6 +61,12 @@ export interface RangeDiffTarget {
   toLabel?: string;
 }
 
+/** Cursor-style stacked diffs for one commit (parent → commit). */
+export interface MultiDiffTarget {
+  oid: string;
+  label?: string;
+}
+
 export interface BrowserViewTab {
   url: string;
   label: string;
@@ -136,6 +142,7 @@ interface UiState {
   fileView: FileView | null;
   browserView: BrowserViewTarget | null;
   rangeDiff: RangeDiffTarget | null;
+  multiDiff: MultiDiffTarget | null;
   centerEditor: string | null;
   conflictFile: string | null;
   repoTabs: string[];
@@ -187,6 +194,8 @@ interface UiState {
   closeBrowserView: () => void;
   openRangeDiff: (target: RangeDiffTarget) => void;
   closeRangeDiff: () => void;
+  openMultiDiff: (target: MultiDiffTarget) => void;
+  closeMultiDiff: () => void;
   openEditor: (file: string) => void;
   closeEditor: () => void;
   openFileHistory: (file: string) => void;
@@ -249,6 +258,7 @@ export const useUi = create<UiState>()(
       fileView: null,
       browserView: null,
       rangeDiff: null,
+      multiDiff: null,
       centerEditor: null,
       conflictFile: null,
       repoTabs: [],
@@ -301,14 +311,19 @@ export const useUi = create<UiState>()(
           fileView: { kind: s.fileView?.kind ?? 'diff', target },
           browserView: null,
           rangeDiff: null,
+          multiDiff: null,
           fullFileDiff: keepWholeFile(s.fileView?.target, target, s.fullFileDiff),
         })),
       closeCenterDiff: () => set({ fileView: null, selectedFile: null }),
-      openBrowserView: (browserView) => set({ browserView, rangeDiff: null, centerEditor: null }),
+      openBrowserView: (browserView) =>
+        set({ browserView, rangeDiff: null, multiDiff: null, centerEditor: null }),
       closeBrowserView: () => set({ browserView: null }),
       openRangeDiff: (rangeDiff) =>
-        set({ rangeDiff, fileView: null, browserView: null, selectedFile: null }),
+        set({ rangeDiff, multiDiff: null, fileView: null, browserView: null, selectedFile: null }),
       closeRangeDiff: () => set({ rangeDiff: null }),
+      openMultiDiff: (multiDiff) =>
+        set({ multiDiff, rangeDiff: null, fileView: null, browserView: null, selectedFile: null }),
+      closeMultiDiff: () => set({ multiDiff: null }),
       openEditor: (centerEditor) => set({ centerEditor, browserView: null }),
       closeEditor: () => set({ centerEditor: null }),
       openFileHistory: (file) =>

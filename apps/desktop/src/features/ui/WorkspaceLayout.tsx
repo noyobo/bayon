@@ -5,6 +5,7 @@ import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-pan
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { BlamePanel } from '@/features/blame/BlamePanel';
 import { DiffPanel } from '@/features/diff/DiffPanel';
+import { MultiDiffPanel } from '@/features/diff/MultiDiffPanel';
 import { RangeDiffPanel } from '@/features/diff/RangeDiffPanel';
 import { EditorPanel } from '@/features/editor/EditorPanel';
 import { BrowserView } from '@/features/forge/BrowserView';
@@ -13,7 +14,7 @@ import { FileHistoryPanel } from '@/features/history/FileHistoryPanel';
 import { Inspector } from '@/features/inspector/Inspector';
 import { loadTerminalPanel } from '@/features/terminal/preload';
 import { whenIdle } from '@/shared/idle';
-import { type BrowserViewTarget, type RangeDiffTarget, useUi } from './store';
+import { type BrowserViewTarget, type MultiDiffTarget, type RangeDiffTarget, useUi } from './store';
 import { type FileView, workspaceView } from './workspace';
 
 const TerminalPanel = lazy(loadTerminalPanel);
@@ -72,13 +73,16 @@ function Island({ children, id, label }: { children: ReactNode; id: string; labe
 function FileViewHost({
   fileView,
   browserView,
+  multiDiff,
   empty,
 }: {
   fileView: FileView | null;
   browserView: BrowserViewTarget | null;
+  multiDiff: MultiDiffTarget | null;
   empty: boolean;
 }) {
   if (browserView) return <BrowserView target={browserView} />;
+  if (multiDiff) return <MultiDiffPanel oid={multiDiff.oid} />;
   if (fileView?.kind === 'history') return <FileHistoryPanel file={fileView.target.path} />;
   if (fileView?.kind === 'blame') return <BlamePanel target={fileView.target} />;
   if (fileView) return <DiffPanel target={fileView.target} />;
@@ -145,6 +149,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const fileView = useUi((s) => s.fileView);
   const browserView = useUi((s) => s.browserView);
   const rangeDiff = useUi((s) => s.rangeDiff);
+  const multiDiff = useUi((s) => s.multiDiff);
   const centerEditor = useUi((s) => s.centerEditor);
   const view = workspaceView({ centerEditor });
 
@@ -221,7 +226,12 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         <ResizeSeparator className="w-1.5" />
         <Panel id="diff" defaultSize="80%" minSize={PREVIEW_DIFF_MIN}>
           <Island id="file-view" label="File view">
-            <FileViewHost fileView={fileView} browserView={browserView} empty />
+            <FileViewHost
+              fileView={fileView}
+              browserView={browserView}
+              multiDiff={multiDiff}
+              empty
+            />
           </Island>
         </Panel>
       </Group>
@@ -248,7 +258,12 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         <ResizeSeparator className="w-1.5" />
         <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT} minSize="22%">
           <Island id="file-view" label="File view">
-            <FileViewHost fileView={fileView} browserView={browserView} empty />
+            <FileViewHost
+              fileView={fileView}
+              browserView={browserView}
+              multiDiff={multiDiff}
+              empty
+            />
           </Island>
         </Panel>
       </Group>

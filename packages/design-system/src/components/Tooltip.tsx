@@ -269,9 +269,18 @@ const HINT_DISMISS_KEYS = new Set([
   'ArrowLeft',
   'ArrowRight',
   'Escape',
+  'Tab',
   '[',
   ']',
 ]);
+
+/** Fired by feature code when keyboard moves list selection (arrows often stopPropagation). */
+export const HINT_DISMISS_EVENT = 'angkorgit:dismiss-hints';
+
+/** Close the singleton Hint and ignore hover re-open until the pointer actually moves. */
+export function dismissHints() {
+  window.dispatchEvent(new Event(HINT_DISMISS_EVENT));
+}
 
 function HintControllerRoot({ children }: { children: React.ReactNode }) {
   const suspended = useHintsSuspended();
@@ -282,12 +291,32 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
   const lastHiddenAt = React.useRef(0);
   // After keyboard dismiss, ignore pointerenter from scroll-under-cursor until a real move.
   const suppressUntilPointerMove = React.useRef(false);
+  const suppressOrigin = React.useRef<{ x: number; y: number } | null>(null);
 
   React.useEffect(() => {
     activeRef.current = active;
   }, [active]);
 
   const forceHide = React.useCallback(() => {
+    // #region agent log
+    fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+      body: JSON.stringify({
+        sessionId: '608e92',
+        runId: 'post-fix',
+        hypothesisId: 'B',
+        location: 'Tooltip.tsx:forceHide',
+        message: 'forceHide',
+        data: {
+          hadActive: !!activeRef.current,
+          hadShowTimer: !!showTimer.current,
+          suppress: suppressUntilPointerMove.current,
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
     if (showTimer.current) {
       clearTimeout(showTimer.current);
       showTimer.current = null;
@@ -300,6 +329,12 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
     lastHiddenAt.current = Date.now();
   }, []);
 
+  const dismissFromKeyboard = React.useCallback(() => {
+    suppressUntilPointerMove.current = true;
+    suppressOrigin.current = null;
+    forceHide();
+  }, [forceHide]);
+
   React.useEffect(() => {
     if (!suspended) return;
     forceHide();
@@ -307,24 +342,123 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!HINT_DISMISS_KEYS.has(e.key)) return;
-      suppressUntilPointerMove.current = true;
-      forceHide();
+      const matched = HINT_DISMISS_KEYS.has(e.key);
+      // #region agent log
+      fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+        body: JSON.stringify({
+          sessionId: '608e92',
+          runId: 'post-fix',
+          hypothesisId: matched ? 'B' : 'A',
+          location: 'Tooltip.tsx:onKeyDown',
+          message: matched ? 'dismiss key' : 'keydown ignored',
+          data: {
+            key: e.key,
+            matched,
+            hadActive: !!activeRef.current,
+            target: (e.target as HTMLElement | null)?.tagName ?? null,
+            capture: true,
+          },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+      if (!matched) return;
+      dismissFromKeyboard();
     };
-    const onPointerMove = () => {
+    const onDismissEvent = () => {
+      // #region agent log
+      fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+        body: JSON.stringify({
+          sessionId: '608e92',
+          runId: 'post-fix',
+          hypothesisId: 'F',
+          location: 'Tooltip.tsx:HINT_DISMISS_EVENT',
+          message: 'dismissHints event',
+          data: { hadActive: !!activeRef.current },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+      dismissFromKeyboard();
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!suppressUntilPointerMove.current) return;
+      if (!suppressOrigin.current) {
+        suppressOrigin.current = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      const dx = e.clientX - suppressOrigin.current.x;
+      const dy = e.clientY - suppressOrigin.current.y;
+      if (dx * dx + dy * dy < 9) return;
+      // #region agent log
+      fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+        body: JSON.stringify({
+          sessionId: '608e92',
+          runId: 'post-fix',
+          hypothesisId: 'C',
+          location: 'Tooltip.tsx:onPointerMove',
+          message: 'cleared suppress after real move',
+          data: { dx, dy },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
       suppressUntilPointerMove.current = false;
+      suppressOrigin.current = null;
     };
-    window.addEventListener('keydown', onKeyDown);
+    // #region agent log
+    fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+      body: JSON.stringify({
+        sessionId: '608e92',
+        runId: 'post-fix',
+        hypothesisId: 'E',
+        location: 'Tooltip.tsx:useEffect',
+        message: 'keydown capture + dismissHints listeners mounted',
+        data: {},
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener(HINT_DISMISS_EVENT, onDismissEvent);
     window.addEventListener('pointermove', onPointerMove);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener(HINT_DISMISS_EVENT, onDismissEvent);
       window.removeEventListener('pointermove', onPointerMove);
     };
-  }, [forceHide]);
+  }, [dismissFromKeyboard]);
 
   const api = React.useMemo<HintController>(
     () => ({
       show(req) {
+        // #region agent log
+        fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+          body: JSON.stringify({
+            sessionId: '608e92',
+            hypothesisId: 'B',
+            location: 'Tooltip.tsx:show',
+            message: 'show called',
+            data: {
+              suspended,
+              suppress: suppressUntilPointerMove.current,
+              hadActive: !!activeRef.current,
+              label: typeof req.label === 'string' ? req.label.slice(0, 80) : '[node]',
+            },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => {});
+        // #endregion
         if (suspended || suppressUntilPointerMove.current) return;
         if (hideTimer.current) {
           clearTimeout(hideTimer.current);
@@ -344,6 +478,22 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
         showTimer.current = setTimeout(() => {
           showTimer.current = null;
           if (suppressUntilPointerMove.current) return;
+          // #region agent log
+          fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+            body: JSON.stringify({
+              sessionId: '608e92',
+              hypothesisId: 'B',
+              location: 'Tooltip.tsx:showTimer',
+              message: 'show timer fired → setActive',
+              data: {
+                label: typeof req.label === 'string' ? req.label.slice(0, 80) : '[node]',
+              },
+              timestamp: Date.now(),
+            }),
+          }).catch(() => {});
+          // #endregion
           setActive(req);
         }, delay);
       },
@@ -364,6 +514,31 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
     }),
     [suspended],
   );
+
+  // #region agent log
+  React.useEffect(() => {
+    fetch('http://127.0.0.1:7605/ingest/2eba304d-0330-4e9b-8d9b-1d3551456671', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '608e92' },
+      body: JSON.stringify({
+        sessionId: '608e92',
+        hypothesisId: 'D',
+        location: 'Tooltip.tsx:activeEffect',
+        message: 'active changed',
+        data: {
+          active: !!active,
+          label:
+            active && typeof active.label === 'string'
+              ? active.label.slice(0, 80)
+              : active
+                ? '[node]'
+                : null,
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+  }, [active]);
+  // #endregion
 
   return (
     <HintControllerContext.Provider value={api}>

@@ -10,10 +10,14 @@ import {
   Button,
   ContextMenu,
   cn,
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubject,
+  DropdownMenuTrigger,
   Hint,
+  Kbd,
   PaneEmpty,
   PaneHeader,
   Spinner,
@@ -27,17 +31,22 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Check,
+  ChevronDown,
   CircleMinus,
   Combine,
   Copy,
   Filter,
   FolderTree,
+  GitBranch,
   GitBranchPlus,
   GitCommitHorizontal,
+  GitFork,
   GitMerge,
   Hand,
   ListOrdered,
   ListRestart,
+  Locate,
+  RefreshCw,
   RotateCcw,
   Undo2,
   X,
@@ -67,6 +76,7 @@ import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { modKey } from '@/shared/utils';
 import { CommitDragGhost } from './CommitDragGhost';
 import { GraphFindBar } from './GraphFindBar';
 import {
@@ -739,6 +749,18 @@ export function CommitGraph() {
 
   const unpushedOids = new Set(unpushedOidList);
 
+  const scrollToHead = () => {
+    if (!path || !headOid) return;
+    void useGraph.getState().revealCommit(path, headOid);
+  };
+
+  const refreshGraph = () => {
+    if (!path) return;
+    void refresh().then(() => {
+      if (useRepo.getState().repo?.path === path) void reload(path);
+    });
+  };
+
   return (
     <section className="relative flex h-full flex-col bg-transparent" aria-label="Commit history">
       <PaneHeader className="overflow-hidden">
@@ -750,8 +772,8 @@ export function CommitGraph() {
           onStep={(delta) => void stepFind(path, delta)}
         />
         {/* Default scope is the current branch — the title bar already names it. */}
-        {scope.kind !== 'auto' && (
-          <span className="flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary">
+        {scope.kind === 'ref' && (
+          <span className="flex shrink-0 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary">
             <Filter className="size-3" />
             <span className="max-w-[10rem] truncate">{scopeLabel}</span>
             <button
@@ -768,6 +790,7 @@ export function CommitGraph() {
           <Button
             variant="secondary"
             size="sm"
+            className="shrink-0"
             onClick={() => {
               const sorted = selectedOids
                 .map((oid) => commits.find((c) => c.oid === oid))
@@ -788,8 +811,60 @@ export function CommitGraph() {
             View {selectedOids.length} commits diff
           </Button>
         )}
-        <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-faint">
-          {loading && <Spinner className="size-3.5 shrink-0" />}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          {loading && <Spinner className="mr-1 size-3.5 shrink-0" />}
+          <DropdownMenu>
+            <Hint
+              label={
+                scope.kind === 'all'
+                  ? 'All branches'
+                  : scope.kind === 'ref'
+                    ? scopeLabel
+                    : 'Current branch'
+              }
+            >
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 gap-0.5 px-1.5"
+                  aria-label="Graph actions"
+                >
+                  {scope.kind === 'all' ? (
+                    <GitFork className="size-3.5 text-primary" />
+                  ) : (
+                    <GitBranch className="size-3.5" />
+                  )}
+                  <ChevronDown className="size-3 text-faint" />
+                </Button>
+              </DropdownMenuTrigger>
+            </Hint>
+            <DropdownMenuContent align="end" compact>
+              <DropdownMenuItem onClick={() => setScope(path, { kind: 'auto' })}>
+                <GitBranch />
+                Current branch
+                {scope.kind === 'auto' && <Check className="ml-auto" />}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setScope(path, { kind: 'all' })}>
+                <GitFork />
+                All branches
+                {scope.kind === 'all' && <Check className="ml-auto" />}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!headOid} onClick={scrollToHead}>
+                <Locate />
+                Scroll to HEAD
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!path || busy} onClick={refreshGraph}>
+                <RefreshCw />
+                Refresh
+                <span className="ml-auto flex items-center gap-0.5">
+                  <Kbd className="h-4 min-w-4 px-1 text-[10px] font-normal">{modKey()}</Kbd>
+                  <Kbd className="h-4 min-w-4 px-1 text-[10px] font-normal">R</Kbd>
+                </span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Hint
             label={
               reorderMode
@@ -797,18 +872,13 @@ export function CommitGraph() {
                 : 'Reorder commits — drag the handle on the date column'
             }
           >
-            <span
-              className="flex shrink-0 items-center justify-end"
-              style={{ width: REORDER_HANDLE_WIDTH }}
+            <ToggleButton
+              pressed={reorderMode}
+              aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}
+              onClick={() => toggleReorderMode()}
             >
-              <ToggleButton
-                pressed={reorderMode}
-                aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}
-                onClick={() => toggleReorderMode()}
-              >
-                <Hand className="size-3.5" />
-              </ToggleButton>
-            </span>
+              <Hand className="size-3.5" />
+            </ToggleButton>
           </Hint>
         </div>
       </PaneHeader>

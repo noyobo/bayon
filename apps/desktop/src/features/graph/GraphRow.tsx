@@ -509,7 +509,6 @@ function CommitTags({
   return (
     <span
       className="relative mr-0.5 shrink-0 pr-1"
-      title={names.join('\n')}
       aria-label={tags.length === 1 ? `Tag ${top.shorthand}` : `Tags ${names.join(', ')}`}
       onContextMenu={(event) => {
         event.preventDefault();

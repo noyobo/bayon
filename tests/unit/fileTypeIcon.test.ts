@@ -39,35 +39,38 @@ describe('fileTypeIconId', () => {
 });
 
 describe('File type icon chrome', () => {
-  it('sits on file views and file lists, not as the Surface icon', () => {
+  it('pairs icon + path via FileLabel on file views; lists keep FileListRow', () => {
     const root = join(import.meta.dir, '../../apps/desktop/src');
-    const files = [
+    const labeled = [
       'features/diff/DiffPanel.tsx',
+      'features/diff/MultiDiffPanel.tsx',
       'features/blame/BlamePanel.tsx',
       'features/history/FileHistoryPanel.tsx',
+      'features/conflicts/ConflictResolver.tsx',
+    ];
+    for (const file of labeled) {
+      expect(readFileSync(join(root, file), 'utf8')).toContain('<FileLabel');
+    }
+    const lists = [
       'features/commit/WorkingCopyPanel.tsx',
       'features/inspector/CommitDetails.tsx',
       'features/diff/RangeDiffPanel.tsx',
-      'features/conflicts/ConflictResolver.tsx',
     ];
-    for (const file of files) {
+    for (const file of lists) {
       const src = readFileSync(join(root, file), 'utf8');
-      expect(src.includes('<FileTypeIcon') || src.includes('<FileListRow')).toBe(true);
+      expect(src.includes('<FileListRow') || src.includes('<FileTypeIcon')).toBe(true);
     }
-    const menus = [
-      'features/diff/DiffPanel.tsx',
-      'features/commit/WorkingCopyPanel.tsx',
-      'features/inspector/CommitDetails.tsx',
-    ];
+    const menus = ['features/commit/WorkingCopyPanel.tsx', 'features/inspector/CommitDetails.tsx'];
     for (const file of menus) {
       expect(readFileSync(join(root, file), 'utf8')).toContain('<FileMenuLabel');
     }
     const label = readFileSync(join(root, 'components/FileMenuLabel.tsx'), 'utf8');
+    expect(label).toContain('export function FileLabel');
     expect(label).toContain('<FileTypeIcon path={path}');
     expect(label).toContain('FilePathLabel');
     expect(label).toContain('DropdownMenuSubject');
     const blame = readFileSync(join(root, 'features/blame/BlamePanel.tsx'), 'utf8');
     expect(blame).toContain('UserRoundSearch');
-    expect(blame.indexOf('UserRoundSearch')).toBeLessThan(blame.indexOf('<FileTypeIcon'));
+    expect(blame.indexOf('UserRoundSearch')).toBeLessThan(blame.indexOf('<FileLabel'));
   });
 });

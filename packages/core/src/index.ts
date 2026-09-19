@@ -39,3 +39,4 @@ export * from './git/unpushed';
 export * from './git/worktree';
 export * from './graph/layout';
 export * from './graph/scope';
+export * from './graph/sideLane';

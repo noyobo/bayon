@@ -369,6 +369,7 @@ export function RepositoryPage() {
         if (ui.terminalOpen) ui.toggleTerminal();
         else if (ui.centerEditor) editorCloseShortcut.current?.();
         else if (ui.rangeDiff) closeRangeDiff();
+        else if (ui.multiDiff) ui.closeMultiDiff();
         else if (ui.browserView) ui.closeBrowserView();
         else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
         else if (ui.fileView?.kind === 'blame') ui.closeBlame();

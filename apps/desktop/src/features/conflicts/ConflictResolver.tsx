@@ -26,8 +26,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { FilePathLabel } from '@/components/FilePathLabel';
-import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { FileLabel } from '@/components/FileMenuLabel';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
@@ -1222,7 +1221,6 @@ export function ConflictResolver({
             Resolve conflicts
           </p>
           <p className="flex min-w-0 items-center gap-1.5 text-sm">
-            <FileTypeIcon path={file} />
             <Hint
               label={file}
               side="left"
@@ -1230,7 +1228,7 @@ export function ConflictResolver({
               triggerClassName="min-w-0 flex-1"
               className="font-mono"
             >
-              <FilePathLabel path={file} className="flex-1 text-sm" />
+              <FileLabel path={file} />
             </Hint>
           </p>
         </div>

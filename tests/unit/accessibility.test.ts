@@ -539,7 +539,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('!fileTree && !loading && !error && diffs.length > 0');
     expect(src).toContain('aria-label="Commit message"');
     expect(src).toContain('data-select-scope');
-    expect(src).toContain('contentEditable');
+    expect(src).toContain('<CommitBody text={commit.body}');
     expect(src).toContain('aria-readonly="true"');
   });
 
@@ -732,6 +732,7 @@ describe('Accessibility - Pane empty states', () => {
       'features/history/FileHistoryPanel.tsx',
       'features/graph/CommitGraph.tsx',
       'features/diff/RangeDiffPanel.tsx',
+      'features/inspector/Inspector.tsx',
     ];
     for (const file of files) {
       expect(read(file)).toContain('<PaneEmpty');
@@ -740,6 +741,7 @@ describe('Accessibility - Pane empty states', () => {
     expect(panel).toContain('title="No diff to show"');
     expect(panel).toContain('The change may already be staged or resolved.');
     expect(read('features/ui/WorkspaceLayout.tsx')).toContain('Select a file to preview');
+    expect(read('features/inspector/Inspector.tsx')).toContain('Changes are in MultiDiff');
   });
 });
 

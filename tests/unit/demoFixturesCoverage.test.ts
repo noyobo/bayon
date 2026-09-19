@@ -15,6 +15,7 @@ import {
   demoMerge,
   demoRepo,
   demoRepoAt,
+  demoSideLaneMultiDiffOid,
   demoStageAll,
   demoStageFile,
   demoStashCreate,
@@ -92,6 +93,10 @@ describe('demo fixture coverage', () => {
     expect(demoCommitDiff().length).toBeGreaterThanOrEqual(4);
     expect(demoCommitDiff().some((d) => d.isImage)).toBe(true);
     expect(demoCommitDiff().some((d) => d.isBinary)).toBe(true);
+    // Side-lane oids get a richer MultiDiff stack.
+    const stacked = demoCommitDiff(demoSideLaneMultiDiffOid());
+    expect(stacked.length).toBeGreaterThanOrEqual(5);
+    expect(stacked.some((d) => d.path.includes('MultiDiffPanel'))).toBe(true);
   });
 
   it('merge feature/lanes reseeds conflicts; Abort clears them', () => {

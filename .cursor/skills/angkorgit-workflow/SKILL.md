@@ -114,13 +114,22 @@ Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). New
 | Stage / Unstage / Discard in Working Copy | `demoStageFile` / `demoUnstageFile` / `demoDiscard*` mutate `demoStatus.files` (hunk path still `demoStageHunk`) |
 | Status kind matrix | conflicted, typechange, staged `new`, submodule (`vendor/libfoo`), image (`assets/logo.png`), binary (`vendor/tool.bin`) |
 | Image / binary Diff gates | `demoImageDiff` / `demoBinaryDiff` via `demoFileDiffFor` |
-| Multi-file commit / range / PR preview Diff | `demoCommitDiff()` returns text + image + binary |
+| Multi-file commit / range / PR preview Diff | `demoCommitDiff()` returns text + image + binary. **Do not** spread one `demoFileDiff` and only rewrite `path` / counts — that paints the same hunk on every file. |
+| Side-lane MultiDiff | Click the `feature/lanes` tip (`demoSideLaneMultiDiffOid`). `isDemoMultiDiffCommit` → `demoCommitDiff(oid)` built with `demoStatusDiff`: one status per file, unique paths. Cover mixed modify (`demoFileDiff`), `new` (additions only), `deleted` (deletions only), modified additions-only, modified deletions-only, `renamed` (`oldPath` set), plus image and binary. |
 | Unpushed tag ↑ | `release-candidate-for-the-big-migration` only (`v0.3`/`v0.4` treated as on origin) |
 | Multi-stash Manage | `demoStashes` index 0 + 1; `demoStashFiles(1)` distinct paths |
 | Detached HEAD | `demoCheckoutDetached` |
 | Forge issues list | `demoForgeResponse` `/issues` → #68 + #113 |
 
 New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
+
+### MultiDiff contract
+
+Side-lane Graph commit opens MultiDiff in the File dock. The current branch stays Inspector → single Diff. The Inspector `PaneEmpty` ("Changes are in MultiDiff") is the commit hint. The Graph row is the selection. Do not repeat a branch chip, hash, or summary in the dock, and do not add a second header that copies the current file — the stack section (`FileLabel`) is the file. Selected section is `bg-primary/10`.
+
+Toolbar matches Diff, tools only: side-by-side, word diff, wrap, one collapse toggle (icon swaps), `[` / `]` file step, close. Wrap shares `wrapLines`. Each stacked file passes its scroll parent as `scrollRef`; without it `DiffViewer` always takes the wrapped path, so the toggle cannot turn wrap off.
+
+Sticky file title sits on an opaque `bg-surface` plate. `animate-locate` is translucent and will show the diff through the bar. Line stacks (file sections, hunk headers, expand bars): the first item has no top rule; later items are full-bleed `border-t` + `border-b`, no radius, no side borders.
 
 ## Issue first (this repo)
 

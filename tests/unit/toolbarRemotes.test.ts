@@ -22,5 +22,17 @@ describe('multi-remote push and pull', () => {
     expect(palette).toContain('label={`Pull from ${remote.name}`}');
     expect(palette).toContain('label={`Fetch from ${remote.name}`}');
     expect(palette).toContain('remote: remote.name');
+    const fetchAll = palette.slice(
+      Math.max(0, palette.indexOf('Fetch from all remotes') - 180),
+      palette.indexOf('Fetch from all remotes'),
+    );
+    expect(fetchAll).not.toContain('remotes.length > 1');
+    expect(palette).toContain('Fetch from all remotes');
+    expect(palette).toContain('fetchAllOperation');
+    expect(palette).toContain('Force push');
+    expect(palette).toContain("label: 'Push (force)'");
+    expect(palette).toContain('Publish branch');
+    expect(palette).toContain('Sync');
+    expect(palette).toContain('syncOperation');
   });
 });

@@ -20,13 +20,12 @@ import {
   UserRoundSearch,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
-import { FilePathLabel } from '@/components/FilePathLabel';
-import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { FileLabel } from '@/components/FileMenuLabel';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
@@ -202,18 +201,15 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
         <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
           <span className="text-muted">Blame:</span>
           {target ? (
-            <Fragment>
-              <FileTypeIcon path={target.path} className="size-3.5" />
-              <Hint
-                label={target.path}
-                side="left"
-                align="start"
-                triggerClassName="min-w-0 flex-1"
-                className="font-mono"
-              >
-                <FilePathLabel path={target.path} className="flex-1 text-xs" />
-              </Hint>
-            </Fragment>
+            <Hint
+              label={target.path}
+              side="left"
+              align="start"
+              triggerClassName="min-w-0 flex-1"
+              className="font-mono"
+            >
+              <FileLabel path={target.path} />
+            </Hint>
           ) : (
             <span className="text-muted">no file selected</span>
           )}

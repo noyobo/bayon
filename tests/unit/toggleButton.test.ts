@@ -34,5 +34,11 @@ describe('ToggleButton', () => {
     expect(diff).toContain('compactActionClass');
     expect(graph).toContain('ToggleButton');
     expect(graph).toContain('pressed={reorderMode}');
+    expect(graph).toContain('aria-label="Graph actions"');
+    expect(graph).toContain('All branches');
+    expect(graph).toContain('Scroll to HEAD');
+    expect(graph).not.toContain('Scroll to selection');
+    expect(graph).toContain('onClick={refreshGraph}');
+    expect(graph).toContain('<Kbd>{modKey()}</Kbd>');
   });
 });

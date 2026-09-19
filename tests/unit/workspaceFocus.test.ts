@@ -77,7 +77,7 @@ describe('workspace focus ownership', () => {
 
     expect(palette).toContain('bg-transparent pl-3');
     expect(conflict).toContain('bg-transparent px-1 py-0');
-    expect(details).toContain('whitespace-pre-wrap break-words p-2');
+    expect(details).toContain('break-words rounded-md px-2.5 py-2');
     expect(terminal).toContain('terminal-host min-h-0 flex-1 p-1.5');
     expect(dialog).toContain('rounded-sm p-1 text-muted');
     expect(misc).toContain('focus-visible:ring-1 focus-visible:ring-inset');

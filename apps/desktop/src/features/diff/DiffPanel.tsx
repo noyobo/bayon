@@ -38,8 +38,7 @@ import {
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { FilePathLabel } from '@/components/FilePathLabel';
-import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { FileLabel } from '@/components/FileMenuLabel';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -125,7 +124,7 @@ function DiffSide({
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-border-subtle last:border-b-0">
-      <div className="flex h-6 shrink-0 items-center bg-surface-raised px-3 font-mono text-[10px] leading-5 text-faint">
+      <div className="flex h-6 shrink-0 items-center border-b border-border-subtle bg-surface-raised px-3 font-mono text-[10px] leading-5 text-faint">
         {label}
       </div>
       <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -701,7 +700,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         </div>
       </PaneHeader>
       <PaneHeader>
-        <FileTypeIcon path={target.path} className="size-3.5" />
         <Hint
           label={target.path}
           side="left"
@@ -709,7 +707,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           triggerClassName="min-w-0 flex-1"
           className="font-mono"
         >
-          <FilePathLabel path={target.path} className="flex-1 select-none text-xs" />
+          <FileLabel path={target.path} className="select-none" />
         </Hint>
         {isWorkingCopy &&
           (mixed ? (

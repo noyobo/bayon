@@ -103,6 +103,29 @@ export const DEMO_LARGE_DELETE_BODY = `Demo fixture for File view follow.
 This commit removes the Yarn 4.12.0 CLI bundle as one deletion hunk
 so walking Files onto a multi-megabyte JS file cannot stall ↑/↓.`;
 
+/** Merge tip with stacked tags — long release body for hover-card scroll. */
+export const DEMO_RELEASE_INDEX = 2;
+export const DEMO_RELEASE_SUMMARY = 'chore(release): publish';
+export const DEMO_RELEASE_BODY = `- @angkorgit/core@0.12.0
+- @angkorgit/design-system@0.12.0
+- @angkorgit/desktop@0.12.0
+- @tuya-miniapp/tyml-compiler@2.0.4
+- @tuya-miniapp/tyml-expression@2.0.3
+- @tuya-miniapp/tyml-ray-vnode@2.0.4
+- @tuya-miniapp/tyml-renderer@2.0.14
+- @tuya-miniapp/tyml-runtime@2.0.4
+- @tuya-miniapp/tyml-shared@2.0.3
+- @tuya-miniapp/tyml-transformer@2.0.5
+- @tuya-miniapp/tyml-types@2.0.2
+- @tuya-miniapp/tyml-utils@2.0.1`;
+
+/** Near-tip commits so Commit Details can show empty, short, and long bodies. */
+export const DEMO_EMPTY_INDEX = 4;
+export const DEMO_EMPTY_SUMMARY = 'chore: commit with no description';
+export const DEMO_SHORT_INDEX = 5;
+export const DEMO_SHORT_SUMMARY = 'docs: one-line commit note';
+export const DEMO_SHORT_BODY = 'Inspector hugs this single line instead of a tall empty well.';
+
 const MIN = 60;
 const HOUR = 3600;
 const DAY = 86400;
@@ -141,15 +164,16 @@ type DemoRef = CommitInfo['refs'][number];
  * ```
  * 0  main HEAD (#68)            →1     refs: main                         ↑
  * 1  large-file delete          →2                                        ↑
- * 2  MERGE feature/lanes       →3,8   refs: origin/main + tags         ○
+ * 2  release + tags (merge)     →3,8   refs: origin/main + tags         ○
+ *     hover card: long package list (scroll)
  * 3  glyph check                →4
  * 4                             →5     refs: upstream/main
  * 5  stash                      →6     refs: stash
  * 6                             →11
- * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer          ↑ side
- * 8  feature/lanes tip          →10    (merge side parent)                ↑ side ●
+ * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer          ↑ side (All branches → MultiDiff)
+ * 8  feature/lanes tip          →10    (merge side parent)                ↑ side ● MultiDiff under auto
  * 9  beta tip (ahead)           →12    refs: beta                         ↑
- *10  feature/lanes mid          →11                                       ↑ side ●
+ *10  feature/lanes mid          →11                                       ↑ side ● MultiDiff under auto
  *11  join                       →14
  *12–19 beta / feature mid commits with exclusive parents                  ↑
  *16  origin/develop             →18    refs: origin/develop
@@ -273,8 +297,10 @@ function tipRefs(i: number): DemoRef[] {
 function tipSummary(i: number, isMerge: boolean): string {
   if (i === 0) return DEMO_ISSUE_SUMMARY;
   if (i === DEMO_LARGE_DELETE_INDEX) return DEMO_LARGE_DELETE_SUMMARY;
+  if (i === DEMO_RELEASE_INDEX) return DEMO_RELEASE_SUMMARY;
+  if (i === DEMO_EMPTY_INDEX) return DEMO_EMPTY_SUMMARY;
+  if (i === DEMO_SHORT_INDEX) return DEMO_SHORT_SUMMARY;
   if (i === DEMO_GLYPH_INDEX) return DEMO_GLYPH_SUMMARY;
-  if (i === 2) return "Merge branch 'feature/lanes' into main";
   if (i === 8) return 'feat(lanes): side-branch tip for graph dots';
   if (i === 9) return 'feat(beta): local tip ahead of origin/beta';
   if (i === 10) return 'feat(lanes): mid commit on the curve';
@@ -312,9 +338,15 @@ function makeCommits(count: number, now = Math.floor(Date.now() / 1000)): Commit
       body:
         i === DEMO_LARGE_DELETE_INDEX
           ? DEMO_LARGE_DELETE_BODY
-          : i === DEMO_GLYPH_INDEX
-            ? DEMO_GLYPH_BODY
-            : demoBody(i),
+          : i === DEMO_RELEASE_INDEX
+            ? DEMO_RELEASE_BODY
+            : i === DEMO_SHORT_INDEX
+              ? DEMO_SHORT_BODY
+              : i === DEMO_EMPTY_INDEX
+                ? ''
+                : i === DEMO_GLYPH_INDEX
+                  ? DEMO_GLYPH_BODY
+                  : demoBody(i),
       author: { ...author, time },
       committer: { ...author, time },
       parents,
@@ -1736,6 +1768,31 @@ function hunkLineCounts(hunks: FileDiff['hunks']): { additions: number; deletion
   return { additions, deletions };
 }
 
+/** One hunk, one status. `new` is additions only; `deleted` is deletions only. */
+function demoStatusDiff(
+  path: string,
+  status: FileDiff['status'],
+  rows: Array<readonly [' ' | '-' | '+', string]>,
+  oldPath: string | null = null,
+): FileDiff {
+  const hunks = [packHunk(status === 'new' ? 0 : 1, status === 'deleted' ? 0 : 1, rows)];
+  const { additions, deletions } = hunkLineCounts(hunks);
+  return {
+    path,
+    oldPath,
+    status,
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+    additions,
+    deletions,
+    oldBytes: status === 'new' ? null : 640,
+    newBytes: status === 'deleted' ? null : 720,
+    hunks,
+  };
+}
+
 const DEMO_SPLIT_DIFF_PATH = 'lynx-miniapp/pages/home/index.js';
 const DEMO_SPLIT_DIFF_HUNKS: FileDiff['hunks'] = [
   packHunk(8, 8, [
@@ -1965,6 +2022,51 @@ export function demoCommitDiff(oid?: string): FileDiff[] {
   if (isLargeDeleteCommit(oid)) {
     return [yarnDeletion ?? demoFileDiffFor(DEMO_LARGE_DELETE_PATH)].filter(Boolean) as FileDiff[];
   }
+  // Side-lane commits open MultiDiff — seed a stacked set so the File dock is non-empty.
+  if (isDemoMultiDiffCommit(oid)) {
+    return [
+      demoFileDiff,
+      demoStatusDiff('src/features/diff/MultiDiffPanel.tsx', 'new', [
+        ['+', "import type { FileDiff } from '@angkorgit/core';"],
+        ['+', ''],
+        ['+', 'export function MultiDiffPanel({ oid }: { oid: string }) {'],
+        ['+', '  return null;'],
+        ['+', '}'],
+      ]),
+      demoStatusDiff('src/features/graph/drawGraph.ts', 'deleted', [
+        ['-', 'export function drawGraph(ctx: CanvasRenderingContext2D) {'],
+        ['-', '  ctx.clearRect(0, 0, width, height);'],
+        ['-', '  paintLanes(ctx, rows);'],
+        ['-', '}'],
+      ]),
+      demoStatusDiff('src/features/graph/store.ts', 'modified', [
+        [' ', 'export function selectCommit(oid: string) {'],
+        ['-', '  openInspector(oid);'],
+        ['-', '  prefetchCommitFiles(oid);'],
+        [' ', '  set({ selectedOid: oid });'],
+        [' ', '}'],
+      ]),
+      demoStatusDiff('packages/core/src/graph/sideLane.ts', 'modified', [
+        [' ', 'export function isSideLaneOid(lane: number, headLane: number) {'],
+        ['+', '  if (headLane == null) return lane !== 0;'],
+        ['+', '  return lane !== headLane;'],
+        [' ', '}'],
+      ]),
+      demoStatusDiff(
+        'src/features/inspector/Inspector.tsx',
+        'renamed',
+        [
+          [' ', 'export function Inspector() {'],
+          ['-', '  return <CommitDetails />;'],
+          ['+', '  return <FileList />;'],
+          [' ', '}'],
+        ],
+        'src/features/inspector/CommitDetails.tsx',
+      ),
+      demoImageDiff,
+      demoBinaryDiff,
+    ];
+  }
   return [
     demoFileDiff,
     { ...demoFileDiff, path: 'src/features/graph/store.ts', additions: 8, deletions: 2 },
@@ -1977,6 +2079,27 @@ export function demoCommitDiff(oid?: string): FileDiff[] {
     demoImageDiff,
     demoBinaryDiff,
   ];
+}
+
+/** feature/lanes tip — side lane under main HEAD; Graph click opens MultiDiff in demo. */
+export function demoSideLaneMultiDiffOid(): string {
+  const tip = ALL_COMMITS.find((c) => c.refs.some((r) => r.shorthand === 'feature/lanes'));
+  if (!tip) throw new Error('demo fixture missing feature/lanes tip');
+  return tip.oid;
+}
+
+function isDemoMultiDiffCommit(oid?: string): boolean {
+  if (!oid) return false;
+  const commit =
+    ALL_COMMITS.find((c) => c.oid === oid) ?? ALL_COMMITS.find((c) => c.oid.startsWith(oid));
+  if (!commit) return false;
+  return (
+    commit.refs.some(
+      (r) => r.shorthand === 'feature/lanes' || r.shorthand === 'feature/diff-viewer',
+    ) ||
+    commit.summary.includes('mid commit on the curve') ||
+    commit.summary.includes('side-branch tip')
+  );
 }
 
 const DEMO_COMMIT_FILE_PATHS = [
@@ -2021,7 +2144,7 @@ export function demoCommitFiles(oid?: string): CommitFileInfo[] {
     deletions: i % 4 === 1 ? 0 : (i % 5) + 1,
   }));
   const files = [
-    ...demoCommitDiff().map((diff) => ({
+    ...demoCommitDiff(oid).map((diff) => ({
       path: diff.path,
       oldPath: diff.oldPath,
       status: diff.status,

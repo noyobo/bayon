@@ -15,7 +15,7 @@ import { useRepo } from './store';
 /**
  * operations.ts - Unified repository operations module
  *
- * Centralizes Push, Pull, Fetch, View on remote, and Checkout operations.
+ * Centralizes Push, Pull, Fetch, Sync, View on remote, and Checkout operations.
  * All entry points (Toolbar, Palette, Menu, Graph, Sidebar) delegate to these.
  *
  * Key responsibilities:
@@ -217,6 +217,65 @@ export async function fetchOperation(
 
     await useRepo.getState().refresh();
     await useGraph.getState().reload(path);
+  });
+}
+
+/** Fetch every configured remote, then refresh once. */
+export async function fetchAllOperation(ctx: OperationContext): Promise<void> {
+  const { path, remotes, source } = ctx;
+  const label = 'Fetch from all remotes';
+  if (remotes.length === 0) {
+    toast.error('No remotes configured');
+    return;
+  }
+
+  await runRepositoryNetworkOperation(path, label, async () => {
+    void logger.click('fetch-all', source);
+    try {
+      for (const remote of remotes) {
+        await ipc.fetch(path, remote.name, true, true);
+      }
+      toast.success(`${label} complete`);
+    } catch (error) {
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      throw error;
+    } finally {
+      await useRepo.getState().refresh();
+      if (useRepo.getState().repo?.path === path) await useGraph.getState().reload(path);
+    }
+  });
+}
+
+/** Pull the current branch, then push it. Stops if the pull hits conflicts. */
+export async function syncOperation(ctx: OperationContext): Promise<void> {
+  const { path, branches, remotes, source } = ctx;
+  const label = 'Sync';
+  const head = branches.find((b) => !b.isRemote && b.isHead);
+  if (!head?.upstream) {
+    toast.error('This branch has no upstream to sync');
+    return;
+  }
+  const remote = selectRemoteForPush(head.name, branches, remotes);
+
+  await runRepositoryNetworkOperation(path, label, async () => {
+    void logger.click('sync', source);
+    try {
+      const pulled = await ipc.pull(path, remote);
+      if (pulled.status === 'conflicts') {
+        toastOutcome(pulled, 'Sync stopped — resolve conflicts');
+        return;
+      }
+      await ensureRepoProfile(path);
+      const pushed = await ipc.push(path, remote, false, false, true, head.name, source);
+      toastOutcome(pushed, 'Sync complete');
+    } catch (error) {
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      throw error;
+    } finally {
+      await useRepo.getState().refresh();
+      if (useRepo.getState().repo?.path === path) await useGraph.getState().reload(path);
+      void import('../forge/store').then(({ useForge }) => useForge.getState().load(true));
+    }
   });
 }
 

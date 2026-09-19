@@ -1,6 +1,6 @@
 import type { CommitFileInfo, CommitInfo } from '@angkorgit/core';
-import { Button, Hint, PaneHeader, ToggleButton } from '@angkorgit/design-system';
-import { FolderTree, Search, X } from 'lucide-react';
+import { Button, Hint, PaneEmpty, PaneHeader, ToggleButton } from '@angkorgit/design-system';
+import { FolderTree, Layers, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
@@ -13,6 +13,8 @@ import { CommitDetails } from './CommitDetails';
 
 export function Inspector() {
   const inspectorOid = useGraph((s) => s.inspectorOid);
+  const multiDiffOid = useUi((s) => s.multiDiff?.oid ?? null);
+  const inMultiDiff = !!inspectorOid && multiDiffOid === inspectorOid;
   const repoPath = useRepo((s) => s.repo?.path);
   const fileTree = useUi((s) => s.fileTree);
   const setFileTree = useUi((s) => s.setFileTree);
@@ -59,6 +61,13 @@ export function Inspector() {
           setCommitError(message);
         });
     }
+    // MultiDiff owns the File dock — skip the Inspector file list fetch.
+    if (useUi.getState().multiDiff?.oid === inspectorOid) {
+      setLoadingDiffs(false);
+      return () => {
+        cancelled = true;
+      };
+    }
     const stash = useRepo.getState().stashes.find((s) => s.oid === inspectorOid);
     void (stash ? ipc.stashFiles(repoPath, stash.index) : ipc.commitFiles(repoPath, inspectorOid))
       .then((result) => {
@@ -74,7 +83,7 @@ export function Inspector() {
     return () => {
       cancelled = true;
     };
-  }, [inspectorOid, repoPath, retrySeq]);
+  }, [inspectorOid, repoPath, retrySeq, inMultiDiff]);
 
   const retry = () => setRetrySeq((n) => n + 1);
   const fileFilterOpen = useUi((s) => s.fileFilterOpen);
@@ -132,7 +141,13 @@ export function Inspector() {
       </PaneHeader>
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        {commit ? (
+        {inMultiDiff ? (
+          <PaneEmpty
+            icon={<Layers />}
+            title="Changes are in MultiDiff"
+            description="Every file from this commit is stacked in the File dock. Press Esc to close, or select a commit on the current branch for the usual file list."
+          />
+        ) : commit ? (
           <CommitDetails
             key={commit.oid}
             commit={commit}

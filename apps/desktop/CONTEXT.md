@@ -7,7 +7,7 @@ Desktop's Changes / History tabs are not our surfaces. ⌘1–9 switch Repositor
 ## Surfaces
 
 **Graph**:
-The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one picked ref. It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk.
+The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one picked ref. It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Side-lane commits open MultiDiff in the File dock; the current branch keeps Inspector → Diff. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk.
 _Avoid_: History tab（历史标签）, commit list（提交列表）, CommitGraph, 历史视图
 
 **Working copy**:
@@ -37,6 +37,10 @@ _Avoid_: chunk, change, 片段（口头）
 **Range diff**:
 A Diff between two commits, from a Graph multi-select or from Preview diff on a pull request. Not a File view: the subject is the two commits, not the Inspector's current file.
 _Avoid_: Preview Pull Request（作为独立工作面）, PR 预览（当指一块新界面）
+
+**MultiDiff**:
+A File-dock view of one commit: every changed file's Diff stacked. Opens when selecting a side-lane (other-branch) Graph commit; the Inspector shows an empty hint instead of the file list. The toolbar is tools only, same as Diff — no commit hash, summary, or a second copy of the current file. The highlighted section is the selection. `[` / `]` step files and flash the header. Side-by-side uses the same Diff setting; each file and the whole stack can collapse. The current branch keeps Inspector → single-file Diff.
+_Avoid_: multi-file DiffPanel, commit Diff editor（口头）
 
 **Conflict resolver**:
 A full-window editor for one conflicted file, with sides A, B, and Result.

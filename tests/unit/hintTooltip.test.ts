@@ -75,13 +75,21 @@ describe('Hint tooltip precision', () => {
       'utf8',
     );
     expect(tooltip).toContain('HINT_DISMISS_KEYS');
+    expect(tooltip).toContain('HINT_DISMISS_EVENT');
+    expect(tooltip).toContain('dismissHints');
     expect(tooltip).toContain('suppressUntilPointerMove');
-    expect(tooltip).toContain("addEventListener('keydown'");
+    expect(tooltip).toContain("addEventListener('keydown', onKeyDown, true)");
     expect(tooltip).toContain("addEventListener('pointermove'");
     expect(tooltip).toContain("'ArrowUp'");
+    expect(tooltip).toContain("'Tab'");
     expect(tooltip).toContain("'Escape'");
     expect(tooltip).toContain("'['");
     expect(tooltip).toContain('if (suspended || suppressUntilPointerMove.current) return');
+    const working = readFileSync(
+      join(root, 'apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
+      'utf8',
+    );
+    expect(working).toContain('dismissHints()');
   });
 
   it('keeps CommitHoverCard overflow on an inner shell so the arrow is not clipped', () => {

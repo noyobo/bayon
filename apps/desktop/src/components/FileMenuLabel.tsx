@@ -1,13 +1,30 @@
-import { DropdownMenuSubject } from '@angkorgit/design-system';
+import { cn, DropdownMenuSubject } from '@angkorgit/design-system';
 import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';
 
-/** File path header for context menus: type icon + FilePathLabel. */
+/** Type icon + path — the usual pair in lists, menus, and pane headers. */
+export function FileLabel({
+  path,
+  showDir,
+  className,
+}: {
+  path: string;
+  showDir?: boolean;
+  className?: string;
+}) {
+  return (
+    <span className={cn('flex min-w-0 flex-1 items-center gap-1.5', className)}>
+      <FileTypeIcon path={path} />
+      <FilePathLabel path={path} showDir={showDir} className="min-w-0 flex-1 text-xs" />
+    </span>
+  );
+}
+
+/** File path header for context menus: FileLabel inside the menu subject chrome. */
 export function FileMenuLabel({ path }: { path: string }) {
   return (
     <DropdownMenuSubject>
-      <FileTypeIcon path={path} />
-      <FilePathLabel path={path} className="flex-1 text-xs" />
+      <FileLabel path={path} />
     </DropdownMenuSubject>
   );
 }

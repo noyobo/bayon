@@ -367,14 +367,15 @@ function rowShell(
   row: FlatRow,
   hoverHunk: number | null,
   flashLines?: Set<DiffLine> | null,
+  flushTop = false,
 ): string {
   const tint = overlayTint(
     (row.kind !== 'expand' && row.hunkIndex === hoverHunk) || rowFlashed(row, flashLines),
   );
   if (row.kind === 'header' || row.kind === 'expand') {
-    return cn('border-y border-border-subtle bg-surface-raised', tint);
+    return cn(flushTop ? 'border-b' : 'border-y', 'border-border-subtle bg-surface-raised', tint);
   }
-  if (row.kind === 'eof') return 'border-y border-border-subtle bg-surface';
+  if (row.kind === 'eof') return 'border-t border-border-subtle bg-surface';
   if (row.kind === 'line') return cn(lineBg(row.line.kind), tint);
   return tint;
 }
@@ -684,7 +685,10 @@ export function VirtualInlineDiff({
           return (
             <div
               key={item.key}
-              className={cn('absolute left-0 flex w-full', rowShell(row, hoverHunk, flashLines))}
+              className={cn(
+                'absolute left-0 flex w-full',
+                rowShell(row, hoverHunk, flashLines, item.index === 0),
+              )}
               style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
             >
               {row.kind === 'line' && (
@@ -737,7 +741,10 @@ export function VirtualInlineDiff({
             return (
               <div
                 key={item.key}
-                className={cn('absolute left-0 w-full', rowShell(row, hoverHunk, flashLines))}
+                className={cn(
+                  'absolute left-0 w-full',
+                  rowShell(row, hoverHunk, flashLines, item.index === 0),
+                )}
                 style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
               />
             );
@@ -845,7 +852,7 @@ function SplitHalf({
   layerRef: React.RefObject<HTMLDivElement>;
   paintOf: (content: string) => string;
 }) {
-  const bgOf = (row: FlatRow): string => {
+  const bgOf = (row: FlatRow, flushTop = false): string => {
     const hovered = row.kind !== 'expand' && row.hunkIndex === hoverHunk;
     const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
     const flashed = !!line && !!flashLines?.has(line);
@@ -856,9 +863,9 @@ function SplitHalf({
           : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition')),
     );
     if (row.kind === 'header' || row.kind === 'expand') {
-      return cn('border-y border-border-subtle bg-surface-raised', tint);
+      return cn(flushTop ? 'border-b' : 'border-y', 'border-border-subtle bg-surface-raised', tint);
     }
-    if (row.kind === 'eof') return 'border-y border-border-subtle bg-surface';
+    if (row.kind === 'eof') return 'border-t border-border-subtle bg-surface';
     if (row.kind !== 'pair') return tint;
     if (!line) return 'bg-surface-raised';
     return cn(
@@ -885,7 +892,7 @@ function SplitHalf({
           return (
             <div
               key={item.key}
-              className={cn('absolute left-0 w-full', bgOf(row))}
+              className={cn('absolute left-0 w-full', bgOf(row, item.index === 0))}
               style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
             >
               {line && (
@@ -927,7 +934,7 @@ function SplitHalf({
             return (
               <div
                 key={item.key}
-                className={cn('absolute left-0 w-full', bgOf(row))}
+                className={cn('absolute left-0 w-full', bgOf(row, item.index === 0))}
                 style={{ top: 0, height: item.size, transform: `translateY(${item.start}px)` }}
               />
             );

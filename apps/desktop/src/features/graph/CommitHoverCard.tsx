@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
+import { CommitBody } from '@/components/CommitBody';
 import { IssueText } from '@/components/IssueText';
 import { ipc, openExternal } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -78,12 +79,15 @@ function CommitHoverCard({
             <IssueText text={commit.summary || '(no message)'} issues={issues} />
           </p>
           {body && (
-            <p className="max-h-24 overflow-hidden whitespace-pre-wrap text-muted [overflow-wrap:anywhere]">
-              <IssueText text={body} issues={issues} />
-            </p>
+            <div
+              className="max-h-28 overflow-y-auto overscroll-contain"
+              onWheel={(event) => event.stopPropagation()}
+            >
+              <CommitBody text={body} issues={issues} />
+            </div>
           )}
         </div>
-        <p className="font-mono text-[11px] text-muted">
+        <p className="whitespace-nowrap font-mono text-[11px] text-muted">
           {stats == null ? (
             <span className="text-faint">Loading diff stats…</span>
           ) : (

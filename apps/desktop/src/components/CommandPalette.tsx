@@ -5,6 +5,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowDownToLine,
+  ArrowDownUp,
   ArrowUpFromLine,
   Ban,
   BookOpen,
@@ -15,6 +16,7 @@ import {
   Cloud,
   CloudDownload,
   CloudOff,
+  CloudUpload,
   Columns2,
   Combine,
   Download,
@@ -75,10 +77,12 @@ import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
 import { abortMergeFlow } from '@/features/repository/merge';
 import {
   confirmDiscardAllChanges,
+  fetchAllOperation,
   fetchOperation,
   type OperationContext,
   pullOperation,
   pushOperation,
+  syncOperation,
   viewOnRemoteOperation,
 } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
@@ -162,6 +166,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const otherRepos = recents.filter((r) => r.path !== path).slice(0, 8);
   const nextUndo = [...undoStack].reverse().find((e) => e.repoPath === path);
   const nextRedo = [...redoStack].reverse().find((e) => e.repoPath === path);
+  const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+  const unpublished = Boolean(repo && !repo.isDetached && repo.headBranch && !headUpstream);
 
   const makeContext = (): OperationContext => ({
     path,
@@ -933,6 +939,49 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 />
               ))}
             <PaletteItem
+              icon={<ArrowUpFromLine />}
+              label="Force push"
+              keywords={['force', 'push']}
+              onSelect={() => {
+                if (busy) {
+                  toast.info('Push already in progress');
+                  return;
+                }
+                close();
+                void pushOperation(makeContext(), { force: true, label: 'Push (force)' });
+              }}
+            />
+            {unpublished && remotes.length > 0 && (
+              <PaletteItem
+                icon={<CloudUpload />}
+                label="Publish branch"
+                keywords={['publish', 'upstream', 'push']}
+                onSelect={() => {
+                  if (busy) {
+                    toast.info('Push already in progress');
+                    return;
+                  }
+                  close();
+                  void pushOperation(makeContext(), { label: 'Publish' });
+                }}
+              />
+            )}
+            {!unpublished && remotes.length > 0 && repo?.headBranch && !repo.isDetached && (
+              <PaletteItem
+                icon={<ArrowDownUp />}
+                label="Sync"
+                keywords={['pull', 'push', 'sync']}
+                onSelect={() => {
+                  if (busy) {
+                    toast.info('Sync already in progress');
+                    return;
+                  }
+                  close();
+                  void syncOperation(makeContext());
+                }}
+              />
+            )}
+            <PaletteItem
               icon={<Globe />}
               label="View on remote"
               hint={`${modKey()}⇧G`}
@@ -973,6 +1022,15 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   }}
                 />
               ))}
+            <PaletteItem
+              icon={<CloudDownload />}
+              label="Fetch from all remotes"
+              keywords={['fetch all', 'all branches', 'all remotes']}
+              onSelect={() => {
+                close();
+                void fetchAllOperation(makeContext());
+              }}
+            />
             <PaletteItem
               icon={<CloudOff />}
               label="Fetch and clear local branches…"

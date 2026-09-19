@@ -246,10 +246,10 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 flex-1 items-center gap-2">
       <EditableShell
         ref={rootRef}
-        className="relative flex h-7 min-w-0 w-72 shrink items-stretch overflow-hidden"
+        className="relative flex h-7 min-w-0 w-72 max-w-full shrink items-stretch overflow-hidden"
       >
         <DropdownMenu>
           <Hint

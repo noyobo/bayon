@@ -69,6 +69,8 @@ describe('CommitRow tag chip', () => {
     expect(source).toContain('max-w-[12ch]');
     expect(source).toContain('aria-label');
     expect(source).toContain('onContextMenu');
+    // No native title — it stacks under CommitHoverTip and sticks after keyboard focus moves.
+    expect(source).not.toMatch(/function CommitTags[\s\S]*?title=\{names\.join/);
   });
 
   it('does not put tags in the branch column', () => {
@@ -108,7 +110,7 @@ describe('Commit Details tags', () => {
   it('uses commit metadata as the internal section header, not another island', () => {
     expect(source).toContain('className="h-px bg-border-subtle"');
     expect(source).toContain('aria-label="Resize commit message"');
-    expect(source).toContain('className="flex min-h-0 flex-col bg-surface-raised"');
+    expect(source).toContain('!max-h-8 !grow-0 !basis-8');
     expect(source.indexOf('<Avatar name={commit.author.name}')).toBeLessThan(
       source.indexOf('aria-label="Commit message"'),
     );
@@ -116,7 +118,7 @@ describe('Commit Details tags', () => {
     expect(source.indexOf('<IssueText text={commit.summary} />')).toBeLessThan(
       source.indexOf('title={committerNote}'),
     );
-    expect(source).toContain('{commit.body ? <IssueText text={commit.body} /> : null}');
+    expect(source).toContain('{commit.body?.trim() ? (');
     expect(source).not.toContain('islandPanelClass');
   });
 });

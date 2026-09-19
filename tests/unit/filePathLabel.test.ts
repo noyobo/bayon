@@ -55,6 +55,7 @@ describe('FilePathLabel (#80)', () => {
     expect(row).toContain('FilePathLabel');
 
     const menu = readFileSync(join(desktop, 'components/FileMenuLabel.tsx'), 'utf8');
+    expect(menu).toContain('export function FileLabel');
     expect(menu).toContain('FilePathLabel');
     expect(menu).not.toContain('scrollLeft');
 
@@ -62,12 +63,14 @@ describe('FilePathLabel (#80)', () => {
       'features/diff/DiffPanel.tsx',
       'features/blame/BlamePanel.tsx',
       'features/conflicts/ConflictResolver.tsx',
-      'features/repository/RepoDialogs.tsx',
     ]) {
       const src = readFileSync(join(desktop, rel), 'utf8');
-      expect(src).toContain('FilePathLabel');
+      expect(src).toContain('<FileLabel');
       expect(src).toContain('Hint');
     }
+    expect(readFileSync(join(desktop, 'features/repository/RepoDialogs.tsx'), 'utf8')).toContain(
+      'FilePathLabel',
+    );
   });
 
   it('keeps basename visible when the directory must shrink (#86)', () => {

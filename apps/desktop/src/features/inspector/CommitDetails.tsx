@@ -16,6 +16,7 @@ import {
   cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  dismissHints,
   Hint,
   Logo,
   SearchInput,
@@ -36,6 +37,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
+import { CommitBody } from '@/components/CommitBody';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import {
@@ -293,6 +295,7 @@ export function CommitDetails({
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
+      dismissHints();
       const step = e.key === 'ArrowDown' ? 1 : -1;
       const next = activeIndex < 0 ? (step === 1 ? 0 : listedDiffs.length - 1) : activeIndex + step;
       if (next < 0 || next >= listedDiffs.length) return;
@@ -623,9 +626,14 @@ export function CommitDetails({
         <ResizeSeparator className="h-px bg-border-subtle" aria-label="Resize commit message" />
         <Panel
           id="message"
-          defaultSize="28%"
-          minSize="16%"
-          className="flex min-h-0 flex-col bg-surface-raised"
+          defaultSize={commit.body?.trim() || tags.length > 0 ? '28%' : '32px'}
+          minSize={commit.body?.trim() || tags.length > 0 ? '16%' : '32px'}
+          className={cn(
+            'flex min-h-0 flex-col bg-surface-raised',
+            !commit.body?.trim() &&
+              tags.length === 0 &&
+              '!max-h-8 !grow-0 !basis-8 overflow-hidden',
+          )}
         >
           <div className="flex h-8 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-subtle px-3">
             <Avatar name={commit.author.name} email={commit.author.email} size={20} />
@@ -697,73 +705,73 @@ export function CommitDetails({
               </Hint>
             )}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col">
-            <pre
-              tabIndex={0}
-              data-select-scope
-              data-focus-ring
-              aria-label="Commit message"
-              aria-readonly="true"
-              contentEditable
-              suppressContentEditableWarning
-              spellCheck={false}
-              className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-md px-2.5 py-2 font-sans text-xs leading-5 text-muted caret-transparent outline-none"
-              onBeforeInput={(e) => e.preventDefault()}
-              onCut={(e) => e.preventDefault()}
-              onPaste={(e) => e.preventDefault()}
-              onDrop={(e) => e.preventDefault()}
-            >
-              {commit.body ? <IssueText text={commit.body} issues={commitIssues} /> : null}
-            </pre>
-            {tags.length > 0 && (
-              <div
-                role="group"
-                aria-label="Commit tags"
-                className="flex shrink-0 items-start gap-1 border-t border-border-subtle pt-1.5 text-muted"
-              >
-                <TagIcon className="mt-0.5 size-3 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div
-                    className={cn(
-                      'flex flex-wrap gap-1',
-                      tags.length > 3 &&
-                        (tagsExpanded ? 'max-h-24 overflow-y-auto' : 'max-h-10 overflow-hidden'),
-                    )}
-                  >
-                    {tags.map((tag) => {
-                      const packageTag = splitNpmPackageTag(tag.shorthand);
-                      return (
-                        <Badge
-                          key={tag.name}
-                          tone="primary"
-                          className="max-w-full rounded px-1.5 py-0 text-[10px] font-normal leading-4"
-                        >
-                          {packageTag ? (
-                            <span className="break-all font-mono">
-                              <span className="text-primary">{packageTag.packageName}</span>
-                              <span className="text-muted">@{packageTag.version}</span>
-                            </span>
-                          ) : (
-                            <span className="break-all font-mono">{tag.shorthand}</span>
-                          )}
-                        </Badge>
-                      );
-                    })}
-                  </div>
-                  {tags.length > 3 && (
-                    <button
-                      type="button"
-                      className="mt-0.5 rounded text-[10px] text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
-                      aria-expanded={tagsExpanded}
-                      onClick={() => setTagsExpanded((expanded) => !expanded)}
-                    >
-                      {tagsExpanded ? 'Show fewer tags' : `Show all ${tags.length} tags`}
-                    </button>
+          {(commit.body?.trim() || tags.length > 0) && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              {commit.body?.trim() ? (
+                <div
+                  tabIndex={0}
+                  data-select-scope
+                  data-focus-ring
+                  aria-label="Commit message"
+                  aria-readonly="true"
+                  className={cn(
+                    'min-h-0 overflow-y-auto break-words rounded-md px-2.5 py-2 font-sans text-xs leading-5 text-muted outline-none',
+                    commit.body.trim().split('\n').length > 6 ? 'flex-1' : 'shrink-0',
                   )}
+                >
+                  <CommitBody text={commit.body} issues={commitIssues} />
                 </div>
-              </div>
-            )}
-          </div>
+              ) : null}
+              {tags.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Commit tags"
+                  className="flex shrink-0 items-start gap-1 border-t border-border-subtle pt-1.5 text-muted"
+                >
+                  <TagIcon className="mt-0.5 size-3 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className={cn(
+                        'flex flex-wrap gap-1',
+                        tags.length > 3 &&
+                          (tagsExpanded ? 'max-h-24 overflow-y-auto' : 'max-h-10 overflow-hidden'),
+                      )}
+                    >
+                      {tags.map((tag) => {
+                        const packageTag = splitNpmPackageTag(tag.shorthand);
+                        return (
+                          <Badge
+                            key={tag.name}
+                            tone="primary"
+                            className="max-w-full rounded px-1.5 py-0 text-[10px] font-normal leading-4"
+                          >
+                            {packageTag ? (
+                              <span className="break-all font-mono">
+                                <span className="text-primary">{packageTag.packageName}</span>
+                                <span className="text-muted">@{packageTag.version}</span>
+                              </span>
+                            ) : (
+                              <span className="break-all font-mono">{tag.shorthand}</span>
+                            )}
+                          </Badge>
+                        );
+                      })}
+                    </div>
+                    {tags.length > 3 && (
+                      <button
+                        type="button"
+                        className="mt-0.5 rounded text-[10px] text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                        aria-expanded={tagsExpanded}
+                        onClick={() => setTagsExpanded((expanded) => !expanded)}
+                      >
+                        {tagsExpanded ? 'Show fewer tags' : `Show all ${tags.length} tags`}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </Panel>
       </Group>
       <AiResultDialog

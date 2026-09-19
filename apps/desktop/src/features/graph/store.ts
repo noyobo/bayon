@@ -1,5 +1,5 @@
 import type { CommitInfo, GraphScope, HistoryPage, HistoryPosition } from '@angkorgit/core';
-import { GraphLayout, type GraphRow, graphScopeRefs } from '@angkorgit/core';
+import { GraphLayout, type GraphRow, graphScopeRefs, isSideLaneOid } from '@angkorgit/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -9,6 +9,39 @@ import { useUi } from '@/features/ui/store';
 const PAGE_SIZE = 200;
 
 export const AUTO_SCOPE: GraphScope = { kind: 'auto' };
+
+/**
+ * Side-lane commits (not on HEAD's line) open MultiDiff; the current branch
+ * keeps the existing Inspector → single-file Diff flow.
+ */
+function syncMultiDiffForSelection(
+  get: () => {
+    commits: CommitInfo[];
+    rows: readonly GraphRow[];
+  },
+  oid: string | null,
+) {
+  const ui = useUi.getState();
+  if (!oid) {
+    ui.closeMultiDiff();
+    return;
+  }
+  const { commits, rows } = get();
+  const commit = commits.find((c) => c.oid === oid);
+  if (!commit || commit.refs.some((r) => r.kind === 'stash')) {
+    ui.closeMultiDiff();
+    return;
+  }
+  const headOid = commits.find((c) => c.isHead)?.oid;
+  if (!isSideLaneOid(oid, rows, headOid)) {
+    ui.closeMultiDiff();
+    return;
+  }
+  ui.openMultiDiff({
+    oid,
+    label: commit.summary || commit.shortOid || oid.slice(0, 7),
+  });
+}
 
 export interface FindQuery {
   text: string;
@@ -356,6 +389,7 @@ export const useGraph = create<GraphState>((set, get) => {
           find: { ...s.find, active },
         };
       });
+      syncMultiDiffForSelection(get, oid);
       inspectorFollow.follow(() => {
         if (get().selectedOid !== oid) return;
         if (get().inspectorOid === oid) return;
@@ -388,6 +422,7 @@ export const useGraph = create<GraphState>((set, get) => {
           ? s.selectedOids.filter((o) => o !== oid)
           : [...s.selectedOids, oid],
       }));
+      syncMultiDiffForSelection(get, oid);
       get().flushInspector();
     },
 
@@ -401,6 +436,7 @@ export const useGraph = create<GraphState>((set, get) => {
           anchorIdx <= clickedIdx ? [anchorIdx, clickedIdx] : [clickedIdx, anchorIdx];
         return { selectedOids: s.commits.slice(lo, hi + 1).map((c) => c.oid) };
       });
+      syncMultiDiffForSelection(get, oid);
       get().flushInspector();
     },
   };

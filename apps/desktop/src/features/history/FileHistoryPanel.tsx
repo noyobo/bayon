@@ -32,7 +32,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
-import { FileTypeIcon } from '@/components/FileTypeIcon';
+import { FileLabel } from '@/components/FileMenuLabel';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
@@ -294,10 +294,21 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
         </Hint>
       </PaneHeader>
       <PaneHeader>
-        {file && <FileTypeIcon path={file} className="size-3.5" />}
-        <span className="min-w-0 flex-1 select-none truncate font-mono text-xs">
-          {file ?? 'Select a file'}
-        </span>
+        {file ? (
+          <Hint
+            label={file}
+            side="left"
+            align="start"
+            triggerClassName="min-w-0 flex-1"
+            className="font-mono"
+          >
+            <FileLabel path={file} className="select-none" />
+          </Hint>
+        ) : (
+          <span className="min-w-0 flex-1 select-none truncate font-mono text-xs text-muted">
+            Select a file
+          </span>
+        )}
         {diff && <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />}
         {diff && !diff.isBinary && !diff.isImage && (
           <span className="shrink-0 tabular-nums text-xs">

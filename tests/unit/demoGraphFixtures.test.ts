@@ -13,7 +13,8 @@ describe('demo graph fixture topology', () => {
   it('keeps a multi-lane tip with side-branch dots and a hollow merge', () => {
     resetDemoHistory();
     const { commits } = demoHistory({ skip: 0, limit: 40, refs: [] });
-    const { rows, maxLane } = layoutGraph(commits);
+    const headOid = commits.find((c) => c.isHead)?.oid ?? null;
+    const { rows, maxLane } = layoutGraph(commits, headOid);
 
     expect(maxLane).toBeGreaterThanOrEqual(1);
     expect(commits[2]?.parents).toHaveLength(2);

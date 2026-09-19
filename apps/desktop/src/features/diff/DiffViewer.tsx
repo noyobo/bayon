@@ -44,6 +44,7 @@ interface HunkProps {
   hovered?: boolean;
   flashLines?: Set<DiffLine> | null;
   commentEpoch?: number;
+  flushTop?: boolean;
 }
 
 function HunkHeader({
@@ -52,17 +53,21 @@ function HunkHeader({
   expand,
   expandHeight,
   hovered,
+  flushTop,
 }: {
   hunk: DiffHunk;
   actions?: React.ReactNode;
   expand?: React.ReactNode;
   expandHeight?: number;
   hovered?: boolean;
+  /** First hunk sits under the file header — skip the top rule so the seam stays one line. */
+  flushTop?: boolean;
 }) {
   return (
     <div
       className={cn(
-        'sticky left-0 flex items-stretch border-y border-border-subtle bg-surface-raised',
+        'sticky left-0 flex items-stretch bg-surface-raised',
+        flushTop ? 'border-b border-border-subtle' : 'border-y border-border-subtle',
         overlayTint(!!hovered),
       )}
       style={expandHeight ? { minHeight: expandHeight } : undefined}
@@ -89,7 +94,7 @@ function EofGutter() {
 function WrappedEofRow({ split }: { split: boolean }) {
   if (split) {
     return (
-      <div className="flex h-5 border-y border-border-subtle bg-surface">
+      <div className="flex h-5 border-t border-border-subtle bg-surface">
         <div className="flex w-1/2 border-r border-border-subtle">
           <EofGutter />
         </div>
@@ -100,7 +105,7 @@ function WrappedEofRow({ split }: { split: boolean }) {
     );
   }
   return (
-    <div className="flex h-5 border-y border-border-subtle bg-surface">
+    <div className="flex h-5 border-t border-border-subtle bg-surface">
       <EofGutter />
       <EofGutter />
     </div>
@@ -129,6 +134,7 @@ function WrappedInlineHunk({
   hovered,
   flashLines,
   commentEpoch,
+  flushTop,
 }: HunkProps) {
   const pairs = pairHunkLines(hunk);
   const counterpart = (() => {
@@ -150,6 +156,7 @@ function WrappedInlineHunk({
         expand={expand}
         expandHeight={expandHeight}
         hovered={hovered}
+        flushTop={flushTop}
       />
       {hunk.lines.map((line, i) => (
         <div
@@ -205,6 +212,7 @@ function WrappedSplitHunk({
   hovered,
   flashLines,
   commentEpoch,
+  flushTop,
 }: HunkProps) {
   const pairs = pairHunkLines(hunk);
   return (
@@ -215,6 +223,7 @@ function WrappedSplitHunk({
         expand={expand}
         expandHeight={expandHeight}
         hovered={hovered}
+        flushTop={flushTop}
       />
       {pairs.map((pair, i) => (
         <div key={i} className="flex">
@@ -495,6 +504,7 @@ export function DiffViewer({
           hovered: hoverHunk === i,
           flashLines,
           commentEpoch,
+          flushTop: i === 0 && !(gap && !onHeader && onExpand),
           expand:
             onHeader && onExpand && gap ? (
               <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
@@ -505,7 +515,10 @@ export function DiffViewer({
           <Fragment key={i}>
             {gap && !onHeader && onExpand && (
               <div
-                className="flex border-y border-border-subtle bg-surface-raised"
+                className={cn(
+                  'flex bg-surface-raised',
+                  i === 0 ? 'border-b border-border-subtle' : 'border-y border-border-subtle',
+                )}
                 style={{ height: expandRowHeight(gap.buttons) }}
               >
                 <ExpandBar hunkIndex={gap.hunkIndex} buttons={gap.buttons} onExpand={onExpand} />
@@ -523,7 +536,10 @@ export function DiffViewer({
         .map((g) => (
           <div
             key={`expand-end-${g.buttons.join('-')}`}
-            className="flex border-y border-border-subtle bg-surface-raised"
+            className={cn(
+              'flex bg-surface-raised',
+              showEof ? 'border-t border-border-subtle' : 'border-y border-border-subtle',
+            )}
             style={{ height: expandRowHeight(g.buttons) }}
           >
             <ExpandBar hunkIndex={g.hunkIndex} buttons={g.buttons} onExpand={onExpand!} />

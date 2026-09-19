@@ -20,6 +20,7 @@ import {
   cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  dismissHints,
   EditableShell,
   Hint,
   Logo,
@@ -607,6 +608,7 @@ export function WorkingCopyPanel() {
   };
 
   const moveFileSelection = (direction: 1 | -1) => {
+    dismissHints();
     if (changedFiles.length === 0) return false;
     const current = useUi.getState().selectedFile;
     const index = current ? changedFiles.findIndex((file) => file.path === current.path) : -1;
