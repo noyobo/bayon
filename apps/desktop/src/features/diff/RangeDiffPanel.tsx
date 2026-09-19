@@ -14,7 +14,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
-import { PathTipLabel } from '@/components/FilePathLabel';
+import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -176,10 +176,10 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     return (
       <Hint
         key={diff.path}
-        label={<PathTipLabel path={diff.path} />}
+        label={<PathTipLabel path={diff.path} kind={diff.status} />}
         side="left"
         align="start"
-        className="font-mono"
+        className={pathTipClassName}
         triggerClassName="min-w-0 w-full"
       >
         <FileListRow
@@ -210,32 +210,39 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
 
   const renderTreeRow = (diff: CommitFileInfo, depth: number) => {
     return (
-      <FileListRow
+      <Hint
         key={diff.path}
-        as="button"
-        path={diff.path}
-        kind={diff.status}
-        showDir={false}
-        title={diff.path}
-        className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
-        style={{ paddingLeft: treeIndent(depth) }}
-        onClick={() => {
-          openCenterDiff({
-            path: diff.path,
-            fromOid,
-            toOid,
-            oldPath: diff.oldPath,
-          });
-        }}
-        trailing={
-          !diff.oldPath ? (
-            <span className="shrink-0 tabular-nums text-faint">
-              <span className="text-success">+{diff.additions}</span>{' '}
-              <span className="text-danger">−{diff.deletions}</span>
-            </span>
-          ) : null
-        }
-      />
+        label={<PathTipLabel path={diff.path} kind={diff.status} />}
+        side="left"
+        align="start"
+        className={pathTipClassName}
+        triggerClassName="min-w-0 w-full"
+      >
+        <FileListRow
+          as="button"
+          path={diff.path}
+          kind={diff.status}
+          showDir={false}
+          className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
+          style={{ paddingLeft: treeIndent(depth) }}
+          onClick={() => {
+            openCenterDiff({
+              path: diff.path,
+              fromOid,
+              toOid,
+              oldPath: diff.oldPath,
+            });
+          }}
+          trailing={
+            !diff.oldPath ? (
+              <span className="shrink-0 tabular-nums text-faint">
+                <span className="text-success">+{diff.additions}</span>{' '}
+                <span className="text-danger">−{diff.deletions}</span>
+              </span>
+            ) : null
+          }
+        />
+      </Hint>
     );
   };
 

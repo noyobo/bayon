@@ -48,7 +48,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel } from '@/components/FilePathLabel';
+import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import { commitShortcut } from './commitShortcut';
 
 export { commitShortcut };
@@ -154,10 +154,10 @@ function FileRow({
   // FilePathLabel measures an unconstrained width and never ellipsizes (#86).
   return (
     <Hint
-      label={<PathTipLabel path={file.path} />}
+      label={<PathTipLabel path={file.path} kind={file.unstaged ?? file.staged} />}
       side="right"
       align="start"
-      className="font-mono"
+      className={pathTipClassName}
       triggerClassName="min-w-0 w-full"
     >
       {row}
@@ -742,9 +742,10 @@ export function WorkingCopyPanel() {
         onClick={() => openConflict(file.path)}
         action={<span className={fileRowActionClass}>Resolve</span>}
         actionHint={
-          <>
-            Resolve <PathTipLabel path={file.path} />
-          </>
+          <span className="flex flex-col gap-0.5">
+            <span>Resolve</span>
+            <PathTipLabel path={file.path} kind="conflicted" />
+          </span>
         }
       />
     ) : (

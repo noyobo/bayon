@@ -40,7 +40,7 @@ import { Avatar } from '@/components/Avatar';
 import { CommitBody } from '@/components/CommitBody';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel } from '@/components/FilePathLabel';
+import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -337,10 +337,10 @@ export function CommitDetails({
     return (
       <Hint
         key={diff.path}
-        label={<PathTipLabel path={diff.path} />}
+        label={<PathTipLabel path={diff.path} kind={diff.status} />}
         side="right"
         align="start"
-        className="font-mono"
+        className={pathTipClassName}
         triggerClassName="min-w-0 w-full"
       >
         <FileListRow

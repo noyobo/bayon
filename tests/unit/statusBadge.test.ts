@@ -50,7 +50,8 @@ describe('StatusBadge', () => {
     ).toContain('max-w-[min(20rem,calc(100vw-16px))]');
     expect(working).toContain('fileRowActionClass');
     expect(working).toContain('action={<span className={fileRowActionClass}>Resolve</span>}');
-    expect(working).toContain('actionHint={`Resolve ${file.path}`}');
+    expect(working).toContain('<PathTipLabel path={file.path} kind="conflicted" />');
+    expect(working).toContain('<span>Resolve</span>');
     expect(working).not.toContain('onDiscard=');
     expect(working).toContain('<Eraser /> Discard changes…');
     expect(working).not.toContain('Delete file');

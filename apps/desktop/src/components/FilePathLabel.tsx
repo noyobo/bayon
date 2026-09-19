@@ -2,6 +2,8 @@ import { truncateFilename, truncateMiddle } from '@angkorgit/core';
 import { cn } from '@angkorgit/design-system';
 import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 import { basename, dirname } from '@/shared/utils';
+import { FileTypeIcon } from './FileTypeIcon';
+import { StatusBadge } from './StatusBadge';
 
 type FilePathLabelProps = {
   path: string;
@@ -10,24 +12,40 @@ type FilePathLabelProps = {
   className?: string;
 };
 
-/** Soft break after each `/` so Hint tips prefer directory boundaries. */
+/** Soft break after each `/` when a directory alone exceeds the tip width. */
 function softBreakDirs(dir: string): string {
   return dir.split('/').join('/\u200B');
 }
 
+/** Hint `className` for path tips — wide enough for one dir line + one name line. */
+export const pathTipClassName =
+  'font-mono max-w-[min(36rem,calc(100vw-16px))] [overflow-wrap:break-word]';
+
 /**
- * Full path for `Hint` labels. Soft-breaks after `/`; the basename never wraps.
- * Use instead of a raw path string — tip chrome uses `overflow-wrap:anywhere`,
- * which otherwise splits mid-filename (`CreatePrD` / `ialog.tsx`).
+ * Full path for `Hint` labels: faint directory on its own row; status (optional)
+ * + type icon + basename on the row below (`whitespace-nowrap`). Prefer this
+ * over a raw path string — tip chrome uses `overflow-wrap:anywhere`, which
+ * otherwise splits mid-filename or sprays the path across many slash breaks.
  */
-export function PathTipLabel({ path }: { path: string }) {
+export function PathTipLabel({
+  path,
+  kind,
+}: {
+  path: string;
+  /** Working Copy / commit file status (`modified`, `new`, …). */
+  kind?: string | null;
+}) {
   const dir = dirname(path);
   const name = basename(path);
   return (
-    <>
-      {dir ? `${softBreakDirs(dir)}/` : null}
-      <span className="whitespace-nowrap">{name}</span>
-    </>
+    <span className="flex flex-col gap-0.5">
+      {dir ? <span className="text-faint">{softBreakDirs(dir)}/</span> : null}
+      <span className="flex items-center gap-1.5 whitespace-nowrap">
+        <StatusBadge kind={kind} />
+        <FileTypeIcon path={path} />
+        {name}
+      </span>
+    </span>
   );
 }
 

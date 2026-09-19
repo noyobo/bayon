@@ -85,7 +85,9 @@ describe('FilePathLabel (#80)', () => {
     // Hint around a file row must constrain width or fit() never ellipsizes.
     const wc = readFileSync(join(desktop, 'features/commit/WorkingCopyPanel.tsx'), 'utf8');
     expect(wc).toContain('triggerClassName="min-w-0 w-full"');
-    expect(wc).toContain('label={<PathTipLabel path={file.path} />}');
+    expect(wc).toContain(
+      'label={<PathTipLabel path={file.path} kind={file.unstaged ?? file.staged} />}',
+    );
 
     const row = readFileSync(join(desktop, 'components/FileListRow.tsx'), 'utf8');
     expect(row).toMatch(/w-full min-w-0/);
@@ -101,8 +103,18 @@ describe('FilePathLabel (#80)', () => {
   it('path Hint tips never wrap mid-filename', () => {
     const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
     expect(label).toContain('export function PathTipLabel');
+    expect(label).toContain('export const pathTipClassName');
+    expect(label).toContain('FileTypeIcon');
+    expect(label).toContain('StatusBadge');
+    expect(label).toContain('flex flex-col gap-0.5');
+    expect(label).toContain('text-faint');
     expect(label).toContain('whitespace-nowrap');
     expect(label).toContain('\\u200B');
+    expect(label).toContain('max-w-[min(36rem,calc(100vw-16px))]');
+
+    const wc = readFileSync(join(desktop, 'features/commit/WorkingCopyPanel.tsx'), 'utf8');
+    expect(wc).toContain('kind={file.unstaged ?? file.staged}');
+    expect(wc).toContain('kind="conflicted"');
 
     for (const rel of [
       'features/commit/WorkingCopyPanel.tsx',
@@ -116,9 +128,13 @@ describe('FilePathLabel (#80)', () => {
     ]) {
       const src = readFileSync(join(desktop, rel), 'utf8');
       expect(src).toContain('PathTipLabel');
+      expect(src).toContain('pathTipClassName');
       expect(src).not.toMatch(/label=\{(?:file|target|diff)\.path\}/);
       expect(src).not.toMatch(/label=\{file\}/);
     }
+    expect(readFileSync(join(desktop, 'features/diff/RangeDiffPanel.tsx'), 'utf8')).not.toContain(
+      'title={diff.path}',
+    );
   });
 
   it('Range Diff sorts by path like other file lists', () => {

@@ -25,7 +25,7 @@ import { Cloud, CloudOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { FilePathLabel, PathTipLabel } from '@/components/FilePathLabel';
+import { FilePathLabel, PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import { ipc, type OpOutcome } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
@@ -342,7 +342,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                       label={<PathTipLabel path={file} />}
                       side="left"
                       align="start"
-                      className="font-mono"
+                      className={pathTipClassName}
                     >
                       <FilePathLabel path={file} />
                     </Hint>

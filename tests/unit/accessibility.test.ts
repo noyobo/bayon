@@ -313,9 +313,9 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /FileTypeIcon path=\{target\.path\}[\s\S]*\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
+      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
-    expect(src.indexOf('<FilePathLabel')).toBeLessThan(src.indexOf('<DiffSideBadge'));
+    expect(src.indexOf('<FileLabel')).toBeLessThan(src.indexOf('<DiffSideBadge'));
     expect(src.indexOf('label="staged"')).toBeLessThan(src.indexOf('label="modified"'));
     expect(src.indexOf('icon={<CircleCheck')).toBeLessThan(src.indexOf('icon={<FileDiff'));
     expect(src.indexOf('<DiffSideBadge')).toBeLessThan(src.indexOf('<DiffFileSize'));
@@ -324,7 +324,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(src).not.toContain('>staged</Badge>');
     expect(src.indexOf('<DiffFileSize')).toBeLessThan(src.indexOf('<StageButton'));
     expect(src.indexOf('<DiffViewToggle')).toBeLessThan(src.indexOf('aria-label="Close diff"'));
-    expect(src.indexOf('aria-label="Close diff"')).toBeLessThan(src.indexOf('<FilePathLabel'));
+    expect(src.indexOf('aria-label="Close diff"')).toBeLessThan(src.indexOf('<FileLabel'));
     expect(viewToggle).toContain('pressed={split}');
     expect(viewToggle).toContain("'Show inline diff'");
     expect(viewToggle).toContain("'Show side-by-side diff'");
@@ -582,7 +582,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('checked={checked}');
     expect(working).toContain('for (const file of selectable)');
     expect(working).not.toContain('event.shiftKey');
-    expect(working).toContain('Resolve <PathTipLabel path={file.path} />');
+    expect(working).toContain('<PathTipLabel path={file.path} kind="conflicted" />');
+    expect(working).toContain('<span>Resolve</span>');
     expect(working).toContain('<PaneEmpty');
     expect(working).toContain('title="Working tree clean"');
     expect(working).toContain('description="There are no changes to commit."');

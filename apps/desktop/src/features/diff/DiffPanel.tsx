@@ -38,7 +38,7 @@ import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState 
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel } from '@/components/FilePathLabel';
+import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -705,7 +705,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           side="left"
           align="start"
           triggerClassName="min-w-0 flex-1"
-          className="font-mono"
+          className={pathTipClassName}
         >
           <FileLabel path={target.path} className="select-none" />
         </Hint>

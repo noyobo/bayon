@@ -26,7 +26,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel } from '@/components/FilePathLabel';
+import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
@@ -207,7 +207,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               side="left"
               align="start"
               triggerClassName="min-w-0 flex-1"
-              className="font-mono"
+              className={pathTipClassName}
             >
               <FileLabel path={target.path} />
             </Hint>
