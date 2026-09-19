@@ -38,24 +38,31 @@ pub fn finish(repo: &Repository, previous: Option<Oid>, branch_switch: bool) -> 
     Ok(())
 }
 
-/// Names of filter drivers that declare a smudge command, at any config level.
+/// Names of filter drivers that can rewrite content on the way out of the
+/// object database, at any config level. A driver declares either a `smudge`
+/// command or the long-running `process` protocol — git-lfs configures both,
+/// but only one is required for git to filter the file and libgit2 not to.
 fn smudge_drivers(repo: &Repository) -> Vec<String> {
     let Ok(config) = repo.config() else {
         return Vec::new();
     };
-    let Ok(entries) = config.entries(Some("filter.*.smudge")) else {
-        return Vec::new();
-    };
-    let mut drivers = Vec::new();
-    let _ = entries.for_each(|entry| {
-        if let Some(name) = entry
-            .name()
-            .and_then(|key| key.strip_prefix("filter."))
-            .and_then(|rest| rest.strip_suffix(".smudge"))
-        {
-            drivers.push(name.to_string());
-        }
-    });
+    let mut drivers: Vec<String> = Vec::new();
+    for key in ["smudge", "process"] {
+        let Ok(entries) = config.entries(Some(&format!("filter.*.{key}"))) else {
+            continue;
+        };
+        let _ = entries.for_each(|entry| {
+            if let Some(name) = entry
+                .name()
+                .and_then(|full| full.strip_prefix("filter."))
+                .and_then(|rest| rest.strip_suffix(&format!(".{key}")))
+            {
+                if !drivers.iter().any(|known| known == name) {
+                    drivers.push(name.to_string());
+                }
+            }
+        });
+    }
     drivers
 }
 
