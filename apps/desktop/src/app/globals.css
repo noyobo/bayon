@@ -302,3 +302,23 @@ pre,
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
+
+/*
+ * Graph ref-chip hover → thicken the matching lane across visible rows.
+ * Attribute equality needs one selector per palette slot (--graph-0…9).
+ */
+[data-graph-lanes] :is(line, path, circle)[data-lane-color] {
+  transition: stroke-width 120ms ease-out;
+}
+[data-graph-lanes][data-emphasize="0"] :is(line, path, circle)[data-lane-color="0"],
+[data-graph-lanes][data-emphasize="1"] :is(line, path, circle)[data-lane-color="1"],
+[data-graph-lanes][data-emphasize="2"] :is(line, path, circle)[data-lane-color="2"],
+[data-graph-lanes][data-emphasize="3"] :is(line, path, circle)[data-lane-color="3"],
+[data-graph-lanes][data-emphasize="4"] :is(line, path, circle)[data-lane-color="4"],
+[data-graph-lanes][data-emphasize="5"] :is(line, path, circle)[data-lane-color="5"],
+[data-graph-lanes][data-emphasize="6"] :is(line, path, circle)[data-lane-color="6"],
+[data-graph-lanes][data-emphasize="7"] :is(line, path, circle)[data-lane-color="7"],
+[data-graph-lanes][data-emphasize="8"] :is(line, path, circle)[data-lane-color="8"],
+[data-graph-lanes][data-emphasize="9"] :is(line, path, circle)[data-lane-color="9"] {
+  stroke-width: 2.75;
+}

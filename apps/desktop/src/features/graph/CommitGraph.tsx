@@ -806,7 +806,11 @@ export function CommitGraph() {
   };
 
   return (
-    <section className="relative flex h-full flex-col bg-transparent" aria-label="Commit history">
+    <section
+      data-graph-lanes
+      className="relative flex h-full flex-col bg-transparent"
+      aria-label="Commit history"
+    >
       <PaneHeader className="overflow-hidden">
         <Suspense fallback={<div className="h-7 min-w-0 flex-1" aria-hidden />}>
           <GraphFindBar

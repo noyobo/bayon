@@ -48,8 +48,12 @@ const TAIL_HEIGHT = 22;
 export const NODE_RING = 1.5;
 export const NODE_HALO = 1;
 
+export function laneColorIndex(color: number): number {
+  return color % 10;
+}
+
 export function laneColor(color: number, alpha?: number): string {
-  const hsl = `var(--graph-${color % 10})`;
+  const hsl = `var(--graph-${laneColorIndex(color)})`;
   return alpha === undefined ? `hsl(${hsl})` : `hsl(${hsl} / ${alpha})`;
 }
 
@@ -116,6 +120,14 @@ const Y1 = ROW_HEIGHT + 1;
 const NODE_HOVER_CLASS =
   'origin-center transition-transform duration-150 ease-out group-hover/graph:scale-[1.55]';
 
+/** Hover a ref chip → thicken matching strokes via `[data-graph-lanes][data-emphasize]`. */
+function emphasizeLane(from: EventTarget | null, color: number | null) {
+  const root = from instanceof Element ? from.closest('[data-graph-lanes]') : null;
+  if (!(root instanceof HTMLElement)) return;
+  if (color == null) root.removeAttribute('data-emphasize');
+  else root.setAttribute('data-emphasize', String(laneColorIndex(color)));
+}
+
 function GraphGutter({
   row,
   width,
@@ -138,8 +150,10 @@ function GraphGutter({
   const x = (lane: number) => laneX(lane, laneWidth);
   const nx = Math.min(x(node.lane), width - NODE_RADIUS - NODE_RING - NODE_HALO - 1);
   const stroke = laneColor(node.color);
+  const nodeColor = laneColorIndex(node.color);
   const nodeOrigin = { transformOrigin: `${nx}px ${CY}px` } as const;
   const drawIncoming = node.hasIncoming || linkWip;
+  const wipStub = linkWip && !node.hasIncoming;
   const nodeR = unpushed && !isStash ? 6 : node.isMerge ? NODE_RADIUS : NODE_RADIUS;
   const unpushedNode = unpushed && !isStash;
   return (
@@ -159,7 +173,7 @@ function GraphGutter({
               width={Math.max(0, width - nx - 1)}
               height={TAIL_HEIGHT}
               rx={TAIL_HEIGHT / 2}
-              fill={`url(#graph-tail-${node.color % 10})`}
+              fill={`url(#graph-tail-${nodeColor})`}
             />
             <rect
               x={nx + 0.5}
@@ -168,7 +182,7 @@ function GraphGutter({
               height={TAIL_HEIGHT - 1}
               rx={(TAIL_HEIGHT - 1) / 2}
               fill="none"
-              stroke={`url(#graph-tail-edge-${node.color % 10})`}
+              stroke={`url(#graph-tail-edge-${nodeColor})`}
               strokeWidth={1}
             />
           </>
@@ -176,6 +190,7 @@ function GraphGutter({
         {passing.map((p) => (
           <line
             key={`p${p.lane}`}
+            data-lane-color={laneColorIndex(p.color)}
             x1={x(p.lane)}
             y1={Y0}
             x2={x(p.lane)}
@@ -187,6 +202,7 @@ function GraphGutter({
         {node.closing.map((c) => (
           <path
             key={`c${c.lane}`}
+            data-lane-color={laneColorIndex(c.color)}
             d={`M ${x(c.lane)} ${Y0} C ${x(c.lane)} ${CY}, ${nx} ${CY * 0.4}, ${nx} ${CY}`}
             stroke={laneColor(c.color)}
             strokeWidth={1.5}
@@ -196,6 +212,7 @@ function GraphGutter({
         {node.merges.map((m) => (
           <path
             key={`m${m.lane}`}
+            data-lane-color={laneColorIndex(m.color)}
             d={`M ${nx} ${CY} C ${x(m.lane)} ${CY * 1.6}, ${x(m.lane)} ${CY}, ${x(m.lane)} ${Y1}`}
             stroke={laneColor(m.color)}
             strokeWidth={1.5}
@@ -204,21 +221,31 @@ function GraphGutter({
         ))}
         {drawIncoming && (
           <line
-            data-graph-wip-link={linkWip && !node.hasIncoming ? 'true' : undefined}
+            data-graph-wip-link={wipStub ? 'true' : undefined}
+            data-lane-color={wipStub ? undefined : nodeColor}
             x1={nx}
             y1={linkWip ? -8 : Y0}
             x2={nx}
             y2={CY}
-            stroke={linkWip && !node.hasIncoming ? 'hsl(var(--primary))' : stroke}
+            stroke={wipStub ? 'hsl(var(--primary))' : stroke}
             strokeWidth={1.5}
-            strokeDasharray={linkWip && !node.hasIncoming ? '3 3' : undefined}
+            strokeDasharray={wipStub ? '3 3' : undefined}
           />
         )}
         {node.continues && (
-          <line x1={nx} y1={CY} x2={nx} y2={Y1} stroke={stroke} strokeWidth={1.5} />
+          <line
+            data-lane-color={nodeColor}
+            x1={nx}
+            y1={CY}
+            x2={nx}
+            y2={Y1}
+            stroke={stroke}
+            strokeWidth={1.5}
+          />
         )}
         {isStash ? (
           <circle
+            data-lane-color={nodeColor}
             cx={nx}
             cy={CY}
             r={NODE_RADIUS + 0.5}
@@ -232,6 +259,7 @@ function GraphGutter({
         ) : unpushedNode || node.isMerge ? (
           <circle
             data-graph-node={unpushedNode ? 'unpushed' : 'merge'}
+            data-lane-color={nodeColor}
             cx={nx}
             cy={CY}
             r={nodeR}
@@ -244,6 +272,7 @@ function GraphGutter({
         ) : (
           <circle
             data-graph-node="commit"
+            data-lane-color={nodeColor}
             cx={nx}
             cy={CY}
             r={NODE_RADIUS}
@@ -463,6 +492,11 @@ function RefChips({
                     ? `${label} — current branch`
                     : `${label}${group.local ? ' · local' : ''}${group.remote ? ' · origin' : ''}${worktree ? ` · in worktree ${worktree}` : ''} — click to compare with current branch, right-click for actions`
             }
+            onMouseEnter={(e) => {
+              if (group.stash) return;
+              emphasizeLane(e.currentTarget, color);
+            }}
+            onMouseLeave={(e) => emphasizeLane(e.currentTarget, null)}
             onClick={(e) => {
               if (!comparable) return;
               e.stopPropagation();

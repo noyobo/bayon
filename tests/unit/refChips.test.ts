@@ -61,9 +61,32 @@ describe('ref chips', () => {
     expect(row).toContain('onCompareRef');
     expect(row).toContain('CircleDot');
     expect(row).toContain('tone="primary"'); // tags follow the accent
+    expect(row).toContain('emphasizeLane');
+    expect(row).toContain('data-lane-color');
+    expect(row).toContain('onMouseEnter');
     expect(row).not.toContain('branchChipColor');
     expect(row).not.toContain('onDoubleClick');
     expect(row).not.toContain('REF_COL_WIDTH');
     expect(row).not.toContain('hasRefs');
+  });
+
+  it('wires chip hover to thicken the matching lane via data-emphasize', () => {
+    const row = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
+      'utf8',
+    );
+    const graph = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/graph/CommitGraph.tsx'),
+      'utf8',
+    );
+    const css = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/app/globals.css'),
+      'utf8',
+    );
+    expect(graph).toContain('data-graph-lanes');
+    expect(row).toContain("closest('[data-graph-lanes]')");
+    expect(row).toContain("setAttribute('data-emphasize'");
+    expect(css).toContain('[data-graph-lanes][data-emphasize="0"]');
+    expect(css).toContain('stroke-width: 2.75');
   });
 });
