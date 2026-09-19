@@ -4,7 +4,8 @@ import {
   changeBlocks,
   changeRegionLines,
   changeRegions,
-} from '../../apps/desktop/src/features/diff/DiffMinimap';
+} from '../../apps/desktop/src/features/diff/flatDiff';
+import { DEFAULT_EXPAND_STEP } from '../../apps/desktop/src/features/diff/textDiffExpansion';
 
 function add(newLineNo: number, content: string): DiffLine {
   return { kind: 'addition', oldLineNo: null, newLineNo, content };
@@ -14,13 +15,13 @@ function ctx(oldLineNo: number, newLineNo: number, content: string): DiffLine {
   return { kind: 'context', oldLineNo, newLineNo, content };
 }
 
-function hunk(lines: DiffLine[]): DiffHunk {
+function hunk(lines: DiffLine[], oldStart = 1, newStart = 1): DiffHunk {
   return {
-    header: '@@ -1,1 +1,1 @@',
-    oldStart: 1,
-    oldLines: 1,
-    newStart: 1,
-    newLines: 1,
+    header: `@@ -${oldStart},${lines.length} +${newStart},${lines.length} @@`,
+    oldStart,
+    oldLines: lines.length,
+    newStart,
+    newLines: lines.length,
     lines,
   };
 }
@@ -47,7 +48,7 @@ describe('changeBlocks', () => {
     const blocks = changeBlocks(
       file([
         hunk([ctx(1, 1, 'a'), add(2, 'b'), ctx(2, 3, 'c')]),
-        hunk([ctx(10, 11, 'd'), add(12, 'e')]),
+        hunk([ctx(10, 11, 'd'), add(12, 'e')], 10, 11),
       ]),
       'inline',
     );
@@ -59,7 +60,7 @@ describe('changeBlocks', () => {
   it('shares region order with N/P changeBlocks', () => {
     const diff = file([
       hunk([ctx(1, 1, 'a'), add(2, 'b'), add(3, 'c'), ctx(2, 4, 'd')]),
-      hunk([ctx(10, 11, 'e'), add(12, 'f')]),
+      hunk([ctx(10, 11, 'e'), add(12, 'f')], 10, 11),
     ]);
     const regions = changeRegions(diff, 'inline');
     const blocks = changeBlocks(diff, 'inline');
@@ -73,13 +74,24 @@ describe('changeBlocks', () => {
     const c = add(3, 'c');
     const d = ctx(2, 4, 'd');
     const e = add(12, 'e');
-    const diff = file([hunk([a, b, c, d]), hunk([ctx(10, 11, 'x'), e])]);
+    const diff = file([hunk([a, b, c, d]), hunk([ctx(10, 11, 'x'), e], 10, 11)]);
     const first = changeRegionLines(diff, 'inline', 0);
     expect([...first]).toEqual([b, c]);
     expect(first.has(a)).toBe(false);
     expect(first.has(d)).toBe(false);
     const second = changeRegionLines(diff, 'inline', 1);
     expect([...second]).toEqual([e]);
+  });
+
+  it('Expand gap between hunks increases later change pixel offset', () => {
+    const gapStart = 1 + 2 + DEFAULT_EXPAND_STEP + 5;
+    const diff = file([
+      hunk([ctx(1, 1, 'a'), add(2, 'b')], 1, 1),
+      hunk([ctx(gapStart, gapStart, 'c'), add(gapStart + 1, 'd')], gapStart, gapStart),
+    ]);
+    const without = changeRegions(diff, 'inline', null);
+    const withExpand = changeRegions(diff, 'inline', gapStart + 10);
+    expect(withExpand[1].startPx).toBeGreaterThan(without[1].startPx);
   });
 });
 
@@ -105,9 +117,11 @@ describe('DiffMinimap chrome', () => {
     expect(src).toContain('tabIndex={0}');
     expect(src).toContain('activeIndex');
     expect(src).toContain('animate-minimap-tick');
+    expect(src).toContain('flatDiffExtent');
+    expect(src).toContain('newLineCount');
   });
 
-  it('DiffPanel passes changeIndex into the minimap', () => {
+  it('DiffPanel passes changeIndex and FlatDiff line count into the minimap', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
@@ -115,5 +129,17 @@ describe('DiffMinimap chrome', () => {
       'utf8',
     );
     expect(src).toContain('activeIndex={changeIndex}');
+    expect(src).toContain('newLineCount={expandable ? lineCount : null}');
+    expect(src).toContain('changeBlocks(shown, diffView, expandable ? lineCount : null)');
+  });
+
+  it('diffSearch scrolls through buildFlatDiff', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/diffSearch.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('buildFlatDiff(diff, diffView, newLineCount)');
   });
 });

@@ -90,11 +90,11 @@ describe('split diff rows', () => {
     expect(new Set(splitKeys).size).toBe(splitKeys.length);
   });
 
-  it('remounts when split expansion data becomes available', () => {
+  it('keeps the same virtual key when Expand text arrives late', () => {
     const diff = file([context(1, 'before'), context(2, 'change'), context(3, 'after')]);
 
-    expect(virtualDiffKey('split', diff, null)).not.toBe(virtualDiffKey('split', diff, 48));
-    expect(virtualDiffKey('inline', diff, 48)).not.toBe(virtualDiffKey('split', diff, 48));
+    expect(virtualDiffKey('split', diff)).toBe(virtualDiffKey('split', diff));
+    expect(virtualDiffKey('inline', diff)).not.toBe(virtualDiffKey('split', diff));
   });
 
   it('renders the late Expand Down row for the complete unstaged fixture', async () => {

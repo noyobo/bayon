@@ -4,7 +4,8 @@ import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import type { SearchRange, SearchRanges } from './diffShared';
-import { flatRowHeight, flattenInlineDiff, flattenSplitDiff, panControllers } from './VirtualDiff';
+import { buildFlatDiff } from './flatDiff';
+import { flatRowHeight, panControllers } from './VirtualDiff';
 
 interface DiffMatch {
   line: DiffLine;
@@ -71,10 +72,7 @@ export function useDiffFind(
       return;
     }
     const target = matches[bounded];
-    const rows =
-      diffView === 'split'
-        ? flattenSplitDiff(diff, newLineCount)
-        : flattenInlineDiff(diff, newLineCount);
+    const rows = buildFlatDiff(diff, diffView, newLineCount);
     let offset = 0;
     for (const row of rows) {
       const hit =

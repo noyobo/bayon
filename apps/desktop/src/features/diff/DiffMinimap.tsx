@@ -1,147 +1,18 @@
-import type { DiffLine, FileDiff } from '@angkorgit/core';
+import type { FileDiff } from '@angkorgit/core';
 import { cn } from '@angkorgit/design-system';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '@/features/settings/store';
 import type { DiffViewMode } from '@/features/ui/store';
+import {
+  type ChangeRegion,
+  changeBlocks,
+  changeRegionLines,
+  changeRegions,
+  flatDiffExtent,
+} from './flatDiff';
 
-type RowKind = 'header' | 'context' | 'addition' | 'deletion' | 'mixed';
-type ChangeKind = 'addition' | 'deletion' | 'mixed';
-
-function isChanged(kind: RowKind): boolean {
-  return kind === 'addition' || kind === 'deletion' || kind === 'mixed';
-}
-
-function logicalRows(diff: FileDiff, view: DiffViewMode): { kind: RowKind; hunkIndex: number }[] {
-  const rows: { kind: RowKind; hunkIndex: number }[] = [];
-  diff.hunks.forEach((hunk, hunkIndex) => {
-    rows.push({ kind: 'header', hunkIndex });
-    if (view === 'inline') {
-      for (const line of hunk.lines) rows.push({ kind: line.kind, hunkIndex });
-    } else {
-      let pendingDeletions = 0;
-      const flush = () => {
-        for (let i = 0; i < pendingDeletions; i++) rows.push({ kind: 'deletion', hunkIndex });
-        pendingDeletions = 0;
-      };
-      for (const line of hunk.lines) {
-        if (line.kind === 'deletion') {
-          pendingDeletions++;
-        } else if (line.kind === 'addition') {
-          if (pendingDeletions > 0) {
-            pendingDeletions--;
-            rows.push({ kind: 'mixed', hunkIndex });
-          } else {
-            rows.push({ kind: 'addition', hunkIndex });
-          }
-        } else {
-          flush();
-          rows.push({ kind: 'context', hunkIndex });
-        }
-      }
-      flush();
-    }
-  });
-  return rows;
-}
-
-/** DiffLine refs in the N/P change region — changed lines only, not context/header. */
-export function changeRegionLines(
-  diff: FileDiff,
-  view: DiffViewMode,
-  index: number,
-): Set<DiffLine> {
-  const out = new Set<DiffLine>();
-  const region = changeRegions(diff, view)[index];
-  if (!region) return out;
-
-  let i = 0;
-  for (const hunk of diff.hunks) {
-    i += 1; // header
-    if (view === 'inline') {
-      for (const line of hunk.lines) {
-        if (i >= region.start && i < region.end && line.kind !== 'context') out.add(line);
-        i += 1;
-      }
-      continue;
-    }
-    let pending: DiffLine[] = [];
-    const flush = () => {
-      for (const del of pending) {
-        if (i >= region.start && i < region.end) out.add(del);
-        i += 1;
-      }
-      pending = [];
-    };
-    for (const line of hunk.lines) {
-      if (line.kind === 'deletion') {
-        pending.push(line);
-      } else if (line.kind === 'addition') {
-        if (pending.length > 0) {
-          const del = pending.shift()!;
-          if (i >= region.start && i < region.end) {
-            out.add(del);
-            out.add(line);
-          }
-          i += 1;
-        } else {
-          if (i >= region.start && i < region.end) out.add(line);
-          i += 1;
-        }
-      } else {
-        flush();
-        i += 1;
-      }
-    }
-    flush();
-  }
-  return out;
-}
-
-export interface ChangeRegion {
-  start: number;
-  end: number;
-  kind: ChangeKind;
-  hunkIndex: number;
-}
-
-/** Contiguous change runs — same order as N/P `changeBlocks`. */
-export function changeRegions(diff: FileDiff, view: DiffViewMode): ChangeRegion[] {
-  const rows = logicalRows(diff, view);
-  const regions: ChangeRegion[] = [];
-  for (let i = 0; i < rows.length; ) {
-    const row = rows[i];
-    if (!isChanged(row.kind)) {
-      i += 1;
-      continue;
-    }
-    const start = i;
-    const hunkIndex = row.hunkIndex;
-    let kind: ChangeKind = row.kind === 'mixed' ? 'mixed' : row.kind;
-    i += 1;
-    while (i < rows.length && isChanged(rows[i].kind)) {
-      if (rows[i].kind !== kind) kind = 'mixed';
-      i += 1;
-    }
-    regions.push({ start, end: i, kind, hunkIndex });
-  }
-  return regions;
-}
-
-export interface ChangeBlock {
-  fraction: number;
-  kind: RowKind;
-  hunkIndex: number;
-}
-
-export function changeBlocks(diff: FileDiff, view: DiffViewMode): ChangeBlock[] {
-  const rows = logicalRows(diff, view);
-  const total = Math.max(rows.length, 1);
-  return changeRegions(diff, view).map((region) => ({
-    fraction: region.start / total,
-    kind: region.kind,
-    hunkIndex: region.hunkIndex,
-  }));
-}
+export type { ChangeBlock, ChangeRegion } from './flatDiff';
+export { changeBlocks, changeRegionLines, changeRegions };
 
 export function scrollToFraction(
   el: HTMLElement,
@@ -154,6 +25,8 @@ export function scrollToFraction(
   });
 }
 
+type ChangeKind = 'addition' | 'deletion' | 'mixed';
+
 const MARKER_CLASS: Record<ChangeKind, string> = {
   addition: 'bg-diff-add/80',
   deletion: 'bg-diff-del/80',
@@ -162,16 +35,17 @@ const MARKER_CLASS: Record<ChangeKind, string> = {
 
 const MAX_MARKERS = 200;
 
-function bucketRegions(regions: ChangeRegion[], total: number): ChangeRegion[] {
+function bucketRegions(regions: ChangeRegion[], totalPx: number): ChangeRegion[] {
   if (regions.length <= MAX_MARKERS) return regions;
-  const bucketSize = total / MAX_MARKERS;
+  const bucketSize = totalPx / MAX_MARKERS;
   const merged: ChangeRegion[] = [];
   let lastBucket = -1;
   for (const region of regions) {
-    const bucket = Math.floor(region.start / bucketSize);
+    const bucket = Math.floor(region.startPx / bucketSize);
     const last = merged[merged.length - 1];
     if (last && bucket === lastBucket) {
       last.end = Math.max(last.end, region.end);
+      last.endPx = Math.max(last.endPx, region.endPx);
       if (last.kind !== region.kind) last.kind = 'mixed';
     } else {
       merged.push({ ...region });
@@ -186,12 +60,15 @@ export function DiffMinimap({
   view,
   scrollRef,
   activeIndex = -1,
+  newLineCount = null,
 }: {
   diff: FileDiff;
   view: DiffViewMode;
   scrollRef: React.RefObject<HTMLDivElement>;
   /** Index into `changeBlocks` / `changeRegions` from N/P navigation; `-1` = none. */
   activeIndex?: number;
+  /** Expand / EOF rows when the Diff document has matching file text. */
+  newLineCount?: number | null;
 }) {
   const railRef = useRef<HTMLDivElement>(null!);
   const indicatorRef = useRef<HTMLSpanElement>(null);
@@ -199,17 +76,16 @@ export function DiffMinimap({
   const [pulseKey, setPulseKey] = useState(0);
   const reduceMotion = useSettings((s) => s.reduceMotion);
 
-  const rows = logicalRows(diff, view);
-  const total = Math.max(rows.length, 1);
-  const regions = changeRegions(diff, view);
-  const markers = bucketRegions(regions, total);
+  const { totalPx } = flatDiffExtent(diff, view, newLineCount);
+  const regions = changeRegions(diff, view, newLineCount);
+  const markers = bucketRegions(regions, totalPx);
   const activeRegion =
     activeIndex >= 0 && activeIndex < regions.length ? regions[activeIndex] : null;
 
   useEffect(() => {
     if (activeIndex < 0 || reduceMotion) return;
     setPulseKey((n) => n + 1);
-  }, [activeIndex, reduceMotion, diff, view]);
+  }, [activeIndex, reduceMotion, diff, view, newLineCount]);
 
   // Always own scrolling chrome while mounted so macOS / Windows / Linux match.
   useEffect(() => {
@@ -217,7 +93,7 @@ export function DiffMinimap({
     if (!el) return;
     el.classList.add('scrollbar-none');
     return () => el.classList.remove('scrollbar-none');
-  }, [scrollRef, diff, view]);
+  }, [scrollRef, diff, view, newLineCount]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -244,7 +120,7 @@ export function DiffMinimap({
       el.removeEventListener('scroll', onScroll);
       observer.disconnect();
     };
-  }, [scrollRef, diff, view, overflows]);
+  }, [scrollRef, diff, view, newLineCount, overflows]);
 
   const scrub = (event: React.MouseEvent) => {
     event.preventDefault();
@@ -268,8 +144,6 @@ export function DiffMinimap({
 
   if (!overflows) return null;
 
-  // Overlay inset from the island edge so overflow-hidden + rounded-island cannot clip
-  // the floating thumb (macOS overlay scrollbar: no track border, soft pill only).
   return (
     <div
       ref={railRef}
@@ -300,17 +174,17 @@ export function DiffMinimap({
         }
       }}
     >
-      {markers.map(({ kind, start, end }) => (
+      {markers.map(({ kind, startPx, endPx }) => (
         <span
-          key={`m:${start}:${end}`}
+          key={`m:${startPx}:${endPx}`}
           aria-hidden
           className={cn(
             'pointer-events-none absolute inset-x-0 min-h-0.5 rounded-full opacity-80',
             MARKER_CLASS[kind],
           )}
           style={{
-            top: `${(start / total) * 100}%`,
-            height: `max(2px, ${((end - start) / total) * 100}%)`,
+            top: `${(startPx / totalPx) * 100}%`,
+            height: `max(2px, ${((endPx - startPx) / totalPx) * 100}%)`,
           }}
         />
       ))}
@@ -325,8 +199,8 @@ export function DiffMinimap({
             !reduceMotion && pulseKey > 0 && 'animate-minimap-tick',
           )}
           style={{
-            top: `${(activeRegion.start / total) * 100}%`,
-            height: `max(3px, ${((activeRegion.end - activeRegion.start) / total) * 100}%)`,
+            top: `${(activeRegion.startPx / totalPx) * 100}%`,
+            height: `max(3px, ${((activeRegion.endPx - activeRegion.startPx) / totalPx) * 100}%)`,
           }}
         />
       )}
