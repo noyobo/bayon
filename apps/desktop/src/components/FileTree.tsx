@@ -196,10 +196,14 @@ export function FileTree<T>({
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const root = buildFileTree(items, pathOf);
   const paths = folderPaths(root);
+  const pathsRef = useRef(paths);
+  pathsRef.current = paths;
+  // Only re-apply on Expand/Collapse all (epoch). A fresh `paths` array every
+  // render must not re-pin the bulk fold and undo per-folder clicks.
   useEffect(() => {
     if (!fold || fold.epoch === 0) return;
-    setCollapsed(fold.mode === 'collapse' ? new Set(paths) : new Set());
-  }, [fold, paths]);
+    setCollapsed(fold.mode === 'collapse' ? new Set(pathsRef.current) : new Set());
+  }, [fold?.epoch, fold?.mode]);
   const report = useRef(onFoldState);
   report.current = onFoldState;
   useEffect(() => {
