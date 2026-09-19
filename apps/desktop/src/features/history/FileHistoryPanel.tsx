@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileLabel } from '@/components/FileMenuLabel';
+import { PathTipLabel } from '@/components/FilePathLabel';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
@@ -296,7 +297,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       <PaneHeader>
         {file ? (
           <Hint
-            label={file}
+            label={<PathTipLabel path={file} />}
             side="left"
             align="start"
             triggerClassName="min-w-0 flex-1"

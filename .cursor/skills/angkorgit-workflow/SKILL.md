@@ -73,7 +73,7 @@ tests/e2e/smoke.test.ts      critical user flows only
 
 Aliases: `@/` → `apps/desktop/src`, `@angkorgit/core`, `@angkorgit/design-system`.
 
-UI chrome details / a11y / IPC dual-path: **`angkorgit-frontend`**. Engine: **`angkorgit-engine`**.
+UI chrome details / a11y / IPC dual-path / **Tip Frame boot path**: **`angkorgit-frontend`**. Engine: **`angkorgit-engine`**. New panes and design-system exports must stay off the cold-start import graph — [`.cursor/rules/boot-path-components.mdc`](../../rules/boot-path-components.mdc).
 
 ### Column chrome vocabulary (say these names)
 

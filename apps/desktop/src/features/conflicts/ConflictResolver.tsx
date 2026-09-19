@@ -27,6 +27,7 @@ import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileLabel } from '@/components/FileMenuLabel';
+import { PathTipLabel } from '@/components/FilePathLabel';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
@@ -1224,7 +1225,7 @@ export function ConflictResolver({
             </p>
             <p className="flex min-w-0 items-center gap-1.5 text-sm">
               <Hint
-                label={file}
+                label={<PathTipLabel path={file} />}
                 side="left"
                 align="start"
                 triggerClassName="min-w-0 flex-1"

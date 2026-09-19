@@ -27,7 +27,7 @@ type FileListRowProps = {
   trailing?: React.ReactNode;
   /** Hover label on the right. Floats over the path; does not take layout width. */
   action?: React.ReactNode;
-  actionHint?: string;
+  actionHint?: React.ReactNode;
   as?: 'div' | 'button';
 } & Omit<HTMLAttributes<HTMLElement>, 'className'> & { className?: string };
 

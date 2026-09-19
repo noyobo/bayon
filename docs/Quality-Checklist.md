@@ -345,6 +345,7 @@ After a feature ships, review:
 - [Development](./Development.md) — Setup and workflow
 - [Coding Standards](./Coding-Standards.md) — Code style and patterns
 - [Skills](./README.md#skills) — Agent playbooks
+- [Boot path rule](../.cursor/rules/boot-path-components.mdc) — Tip Frame / cold-start import graph (#116)
 
 ---
 
@@ -388,6 +389,12 @@ After a feature ships, review:
 - **Root cause**: Radix grace area kept the previous tip open sideways; `skipDelayDuration={0}` then blocked instant open of the *new* tip
 - **Fix**: `disableHoverableContent` on `TooltipProvider` and `Hint`, plus `skipDelayDuration={300}` so the next tip opens immediately while the first hover still waits 400ms. Content stays `pointer-events-none`
 - **Prevention**: Keep both settings together for icon rows. See [#81](https://github.com/noyobo/angkorgit/issues/81).
+
+### Lesson 8: Tip Frame boot path — new components stay lazy
+- **Issue**: Cold start paid parse for Diff, terminal, router, Tabster, Select, Logo veil, and a hand-maintained skeleton that drifted from real chrome
+- **Root cause**: Static imports from `App` / workspace chrome pulled closed panes and design-system barrels into the first script tags; vendor `chunks: 'all'` made it worse
+- **Fix**: Host `__ANGKOR_BOOT__` tip row; lazy panes; Select/focus as subpath aliases; vendor `chunks: 'initial'`; no Logo overlay on an already-visible tip
+- **Prevention**: Before adding an import, ask whether Tip Frame needs it. Follow `.cursor/rules/boot-path-components.mdc` and `angkorgit-frontend` § Boot path. See [#116](https://github.com/noyobo/angkorgit/issues/116).
 
 ---
 

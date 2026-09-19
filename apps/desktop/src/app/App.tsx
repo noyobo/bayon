@@ -62,11 +62,18 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
   }, [pendingClone]);
 
   useEffect(() => {
+    let cancelled = false;
     let unlisten: (() => void) | undefined;
     void listen('menu-event', (eventId) => {
       void handleMenuEvent(eventId as any, navigate);
-    }).then((fn) => (unlisten = fn));
-    return () => unlisten?.();
+    }).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, [navigate]);
 
   useShortcuts([

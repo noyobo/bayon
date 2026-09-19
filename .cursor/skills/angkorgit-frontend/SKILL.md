@@ -2,10 +2,12 @@
 name: angkorgit-frontend
 description: >-
   AngKorGit React 19.x / IPC / demo UI patterns: dual-path ipc.ts, demo.ts,
-  design tokens, accessibility, Zustand stores, View Transitions. Use when
-  editing apps/desktop/src, packages/core, packages/design-system, CommandPalette,
-  DiffViewer, adopting React 19 APIs, or adding a frontend command/demo stub.
-  Local React release notes: docs/react/.
+  design tokens, accessibility, Zustand stores, Tip Frame boot path (lazy panes,
+  no barrel leaks), View Transitions. Use when editing apps/desktop/src,
+  packages/core, packages/design-system, CommandPalette, DiffViewer, adopting
+  React 19 APIs, adding a frontend command/demo stub, or wiring imports that
+  might hit cold start. Local React release notes: docs/react/. Boot rule:
+  .cursor/rules/boot-path-components.mdc.
 ---
 
 # AngKorGit frontend
@@ -55,6 +57,27 @@ Shared domain types live in `@angkorgit/core` (`packages/core/src/git/types.ts`)
 | Domain cache | `apps/desktop/src/features/<domain>/store.ts` (session, no persist) |
 | Pure logic | `packages/core/src/` — unit-test here, not in JSX |
 
+## Boot path / Tip Frame (cold start)
+
+First paint is a **host tip**: Rust injects `__ANGKOR_BOOT__` (HEAD commit for the workspace tab) before the bundle runs. There is no hand-maintained skeleton. Anything statically imported from `main.tsx` → `App` → workspace chrome is **parse time before that row**.
+
+Agent rule (file-scoped): [`.cursor/rules/boot-path-components.mdc`](../../rules/boot-path-components.mdc). Ship record: [#116](https://github.com/noyobo/angkorgit/issues/116).
+
+**When writing or wiring a component:**
+
+1. Ask: does the tip frame need this module? If no → `React.lazy` / dynamic `import()` at the pane or dialog boundary, not a static import from `App`, `RepositoryPage`, `Toolbar`, `WorkspaceLayout`, or Graph chrome.
+2. Share a constant or shortcut without pulling the panel: tiny sibling file (`commitShortcut.ts`, `editorClose.ts`), not a static import of `WorkingCopyPanel` / `EditorPanel`.
+3. Heavy libs stay pane-local: Tabster via `@angkorgit/design-system/focus` **inside** Editor / Terminal / PanelsDialog; framer-motion only under `ReducedMotion` inside that pane; Select from `@angkorgit/design-system/select`. Do **not** re-export those from the design-system barrel.
+4. Toolbar / StatusBar / TabStrip arrows use `useArrowFocusGroup` from the barrel (`arrowGroup.ts`) — not Tabster.
+5. Never invent Working Copy `FileStatus` for the tip. WIP uses real `status` or stamp `dirty` only. Do not cover a provisional / same-path open with the Logo draw-loop veil.
+6. Welcome stays the empty-state screen (no repo); it is lazy. Do not put it back on the boot graph. Nav is `useNav` (`/repo` \| `/welcome`), not react-router.
+7. rspack: keep `splitChunks.vendor.chunks: 'initial'`. Do not flip vendor to `chunks: 'all'`. Prefer shrinking the import graph over new optimization knobs. Packages: `"sideEffects": false` (or `["**/*.css"]` for design-system).
+8. Do not wrap the tip in ViewTransition + Suspense “loading sequence” for fonts/images — that delays paint; fonts are `@fontsource` CSS in `main.tsx`.
+
+**Boot-path files (treat imports as costly):** `main.tsx`, `app/App.tsx`, `app/bootFrame.ts`, `features/ui/WorkspaceLayout.tsx`, `components/Toolbar.tsx`, `features/graph/CommitGraph.tsx`, repository / graph / ui stores used at hydrate.
+
+**Prove structure in unit tests** (source-string / import asserts), same pattern as `tests/unit/startupRepository.test.ts`, `bootFrame.test.ts`, `workspaceFocus.test.ts`.
+
 Zustand: read with a selector (`useUi((s) => s.dialog)`). Event handlers use `getState()`. Dialog forms and view-scoped fetch stay in `useState`. Do not subscribe to a whole store (`useUi()`). File name is `store.ts`, not `*Store.ts`. Shared IPC lists (editors, hosting accounts) are Zustand, not ad-hoc listener sets. Native menus that need a branch pick call `useUi.getState().openPalette('merge' | 'rebase' | 'squashMerge' | 'compare')` — CommandPalette reads `paletteIntent`. Do not toast a stub. Workspace layout mode is `workspaceLayout: 'standard' | 'preview'` (StatusBar two icons; click the active one resets pane proportions via `workspaceLayoutResetRequest`; ADR 0012) — not Settings.
 
 Reuse: `ContextMenu` (right-click, always compact), `FileActionsMenu`, `FileLabel` / `FileMenuLabel` (type icon + path; menu subject wraps `FileLabel`), `CommitMenuLabel`, `PaletteShell` / `paletteRowClass` (Alfred search field + icon wells; selected row is `bg-primary/10`), `confirm.tsx`, `StickyListHeader` / `stickyGlassClass` (frosted sticky pane/group titles + `stickyListScrollPt`, same plate as Graph WIP), `PaneHeader` / `paneHeaderClass` (content-sized column top chrome: `p-1.5` + `bg-transparent` + `border-b border-border-subtle` — Graph / Inspector / Diff / Terminal; do not override height or padding), `IslandPanel` / `islandPanelClass` (`rounded-island bg-island shadow-island` tool windows on `bg-canvas`), `EditableShell` (one editable-focus frame around a compound editor), `useListFocus`, `useShortcuts`, `SplitButton` (primary action + menu), `SearchInput` (h-7, `border-border` + `bg-surface` + `shadow-sm`, outer focus halo, clear — file lists / welcome / dialogs), `InputClearButton` (clear alone when the field is custom — Graph find, cmdk palettes), `compactActionClass` / `compactDangerActionClass` (dense text actions — always a hover plate). Grep before adding a menu item. Button-triggered menus that should match use `DropdownMenuContent compact`.
@@ -93,7 +116,7 @@ E2E uses `getByRole`. Interactive non-semantic nodes need all four:
 
 Prove it with a **unit** test that reads the source (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
 
-Repository keyboard focus follows [ADR 0015](../../../docs/adr/0015-semantic-workspace-focus.md). Tab / Shift+Tab use native DOM order between controls; Go to Panel provides explicit Graph / Inspector / File-view / Terminal jumps. Arrows stay inside the Composite that owns their axis and stop at its boundary—never infer a cross-panel target from geometry. Plain Toolbar / StatusBar / TabStrip composites use the design-system Tabster adapters. Graph and virtualized file lists keep their logical cursor. Editor, Terminal, and contenteditable are Tabster-uncontrolled; Radix and cmdk keep ownership of overlays and palettes. DOM focus is the source of truth—never duplicate it in Zustand. Graph / Files delayed follow remains [ADR 0008](../../../docs/adr/0008-file-view-follows-the-list-cursor.md): cursor now, Inspector/FileView after idle. Large text Diffs and Blame wait for Show Diff / Show Blame — [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).
+Repository keyboard focus follows [ADR 0015](../../../docs/adr/0015-semantic-workspace-focus.md). Tab / Shift+Tab use native DOM order between controls; Go to Panel provides explicit Graph / Inspector / File-view / Terminal jumps. Arrows stay inside the Composite that owns their axis and stop at its boundary—never infer a cross-panel target from geometry. Plain Toolbar / StatusBar / TabStrip composites use `useArrowFocusGroup` (local; keeps Tabster off the boot path). Editor, Terminal, and panel jumper mount Tabster via `@angkorgit/design-system/focus` inside the pane. Graph and virtualized file lists keep their logical cursor. Editor, Terminal, and contenteditable are Tabster-uncontrolled once focused; Radix and cmdk keep ownership of overlays and palettes. DOM focus is the source of truth—never duplicate it in Zustand. Graph / Files delayed follow remains [ADR 0008](../../../docs/adr/0008-file-view-follows-the-list-cursor.md): cursor now, Inspector/FileView after idle. Large text Diffs and Blame wait for Show Diff / Show Blame — [ADR 0009](../../../docs/adr/0009-large-diffs-wait-for-show-diff.md).
 
 ## Visual
 

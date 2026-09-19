@@ -108,6 +108,48 @@ describe('workspace focus ownership', () => {
     );
   });
 
+  it('does not clear Tip Frame selection on the first mount of a repo', () => {
+    const source = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
+    expect(source).toContain(
+      'const switched = lastRepoPath.current !== null && lastRepoPath.current !== repoPath',
+    );
+    expect(source).toContain('if (switched) {');
+    expect(source).toContain('useGraph.getState().select(null)');
+    // Opening must not re-bind the repo-changed listener (double-unlisten crash).
+    const watchEffect = source.slice(
+      source.indexOf('void ipc.watchRepo(repoPath)'),
+      source.indexOf('const repoRemotes'),
+    );
+    expect(watchEffect).toContain('// `opening` must not be here');
+  });
+
+  it('opens the first Working Copy file when status lands with no selection', () => {
+    const source = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
+    expect(source).toContain('const wantFirstFile = useRef(true)');
+    expect(source).toContain('if (useGraph.getState().selectedOid !== null)');
+    expect(source).toContain('showDiff(first, diffSide(first))');
+  });
+
+  it('does not flash a Diff spinner while the panel loads', () => {
+    const layout = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
+    const diff = read('apps/desktop/src/features/diff/DiffPanel.tsx');
+    const diffHost = layout.slice(layout.indexOf('if (fileView)'), layout.indexOf('if (empty)'));
+    expect(diffHost).toContain('fallback={null}');
+    expect(diffHost).not.toContain('PaneFallback');
+    expect(diff).not.toContain('Spinner');
+    expect(diff).toContain('loading ? null');
+  });
+
+  it('makes Tauri event unlistens safe to call twice', () => {
+    const ipc = read('apps/desktop/src/core/ipc.ts');
+    const listenFn = ipc.slice(
+      ipc.indexOf('export async function listen('),
+      ipc.indexOf('const delay'),
+    );
+    expect(listenFn).toContain('let active = true');
+    expect(listenFn).toContain('if (!active) return');
+  });
+
   it('closes the terminal first on global Escape', () => {
     const source = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
     expect(source).toContain('if (ui.terminalOpen) ui.toggleTerminal();');

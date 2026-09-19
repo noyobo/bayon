@@ -12,7 +12,6 @@ import {
   PaneEmpty,
   PaneHeader,
   Separator,
-  Spinner,
   ToggleButton,
 } from '@angkorgit/design-system';
 import {
@@ -39,6 +38,7 @@ import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState 
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileLabel } from '@/components/FileMenuLabel';
+import { PathTipLabel } from '@/components/FilePathLabel';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -701,7 +701,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       </PaneHeader>
       <PaneHeader>
         <Hint
-          label={target.path}
+          label={<PathTipLabel path={target.path} />}
           side="left"
           align="start"
           triggerClassName="min-w-0 flex-1"
@@ -794,11 +794,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           </Fragment>
         ) : (
           <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex h-full items-center justify-center">
-                <Spinner className="size-5" />
-              </div>
-            ) : loadError ? (
+            {loadError ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
                 <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
                   Could not load the diff: {loadError}
@@ -840,7 +836,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                 )}
                 flashChangeIndex={flashChangeIndex}
               />
-            ) : (
+            ) : loading ? null : (
               <PaneEmpty
                 icon={<Columns2 />}
                 title="No diff to show"

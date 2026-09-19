@@ -95,13 +95,13 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
       import('@tauri-apps/api/webview'),
     ])
       .then(async ([unlistenStarted, unlistenFinished, { Webview }]) => {
-        stopLoadStarted = unlistenStarted;
-        stopLoadFinished = unlistenFinished;
         if (disposed) {
           unlistenStarted();
           unlistenFinished();
           return;
         }
+        stopLoadStarted = unlistenStarted;
+        stopLoadFinished = unlistenFinished;
         const bounds = host.getBoundingClientRect();
         await ipc.browserViewOpen(activeUrl, {
           x: bounds.left * zoom,

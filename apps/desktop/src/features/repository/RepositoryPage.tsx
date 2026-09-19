@@ -83,18 +83,28 @@ export function RepositoryPage() {
   const afterPaint = useAfterPaint();
 
   const repoPath = repo?.path ?? null;
+  const lastRepoPath = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!repoPath) {
-      if (opening) return;
-      navigate('/welcome', { replace: true });
-      return;
-    }
-    useGraph.getState().select(null);
+    if (repoPath || opening) return;
+    navigate('/welcome', { replace: true });
+  }, [repoPath, opening, navigate]);
+
+  useEffect(() => {
+    if (!repoPath) return;
+    // Tip Frame already selected HEAD (or WIP). Clearing on every mount left the
+    // File dock on "Select a file to preview" until a manual click. Only reset
+    // selection when switching to a different repository.
+    const switched = lastRepoPath.current !== null && lastRepoPath.current !== repoPath;
+    lastRepoPath.current = repoPath;
     const ui = useUi.getState();
-    ui.closeCenterDiff();
+    if (switched) {
+      useGraph.getState().select(null);
+      ui.closeCenterDiff();
+      ui.selectFile(null);
+    }
     ui.closeBrowserView();
     ui.closeEditor();
-    ui.selectFile(null);
     ui.openConflict(null);
     void reload(repoPath);
 
@@ -153,7 +163,9 @@ export function RepositoryPage() {
       unlisten?.();
       void ipc.watchStop();
     };
-  }, [repoPath, opening, reload, navigate]);
+    // `opening` must not be here — flipping it on open/close re-bound the watcher
+    // and double-unlisten'd Tauri's event map during Tip Frame startup.
+  }, [repoPath, reload, navigate]);
 
   const repoRemotes = useRepo((s) => s.remotes);
   const repoBranches = useRepo((s) => s.branches);

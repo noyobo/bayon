@@ -1,0 +1,54 @@
+---
+description: Keep new UI off the Tip Frame boot path. Apply when editing desktop React, design-system barrels, or rspack split config.
+globs: apps/desktop/src/**/*.{ts,tsx},apps/desktop/rspack.config.js,packages/design-system/src/**/*.{ts,tsx},packages/*/package.json
+alwaysApply: false
+---
+
+# Boot path — Tip Frame first paint
+
+Cold start paints from a host `__ANGKOR_BOOT__` tip (one HEAD row), not a skeleton. Anything statically reachable from `main.tsx` → `App` → `RepositoryPage` / `WorkspaceLayout` / `Toolbar` / `CommitGraph` / boot stores is **parse cost before first paint**.
+
+Issue context: [#116](https://github.com/noyobo/angkorgit/issues/116). Skill detail: `angkorgit-frontend` § Boot path.
+
+## Before you add an import
+
+1. Trace whether the new module is reachable from the boot graph without `import()` / `React.lazy`.
+2. If the UI is not needed to show Graph + chrome + that one tip row → **do not** static-import it from a boot-path file.
+3. Prefer: `lazy(() => import(...))` at the pane/dialog boundary, or a tiny sibling module for shared constants/shortcuts (see `commitShortcut.ts`, `editorClose.ts`).
+
+## Hard rules
+
+| Do | Don't |
+| --- | --- |
+| Lazy panes (Diff, Editor, Blame, Terminal, Welcome, Settings path, overlays) | Static-import a closed dialog or heavy pane from `App` / `RepositoryPage` / `Toolbar` |
+| `FocusProvider` **inside** the pane that needs Tabster | Wrap all of `App` in Fluent/Tabster |
+| `ReducedMotion` + framer-motion **inside** the pane | Import `framer-motion` from `App` or boot chrome |
+| Arrow strips via `useArrowFocusGroup` (`arrowGroup.ts`) | Pull `@angkorgit/design-system/focus` into Toolbar / TabStrip / StatusBar |
+| Import Select from `@angkorgit/design-system/select` | Re-export Select / focus from the design-system barrel |
+| Cover only a repo switch that is **not** already on screen | Logo draw-loop / fade overlay while Tip Frame / same-path open / refresh runs |
+| Invent WIP from real `status` (or stamp `dirty` only) | Hydrate fake `FileStatus` rows the user can stage/discard |
+| Keep `splitChunks.vendor.chunks: 'initial'` | Set vendor `chunks: 'all'` (pulls xterm/cmdk into the first script tags) |
+| Mark packages `"sideEffects": false` (or `["**/*.css"]`) | Grow barrels that force unused modules into the boot chunk |
+
+## Design-system barrel
+
+`packages/design-system/src/index.ts` is on the boot path for many callers. Before `export *` / named export:
+
+- Will Toolbar, TabStrip, or a Graph row need this on first paint?
+- If only Editor / Terminal / a dialog needs it → **separate entry** + rspack alias (pattern: `/focus`, `/select`), and do **not** re-export from the barrel.
+
+`sideEffects` must stay honest: CSS files listed; pure TS `false`.
+
+## Loading chrome
+
+- Tip / provisional repo already on screen → no full-screen Logo veil.
+- Slow open of a **different** path may show a light spinner after delay — not `Logo animated="loop"`.
+- Do not wrap the tip frame in React ViewTransition / Suspense “loading sequence” to wait on fonts or images.
+
+## When you must touch boot
+
+Changing `App.tsx`, `main.tsx`, `WorkspaceLayout.tsx`, `repository/store.ts`, `graph/store.ts` seed, `window_boot.rs`, or `rspack.config.js` split groups:
+
+1. Prefer shrinking the initial graph, not adding rspack features.
+2. After a release rebuild, check logs: `startup.paint` should stay `frame=tip` and warm `bundle_ms` under ~100 when the stamp applies.
+3. Unit-test structure where we already assert “not in App” / lazy boundaries (`tests/unit/startupRepository.test.ts`, `bootFrame.test.ts`, `workspaceFocus.test.ts`).

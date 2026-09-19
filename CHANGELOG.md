@@ -30,6 +30,8 @@ All notable changes to AngKorGit are documented here. The format follows
 - **Tip Frame stamps the workspace tab, not merely the latest recent.** The tab list is written beside the theme chrome; empty tabs open Welcome with no tip. Select, Working Copy, and Commit details stay out of the boot script until the Inspector needs them (#116).
 - **Startup no longer covers the workspace with the drawing logo.** That veil was for a slow open. A repository already on screen, including the tip frame, stays visible while HEAD and status land (#116).
 - **Prod minify drops `console.log` / `info` / `debug`.** Core and the design system declare `sideEffects` so unused re-exports can leave the boot script; `react-router-dom` is gone from the desktop package now that navigation is a store (#116).
+- **Startup keeps the tip selection and opens the first file.** Mounting the workspace no longer clears the Graph selection Tip Frame just set, Working Copy auto-opens its first path when dirty, and Diff no longer paints a spinner over an already-chosen file (#116).
+- **Tauri event unlistens are idempotent.** Calling the same stop fn twice no longer throws `listeners[eventId].handlerId`; BrowserView and the repo watcher no longer double-unregister on dispose / `opening` flips (#116).
 
 ### Added
 

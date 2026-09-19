@@ -294,7 +294,7 @@ describe('Accessibility - FilePathLabel truncated paths (#80)', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(diff).toContain('label={target.path}');
+    expect(diff).toContain('label={<PathTipLabel path={target.path} />}');
     expect(diff).toContain('FilePathLabel');
     expect(diff).toContain('triggerClassName="min-w-0 flex-1"');
   });
@@ -582,7 +582,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('checked={checked}');
     expect(working).toContain('for (const file of selectable)');
     expect(working).not.toContain('event.shiftKey');
-    expect(working).toContain('actionHint={`Resolve ${file.path}`}');
+    expect(working).toContain('Resolve <PathTipLabel path={file.path} />');
     expect(working).toContain('<PaneEmpty');
     expect(working).toContain('title="Working tree clean"');
     expect(working).toContain('description="There are no changes to commit."');

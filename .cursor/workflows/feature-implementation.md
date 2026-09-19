@@ -31,10 +31,13 @@ git push -u origin cursor/<feature-name>-b130
 
 ### 3. Component Abstraction Decision
 
+**Before any new UI import:** if the module is not needed for Tip Frame first paint (Graph chrome + one HEAD row), do not static-import it from `App` / `RepositoryPage` / `Toolbar` / `WorkspaceLayout`. Use `lazy` / dynamic import, or a tiny sibling for shared shortcuts. See `.cursor/rules/boot-path-components.mdc` and `angkorgit-frontend` § Boot path.
+
 **Extract to design-system when:**
 - Pure UI, no business logic
 - Decoupled via props
 - Reusable across apps
+- And the barrel export will not pull Tabster / Select / motion onto the boot path — prefer a subpath entry if only a closed pane needs it
 
 **Keep in apps when:**
 - Business-specific

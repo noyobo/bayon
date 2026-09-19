@@ -25,7 +25,7 @@ import { Cloud, CloudOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { FilePathLabel } from '@/components/FilePathLabel';
+import { FilePathLabel, PathTipLabel } from '@/components/FilePathLabel';
 import { ipc, type OpOutcome } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
@@ -338,7 +338,12 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised p-2 text-xs">
                 {stashPaths.map((file) => (
                   <li key={file} className="min-w-0">
-                    <Hint label={file} side="left" align="start" className="font-mono">
+                    <Hint
+                      label={<PathTipLabel path={file} />}
+                      side="left"
+                      align="start"
+                      className="font-mono"
+                    >
                       <FilePathLabel path={file} />
                     </Hint>
                   </li>

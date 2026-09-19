@@ -10,6 +10,27 @@ type FilePathLabelProps = {
   className?: string;
 };
 
+/** Soft break after each `/` so Hint tips prefer directory boundaries. */
+function softBreakDirs(dir: string): string {
+  return dir.split('/').join('/\u200B');
+}
+
+/**
+ * Full path for `Hint` labels. Soft-breaks after `/`; the basename never wraps.
+ * Use instead of a raw path string — tip chrome uses `overflow-wrap:anywhere`,
+ * which otherwise splits mid-filename (`CreatePrD` / `ialog.tsx`).
+ */
+export function PathTipLabel({ path }: { path: string }) {
+  const dir = dirname(path);
+  const name = basename(path);
+  return (
+    <>
+      {dir ? `${softBreakDirs(dir)}/` : null}
+      <span className="whitespace-nowrap">{name}</span>
+    </>
+  );
+}
+
 /**
  * Repo-relative path: faint `{dirname}/` + bright `{basename}`.
  * Tight width: middle-ellipsis the directory first. If the basename alone still

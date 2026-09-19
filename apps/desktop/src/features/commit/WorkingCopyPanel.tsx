@@ -48,6 +48,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
+import { PathTipLabel } from '@/components/FilePathLabel';
 import { commitShortcut } from './commitShortcut';
 
 export { commitShortcut };
@@ -153,7 +154,7 @@ function FileRow({
   // FilePathLabel measures an unconstrained width and never ellipsizes (#86).
   return (
     <Hint
-      label={file.path}
+      label={<PathTipLabel path={file.path} />}
       side="right"
       align="start"
       className="font-mono"
@@ -640,6 +641,33 @@ export function WorkingCopyPanel() {
     if (!useUi.getState().selectedFile && changedFiles[0]) onRowClick(changedFiles[0]);
   }, [inspectorFocusSeq, changedFiles, onRowClick]);
 
+  // Same contract as CommitDetails: land on the first file when the Working Copy
+  // is the subject and nothing is open yet (cold tip with dirty / after status).
+  const wantFirstFile = useRef(true);
+  useEffect(() => {
+    wantFirstFile.current = true;
+  }, [path]);
+  useEffect(() => {
+    if (!wantFirstFile.current || status === null) return;
+    if (useGraph.getState().selectedOid !== null) {
+      wantFirstFile.current = false;
+      return;
+    }
+    if (changedFiles.length === 0) {
+      wantFirstFile.current = false;
+      return;
+    }
+    if (useUi.getState().fileView) {
+      wantFirstFile.current = false;
+      return;
+    }
+    wantFirstFile.current = false;
+    const first = changedFiles[0];
+    showDiff(first, diffSide(first));
+    // showDiff / diffSide are stable enough for this one-shot; listing them re-fires every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, changedFiles]);
+
   useEffect(() => {
     if (commitSummaryFocusSeq === focusRequests.commitSummaryConsumed) return;
     focusRequests.commitSummaryConsumed = commitSummaryFocusSeq;
@@ -713,7 +741,11 @@ export function WorkingCopyPanel() {
         style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
         onClick={() => openConflict(file.path)}
         action={<span className={fileRowActionClass}>Resolve</span>}
-        actionHint={`Resolve ${file.path}`}
+        actionHint={
+          <>
+            Resolve <PathTipLabel path={file.path} />
+          </>
+        }
       />
     ) : (
       <FileRow

@@ -85,7 +85,7 @@ describe('FilePathLabel (#80)', () => {
     // Hint around a file row must constrain width or fit() never ellipsizes.
     const wc = readFileSync(join(desktop, 'features/commit/WorkingCopyPanel.tsx'), 'utf8');
     expect(wc).toContain('triggerClassName="min-w-0 w-full"');
-    expect(wc).toContain('label={file.path}');
+    expect(wc).toContain('label={<PathTipLabel path={file.path} />}');
 
     const row = readFileSync(join(desktop, 'components/FileListRow.tsx'), 'utf8');
     expect(row).toMatch(/w-full min-w-0/);
@@ -96,6 +96,29 @@ describe('FilePathLabel (#80)', () => {
     expect(label).toContain('truncateFilename');
     expect(label).toContain('fitName');
     expect(label).toContain('Basename alone overflows');
+  });
+
+  it('path Hint tips never wrap mid-filename', () => {
+    const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
+    expect(label).toContain('export function PathTipLabel');
+    expect(label).toContain('whitespace-nowrap');
+    expect(label).toContain('\\u200B');
+
+    for (const rel of [
+      'features/commit/WorkingCopyPanel.tsx',
+      'features/diff/DiffPanel.tsx',
+      'features/diff/RangeDiffPanel.tsx',
+      'features/blame/BlamePanel.tsx',
+      'features/conflicts/ConflictResolver.tsx',
+      'features/history/FileHistoryPanel.tsx',
+      'features/inspector/CommitDetails.tsx',
+      'features/repository/RepoDialogs.tsx',
+    ]) {
+      const src = readFileSync(join(desktop, rel), 'utf8');
+      expect(src).toContain('PathTipLabel');
+      expect(src).not.toMatch(/label=\{(?:file|target|diff)\.path\}/);
+      expect(src).not.toMatch(/label=\{file\}/);
+    }
   });
 
   it('Range Diff sorts by path like other file lists', () => {

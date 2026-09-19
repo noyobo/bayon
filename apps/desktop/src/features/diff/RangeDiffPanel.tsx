@@ -14,6 +14,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
+import { PathTipLabel } from '@/components/FilePathLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -175,7 +176,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     return (
       <Hint
         key={diff.path}
-        label={diff.path}
+        label={<PathTipLabel path={diff.path} />}
         side="left"
         align="start"
         className="font-mono"

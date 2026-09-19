@@ -130,8 +130,10 @@ function FileViewHost({
       </Suspense>
     );
   if (fileView)
+    // No spinner: Diff is warmed on idle, and large text already waits on Show Diff.
+    // A fallback spinner was a second flash after the file was already selected.
     return (
-      <Suspense fallback={<PaneFallback />}>
+      <Suspense fallback={null}>
         <DiffPanel target={fileView.target} />
       </Suspense>
     );
