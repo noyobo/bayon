@@ -1,0 +1,282 @@
+import type { FileDiff } from '@angkorgit/core';
+import { useEffect, useRef, useState } from 'react';
+import { ipc } from '@/core/ipc';
+import type { FileViewTarget } from '@/features/ui/workspace';
+import { type ExpansionKind, useExpandedDiff } from './textDiffExpansion';
+
+export interface DiffDocumentSide {
+  original: FileDiff | null;
+  shown: FileDiff | null;
+  expand: (hunkIndex: number, kind: ExpansionKind) => void;
+  expandable: boolean;
+  lineCount: number | null;
+}
+
+export interface DiffDocument {
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+  shown: FileDiff | null;
+  original: FileDiff | null;
+  expand: (hunkIndex: number, kind: ExpansionKind) => void;
+  expandable: boolean;
+  lineCount: number | null;
+  mixed: boolean;
+  sides: { unstaged: DiffDocumentSide; staged: DiffDocumentSide } | null;
+}
+
+function nonemptyDiff(diff: FileDiff | null): FileDiff | null {
+  if (!diff) return null;
+  if (
+    diff.hunks.length === 0 &&
+    diff.additions === 0 &&
+    diff.deletions === 0 &&
+    !diff.isBinary &&
+    !diff.isImage
+  ) {
+    return null;
+  }
+  return diff;
+}
+
+function documentKey(repoPath: string, target: FileViewTarget, reloadToken: number): string {
+  return [
+    repoPath,
+    target.path,
+    target.oid ?? '',
+    target.fromOid ?? '',
+    target.toOid ?? '',
+    target.oldPath ?? '',
+    target.staged ?? false,
+    reloadToken,
+  ].join('|');
+}
+
+/**
+ * Diff document — load + file text + Expand for one FileViewTarget.
+ * Keeps the previous FileDiff on screen until the next one arrives.
+ * Never clears text as a remount signal; Expand only uses text whose key matches the painted Diff.
+ */
+export function useDiffDocument({
+  repoPath,
+  target,
+  wholeFile,
+  refreshKey = '',
+  enabled = true,
+}: {
+  repoPath: string;
+  target: FileViewTarget | null;
+  wholeFile: boolean;
+  /** Extra invalidation (e.g. Working copy status signature). */
+  refreshKey?: string;
+  enabled?: boolean;
+}): DiffDocument {
+  const [reloadToken, setReloadToken] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [painted, setPainted] = useState<{
+    key: string;
+    workingCopy: boolean;
+    unstaged: FileDiff | null;
+    staged: FileDiff | null;
+    commit: FileDiff | null;
+  } | null>(null);
+  const [texts, setTexts] = useState<{
+    key: string;
+    unstaged: string | null;
+    staged: string | null;
+    commit: string | null;
+  } | null>(null);
+  const requestSeq = useRef(0);
+  const textSeq = useRef(0);
+
+  const key = enabled && repoPath && target ? documentKey(repoPath, target, reloadToken) : null;
+  const filePath = target?.path ?? '';
+  const oid = target?.oid;
+  const fromOid = target?.fromOid;
+  const toOid = target?.toOid;
+  const oldPath = target?.oldPath ?? null;
+  const staged = target?.staged ?? false;
+
+  useEffect(() => {
+    if (!key || !target) {
+      setPainted(null);
+      setTexts(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+    let cancelled = false;
+    const seq = ++requestSeq.current;
+    setLoading(true);
+    const isWorkingCopy = target.oid === undefined && !target.fromOid;
+    const isRange = !!(target.fromOid && target.toOid);
+    const t = target;
+
+    const run = async () => {
+      try {
+        if (isWorkingCopy) {
+          const [unstaged, nextStaged] = await Promise.all([
+            ipc.diffFile(repoPath, t.path, false).then(nonemptyDiff),
+            ipc.diffFile(repoPath, t.path, true).then(nonemptyDiff),
+          ]);
+          if (cancelled || seq !== requestSeq.current) return;
+          setPainted({ key, workingCopy: true, unstaged, staged: nextStaged, commit: null });
+        } else {
+          let next: FileDiff | null = null;
+          if (isRange && t.fromOid && t.toOid) {
+            const diffs = await ipc.rangeDiff(repoPath, t.fromOid, t.toOid);
+            const match = diffs.find((d) => d.path === t.path);
+            next = match ? nonemptyDiff(match) : null;
+          } else if (t.oid) {
+            next = nonemptyDiff(
+              await ipc.commitFileDiff(repoPath, t.oid, t.path, t.oldPath ?? null),
+            );
+          }
+          if (cancelled || seq !== requestSeq.current) return;
+          setPainted({
+            key,
+            workingCopy: false,
+            unstaged: null,
+            staged: null,
+            commit: next,
+          });
+        }
+        if (cancelled || seq !== requestSeq.current) return;
+        setError(null);
+      } catch (err) {
+        if (!cancelled && seq === requestSeq.current) {
+          setError(String((err as { message?: string }).message ?? err));
+          setPainted({
+            key,
+            workingCopy: isWorkingCopy,
+            unstaged: null,
+            staged: null,
+            commit: null,
+          });
+        }
+      } finally {
+        if (!cancelled && seq === requestSeq.current) setLoading(false);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+    // refreshKey invalidates Working copy after stage/discard
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, oldPath, staged]);
+
+  useEffect(() => {
+    if (!key || !target) return;
+    let cancelled = false;
+    const seq = ++textSeq.current;
+    const isWorkingCopy = target.oid === undefined && !target.fromOid;
+    const t = target;
+
+    if (isWorkingCopy) {
+      void Promise.all([
+        ipc.diffFileText(repoPath, t.path, null, false),
+        ipc.diffFileText(repoPath, t.path, null, true),
+      ])
+        .then(([unstaged, nextStaged]) => {
+          if (cancelled || seq !== textSeq.current) return;
+          setTexts({ key, unstaged, staged: nextStaged, commit: null });
+        })
+        .catch(() => {
+          if (cancelled || seq !== textSeq.current) return;
+          setTexts({ key, unstaged: null, staged: null, commit: null });
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const rev = t.oid ?? t.toOid ?? null;
+    void ipc
+      .diffFileText(repoPath, t.path, rev, t.staged ?? false)
+      .then((text) => {
+        if (cancelled || seq !== textSeq.current) return;
+        setTexts({ key, unstaged: null, staged: null, commit: text });
+      })
+      .catch(() => {
+        if (cancelled || seq !== textSeq.current) return;
+        setTexts({ key, unstaged: null, staged: null, commit: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, staged]);
+
+  const textForPaint = texts && painted && texts.key === painted.key ? texts : null;
+
+  const commitExp = useExpandedDiff(
+    painted && !painted.workingCopy ? painted.commit : null,
+    textForPaint?.commit ?? null,
+    wholeFile,
+  );
+  const unstagedExp = useExpandedDiff(
+    painted?.workingCopy ? painted.unstaged : null,
+    textForPaint?.unstaged ?? null,
+    wholeFile,
+  );
+  const stagedExp = useExpandedDiff(
+    painted?.workingCopy ? painted.staged : null,
+    textForPaint?.staged ?? null,
+    wholeFile,
+  );
+
+  const mixed = !!painted?.workingCopy && !!unstagedExp.shown && !!stagedExp.shown;
+  const preferStaged = !!target?.staged;
+
+  const primaryExp = painted?.workingCopy
+    ? preferStaged
+      ? stagedExp.shown
+        ? stagedExp
+        : unstagedExp
+      : unstagedExp.shown
+        ? unstagedExp
+        : stagedExp
+    : commitExp;
+
+  const primaryOriginal = painted?.workingCopy
+    ? preferStaged
+      ? (painted.staged ?? painted.unstaged)
+      : (painted.unstaged ?? painted.staged)
+    : (painted?.commit ?? null);
+
+  const sides = painted?.workingCopy
+    ? {
+        unstaged: {
+          original: painted.unstaged,
+          shown: unstagedExp.shown,
+          expand: unstagedExp.expand,
+          expandable: unstagedExp.expandable,
+          lineCount: unstagedExp.lineCount,
+        },
+        staged: {
+          original: painted.staged,
+          shown: stagedExp.shown,
+          expand: stagedExp.expand,
+          expandable: stagedExp.expandable,
+          lineCount: stagedExp.lineCount,
+        },
+      }
+    : null;
+
+  return {
+    loading,
+    error,
+    reload: () => setReloadToken((n) => n + 1),
+    shown: primaryExp.shown,
+    original: primaryOriginal,
+    expand: primaryExp.expand,
+    expandable: painted?.workingCopy
+      ? unstagedExp.expandable || stagedExp.expandable
+      : commitExp.expandable,
+    lineCount: primaryExp.lineCount,
+    mixed,
+    sides,
+  };
+}

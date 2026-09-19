@@ -1,9 +1,4 @@
-import {
-  type CommitInfo,
-  type FileDiff,
-  issueNumbers,
-  stripTrailingIssueParens,
-} from '@angkorgit/core';
+import { type CommitInfo, issueNumbers, stripTrailingIssueParens } from '@angkorgit/core';
 import {
   Badge,
   Button,
@@ -42,9 +37,9 @@ import { DiffMinimap } from '@/features/diff/DiffMinimap';
 import { DiffViewer } from '@/features/diff/DiffViewer';
 import { DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
+import { useDiffDocument } from '@/features/diff/diffDocument';
 import { useDiffFind } from '@/features/diff/diffSearch';
 import { wrapUnavailable } from '@/features/diff/diffShared';
-import { useExpandedDiff } from '@/features/diff/textDiffExpansion';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
@@ -105,16 +100,22 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const historySeq = useRef(0);
   const [selected, setSelected] = useState<string | null>(null);
-  const [diff, setDiff] = useState<FileDiff | null>(null);
-  const [fileText, setFileText] = useState<string | null>(null);
-  const [diffLoading, setDiffLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const listScrollRef = useRef<HTMLDivElement>(null!);
   const path = repo?.path ?? '';
-  const { shown, expand, expandable, lineCount } = useExpandedDiff(diff, fileText, fullFileDiff);
+  const doc = useDiffDocument({
+    repoPath: path,
+    target: file && selected ? { path: file, oid: selected } : null,
+    wholeFile: fullFileDiff,
+    enabled: !!file && !!selected,
+  });
+  const { shown, expand, expandable, lineCount, loading: diffLoading, error: diffError } = doc;
   const textDiff = shown && !shown.isBinary && !shown.isImage ? shown : null;
   const { findBar, search } = useDiffFind(textDiff, scrollRef, expandable ? lineCount : null);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
+  useEffect(() => {
+    if (diffError) toast.error(`Could not load diff: ${diffError}`);
+  }, [diffError]);
   const [commitMenu, setCommitMenu] = useState<{ x: number; y: number; commit: CommitInfo } | null>(
     null,
   );
@@ -191,51 +192,9 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   };
 
   useEffect(() => {
-    if (!path || !file || !selected) {
-      setDiff(null);
-      return;
-    }
-    let cancelled = false;
-    setDiffLoading(true);
-    void ipc
-      .commitFileDiff(path, selected, file)
-      .then((next) => {
-        if (cancelled) return;
-        setDiff(next);
-        scrollRef.current?.scrollTo({ top: 0 });
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        toast.error(`Could not load diff: ${(error as { message?: string }).message ?? error}`);
-        setDiff(null);
-      })
-      .finally(() => {
-        if (!cancelled) setDiffLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [path, selected, file]);
-
-  useEffect(() => {
-    if (!path || !file || !selected) {
-      setFileText(null);
-      return;
-    }
-    let cancelled = false;
-    setFileText(null);
-    void ipc
-      .diffFileText(path, file, selected, false)
-      .then((text) => {
-        if (!cancelled) setFileText(text);
-      })
-      .catch(() => {
-        if (!cancelled) setFileText(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [path, selected, file]);
+    if (!selected) return;
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [selected, file]);
 
   return (
     <section
@@ -306,11 +265,11 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
             Select a file
           </span>
         )}
-        {diff && <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />}
-        {diff && !diff.isBinary && !diff.isImage && (
+        {shown && <DiffFileSize oldBytes={shown.oldBytes} newBytes={shown.newBytes} />}
+        {shown && !shown.isBinary && !shown.isImage && (
           <span className="shrink-0 tabular-nums text-xs">
-            <span className="text-danger">−{diff.deletions}</span>{' '}
-            <span className="text-success">+{diff.additions}</span>
+            <span className="text-danger">−{shown.deletions}</span>{' '}
+            <span className="text-success">+{shown.additions}</span>
           </span>
         )}
         <Hint
@@ -475,7 +434,12 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
               )}
             </div>
             {shown && !diffLoading && (
-              <DiffMinimap diff={shown} view={diffView} scrollRef={scrollRef} />
+              <DiffMinimap
+                diff={shown}
+                view={diffView}
+                scrollRef={scrollRef}
+                newLineCount={expandable ? lineCount : null}
+              />
             )}
           </div>
         </div>
