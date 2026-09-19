@@ -26,6 +26,7 @@ describe('demo large JS deletion commit', () => {
       additions: 0,
     });
     expect(files[0].deletions).toBeGreaterThan(900);
+    expect(files.filter((f) => f.path === DEMO_LARGE_DELETE_PATH)).toHaveLength(1);
     expect(demoCommitFiles().some((f) => f.path === DEMO_LARGE_DELETE_PATH)).toBe(false);
   });
 

@@ -2201,19 +2201,22 @@ export function demoCommitFiles(oid?: string): CommitFileInfo[] {
     additions: i % 5 === 3 ? 0 : (i % 7) * 6 + 4,
     deletions: i % 4 === 1 ? 0 : (i % 5) + 1,
   }));
+  const largeDelete = isLargeDeleteCommit(oid);
   const files = [
-    ...demoCommitDiff(oid).map((diff) => ({
-      path: diff.path,
-      oldPath: diff.oldPath,
-      status: diff.status,
-      isBinary: diff.isBinary,
-      isImage: diff.isImage,
-      additions: diff.additions,
-      deletions: diff.deletions,
-    })),
+    ...demoCommitDiff(oid)
+      .filter((diff) => !largeDelete || diff.path !== DEMO_LARGE_DELETE_PATH)
+      .map((diff) => ({
+        path: diff.path,
+        oldPath: diff.oldPath,
+        status: diff.status,
+        isBinary: diff.isBinary,
+        isImage: diff.isImage,
+        additions: diff.additions,
+        deletions: diff.deletions,
+      })),
     ...extra,
   ];
-  if (isLargeDeleteCommit(oid)) {
+  if (largeDelete) {
     files.unshift({
       path: DEMO_LARGE_DELETE_PATH,
       oldPath: null,
