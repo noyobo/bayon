@@ -111,6 +111,7 @@ function DiffSide({
   hunkActions,
   onLineContextMenu,
   flashChangeIndex,
+  closeBottom = false,
 }: {
   label: string;
   shown: FileDiff;
@@ -121,9 +122,15 @@ function DiffSide({
   hunkActions?: (hunkIndex: number) => React.ReactNode;
   onLineContextMenu: (event: React.MouseEvent, info: LineMenuInfo) => void;
   flashChangeIndex?: number | null;
+  closeBottom?: boolean;
 }) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-border-subtle last:border-b-0">
+    <div
+      className={cn(
+        'flex min-h-0 min-w-0 flex-1 flex-col',
+        closeBottom && 'border-b border-border-subtle',
+      )}
+    >
       <div className="flex h-6 shrink-0 items-center border-b border-border-subtle bg-surface-raised px-3 font-mono text-[10px] leading-5 text-faint">
         {label}
       </div>
@@ -137,6 +144,7 @@ function DiffSide({
           hunkActions={hunkActions}
           onLineContextMenu={onLineContextMenu}
           flashChangeIndex={flashChangeIndex}
+          closeBottom={closeBottom}
         />
       </div>
     </div>
@@ -224,11 +232,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     : commitExp.lineCount;
   const findScrollRef = mixed ? (target.staged ? stagedScrollRef : unstagedScrollRef) : scrollRef;
   const textDiff = shown && !shown.isBinary && !shown.isImage ? shown : null;
-  const { findBar, search } = useDiffFind(
-    textDiff,
-    findScrollRef,
-    expandable && !fullFileDiff ? lineCount : null,
-  );
+  const { findBar, search } = useDiffFind(textDiff, findScrollRef, expandable ? lineCount : null);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, findScrollRef);
   const [commitFileList, setCommitFileList] = useState<CommitFileInfo[]>([]);
   const commitFiles = commitFileList.map((f) => f.path);
@@ -768,9 +772,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         {findBar}
         {selectAllOverlay}
         {mixed && unstagedExp.shown && stagedExp.shown ? (
-          <Fragment>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
             <DiffSide
               label="Unstaged"
+              closeBottom
               shown={unstagedExp.shown}
               scrollRef={unstagedScrollRef}
               search={target.staged ? undefined : search}
@@ -791,7 +796,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               onLineContextMenu={(e, info) => openLineMenu(e, info, true)}
               flashChangeIndex={target.staged ? flashChangeIndex : null}
             />
-          </Fragment>
+          </div>
         ) : (
           <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
             {loadError ? (

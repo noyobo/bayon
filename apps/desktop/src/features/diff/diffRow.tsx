@@ -35,7 +35,10 @@ export function seam(edge: 'top' | 'bottom' | 'both', bg = 'bg-surface-raised'):
   return cn(bg, edge === 'top' ? top : edge === 'bottom' ? bottom : both);
 }
 
-export function hunkRule(flushTop: boolean): string {
+/** Skip an edge that already has a neighbor's rule, so two hairlines don't read as 2px. */
+export function hunkRule(flushTop: boolean, flushBottom = false): string {
+  if (flushTop && flushBottom) return 'bg-surface-raised';
+  if (flushBottom) return seam('top');
   return seam(flushTop ? 'bottom' : 'both');
 }
 

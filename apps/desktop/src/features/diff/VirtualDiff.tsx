@@ -139,6 +139,10 @@ function appendEofRow(
 }
 
 export function isDiffFullyExpanded(diff: FileDiff, newLineCount?: number | null): boolean {
+  if (diff.isBinary || diff.isImage || diff.hunks.length === 0) return false;
+  // New and deleted diffs are the whole file. A short or fully expanded edit is
+  // whole when the last hunk already reaches the known line count.
+  if (diff.status === 'new' || diff.status === 'deleted') return true;
   const last = diff.hunks.at(-1);
   return !!(newLineCount != null && last && last.newStart + last.newLines - 1 >= newLineCount);
 }
@@ -272,6 +276,8 @@ interface CommonProps<TRow extends FlatRow = FlatRow> {
   hoverHunk?: number | null;
   flashLines?: Set<DiffLine> | null;
   commentEpoch?: number;
+  /** Pane already draws the bottom rule — last row must not add another. */
+  closeBottom?: boolean;
 }
 
 const EXPAND_LABEL: Record<ExpandButton, string> = {
@@ -359,11 +365,13 @@ function rowShell(
   hoverHunk: number | null,
   flashLines?: Set<DiffLine> | null,
   flushTop = false,
+  flushBottom = false,
 ): string {
   const tint = overlayTint(
     (row.kind !== 'expand' && row.hunkIndex === hoverHunk) || rowFlashed(row, flashLines),
   );
-  if (row.kind === 'header' || row.kind === 'expand') return cn(hunkRule(flushTop), tint);
+  if (row.kind === 'header' || row.kind === 'expand')
+    return cn(hunkRule(flushTop, flushBottom), tint);
   if (row.kind === 'eof') return eofRule();
   if (row.kind === 'line') return cn(lineBg(row.line.kind), tint);
   return tint;
@@ -653,6 +661,7 @@ export function VirtualInlineDiff({
   hoverHunk = null,
   flashLines = null,
   commentEpoch,
+  closeBottom = false,
 }: CommonProps<InlineFlatRow>) {
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
   const items = virtualizer.getVirtualItems();
@@ -682,7 +691,13 @@ export function VirtualInlineDiff({
               key={item.key}
               className={cn(
                 'absolute left-0 flex w-full',
-                rowShell(row, hoverHunk, flashLines, item.index === 0),
+                rowShell(
+                  row,
+                  hoverHunk,
+                  flashLines,
+                  item.index === 0,
+                  closeBottom && item.index === rows.length - 1,
+                ),
               )}
               style={placedRow(item.start, item.size)}
             >
@@ -738,7 +753,13 @@ export function VirtualInlineDiff({
                 key={item.key}
                 className={cn(
                   'absolute left-0 w-full',
-                  rowShell(row, hoverHunk, flashLines, item.index === 0),
+                  rowShell(
+                    row,
+                    hoverHunk,
+                    flashLines,
+                    item.index === 0,
+                    closeBottom && item.index === rows.length - 1,
+                  ),
                 )}
                 style={placedRow(item.start, item.size)}
               />
@@ -836,6 +857,7 @@ function SplitHalf({
   flashLines = null,
   commentEpoch,
   paintOf,
+  closeBottom = false,
 }: CommonProps<SplitFlatRow> & {
   items: DiffVirtualItem[];
   total: number;
@@ -845,7 +867,7 @@ function SplitHalf({
   layerRef: React.RefObject<HTMLDivElement>;
   paintOf: (content: string) => string;
 }) {
-  const bgOf = (row: FlatRow, flushTop = false): string => {
+  const bgOf = (row: FlatRow, flushTop = false, flushBottom = false): string => {
     const hovered = row.kind !== 'expand' && row.hunkIndex === hoverHunk;
     const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
     const flashed = !!line && !!flashLines?.has(line);
@@ -855,7 +877,8 @@ function SplitHalf({
           ? side === 'old' && hovered
           : !!line && line.kind === (side === 'old' ? 'deletion' : 'addition')),
     );
-    if (row.kind === 'header' || row.kind === 'expand') return cn(hunkRule(flushTop), tint);
+    if (row.kind === 'header' || row.kind === 'expand')
+      return cn(hunkRule(flushTop, flushBottom), tint);
     if (row.kind === 'eof') return eofRule();
     if (row.kind !== 'pair') return tint;
     if (!line) return 'bg-surface-raised';
@@ -864,6 +887,8 @@ function SplitHalf({
       tint,
     );
   };
+  const ruled = (row: FlatRow, index: number) =>
+    bgOf(row, index === 0, closeBottom && index === rows.length - 1);
 
   return (
     <div
@@ -883,7 +908,7 @@ function SplitHalf({
           return (
             <div
               key={item.key}
-              className={cn('absolute left-0 w-full', bgOf(row, item.index === 0))}
+              className={cn('absolute left-0 w-full', ruled(row, item.index))}
               style={placedRow(item.start, item.size)}
             >
               {line && (
@@ -925,7 +950,7 @@ function SplitHalf({
             return (
               <div
                 key={item.key}
-                className={cn('absolute left-0 w-full', bgOf(row, item.index === 0))}
+                className={cn('absolute left-0 w-full', ruled(row, item.index))}
                 style={placedRow(item.start, item.size)}
               />
             );

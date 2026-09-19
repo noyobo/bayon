@@ -113,11 +113,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const path = repo?.path ?? '';
   const { shown, expand, expandable, lineCount } = useExpandedDiff(diff, fileText, fullFileDiff);
   const textDiff = shown && !shown.isBinary && !shown.isImage ? shown : null;
-  const { findBar, search } = useDiffFind(
-    textDiff,
-    scrollRef,
-    expandable && !fullFileDiff ? lineCount : null,
-  );
+  const { findBar, search } = useDiffFind(textDiff, scrollRef, expandable ? lineCount : null);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
   const [commitMenu, setCommitMenu] = useState<{ x: number; y: number; commit: CommitInfo } | null>(
     null,
@@ -454,7 +450,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                   scrollRef={scrollRef}
                   search={search}
                   onExpand={expandable && !fullFileDiff ? expand : undefined}
-                  newLineCount={expandable && !fullFileDiff ? lineCount : null}
+                  newLineCount={expandable ? lineCount : null}
                   onLineContextMenu={(e, info) => {
                     e.preventDefault();
                     setLineMenu({

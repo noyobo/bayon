@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
+import { hunkRule } from '../../apps/desktop/src/features/diff/diffRow';
 import {
   DEFAULT_EXPAND_STEP,
   expandClickTarget,
@@ -13,6 +14,9 @@ import {
   EXPAND_H,
   expandRowHeight,
   flatRowHeight,
+  flattenInlineDiff,
+  flattenSplitDiff,
+  isDiffFullyExpanded,
   LINE_H,
 } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
@@ -235,6 +239,40 @@ describe('expandTextDiffHunk', () => {
     expect(result?.hunks[0].lines.at(-1)).toEqual(line(28, 28, 'L28'));
     expect(result?.hunks[1].newStart).toBe(nextStart);
     expect(result?.hunks[1].newLines).toBe(4);
+  });
+});
+
+describe('isDiffFullyExpanded', () => {
+  it('shows EOF for a new file, a deleted file, a short file, and a fully expanded file', () => {
+    const added = file(
+      [hunk(0, 0, 1, 3, [line(1, 0, 'a'), line(2, 0, 'b'), line(3, 0, 'c')])],
+      'new',
+    );
+    expect(isDiffFullyExpanded(added, null)).toBe(true);
+    expect(flattenInlineDiff(added).at(-1)?.kind).toBe('eof');
+    expect(flattenSplitDiff(added).at(-1)?.kind).toBe('eof');
+
+    expect(isDiffFullyExpanded(file([hunk(1, 4, 0, 0)], 'deleted'), null)).toBe(true);
+
+    const short = file([hunk(1, 5, 1, 5, [line(5, 5, 'end')])]);
+    expect(isDiffFullyExpanded(short, 5)).toBe(true);
+    expect(flattenInlineDiff(short, 5).at(-1)?.kind).toBe('eof');
+    expect(isDiffFullyExpanded(short, null)).toBe(false);
+
+    const partial = file([hunk(40, 8, 40, 8)]);
+    expect(isDiffFullyExpanded(partial, 80)).toBe(false);
+    const whole = expandWholeTextDiff(file([hunk(21, 2, 21, 2, [line(21, 21, 'L21')])]), numbered);
+    expect(isDiffFullyExpanded(whole, numbered.length)).toBe(true);
+    expect(flattenInlineDiff(whole, numbered.length).at(-1)?.kind).toBe('eof');
+  });
+
+  it('drops the edge that would stack with the neighbor rule', () => {
+    expect(hunkRule(true)).toContain('inset_0_-1px_0');
+    expect(hunkRule(true)).not.toContain('inset_0_1px_0');
+    expect(hunkRule(false, true)).toContain('inset_0_1px_0');
+    expect(hunkRule(false, true)).not.toContain('inset_0_-1px_0');
+    expect(hunkRule(false)).toContain('inset_0_1px_0');
+    expect(hunkRule(false)).toContain('inset_0_-1px_0');
   });
 });
 

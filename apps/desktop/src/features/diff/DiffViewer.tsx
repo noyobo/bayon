@@ -337,6 +337,7 @@ export function DiffViewer({
   onExpand,
   newLineCount,
   flashChangeIndex = null,
+  closeBottom = false,
 }: {
   diff: FileDiff;
   scrollRef?: React.RefObject<HTMLDivElement>;
@@ -346,6 +347,8 @@ export function DiffViewer({
   onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
   newLineCount?: number | null;
   flashChangeIndex?: number | null;
+  /** Parent pane already draws the bottom rule. */
+  closeBottom?: boolean;
 }) {
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
@@ -426,6 +429,7 @@ export function DiffViewer({
       hoverHunk,
       flashLines,
       commentEpoch,
+      closeBottom,
     };
     const expansionLineCount = newLineCount;
     return split ? (
@@ -486,7 +490,7 @@ export function DiffViewer({
         .map((g) => (
           <div
             key={`expand-end-${g.buttons.join('-')}`}
-            className={cn('flex', showEof ? seam('top') : hunkRule(false))}
+            className={cn('flex', showEof ? seam('top') : hunkRule(false, closeBottom))}
             style={rowStyle(expandRowHeight(g.buttons))}
           >
             <ExpandBar hunkIndex={g.hunkIndex} buttons={g.buttons} onExpand={onExpand!} />
