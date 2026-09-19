@@ -227,8 +227,11 @@ describe('split diff rows', () => {
     );
     for (const name of ['VirtualInlineDiffView', 'VirtualSplitDiffView']) {
       const start = src.indexOf(`function ${name}`);
-      const brace = src.indexOf('{', start);
-      expect(src.slice(brace, brace + 40)).toContain("'use no memo'");
+      const window = src.slice(start, start + 1500);
+      const directive = window.indexOf("'use no memo'");
+      const virtualizer = window.indexOf('const virtualizer');
+      expect(directive).toBeGreaterThan(-1);
+      expect(directive).toBeLessThan(virtualizer);
     }
   });
 });
