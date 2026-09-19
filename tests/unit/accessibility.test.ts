@@ -463,7 +463,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).not.toContain('data-island-mode');
     expect(graph).toContain('listFocusRef.current?.focus({ preventScroll: true })');
     expect(graph).toContain('g.select(next.oid, fileViewFollowMode(further != null))');
-    expect(graph).toContain('flushInspector()');
+    expect(graph).toContain("useGraph.getState().setSelection(selectedOid, selectedOids, 'now')");
   });
 
   it('Reorder mode toggle and grip-only drag handles are named', () => {

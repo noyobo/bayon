@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useRef } from 'react';
 
+/** Idle delay before File view / Inspector trails the list cursor (ADR-0008 / ADR-0019). */
 export const FILE_VIEW_FOLLOW_MS = 80;
 
 export type FileViewFollowMode = 'now' | 'idle';

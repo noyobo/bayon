@@ -227,8 +227,7 @@ export function CommitGraph() {
   } | null>(null);
 
   const applyGraphSelection = (selectedOid: string | null, selectedOids: string[]) => {
-    useGraph.setState({ selectedOid, selectedOids, locatedOid: null });
-    useGraph.getState().flushInspector();
+    useGraph.getState().setSelection(selectedOid, selectedOids, 'now');
   };
 
   const clearReorderDrag = () => {

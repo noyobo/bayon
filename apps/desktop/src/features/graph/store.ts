@@ -87,6 +87,15 @@ interface GraphState {
   stepFind: (path: string, direction: 1 | -1) => Promise<string | null>;
   revealCommit: (path: string, oid: string) => Promise<boolean>;
   select: (oid: string | null, mode?: FileViewFollowMode) => void;
+  /**
+   * Sole Graph selection write: highlight + MultiDiff sync + inspector trail.
+   * Prefer this (or `select`) over `setState({ selectedOid })`.
+   */
+  setSelection: (
+    selectedOid: string | null,
+    selectedOids: string[],
+    mode?: FileViewFollowMode,
+  ) => void;
   /** Tip of the list: WIP when dirty, otherwise the first commit. Scrolls to top. */
   selectHome: () => void;
   flushInspector: () => void;
@@ -373,6 +382,12 @@ export const useGraph = create<GraphState>((set, get) => {
       );
     },
 
+    setSelection: (selectedOid, selectedOids, mode = 'now') => {
+      set({ selectedOid, selectedOids, locatedOid: null });
+      syncMultiDiffForSelection(get, selectedOid);
+      trailInspector(get, set, selectedOid, mode);
+    },
+
     select: (oid, mode = 'now') => {
       set((s) => {
         const base = {
@@ -390,11 +405,7 @@ export const useGraph = create<GraphState>((set, get) => {
         };
       });
       syncMultiDiffForSelection(get, oid);
-      inspectorFollow.follow(() => {
-        if (get().selectedOid !== oid) return;
-        if (get().inspectorOid === oid) return;
-        set({ inspectorOid: oid });
-      }, mode);
+      trailInspector(get, set, oid, mode);
     },
 
     selectHome: () => {
@@ -404,43 +415,50 @@ export const useGraph = create<GraphState>((set, get) => {
     },
 
     flushInspector: () => {
-      const oid = get().selectedOid;
-      inspectorFollow.follow(() => {
-        if (get().selectedOid !== oid) return;
-        if (get().inspectorOid === oid) return;
-        set({ inspectorOid: oid });
-      }, 'now');
+      trailInspector(get, set, get().selectedOid, 'now');
     },
 
     clearPendingScroll: () => set({ pendingScrollIndex: null }),
 
     toggleSelect: (oid) => {
-      set((s) => ({
-        selectedOid: oid,
-        locatedOid: null,
-        selectedOids: s.selectedOids.includes(oid)
-          ? s.selectedOids.filter((o) => o !== oid)
-          : [...s.selectedOids, oid],
-      }));
-      syncMultiDiffForSelection(get, oid);
-      get().flushInspector();
+      const s = get();
+      const selectedOids = s.selectedOids.includes(oid)
+        ? s.selectedOids.filter((o) => o !== oid)
+        : [...s.selectedOids, oid];
+      get().setSelection(oid, selectedOids, 'now');
     },
 
     rangeSelect: (oid) => {
-      set((s) => {
-        const anchorIdx = s.selectedOid ? s.commits.findIndex((c) => c.oid === s.selectedOid) : -1;
-        const clickedIdx = s.commits.findIndex((c) => c.oid === oid);
-        if (clickedIdx < 0) return s;
-        if (anchorIdx < 0) return { selectedOid: oid, selectedOids: [oid] };
-        const [lo, hi] =
-          anchorIdx <= clickedIdx ? [anchorIdx, clickedIdx] : [clickedIdx, anchorIdx];
-        return { selectedOids: s.commits.slice(lo, hi + 1).map((c) => c.oid) };
-      });
-      syncMultiDiffForSelection(get, oid);
-      get().flushInspector();
+      const s = get();
+      const anchorIdx = s.selectedOid ? s.commits.findIndex((c) => c.oid === s.selectedOid) : -1;
+      const clickedIdx = s.commits.findIndex((c) => c.oid === oid);
+      if (clickedIdx < 0) return;
+      if (anchorIdx < 0) {
+        get().setSelection(oid, [oid], 'now');
+        return;
+      }
+      const [lo, hi] = anchorIdx <= clickedIdx ? [anchorIdx, clickedIdx] : [clickedIdx, anchorIdx];
+      get().setSelection(
+        s.selectedOid,
+        s.commits.slice(lo, hi + 1).map((c) => c.oid),
+        'now',
+      );
     },
   };
 });
+
+function trailInspector(
+  get: () => { selectedOid: string | null; inspectorOid: string | null },
+  set: (partial: { inspectorOid: string | null }) => void,
+  oid: string | null,
+  mode: FileViewFollowMode,
+) {
+  inspectorFollow.follow(() => {
+    if (get().selectedOid !== oid) return;
+    if (get().inspectorOid === oid) return;
+    set({ inspectorOid: oid });
+  }, mode);
+}
 
 /** One real HEAD row, before `history_list` replaces it. Lane 0 is that commit. */
 export function seedGraphTip(path: string, tip: CommitInfo, selectOid: string | null): void {
