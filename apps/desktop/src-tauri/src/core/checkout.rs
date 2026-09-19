@@ -10,7 +10,7 @@
 //! it. This module rewrites those paths through git's own plumbing, then fires
 //! the `post-checkout` hook libgit2 likewise skips.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::process::Stdio;
 
@@ -82,31 +82,82 @@ fn owned_by_driver(repo: &Repository, path: &str, drivers: &[String]) -> bool {
 /// content by comparing against the index blob and this content is a different
 /// one. Filter such bytes on the way out instead.
 pub fn smudged(repo: &Repository, path: &str, oid: Oid) -> AppResult<Vec<u8>> {
-    let raw = repo.find_blob(oid)?.content().to_vec();
-    let Some(workdir) = repo.workdir() else {
-        return Ok(raw);
+    let Some(mut command) = filter_command(repo, path, oid) else {
+        return Ok(repo.find_blob(oid)?.content().to_vec());
     };
+    let output = command
+        .output()
+        .map_err(|e| AppError::other(format!("could not run git to apply smudge filters: {e}")))?;
+    if !output.status.success() {
+        return Err(failed(path, &output.stderr));
+    }
+    Ok(output.stdout)
+}
+
+/// Like [`smudged`], but gives up once the filtered content passes `limit`
+/// rather than buffering the whole thing. Displaying a blob is bounded work;
+/// a Git LFS asset is exactly the case where the blob is tiny and what it
+/// stands for is not.
+pub fn smudged_capped(
+    repo: &Repository,
+    path: &str,
+    oid: Oid,
+    limit: usize,
+) -> AppResult<Option<Vec<u8>>> {
+    let Some(mut command) = filter_command(repo, path, oid) else {
+        let blob = repo.find_blob(oid)?;
+        return Ok((blob.size() <= limit).then(|| blob.content().to_vec()));
+    };
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| AppError::other(format!("could not run git to apply smudge filters: {e}")))?;
+    let mut content = Vec::new();
+    if let Some(stdout) = child.stdout.take() {
+        // One past the limit is enough to know it was exceeded, and stops the
+        // read from following an arbitrarily large asset.
+        std::io::Read::take(stdout, limit as u64 + 1).read_to_end(&mut content)?;
+    }
+    if content.len() > limit {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Ok(None);
+    }
+    let output = child
+        .wait_with_output()
+        .map_err(|e| AppError::other(format!("could not apply smudge filters: {e}")))?;
+    if !output.status.success() {
+        return Err(failed(path, &output.stderr));
+    }
+    Ok(Some(content))
+}
+
+fn failed(path: &str, stderr: &[u8]) -> AppError {
+    AppError::other(format!(
+        "could not apply the smudge filter to {path}:\n{}",
+        String::from_utf8_lossy(stderr).trim()
+    ))
+}
+
+/// The command that turns this blob into working-copy bytes, or `None` when no
+/// driver owns the path and the blob is already what git would write.
+fn filter_command(repo: &Repository, path: &str, oid: Oid) -> Option<std::process::Command> {
+    let workdir = repo.workdir()?;
     let drivers = smudge_drivers(repo);
     if drivers.is_empty() || !owned_by_driver(repo, path, &drivers) {
-        return Ok(raw);
+        return None;
     }
-    let output = crate::proc::git()
+    let mut command = crate::proc::git();
+    command
         .args([
             "cat-file",
             "--filters",
             &format!("--path={path}"),
             &oid.to_string(),
         ])
-        .current_dir(workdir)
-        .output()
-        .map_err(|e| AppError::other(format!("could not run git to apply smudge filters: {e}")))?;
-    if !output.status.success() {
-        return Err(AppError::other(format!(
-            "could not apply the smudge filter to {path}:\n{}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        )));
-    }
-    Ok(output.stdout)
+        .current_dir(workdir);
+    Some(command)
 }
 
 /// Paths a smudge driver owns whose working copy is still the verbatim blob.

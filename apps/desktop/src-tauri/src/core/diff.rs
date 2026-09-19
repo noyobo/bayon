@@ -100,15 +100,14 @@ fn hunks_from_patch(patch: &Patch) -> AppResult<(Vec<DiffHunk>, u32, u32)> {
 
 const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 
-fn blob_base64(repo: &Repository, oid: git2::Oid) -> Option<String> {
+/// Smudged, because in a Git LFS repository the blob is pointer text and would
+/// reach the webview as an image that cannot decode.
+fn blob_base64(repo: &Repository, path: &str, oid: git2::Oid) -> Option<String> {
     if oid.is_zero() {
         return None;
     }
-    let blob = repo.find_blob(oid).ok()?;
-    if blob.content().len() > MAX_IMAGE_BYTES {
-        return None;
-    }
-    Some(base64::engine::general_purpose::STANDARD.encode(blob.content()))
+    let bytes = super::checkout::smudged_capped(repo, path, oid, MAX_IMAGE_BYTES).ok()??;
+    Some(base64::engine::general_purpose::STANDARD.encode(bytes))
 }
 
 fn workdir_base64(repo: &Repository, path: &str) -> Option<String> {
@@ -185,11 +184,12 @@ fn file_diff_from(
     };
 
     let (old_image, new_image) = if is_image {
-        let old = blob_base64(repo, delta.old_file().id());
+        let old_side = old_path.as_deref().unwrap_or(&new_path);
+        let old = blob_base64(repo, old_side, delta.old_file().id());
         let new = if workdir_new {
             workdir_base64(repo, &new_path)
         } else {
-            blob_base64(repo, delta.new_file().id())
+            blob_base64(repo, &new_path, delta.new_file().id())
         };
         (old, new)
     } else {
@@ -406,12 +406,9 @@ fn decode_expand_text(bytes: &[u8]) -> Option<String> {
     String::from_utf8(bytes.to_vec()).ok()
 }
 
-fn blob_text(repo: &Repository, oid: git2::Oid) -> Option<String> {
-    let blob = repo.find_blob(oid).ok()?;
-    if blob.is_binary() {
-        return None;
-    }
-    decode_expand_text(blob.content())
+fn blob_text(repo: &Repository, path: &str, oid: git2::Oid) -> Option<String> {
+    let bytes = super::checkout::smudged_capped(repo, path, oid, MAX_EXPAND_BYTES).ok()??;
+    decode_expand_text(&bytes)
 }
 
 /// New-side file text for Expand / Show whole file. `None` if missing, binary, or >1MB.
@@ -427,14 +424,14 @@ pub fn file_text(
         let Ok(entry) = commit.tree()?.get_path(std::path::Path::new(file)) else {
             return Ok(None);
         };
-        return Ok(blob_text(&repo, entry.id()));
+        return Ok(blob_text(&repo, file, entry.id()));
     }
     if staged {
         let index = repo.index()?;
         let Some(entry) = index.get_path(std::path::Path::new(file), 0) else {
             return Ok(None);
         };
-        return Ok(blob_text(&repo, entry.id));
+        return Ok(blob_text(&repo, file, entry.id));
     }
     let Some(workdir) = repo.workdir() else {
         return Ok(None);

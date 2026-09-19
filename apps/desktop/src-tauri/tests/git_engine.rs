@@ -4297,7 +4297,9 @@ fn stash_restore_files_runs_the_smudge_filter() {
 
 #[cfg(unix)]
 fn install_hook(repo: &TempRepo, name: &str, body: &str) {
-    let hook = std::path::Path::new(repo.path()).join(".git/hooks").join(name);
+    let hook = std::path::Path::new(repo.path())
+        .join(".git/hooks")
+        .join(name);
     std::fs::write(&hook, format!("#!/bin/sh\n{body}\n")).unwrap();
     make_executable(&hook);
 }
@@ -4325,7 +4327,11 @@ fn amend_tells_prepare_commit_msg_which_commit_it_replaces() {
     let repo = TempRepo::new();
     repo.write("a.txt", "one\n");
     let first = commit_all(&repo, "first");
-    install_hook(&repo, "prepare-commit-msg", "printf '%s %s' \"$2\" \"$3\" > source.log");
+    install_hook(
+        &repo,
+        "prepare-commit-msg",
+        "printf '%s %s' \"$2\" \"$3\" > source.log",
+    );
 
     repo.write("a.txt", "two\n");
     core::stage_all(repo.path()).unwrap();
@@ -4348,7 +4354,11 @@ fn a_merge_commit_runs_pre_merge_commit_instead_of_pre_commit() {
     commit_all(&repo, "master");
 
     install_hook(&repo, "pre-commit", "printf 'pre-commit ' >> ran.log");
-    install_hook(&repo, "pre-merge-commit", "printf 'pre-merge-commit ' >> ran.log");
+    install_hook(
+        &repo,
+        "pre-merge-commit",
+        "printf 'pre-merge-commit ' >> ran.log",
+    );
 
     let outcome = core::merge(repo.path(), "feature", true).unwrap();
 
@@ -4357,5 +4367,52 @@ fn a_merge_commit_runs_pre_merge_commit_instead_of_pre_commit() {
         repo.read("ran.log"),
         "pre-merge-commit ",
         "git splits these two so a staged-file linter does not fire on a merge"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn file_text_from_a_commit_runs_the_smudge_filter() {
+    let repo = TempRepo::new();
+    install_pointer_filter(&repo);
+    repo.write("asset.bin", "REAL base\n");
+    let oid = cli_commit_all(&repo, "base");
+
+    let text = core::file_text(repo.path(), "asset.bin", Some(&oid), false).unwrap();
+
+    assert_eq!(
+        text.as_deref(),
+        Some("REAL base\n"),
+        "showing a stored file must not show the pointer standing in for it"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_filter_expanding_past_the_display_cap_is_given_up_on() {
+    let repo = TempRepo::new();
+    core::set_config(
+        Some(repo.path()),
+        "filter.big.smudge",
+        "yes 0123456789 | head -200000",
+        false,
+    )
+    .unwrap();
+    repo.write(".gitattributes", "*.big filter=big\n");
+    repo.write("x.big", "tiny\n");
+    let oid = cli_commit_all(&repo, "base");
+
+    // Over 2 MB arriving through a 64 KB pipe. The read has to stop at the cap
+    // and kill the child, not sit waiting on a writer that can never finish.
+    assert_eq!(
+        core::file_text(repo.path(), "x.big", Some(&oid), false).unwrap(),
+        None
+    );
+    assert_eq!(
+        core::file_text(repo.path(), ".gitattributes", Some(&oid), false)
+            .unwrap()
+            .as_deref(),
+        Some("*.big filter=big\n"),
+        "an unfiltered path in the same repository still comes back"
     );
 }
