@@ -44,29 +44,61 @@ function canvasHex(theme: Theme): string {
   return THEMES.find((t) => t.id === theme)?.swatch.bg ?? '#1e150d';
 }
 
+/** What `window-chrome.json` and `angkorgit-chrome` remember for the next cold start. */
+export type BootChrome = {
+  background?: string;
+  followSystem?: boolean;
+  light?: string;
+  dark?: string;
+};
+
 /**
- * Live HSL triplet for a token, or null while it is still an unsubstituted `var()`.
- * The shell composes its own alphas, so the raw triplet travels, not `hsl(…)`.
+ * Canvas for the first paint. Follow system uses the pair side that matches the
+ * OS right now; a locked theme ignores the OS and keeps `background`.
  */
-function token(name: string): string | null {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return !raw || raw.includes('var(') ? null : raw;
+export function bootCanvas(chrome: BootChrome, prefersDark: boolean): string | null {
+  if (chrome.followSystem && chrome.light && chrome.dark) {
+    return prefersDark ? chrome.dark : chrome.light;
+  }
+  return chrome.background ?? null;
 }
 
 /**
- * Hand the next cold start the colors it needs before any JS runs: Rust paints the
- * window and webview with the canvas, the inline boot shell paints the panes.
+ * Hand the next cold start the canvas it paints before any JS runs. Follow system
+ * stores both pair sides so a later launch can match the OS, not the side at quit.
  */
 export function rememberWindowChrome(theme: Theme): void {
-  const background = canvasHex(theme);
-  const island = token('--island') ?? token('--surface');
-  const fg = token('--foreground');
+  const settings = readPersistedSettings();
+  const followSystem = settings.followSystem === true;
+  const anchor = settings.theme ?? theme;
+  const pairId = settings.themePairId ?? null;
+  const light = canvasHex(themeForSystem(anchor, pairId, false));
+  const dark = canvasHex(themeForSystem(anchor, pairId, true));
+  const locked = canvasHex(theme);
+  const background =
+    bootCanvas(
+      { background: locked, followSystem, light, dark },
+      window.matchMedia('(prefers-color-scheme: dark)').matches,
+    ) ?? locked;
   try {
-    localStorage.setItem(CHROME_KEY, JSON.stringify({ background, island, fg }));
+    localStorage.setItem(
+      CHROME_KEY,
+      JSON.stringify({
+        background,
+        followSystem,
+        light: followSystem ? light : undefined,
+        dark: followSystem ? dark : undefined,
+      }),
+    );
   } catch {
     // Private mode / quota — the shell falls back to its built-in colors.
   }
-  void saveWindowChrome(background);
+  void saveWindowChrome({
+    background,
+    followSystem,
+    light: followSystem ? light : null,
+    dark: followSystem ? dark : null,
+  });
 }
 
 /**
@@ -98,6 +130,7 @@ export function dismissBootShell(entry: string): void {
 /** Paint document + native window chrome to match the active theme canvas. */
 export async function syncWindowChrome(theme: Theme): Promise<void> {
   const hex = canvasHex(theme);
+  document.documentElement.style.setProperty('--boot-canvas', hex);
   document.documentElement.style.background = hex;
   document.documentElement.style.colorScheme = THEMES.find((t) => t.id === theme)?.base ?? 'dark';
   if (document.body) document.body.style.background = hex;

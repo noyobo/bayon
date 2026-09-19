@@ -234,7 +234,8 @@ export function App() {
       const target = followSystem ? themeForSystem(theme, themePairId, mediaQuery.matches) : theme;
       applyTheme(document.documentElement, target);
       void syncWindowChrome(target);
-      // Committed theme only — the next cold start opens in this canvas.
+      // Follow system stores both pair canvases so the next cold start matches the
+      // OS now, not the side that happened to be open at quit.
       rememberWindowChrome(target);
       if (followSystem && target !== theme) useSettings.setState({ theme: target });
     };

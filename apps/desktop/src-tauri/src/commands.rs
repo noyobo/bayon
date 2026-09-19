@@ -1157,13 +1157,25 @@ pub fn reveal_main_window(app: AppHandle) -> AppResult<()> {
     Ok(())
 }
 
-/// Remember the active theme canvas so the next launch paints its first frame in
-/// that color instead of a hardcoded one.
+/// Remember the theme canvas so the next launch paints its first frame in that
+/// color. Follow system also stores both pair canvases; Rust picks the live side.
 #[tauri::command]
-pub fn window_chrome_set(app: AppHandle, background: String) -> Result<(), String> {
+#[allow(non_snake_case)]
+pub fn window_chrome_set(
+    app: AppHandle,
+    background: String,
+    follow_system: Option<bool>,
+    light: Option<String>,
+    dark: Option<String>,
+) -> Result<(), String> {
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let body = serde_json::json!({ "background": background });
+    let body = serde_json::json!({
+        "background": background,
+        "followSystem": follow_system.unwrap_or(false),
+        "light": light,
+        "dark": dark,
+    });
     std::fs::write(
         dir.join(crate::window_boot::CHROME_FILENAME),
         serde_json::to_vec(&body).map_err(|e| e.to_string())?,

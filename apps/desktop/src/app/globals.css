@@ -19,10 +19,13 @@ body,
 #root {
   height: 100%;
   overflow: hidden;
+  /* Keep the index.html boot canvas until bootTheme paints an inline hex.
+     Do not @apply bg-canvas here — that flashed the hardcoded theme class. */
+  background: var(--boot-canvas, #1e150d);
 }
 
 body {
-  @apply bg-canvas font-sans text-sm text-foreground antialiased;
+  @apply font-sans text-sm text-foreground antialiased;
   font-feature-settings:
     "liga" 1,
     "calt" 1,

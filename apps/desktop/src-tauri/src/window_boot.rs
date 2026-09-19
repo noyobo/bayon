@@ -10,13 +10,12 @@ use std::time::Instant;
 
 use serde::Deserialize;
 use tauri::utils::config::Color;
-use tauri::{
-    App, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, WebviewWindowBuilder,
-};
+use tauri::{App, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_window_state::DEFAULT_FILENAME;
 
-/// Canvas hex of the theme the user last had open, so the pre-paint frame is not
-/// a hardcoded dusk (or white) rectangle. Written by the frontend on theme change.
+/// Theme canvas for the pre-paint frame. A locked theme is one `background`.
+/// Follow system also stores both pair canvases; the live OS side is chosen here,
+/// before `show`, so the window does not open in yesterday's appearance.
 pub const CHROME_FILENAME: &str = "window-chrome.json";
 /// Workspace tab paths from the last session. Tip Frame stamps the repo that
 /// Rust `boot_stamp` selects from these tabs (and recents) — the frontend does
@@ -36,12 +35,26 @@ struct SavedWindow {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct SavedChrome {
     background: String,
+    #[serde(default)]
+    follow_system: bool,
+    #[serde(default)]
+    light: Option<String>,
+    #[serde(default)]
+    dark: Option<String>,
 }
 
 pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
     let saved = load_saved_main(app);
+    let chrome = load_saved_chrome(app);
+    let prefers = system_prefers_dark();
+    // None when follow-system is on but this platform cannot see the OS yet.
+    // The page then uses matchMedia; we correct the window after it exists.
+    let launch_canvas = chrome
+        .as_ref()
+        .and_then(|saved| launch_canvas(saved, prefers));
     let window = if let Some(existing) = app.get_webview_window("main") {
         // Platform conf merge can still auto-create; reuse and size it.
         existing
@@ -54,13 +67,33 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
             .cloned()
             .expect("tauri.conf.json must define a main window");
         let mut builder = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-        if let Some(color) = load_saved_chrome(app) {
+        let paint = launch_canvas
+            .as_deref()
+            .or(chrome.as_ref().map(|saved| saved.background.as_str()));
+        if let Some(color) = paint.and_then(parse_hex) {
             builder = builder.background_color(color);
         }
         // Lynx-style initData: HEAD tip is in the page before the bundle evaluates.
-        builder = builder.initialization_script(boot_script(app));
+        builder = builder.initialization_script(boot_script(app, launch_canvas.as_deref()));
         builder.build()?
     };
+
+    // macOS already painted the live side. Other desktops learn the OS from the
+    // window, still hidden, and correct before show.
+    if let Some(saved) = chrome
+        .as_ref()
+        .filter(|_| launch_canvas.is_none())
+        .filter(|saved| saved.follow_system)
+    {
+        let live = match window.theme() {
+            Ok(tauri::Theme::Dark) => Some(true),
+            Ok(tauri::Theme::Light) => Some(false),
+            _ => None,
+        };
+        if let Some(color) = parse_hex(chrome_hex(saved, live)) {
+            let _ = window.set_background_color(Some(color));
+        }
+    }
 
     if let Some(state) = saved {
         apply_geometry(&window, &state);
@@ -80,7 +113,8 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
 
 /// `null` when there is no recent repository or it cannot be opened. `<` is escaped
 /// so a path cannot close the script tag Tauri wraps this source in.
-fn boot_script(app: &App) -> String {
+/// `canvas` is the hex Rust already painted, so the document cannot pick a different one.
+fn boot_script(app: &App, canvas: Option<&str>) -> String {
     let tabs = load_boot_tabs(app);
     let stamp = crate::state::recent_list(app.handle())
         .ok()
@@ -89,7 +123,12 @@ fn boot_script(app: &App) -> String {
         Some(json) => json,
         None => "null".into(),
     };
-    format!("window.__ANGKOR_BOOT__={};", json.replace('<', "\\u003c"))
+    let canvas = serde_json::to_string(&canvas).unwrap_or_else(|_| "null".into());
+    format!(
+        "window.__ANGKOR_BOOT__={};window.__ANGKOR_CANVAS__={};",
+        json.replace('<', "\\u003c"),
+        canvas.replace('<', "\\u003c"),
+    )
 }
 
 fn load_boot_tabs(app: &App) -> Option<Vec<String>> {
@@ -102,11 +141,59 @@ fn load_boot_tabs(app: &App) -> Option<Vec<String>> {
     Some(serde_json::from_slice::<BootTabs>(&raw).ok()?.tabs)
 }
 
-fn load_saved_chrome(app: &App) -> Option<Color> {
+fn load_saved_chrome(app: &App) -> Option<SavedChrome> {
     let path = app.path().app_config_dir().ok()?.join(CHROME_FILENAME);
     let raw = fs::read(path).ok()?;
-    let chrome: SavedChrome = serde_json::from_slice(&raw).ok()?;
-    parse_hex(&chrome.background)
+    serde_json::from_slice(&raw).ok()
+}
+
+/// Hex to paint before show. `prefers_dark` is `None` when the OS appearance is
+/// not visible yet — follow system then keeps the last canvas instead of guessing.
+fn chrome_hex(chrome: &SavedChrome, prefers_dark: Option<bool>) -> &str {
+    if chrome.follow_system {
+        if let Some(true) = prefers_dark {
+            if let Some(dark) = chrome.dark.as_deref() {
+                return dark;
+            }
+        }
+        if let Some(false) = prefers_dark {
+            if let Some(light) = chrome.light.as_deref() {
+                return light;
+            }
+        }
+    }
+    chrome.background.as_str()
+}
+
+/// `None` when follow system is on but the OS side is still unknown, so the page
+/// resolves it with `matchMedia` instead of a stale hex.
+fn launch_canvas(chrome: &SavedChrome, prefers_dark: Option<bool>) -> Option<String> {
+    if chrome.follow_system && prefers_dark.is_none() {
+        return None;
+    }
+    Some(chrome_hex(chrome, prefers_dark).to_string())
+}
+
+/// Current OS appearance, before the window exists. macOS webview color is fixed
+/// at create time, so this has to be known before `build`.
+#[cfg(target_os = "macos")]
+fn system_prefers_dark() -> Option<bool> {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication};
+    use objc2_foundation::NSArray;
+
+    let mtm = MainThreadMarker::new()?;
+    let appearance = NSApplication::sharedApplication(mtm).effectiveAppearance();
+    // SAFETY: AppKit documents these as process-lifetime appearance names.
+    let (aqua, dark) = unsafe { (NSAppearanceNameAqua, NSAppearanceNameDarkAqua) };
+    let names = NSArray::from_slice(&[aqua, dark]);
+    let name = appearance.bestMatchFromAppearancesWithNames(&names)?;
+    Some(name.to_string() == "NSAppearanceNameDarkAqua")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn system_prefers_dark() -> Option<bool> {
+    None
 }
 
 fn parse_hex(value: &str) -> Option<Color> {
@@ -220,5 +307,42 @@ mod tests {
         assert_eq!(parse_hex("#fff"), None);
         assert_eq!(parse_hex("#gggggg"), None);
         assert_eq!(parse_hex(""), None);
+    }
+
+    fn sample(follow: bool) -> SavedChrome {
+        SavedChrome {
+            background: "#111111".into(),
+            follow_system: follow,
+            light: Some("#eeeeee".into()),
+            dark: Some("#222222".into()),
+        }
+    }
+
+    #[test]
+    fn follow_system_picks_the_live_side() {
+        let chrome = sample(true);
+        assert_eq!(chrome_hex(&chrome, Some(false)), "#eeeeee");
+        assert_eq!(chrome_hex(&chrome, Some(true)), "#222222");
+        assert_eq!(
+            launch_canvas(&chrome, Some(true)).as_deref(),
+            Some("#222222")
+        );
+    }
+
+    #[test]
+    fn locked_theme_ignores_the_os() {
+        let chrome = sample(false);
+        assert_eq!(chrome_hex(&chrome, Some(true)), "#111111");
+        assert_eq!(
+            launch_canvas(&chrome, Some(true)).as_deref(),
+            Some("#111111")
+        );
+    }
+
+    #[test]
+    fn unknown_os_does_not_inject_a_stale_side() {
+        let chrome = sample(true);
+        assert_eq!(launch_canvas(&chrome, None), None);
+        assert_eq!(chrome_hex(&chrome, None), "#111111");
     }
 }

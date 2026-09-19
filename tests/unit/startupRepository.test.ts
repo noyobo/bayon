@@ -134,5 +134,19 @@ describe('boot canvas', () => {
     expect(html).not.toContain('id="boot-shell"');
     expect(html).toContain("localStorage.getItem('angkorgit-chrome')");
     expect(html).toContain('var(--boot-canvas, #1e150d)');
+    expect(html).toContain('__ANGKOR_CANVAS__');
+    expect(html).toContain("matchMedia('(prefers-color-scheme: dark)')");
+    expect(html).toContain("setProperty('--boot-canvas', bg)");
+    expect(html).not.toContain('className');
+    expect(html).not.toContain('lightTheme');
+  });
+});
+
+describe('boot canvas stylesheet', () => {
+  const css = readFileSync(join(import.meta.dir, '../../apps/desktop/src/app/globals.css'), 'utf8');
+
+  it('does not paint body with bg-canvas over the boot canvas', () => {
+    expect(css).not.toMatch(/body\s*\{[^}]*@apply[^}]*bg-canvas/s);
+    expect(css).toContain('var(--boot-canvas, #1e150d)');
   });
 });

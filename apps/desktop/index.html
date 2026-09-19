@@ -10,16 +10,26 @@
       #root {
         margin: 0;
         height: 100%;
+        /* Bundle CSS must not replace this — body used to @apply bg-canvas from
+           the hardcoded theme class and flash over the live canvas. */
         background: var(--boot-canvas, #1e150d);
       }
     </style>
     <script>
-      // Written on every theme change by bootTheme.ts; absent on a first run.
+      // Canvas only. Theme class is bootTheme()'s job, after the bundle.
+      // Same choice as bootCanvas() in bootTheme.ts.
       try {
-        var chrome = JSON.parse(localStorage.getItem('angkorgit-chrome') || '{}');
-        if (chrome.background) {
-          document.documentElement.style.setProperty('--boot-canvas', chrome.background);
+        var bg = window.__ANGKOR_CANVAS__;
+        if (!bg) {
+          var chrome = JSON.parse(localStorage.getItem('angkorgit-chrome') || '{}');
+          bg = chrome.background;
+          if (chrome.followSystem && chrome.light && chrome.dark) {
+            bg = window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? chrome.dark
+              : chrome.light;
+          }
         }
+        if (bg) document.documentElement.style.setProperty('--boot-canvas', bg);
       } catch (e) {
         // Private mode / corrupt entry: the fallback canvas above stands in.
       }

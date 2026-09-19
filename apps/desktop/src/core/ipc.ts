@@ -106,9 +106,14 @@ export async function showMainWindow(): Promise<void> {
 }
 
 /** Persist the theme canvas so the next cold start opens in that color. */
-export async function saveWindowChrome(background: string): Promise<void> {
+export async function saveWindowChrome(chrome: {
+  background: string;
+  followSystem: boolean;
+  light: string | null;
+  dark: string | null;
+}): Promise<void> {
   if (!isTauri()) return;
-  await invoke('window_chrome_set', { background });
+  await invoke('window_chrome_set', chrome);
 }
 
 /** Persist workspace tabs so the next Tip Frame stamps the same repository. */
