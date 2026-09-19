@@ -38,14 +38,17 @@ export function hydrateTipFrame(): 'tip' | 'empty' {
   }
 
   const tip: CommitInfo = { ...boot.tip, isHead: true };
+  // Stamp dirty is usually null (full status would delay show). Prefer Working
+  // Copy until the first real status — only an explicit clean stamp selects HEAD.
+  // No FileStatus invented; WipRow still waits on ipc.status.
+  const knownClean = boot.dirty === false;
   useRepo.setState({
     repo: boot.info,
     recents: boot.recents ?? [],
     provisional: true,
-    provisionalDirty: boot.dirty === true,
+    provisionalDirty: !knownClean,
     opening: null,
   });
-  // Dirty → WIP selected (oid null), matching selectHome. Clean → the tip row.
-  seedGraphTip(path, tip, boot.dirty === true ? null : tip.oid);
+  seedGraphTip(path, tip, knownClean ? tip.oid : null);
   return 'tip';
 }

@@ -20,6 +20,7 @@ import { type ClonePreset, useUi } from '@/features/ui/store';
 import { useAfterPaint } from '@/shared/idle';
 import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { flushBootLayout } from './bootLayout';
 import { logFirstPaint, rememberWindowChrome, syncWindowChrome } from './bootTheme';
 
 const AppOverlays = lazy(() => import('./overlays').then((m) => ({ default: m.AppOverlays })));
@@ -174,8 +175,8 @@ export function App() {
     setStartupEntry(page);
   };
 
-  // The window is already up (window_boot showed it at the restored size); this
-  // raises and focuses it now that the shell is on screen.
+  // Window stays hidden until the tip shell invokes reveal (or this fallback).
+  // bring_main_to_front activates the app so we still come to the front on macOS.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       void showMainWindow();
@@ -244,6 +245,23 @@ export function App() {
     mediaQuery.addEventListener('change', syncTheme);
     return () => mediaQuery.removeEventListener('change', syncTheme);
   }, [followSystem, theme, themePairId]);
+
+  // Flush island geometry when the window hides (macOS close) or the page unloads.
+  useEffect(() => {
+    const flush = () => {
+      const ui = useUi.getState();
+      flushBootLayout(ui.workspaceLayout, ui.terminalOpen);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
 
   useEffect(() => {
     applyAccent(document.documentElement, accent);

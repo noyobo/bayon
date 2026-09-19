@@ -99,7 +99,7 @@ export function startWindowDrag(event: { button: number; target: EventTarget | n
   void windowApi.getCurrentWindow().startDragging();
 }
 
-/** Raise + focus the main window once the first frame is painted. */
+/** Raise + focus the main window (tip shell or React first paint). */
 export async function showMainWindow(): Promise<void> {
   if (!isTauri()) return;
   await invoke('reveal_main_window');
@@ -108,12 +108,27 @@ export async function showMainWindow(): Promise<void> {
 /** Persist the theme canvas so the next cold start opens in that color. */
 export async function saveWindowChrome(chrome: {
   background: string;
+  island: string;
+  scheme: 'dark' | 'light';
   followSystem: boolean;
   light: string | null;
   dark: string | null;
+  islandLight: string | null;
+  islandDark: string | null;
 }): Promise<void> {
   if (!isTauri()) return;
   await invoke('window_chrome_set', chrome);
+}
+
+/** Persist workspace island geometry for the next cold-start shell. */
+export async function saveWindowLayout(layout: {
+  mode: 'standard' | 'preview';
+  standard?: { graph: number; inspector: number; diff: number };
+  preview?: { left: number; diff: number; inspector: number; graph: number };
+  terminal?: { open: boolean; main: number; terminal: number };
+}): Promise<void> {
+  if (!isTauri()) return;
+  await invoke('window_layout_set', { layout });
 }
 
 /** Persist workspace tabs so the next Tip Frame stamps the same repository. */

@@ -2,6 +2,7 @@ import { cn, IslandPanel, Kbd, PaneEmpty, Spinner } from '@angkorgit/design-syst
 import { FileText } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-panels';
+import { scheduleBootLayout } from '@/app/bootLayout';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { CommitGraph } from '@/features/graph/CommitGraph';
 import { Inspector } from '@/features/inspector/Inspector';
@@ -212,6 +213,11 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     migrateStandardColsStorage();
   }, []);
 
+  // Persist island geometry for the next cold-start shell (idle; hide flushes too).
+  useEffect(() => {
+    scheduleBootLayout(workspaceLayout, terminalOpen);
+  }, [workspaceLayout, terminalOpen]);
+
   // Warm the xterm chunk while the workspace is idle; first open still spawns the PTY.
   useEffect(() => whenIdle(() => void loadTerminalPanel(), 2000), [repoPath]);
   useEffect(() => whenIdle(() => void loadDiffPanel(), 800), [repoPath]);
@@ -227,16 +233,35 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const previewColsRef = useGroupRef();
   const previewLeftRef = useGroupRef();
 
+  const onMainLayoutChanged: typeof mainLayout.onLayoutChanged = (layout, meta) => {
+    mainLayout.onLayoutChanged(layout, meta);
+    scheduleBootLayout(workspaceLayout, terminalOpen);
+  };
+  const onStandardLayoutChanged: typeof standardColsLayout.onLayoutChanged = (layout, meta) => {
+    standardColsLayout.onLayoutChanged(layout, meta);
+    scheduleBootLayout(workspaceLayout, terminalOpen);
+  };
+  const onPreviewColsChanged: typeof previewColsLayout.onLayoutChanged = (layout, meta) => {
+    previewColsLayout.onLayoutChanged(layout, meta);
+    scheduleBootLayout(workspaceLayout, terminalOpen);
+  };
+  const onPreviewLeftChanged: typeof previewLeftLayout.onLayoutChanged = (layout, meta) => {
+    previewLeftLayout.onLayoutChanged(layout, meta);
+    scheduleBootLayout(workspaceLayout, terminalOpen);
+  };
+
   useLayoutEffect(() => {
     if (workspaceLayoutResetRequest?.mode === 'standard') {
       clearSavedLayouts(OLD_STANDARD_COLS_KEY, NEW_STANDARD_COLS_KEY);
       standardColsRef.current?.setLayout(STANDARD_DEFAULT_LAYOUT);
+      scheduleBootLayout('standard', terminalOpen);
     } else if (workspaceLayoutResetRequest?.mode === 'preview') {
       clearSavedLayouts(PREVIEW_COLS_KEY, PREVIEW_LEFT_KEY);
       previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT);
       previewLeftRef.current?.setLayout(PREVIEW_LEFT_DEFAULT_LAYOUT);
+      scheduleBootLayout('preview', terminalOpen);
     }
-  }, [workspaceLayoutResetRequest, standardColsRef, previewColsRef, previewLeftRef]);
+  }, [workspaceLayoutResetRequest, standardColsRef, previewColsRef, previewLeftRef, terminalOpen]);
 
   const graph = (
     <GraphPane
@@ -254,7 +279,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         id="angkorgit-preview-cols-v1"
         groupRef={previewColsRef}
         defaultLayout={previewColsLayout.defaultLayout}
-        onLayoutChanged={previewColsLayout.onLayoutChanged}
+        onLayoutChanged={onPreviewColsChanged}
         className="h-full"
       >
         <Panel id="left" defaultSize="20%" minSize={PREVIEW_LEFT_MIN_PX}>
@@ -263,7 +288,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
             id="angkorgit-preview-left-v1"
             groupRef={previewLeftRef}
             defaultLayout={previewLeftLayout.defaultLayout}
-            onLayoutChanged={previewLeftLayout.onLayoutChanged}
+            onLayoutChanged={onPreviewLeftChanged}
             className="h-full"
           >
             <Panel id="inspector" defaultSize="70%" minSize="20%">
@@ -297,7 +322,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         id="angkorgit-standard-cols-v1"
         groupRef={standardColsRef}
         defaultLayout={standardColsLayout.defaultLayout}
-        onLayoutChanged={standardColsLayout.onLayoutChanged}
+        onLayoutChanged={onStandardLayoutChanged}
         className="h-full"
       >
         <Panel id="graph" defaultSize="28%" minSize={STANDARD_GRAPH_MIN_PX}>
@@ -336,7 +361,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         orientation="vertical"
         id="angkorgit-preview-v3"
         defaultLayout={mainLayout.defaultLayout}
-        onLayoutChanged={mainLayout.onLayoutChanged}
+        onLayoutChanged={onMainLayoutChanged}
         className="h-full"
       >
         <Panel id="main" minSize="30%">

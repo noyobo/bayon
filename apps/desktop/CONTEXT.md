@@ -8,7 +8,7 @@ Desktop's Changes / History tabs are not our surfaces. ⌘1–9 switch Repositor
 
 **Tip Frame**:
 The host-injected first paint: Rust writes `__ANGKOR_BOOT__` (HEAD tip for the stamped workspace tab) before the bundle runs. The stamp is tip identity — hydrate opens `boot.path` without re-deriving the path in JS. The stamp carries the tabs Rust used so zustand can seed the same list. Missing stamp waits for the normal open.
-_Avoid_: dual path policy (`startupRepositoryPath` vs stamp), hand-maintained boot skeleton, covering an on-screen tip with a logo veil
+_Avoid_: dual path policy (`startupRepositoryPath` vs stamp), opaque `#root` covering `#boot-shell`, early `window.show()` before tip shell, native island drawing on the window, invented WIP not on the stamp, covering an on-screen tip with a logo veil
 
 **Startup open**:
 Finish-open after Tip Frame. The tip path starts `open` immediately; recents and CLI discovery run in parallel. CLI open wins only when it names a different path. No stamp → `startupRepositoryPath`.

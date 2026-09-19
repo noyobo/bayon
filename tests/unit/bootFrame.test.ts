@@ -83,8 +83,21 @@ describe('hydrateTipFrame', () => {
     }
   });
 
-  it('does not invent a WIP row when dirty is unknown', () => {
+  it('selects WIP when dirty is unknown without inventing FileStatus', () => {
     stamp(null);
+    try {
+      expect(hydrateTipFrame()).toBe('tip');
+      expect(useRepo.getState().provisionalDirty).toBe(true);
+      expect(useRepo.getState().status).toBeNull();
+      expect(useGraph.getState().selectedOid).toBeNull();
+      expect(useGraph.getState().commits).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it('selects the tip only when the stamp says clean', () => {
+    stamp(false);
     try {
       expect(hydrateTipFrame()).toBe('tip');
       expect(useRepo.getState().provisionalDirty).toBe(false);

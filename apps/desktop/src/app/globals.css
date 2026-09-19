@@ -15,13 +15,19 @@
 }
 
 html,
-body,
-#root {
+body {
   height: 100%;
   overflow: hidden;
   /* Keep the index.html boot canvas until bootTheme paints an inline hex.
-     Do not @apply bg-canvas here — that flashed the hardcoded theme class. */
-  background: var(--boot-canvas, #1e150d);
+     Do not @apply bg-canvas here — that flashed the hardcoded theme class.
+     #root stays transparent so #boot-shell tip text is not covered. */
+  background: var(--boot-canvas, #0e0b08);
+}
+
+#root {
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
 }
 
 body {

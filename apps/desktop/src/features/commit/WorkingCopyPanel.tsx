@@ -817,9 +817,12 @@ export function WorkingCopyPanel() {
         )}
       >
         {status === null ? (
-          <div className="flex h-full items-center justify-center">
-            <Spinner className="size-5" />
-          </div>
+          <PaneEmpty
+            icon={<Spinner className="size-5" />}
+            title="Loading changes"
+            description="Reading the working tree…"
+            className="!bg-transparent [&>svg]:hidden"
+          />
         ) : files.length === 0 ? (
           <PaneEmpty
             icon={<CircleCheck />}

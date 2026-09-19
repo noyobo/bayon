@@ -1,16 +1,21 @@
-//! Build the main window at the last saved size before first show (Electron-style).
+//! Build the main window at the last saved size while still hidden.
 //!
-//! `tauri-plugin-window-state` still tracks moves/resizes for the next launch, but
-//! must not call animated `maximize()` on cold start — that is the resize flash.
+//! First visible frame is tip-shell (or React) via `reveal_main_window` /
+//! `bring_main_to_front`. `tauri-plugin-window-state` still tracks moves/resizes
+//! for the next launch, but must not call animated `maximize()` on cold start.
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 use std::time::Instant;
 
 use serde::Deserialize;
 use tauri::utils::config::Color;
-use tauri::{App, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    App, Manager, PhysicalPosition, PhysicalSize, Theme, WebviewWindow, WebviewWindowBuilder,
+};
 use tauri_plugin_window_state::DEFAULT_FILENAME;
 
 /// Theme canvas for the pre-paint frame. A locked theme is one `background`.
@@ -21,6 +26,33 @@ pub const CHROME_FILENAME: &str = "window-chrome.json";
 /// Rust `boot_stamp` selects from these tabs (and recents) — the frontend does
 /// not re-derive the tip path.
 pub const BOOT_TABS_FILENAME: &str = "boot-tabs.json";
+/// Island geometry for the pre-React boot shell (toolbar + panes).
+pub const LAYOUT_FILENAME: &str = "window-layout.json";
+
+/// Design-system swatch hexes (angkor-dusk / angkor-dawn). Non-CSS defaults for
+/// the native window + `__ANGKOR_*` when `window-chrome.json` is missing.
+const DEFAULT_CANVAS_DARK: &str = "#0e0b08";
+const DEFAULT_ISLAND_DARK: &str = "#1e1813";
+const DEFAULT_CANVAS_LIGHT: &str = "#ede8de";
+const DEFAULT_ISLAND_LIGHT: &str = "#fbfaf6";
+
+/// Process launch Instant — first `reveal_main_window` logs `startup.window`.
+static LAUNCH: OnceLock<Instant> = OnceLock::new();
+static REVEALED: AtomicBool = AtomicBool::new(false);
+
+/// Log `startup.window` on the first raise (tip shell or React fallback).
+pub fn note_first_reveal() {
+    if REVEALED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let Some(launch) = LAUNCH.get() else {
+        return;
+    };
+    crate::logger::perf(
+        "startup.window",
+        serde_json::json!({ "shown_ms": launch.elapsed().as_millis() }),
+    );
+}
 
 #[derive(Debug, Deserialize)]
 struct SavedWindow {
@@ -39,22 +71,41 @@ struct SavedWindow {
 struct SavedChrome {
     background: String,
     #[serde(default)]
+    island: Option<String>,
+    #[serde(default)]
     follow_system: bool,
     #[serde(default)]
     light: Option<String>,
     #[serde(default)]
     dark: Option<String>,
+    #[serde(default)]
+    island_light: Option<String>,
+    #[serde(default)]
+    island_dark: Option<String>,
+    #[serde(default)]
+    scheme: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+struct LaunchColors {
+    canvas: Option<String>,
+    island: Option<String>,
+    scheme: Option<String>,
 }
 
 pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
+    let _ = LAUNCH.set(launch);
     let saved = load_saved_main(app);
     let chrome = load_saved_chrome(app);
+    let layout = load_saved_layout(app);
     let prefers = system_prefers_dark();
     // None when follow-system is on but this platform cannot see the OS yet.
     // The page then uses matchMedia; we correct the window after it exists.
-    let launch_canvas = chrome
+    let colors = chrome
         .as_ref()
-        .and_then(|saved| launch_canvas(saved, prefers));
+        .map(|saved| launch_colors(saved, prefers))
+        .unwrap_or_else(|| default_launch_colors(prefers));
+    let colors = ensure_island_contrast(colors);
     let window = if let Some(existing) = app.get_webview_window("main") {
         // Platform conf merge can still auto-create; reuse and size it.
         existing
@@ -67,14 +118,24 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
             .cloned()
             .expect("tauri.conf.json must define a main window");
         let mut builder = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-        let paint = launch_canvas
+        let paint = colors
+            .canvas
             .as_deref()
             .or(chrome.as_ref().map(|saved| saved.background.as_str()));
         if let Some(color) = paint.and_then(parse_hex) {
             builder = builder.background_color(color);
         }
+        if let Some(theme) = launch_theme(chrome.as_ref(), prefers) {
+            builder = builder.theme(Some(theme));
+        }
         // Lynx-style initData: HEAD tip is in the page before the bundle evaluates.
-        builder = builder.initialization_script(boot_script(app, launch_canvas.as_deref()));
+        builder = builder.initialization_script(boot_script(
+            app,
+            colors.canvas.as_deref(),
+            colors.island.as_deref(),
+            colors.scheme.as_deref(),
+            layout.as_deref(),
+        ));
         builder.build()?
     };
 
@@ -82,7 +143,7 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
     // window, still hidden, and correct before show.
     if let Some(saved) = chrome
         .as_ref()
-        .filter(|_| launch_canvas.is_none())
+        .filter(|_| colors.canvas.is_none())
         .filter(|saved| saved.follow_system)
     {
         let live = match window.theme() {
@@ -99,14 +160,10 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
         apply_geometry(&window, &state);
     }
 
-    // Reveal here, before the event loop starts: tao's launch activation only calls
-    // `makeKeyAndOrderFront` on windows already visible at `didFinishLaunching`, so a
-    // window shown after first paint opens behind whatever launched us.
-    let _ = window.show();
-    crate::logger::perf(
-        "startup.window",
-        serde_json::json!({ "shown_ms": launch.elapsed().as_millis() }),
-    );
+    // Stay hidden until the tip shell (or React fallback) calls reveal_main_window.
+    // Early show made a blank canvas wait always visible; tao's launch order-front
+    // only helps windows already visible at didFinishLaunching — raise via
+    // bring_main_to_front (activateIgnoringOtherApps) instead.
 
     Ok(())
 }
@@ -114,7 +171,13 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
 /// `null` when there is no recent repository or it cannot be opened. `<` is escaped
 /// so a path cannot close the script tag Tauri wraps this source in.
 /// `canvas` is the hex Rust already painted, so the document cannot pick a different one.
-fn boot_script(app: &App, canvas: Option<&str>) -> String {
+fn boot_script(
+    app: &App,
+    canvas: Option<&str>,
+    island: Option<&str>,
+    scheme: Option<&str>,
+    layout: Option<&str>,
+) -> String {
     let tabs = load_boot_tabs(app);
     let stamp = crate::state::recent_list(app.handle())
         .ok()
@@ -124,10 +187,17 @@ fn boot_script(app: &App, canvas: Option<&str>) -> String {
         None => "null".into(),
     };
     let canvas = serde_json::to_string(&canvas).unwrap_or_else(|_| "null".into());
+    let island = serde_json::to_string(&island).unwrap_or_else(|_| "null".into());
+    let scheme = serde_json::to_string(&scheme).unwrap_or_else(|_| "null".into());
+    let layout = layout.unwrap_or("null");
+    // Runs before HTML parse: seed globals and color-scheme as soon as <html> exists.
     format!(
-        "window.__ANGKOR_BOOT__={};window.__ANGKOR_CANVAS__={};",
-        json.replace('<', "\\u003c"),
-        canvas.replace('<', "\\u003c"),
+        r#"window.__ANGKOR_BOOT__={boot};window.__ANGKOR_CANVAS__={canvas};window.__ANGKOR_ISLAND__={island};window.__ANGKOR_SCHEME__={scheme};window.__ANGKOR_LAYOUT__={layout};(function(){{try{{var r=document.documentElement;if(!r)return;var s=window.__ANGKOR_SCHEME__;if(!s&&window.matchMedia)s=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(s)r.style.colorScheme=s;var c=window.__ANGKOR_CANVAS__;if(c){{r.style.setProperty("--boot-canvas",c);r.style.background=c;}}var i=window.__ANGKOR_ISLAND__;if(i)r.style.setProperty("--boot-island",i);}}catch(e){{}}}})();"#,
+        boot = json.replace('<', "\\u003c"),
+        canvas = canvas.replace('<', "\\u003c"),
+        island = island.replace('<', "\\u003c"),
+        scheme = scheme.replace('<', "\\u003c"),
+        layout = layout.replace('<', "\\u003c"),
     )
 }
 
@@ -145,6 +215,14 @@ fn load_saved_chrome(app: &App) -> Option<SavedChrome> {
     let path = app.path().app_config_dir().ok()?.join(CHROME_FILENAME);
     let raw = fs::read(path).ok()?;
     serde_json::from_slice(&raw).ok()
+}
+
+fn load_saved_layout(app: &App) -> Option<String> {
+    let path = app.path().app_config_dir().ok()?.join(LAYOUT_FILENAME);
+    let raw = fs::read_to_string(path).ok()?;
+    // Validate JSON so a corrupt file cannot break the init script.
+    let _: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    Some(raw)
 }
 
 /// Hex to paint before show. `prefers_dark` is `None` when the OS appearance is
@@ -165,6 +243,59 @@ fn chrome_hex(chrome: &SavedChrome, prefers_dark: Option<bool>) -> &str {
     chrome.background.as_str()
 }
 
+fn island_hex(chrome: &SavedChrome, prefers_dark: Option<bool>) -> &str {
+    if chrome.follow_system {
+        if let Some(true) = prefers_dark {
+            if let Some(dark) = chrome.island_dark.as_deref() {
+                return dark;
+            }
+        }
+        if let Some(false) = prefers_dark {
+            if let Some(light) = chrome.island_light.as_deref() {
+                return light;
+            }
+        }
+    }
+    if let Some(island) = chrome.island.as_deref() {
+        return island;
+    }
+    // Missing island must not fall back to canvas — plates would vanish.
+    match scheme_value(chrome, prefers_dark) {
+        Some("light") => DEFAULT_ISLAND_LIGHT,
+        _ => DEFAULT_ISLAND_DARK,
+    }
+}
+
+fn scheme_value(chrome: &SavedChrome, prefers_dark: Option<bool>) -> Option<&'static str> {
+    if chrome.follow_system {
+        return match prefers_dark {
+            Some(true) => Some("dark"),
+            Some(false) => Some("light"),
+            None => None,
+        };
+    }
+    match chrome.scheme.as_deref() {
+        Some("light") => Some("light"),
+        Some("dark") => Some("dark"),
+        _ => Some("dark"),
+    }
+}
+
+fn launch_theme(chrome: Option<&SavedChrome>, prefers_dark: Option<bool>) -> Option<Theme> {
+    let chrome = chrome?;
+    if chrome.follow_system {
+        return match prefers_dark {
+            Some(true) => Some(Theme::Dark),
+            Some(false) => Some(Theme::Light),
+            None => None,
+        };
+    }
+    match chrome.scheme.as_deref() {
+        Some("light") => Some(Theme::Light),
+        _ => Some(Theme::Dark),
+    }
+}
+
 /// `None` when follow system is on but the OS side is still unknown, so the page
 /// resolves it with `matchMedia` instead of a stale hex.
 fn launch_canvas(chrome: &SavedChrome, prefers_dark: Option<bool>) -> Option<String> {
@@ -172,6 +303,64 @@ fn launch_canvas(chrome: &SavedChrome, prefers_dark: Option<bool>) -> Option<Str
         return None;
     }
     Some(chrome_hex(chrome, prefers_dark).to_string())
+}
+
+fn launch_colors(chrome: &SavedChrome, prefers_dark: Option<bool>) -> LaunchColors {
+    let Some(canvas) = launch_canvas(chrome, prefers_dark) else {
+        return LaunchColors {
+            canvas: None,
+            island: None,
+            scheme: None,
+        };
+    };
+    LaunchColors {
+        canvas: Some(canvas),
+        island: Some(island_hex(chrome, prefers_dark).to_string()),
+        scheme: scheme_value(chrome, prefers_dark).map(str::to_string),
+    }
+}
+
+/// First-run / missing chrome file: dusk or dawn swatches so plates contrast.
+fn default_launch_colors(prefers_dark: Option<bool>) -> LaunchColors {
+    match prefers_dark {
+        Some(false) => LaunchColors {
+            canvas: Some(DEFAULT_CANVAS_LIGHT.into()),
+            island: Some(DEFAULT_ISLAND_LIGHT.into()),
+            scheme: Some("light".into()),
+        },
+        _ => LaunchColors {
+            canvas: Some(DEFAULT_CANVAS_DARK.into()),
+            island: Some(DEFAULT_ISLAND_DARK.into()),
+            scheme: Some("dark".into()),
+        },
+    }
+}
+
+fn same_hex(a: &str, b: &str) -> bool {
+    a.trim().eq_ignore_ascii_case(b.trim())
+}
+
+/// Island plates vanish when island == canvas; force a contrasting default.
+fn ensure_island_contrast(mut colors: LaunchColors) -> LaunchColors {
+    let Some(canvas) = colors.canvas.as_deref() else {
+        return colors;
+    };
+    let need = match colors.island.as_deref() {
+        None => true,
+        Some(island) => same_hex(island, canvas),
+    };
+    if need {
+        let light = colors.scheme.as_deref() == Some("light");
+        colors.island = Some(
+            if light {
+                DEFAULT_ISLAND_LIGHT
+            } else {
+                DEFAULT_ISLAND_DARK
+            }
+            .into(),
+        );
+    }
+    colors
 }
 
 /// Current OS appearance, before the window exists. macOS webview color is fixed
@@ -312,9 +501,13 @@ mod tests {
     fn sample(follow: bool) -> SavedChrome {
         SavedChrome {
             background: "#111111".into(),
+            island: Some("#1a1a1a".into()),
             follow_system: follow,
             light: Some("#eeeeee".into()),
             dark: Some("#222222".into()),
+            island_light: Some("#ffffff".into()),
+            island_dark: Some("#333333".into()),
+            scheme: Some("dark".into()),
         }
     }
 
@@ -323,20 +516,30 @@ mod tests {
         let chrome = sample(true);
         assert_eq!(chrome_hex(&chrome, Some(false)), "#eeeeee");
         assert_eq!(chrome_hex(&chrome, Some(true)), "#222222");
+        assert_eq!(island_hex(&chrome, Some(false)), "#ffffff");
+        assert_eq!(island_hex(&chrome, Some(true)), "#333333");
+        assert_eq!(scheme_value(&chrome, Some(true)), Some("dark"));
+        assert_eq!(scheme_value(&chrome, Some(false)), Some("light"));
         assert_eq!(
             launch_canvas(&chrome, Some(true)).as_deref(),
             Some("#222222")
         );
+        let colors = launch_colors(&chrome, Some(true));
+        assert_eq!(colors.canvas.as_deref(), Some("#222222"));
+        assert_eq!(colors.island.as_deref(), Some("#333333"));
+        assert_eq!(colors.scheme.as_deref(), Some("dark"));
     }
 
     #[test]
     fn locked_theme_ignores_the_os() {
         let chrome = sample(false);
         assert_eq!(chrome_hex(&chrome, Some(true)), "#111111");
+        assert_eq!(island_hex(&chrome, Some(true)), "#1a1a1a");
         assert_eq!(
             launch_canvas(&chrome, Some(true)).as_deref(),
             Some("#111111")
         );
+        assert_eq!(launch_theme(Some(&chrome), Some(true)), Some(Theme::Dark));
     }
 
     #[test]
@@ -344,5 +547,54 @@ mod tests {
         let chrome = sample(true);
         assert_eq!(launch_canvas(&chrome, None), None);
         assert_eq!(chrome_hex(&chrome, None), "#111111");
+        let colors = launch_colors(&chrome, None);
+        assert!(colors.canvas.is_none());
+        assert!(colors.island.is_none());
+        assert!(colors.scheme.is_none());
+        assert_eq!(launch_theme(Some(&chrome), None), None);
+    }
+
+    #[test]
+    fn default_launch_colors_use_swatch_contrast() {
+        let dark = default_launch_colors(Some(true));
+        assert_eq!(dark.canvas.as_deref(), Some(DEFAULT_CANVAS_DARK));
+        assert_eq!(dark.island.as_deref(), Some(DEFAULT_ISLAND_DARK));
+        assert_ne!(dark.canvas, dark.island);
+        let light = default_launch_colors(Some(false));
+        assert_eq!(light.canvas.as_deref(), Some(DEFAULT_CANVAS_LIGHT));
+        assert_eq!(light.island.as_deref(), Some(DEFAULT_ISLAND_LIGHT));
+        assert_ne!(light.canvas, light.island);
+    }
+
+    #[test]
+    fn ensure_island_contrast_when_island_matches_canvas() {
+        let colors = ensure_island_contrast(LaunchColors {
+            canvas: Some("#111111".into()),
+            island: Some("#111111".into()),
+            scheme: Some("dark".into()),
+        });
+        assert_eq!(colors.island.as_deref(), Some(DEFAULT_ISLAND_DARK));
+        let light = ensure_island_contrast(LaunchColors {
+            canvas: Some("#eeeeee".into()),
+            island: None,
+            scheme: Some("light".into()),
+        });
+        assert_eq!(light.island.as_deref(), Some(DEFAULT_ISLAND_LIGHT));
+    }
+
+    #[test]
+    fn missing_island_field_does_not_reuse_canvas() {
+        let chrome = SavedChrome {
+            background: "#111111".into(),
+            island: None,
+            follow_system: false,
+            light: None,
+            dark: None,
+            island_light: None,
+            island_dark: None,
+            scheme: Some("dark".into()),
+        };
+        assert_eq!(island_hex(&chrome, Some(true)), DEFAULT_ISLAND_DARK);
+        assert_ne!(island_hex(&chrome, Some(true)), chrome_hex(&chrome, Some(true)));
     }
 }

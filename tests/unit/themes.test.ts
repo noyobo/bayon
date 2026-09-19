@@ -5,8 +5,8 @@ import {
   applyTheme,
   effectiveThemePalette,
   generateThemesCss,
-  THEMES,
   THEME_PAIRS,
+  THEMES,
   themeBase,
 } from '../../packages/design-system/src';
 
@@ -50,8 +50,8 @@ describe('theme registry', () => {
     }
     for (const theme of THEMES) {
       expect(
-        [theme.swatch.bg, theme.swatch.fg, ...theme.swatch.dots].every((color) =>
-          /^#[\da-f]{6}$/.test(color),
+        [theme.swatch.bg, theme.swatch.island, theme.swatch.fg, ...theme.swatch.dots].every(
+          (color) => /^#[\da-f]{6}$/.test(color),
         ),
       ).toBe(true);
     }

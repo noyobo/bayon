@@ -130,13 +130,20 @@ describe('first-frame work', () => {
 describe('boot canvas', () => {
   const html = readFileSync(join(import.meta.dir, '../../apps/desktop/index.html'), 'utf8');
 
-  it('paints the theme canvas before the bundle, without a second layout', () => {
-    expect(html).not.toContain('id="boot-shell"');
+  it('paints theme colors and an island shell before the bundle', () => {
     expect(html).toContain("localStorage.getItem('angkorgit-chrome')");
-    expect(html).toContain('var(--boot-canvas, #1e150d)');
+    expect(html).toContain("localStorage.getItem('angkorgit-boot-layout')");
+    expect(html).toContain('var(--boot-canvas, #0e0b08)');
+    expect(html).toContain('var(--boot-island');
     expect(html).toContain('__ANGKOR_CANVAS__');
+    expect(html).toContain('__ANGKOR_ISLAND__');
+    expect(html).toContain('__ANGKOR_SCHEME__');
+    expect(html).toContain('__ANGKOR_LAYOUT__');
     expect(html).toContain("matchMedia('(prefers-color-scheme: dark)')");
-    expect(html).toContain("setProperty('--boot-canvas', bg)");
+    expect(html).toContain('colorScheme');
+    expect(html).toContain("id = 'boot-shell'");
+    expect(html).toContain('boot-toolbar');
+    expect(html).toContain('boot-island');
     expect(html).not.toContain('className');
     expect(html).not.toContain('lightTheme');
   });
@@ -147,6 +154,6 @@ describe('boot canvas stylesheet', () => {
 
   it('does not paint body with bg-canvas over the boot canvas', () => {
     expect(css).not.toMatch(/body\s*\{[^}]*@apply[^}]*bg-canvas/s);
-    expect(css).toContain('var(--boot-canvas, #1e150d)');
+    expect(css).toContain('var(--boot-canvas, #0e0b08)');
   });
 });

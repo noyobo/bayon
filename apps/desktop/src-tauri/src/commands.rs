@@ -1146,14 +1146,16 @@ pub fn open_today_log() -> Result<(), String> {
     crate::logger::open_today_log()
 }
 
-/// Raise the main window once the UI has painted. `window_boot` already sized and
-/// showed it during launch — never restore/maximize here (macOS animates those).
+/// Raise the main window once the tip shell (or React chrome) is in the DOM.
+/// `window_boot` sizes the window but keeps it hidden — never restore/maximize
+/// here (macOS animates those).
 #[tauri::command]
 pub fn reveal_main_window(app: AppHandle) -> AppResult<()> {
     let Some(window) = app.get_webview_window("main") else {
         return Ok(());
     };
     crate::cli::bring_main_to_front(&window);
+    crate::window_boot::note_first_reveal();
     Ok(())
 }
 
@@ -1164,21 +1166,42 @@ pub fn reveal_main_window(app: AppHandle) -> AppResult<()> {
 pub fn window_chrome_set(
     app: AppHandle,
     background: String,
+    island: Option<String>,
+    scheme: Option<String>,
     follow_system: Option<bool>,
     light: Option<String>,
     dark: Option<String>,
+    island_light: Option<String>,
+    island_dark: Option<String>,
 ) -> Result<(), String> {
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let body = serde_json::json!({
         "background": background,
+        "island": island,
+        "scheme": scheme,
         "followSystem": follow_system.unwrap_or(false),
         "light": light,
         "dark": dark,
+        "islandLight": island_light,
+        "islandDark": island_dark,
     });
     std::fs::write(
         dir.join(crate::window_boot::CHROME_FILENAME),
         serde_json::to_vec(&body).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())
+}
+
+/// Persist toolbar + island geometry for the next cold-start shell.
+#[tauri::command]
+#[allow(non_snake_case)]
+pub fn window_layout_set(app: AppHandle, layout: serde_json::Value) -> Result<(), String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(
+        dir.join(crate::window_boot::LAYOUT_FILENAME),
+        serde_json::to_vec(&layout).map_err(|e| e.to_string())?,
     )
     .map_err(|e| e.to_string())
 }

@@ -230,6 +230,9 @@ export const useRepo = create<RepoState>((set, get) => ({
       ipc.status(path),
       ipc.conflicts(path),
     ]);
+    // Tip Frame always seeds HEAD (stamp dirty is null). First real status decides
+    // home: Working Copy when dirty, else HEAD — cold-start only (`provisional`).
+    const wasProvisional = get().provisional;
     if (current()) {
       if (statusEpoch === statusSeq) {
         set((state) => ({
@@ -240,6 +243,15 @@ export const useRepo = create<RepoState>((set, get) => ({
           provisionalDirty: false,
           statusVersion: state.statusVersion + 1,
         }));
+        if (wasProvisional) {
+          void import('@/features/graph/store').then(({ useGraph }) => {
+            if (!current()) return;
+            const selectedOid = useGraph.getState().selectedOid;
+            // Keep a commit the user already picked during open; otherwise re-home.
+            if (selectedOid !== null && selectedOid !== info.headOid) return;
+            useGraph.getState().selectHome();
+          });
+        }
       } else {
         set({ repo: info, provisional: false, provisionalDirty: false });
       }

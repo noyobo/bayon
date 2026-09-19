@@ -76,7 +76,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // macOS close hides the window; omit VISIBLE so a hidden quit does not
         // restore as an invisible window on the next launch. Main is create:false;
-        // window_boot sizes it from .window-state.json and shows it, reveal only raises.
+        // window_boot sizes it from .window-state.json; tip shell / React reveal raises.
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(
@@ -247,6 +247,7 @@ pub fn run() {
             commands::open_today_log,
             commands::reveal_main_window,
             commands::window_chrome_set,
+            commands::window_layout_set,
             commands::boot_tabs_set,
         ])
         .build(tauri::generate_context!())

@@ -35,8 +35,7 @@ const dark = {
   'syntax-variable': '200 70% 70%',
   'syntax-type': '40 80% 65%',
   'shadow-soft': '0 8px 32px -12px rgb(0 0 0 / 0.55)',
-  'shadow-island':
-    '0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -8px rgb(0 0 0 / 0.45)',
+  'shadow-island': '0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -8px rgb(0 0 0 / 0.45)',
 } as const;
 
 const light = {
@@ -64,8 +63,7 @@ const light = {
   'syntax-variable': '200 80% 34%',
   'syntax-type': '40 90% 34%',
   'shadow-soft': '0 8px 32px -16px rgb(15 23 42 / 0.25)',
-  'shadow-island':
-    '0 1px 0 rgb(255 255 255 / 0.7), 0 4px 14px -6px rgb(15 23 42 / 0.12)',
+  'shadow-island': '0 1px 0 rgb(255 255 255 / 0.7), 0 4px 14px -6px rgb(15 23 42 / 0.12)',
 } as const;
 
 export const THEME_DEFINITIONS = [
@@ -92,8 +90,7 @@ export const THEME_DEFINITIONS = [
       'syntax-variable': '196 62% 70%',
       'syntax-type': '42 78% 64%',
       'shadow-soft': '0 8px 32px -12px rgb(10 6 2 / 0.6)',
-      'shadow-island':
-        '0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -8px rgb(10 6 2 / 0.5)',
+      'shadow-island': '0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -8px rgb(10 6 2 / 0.5)',
       ornament: '0.05',
     },
     semanticOverrides: { canvas: '26 26% 4.5%' },
@@ -119,8 +116,7 @@ export const THEME_DEFINITIONS = [
       'syntax-variable': '198 78% 32%',
       'syntax-type': '38 88% 32%',
       'shadow-soft': '0 8px 32px -16px rgb(64 44 22 / 0.28)',
-      'shadow-island':
-        '0 1px 0 rgb(255 255 255 / 0.8), 0 4px 14px -6px rgb(64 44 22 / 0.14)',
+      'shadow-island': '0 1px 0 rgb(255 255 255 / 0.8), 0 4px 14px -6px rgb(64 44 22 / 0.14)',
       ornament: '0.06',
     },
     semanticOverrides: { canvas: '38 30% 90%' },
@@ -234,8 +230,7 @@ export const THEME_DEFINITIONS = [
       'syntax-variable': '292 80% 32%',
       'syntax-type': '28 86% 35%',
       'shadow-soft': '0 8px 28px -16px rgb(35 40 50 / 0.3)',
-      'shadow-island':
-        '0 1px 0 rgb(255 255 255 / 0.9), 0 4px 14px -7px rgb(35 40 50 / 0.22)',
+      'shadow-island': '0 1px 0 rgb(255 255 255 / 0.9), 0 4px 14px -7px rgb(35 40 50 / 0.22)',
       ornament: '0.025',
     },
   },
@@ -260,8 +255,7 @@ export const THEME_DEFINITIONS = [
       'syntax-variable': '220 6% 75%',
       'syntax-type': '57 36% 54%',
       'shadow-soft': '0 8px 32px -14px rgb(0 0 0 / 0.72)',
-      'shadow-island':
-        '0 1px 0 rgb(255 255 255 / 0.035), 0 5px 18px -8px rgb(0 0 0 / 0.72)',
+      'shadow-island': '0 1px 0 rgb(255 255 255 / 0.035), 0 5px 18px -8px rgb(0 0 0 / 0.72)',
       ornament: '0.035',
     },
   },
@@ -449,7 +443,7 @@ export interface ThemeMeta {
   id: Theme;
   label: string;
   base: ThemeBase;
-  swatch: { bg: string; fg: string; dots: [string, string, string] };
+  swatch: { bg: string; island: string; fg: string; dots: [string, string, string] };
 }
 
 export interface ThemePair {
@@ -518,11 +512,7 @@ export function findThemePair(theme: Theme): ThemePair | null {
   return THEME_PAIRS.find((pair) => pair.light === theme || pair.dark === theme) ?? null;
 }
 
-export function themeForSystem(
-  current: Theme,
-  pairId: string | null,
-  prefersDark: boolean,
-): Theme {
+export function themeForSystem(current: Theme, pairId: string | null, prefersDark: boolean): Theme {
   const pair = THEME_PAIRS.find(({ id }) => id === pairId) ?? findThemePair(current);
   return (prefersDark ? pair?.dark : pair?.light) ?? current;
 }
@@ -532,8 +522,7 @@ export function effectiveThemePalette(id: Theme): ThemePalette {
   if (!definition) return resolveSemanticAliases(dark);
   const basePalette = definition.base === 'dark' ? dark : light;
   const palette = { ...basePalette, ...definition.palette };
-  const overrides =
-    'semanticOverrides' in definition ? definition.semanticOverrides : undefined;
+  const overrides = 'semanticOverrides' in definition ? definition.semanticOverrides : undefined;
   return resolveSemanticAliases(palette, overrides);
 }
 
@@ -545,6 +534,7 @@ export const THEMES: ThemeMeta[] = THEME_DEFINITIONS.map(({ id, label, base }) =
     base,
     swatch: {
       bg: hslTripletToHex(palette.canvas ?? palette.background),
+      island: hslTripletToHex(palette.island ?? palette.surface),
       fg: hslTripletToHex(palette.foreground),
       dots: [
         hslTripletToHex(palette['syntax-keyword']),
@@ -572,7 +562,13 @@ function hslTripletToHex(value: string): string {
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
   const p = 2 * l - q;
   const channels = s === 0 ? [l, l, l] : [hue(p, q, h + 1 / 3), hue(p, q, h), hue(p, q, h - 1 / 3)];
-  return `#${channels.map((channel) => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`;
+  return `#${channels
+    .map((channel) =>
+      Math.round(channel * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 }
 
 function cssRule(selector: string, palette: ThemePalette, colorScheme?: ThemeBase): string {
@@ -605,13 +601,8 @@ export function generateThemesCss(): string {
       .filter(([id]) => id !== 'gold')
       .map(([id, accent]) => cssRule(`.light.accent-${id}`, accent.light)),
     ...THEME_DEFINITIONS.filter(({ id }) => id !== 'dark' && id !== 'light').map((theme) => {
-      const overrides =
-        'semanticOverrides' in theme ? theme.semanticOverrides : undefined;
-      return cssRule(
-        `.theme-${theme.id}`,
-        { ...theme.palette, ...overrides },
-        theme.base,
-      );
+      const overrides = 'semanticOverrides' in theme ? theme.semanticOverrides : undefined;
+      return cssRule(`.theme-${theme.id}`, { ...theme.palette, ...overrides }, theme.base);
     }),
   ];
   return `/* Generated by scripts/generate-themes.ts. Do not edit directly. */\n\n${rules.join('\n\n')}\n`;

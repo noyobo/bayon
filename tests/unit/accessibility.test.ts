@@ -584,6 +584,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('<PathTipLabel path={file.path} kind="conflicted" />');
     expect(working).toContain('<span>Resolve</span>');
     expect(working).toContain('<PaneEmpty');
+    expect(working).toContain('title="Loading changes"');
+    expect(working).toContain('description="Reading the working tree…"');
     expect(working).toContain('title="Working tree clean"');
     expect(working).toContain('description="There are no changes to commit."');
     expect(working).toContain('className="!bg-transparent [&>svg]:hidden"');

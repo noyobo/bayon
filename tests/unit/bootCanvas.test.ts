@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'bun:test';
-import { bootCanvas } from '../../apps/desktop/src/app/bootTheme';
+import { bootCanvas, bootIsland, bootScheme } from '../../apps/desktop/src/app/bootTheme';
 
 const pair = {
   background: '#111111',
+  island: '#1a1a1a',
   followSystem: true,
   light: '#eeeeee',
   dark: '#222222',
+  islandLight: '#ffffff',
+  islandDark: '#333333',
+  scheme: 'dark' as const,
 };
 
 describe('bootCanvas', () => {
@@ -21,5 +25,42 @@ describe('bootCanvas', () => {
 
   it('keeps the saved canvas when the pair sides are missing', () => {
     expect(bootCanvas({ background: '#abcdef', followSystem: true }, true)).toBe('#abcdef');
+  });
+});
+
+describe('bootIsland', () => {
+  it('follows the OS island pair when follow system is on', () => {
+    expect(bootIsland(pair, false)).toBe('#ffffff');
+    expect(bootIsland(pair, true)).toBe('#333333');
+  });
+
+  it('keeps the locked island when follow system is off', () => {
+    expect(bootIsland({ ...pair, followSystem: false }, true)).toBe('#1a1a1a');
+  });
+
+  it('falls back to canvas pair when island pair is missing', () => {
+    expect(
+      bootIsland(
+        {
+          background: '#111111',
+          followSystem: true,
+          light: '#eeeeee',
+          dark: '#222222',
+        },
+        true,
+      ),
+    ).toBe('#222222');
+  });
+});
+
+describe('bootScheme', () => {
+  it('tracks the OS when follow system is on', () => {
+    expect(bootScheme(pair, true)).toBe('dark');
+    expect(bootScheme(pair, false)).toBe('light');
+  });
+
+  it('keeps the locked scheme when follow system is off', () => {
+    expect(bootScheme({ ...pair, followSystem: false, scheme: 'light' }, true)).toBe('light');
+    expect(bootScheme({ ...pair, followSystem: false, scheme: 'dark' }, false)).toBe('dark');
   });
 });

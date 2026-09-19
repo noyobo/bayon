@@ -6,30 +6,388 @@
     <title>AngKorGit</title>
     <style>
       html,
-      body,
-      #root {
+      body {
         margin: 0;
         height: 100%;
         /* Bundle CSS must not replace this — body used to @apply bg-canvas from
            the hardcoded theme class and flash over the live canvas. */
-        background: var(--boot-canvas, #1e150d);
+        background: var(--boot-canvas, #0e0b08);
+      }
+      /* Transparent until React fills it — otherwise an opaque #root covers the tip. */
+      #root {
+        margin: 0;
+        height: 100%;
+        position: relative;
+        z-index: 1;
+        background: transparent;
+      }
+      #boot-shell {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
+        background: var(--boot-canvas, #0e0b08);
+      }
+      #boot-shell .boot-title {
+        height: 38px;
+        flex-shrink: 0;
+      }
+      #boot-shell .boot-toolbar {
+        flex-shrink: 0;
+        height: 48px;
+        margin: 0 6px;
+        border-radius: 10px;
+        background: var(--boot-island, #1e1813);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        font: 500 13px system-ui, -apple-system, sans-serif;
+        color: CanvasText;
+        overflow: hidden;
+      }
+      #boot-shell .boot-toolbar-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #boot-shell .boot-toolbar-branch {
+        flex-shrink: 0;
+        opacity: 0.65;
+        font-weight: 400;
+      }
+      #boot-shell .boot-main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 6px 6px 0;
+        gap: 6px;
+      }
+      #boot-shell .boot-main.with-terminal {
+        padding-bottom: 0;
+      }
+      #boot-shell .boot-main.no-terminal {
+        padding-bottom: 6px;
+      }
+      #boot-shell .boot-cols {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        gap: 6px;
+      }
+      #boot-shell .boot-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        min-height: 0;
+      }
+      #boot-shell .boot-island {
+        min-width: 0;
+        min-height: 0;
+        border-radius: 10px;
+        background: var(--boot-island, #1e1813);
+        overflow: hidden;
+      }
+      #boot-shell .boot-tip-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 10px;
+        box-sizing: border-box;
+        font: 500 13px system-ui, -apple-system, sans-serif;
+        color: CanvasText;
+      }
+      #boot-shell .boot-tip-oid {
+        flex-shrink: 0;
+        font: 400 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+        opacity: 0.55;
+      }
+      #boot-shell .boot-tip-summary {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      #boot-shell .boot-tip-author {
+        flex-shrink: 0;
+        margin-left: auto;
+        opacity: 0.55;
+        font-weight: 400;
+        max-width: 30%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #boot-shell .boot-status {
+        height: 24px;
+        flex-shrink: 0;
       }
     </style>
     <script>
-      // Canvas only. Theme class is bootTheme()'s job, after the bundle.
-      // Same choice as bootCanvas() in bootTheme.ts.
+      // Canvas + island + scheme before any stylesheet. Same choice as bootTheme.ts.
+      // Layout stamp paints toolbar + island plates; stamp tip fills graph + chrome
+      // labels before the bundle (keep rules in sync with bootShellContent.ts).
+      // Window stays hidden until revealBootWindow after the shell is in the DOM.
+      // Default hexes match design-system angkor-dusk / angkor-dawn swatches.
       try {
+        var DEFAULT_CANVAS_DARK = '#0e0b08';
+        var DEFAULT_ISLAND_DARK = '#1e1813';
+        var DEFAULT_CANVAS_LIGHT = '#ede8de';
+        var DEFAULT_ISLAND_LIGHT = '#fbfaf6';
+        function sameHex(a, b) {
+          return String(a || '').toLowerCase() === String(b || '').toLowerCase();
+        }
+        function defaultCanvas(scheme) {
+          return scheme === 'light' ? DEFAULT_CANVAS_LIGHT : DEFAULT_CANVAS_DARK;
+        }
+        function defaultIsland(scheme) {
+          return scheme === 'light' ? DEFAULT_ISLAND_LIGHT : DEFAULT_ISLAND_DARK;
+        }
+
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var chrome = {};
+        try {
+          chrome = JSON.parse(localStorage.getItem('angkorgit-chrome') || '{}');
+        } catch (e) {}
+        var scheme = window.__ANGKOR_SCHEME__;
+        if (!scheme) {
+          if (chrome.followSystem) scheme = dark ? 'dark' : 'light';
+          else scheme = chrome.scheme || 'dark';
+        }
+        document.documentElement.style.colorScheme = scheme;
+
         var bg = window.__ANGKOR_CANVAS__;
         if (!bg) {
-          var chrome = JSON.parse(localStorage.getItem('angkorgit-chrome') || '{}');
           bg = chrome.background;
           if (chrome.followSystem && chrome.light && chrome.dark) {
-            bg = window.matchMedia('(prefers-color-scheme: dark)').matches
-              ? chrome.dark
-              : chrome.light;
+            bg = dark ? chrome.dark : chrome.light;
           }
         }
-        if (bg) document.documentElement.style.setProperty('--boot-canvas', bg);
+        if (!bg) bg = defaultCanvas(scheme);
+        document.documentElement.style.setProperty('--boot-canvas', bg);
+
+        var island = window.__ANGKOR_ISLAND__;
+        if (!island) {
+          island = chrome.island;
+          if (chrome.followSystem && chrome.islandLight && chrome.islandDark) {
+            island = dark ? chrome.islandDark : chrome.islandLight;
+          }
+        }
+        // Plates vanish when island == canvas — force a contrasting default.
+        if (!island || sameHex(island, bg)) island = defaultIsland(scheme);
+        document.documentElement.style.setProperty('--boot-island', island);
+
+        var layout = window.__ANGKOR_LAYOUT__;
+        if (!layout) {
+          try {
+            layout = JSON.parse(localStorage.getItem('angkorgit-boot-layout') || 'null');
+          } catch (e) {
+            layout = null;
+          }
+        }
+        if (!layout || (layout.mode !== 'standard' && layout.mode !== 'preview')) {
+          layout = { mode: 'standard', standard: { graph: 28, inspector: 24, diff: 48 } };
+        }
+
+        // Demo / preview: ?holdBootShell=1 keeps the shell after React and seeds a tip
+        // when Tauri did not inject __ANGKOR_BOOT__ (bun run dev).
+        var holdShell =
+          typeof location !== 'undefined' &&
+          /(?:^|[?&])holdBootShell=1(?:&|$)/.test(location.search || '');
+        if (holdShell && !window.__ANGKOR_BOOT__) {
+          window.__ANGKOR_BOOT__ = {
+            path: '/repos/demo',
+            recents: [],
+            info: {
+              path: '/repos/demo',
+              name: 'demo',
+              headBranch: 'main',
+              headOid: null,
+              isDetached: false,
+              isBare: false,
+              state: 'clean',
+              isWorktree: false,
+              mainPath: null,
+            },
+            tip: {
+              oid: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+              shortOid: 'abcdef12',
+              summary: 'Island skeleton preview',
+              body: '',
+              author: { name: 'Ada', email: 'ada@example.com', time: 0 },
+              committer: { name: 'Ada', email: 'ada@example.com', time: 0 },
+              parents: [],
+              refs: [],
+              isHead: true,
+            },
+            dirty: null,
+            tabs: ['/repos/demo'],
+          };
+        }
+
+        // Mirrors apps/desktop/src/app/bootShellContent.ts
+        function bootShellLabels(boot) {
+          if (!boot || !boot.tip) return null;
+          var tip = boot.tip;
+          var info = boot.info || {};
+          var path = boot.path || '';
+          var repo = (info.name && String(info.name).trim()) || '';
+          if (!repo && path) {
+            var parts = String(path).replace(/\\/g, '/').split('/').filter(Boolean);
+            repo = parts.length ? parts[parts.length - 1] : path;
+          }
+          var branch = info.isDetached
+            ? 'Detached'
+            : (info.headBranch && String(info.headBranch).trim()) || '';
+          var oid = tip.shortOid ? String(tip.shortOid).slice(0, 7) : '';
+          var summary = tip.summary ? String(tip.summary).trim() : '';
+          if (!summary) summary = oid;
+          if (summary.length > 80) summary = summary.slice(0, 79) + '\u2026';
+          var author =
+            tip.author && tip.author.name ? String(tip.author.name).trim() : '';
+          return {
+            repoLabel: repo || null,
+            branchLabel: branch || null,
+            tipOid: oid || null,
+            tipSummary: summary || null,
+            tipAuthor: author || null,
+          };
+        }
+
+        function fillToolbar(toolbar, labels) {
+          if (!labels || !labels.repoLabel) return;
+          var repo = document.createElement('span');
+          repo.setAttribute('class', 'boot-toolbar-label');
+          repo.textContent = labels.repoLabel;
+          toolbar.appendChild(repo);
+          if (labels.branchLabel) {
+            var branch = document.createElement('span');
+            branch.setAttribute('class', 'boot-toolbar-label boot-toolbar-branch');
+            branch.textContent = labels.branchLabel;
+            toolbar.appendChild(branch);
+          }
+        }
+
+        function fillTip(graphPlate, labels) {
+          if (!labels || !labels.tipSummary) return;
+          var row = document.createElement('div');
+          row.setAttribute('class', 'boot-tip-row');
+          if (labels.tipOid) {
+            var oid = document.createElement('span');
+            oid.setAttribute('class', 'boot-tip-oid');
+            oid.textContent = labels.tipOid;
+            row.appendChild(oid);
+          }
+          var summary = document.createElement('span');
+          summary.setAttribute('class', 'boot-tip-summary');
+          summary.textContent = labels.tipSummary;
+          row.appendChild(summary);
+          if (labels.tipAuthor) {
+            var author = document.createElement('span');
+            author.setAttribute('class', 'boot-tip-author');
+            author.textContent = labels.tipAuthor;
+            row.appendChild(author);
+          }
+          graphPlate.appendChild(row);
+        }
+
+        function revealBootWindow() {
+          // __TAURI_INTERNALS__ is usually ready by DOMContentLoaded; retry briefly
+          // so a late inject does not leave us hidden until the React fallback.
+          var tries = 0;
+          function attempt() {
+            try {
+              var internals = window.__TAURI_INTERNALS__;
+              if (internals && typeof internals.invoke === 'function') {
+                void internals.invoke('reveal_main_window');
+                return;
+              }
+            } catch (e) {}
+            if (tries++ < 40) {
+              setTimeout(attempt, 25);
+            }
+          }
+          attempt();
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+          if (!document.getElementById('boot-shell')) {
+            var shell = document.createElement('div');
+            shell.id = 'boot-shell';
+            shell.setAttribute('aria-hidden', 'true');
+
+            var title = document.createElement('div');
+            title.setAttribute('class', 'boot-title');
+            shell.appendChild(title);
+
+            var toolbar = document.createElement('div');
+            toolbar.setAttribute('class', 'boot-toolbar');
+            shell.appendChild(toolbar);
+
+            var main = document.createElement('div');
+            var term = layout.terminal && layout.terminal.open;
+            main.setAttribute('class', 'boot-main ' + (term ? 'with-terminal' : 'no-terminal'));
+
+            function plate(flex) {
+              var el = document.createElement('div');
+              el.setAttribute('class', 'boot-island');
+              el.style.flex = flex;
+              return el;
+            }
+
+            var cols = document.createElement('div');
+            cols.setAttribute('class', 'boot-cols');
+            if (term) {
+              cols.style.flex = String(layout.terminal.main || 70);
+            }
+
+            var graphPlate;
+            if (layout.mode === 'preview') {
+              var p = layout.preview || { left: 20, diff: 80, inspector: 70, graph: 30 };
+              var left = document.createElement('div');
+              left.setAttribute('class', 'boot-stack');
+              left.style.flex = String(p.left);
+              left.appendChild(plate(String(p.inspector)));
+              graphPlate = plate(String(p.graph));
+              left.appendChild(graphPlate);
+              cols.appendChild(left);
+              cols.appendChild(plate(String(p.diff)));
+            } else {
+              var s = layout.standard || { graph: 28, inspector: 24, diff: 48 };
+              graphPlate = plate(String(s.graph));
+              cols.appendChild(graphPlate);
+              cols.appendChild(plate(String(s.inspector)));
+              cols.appendChild(plate(String(s.diff)));
+            }
+            main.appendChild(cols);
+
+            if (term) {
+              var termPlate = plate(String(layout.terminal.terminal || 30));
+              termPlate.style.margin = '0 0 6px';
+              main.appendChild(termPlate);
+            }
+
+            shell.appendChild(main);
+
+            var status = document.createElement('div');
+            status.setAttribute('class', 'boot-status');
+            shell.appendChild(status);
+
+            var labels = bootShellLabels(window.__ANGKOR_BOOT__);
+            fillToolbar(toolbar, labels);
+            fillTip(graphPlate, labels);
+
+            document.body.insertBefore(shell, document.body.firstChild);
+          }
+          // First visible frame: tip shell (or empty plates) is already in the DOM.
+          revealBootWindow();
+        });
       } catch (e) {
         // Private mode / corrupt entry: the fallback canvas above stands in.
       }
