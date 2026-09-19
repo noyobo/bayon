@@ -4416,3 +4416,27 @@ fn a_filter_expanding_past_the_display_cap_is_given_up_on() {
         "an unfiltered path in the same repository still comes back"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_hook_under_core_hooks_path_runs_too() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    commit_all(&repo, "first");
+    // What husky installs. Nothing lives in .git/hooks in such a repository.
+    core::set_config(Some(repo.path()), "core.hooksPath", ".husky/_", false).unwrap();
+    let dir = std::path::Path::new(repo.path()).join(".husky/_");
+    std::fs::create_dir_all(&dir).unwrap();
+    let hook = dir.join("pre-commit");
+    std::fs::write(&hook, "#!/bin/sh\necho 'lint failed' >&2\nexit 1\n").unwrap();
+    make_executable(&hook);
+
+    repo.write("a.txt", "two\n");
+    core::stage_all(repo.path()).unwrap();
+    let err = core::commit(repo.path(), "second").unwrap_err();
+
+    assert!(
+        err.to_string().contains("lint failed"),
+        "core.hooksPath must be honored, got: {err}"
+    );
+}

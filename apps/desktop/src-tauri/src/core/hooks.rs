@@ -5,9 +5,29 @@ use git2::Repository;
 
 use crate::error::{AppError, AppResult};
 
+/// Where git would look. `core.hooksPath` is not an exotic setting — husky and
+/// lefthook both point git at a tracked directory, so a client that only reads
+/// `.git/hooks` runs nothing at all in most JavaScript repositories, this one
+/// included.
+fn hooks_dir(repo: &Repository) -> PathBuf {
+    let configured = repo
+        .config()
+        .ok()
+        .and_then(|config| config.get_path("core.hooksPath").ok());
+    match configured {
+        // git resolves a relative path from the top of the working tree, not
+        // from the git dir and not from wherever the process happens to be.
+        Some(path) if path.is_relative() => match repo.workdir() {
+            Some(workdir) => workdir.join(path),
+            None => repo.path().join(path),
+        },
+        Some(path) => path,
+        None => repo.path().join("hooks"),
+    }
+}
+
 fn hook_path(repo: &Repository, name: &str) -> Option<PathBuf> {
-    let git_dir = repo.path();
-    let hook = git_dir.join("hooks").join(name);
+    let hook = hooks_dir(repo).join(name);
     if hook.exists() && is_executable(&hook) {
         Some(hook)
     } else {
