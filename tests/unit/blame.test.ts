@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { blameEmptyReason, canBlameWorkingCopy } from '@angkorgit/core';
+import { blameEmptyReason, canBlameWorkingCopy } from '@bayon/core';
 
 describe('canBlameWorkingCopy', () => {
   it('allows files that already have history', () => {

@@ -5,7 +5,7 @@ import {
   forgeNoun,
   forgeTargets,
   sameForgeRepo,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import {
   Badge,
   Button,
@@ -25,14 +25,14 @@ import {
   Logo,
   Spinner,
   Textarea,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@angkorgit/design-system/select';
+} from '@bayon/design-system/select';
 import { ArrowRight, Eye, GitPullRequest, Sparkles, Square, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';

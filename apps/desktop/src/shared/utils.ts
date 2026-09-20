@@ -1,4 +1,4 @@
-import { pullRequestUrl } from '@angkorgit/core';
+import { pullRequestUrl } from '@bayon/core';
 
 function countWord(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;

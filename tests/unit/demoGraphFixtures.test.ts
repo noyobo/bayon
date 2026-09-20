@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { layoutGraph } from '@angkorgit/core';
+import { layoutGraph } from '@bayon/core';
 import {
   demoBranches,
   demoHistory,
@@ -7,7 +7,7 @@ import {
   resetDemoHistory,
 } from '../../apps/desktop/src/core/demo';
 
-const ANGKOR = '/Users/demo/projects/angkorgit';
+const BAYON = '/Users/demo/projects/bayon';
 
 describe('demo graph fixture topology', () => {
   it('keeps a multi-lane tip with side-branch dots and a hollow merge', () => {
@@ -53,7 +53,7 @@ describe('demo graph fixture topology', () => {
 
   it('marks unpushed on HEAD ahead and on other local-only branch commits', () => {
     resetDemoHistory();
-    const unpushed = new Set(demoUnpushedOids(ANGKOR));
+    const unpushed = new Set(demoUnpushedOids(BAYON));
     const { commits } = demoHistory({ skip: 0, limit: 50, refs: [] });
 
     const mainTip = commits[0]!;

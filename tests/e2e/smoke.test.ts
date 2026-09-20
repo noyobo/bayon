@@ -19,7 +19,7 @@ test('opens repository and displays commit graph', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await expect(page.getByText('Recent repositories')).toBeVisible({ timeout: CI_TIMEOUT });
 
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
 
   // Verify repository loaded with all core UI elements
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
@@ -32,7 +32,7 @@ test('opens repository and displays commit graph', async ({ page }) => {
 
 test('selects commit and shows file details', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   await page.getByRole('row').first().click();
@@ -45,7 +45,7 @@ test('selects commit and shows file details', async ({ page }) => {
 
 test('resolves conflict by picking side', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   await page.waitForTimeout(500);
@@ -68,7 +68,7 @@ test('opens blame view from working copy file menu', async ({ page }) => {
   console.timeEnd('1. Page load');
 
   console.time('2. Open repo');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
   console.timeEnd('2. Open repo');
 
@@ -101,7 +101,7 @@ test('opens blame view from working copy file menu', async ({ page }) => {
 
 test('opens blame at specific commit from commit details', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Select a commit
@@ -128,7 +128,7 @@ test('opens blame at specific commit from commit details', async ({ page }) => {
 
 test('closes blame view with Escape key', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Open blame from working copy
@@ -148,7 +148,7 @@ test('closes blame view with Escape key', async ({ page }) => {
 
 test('displays blame hunks with author and commit info', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Open blame
@@ -181,7 +181,7 @@ test('displays blame hunks with author and commit info', async ({ page }) => {
 
 test('clicks hunk to navigate to commit in graph', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Open blame
@@ -215,7 +215,7 @@ test('clicks hunk to navigate to commit in graph', async ({ page }) => {
 
 test('opens blame from diff panel toolbar button', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Select a commit to view diff
@@ -250,7 +250,7 @@ test('opens blame from diff panel toolbar button', async ({ page }) => {
 
 test('right-click hunk menu provides copy actions', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Open blame
@@ -281,7 +281,7 @@ test('right-click hunk menu provides copy actions', async ({ page }) => {
 
 test('switches between working copy and specific commit blame', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Open blame at specific commit
@@ -315,7 +315,7 @@ test('DEBUG: screenshot menu interaction', async ({ page }) => {
   await page.screenshot({ path: '/tmp/debug-01-initial.png', fullPage: true });
 
   // Step 2: Open repo
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
   await page.screenshot({ path: '/tmp/debug-02-repo-opened.png', fullPage: true });
 
@@ -357,7 +357,7 @@ test('DEBUG: screenshot menu interaction', async ({ page }) => {
 
 test('opens file history from blame panel', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Open blame

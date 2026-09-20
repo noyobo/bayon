@@ -5,7 +5,7 @@ import {
   conflictCount,
   parseConflicts,
   serializeResolution,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 const SAMPLE = `line 1
 <<<<<<< HEAD

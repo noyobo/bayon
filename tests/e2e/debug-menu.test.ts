@@ -8,7 +8,7 @@ test('DEBUG: screenshot menu interaction', async ({ page }) => {
   await page.screenshot({ path: '/tmp/debug-01-initial.png', fullPage: true });
 
   // Step 2: Open repo
-  await page.getByText('angkorgit', { exact: true }).first().click();
+  await page.getByText('bayon', { exact: true }).first().click();
   await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
   await page.screenshot({ path: '/tmp/debug-02-repo-opened.png', fullPage: true });
 

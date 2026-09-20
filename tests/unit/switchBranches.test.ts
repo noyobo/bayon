@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type BranchInfo, createBranchStart, defaultBranchName } from '@angkorgit/core';
+import { type BranchInfo, createBranchStart, defaultBranchName } from '@bayon/core';
 
 const branch = (name: string, extra: Partial<BranchInfo> = {}): BranchInfo => ({
   name,

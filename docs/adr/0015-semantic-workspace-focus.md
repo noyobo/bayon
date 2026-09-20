@@ -2,7 +2,7 @@
 
 ## Decision
 
-AngKorGit uses native sequential focus between workspace controls and bounded focus ownership
+Bayon uses native sequential focus between workspace controls and bounded focus ownership
 inside composites. It does not infer cross-panel destinations from screen geometry.
 
 - Tab and Shift+Tab follow DOM order.

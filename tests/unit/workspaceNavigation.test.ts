@@ -3,6 +3,7 @@ import {
   focusableRegions,
   graphHasWipRow,
   graphShowsWip,
+  resolveHistoryRestoreOid,
 } from '../../apps/desktop/src/features/ui/workspaceNavigation';
 
 describe('workspaceNavigation predicates', () => {
@@ -22,5 +23,11 @@ describe('workspaceNavigation predicates', () => {
     expect(graphHasWipRow('standard', false)).toBe(false);
     expect(graphHasWipRow('preview', true)).toBe(false);
     expect(graphHasWipRow('preview', false)).toBe(false);
+  });
+
+  it('skips parked History oid that left the graph (amend / rebase / drop)', () => {
+    expect(resolveHistoryRestoreOid(null, ['aaa'])).toBeNull();
+    expect(resolveHistoryRestoreOid('aaa', ['aaa', 'bbb'])).toBe('aaa');
+    expect(resolveHistoryRestoreOid('gone', ['aaa', 'bbb'])).toBeNull();
   });
 });

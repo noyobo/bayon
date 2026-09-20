@@ -1,4 +1,4 @@
-import { Button, Icon, stageIconName } from '@angkorgit/design-system';
+import { Button, Icon, stageIconName } from '@bayon/design-system';
 
 export function StageIcon({
   staged,

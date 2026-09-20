@@ -1,4 +1,4 @@
-import type { RecentRepository } from '@angkorgit/core';
+import type { RecentRepository } from '@bayon/core';
 import type { CliRequest } from '@/core/ipc';
 import { startupRepositoryPath } from '@/features/repository/store';
 import type { ClonePreset } from '@/features/ui/store';

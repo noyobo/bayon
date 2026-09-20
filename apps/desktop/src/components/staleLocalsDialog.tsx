@@ -1,4 +1,4 @@
-import type { EligibleBranch } from '@angkorgit/core';
+import type { EligibleBranch } from '@bayon/core';
 import {
   Button,
   Dialog,
@@ -7,7 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { issueHref, issueNumbers, splitIssueRefs, stripTrailingIssueParens } from '@angkorgit/core';
+import { issueHref, issueNumbers, splitIssueRefs, stripTrailingIssueParens } from '@bayon/core';
 import { expectOrder } from '../sourceOrder';
 
 describe('splitIssueRefs', () => {
@@ -170,7 +170,7 @@ describe('issue link routing', () => {
       join(import.meta.dir, '../../apps/desktop/src-tauri/src/commands.rs'),
       'utf8',
     );
-    expect(commands).toContain('window.location.href = "angkorgit://browser-view/close"');
+    expect(commands).toContain('window.location.href = "bayon://browser-view/close"');
     expect(commands).toContain('event_app.emit("browser-view-escape", ())');
     expect(commands).toContain('load_app.emit("browser-view-load-started", ())');
     expect(commands).toContain('load_app.emit("browser-view-load-finished", ())');

@@ -1,5 +1,5 @@
-import { forgeNoun } from '@angkorgit/core';
-import { FocusProvider, useAppFocusFinders } from '@angkorgit/design-system/focus';
+import { forgeNoun } from '@bayon/core';
+import { FocusProvider, useAppFocusFinders } from '@bayon/design-system/focus';
 import { Command } from 'cmdk';
 import {
   Archive,

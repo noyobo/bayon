@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use angkorgit_lib::test_api as core;
+use bayon_lib::test_api as core;
 
 fn git() -> Command {
     let mut cmd = Command::new("git");
     cmd.env("GIT_AUTHOR_NAME", "Test User")
-        .env("GIT_AUTHOR_EMAIL", "test@angkorgit.dev")
+        .env("GIT_AUTHOR_EMAIL", "test@bayon.dev")
         .env("GIT_COMMITTER_NAME", "Test User")
-        .env("GIT_COMMITTER_EMAIL", "test@angkorgit.dev");
+        .env("GIT_COMMITTER_EMAIL", "test@bayon.dev");
     cmd
 }
 
@@ -46,7 +46,7 @@ impl TempRepo {
             "failed to rename default branch to master"
         );
         core::set_config(Some(path), "user.name", "Test User", false).unwrap();
-        core::set_config(Some(path), "user.email", "test@angkorgit.dev", false).unwrap();
+        core::set_config(Some(path), "user.email", "test@bayon.dev", false).unwrap();
         core::set_config(Some(path), "core.autocrlf", "false", false).unwrap();
         core::set_config(Some(path), "commit.gpgsign", "false", false).unwrap();
         Self { dir }
@@ -969,7 +969,7 @@ fn operation_continue_rejects_an_unsupported_journal_version() {
 
     assert!(error
         .to_string()
-        .contains("unsupported AngKorGit operation state"));
+        .contains("unsupported Bayon operation state"));
 }
 
 #[test]
@@ -1076,7 +1076,7 @@ fn cherry_pick_many_continue_applies_the_remaining_commits() {
 fn cherry_pick_record_origin_matches_git_cli() {
     let messages = [
         "feat: add picked file\n\nSome body text.",
-        "fix: adjust\n\nSigned-off-by: Test User <test@angkorgit.dev>",
+        "fix: adjust\n\nSigned-off-by: Test User <test@bayon.dev>",
     ];
     for message in messages {
         let repo = TempRepo::new();
@@ -2150,7 +2150,7 @@ fn commit_signs_with_ssh_key_when_config_enables_it() {
 
     let pubkey = std::fs::read_to_string(signing.key.with_extension("pub")).unwrap();
     let signers = signing.dir.join("allowed_signers");
-    std::fs::write(&signers, format!("test@angkorgit.dev {pubkey}")).unwrap();
+    std::fs::write(&signers, format!("test@bayon.dev {pubkey}")).unwrap();
     let verify = git()
         .args([
             "-c",
@@ -3668,7 +3668,7 @@ fn blame_file_basic() {
     assert_eq!(hunk.start_line, 1);
     assert_eq!(hunk.line_count, 3);
     assert_eq!(hunk.author_name, "Test User");
-    assert_eq!(hunk.author_email, "test@angkorgit.dev");
+    assert_eq!(hunk.author_email, "test@bayon.dev");
     assert_eq!(hunk.summary, "Initial commit");
 }
 

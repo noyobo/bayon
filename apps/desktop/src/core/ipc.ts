@@ -25,8 +25,8 @@ import type {
   TagInfo,
   WorktreeAddRequest,
   WorktreeInfo,
-} from '@angkorgit/core';
-import { appendGitignoreRule } from '@angkorgit/core/git/gitignore';
+} from '@bayon/core';
+import { appendGitignoreRule } from '@bayon/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { logger } from './logger';
@@ -188,7 +188,7 @@ function seedDemoFetched(path: string) {
   });
 }
 
-const DEMO_AI_KEYS = 'angkorgit-demo-ai-keys';
+const DEMO_AI_KEYS = 'bayon-demo-ai-keys';
 let demoCli: CliToolStatus | null = null;
 
 function demoAiKeys(): Record<string, string> {
@@ -265,7 +265,7 @@ export const ipc = {
 
   async configGet(path: string | null, key: string): Promise<string | null> {
     if (!isTauri())
-      return key === 'user.name' ? 'Demo User' : key === 'user.email' ? 'demo@angkorgit.dev' : null;
+      return key === 'user.name' ? 'Demo User' : key === 'user.email' ? 'demo@bayon.dev' : null;
     return invoke('config_get', { path, key });
   },
   async configSet(path: string | null, key: string, value: string, global: boolean): Promise<void> {
@@ -964,12 +964,12 @@ export const ipc = {
     return invoke('credential_prefs_set', { sshKeyPath, useAgent, useCredentialHelper });
   },
   async sshPublicKey(path: string): Promise<string> {
-    if (!isTauri()) return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5DEMO demo@angkorgit';
+    if (!isTauri()) return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5DEMO demo@bayon';
     return invoke('ssh_public_key', { path });
   },
   async sshKeyGenerate(path: string, comment: string): Promise<GeneratedKey> {
     if (!isTauri()) {
-      return { path, publicKey: 'ssh-rsa AAAAB3NzaC1yc2EDEMO demo@angkorgit' };
+      return { path, publicKey: 'ssh-rsa AAAAB3NzaC1yc2EDEMO demo@bayon' };
     }
     return invoke('ssh_key_generate', { path, comment });
   },
@@ -1117,7 +1117,7 @@ export const ipc = {
   },
   async cliInstall(): Promise<CliToolStatus> {
     if (!isTauri()) {
-      demoCli = { path: '/usr/local/bin/angkorgit' };
+      demoCli = { path: '/usr/local/bin/bayon' };
       return demoCli;
     }
     return invoke('cli_install');

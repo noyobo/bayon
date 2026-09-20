@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { buildStagedReviewSignature, hashText } from '@angkorgit/core';
+import { buildStagedReviewSignature, hashText } from '@bayon/core';
 
 const file = (path: string, staged: string | null, unstaged: string | null) => ({
   path,

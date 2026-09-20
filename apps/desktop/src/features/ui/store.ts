@@ -1,4 +1,4 @@
-import type { GraphScope } from '@angkorgit/core';
+import type { GraphScope } from '@bayon/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { saveBootTabs } from '@/core/ipc';

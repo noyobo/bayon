@@ -1,4 +1,4 @@
-import { ACCENTS, THEME_DEFINITIONS, themeBase, type AccentId, type Theme } from './themeRegistry';
+import { ACCENTS, type AccentId, THEME_DEFINITIONS, type Theme, themeBase } from './themeRegistry';
 
 const themeClasses = THEME_DEFINITIONS.filter(({ id }) => id !== 'dark' && id !== 'light').map(
   ({ id }) => `theme-${id}`,

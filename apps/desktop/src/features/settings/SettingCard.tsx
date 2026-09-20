@@ -1,4 +1,4 @@
-import { cn } from '@angkorgit/design-system';
+import { cn } from '@bayon/design-system';
 
 export function Field({
   label,

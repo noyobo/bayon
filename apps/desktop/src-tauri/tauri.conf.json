@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AngKorGit",
+  "productName": "Bayon",
   "version": "0.12.0",
-  "identifier": "dev.angkorgit",
+  "identifier": "dev.bayon",
   "build": {
     "beforeDevCommand": "bun dev:rspack",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "AngKorGit",
+        "title": "Bayon",
         "width": 1440,
         "height": 900,
         "minWidth": 960,

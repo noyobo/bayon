@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Boot path — Tip Frame first paint
 
-Cold start paints from a host `__ANGKOR_BOOT__` tip (one HEAD row). The window stays hidden until `#boot-shell` is painted, then `reveal_main_window` raises it. `#boot-shell` sits above a transparent `#root` so tip text is visible before the bundle (ADR-0023); the live Graph still waits on React. Anything statically reachable from `main.tsx` → `App` → `RepositoryPage` / `WorkspaceLayout` / `Toolbar` / `CommitGraph` / boot stores is **parse cost before the live row**.
+Cold start paints from a host `__BAYON_BOOT__` tip (one HEAD row). The window stays hidden until `#boot-shell` is painted, then `reveal_main_window` raises it. `#boot-shell` sits above a transparent `#root` so tip text is visible before the bundle (ADR-0023); the live Graph still waits on React. Anything statically reachable from `main.tsx` → `App` → `RepositoryPage` / `WorkspaceLayout` / `Toolbar` / `CommitGraph` / boot stores is **parse cost before the live row**.
 
 Issue context: [#116](https://github.com/noyobo/angkorgit/issues/116). Skill detail: `angkorgit-frontend` § Boot path.
 
@@ -23,8 +23,8 @@ Issue context: [#116](https://github.com/noyobo/angkorgit/issues/116). Skill det
 | Lazy panes (Diff, Editor, Blame, Terminal, Welcome, Settings path, overlays) | Static-import a closed dialog or heavy pane from `App` / `RepositoryPage` / `Toolbar` |
 | `FocusProvider` **inside** the pane that needs Tabster | Wrap all of `App` in Fluent/Tabster |
 | `ReducedMotion` + framer-motion **inside** the pane | Import `framer-motion` from `App` or boot chrome |
-| Arrow strips via `useArrowFocusGroup` (`arrowGroup.ts`) | Pull `@angkorgit/design-system/focus` into Toolbar / TabStrip / StatusBar |
-| Import Select from `@angkorgit/design-system/select` | Re-export Select / focus from the design-system barrel |
+| Arrow strips via `useArrowFocusGroup` (`arrowGroup.ts`) | Pull `@bayon/design-system/focus` into Toolbar / TabStrip / StatusBar |
+| Import Select from `@bayon/design-system/select` | Re-export Select / focus from the design-system barrel |
 | Cover only a repo switch that is **not** already on screen | Logo draw-loop / fade overlay while Tip Frame / same-path open / refresh runs |
 | Invent WIP from real `status` (or stamp `dirty` only) | Hydrate fake `FileStatus` rows the user can stage/discard |
 | Keep `splitChunks.vendor.chunks: 'initial'` | Set vendor `chunks: 'all'` (pulls xterm/cmdk into the first script tags) |

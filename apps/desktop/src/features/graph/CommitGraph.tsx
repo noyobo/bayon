@@ -5,7 +5,7 @@ import {
   planGraphReorder,
   type RefInfo,
   rangeSelectOnChain,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import {
   Button,
   ContextMenu,
@@ -22,7 +22,7 @@ import {
   PaneHeader,
   Spinner,
   ToggleButton,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,
@@ -908,7 +908,7 @@ export function CommitGraph() {
                 <Locate />
                 Scroll to HEAD
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={!path || busy} onClick={refreshGraph}>
+              <DropdownMenuItem disabled={!path || Boolean(busy)} onClick={refreshGraph}>
                 <RefreshCw />
                 Refresh
                 <span className="ml-auto flex items-center gap-0.5">

@@ -1,10 +1,10 @@
-import type { CommitInfo, RecentRepository, RepositoryInfo } from '@angkorgit/core';
+import type { CommitInfo, RecentRepository, RepositoryInfo } from '@bayon/core';
 import { seedGraphTip } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 
 /** Rust `initialization_script` payload. Absent in the browser demo. */
-export type AngkorBoot = {
+export type BayonBoot = {
   path: string;
   recents: RecentRepository[];
   info: RepositoryInfo;
@@ -16,7 +16,7 @@ export type AngkorBoot = {
 
 declare global {
   interface Window {
-    __ANGKOR_BOOT__?: AngkorBoot | null;
+    __BAYON_BOOT__?: BayonBoot | null;
   }
 }
 
@@ -26,7 +26,7 @@ declare global {
  * tip or a corrupt path/info pair waits for the normal open.
  */
 export function hydrateTipFrame(): 'tip' | 'empty' {
-  const boot = window.__ANGKOR_BOOT__;
+  const boot = window.__BAYON_BOOT__;
   if (!boot?.tip || !boot.path || boot.info?.path !== boot.path) return 'empty';
 
   const path = boot.path;

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -19,7 +19,8 @@
       "!**/*.lockb",
       "!**/coverage/**",
       "!**/playwright-report/**",
-      "!**/test-results/**"
+      "!**/test-results/**",
+      "!**/apps/desktop/public/demo/yarn-4.12.0.js"
     ]
   },
   "formatter": {

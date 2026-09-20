@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { unpushedAheadOids, upstreamTipOid } from '@angkorgit/core';
+import { unpushedAheadOids, upstreamTipOid } from '@bayon/core';
 
 function commit(oid: string, parents: string[] = []) {
   return { oid, parents };

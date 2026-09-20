@@ -1,5 +1,5 @@
-import type { TagInfo } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import type { TagInfo } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 import { Command } from 'cmdk';
 import { ArrowUp, Check, Cloud, Tag as TagIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';

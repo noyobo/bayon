@@ -11,7 +11,7 @@ import {
   normalizeForgeHost,
   PROJECT_REVIEW_FILE,
   resolveCommitPrefix,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import {
   ACCENTS,
   Badge,
@@ -34,14 +34,14 @@ import {
   Textarea,
   THEME_PAIRS,
   THEMES,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@angkorgit/design-system/select';
+} from '@bayon/design-system/select';
 import {
   Check,
   ChevronDown,
@@ -158,7 +158,7 @@ function SshCard() {
   const generate = async () => {
     setBusy(true);
     try {
-      const created = await ipc.sshKeyGenerate('~/.ssh/angkorgit_ed25519', 'AngKorGit');
+      const created = await ipc.sshKeyGenerate('~/.ssh/bayon_ed25519', 'Bayon');
       setSshKeyPath(created.path);
       setPublicKey(created.publicKey);
       toast.success(`Created ${created.path} — add the public key to your host`, {
@@ -474,8 +474,8 @@ function CliAgentPicker() {
         />
       )}
       <p className="mt-1 text-[11px] leading-relaxed text-faint">
-        Requests run through the CLI on this machine with its own login and quota. AngKorGit stores
-        no key and sends nothing anywhere itself.
+        Requests run through the CLI on this machine with its own login and quota. Bayon stores no
+        key and sends nothing anywhere itself.
       </p>
     </div>
   );
@@ -539,7 +539,7 @@ function CommitStyleCard() {
             <span className="text-xs font-medium text-muted">
               Branch prefix rules{' '}
               <span className="font-normal text-faint">
-                · first match wins, applied by AngKorGit itself
+                · first match wins, applied by Bayon itself
               </span>
             </span>
             <Button
@@ -661,7 +661,7 @@ function CliToolCard() {
   return (
     <SettingCard
       title="Command line tool"
-      description="Open or clone a repository from the terminal. Run angkorgit --help for the full usage."
+      description="Open or clone a repository from the terminal. Run bayon --help for the full usage."
       action={
         status ? (
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => void uninstall()}>
@@ -675,9 +675,9 @@ function CliToolCard() {
       }
     >
       <pre className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-muted">
-        {`angkorgit
-angkorgit open [path]
-angkorgit clone [-b branch] <url>`}
+        {`bayon
+bayon open [path]
+bayon clone [-b branch] <url>`}
       </pre>
       {status && (
         <p className="mt-1 select-text text-[11px] leading-relaxed text-faint">{status.path}</p>
@@ -1005,7 +1005,7 @@ export function SettingsDialog() {
             <div className="border-t border-border-subtle px-4 py-3">
               <div className="flex items-center gap-2">
                 <Logo size={18} className="text-foreground" />
-                <span className="text-xs text-faint">AngKorGit</span>
+                <span className="text-xs text-faint">Bayon</span>
               </div>
             </div>
           </nav>

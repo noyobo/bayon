@@ -1,4 +1,4 @@
-import { cn } from '@angkorgit/design-system';
+import { cn } from '@bayon/design-system';
 
 const MARK: Record<string, { mark: string; tone: string }> = {
   new: { mark: 'A', tone: 'text-success' },

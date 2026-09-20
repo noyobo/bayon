@@ -1,4 +1,4 @@
-import { cn } from '@angkorgit/design-system';
+import { cn } from '@bayon/design-system';
 
 /** Desktop-style floating commit card while dragging in Reorder mode. */
 export function CommitDragGhost({

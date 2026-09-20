@@ -1,4 +1,4 @@
-# AngKorGit 文档索引
+# Bayon 文档索引
 
 > 人读这份。Agent 仍读英文 [README.md](./README.md) 和 `.cursor/skills/`。不要找 `CLAUDE.md`，那份文件不存在。本仓 issue / PR / 评论只用英文；源码不写中文；文档中英双语。
 
@@ -24,8 +24,8 @@
 
 ### 调研
 
-1. **[GitHub Desktop Git 命令](./research/github-desktop-git-zh.md)** — dugite 场景 / argv 对照，供 AngKorGit 借鉴
-2. **[WebStorm Diff 交互对照](./research/webstorm-diff-zh.md)** — Diff Viewer vs AngKorGit 分阶段（导航 / overview / code lens）
+1. **[GitHub Desktop Git 命令](./research/github-desktop-git-zh.md)** — dugite 场景 / argv 对照，供 Bayon 借鉴
+2. **[WebStorm Diff 交互对照](./research/webstorm-diff-zh.md)** — Diff Viewer vs Bayon 分阶段（导航 / overview / code lens）
 3. **[纯 Swift + 系统 git 成本](./research/swift-native-cost-zh.md)** — 仅 macOS 重写可行性 / 人月粗算（非 ADR）
 
 ### React 19.x
@@ -78,7 +78,7 @@ packages/core/             纯 TS
 tests/                     单元 + E2E
 ```
 
-别名：`@/` → `apps/desktop/src`，`@angkorgit/core`，`@angkorgit/design-system`。
+别名：`@/` → `apps/desktop/src`，`/core`，`/design-system`。
 
 ---
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { truncateFilename, truncateMiddle } from '@angkorgit/core';
+import { truncateFilename, truncateMiddle } from '@bayon/core';
 
 const desktop = join(import.meta.dir, '../../apps/desktop/src');
 

@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@angkorgit/design-system';
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@bayon/design-system';
 import { Copy } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';

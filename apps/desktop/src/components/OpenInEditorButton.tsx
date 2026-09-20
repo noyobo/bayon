@@ -1,4 +1,4 @@
-import { DropdownMenuItem, SplitButton } from '@angkorgit/design-system';
+import { DropdownMenuItem, SplitButton } from '@bayon/design-system';
 import { toast } from 'sonner';
 import { EditorIcon } from '@/components/EditorIcon';
 import { logger } from '@/core/logger';

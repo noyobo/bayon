@@ -30,7 +30,7 @@ pub const BOOT_TABS_FILENAME: &str = "boot-tabs.json";
 pub const LAYOUT_FILENAME: &str = "window-layout.json";
 
 /// Design-system swatch hexes (angkor-dusk / angkor-dawn). Non-CSS defaults for
-/// the native window + `__ANGKOR_*` when `window-chrome.json` is missing.
+/// the native window + `__BAYON_*` when `window-chrome.json` is missing.
 const DEFAULT_CANVAS_DARK: &str = "#0e0b08";
 const DEFAULT_ISLAND_DARK: &str = "#1e1813";
 const DEFAULT_CANVAS_LIGHT: &str = "#ede8de";
@@ -192,7 +192,7 @@ fn boot_script(
     let layout = layout.unwrap_or("null");
     // Runs before HTML parse: seed globals and color-scheme as soon as <html> exists.
     format!(
-        r#"window.__ANGKOR_BOOT__={boot};window.__ANGKOR_CANVAS__={canvas};window.__ANGKOR_ISLAND__={island};window.__ANGKOR_SCHEME__={scheme};window.__ANGKOR_LAYOUT__={layout};(function(){{try{{var r=document.documentElement;if(!r)return;var s=window.__ANGKOR_SCHEME__;if(!s&&window.matchMedia)s=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(s)r.style.colorScheme=s;var c=window.__ANGKOR_CANVAS__;if(c){{r.style.setProperty("--boot-canvas",c);r.style.background=c;}}var i=window.__ANGKOR_ISLAND__;if(i)r.style.setProperty("--boot-island",i);}}catch(e){{}}}})();"#,
+        r#"window.__BAYON_BOOT__={boot};window.__BAYON_CANVAS__={canvas};window.__BAYON_ISLAND__={island};window.__BAYON_SCHEME__={scheme};window.__BAYON_LAYOUT__={layout};(function(){{try{{var r=document.documentElement;if(!r)return;var s=window.__BAYON_SCHEME__;if(!s&&window.matchMedia)s=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(s)r.style.colorScheme=s;var c=window.__BAYON_CANVAS__;if(c){{r.style.setProperty("--boot-canvas",c);r.style.background=c;}}var i=window.__BAYON_ISLAND__;if(i)r.style.setProperty("--boot-island",i);}}catch(e){{}}}})();"#,
         boot = json.replace('<', "\\u003c"),
         canvas = canvas.replace('<', "\\u003c"),
         island = island.replace('<', "\\u003c"),

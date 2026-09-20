@@ -1,4 +1,4 @@
-import { PaneEmpty } from '@angkorgit/design-system';
+import { PaneEmpty } from '@bayon/design-system';
 import { GitCommitHorizontal } from 'lucide-react';
 import { useEffect } from 'react';
 import { useGraph } from '@/features/graph/store';

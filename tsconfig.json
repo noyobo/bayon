@@ -5,10 +5,10 @@
     "paths": {
       "*": ["./*"],
       "@/*": ["./apps/desktop/src/*"],
-      "@angkorgit/core": ["./packages/core/src/index.ts"],
-      "@angkorgit/core/*": ["./packages/core/src/*"],
-      "@angkorgit/design-system": ["./packages/design-system/src/index.ts"],
-      "@angkorgit/design-system/*": ["./packages/design-system/src/*"]
+      "@bayon/core": ["./packages/core/src/index.ts"],
+      "@bayon/core/*": ["./packages/core/src/*"],
+      "@bayon/design-system": ["./packages/design-system/src/index.ts"],
+      "@bayon/design-system/*": ["./packages/design-system/src/*"]
     }
   },
   "include": ["tests/**/*", "scripts/**/*"],

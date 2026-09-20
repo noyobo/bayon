@@ -2,7 +2,7 @@
 
 [English](./github-desktop-git.md)
 
-> **用途**：梳理 [GitHub Desktop](https://github.com/desktop/desktop) 如何通过 shell 调用 Git，供 AngKorGit（libgit2 / Tauri）后续对照借鉴。不是 ADR，仅作参考。
+> **用途**：梳理 [GitHub Desktop](https://github.com/desktop/desktop) 如何通过 shell 调用 Git，供 Bayon（libgit2 / Tauri）后续对照借鉴。不是 ADR，仅作参考。
 >
 > **源码**：本地 checkout `…/github/desktop`，主目录 `app/src/lib/git/`。若要据此争论行为，请再对一下上游。
 >
@@ -126,7 +126,7 @@ Desktop **产品路径不用 libgit2**，用 **[dugite](https://github.com/deskt
 
 ---
 
-## 4. 横切模式（AngKorGit 借鉴清单）
+## 4. 横切模式（Bayon 借鉴清单）
 
 | 模式 | Desktop | 对 libgit2 客户端的意义 |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ Desktop **产品路径不用 libgit2**，用 **[dugite](https://github.com/deskt
 | 提交保真 | 清空 staging → 按 UI 勾选 stage → commit | 勾选 === 提交内容 |
 | Null tree | 写死 `4b825dc642cb6eb9a060e54bf8d69288fbee4904` | 未出生 HEAD / 空树 |
 | Hooks | 可选拦截 + 用户继续/中止 | 暴露 pre-push / pre-commit 失败 |
-| LFS 进度 | `GIT_LFS_PROGRESS` 文件 | 偏 CLI；AngKorGit 若做 LFS 要单独设计 |
+| LFS 进度 | `GIT_LFS_PROGRESS` 文件 | 偏 CLI；Bayon 若做 LFS 要单独设计 |
 
 ---
 
@@ -159,20 +159,20 @@ Desktop **产品路径不用 libgit2**，用 **[dugite](https://github.com/deskt
 
 ---
 
-## 6. AngKorGit 该借鉴什么（2026-09-14）
+## 6. Bayon 该借鉴什么（2026-09-14）
 
 背景：Graph 上的 Unpushed 标记（`history_unpushed`，demo 用 `packages/core/src/git/unpushed.ts`）引出这次对照。我们用 **libgit2**，借的是**产品模式**，不是 dugite 包装。
 
 ### 值得借（优先级）
 
-| 优先级 | 模式 | Desktop | AngKorGit 缺口 | 和产品的关系 |
+| 优先级 | 模式 | Desktop | Bayon 缺口 | 和产品的关系 |
 | --- | --- | --- | --- | --- |
 | **高** | 仍在本地的 tag | `push --dry-run --porcelain --follow-tags` 清单 | 能推单个 tag；**没有**「待推 tag」集合 | 补全 Unpushed：提交 ↑ 了，tag 却一声不响 |
 | **高** | Fetch 后 FF 本地 tracking | `git fetch .` stdin refspec | Fetch 只更新远程 refs | Fetch 之后 ahead/behind / Unpushed 会滞后，直到 Pull 或 checkout |
 | **高** | 不碰 WD 的 merge 预览 | `merge-tree --write-tree -z` | 只有 `merge_can_ff` | 合未推送工作前先问「会不会冲突」 |
 | **中** | 冲突状态深度 | porcelain v2 + `*_HEAD` + `diff --check` | 有状态名 + 冲突文件；残留标记 / ours-theirs / squash 弱 | Graph 旁边的多步 merge/rebase UX |
 | **中** | `pull.ff` 未设置时 | 仅 unset 时注入 `--ff` | 处理了 `only`；无「未设置则默认 ff」 | 与 Desktop / 常见 CLI 预期可能不一致 |
-| ~~**中**~~ | ~~脏工作区切分支自动 stash~~ | 消息标记 `!!GitHub_Desktop<branch>` | **已完成：**询问暂存 / 带走；先安全 checkout，按 OID 恢复临时 stash，PR checkout 使用同一策略（#95） | 保留 AngKorGit 的正常多 stash 历史，不照抄 Desktop 的覆盖规则 |
+| ~~**中**~~ | ~~脏工作区切分支自动 stash~~ | 消息标记 `!!GitHub_Desktop<branch>` | **已完成：**询问暂存 / 带走；先安全 checkout，按 OID 恢复临时 stash，PR checkout 使用同一策略（#95） | 保留 Bayon 的正常多 stash 历史，不照抄 Desktop 的覆盖规则 |
 
 ### 已经够好 — 别抄 dugite
 

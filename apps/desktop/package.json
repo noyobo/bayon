@@ -1,5 +1,5 @@
 {
-  "name": "@angkorgit/desktop",
+  "name": "@bayon/desktop",
   "version": "0.12.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@angkorgit/core": "workspace:*",
-    "@angkorgit/design-system": "workspace:*",
+    "@bayon/core": "workspace:*",
+    "@bayon/design-system": "workspace:*",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@tanstack/react-virtual": "^3.14.12",
     "@tauri-apps/api": "^2.11.1",

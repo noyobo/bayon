@@ -1,8 +1,4 @@
-import {
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSubject,
-} from '@angkorgit/design-system';
+import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSubject } from '@bayon/design-system';
 import { Copy, GitCommitHorizontal } from 'lucide-react';
 import { Fragment } from 'react';
 import { toast } from 'sonner';

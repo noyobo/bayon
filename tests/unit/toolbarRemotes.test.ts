@@ -12,7 +12,7 @@ describe('multi-remote push and pull', () => {
     );
     const demo = readFileSync(join(root, 'apps/desktop/src/core/demo.ts'), 'utf8');
     expect(demo).toContain("name: 'upstream'");
-    expect(demo).toContain('https://github.com/demo/angkorgit.git');
+    expect(demo).toContain('https://github.com/demo/bayon.git');
     expect(demo).toContain('git@github.com:cheat2001/angkorgit.git');
     expect(toolbar).toContain('remotes.length > 1');
     expect(toolbar).toContain('Push to ${remote.name}');

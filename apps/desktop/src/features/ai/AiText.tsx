@@ -1,5 +1,5 @@
-import { parseAiTextSegments } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import { parseAiTextSegments } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 import { Fragment } from 'react';
 
 export function AiText({ text, className }: { text: string; className?: string }) {

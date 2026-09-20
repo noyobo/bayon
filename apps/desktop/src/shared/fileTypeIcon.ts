@@ -15,7 +15,8 @@ const listeners = new Set<() => void>();
 /** The icon map is not needed to paint the HEAD row. Load it when a file list mounts. */
 export function loadFileTypeManifest(): Promise<void> {
   pending ??= import('material-icon-theme').then(({ generateManifest }) => {
-    current = generateManifest({ activeIconPack: 'none' });
+    // Empty pack = no framework overlays. `'none'` is not an IconPackValue.
+    current = generateManifest({ activeIconPack: '' });
     for (const listener of listeners) listener();
   });
   return pending;

@@ -1,4 +1,4 @@
-import { eligibleLocals } from '@angkorgit/core';
+import { eligibleLocals } from '@bayon/core';
 import { toast } from 'sonner';
 import { pickStaleLocals } from '@/components/staleLocalsDialog';
 import { ipc } from '@/core/ipc';

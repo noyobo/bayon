@@ -1,9 +1,4 @@
-import {
-  amendHasWork,
-  commitButtonHint,
-  joinCommitMessage,
-  splitCommitMessage,
-} from '@angkorgit/core';
+import { amendHasWork, commitButtonHint, joinCommitMessage, splitCommitMessage } from '@bayon/core';
 import {
   Button,
   Checkbox,
@@ -17,7 +12,7 @@ import {
   Hint,
   Spinner,
   Textarea,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { MessageCircleCheck, MessageCircleReply } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';

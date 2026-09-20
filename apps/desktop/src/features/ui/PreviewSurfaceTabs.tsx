@@ -1,4 +1,4 @@
-import { cn, TabShoulder } from '@angkorgit/design-system';
+import { cn, TabShoulder } from '@bayon/design-system';
 import { useRepo } from '@/features/repository/store';
 import { type PreviewSurface } from './store';
 import { showChanges, showHistory } from './workspaceNavigation';

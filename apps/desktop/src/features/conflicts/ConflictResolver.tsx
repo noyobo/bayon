@@ -5,8 +5,8 @@ import {
   parseConflicts,
   type RepoState,
   serializeResolution,
-} from '@angkorgit/core';
-import { Badge, Button, Checkbox, cn, Hint, Kbd, Logo, Spinner } from '@angkorgit/design-system';
+} from '@bayon/core';
+import { Badge, Button, Checkbox, cn, Hint, Kbd, Logo, Spinner } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { motion } from 'framer-motion';
 import {

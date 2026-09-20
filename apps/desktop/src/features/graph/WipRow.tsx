@@ -1,4 +1,4 @@
-import { Badge, Button, cn, Hint } from '@angkorgit/design-system';
+import { Badge, Button, cn, Hint } from '@bayon/design-system';
 import { AlertTriangle, CircleCheck, FileDiff, MessageCircleCode, Pencil } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { stickyGlassClass } from '@/components/StickyListHeader';

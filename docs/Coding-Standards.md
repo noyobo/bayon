@@ -1,8 +1,8 @@
-# AngKorGit Coding Standards
+# Bayon Coding Standards
 
 [中文](./Coding-Standards-zh.md)
 
-This document outlines coding standards and best practices for the AngKorGit project.
+This document outlines coding standards and best practices for the Bayon project.
 
 ## Setup
 

@@ -1,6 +1,6 @@
 # Preview 布局模式（Changes / History）
 
-**取代** [0012](./0012-standard-and-preview-layouts.md) 里 Inspector 叠 Graph 的旧 Preview。Preview 现在是第二种 StatusBar 布局：对齐 GitHub Desktop 侧栏标签（`repository.tsx` 的 `RepositorySectionTab`），落到 AngKorGit 的 island 上。
+**取代** [0012](./0012-standard-and-preview-layouts.md) 里 Inspector 叠 Graph 的旧 Preview。Preview 现在是第二种 StatusBar 布局：对齐 GitHub Desktop 侧栏标签（`repository.tsx` 的 `RepositorySectionTab`），落到 Bayon 的 island 上。
 
 | 标签 | 形态 |
 | --- | --- |

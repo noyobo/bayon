@@ -8,7 +8,7 @@ import type {
   SubmoduleInfo,
   TagInfo,
   WorktreeInfo,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 

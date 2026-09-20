@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { fileFilterTerms, filterFiles, matchesFileFilter } from '@angkorgit/core';
+import { fileFilterTerms, filterFiles, matchesFileFilter } from '@bayon/core';
 
 const files = [
   'src/features/graph/CommitGraph.tsx',

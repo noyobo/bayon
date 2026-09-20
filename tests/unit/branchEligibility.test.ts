@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { eligibleLocals, namesOlderThan, remoteDeleteTarget } from '@angkorgit/core';
+import { eligibleLocals, namesOlderThan, remoteDeleteTarget } from '@bayon/core';
 
 const local = (
   name: string,

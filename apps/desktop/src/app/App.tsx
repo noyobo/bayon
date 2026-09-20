@@ -5,7 +5,7 @@ import {
   TooltipProvider,
   themeBase,
   themeForSystem,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { useNav } from '@/app/nav';

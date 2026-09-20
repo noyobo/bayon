@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type CommitInfo, layoutGraph } from '@angkorgit/core';
+import { type CommitInfo, layoutGraph } from '@bayon/core';
 import {
   contentInsetFor,
   contentInsetForRow,

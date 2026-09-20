@@ -14,7 +14,7 @@ import {
   Spinner,
   SplitButton,
   useArrowFocusGroup,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   Archive,
   ArchiveRestore,

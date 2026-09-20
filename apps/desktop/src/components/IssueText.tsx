@@ -1,4 +1,4 @@
-import { issueHref, issueNumbers, pickForgeRemote, splitIssueRefs } from '@angkorgit/core';
+import { issueHref, issueNumbers, pickForgeRemote, splitIssueRefs } from '@bayon/core';
 import { Fragment, type MouseEvent } from 'react';
 import { toast } from 'sonner';
 import { openExternal } from '@/core/ipc';
@@ -48,7 +48,8 @@ export function IssueText({ text, issues }: { text: string; issues?: number[] })
     <Fragment>
       {parts.map((part, index) => {
         const issue = part.issue;
-        const href = issue != null ? issueHref(remoteUrl, issue) : null;
+        if (issue == null) return <Fragment key={index}>{part.text}</Fragment>;
+        const href = issueHref(remoteUrl, issue);
         if (!href) return <Fragment key={index}>{part.text}</Fragment>;
         return (
           <a

@@ -1,4 +1,4 @@
-import { Spinner } from '@angkorgit/design-system';
+import { Spinner } from '@bayon/design-system';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNav } from '@/app/nav';
 import { StatusBar } from '@/components/StatusBar';
@@ -276,8 +276,8 @@ export function RepositoryPage() {
       },
     },
 
-    // Tab management - AngKorGit multi-repo feature
-    // EXCEPTION: Keep Cmd+1-9 for tab switching (core AngKorGit feature)
+    // Tab management - Bayon multi-repo feature
+    // EXCEPTION: Keep Cmd+1-9 for tab switching (core Bayon feature)
     // EXCEPTION: Close All Tabs stays on Cmd+Shift+W (explicit product decision)
     {
       combo: 'mod+shift+w',

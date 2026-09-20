@@ -1,4 +1,4 @@
-import { cn, IslandPanel, Kbd, PaneEmpty, Spinner } from '@angkorgit/design-system';
+import { cn, IslandPanel, Kbd, PaneEmpty, Spinner } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { Activity, lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-panels';

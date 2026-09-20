@@ -1,5 +1,5 @@
-import type { BranchInfo, EligibleBranch } from '@angkorgit/core';
-import { eligibleLocals, remoteDeleteTarget } from '@angkorgit/core';
+import type { BranchInfo, EligibleBranch } from '@bayon/core';
+import { eligibleLocals, remoteDeleteTarget } from '@bayon/core';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { pickDeleteBranches } from '@/components/deleteBranchesDialog';

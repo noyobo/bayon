@@ -1,4 +1,4 @@
-import { type BlameHunk, blameEmptyReason, type FileBlame } from '@angkorgit/core';
+import { type BlameHunk, blameEmptyReason, type FileBlame } from '@bayon/core';
 import {
   Badge,
   Button,
@@ -10,7 +10,7 @@ import {
   PaneEmpty,
   PaneHeader,
   Spinner,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   AlertTriangle,

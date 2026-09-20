@@ -5,7 +5,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { UserRound } from 'lucide-react';
 import { useRef } from 'react';
 import { create } from 'zustand';

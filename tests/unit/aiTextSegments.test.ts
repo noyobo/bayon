@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parseAiTextSegments } from '@angkorgit/core';
+import { parseAiTextSegments } from '@bayon/core';
 
 describe('parseAiTextSegments', () => {
   it('parses bold and code tokens between plain text', () => {

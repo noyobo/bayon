@@ -9,8 +9,8 @@ import {
   Kbd,
   Spinner,
   TabStrip,
-} from '@angkorgit/design-system';
-import { FocusProvider, useAppUncontrolledFocus } from '@angkorgit/design-system/focus';
+} from '@bayon/design-system';
+import { FocusProvider, useAppUncontrolledFocus } from '@bayon/design-system/focus';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { ClipboardPaste, Copy, Eraser, Plus, TextSelect, X } from 'lucide-react';
@@ -82,7 +82,7 @@ function spawnShell(session: TerminalSession, repoPath: string, onReady?: () => 
     });
     window.setTimeout(() => {
       if (session.killed) return;
-      terminal.writeln('AngKorGit demo terminal — PTY available in the desktop app.');
+      terminal.writeln('Bayon demo terminal — PTY available in the desktop app.');
       terminal.write('$ ');
       markReady(session, onReady);
     }, DEMO_SHELL_WARMUP_MS);

@@ -1,13 +1,13 @@
 ---
 name: angkorgit-issue
 description: >-
-  AngKorGit upstream discussion issues: English four-section body on
+  Bayon upstream discussion issues: English four-section body on
   cheat2001/angkorgit via `gh` (already logged in). Use when the user says
   上游 issue, file upstream, 给上游提 issue, 向上游提问, ask the maintainer, or
   wants an issue on cheat2001/angkorgit.
 ---
 
-# AngKorGit issue
+# Bayon issue
 
 Upstream is always [cheat2001/angkorgit](https://github.com/cheat2001/angkorgit) (`--repo cheat2001/angkorgit`).
 

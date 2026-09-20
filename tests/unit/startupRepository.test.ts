@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { RecentRepository } from '@angkorgit/core';
+import type { RecentRepository } from '@bayon/core';
 import { startupRepositoryPath } from '../../apps/desktop/src/features/repository/store';
 import { expectOrder } from '../sourceOrder';
 
@@ -133,14 +133,14 @@ describe('boot canvas', () => {
   const html = readFileSync(join(import.meta.dir, '../../apps/desktop/index.html'), 'utf8');
 
   it('paints theme colors and an island shell before the bundle', () => {
-    expect(html).toContain("localStorage.getItem('angkorgit-chrome')");
-    expect(html).toContain("localStorage.getItem('angkorgit-boot-layout')");
+    expect(html).toContain("localStorage.getItem('bayon-chrome')");
+    expect(html).toContain("localStorage.getItem('bayon-boot-layout')");
     expect(html).toContain('var(--boot-canvas, #0e0b08)');
     expect(html).toContain('var(--boot-island');
-    expect(html).toContain('__ANGKOR_CANVAS__');
-    expect(html).toContain('__ANGKOR_ISLAND__');
-    expect(html).toContain('__ANGKOR_SCHEME__');
-    expect(html).toContain('__ANGKOR_LAYOUT__');
+    expect(html).toContain('__BAYON_CANVAS__');
+    expect(html).toContain('__BAYON_ISLAND__');
+    expect(html).toContain('__BAYON_SCHEME__');
+    expect(html).toContain('__BAYON_LAYOUT__');
     expect(html).toContain("matchMedia('(prefers-color-scheme: dark)')");
     expect(html).toContain('colorScheme');
     expect(html).toContain("id = 'boot-shell'");

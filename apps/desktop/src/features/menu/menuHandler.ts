@@ -1,7 +1,7 @@
 // Frontend menu event handlers
 // Wires native menu clicks to existing UI actions
 
-import { defaultBranchName, pickForgeRemote, webUrl } from '@angkorgit/core';
+import { defaultBranchName, pickForgeRemote, webUrl } from '@bayon/core';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';

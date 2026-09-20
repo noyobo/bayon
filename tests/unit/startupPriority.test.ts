@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { BranchInfo } from '@angkorgit/core';
+import type { BranchInfo } from '@bayon/core';
 import {
   dismissBootShell,
   logFirstPaint,

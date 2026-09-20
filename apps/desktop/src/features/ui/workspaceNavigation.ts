@@ -1,4 +1,6 @@
+import { logger } from '@/core/logger';
 import { useGraph } from '@/features/graph/store';
+import { useRepo } from '@/features/repository/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
 import { type PreviewSurface, useUi, type WorkspaceLayoutMode } from './store';
 
@@ -31,6 +33,19 @@ export function focusableRegions(
   return regions;
 }
 
+/**
+ * History tab restore: only re-select a parked oid that is still known.
+ * Amend / rebase / drop leave a stale `previewHistoryOid` that would otherwise
+ * hit ODB NotFound in CommitPane.
+ */
+export function resolveHistoryRestoreOid(
+  parked: string | null,
+  knownOids: readonly string[],
+): string | null {
+  if (!parked) return null;
+  return knownOids.includes(parked) ? parked : null;
+}
+
 function landOnChanges(): void {
   const ui = useUi.getState();
   const graph = useGraph.getState();
@@ -48,7 +63,20 @@ function landOnChanges(): void {
 function landOnHistory(): void {
   const graph = useGraph.getState();
   useUi.setState({ previewSurface: 'history' });
-  const restore = useUi.getState().previewHistoryOid;
+  const parked = useUi.getState().previewHistoryOid;
+  const known = [
+    ...graph.commits.map((c) => c.oid),
+    ...useRepo.getState().stashes.map((s) => s.oid),
+  ];
+  const restore = resolveHistoryRestoreOid(parked, known);
+  if (parked && !restore) {
+    useUi.setState({ previewHistoryOid: null });
+    void logger.warn('preview history restore skipped; oid gone', {
+      oid: parked,
+      commitCount: graph.commits.length,
+      path: useRepo.getState().repo?.path ?? null,
+    });
+  }
   if (restore) {
     graph.select(restore);
   } else {

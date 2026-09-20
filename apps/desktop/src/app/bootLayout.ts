@@ -1,7 +1,8 @@
 import { saveWindowLayout } from '@/core/ipc';
 import { whenIdle } from '@/shared/idle';
 
-export const BOOT_LAYOUT_KEY = 'angkorgit-boot-layout';
+export const BOOT_LAYOUT_KEY = 'bayon-boot-layout';
+export const LEGACY_BOOT_LAYOUT_KEY = 'angkorgit-boot-layout';
 
 const STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-standard-cols-v1';
 const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v2';
@@ -102,7 +103,17 @@ export function flushBootLayout(mode: BootLayoutMode, terminalOpen: boolean): vo
 
 export function readBootLayout(): BootLayoutStamp | null {
   try {
-    const raw = localStorage.getItem(BOOT_LAYOUT_KEY);
+    let raw = localStorage.getItem(BOOT_LAYOUT_KEY);
+    if (!raw) {
+      raw = localStorage.getItem(LEGACY_BOOT_LAYOUT_KEY);
+      if (raw) {
+        try {
+          localStorage.setItem(BOOT_LAYOUT_KEY, raw);
+        } catch {
+          /* ignore */
+        }
+      }
+    }
     if (!raw) return null;
     const parsed = JSON.parse(raw) as BootLayoutStamp;
     if (parsed?.mode !== 'standard' && parsed?.mode !== 'preview') return null;

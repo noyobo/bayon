@@ -1,4 +1,4 @@
-import { cn, themeBase } from '@angkorgit/design-system';
+import { cn, themeBase } from '@bayon/design-system';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useSettings } from '@/features/settings/store';
 import {

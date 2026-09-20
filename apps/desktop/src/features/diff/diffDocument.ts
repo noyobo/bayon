@@ -1,4 +1,4 @@
-import type { FileDiff } from '@angkorgit/core';
+import type { FileDiff } from '@bayon/core';
 import { useEffect, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
 import type { FileViewTarget } from '@/features/ui/workspace';

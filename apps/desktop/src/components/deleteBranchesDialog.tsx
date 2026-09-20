@@ -1,4 +1,4 @@
-import { type EligibleBranch, namesOlderThan } from '@angkorgit/core';
+import { type EligibleBranch, namesOlderThan } from '@bayon/core';
 import {
   Button,
   Dialog,
@@ -8,14 +8,14 @@ import {
   DialogHeader,
   DialogTitle,
   SearchInput,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@angkorgit/design-system/select';
+} from '@bayon/design-system/select';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
@@ -186,7 +186,7 @@ export function DeleteBranchesHost() {
                       ? 'Delete this branch on the remote too?'
                       : `Delete ${names.length} on the remote too?`,
                   description:
-                    'Removes the local branches and their remotes. This cannot be undone from AngKorGit.',
+                    'Removes the local branches and their remotes. This cannot be undone from Bayon.',
                   list: names.map((name) => {
                     const time = timeOf[name];
                     return {

@@ -1,4 +1,4 @@
-# AngKorGit 编码规范
+# Bayon 编码规范
 
 [English](./Coding-Standards.md)
 

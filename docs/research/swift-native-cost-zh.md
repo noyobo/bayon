@@ -2,7 +2,7 @@
 
 [English](./swift-native-cost.md)
 
-> **用途**：评估把 AngKorGit 重写成纯原生 macOS 应用（Swift / SwiftUI），并通过 PATH 上的系统 `git`（如 2.55）驱动，替代 Tauri + React + libgit2 的成本与可行性。不是 ADR，供后续立项决策。
+> **用途**：评估把 Bayon 重写成纯原生 macOS 应用（Swift / SwiftUI），并通过 PATH 上的系统 `git`（如 2.55）驱动，替代 Tauri + React + libgit2 的成本与可行性。不是 ADR，供后续立项决策。
 >
 > **整理日期**：2026-09-20
 >

@@ -107,7 +107,7 @@ describe('Accessibility - Interactive elements', () => {
 ```typescript
 // tests/unit/graphLayout.test.ts
 import { describe, expect, it } from 'vitest';
-import { GraphLayout } from '@angkorgit/core';
+import { GraphLayout } from '@bayon/core';
 
 describe('GraphLayout', () => {
   it('assigns lanes to linear history', () => {

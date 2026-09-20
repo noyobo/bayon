@@ -2,9 +2,9 @@
 
 [中文](./webstorm-diff-zh.md)
 
-> **Purpose**: Compare [WebStorm Diff Viewer](https://www.jetbrains.com/help/webstorm/differences-viewer.html) interaction patterns to AngKorGit’s Diff panel, and record what we will borrow in phases. **Not an ADR** — reference only; promote to `docs/adr/` when Phase 1 ships.
+> **Purpose**: Compare [WebStorm Diff Viewer](https://www.jetbrains.com/help/webstorm/differences-viewer.html) interaction patterns to Bayon’s Diff panel, and record what we will borrow in phases. **Not an ADR** — reference only; promote to `docs/adr/` when Phase 1 ships.
 >
-> **Sources**: JetBrains Help (Diff Viewer for files; editor scrollbar / code lens appearance). AngKorGit code under `apps/desktop/src/features/diff/` (2026-09-18). No local WebStorm install required for this capture.
+> **Sources**: JetBrains Help (Diff Viewer for files; editor scrollbar / code lens appearance). Bayon code under `apps/desktop/src/features/diff/` (2026-09-18). No local WebStorm install required for this capture.
 >
 > **Issue**: [#107](https://github.com/noyobo/angkorgit/issues/107)
 
@@ -12,7 +12,7 @@
 
 ## 1. Mental model
 
-| Role | WebStorm | AngKorGit today |
+| Role | WebStorm | Bayon today |
 | --- | --- | --- |
 | **Map** | Scrollbar overview stripes (where changes / problems are) | `DiffMinimap` change ticks + viewport thumb |
 | **Navigate** | Previous / Next Difference (`Shift+F7` / `F7`) | `P` / `N` + toolbar chevrons (`changeBlocks` + `scrollToFraction`) |
@@ -25,7 +25,7 @@ WebStorm keeps **precise actions on the line gutter** and **coarse location on t
 
 ## 2. Feature matrix
 
-| Concern | WebStorm | AngKorGit today | Decision |
+| Concern | WebStorm | Bayon today | Decision |
 | --- | --- | --- | --- |
 | Next / previous change | First-class toolbar + `F7` / `Shift+F7`; can advance to next dirty file | `N` / `P`, toolbar buttons; `changeIndex` + hunk highlight in the Diff body | **Phase 1** — keep as primary nav; wire minimap active tick |
 | Overview / minimap stripes | Color marks on scrollbar; click navigates; not the main edit/copy UI | Colored ticks on floating minimap; **not** tied to `changeIndex`; not clickable | **Phase 1** — stripes stay **read-only**; active change = pulse + persistent highlight |
@@ -69,7 +69,7 @@ WebStorm keeps **precise actions on the line gutter** and **coarse location on t
 
 ---
 
-## 4. AngKorGit code anchors
+## 4. Bayon code anchors
 
 | Piece | Path |
 | --- | --- |

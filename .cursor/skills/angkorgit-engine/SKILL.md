@@ -1,12 +1,12 @@
 ---
 name: angkorgit-engine
 description: >-
-  AngKorGit Rust git engine: thin Tauri commands, spawn_blocking, OpOutcome,
+  Bayon Rust git engine: thin Tauri commands, spawn_blocking, OpOutcome,
   libgit2 core modules, git_engine.rs tests. Use when editing apps/desktop/src-tauri,
   commands.rs, core/*.rs, adding a git operation, or writing cargo integration tests.
 ---
 
-# AngKorGit git engine
+# Bayon git engine
 
 Engine lives in `apps/desktop/src-tauri/src/core/`, one module per domain (`repo`, `branch`, `commit`, `diff`, `history`, `stage`, `remote`, `conflict`, `blame`, `worktree`, `misc`, …).
 
@@ -59,7 +59,7 @@ Conflicts are a status. Real failures (missing repo, invalid oid) stay `AppError
 
 `apps/desktop/src-tauri/tests/git_engine.rs`:
 
-- Use crate `test_api` (`use angkorgit_lib::test_api as core`), not git CLI for the behavior under test.
+- Use crate `test_api` (`use bayon_lib::test_api as core`), not git CLI for the behavior under test.
 - `TempRepo::new()` inits a real repo and forces branch `master` (CI `init.defaultBranch` may be `main`).
 - Cover the new fn: happy path + one failure/edge (missing file, conflicts, empty).
 - Run: `cd apps/desktop/src-tauri && cargo test`

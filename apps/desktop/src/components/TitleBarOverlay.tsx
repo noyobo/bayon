@@ -1,4 +1,4 @@
-import { Button, cn, Hint, TabStrip } from '@angkorgit/design-system';
+import { Button, cn, Hint, TabStrip } from '@bayon/design-system';
 import { FolderTree, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -172,7 +172,7 @@ export function TitleBarOverlay() {
             draggable
             onDragStart={(path, e) => {
               setDraggingTab(path);
-              e.dataTransfer.setData('text/angkorgit-repo-tab', path);
+              e.dataTransfer.setData('text/bayon-repo-tab', path);
               e.dataTransfer.effectAllowed = 'move';
             }}
             onDragEnd={() => {
@@ -189,7 +189,7 @@ export function TitleBarOverlay() {
             onDragLeave={(path) => setDropTab((t) => (t === path ? null : t))}
             onDrop={(path, e) => {
               e.preventDefault();
-              const source = e.dataTransfer.getData('text/angkorgit-repo-tab');
+              const source = e.dataTransfer.getData('text/bayon-repo-tab');
               setDraggingTab(null);
               setDropTab(null);
               if (source && source !== path) useUi.getState().moveRepoTab(source, path);

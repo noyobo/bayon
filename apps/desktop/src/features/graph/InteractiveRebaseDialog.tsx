@@ -1,4 +1,4 @@
-import type { CommitInfo, RebaseTodoAction, RebaseTodoEntry } from '@angkorgit/core';
+import type { CommitInfo, RebaseTodoAction, RebaseTodoEntry } from '@bayon/core';
 import {
   Badge,
   Button,
@@ -12,21 +12,21 @@ import {
   Hint,
   Spinner,
   Textarea,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@angkorgit/design-system/select';
+} from '@bayon/design-system/select';
 import { SeparatorHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useUndo } from '@/features/history/store';
 import { useRepo } from '@/features/repository/store';
-import { type DialogContext, useUi } from '@/features/ui/store';
+import { type DialogContext, type InteractiveRebasePreset, useUi } from '@/features/ui/store';
 import { useGraph } from './store';
 
 const ACTIONS: RebaseTodoAction[] = ['pick', 'reword', 'squash', 'fixup', 'drop'];
@@ -44,6 +44,13 @@ function fullMessage(commit: CommitInfo): string {
 function contextBaseOid(context: DialogContext): string {
   if (typeof context === 'string') return context;
   return context && 'baseOid' in context ? context.baseOid : '';
+}
+
+/** Squash dialog shares `baseOid`; keep its fields out of the interactive plan. */
+function interactiveRebasePreset(context: DialogContext): InteractiveRebasePreset | null {
+  if (!context || typeof context !== 'object' || !('baseOid' in context)) return null;
+  if ('squashOntoOid' in context) return null;
+  return context;
 }
 
 function stillOpenFor(baseOid: string): boolean {
@@ -93,9 +100,7 @@ export function InteractiveRebaseDialog() {
       try {
         const commits = await ipc.rebaseCommits(path, baseOid);
         if (!stillOpenFor(baseOid)) return;
-        const context = useUi.getState().dialogContext;
-        const preset =
-          typeof context === 'object' && context && 'baseOid' in context ? context : null;
+        const preset = interactiveRebasePreset(useUi.getState().dialogContext);
         const squashOids = new Set(preset?.squashOids ?? []);
         const dropOids = new Set(preset?.dropOids ?? []);
         const seenSquash = { current: false };
@@ -228,7 +233,7 @@ export function InteractiveRebaseDialog() {
                 draggable
                 onDragStart={(e) => {
                   setDraggingOid(row.commit.oid);
-                  e.dataTransfer.setData('text/angkorgit-rebase-row', row.commit.oid);
+                  e.dataTransfer.setData('text/bayon-rebase-row', row.commit.oid);
                   e.dataTransfer.effectAllowed = 'move';
                 }}
                 onDragEnd={() => {
@@ -245,7 +250,7 @@ export function InteractiveRebaseDialog() {
                 onDragLeave={() => setDropOid((o) => (o === row.commit.oid ? null : o))}
                 onDrop={(e) => {
                   e.preventDefault();
-                  const source = e.dataTransfer.getData('text/angkorgit-rebase-row');
+                  const source = e.dataTransfer.getData('text/bayon-rebase-row');
                   setDraggingOid(null);
                   setDropOid(null);
                   if (source && source !== row.commit.oid) move(source, row.commit.oid);

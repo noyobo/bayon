@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parentDirectory, suggestWorktreePath, worktreeFolderName } from '@angkorgit/core';
+import { parentDirectory, suggestWorktreePath, worktreeFolderName } from '@bayon/core';
 
 describe('worktreeFolderName', () => {
   it('joins the repository name with a slug of the branch', () => {

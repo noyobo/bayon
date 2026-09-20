@@ -1,13 +1,13 @@
-import { cn, InputClearButton, Kbd } from '@angkorgit/design-system';
+import { cn, InputClearButton, Kbd } from '@bayon/design-system';
 import { Command } from 'cmdk';
 import { Search } from 'lucide-react';
 import {
   createContext,
+  type ReactNode,
   useContext,
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
 
 /** Floating Alfred-style panel. Shared by ⌘K, ⌘B, ⌘O, Go to Panel. */
@@ -35,8 +35,7 @@ export const paletteIconWellClass =
   'palette-icon flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-raised text-muted [&_svg]:size-3.5';
 
 /** Visible, enabled cmdk rows. Same set ⌘1–9 clicks and numbers. */
-export const paletteVisibleItemSelector =
-  '[cmdk-item]:not([hidden]):not([data-disabled="true"])';
+export const paletteVisibleItemSelector = '[cmdk-item]:not([hidden]):not([data-disabled="true"])';
 
 export function visiblePaletteItems(scope?: ParentNode | null): HTMLElement[] {
   return Array.from((scope ?? document).querySelectorAll(paletteVisibleItemSelector)).filter(
@@ -188,9 +187,7 @@ export function PaletteItem({
     >
       <span className={paletteIconWellClass}>{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hint && (
-        <Kbd className="h-5 min-w-0 px-1.5 text-[10px] font-normal text-muted">{hint}</Kbd>
-      )}
+      {hint && <Kbd className="h-5 min-w-0 px-1.5 text-[10px] font-normal text-muted">{hint}</Kbd>}
       {active && (
         <svg
           className="size-3.5 shrink-0 text-primary"

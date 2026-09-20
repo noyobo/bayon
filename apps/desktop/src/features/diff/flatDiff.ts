@@ -1,4 +1,4 @@
-import type { DiffLine, FileDiff } from '@angkorgit/core';
+import type { DiffLine, FileDiff } from '@bayon/core';
 import type { DiffViewMode } from '@/features/ui/store';
 import {
   type FlatRow,

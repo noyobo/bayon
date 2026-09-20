@@ -1,4 +1,4 @@
-# AngKorGit Documentation Hub
+# Bayon Documentation Hub
 
 [中文](./README-zh.md)
 
@@ -24,13 +24,13 @@
 
 ### 🔬 Research
 
-1. **[GitHub Desktop git commands](./research/github-desktop-git.md)** — dugite argv / scenario map for borrowing into AngKorGit
-2. **[WebStorm Diff interaction map](./research/webstorm-diff.md)** — Diff Viewer vs AngKorGit phases (nav / overview / code lens)
+1. **[GitHub Desktop git commands](./research/github-desktop-git.md)** — dugite argv / scenario map for borrowing into Bayon
+2. **[WebStorm Diff interaction map](./research/webstorm-diff.md)** — Diff Viewer vs Bayon phases (nav / overview / code lens)
 3. **[Native Swift + system git cost](./research/swift-native-cost.md)** — macOS-only rewrite feasibility / person-month estimate (not an ADR)
 
 ### ⚛️ React 19.x
 
-1. **[react/](./react/README.md)** — Local mirrors of React 19 / 19.2 / 19.3 release posts + AngKorGit usage (View Transitions, Activity). Agents: read here before inventing 19.x patterns; linked from [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md).
+1. **[react/](./react/README.md)** — Local mirrors of React 19 / 19.2 / 19.3 release posts + Bayon usage (View Transitions, Activity). Agents: read here before inventing 19.x patterns; linked from [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md).
 
 ---
 

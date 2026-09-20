@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CommitInfo, RecentRepository, RepositoryInfo } from '@angkorgit/core';
+import type { CommitInfo, RecentRepository, RepositoryInfo } from '@bayon/core';
 import { hydrateTipFrame } from '../../apps/desktop/src/app/bootFrame';
 import { useGraph } from '../../apps/desktop/src/features/graph/store';
 import { useRepo } from '../../apps/desktop/src/features/repository/store';
@@ -47,7 +47,7 @@ function stamp(
   dirty: boolean | null,
   opts?: { infoPath?: string; tip?: CommitInfo | null; tabs?: string[] },
 ) {
-  window.__ANGKOR_BOOT__ = {
+  window.__BAYON_BOOT__ = {
     path,
     recents: [recent()],
     info: info(opts?.infoPath ?? path),
@@ -60,7 +60,7 @@ function stamp(
 describe('hydrateTipFrame', () => {
   const previousTabs = useUi.getState().repoTabs;
   const restore = () => {
-    window.__ANGKOR_BOOT__ = null;
+    window.__BAYON_BOOT__ = null;
     useUi.setState({ repoTabs: previousTabs });
     useRepo.getState().close();
     useGraph.setState({ commits: [], lastPath: null, selectedOid: null });

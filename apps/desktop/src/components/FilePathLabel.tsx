@@ -1,5 +1,5 @@
-import { truncateFilename, truncateMiddle } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import { truncateFilename, truncateMiddle } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 import { basename, dirname } from '@/shared/utils';
 import { FileTypeIcon } from './FileTypeIcon';

@@ -23,13 +23,13 @@ import type {
   StatusSummary,
   TagInfo,
   WorktreeInfo,
-} from '@angkorgit/core';
-import { appendGitignoreRule, pathMatchesGitignorePattern } from '@angkorgit/core';
+} from '@bayon/core';
+import { appendGitignoreRule, pathMatchesGitignorePattern } from '@bayon/core';
 
 const AUTHORS = [
-  { name: 'Sokha Chan', email: 'sokha@angkorgit.dev' },
-  { name: 'Dara Kim', email: 'dara@angkorgit.dev' },
-  { name: 'Maly Sok', email: 'maly@angkorgit.dev' },
+  { name: 'Sokha Chan', email: 'sokha@bayon.dev' },
+  { name: 'Dara Kim', email: 'dara@bayon.dev' },
+  { name: 'Maly Sok', email: 'maly@bayon.dev' },
 ];
 
 const SUBJECTS = [
@@ -57,7 +57,7 @@ install path now goes through bun.lock. Scripts that called
 yarn workspace now call bun run --filter.
 
 Co-authored-by: Cursor <cursoragent@cursor.com>
-Co-authored-by: Maly Sok <maly@angkorgit.dev>`,
+Co-authored-by: Maly Sok <maly@bayon.dev>`,
   `Word diff treated a rename as a delete plus an add, so the
 minimap painted the whole file red/green and Find skipped
 the new path.
@@ -107,9 +107,9 @@ so walking Files onto a multi-megabyte JS file cannot stall ↑/↓.`;
 /** Merge tip with stacked tags — long release body for hover-card scroll. */
 export const DEMO_RELEASE_INDEX = 2;
 export const DEMO_RELEASE_SUMMARY = 'chore(release): publish';
-export const DEMO_RELEASE_BODY = `- @angkorgit/core@0.12.0
-- @angkorgit/design-system@0.12.0
-- @angkorgit/desktop@0.12.0
+export const DEMO_RELEASE_BODY = `- /core@0.12.0
+- /design-system@0.12.0
+- /desktop@0.12.0
 - @tuya-miniapp/tyml-compiler@2.0.4
 - @tuya-miniapp/tyml-expression@2.0.3
 - @tuya-miniapp/tyml-ray-vnode@2.0.4
@@ -370,8 +370,8 @@ const INITIAL_ALL_COMMITS = ALL_COMMITS.map((c) => ({
 let demoOidSeq = 0x100000;
 
 export const demoRepo: RepositoryInfo = {
-  path: '/Users/demo/projects/angkorgit',
-  name: 'angkorgit',
+  path: '/Users/demo/projects/bayon',
+  name: 'bayon',
   headBranch: 'main',
   headOid: ALL_COMMITS[0].oid,
   isDetached: false,
@@ -385,7 +385,7 @@ export const demoRepo: RepositoryInfo = {
 const DEMO_CLEAN_REPO_PATH = '/Users/demo/work/api-gateway';
 
 const DEMO_HEADS: Record<string, { headBranch: string; fetchedAgoSec: number }> = {
-  '/Users/demo/projects/angkorgit': { headBranch: 'main', fetchedAgoSec: 2 * 60 },
+  '/Users/demo/projects/bayon': { headBranch: 'main', fetchedAgoSec: 2 * 60 },
   '/Users/demo/projects/temple-ui': { headBranch: 'beta', fetchedAgoSec: 12 * 60 },
   [DEMO_CLEAN_REPO_PATH]: { headBranch: 'develop', fetchedAgoSec: 2 * 3600 },
 };
@@ -520,7 +520,7 @@ export function demoFetchedAt(path: string): number {
 const DEMO_NOW = Math.floor(Date.now() / 1000);
 
 export const demoRecents: RecentRepository[] = [
-  { path: '/Users/demo/projects/angkorgit', name: 'angkorgit', lastOpenedAt: DEMO_NOW - 40 * MIN },
+  { path: '/Users/demo/projects/bayon', name: 'bayon', lastOpenedAt: DEMO_NOW - 40 * MIN },
   { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: DEMO_NOW - 2 * DAY },
   { path: DEMO_CLEAN_REPO_PATH, name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
 ];
@@ -1238,7 +1238,7 @@ export function demoRenameBranch(oldName: string, newName: string): void {
 
 /** origin is HTTPS, upstream is SSH — Edit remotes and Push to / Pull from need both. */
 export const demoRemotes: RemoteInfo[] = [
-  { name: 'origin', url: 'https://github.com/demo/angkorgit.git' },
+  { name: 'origin', url: 'https://github.com/demo/bayon.git' },
   { name: 'upstream', url: 'git@github.com:cheat2001/angkorgit.git' },
 ];
 
@@ -1286,8 +1286,8 @@ export function demoTagDelete(name: string): void {
 }
 export const demoWorktrees: WorktreeInfo[] = [
   {
-    name: 'angkorgit',
-    path: '/Users/demo/projects/angkorgit',
+    name: 'bayon',
+    path: '/Users/demo/projects/bayon',
     branch: 'main',
     headOid: ALL_COMMITS[0].oid,
     isMain: true,
@@ -1298,8 +1298,8 @@ export const demoWorktrees: WorktreeInfo[] = [
     isDirty: null,
   },
   {
-    name: 'angkorgit-feature-diff-viewer',
-    path: '/Users/demo/projects/angkorgit-feature-diff-viewer',
+    name: 'bayon-feature-diff-viewer',
+    path: '/Users/demo/projects/bayon-feature-diff-viewer',
     branch: 'feature/diff-viewer',
     headOid: ALL_COMMITS[7].oid,
     isMain: false,
@@ -1310,8 +1310,8 @@ export const demoWorktrees: WorktreeInfo[] = [
     isDirty: true,
   },
   {
-    name: 'angkorgit-fix-stash-race',
-    path: '/Users/demo/projects/angkorgit-fix-stash-race',
+    name: 'bayon-fix-stash-race',
+    path: '/Users/demo/projects/bayon-fix-stash-race',
     branch: 'fix/stash-race',
     headOid: ALL_COMMITS[22].oid,
     isMain: false,
@@ -1920,7 +1920,7 @@ const DEMO_SPLIT_DIFF: FileDiff = {
 
 const DEMO_PARTIAL_HUNKS: FileDiff['hunks'] = [
   packHunk(128, 128, [
-    [' ', "const DEMO_AI_KEYS = 'angkorgit-demo-ai-keys';"],
+    [' ', "const DEMO_AI_KEYS = 'bayon-demo-ai-keys';"],
     ['-', 'const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));'],
     ['+', 'const delay = (ms = 80) => new Promise((r) => setTimeout(r, ms));'],
     [' ', 'let demoCli: CliToolStatus | null = null;'],
@@ -2085,7 +2085,7 @@ export function demoCommitDiff(oid?: string): FileDiff[] {
     return [
       demoFileDiff,
       demoStatusDiff('src/features/diff/MultiDiffPanel.tsx', 'new', [
-        ['+', "import type { FileDiff } from '@angkorgit/core';"],
+        ['+', "import type { FileDiff } from '@bayon/core';"],
         ['+', ''],
         ['+', 'export function MultiDiffPanel({ oid }: { oid: string }) {'],
         ['+', '  return null;'],
@@ -2403,7 +2403,7 @@ const demoPull = (
 ) => ({
   number,
   title,
-  html_url: `https://github.com/demo/angkorgit/pull/${number}`,
+  html_url: `https://github.com/demo/bayon/pull/${number}`,
   state: 'open',
   draft,
   merged_at: null,
@@ -2413,7 +2413,7 @@ const demoPull = (
   head: {
     ref: branch,
     sha: ALL_COMMITS[7].oid,
-    repo: { full_name: fork ? `${author}/angkorgit` : 'demo/angkorgit' },
+    repo: { full_name: fork ? `${author}/bayon` : 'demo/bayon' },
   },
   base: { ref: 'main' },
 });
@@ -2457,14 +2457,14 @@ export function demoForgeResponse(request: HttpRequest): HttpResponse {
         {
           number: 68,
           title: 'Remotes panel: add/remove without leaving Cmd+K',
-          html_url: 'https://github.com/demo/angkorgit/issues/68',
+          html_url: 'https://github.com/demo/bayon/issues/68',
           state: 'open',
           user: { login: 'dara' },
         },
         {
           number: 113,
           title: 'Graph: Cursor-like multi-lane history',
-          html_url: 'https://github.com/demo/angkorgit/issues/113',
+          html_url: 'https://github.com/demo/bayon/issues/113',
           state: 'open',
           user: { login: 'sokha' },
         },

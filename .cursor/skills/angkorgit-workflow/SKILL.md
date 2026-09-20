@@ -1,12 +1,12 @@
 ---
 name: angkorgit-workflow
 description: >-
-  AngKorGit daily ship workflow: issue-first, real docs, bun commands, test pyramid,
-  feature/bug/PR gates. Use when working in the AngKorGit repo on features, bugs, PRs,
+  Bayon daily ship workflow: issue-first, real docs, bun commands, test pyramid,
+  feature/bug/PR gates. Use when working in the Bayon repo on features, bugs, PRs,
   tests, quality checks, or when docs/README/.cursorrules conflict with the actual toolchain.
 ---
 
-# AngKorGit workflow
+# Bayon workflow
 
 Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exist.
 
@@ -71,7 +71,7 @@ tests/unit/*.test.ts         bun:test
 tests/e2e/smoke.test.ts      critical user flows only
 ```
 
-Aliases: `@/` → `apps/desktop/src`, `@angkorgit/core`, `@angkorgit/design-system`.
+Aliases: `@/` → `apps/desktop/src`, `@bayon/core`, `@bayon/design-system`.
 
 UI chrome details / a11y / IPC dual-path / **Tip Frame boot path**: **`angkorgit-frontend`**. Engine: **`angkorgit-engine`**. New panes and design-system exports must stay off the cold-start import graph — [`.cursor/rules/boot-path-components.mdc`](../../rules/boot-path-components.mdc).
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { bodyWithoutCoAuthors, getSquashedCommitDescription } from '@angkorgit/core';
+import { bodyWithoutCoAuthors, getSquashedCommitDescription } from '@bayon/core';
 
 describe('bodyWithoutCoAuthors', () => {
   it('strips trailing Co-authored-by lines', () => {

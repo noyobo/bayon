@@ -14,7 +14,7 @@ import {
   normalizeForgeHost,
   parseForgeRemote,
   pickForgeRemote,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 function fakeHttp(handler: (request: HttpRequest) => HttpResponse) {
   const calls: HttpRequest[] = [];

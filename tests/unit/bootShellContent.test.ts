@@ -24,8 +24,8 @@ describe('bootShellContent', () => {
   it('fills repo, branch, and tip from the stamp', () => {
     expect(
       bootShellContent({
-        path: '/repos/angkorgit',
-        info: { name: 'angkorgit', headBranch: 'main', isDetached: false },
+        path: '/repos/bayon',
+        info: { name: 'bayon', headBranch: 'main', isDetached: false },
         tip: {
           shortOid: 'abcdef12',
           summary: 'Tip Frame trusts boot stamp',
@@ -33,7 +33,7 @@ describe('bootShellContent', () => {
         },
       }),
     ).toEqual({
-      repoLabel: 'angkorgit',
+      repoLabel: 'bayon',
       branchLabel: 'main',
       tipOid: 'abcdef1',
       tipSummary: 'Tip Frame trusts boot stamp',
@@ -70,7 +70,7 @@ describe('bootShellContent', () => {
 
   it('index.html paints tip above a transparent #root and reveals after shell', () => {
     const html = readFileSync(join(import.meta.dir, '../../apps/desktop/index.html'), 'utf8');
-    expect(html).toContain('__ANGKOR_BOOT__');
+    expect(html).toContain('__BAYON_BOOT__');
     expect(html).toContain('boot-tip-row');
     expect(html).toContain('shortOid');
     expect(html).toContain('headBranch');

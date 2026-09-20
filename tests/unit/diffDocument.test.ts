@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
+import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { virtualDiffKey } from '../../apps/desktop/src/features/diff/VirtualDiff';

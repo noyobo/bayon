@@ -8,7 +8,7 @@ import {
   DialogTitle,
   Input,
   Spinner,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';

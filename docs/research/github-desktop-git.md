@@ -2,7 +2,7 @@
 
 [中文](./github-desktop-git-zh.md)
 
-> **Purpose**: Catalog how [GitHub Desktop](https://github.com/desktop/desktop) shells out to Git, so AngKorGit (libgit2 / Tauri) can borrow patterns later. Not an ADR — reference only.
+> **Purpose**: Catalog how [GitHub Desktop](https://github.com/desktop/desktop) shells out to Git, so Bayon (libgit2 / Tauri) can borrow patterns later. Not an ADR — reference only.
 >
 > **Source tree**: local checkout `…/github/desktop`, primarily `app/src/lib/git/`. Re-verify against upstream if arguing behavior.
 >
@@ -126,7 +126,7 @@ Public re-exports: `app/src/lib/git/index.ts`.
 
 ---
 
-## 4. Cross-cutting patterns (borrow checklist for AngKorGit)
+## 4. Cross-cutting patterns (borrow checklist for Bayon)
 
 | Pattern | Desktop | Why it matters for libgit2 clients |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ Public re-exports: `app/src/lib/git/index.ts`.
 | Commit fidelity | Unstage all → stage UI selection → commit | UI checkbox == commit content |
 | Null tree | Hardcoded `4b825dc642cb6eb9a060e54bf8d69288fbee4904` | Unborn HEAD / empty tree |
 | Hooks | Optional intercept + user continue/abort | Surface pre-push / pre-commit failures |
-| LFS progress | `GIT_LFS_PROGRESS` file | CLI-centric; plan if AngKorGit grows LFS |
+| LFS progress | `GIT_LFS_PROGRESS` file | CLI-centric; plan if Bayon grows LFS |
 
 ---
 
@@ -159,20 +159,20 @@ Public re-exports: `app/src/lib/git/index.ts`.
 
 ---
 
-## 6. What AngKorGit should borrow (2026-09-14)
+## 6. What Bayon should borrow (2026-09-14)
 
 Context: Unpushed commit markers on the Graph (`history_unpushed`, `packages/core/src/git/unpushed.ts` demo helper) sparked this review. We use **libgit2**, so borrow **product patterns**, not dugite wrappers.
 
 ### Worth borrowing (priority)
 
-| Priority | Pattern | Desktop | AngKorGit gap | Product tie |
+| Priority | Pattern | Desktop | Bayon gap | Product tie |
 | --- | --- | --- | --- | --- |
 | **High** | Tags still local | `push --dry-run --porcelain --follow-tags` inventory | Push one tag exists; **no** “tags to push” set | Completes Unpushed: commits ↑ but tags stay silent |
 | **High** | Fetch then FF tracking locals | `git fetch .` stdin refspecs | Fetch updates remotes only | After Fetch, ahead/behind / Unpushed lag until Pull or checkout |
 | **High** | Merge preview without touching WD | `merge-tree --write-tree -z` | Only `merge_can_ff` | “Will this conflict?” before merge/rebase of unpushed work |
 | **Med** | Conflict state depth | porcelain v2 + `*_HEAD` + `diff --check` markers | State names + conflicted files; weak leftover-marker / ours-theirs / squash | Multi-step merge/rebase UX next to Graph |
 | **Med** | Pull when `pull.ff` unset | Inject `--ff` only if unset | Handles `only`; no default-ff-when-unset | Diverges from Desktop / common CLI expectation |
-| ~~**Med**~~ | ~~Auto-stash on dirty switch~~ | Message marker `!!GitHub_Desktop<branch>` | **Done:** ask Stash / Bring; safe checkout first, restore temporary stashes by OID, and apply the same policy to PR checkout (#95) | Kept AngKorGit’s normal multi-stash history instead of Desktop’s overwrite rule |
+| ~~**Med**~~ | ~~Auto-stash on dirty switch~~ | Message marker `!!GitHub_Desktop<branch>` | **Done:** ask Stash / Bring; safe checkout first, restore temporary stashes by OID, and apply the same policy to PR checkout (#95) | Kept Bayon’s normal multi-stash history instead of Desktop’s overwrite rule |
 
 ### Already good enough — do not copy dugite
 

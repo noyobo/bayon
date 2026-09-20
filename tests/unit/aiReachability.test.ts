@@ -5,7 +5,7 @@ import {
   aiReady,
   isAiConfigured,
   seedAiLastUsedAt,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 const base = (over: Partial<AiConfig> = {}): AiConfig => ({
   provider: 'openai',

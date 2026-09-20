@@ -67,11 +67,11 @@ const light = {
 } as const;
 
 export const THEME_DEFINITIONS = [
-  { id: 'dark', label: 'AngKor Dark', base: 'dark', palette: dark },
-  { id: 'light', label: 'AngKor Light', base: 'light', palette: light },
+  { id: 'dark', label: 'Bayon Dark', base: 'dark', palette: dark },
+  { id: 'light', label: 'Bayon Light', base: 'light', palette: light },
   {
     id: 'angkor-dusk',
-    label: 'Angkor Dusk',
+    label: 'Bayon Dusk',
     base: 'dark',
     palette: {
       background: '26 26% 6.5%',
@@ -97,7 +97,7 @@ export const THEME_DEFINITIONS = [
   },
   {
     id: 'angkor-dawn',
-    label: 'Angkor Dawn',
+    label: 'Bayon Dawn',
     base: 'light',
     palette: {
       background: '38 34% 93%',
@@ -454,7 +454,7 @@ export interface ThemePair {
 }
 
 export const THEME_PAIRS: ThemePair[] = [
-  { id: 'angkor', label: 'AngKor', light: 'light', dark: 'dark' },
+  { id: 'angkor', label: 'Bayon', light: 'light', dark: 'dark' },
   { id: 'angkor-era', label: 'Angkor Era', light: 'angkor-dawn', dark: 'angkor-dusk' },
   { id: 'github', label: 'GitHub', light: 'github-light', dark: 'github-dark' },
   { id: 'vscode', label: 'VS Code', light: 'vscode-light', dark: 'vscode-dark' },

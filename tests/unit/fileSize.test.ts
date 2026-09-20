@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-  byteChangeTone,
-  formatByteChange,
-  formatByteChangeTitle,
-  formatBytes,
-} from '@angkorgit/core';
+import { byteChangeTone, formatByteChange, formatByteChangeTitle, formatBytes } from '@bayon/core';
 
 describe('formatBytes', () => {
   it('uses B under 1 KB', () => {

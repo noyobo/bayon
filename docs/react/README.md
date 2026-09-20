@@ -13,7 +13,7 @@ Official release posts mirrored from [reactjs/react.dev](https://github.com/reac
 
 No dedicated 19.1 blog post — see the [React CHANGELOG](https://github.com/facebook/react/blob/main/CHANGELOG.md) if needed.
 
-## AngKorGit usage (read this first)
+## Bayon usage (read this first)
 
 Agent playbook: [`.cursor/skills/angkorgit-frontend/SKILL.md`](../../.cursor/skills/angkorgit-frontend/SKILL.md).
 

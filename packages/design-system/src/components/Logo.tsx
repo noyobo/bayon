@@ -10,14 +10,15 @@ export function Logo({
   const loop = animated === 'loop';
   const draw = animated
     ? {
-        strokeDasharray: 300,
-        strokeDashoffset: 300,
+        strokeDasharray: 120,
+        strokeDashoffset: 120,
         animation: loop
-          ? 'angkor-draw-loop 2.6s cubic-bezier(0.6, 0, 0.2, 1) infinite'
-          : 'angkor-draw 1.6s cubic-bezier(0.6, 0, 0.2, 1) forwards',
+          ? 'bayon-draw-loop 2.4s cubic-bezier(0.6, 0, 0.2, 1) infinite'
+          : 'bayon-draw 1.4s cubic-bezier(0.6, 0, 0.2, 1) forwards',
       }
     : undefined;
-  const dots = loop ? { animation: 'angkor-dots-loop 2.6s ease-in-out infinite' } : undefined;
+  const fade = loop ? { animation: 'bayon-fade-loop 2.4s ease-in-out infinite' } : undefined;
+
   return (
     <svg
       width={size}
@@ -26,32 +27,24 @@ export function Logo({
       fill="none"
       className={className}
       role="img"
-      aria-label="AngKorGit"
+      aria-label="Bayon"
     >
       {animated && (
-        <style>{`@keyframes angkor-draw { to { stroke-dashoffset: 0; } }
-@keyframes angkor-draw-loop { 0% { stroke-dashoffset: 300; opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 82% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes angkor-dots-loop { 0%, 40% { opacity: 0; } 60%, 82% { opacity: 1; } 100% { opacity: 0; } }`}</style>
+        <style>{`@keyframes bayon-draw { to { stroke-dashoffset: 0; } }
+@keyframes bayon-draw-loop { 0% { stroke-dashoffset: 120; opacity: 1; } 50% { stroke-dashoffset: 0; opacity: 1; } 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes bayon-fade-loop { 0%, 45% { opacity: 0; } 60%, 85% { opacity: 1; } 100% { opacity: 0; } }`}</style>
       )}
-      <g
-        stroke="hsl(var(--primary))"
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={draw}
-      >
-        <path d="M32 6 L27 20 L27 30 L37 30 L37 20 Z" />
-        <path d="M16 16 L12.5 26 L12.5 34 L19.5 34 L19.5 26 Z" />
-        <path d="M48 16 L44.5 26 L44.5 34 L51.5 34 L51.5 26 Z" />
+      {/* Outer ring — primary */}
+      <circle cx={32} cy={32} r={22} stroke="hsl(var(--primary))" strokeWidth={3} style={draw} />
+      {/* Four-face dots — primary */}
+      <g fill="hsl(var(--primary))" style={fade}>
+        <circle cx={32} cy={16} r={3} />
+        <circle cx={48} cy={32} r={3} />
+        <circle cx={32} cy={48} r={3} />
+        <circle cx={16} cy={32} r={3} />
       </g>
-      <g stroke="currentColor" strokeWidth={3} strokeLinecap="round" fill="none" style={draw}>
-        <path d="M16 40 C16 48 24 46 32 46" />
-        <path d="M48 40 C48 48 40 46 32 46" />
-        <path d="M32 36 V 54" />
-      </g>
-      <circle cx={16} cy={38} r={3.5} fill="hsl(var(--primary))" style={dots} />
-      <circle cx={48} cy={38} r={3.5} fill="hsl(var(--primary))" style={dots} />
-      <circle cx={32} cy={57} r={3.5} fill="currentColor" style={dots} />
+      {/* Tip — foreground */}
+      <circle cx={32} cy={32} r={5} fill="currentColor" style={fade} />
     </svg>
   );
 }

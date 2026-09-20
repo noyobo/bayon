@@ -1,5 +1,5 @@
-import type { DiffLine, FileDiff } from '@angkorgit/core';
-import { cn, Hint, overlayTint } from '@angkorgit/design-system';
+import type { DiffLine, FileDiff } from '@bayon/core';
+import { cn, Hint, overlayTint } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDownFromLine, ArrowUpFromLine, ListChevronsUpDown } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';

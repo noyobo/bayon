@@ -1,17 +1,17 @@
 // Native system menu following GitHub Desktop's grouping model
-// Adapted for AngKorGit's capabilities and keyboard shortcuts
+// Adapted for Bayon's capabilities and keyboard shortcuts
 //
 // Accelerator ownership: if the frontend already binds a combo in useShortcuts,
 // the matching MenuItem MUST use None. Native + JS both fire on the same key;
 // toggles cancel out, one-shots can double (open URL twice, zoom twice, …).
 // Same rule as Push/Pull/Fetch. Demo mode only has the JS path.
 //
-// Shortcut conflicts with AngKorGit (deliberately NOT matching Desktop):
-// - Cmd+Shift+W: AngKorGit = close all tabs; Desktop = new worktree
+// Shortcut conflicts with Bayon (deliberately NOT matching Desktop):
+// - Cmd+Shift+W: Bayon = close all tabs; Desktop = new worktree
 //   → New Worktree keeps menu entry, no conflicting shortcut
-// - Cmd+Shift+O: Desktop = clone; AngKorGit leaves unbound for now
-// - Cmd+I: Desktop = create issue; AngKorGit leaves unbound (forge-dependent)
-// - Cmd+Alt+W: Desktop = show worktrees; AngKorGit leaves unbound
+// - Cmd+Shift+O: Desktop = clone; Bayon leaves unbound for now
+// - Cmd+I: Desktop = create issue; Bayon leaves unbound (forge-dependent)
+// - Cmd+Alt+W: Desktop = show worktrees; Bayon leaves unbound
 
 #[cfg(debug_assertions)]
 use tauri::Manager;
@@ -31,10 +31,10 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         let settings_item =
             MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
         let quit_item =
-            MenuItem::with_id(app, "quit", "Quit AngKorGit", true, Some("CmdOrCtrl+Q"))?;
+            MenuItem::with_id(app, "quit", "Quit Bayon", true, Some("CmdOrCtrl+Q"))?;
 
-        let app_menu = SubmenuBuilder::new(app, "AngKorGit")
-            .text("about", "About AngKorGit")
+        let app_menu = SubmenuBuilder::new(app, "Bayon")
+            .text("about", "About Bayon")
             .separator()
             .item(&settings_item)
             .separator()
@@ -193,7 +193,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     )?;
 
     let view_menu = SubmenuBuilder::new(app, if IS_MACOS { "View" } else { "&View" })
-        // Note: Cmd+1/Cmd+2 are reserved for tab switching in AngKorGit (multi-repo feature)
+        // Note: Cmd+1/Cmd+2 are reserved for tab switching in Bayon (multi-repo feature)
         // Desktop uses these for Changes/History views, but we have tabs instead
         .text(
             "show-changes",
@@ -585,7 +585,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         );
 
     if !IS_MACOS {
-        help_menu = help_menu.separator().text("about", "&About AngKorGit");
+        help_menu = help_menu.separator().text("about", "&About Bayon");
     }
     builder = builder.item(&help_menu.build()?);
 

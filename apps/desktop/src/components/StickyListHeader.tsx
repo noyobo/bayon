@@ -1,4 +1,4 @@
-import { cn } from '@angkorgit/design-system';
+import { cn } from '@bayon/design-system';
 import { Fragment, type ReactNode } from 'react';
 
 export type StickyListHeaderLevel = 'pane' | 'group';

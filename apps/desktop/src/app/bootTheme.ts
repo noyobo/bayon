@@ -5,15 +5,16 @@ import {
   THEMES,
   type Theme,
   themeForSystem,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { BOOT_CANVAS_DARK, BOOT_ISLAND_DARK } from '@/app/bootChromeDefaults';
 import { isTauri, saveWindowChrome } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
 
-const SETTINGS_KEY = 'angkorgit-settings';
+const SETTINGS_KEY = 'bayon-settings';
+const LEGACY_SETTINGS_KEY = 'angkorgit-settings';
 /** Colors the boot shell in index.html paints with on the next cold start. */
-const CHROME_KEY = 'angkorgit-chrome';
+const CHROME_KEY = 'bayon-chrome';
 const DEFAULT_THEME: Theme = 'angkor-dusk';
 const FALLBACK_CANVAS = BOOT_CANVAS_DARK;
 const FALLBACK_ISLAND = BOOT_ISLAND_DARK;
@@ -25,9 +26,22 @@ type PersistedSettings = {
   accent?: AccentId;
 };
 
+function readLocal(key: string, legacy: string): string | null {
+  const current = localStorage.getItem(key);
+  if (current != null) return current;
+  const old = localStorage.getItem(legacy);
+  if (old == null) return null;
+  try {
+    localStorage.setItem(key, old);
+  } catch {
+    /* ignore quota */
+  }
+  return old;
+}
+
 function readPersistedSettings(): PersistedSettings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = readLocal(SETTINGS_KEY, LEGACY_SETTINGS_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as { state?: PersistedSettings } & PersistedSettings;
     return parsed.state ?? parsed;
@@ -38,9 +52,11 @@ function readPersistedSettings(): PersistedSettings {
 
 function resolveTheme(settings: PersistedSettings): Theme {
   const theme = settings.theme ?? DEFAULT_THEME;
-  if (!settings.followSystem) return theme;
+  const followSystem = settings.followSystem ?? true;
+  const pairId = settings.themePairId ?? 'angkor-era';
+  if (!followSystem) return theme;
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  return themeForSystem(theme, settings.themePairId ?? null, dark);
+  return themeForSystem(theme, pairId, dark);
 }
 
 function canvasHex(theme: Theme): string {
@@ -55,7 +71,7 @@ function schemeOf(theme: Theme): 'dark' | 'light' {
   return THEMES.find((t) => t.id === theme)?.base ?? 'dark';
 }
 
-/** What `window-chrome.json` and `angkorgit-chrome` remember for the next cold start. */
+/** What `window-chrome.json` and `bayon-chrome` remember for the next cold start. */
 export type BootChrome = {
   background?: string;
   island?: string;
@@ -102,9 +118,9 @@ export function bootScheme(chrome: BootChrome, prefersDark: boolean): 'dark' | '
  */
 export function rememberWindowChrome(theme: Theme): void {
   const settings = readPersistedSettings();
-  const followSystem = settings.followSystem === true;
+  const followSystem = settings.followSystem ?? true;
   const anchor = settings.theme ?? theme;
-  const pairId = settings.themePairId ?? null;
+  const pairId = settings.themePairId ?? 'angkor-era';
   const lightTheme = themeForSystem(anchor, pairId, false);
   const darkTheme = themeForSystem(anchor, pairId, true);
   const light = canvasHex(lightTheme);

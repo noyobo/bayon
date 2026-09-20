@@ -1,4 +1,4 @@
-import type { CommitInfo } from '@angkorgit/core';
+import type { CommitInfo } from '@bayon/core';
 import { type ReactNode, useEffect, useState } from 'react';
 import { whenIdle } from '@/shared/idle';
 

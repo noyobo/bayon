@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { isSideLaneOid } from '@angkorgit/core';
+import { isSideLaneOid } from '@bayon/core';
 
 describe('isSideLaneOid', () => {
   const rows = [

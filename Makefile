@@ -10,8 +10,8 @@ help: ## Show this help message with grouped commands
 dev: ## Start frontend development server (Rspack HMR)
 	bun run --cwd apps/desktop dev
 
-.PHONY: tauri-dev
-tauri-dev: ## Start full Tauri development (hot reload)
+.PHONY: start
+start: ## Start full Tauri development (hot reload)
 	bun run --cwd apps/desktop tauri dev
 
 ##@ Quality
@@ -78,9 +78,9 @@ release-mac: build-app ## Build app and open DMG folder (macOS)
 
 .PHONY: install-mac
 install-mac: ## Install built app to /Applications (macOS)
-	rm -rf /Applications/AngKorGit.app
-	ditto apps/desktop/src-tauri/target/release/bundle/macos/AngKorGit.app /Applications/AngKorGit.app
-	open -a /Applications/AngKorGit.app
+	rm -rf /Applications/Bayon.app
+	ditto apps/desktop/src-tauri/target/release/bundle/macos/Bayon.app /Applications/Bayon.app
+	open -a /Applications/Bayon.app
 
 ##@ Miscellaneous
 

@@ -1,12 +1,4 @@
-import {
-  Button,
-  Hint,
-  Kbd,
-  PaneEmpty,
-  PaneHeader,
-  Spinner,
-  TabStrip,
-} from '@angkorgit/design-system';
+import { Button, Hint, Kbd, PaneEmpty, PaneHeader, Spinner, TabStrip } from '@bayon/design-system';
 import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
 import type { Webview } from '@tauri-apps/api/webview';
 import { AlertTriangle, Copy, ExternalLink, Globe2, RefreshCw, X } from 'lucide-react';

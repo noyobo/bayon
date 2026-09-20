@@ -1,4 +1,4 @@
-import { Checkbox } from '@angkorgit/design-system';
+import { Checkbox } from '@bayon/design-system';
 
 export interface BranchPickListItem {
   name: string;

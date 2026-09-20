@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { canFastForwardAheadBehind } from '@angkorgit/core';
+import { canFastForwardAheadBehind } from '@bayon/core';
 import { demoMergeCanFastForward } from '../../apps/desktop/src/core/demo';
 
 describe('canFastForwardAheadBehind', () => {

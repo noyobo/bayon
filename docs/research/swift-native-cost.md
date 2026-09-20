@@ -2,7 +2,7 @@
 
 [中文](./swift-native-cost-zh.md)
 
-> **Purpose**: Cost and feasibility of rewriting AngKorGit as a pure native macOS app (Swift / SwiftUI) that shells out to the system `git` on PATH (e.g. 2.55), instead of Tauri + React + libgit2. Not an ADR — decision notes for later.
+> **Purpose**: Cost and feasibility of rewriting Bayon as a pure native macOS app (Swift / SwiftUI) that shells out to the system `git` on PATH (e.g. 2.55), instead of Tauri + React + libgit2. Not an ADR — decision notes for later.
 >
 > **Captured**: 2026-09-20
 >

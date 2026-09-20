@@ -251,7 +251,7 @@ pub fn run() {
             commands::boot_tabs_set,
         ])
         .build(tauri::generate_context!())
-        .expect("error while running AngKorGit");
+        .expect("error while running Bayon");
 
     app.run(|_app, event| match event {
         #[cfg(target_os = "macos")]

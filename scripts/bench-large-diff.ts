@@ -3,7 +3,7 @@
  * Run: bun scripts/bench-large-diff.ts
  */
 import { performance } from 'node:perf_hooks';
-import type { FileDiff } from '@angkorgit/core';
+import type { FileDiff } from '@bayon/core';
 import { webkit } from 'playwright';
 import { flattenInlineDiff } from '../apps/desktop/src/features/diff/VirtualDiff';
 import {
@@ -328,7 +328,9 @@ const paintCases: { name: string; rows: string[]; layerWidth: number }[] = [
 ];
 
 console.log('\n## WebKit paint (Playwright WebKit 26, 1200×800)\n');
-console.log('| case | nodes | DOM chars | layer px | build ms | layout ms | scroll med ms | scroll max ms |');
+console.log(
+  '| case | nodes | DOM chars | layer px | build ms | layout ms | scroll med ms | scroll max ms |',
+);
 console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
 
 for (const c of paintCases) {

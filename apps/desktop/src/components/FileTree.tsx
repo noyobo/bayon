@@ -1,4 +1,4 @@
-import { Button, cn, Hint } from '@angkorgit/design-system';
+import { Button, cn, Hint } from '@bayon/design-system';
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Folder, FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { fileRowAdjacentClass, fileRowClass } from './FileListRow';

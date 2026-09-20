@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/**
+ * Minimal Bayon app icon — three colors only.
+ * dusk canvas · temple gold · cream tip
+ * Run: bun run icons && cd apps/desktop && bunx tauri icon src-tauri/icons/icon.png
+ */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,66 +57,38 @@ function png(size, pixelFn) {
   ]);
 }
 
-const lerp = (a, b, t) => a + (b - a) * t;
-const mix = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
-
-const BG_TOP = [27, 37, 55]; // deep slate
-const BG_BOTTOM = [11, 16, 28];
-const GOLD_TOP = [245, 166, 35]; // Temple Gold gradient
-const GOLD_BOTTOM = [196, 106, 8];
+const BG = [14, 11, 8]; // dusk canvas #0e0b08
+const GOLD = [217, 119, 6]; // temple gold #D97706
 const CREAM = [244, 214, 168];
-const NODE_GOLD = [240, 180, 41];
 
-function inTower(u, v, cx, y0, y1, halfTop, halfBottom) {
-  if (v < y0 || v > y1) return false;
-  const t = (v - y0) / (y1 - y0);
-  return Math.abs(u - cx) <= lerp(halfTop, halfBottom, t);
-}
 const inCircle = (u, v, cx, cy, r) => (u - cx) ** 2 + (v - cy) ** 2 <= r * r;
-
-function centerTower(u, v) {
-  return (
-    inTower(u, v, 0.5, 0.095, 0.215, 0.0, 0.038) ||
-    inTower(u, v, 0.5, 0.215, 0.3, 0.044, 0.058) ||
-    inTower(u, v, 0.5, 0.3, 0.41, 0.064, 0.078) ||
-    inTower(u, v, 0.5, 0.41, 0.6, 0.086, 0.098)
-  );
-}
-function sideTower(u, v, cx) {
-  return (
-    inTower(u, v, cx, 0.27, 0.365, 0.0, 0.032) ||
-    inTower(u, v, cx, 0.365, 0.45, 0.038, 0.05) ||
-    inTower(u, v, cx, 0.45, 0.6, 0.056, 0.068)
-  );
-}
+const onRing = (u, v, cx, cy, r, w) => {
+  const d = Math.hypot(u - cx, v - cy);
+  return Math.abs(d - r) <= w;
+};
 
 function sample(u, v, cornerRadius) {
   const dx = Math.max(cornerRadius - u, u - (1 - cornerRadius), 0);
   const dy = Math.max(cornerRadius - v, v - (1 - cornerRadius), 0);
   if (dx * dx + dy * dy > cornerRadius * cornerRadius) return null;
 
-  const goldAt = (vv) => mix(GOLD_TOP, GOLD_BOTTOM, Math.min(Math.max((vv - 0.1) / 0.6, 0), 1));
+  // Center tip
+  if (inCircle(u, v, 0.5, 0.5, 0.07)) return CREAM;
 
-  if (inCircle(u, v, 0.3, 0.795, 0.036)) return NODE_GOLD;
-  if (inCircle(u, v, 0.7, 0.795, 0.036)) return NODE_GOLD;
-  if (inCircle(u, v, 0.5, 0.855, 0.038)) return CREAM;
+  // Four face dots
+  if (inCircle(u, v, 0.5, 0.28, 0.045)) return GOLD;
+  if (inCircle(u, v, 0.72, 0.5, 0.045)) return GOLD;
+  if (inCircle(u, v, 0.5, 0.72, 0.045)) return GOLD;
+  if (inCircle(u, v, 0.28, 0.5, 0.045)) return GOLD;
 
-  if (v >= 0.787 && v <= 0.803 && u >= 0.3 && u <= 0.7) return CREAM;
-  if (Math.abs(u - 0.5) <= 0.008 && v >= 0.72 && v <= 0.855) return CREAM;
+  // Outer ring
+  if (onRing(u, v, 0.5, 0.5, 0.32, 0.035)) return GOLD;
 
-  if (inTower(u, v, 0.5, 0.6, 0.655, 0.34, 0.36)) return goldAt(v);
-  if (inTower(u, v, 0.5, 0.655, 0.7, 0.4, 0.42)) return goldAt(v);
-
-  if (centerTower(u, v) || sideTower(u, v, 0.285) || sideTower(u, v, 0.715)) return goldAt(v);
-
-  let bg = mix(BG_TOP, BG_BOTTOM, v);
-  const glow = Math.max(0, 1 - Math.hypot((u - 0.5) / 0.55, (v - 0.42) / 0.5));
-  bg = mix(bg, [58, 63, 76], glow * glow * 0.35);
-  return bg;
+  return BG;
 }
 
 const SS = 4;
-const CANVAS_SCALE = 0.8;
+const CANVAS_SCALE = 0.88;
 const CANVAS_PAD = (1 - CANVAS_SCALE) / 2;
 
 function pixel(x, y, size) {
@@ -164,6 +141,4 @@ for (const [name, size] of [
   writeFileSync(join(outDir, name), png(size, pixel));
   console.log(`generated icons/${name}`);
 }
-console.log(
-  '\nDone. For .icns/.ico run: pnpm --filter @angkorgit/desktop exec tauri icon src-tauri/icons/icon.png',
-);
+console.log('\nDone. Next: cd apps/desktop && bunx tauri icon src-tauri/icons/icon.png');

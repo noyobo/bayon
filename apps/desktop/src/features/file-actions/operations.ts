@@ -1,4 +1,4 @@
-import { pickForgeRemote, type RemoteInfo, webUrl } from '@angkorgit/core';
+import { pickForgeRemote, type RemoteInfo, webUrl } from '@bayon/core';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';

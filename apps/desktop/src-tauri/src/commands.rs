@@ -1047,7 +1047,7 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopImmediatePropagation();
-    window.location.href = "angkorgit://browser-view/close";
+    window.location.href = "bayon://browser-view/close";
   }
 }, true);
 "#,
@@ -1062,7 +1062,7 @@ window.addEventListener("keydown", (event) => {
             }
         })
         .on_navigation(move |url| {
-            if url.as_str() == "angkorgit://browser-view/close" {
+            if url.as_str() == "bayon://browser-view/close" {
                 let _ = event_app.emit("browser-view-escape", ());
                 return false;
             }
@@ -1229,7 +1229,7 @@ mod tests {
     fn browser_view_only_accepts_web_urls() {
         assert!(browser_view_url("https://github.com/owner/repo/issues/12").is_ok());
         assert!(browser_view_url("http://gitlab.internal/owner/repo/-/issues/12").is_ok());
-        assert!(browser_view_url("angkorgit://browser-view/close").is_err());
+        assert!(browser_view_url("bayon://browser-view/close").is_err());
         assert!(browser_view_url("javascript:alert(1)").is_err());
         assert!(browser_view_url("https:/missing-host").is_err());
     }

@@ -85,6 +85,42 @@ pub fn perf(op: &str, meta: serde_json::Value) {
     });
 }
 
+/// Convenience writers for engine / command paths (daily file under config/logs).
+pub fn info(layer: &str, log_type: &str, message: impl Into<String>, meta: Option<serde_json::Value>) {
+    let _ = write_log(LogEntry {
+        layer: layer.into(),
+        log_type: log_type.into(),
+        level: "info".into(),
+        message: message.into(),
+        meta,
+    });
+}
+
+pub fn warn(layer: &str, log_type: &str, message: impl Into<String>, meta: Option<serde_json::Value>) {
+    let _ = write_log(LogEntry {
+        layer: layer.into(),
+        log_type: log_type.into(),
+        level: "warn".into(),
+        message: message.into(),
+        meta,
+    });
+}
+
+pub fn error(
+    layer: &str,
+    log_type: &str,
+    message: impl Into<String>,
+    meta: Option<serde_json::Value>,
+) {
+    let _ = write_log(LogEntry {
+        layer: layer.into(),
+        log_type: log_type.into(),
+        level: "error".into(),
+        message: message.into(),
+        meta,
+    });
+}
+
 /// Wall-clock span for multi-phase ops. Call [`PerfSpan::mark`] then [`PerfSpan::finish`].
 pub struct PerfSpan {
     op: String,

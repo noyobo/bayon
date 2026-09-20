@@ -1,8 +1,6 @@
 import type { BranchInfo } from './types';
 
-export type CreateBranchStart =
-  | { kind: 'branch'; name: string }
-  | { kind: 'commit'; oid: string };
+export type CreateBranchStart = { kind: 'branch'; name: string } | { kind: 'commit'; oid: string };
 
 const DEFAULT_BRANCH_CANDIDATES = ['main', 'master'] as const;
 

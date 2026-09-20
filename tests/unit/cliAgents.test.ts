@@ -9,7 +9,7 @@ import {
   cleanCliOutput,
   cliAgentProvider,
   composeCliPrompt,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
   return { provider: 'cli', apiKey: '', model: '', cliAgent: 'claude', cliPath: '', ...overrides };

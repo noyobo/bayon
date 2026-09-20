@@ -5,7 +5,7 @@ import {
   type PullRequestInfo,
   parseForgeRemote,
   pickForgeRemote,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';

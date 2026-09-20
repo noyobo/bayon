@@ -122,6 +122,15 @@ describe('Preview layout mode', () => {
     expect(wip).toContain('select(null)');
   });
 
+  it('History restore drops parked oids that left the graph', () => {
+    const nav = readFileSync(
+      join(root, 'apps/desktop/src/features/ui/workspaceNavigation.ts'),
+      'utf8',
+    );
+    expect(nav).toContain('resolveHistoryRestoreOid');
+    expect(nav).toContain('preview history restore skipped');
+  });
+
   it('Go to Panel omits Graph on Preview Changes', () => {
     const panels = readFileSync(join(root, 'apps/desktop/src/components/PanelsDialog.tsx'), 'utf8');
     expect(panels).toContain('hideGraphFocus');

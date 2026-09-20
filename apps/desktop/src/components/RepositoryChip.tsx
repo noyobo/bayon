@@ -7,7 +7,7 @@ import {
   Hint,
   SearchInput,
   Spinner,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';

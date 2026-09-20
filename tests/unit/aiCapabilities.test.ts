@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type AiCompletionRequest, type AiProvider, aiCapabilities } from '@angkorgit/core';
+import { type AiCompletionRequest, type AiProvider, aiCapabilities } from '@bayon/core';
 
 function capturingProvider(capture: (req: AiCompletionRequest) => void): AiProvider {
   return {

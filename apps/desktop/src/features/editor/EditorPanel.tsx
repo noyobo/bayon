@@ -1,5 +1,5 @@
-import { Badge, Button, Hint, Kbd, PaneHeader, Spinner } from '@angkorgit/design-system';
-import { FocusProvider, useAppUncontrolledFocus } from '@angkorgit/design-system/focus';
+import { Badge, Button, Hint, Kbd, PaneHeader, Spinner } from '@bayon/design-system';
+import { FocusProvider, useAppUncontrolledFocus } from '@bayon/design-system/focus';
 import { motion } from 'framer-motion';
 import { Pencil, Save, X } from 'lucide-react';
 import { useEffect, useState } from 'react';

@@ -1,4 +1,4 @@
-import { type CommitFileInfo, canBlameWorkingCopy, type FileDiff } from '@angkorgit/core';
+import { type CommitFileInfo, canBlameWorkingCopy, type FileDiff } from '@bayon/core';
 import {
   Badge,
   Button,
@@ -13,7 +13,7 @@ import {
   PaneHeader,
   Separator,
   ToggleButton,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   ChevronDown,
   ChevronLeft,

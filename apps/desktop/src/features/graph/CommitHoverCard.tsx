@@ -1,12 +1,12 @@
-import type { CommitInfo } from '@angkorgit/core';
-import { issueNumbers, parseForgeRemote, pickForgeRemote, webUrl } from '@angkorgit/core';
+import type { CommitInfo } from '@bayon/core';
+import { issueNumbers, parseForgeRemote, pickForgeRemote, webUrl } from '@bayon/core';
 import {
   Tooltip,
   TooltipArrow,
   TooltipContent,
   TooltipTrigger,
   useHintsSuspended,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { Copy, History } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';

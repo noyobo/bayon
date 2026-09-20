@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
+import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import {
   contentReachesBottom,
   eofRule,

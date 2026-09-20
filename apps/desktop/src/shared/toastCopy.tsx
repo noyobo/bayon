@@ -1,4 +1,4 @@
-import { buttonVariants, cn } from '@angkorgit/design-system';
+import { buttonVariants, cn } from '@bayon/design-system';
 import { Copy } from 'lucide-react';
 import { type ExternalToast, toast } from 'sonner';
 
@@ -12,7 +12,8 @@ function plain(node: unknown): string {
   return '';
 }
 
-type ToastFn = (message: unknown, data?: ExternalToast) => string | number;
+type ToastMessage = Parameters<typeof toast.error>[0];
+type ToastFn = (message: ToastMessage, data?: ExternalToast) => string | number;
 
 function withCopy(fn: ToastFn): ToastFn {
   return (message, data) => {

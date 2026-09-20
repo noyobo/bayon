@@ -1,5 +1,5 @@
-import type { CommitInfo, GraphScope, HistoryPage, HistoryPosition } from '@angkorgit/core';
-import { GraphLayout, type GraphRow, graphScopeRefs, isSideLaneOid } from '@angkorgit/core';
+import type { CommitInfo, GraphScope, HistoryPage, HistoryPosition } from '@bayon/core';
+import { GraphLayout, type GraphRow, graphScopeRefs, isSideLaneOid } from '@bayon/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { showsWip, useRepo } from '@/features/repository/store';
@@ -228,6 +228,7 @@ export const useGraph = create<GraphState>((set, get) => {
       if (!samePath) {
         findSeq += 1;
         inspectorFollow.dispose();
+        useUi.setState({ previewHistoryOid: null });
         set({
           commits: [],
           rows: [],
@@ -273,6 +274,15 @@ export const useGraph = create<GraphState>((set, get) => {
           loading: false,
           error: null,
         });
+        // Parked Preview History oid may have been rewritten away (amend / rebase).
+        const parked = useUi.getState().previewHistoryOid;
+        if (
+          parked &&
+          !page.commits.some((c) => c.oid === parked) &&
+          !useRepo.getState().stashes.some((s) => s.oid === parked)
+        ) {
+          useUi.setState({ previewHistoryOid: null });
+        }
         // Nothing selected and no working copy to stand in for it — land on a commit.
         if (get().selectedOid === null && !showsWorkingCopy(subjectPlace())) {
           // HEAD first: on a branch that is behind, row 0 belongs to another ref.

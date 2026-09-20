@@ -1,4 +1,4 @@
-import { Hint, ToggleButton } from '@angkorgit/design-system';
+import { Hint, ToggleButton } from '@bayon/design-system';
 import { FolderTree, Search } from 'lucide-react';
 import { useUi } from '@/features/ui/store';
 

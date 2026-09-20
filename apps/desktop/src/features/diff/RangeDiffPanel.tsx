@@ -1,5 +1,5 @@
-import type { CommitFileInfo, FileDiff } from '@angkorgit/core';
-import { filterFiles, sortFilesByPath } from '@angkorgit/core';
+import type { CommitFileInfo, FileDiff } from '@bayon/core';
+import { filterFiles, sortFilesByPath } from '@bayon/core';
 import {
   Button,
   cn,
@@ -9,7 +9,7 @@ import {
   PaneHeader,
   SearchInput,
   Spinner,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';

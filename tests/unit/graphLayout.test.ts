@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type CommitInfo, flatGraphRows, GraphLayout, layoutGraph } from '@angkorgit/core';
+import { type CommitInfo, flatGraphRows, GraphLayout, layoutGraph } from '@bayon/core';
 
 const sig = { name: 'Test', email: 't@example.com', time: 0 };
 

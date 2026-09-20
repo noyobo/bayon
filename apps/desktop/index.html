@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AngKorGit</title>
+    <title>Bayon</title>
     <style>
       html,
       body {
@@ -156,16 +156,20 @@
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var chrome = {};
         try {
-          chrome = JSON.parse(localStorage.getItem('angkorgit-chrome') || '{}');
+          chrome = JSON.parse(
+            localStorage.getItem('bayon-chrome') ||
+              localStorage.getItem('angkorgit-chrome') ||
+              '{}',
+          );
         } catch (e) {}
-        var scheme = window.__ANGKOR_SCHEME__;
+        var scheme = window.__BAYON_SCHEME__;
         if (!scheme) {
           if (chrome.followSystem) scheme = dark ? 'dark' : 'light';
           else scheme = chrome.scheme || 'dark';
         }
         document.documentElement.style.colorScheme = scheme;
 
-        var bg = window.__ANGKOR_CANVAS__;
+        var bg = window.__BAYON_CANVAS__;
         if (!bg) {
           bg = chrome.background;
           if (chrome.followSystem && chrome.light && chrome.dark) {
@@ -175,7 +179,7 @@
         if (!bg) bg = defaultCanvas(scheme);
         document.documentElement.style.setProperty('--boot-canvas', bg);
 
-        var island = window.__ANGKOR_ISLAND__;
+        var island = window.__BAYON_ISLAND__;
         if (!island) {
           island = chrome.island;
           if (chrome.followSystem && chrome.islandLight && chrome.islandDark) {
@@ -186,10 +190,14 @@
         if (!island || sameHex(island, bg)) island = defaultIsland(scheme);
         document.documentElement.style.setProperty('--boot-island', island);
 
-        var layout = window.__ANGKOR_LAYOUT__;
+        var layout = window.__BAYON_LAYOUT__;
         if (!layout) {
           try {
-            layout = JSON.parse(localStorage.getItem('angkorgit-boot-layout') || 'null');
+            layout = JSON.parse(
+              localStorage.getItem('bayon-boot-layout') ||
+                localStorage.getItem('angkorgit-boot-layout') ||
+                'null',
+            );
           } catch (e) {
             layout = null;
           }
@@ -199,12 +207,12 @@
         }
 
         // Demo / preview: ?holdBootShell=1 keeps the shell after React and seeds a tip
-        // when Tauri did not inject __ANGKOR_BOOT__ (bun run dev).
+        // when Tauri did not inject __BAYON_BOOT__ (bun run dev).
         var holdShell =
           typeof location !== 'undefined' &&
           /(?:^|[?&])holdBootShell=1(?:&|$)/.test(location.search || '');
-        if (holdShell && !window.__ANGKOR_BOOT__) {
-          window.__ANGKOR_BOOT__ = {
+        if (holdShell && !window.__BAYON_BOOT__) {
+          window.__BAYON_BOOT__ = {
             path: '/repos/demo',
             recents: [],
             info: {
@@ -382,7 +390,7 @@
             status.setAttribute('class', 'boot-status');
             shell.appendChild(status);
 
-            var labels = bootShellLabels(window.__ANGKOR_BOOT__);
+            var labels = bootShellLabels(window.__BAYON_BOOT__);
             fillToolbar(toolbar, labels);
             if (graphPlate) fillTip(graphPlate, labels);
 

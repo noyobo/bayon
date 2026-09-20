@@ -1,4 +1,4 @@
-import type { FileDiff } from '@angkorgit/core';
+import type { FileDiff } from '@bayon/core';
 import { MAX_HIGHLIGHT_LENGTH } from '@/shared/highlight';
 
 /** Same as GitHub Desktop's `MaxReasonableDiffSize` (70MB / 16). */

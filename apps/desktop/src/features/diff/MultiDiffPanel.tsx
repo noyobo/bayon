@@ -1,4 +1,4 @@
-import type { FileDiff } from '@angkorgit/core';
+import type { FileDiff } from '@bayon/core';
 import {
   Button,
   cn,
@@ -9,7 +9,7 @@ import {
   Separator,
   Spinner,
   ToggleButton,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   ChevronLeft,
   ChevronRight,

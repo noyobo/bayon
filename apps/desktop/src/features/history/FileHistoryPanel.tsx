@@ -1,4 +1,4 @@
-import { type CommitInfo, issueNumbers, stripTrailingIssueParens } from '@angkorgit/core';
+import { type CommitInfo, issueNumbers, stripTrailingIssueParens } from '@bayon/core';
 import {
   Badge,
   Button,
@@ -11,7 +11,7 @@ import {
   PaneHeader,
   Spinner,
   ToggleButton,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Copy,

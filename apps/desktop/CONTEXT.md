@@ -19,7 +19,7 @@ The History tab: CommitGraph with Inspector and File view (same islands as Stand
 _Avoid_: flat commit list without Graph; opening History on cold start; Graph WIP row
 
 **Tip Frame**:
-The host-injected first paint: Rust writes `__ANGKOR_BOOT__` (HEAD tip for the stamped workspace tab) before the bundle runs. The stamp is tip identity — hydrate opens `boot.path` without re-deriving the path in JS. The stamp carries the tabs Rust used so zustand can seed the same list. Missing stamp waits for the normal open.
+The host-injected first paint: Rust writes `__BAYON_BOOT__` (HEAD tip for the stamped workspace tab) before the bundle runs. The stamp is tip identity — hydrate opens `boot.path` without re-deriving the path in JS. The stamp carries the tabs Rust used so zustand can seed the same list. Missing stamp waits for the normal open.
 _Avoid_: dual path policy (`startupRepositoryPath` vs stamp), opaque `#root` covering `#boot-shell`, early `window.show()` before tip shell, native island drawing on the window, invented WIP not on the stamp, covering an on-screen tip with a logo veil
 
 **Startup open**:

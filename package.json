@@ -1,8 +1,8 @@
 {
-  "name": "angkorgit",
+  "name": "bayon",
   "version": "0.12.0",
   "private": true,
-  "description": "AngKorGit — a modern, fast, beautiful cross-platform Git client inspired by the craftsmanship of Angkor Wat.",
+  "description": "Bayon — Git, without the rest.",
   "license": "MIT",
   "packageManager": "bun@1.4.2",
   "workspaces": [
@@ -23,7 +23,7 @@
     "tauri:dev": "bun run --cwd apps/desktop tauri dev",
     "tauri:build": "make build-app",
     "release:mac": "bun tauri:build && open apps/desktop/src-tauri/target/release/bundle/dmg",
-    "install:mac": "rm -rf /Applications/AngKorGit.app && ditto apps/desktop/src-tauri/target/release/bundle/macos/AngKorGit.app /Applications/AngKorGit.app && open -a /Applications/AngKorGit.app",
+    "install:mac": "rm -rf /Applications/Bayon.app && ditto apps/desktop/src-tauri/target/release/bundle/macos/Bayon.app /Applications/Bayon.app && open -a /Applications/Bayon.app",
     "build": "bun run --filter '*' build",
     "format": "biome check --write --linter-enabled=false .",
     "format:check": "biome ci .",
@@ -32,7 +32,7 @@
     "test": "bun test ./tests/unit",
     "test:watch": "bun test ./tests/unit --watch",
     "test:e2e": "rstest tests/e2e/smoke.test.ts",
-    "test:e2e:server": "bun --filter @angkorgit/desktop dev",
+    "test:e2e:server": "bun --filter /desktop dev",
     "icons": "bun scripts/generate-icons.mjs",
     "themes:generate": "bun scripts/generate-themes.ts",
     "prepare": "husky"

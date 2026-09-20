@@ -350,11 +350,11 @@ mod tests {
     fn openpgp_falls_back_to_the_committer_identity() {
         let (dir, repo) = temp_repo();
         set(&repo, "user.name", "Test User");
-        set(&repo, "user.email", "test@angkorgit.dev");
+        set(&repo, "user.email", "test@bayon.dev");
         set(&repo, "commit.gpgsign", "true");
         let config = signing_config(&repo).unwrap().unwrap();
         assert!(matches!(config.format, SigningFormat::OpenPgp));
-        assert_eq!(config.key, "Test User <test@angkorgit.dev>");
+        assert_eq!(config.key, "Test User <test@bayon.dev>");
         assert_eq!(config.program, "gpg");
         std::fs::remove_dir_all(dir).ok();
     }

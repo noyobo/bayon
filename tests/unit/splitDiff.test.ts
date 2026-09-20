@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
+import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { demoFileDiffFor, demoFileText } from '../../apps/desktop/src/core/demo';

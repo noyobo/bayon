@@ -5,7 +5,7 @@ import {
   commitInclusionState,
   joinCommitMessage,
   splitCommitMessage,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 describe('commitInclusionState', () => {
   const file = (staged: string | null, unstaged: string | null) => ({ staged, unstaged });

@@ -1,4 +1,4 @@
-import { cn, compactDangerActionClass, Hint } from '@angkorgit/design-system';
+import { cn, compactDangerActionClass, Hint } from '@bayon/design-system';
 import type { HTMLAttributes } from 'react';
 import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';

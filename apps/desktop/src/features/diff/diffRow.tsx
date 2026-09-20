@@ -1,4 +1,4 @@
-import { cn } from '@angkorgit/design-system';
+import { cn } from '@bayon/design-system';
 
 /**
  * One hunk row. Matches Tailwind `leading-5` (1.25rem at the 16px root).

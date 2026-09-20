@@ -8,7 +8,7 @@ import {
   DEFAULT_COMMIT_STYLE,
   ensureCommitPrefix,
   resolveCommitPrefix,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 function style(overrides: Partial<CommitStyle> = {}): CommitStyle {
   return { ...DEFAULT_COMMIT_STYLE, prefixRules: [], ...overrides };

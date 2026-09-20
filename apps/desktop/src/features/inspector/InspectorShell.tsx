@@ -1,4 +1,4 @@
-import { PaneHeader, Spinner } from '@angkorgit/design-system';
+import { PaneHeader, Spinner } from '@bayon/design-system';
 import { type ReactNode, Suspense } from 'react';
 
 /** The Inspector column every pane sits in: one label, an optional header, a lazy body. */

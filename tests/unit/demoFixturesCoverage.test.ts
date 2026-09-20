@@ -34,7 +34,7 @@ import {
   resetDemoStatus,
 } from '../../apps/desktop/src/core/demo';
 
-const ANGKOR = '/Users/demo/projects/angkorgit';
+const BAYON = '/Users/demo/projects/bayon';
 const TEMPLE = '/Users/demo/projects/temple-ui';
 
 afterEach(() => {
@@ -45,8 +45,8 @@ afterEach(() => {
 describe('demo fixture coverage', () => {
   it('seeds merge conflicts on angkorgit Working Copy + repo.state', () => {
     expect(demoRepo.state).toBe('merge');
-    expect(demoConflicts(ANGKOR).length).toBe(2);
-    expect(demoStatusAt(ANGKOR).files.some((f) => f.unstaged === 'conflicted')).toBe(true);
+    expect(demoConflicts(BAYON).length).toBe(2);
+    expect(demoStatusAt(BAYON).files.some((f) => f.unstaged === 'conflicted')).toBe(true);
     expect(demoConflicts(TEMPLE)).toEqual([]);
     expect(demoStatusAt(TEMPLE).files.every((f) => f.unstaged !== 'conflicted')).toBe(true);
     expect(demoRepoAt(TEMPLE).state).toBe('clean');
@@ -118,7 +118,7 @@ describe('demo fixture coverage', () => {
   });
 
   it('mutates tags, stashes, and unpushed tag fixture', () => {
-    expect(demoUnpushedTags(ANGKOR)).toEqual(['release-candidate-for-the-big-migration']);
+    expect(demoUnpushedTags(BAYON)).toEqual(['release-candidate-for-the-big-migration']);
     expect(demoStashFiles(1).length).toBe(2);
 
     const before = demoTags.length;
@@ -135,7 +135,7 @@ describe('demo fixture coverage', () => {
   });
 
   it('creates local branches from createBranch', () => {
-    demoCreateBranch(ANGKOR, 'feature/demo-fixture', null, false);
+    demoCreateBranch(BAYON, 'feature/demo-fixture', null, false);
     expect(demoBranches.some((b) => b.name === 'feature/demo-fixture')).toBe(true);
     demoDeleteBranch('feature/demo-fixture', false, true);
   });

@@ -1,4 +1,4 @@
-import type { StashInfo } from '@angkorgit/core';
+import type { StashInfo } from '@bayon/core';
 import { Command } from 'cmdk';
 import { Archive, ArchiveRestore, ArchiveX, GitCommitHorizontal, Play, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';

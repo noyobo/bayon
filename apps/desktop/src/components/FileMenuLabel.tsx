@@ -1,4 +1,4 @@
-import { cn, DropdownMenuSubject } from '@angkorgit/design-system';
+import { cn, DropdownMenuSubject } from '@bayon/design-system';
 import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';
 

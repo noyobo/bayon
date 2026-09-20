@@ -1,4 +1,4 @@
-import { cn, DropdownMenu, DropdownMenuTrigger, Hint } from '@angkorgit/design-system';
+import { cn, DropdownMenu, DropdownMenuTrigger, Hint } from '@bayon/design-system';
 import { ChevronDown, GitBranch } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useRepo } from '@/features/repository/store';

@@ -1,6 +1,6 @@
-import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { type WordSegment, wordDiff } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
+import { type WordSegment, wordDiff } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 import {
   highlightLineState,
   MAX_HIGHLIGHT_LENGTH,

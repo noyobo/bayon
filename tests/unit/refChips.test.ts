@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { RefInfo } from '@angkorgit/core';
+import type { RefInfo } from '@bayon/core';
 import {
   chipLabel,
   fitGroups,

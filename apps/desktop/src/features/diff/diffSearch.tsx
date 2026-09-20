@@ -1,5 +1,5 @@
-import type { DiffLine, FileDiff } from '@angkorgit/core';
-import { Button, Hint, Kbd, ToggleButton } from '@angkorgit/design-system';
+import type { DiffLine, FileDiff } from '@bayon/core';
+import { Button, Hint, Kbd, ToggleButton } from '@bayon/design-system';
 import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';

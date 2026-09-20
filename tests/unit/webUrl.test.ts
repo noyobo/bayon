@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type WebUrlOptions, webUrl } from '@angkorgit/core';
+import { type WebUrlOptions, webUrl } from '@bayon/core';
 
 describe('webUrl - unified forge URL builder', () => {
   describe('invalid URLs', () => {

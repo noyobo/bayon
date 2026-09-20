@@ -1,5 +1,5 @@
-import type { CommitInfo, RebaseTodoEntry } from '@angkorgit/core';
-import { getSquashedCommitDescription } from '@angkorgit/core';
+import type { CommitInfo, RebaseTodoEntry } from '@bayon/core';
+import { getSquashedCommitDescription } from '@bayon/core';
 import {
   Button,
   Dialog,
@@ -11,7 +11,7 @@ import {
   Input,
   Spinner,
   Textarea,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';

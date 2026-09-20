@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { groupFilesByStatus, listFilesByPath, sortFilesByPath } from '@angkorgit/core';
+import { groupFilesByStatus, listFilesByPath, sortFilesByPath } from '@bayon/core';
 
 const desktop = join(import.meta.dir, '../../apps/desktop/src');
 

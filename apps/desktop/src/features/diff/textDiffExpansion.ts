@@ -1,4 +1,4 @@
-import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
+import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { useEffect, useRef, useState } from 'react';
 
 /** GitHub Desktop `DefaultDiffExpansionStep`. */

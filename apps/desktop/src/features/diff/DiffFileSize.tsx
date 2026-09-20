@@ -1,5 +1,5 @@
-import { byteChangeTone, formatByteChange, formatByteChangeTitle } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import { byteChangeTone, formatByteChange, formatByteChangeTitle } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 
 const TONE_CLASS = {
   muted: 'text-muted',

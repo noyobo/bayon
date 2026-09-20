@@ -1,6 +1,6 @@
-import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@angkorgit/core';
-import { issueNumbers, sortCommitTags, stripTrailingIssueParens } from '@angkorgit/core';
-import { Badge, cn, Hint } from '@angkorgit/design-system';
+import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@bayon/core';
+import { issueNumbers, sortCommitTags, stripTrailingIssueParens } from '@bayon/core';
+import { Badge, cn, Hint } from '@bayon/design-system';
 import {
   Archive,
   ArrowUp,

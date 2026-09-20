@@ -1,4 +1,4 @@
-import { forgeNoun, isAiConfigured, pickForgeRemote } from '@angkorgit/core';
+import { forgeNoun, isAiConfigured, pickForgeRemote } from '@bayon/core';
 import {
   cn,
   DropdownMenu,
@@ -8,7 +8,7 @@ import {
   Hint,
   Kbd,
   useArrowFocusGroup,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   Check,
   Columns3,
@@ -203,7 +203,7 @@ export function StatusBar() {
           triggerClassName="shrink-0 max-[950px]:hidden"
           label={
             createInApp
-              ? `Create a ${prNoun} for ${repo?.headBranch} without leaving AngKorGit`
+              ? `Create a ${prNoun} for ${repo?.headBranch} without leaving Bayon`
               : `Open a pre-filled ${prNoun} page for ${repo?.headBranch}`
           }
         >
@@ -326,7 +326,7 @@ export function StatusBar() {
               .finally(() => toast.dismiss('updater'));
           }}
         >
-          {version ? `v${version} · ${__GIT_HASH__}` : 'AngKorGit'}
+          {version ? `v${version} · ${__GIT_HASH__}` : 'Bayon'}
         </button>
       </Hint>
       <Hint

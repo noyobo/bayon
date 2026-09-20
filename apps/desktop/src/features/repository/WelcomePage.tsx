@@ -1,4 +1,4 @@
-import type { RecentRepository } from '@angkorgit/core';
+import type { RecentRepository } from '@bayon/core';
 import {
   Button,
   ContextMenu,
@@ -11,7 +11,7 @@ import {
   SearchInput,
   Spinner,
   TemplePattern,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import {
   AlertTriangle,
   Clock,
@@ -132,10 +132,8 @@ export function WelcomePage() {
             <Logo size={56} />
           </div>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              AngKor<span className="text-primary">Git</span>
-            </h1>
-            <p className="text-sm text-muted">Everyday Git, made delightful.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">Bayon</h1>
+            <p className="text-sm text-muted">Git, without the rest.</p>
           </div>
           <div className="ml-auto">
             <Hint label="Settings">
@@ -290,7 +288,7 @@ export function WelcomePage() {
         </div>
 
         <p className="mt-6 flex items-center justify-center gap-2 text-[11px] text-faint">
-          <span>{version ? `AngKorGit v${version}` : 'AngKorGit'}</span>
+          <span>{version ? `Bayon v${version}` : 'Bayon'}</span>
           <span aria-hidden>·</span>
           <button
             type="button"

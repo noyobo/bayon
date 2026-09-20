@@ -1,6 +1,6 @@
 # Preview layout mode (Changes / History)
 
-**Replaces** the Inspector-over-Graph Preview in [0012](./0012-standard-and-preview-layouts.md). Preview is now the second StatusBar layout: GitHub Desktop’s sidebar tabs (`repository.tsx` `RepositorySectionTab`), adapted to AngKorGit islands.
+**Replaces** the Inspector-over-Graph Preview in [0012](./0012-standard-and-preview-layouts.md). Preview is now the second StatusBar layout: GitHub Desktop’s sidebar tabs (`repository.tsx` `RepositorySectionTab`), adapted to Bayon islands.
 
 | Tab | Shape |
 | --- | --- |

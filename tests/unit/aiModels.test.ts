@@ -7,7 +7,7 @@ import {
   parseGeminiModels,
   parseOllamaModels,
   parseOpenAiModels,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 const baseConfig: AiConfig = { provider: 'openai', apiKey: 'sk-test', model: '' };
 

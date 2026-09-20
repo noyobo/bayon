@@ -1,4 +1,4 @@
-import type { BranchInfo, RemoteInfo } from '@angkorgit/core';
+import type { BranchInfo, RemoteInfo } from '@bayon/core';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc, openExternal } from '@/core/ipc';
@@ -309,7 +309,7 @@ export async function viewOnRemoteOperation(ctx: OperationContext): Promise<void
     return;
   }
 
-  const { buildBrowseUrl, pickForgeRemote } = await import('@angkorgit/core');
+  const { buildBrowseUrl, pickForgeRemote } = await import('@bayon/core');
 
   // Find HEAD branch and its upstream
   const headBranch = branches.find((b) => b.isHead && !b.isRemote);

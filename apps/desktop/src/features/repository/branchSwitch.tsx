@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { Archive, ArrowRight } from 'lucide-react';
 import { useRef } from 'react';
 import { create } from 'zustand';

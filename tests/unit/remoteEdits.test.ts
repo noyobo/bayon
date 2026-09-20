@@ -6,7 +6,7 @@ import {
   emptyRemoteDraft,
   planRemoteEdits,
   remoteUrlProtocol,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 const origin = { name: 'origin', url: 'git@github.com:demo/repo.git' };
 const upstream = { name: 'upstream', url: 'https://github.com/org/repo.git' };

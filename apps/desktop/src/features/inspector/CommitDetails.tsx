@@ -1,4 +1,4 @@
-import type { CommitFileInfo, CommitInfo, FileDiff } from '@angkorgit/core';
+import type { CommitFileInfo, CommitInfo, FileDiff } from '@bayon/core';
 import {
   aiCapabilities,
   filterFiles,
@@ -7,7 +7,7 @@ import {
   listFilesByPath,
   sortCommitTags,
   splitNpmPackageTag,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import {
   Badge,
   Button,
@@ -21,7 +21,7 @@ import {
   Logo,
   SearchInput,
   Switch,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArchiveRestore,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildBrowseUrl } from '@angkorgit/core';
+import { buildBrowseUrl } from '@bayon/core';
 
 describe('buildBrowseUrl', () => {
   test('returns null for invalid URLs', () => {

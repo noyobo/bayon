@@ -2,9 +2,9 @@
 
 [English](./webstorm-diff.md)
 
-> **目的**：对照 [WebStorm Diff Viewer](https://www.jetbrains.com/help/webstorm/differences-viewer.html) 与 AngKorGit Diff 面板的交互，并分阶段记录要借鉴什么。**不是 ADR** — 仅供参考；Phase 1 落地后再升格到 `docs/adr/`。
+> **目的**：对照 [WebStorm Diff Viewer](https://www.jetbrains.com/help/webstorm/differences-viewer.html) 与 Bayon Diff 面板的交互，并分阶段记录要借鉴什么。**不是 ADR** — 仅供参考；Phase 1 落地后再升格到 `docs/adr/`。
 >
-> **来源**：JetBrains Help（Diff Viewer；编辑器滚动条 / code lens）。AngKorGit 代码：`apps/desktop/src/features/diff/`（2026-09-18）。不依赖本机安装 WebStorm。
+> **来源**：JetBrains Help（Diff Viewer；编辑器滚动条 / code lens）。Bayon 代码：`apps/desktop/src/features/diff/`（2026-09-18）。不依赖本机安装 WebStorm。
 >
 > **Issue**：[#107](https://github.com/noyobo/angkorgit/issues/107)
 
@@ -12,7 +12,7 @@
 
 ## 1. 心智模型
 
-| 角色 | WebStorm | AngKorGit 现状 |
+| 角色 | WebStorm | Bayon 现状 |
 | --- | --- | --- |
 | **地图** | 滚动条 overview 色条（变更 / 问题在哪） | `DiffMinimap` 变更色标 + 视口滑块 |
 | **导航** | Previous / Next Difference（`Shift+F7` / `F7`） | `P` / `N` + 工具栏（`changeBlocks` + `scrollToFraction`） |
@@ -25,7 +25,7 @@ WebStorm 把 **精确操作放在行 gutter**，滚动条只做 **粗定位**。
 
 ## 2. 对照表
 
-| 关注点 | WebStorm | AngKorGit 现状 | 决策 |
+| 关注点 | WebStorm | Bayon 现状 | 决策 |
 | --- | --- | --- | --- |
 | 上/下一处变更 | 工具栏 + `F7` / `Shift+F7`；可跳到下一脏文件 | `N` / `P`、工具栏；`changeIndex` + hunk 高亮 | **Phase 1** — 保持主导航；接通 minimap 当前色标 |
 | Overview / minimap 色条 | 滚动条色标；可点跳转；非主编辑/复制 UI | 浮动 minimap 色标；**未**接 `changeIndex`；不可点 | **Phase 1** — 色条 **只读**；当前变更 = 脉冲 + 常亮 |

@@ -1,8 +1,8 @@
-# Cursor Rules for AngKorGit
+# Cursor Rules for Bayon
 
 ## Project Context
 
-AngKorGit is a modern, fast, beautiful cross-platform Git client (macOS/Windows/Linux) built with:
+Bayon is a modern, fast, beautiful cross-platform Git client (macOS/Windows/Linux) built with:
 - **Frontend**: React 19.3 + TypeScript (strict) + Rspack + TailwindCSS
 - **Backend**: Tauri v2 + Rust + libgit2
 - **Testing**: Vitest (unit) + Playwright (e2e) + Rust integration tests
@@ -32,7 +32,7 @@ AngKorGit is a modern, fast, beautiful cross-platform Git client (macOS/Windows/
 
 ```typescript
 // ✅ GOOD
-import type { FileBlame } from '@angkorgit/core';  // Type imports first
+import type { FileBlame } from '@bayon/core';  // Type imports first
 import { useUi } from '@/features/ui/store';
 
 // Interactive elements need full accessibility
@@ -208,8 +208,8 @@ docs/
 
 ```typescript
 @/                           → apps/desktop/src
-@angkorgit/core              → packages/core/src
-@angkorgit/design-system     → packages/design-system/src
+@bayon/core              → packages/core/src
+@bayon/design-system     → packages/design-system/src
 ```
 
 ## Pre-commit Hook

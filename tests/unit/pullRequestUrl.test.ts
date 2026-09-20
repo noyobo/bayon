@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { pullRequestUrl } from '@angkorgit/core';
+import { pullRequestUrl } from '@bayon/core';
 
 describe('pullRequestUrl', () => {
   it('builds a GitHub compare URL from an https remote', () => {

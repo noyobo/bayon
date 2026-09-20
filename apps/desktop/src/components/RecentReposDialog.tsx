@@ -1,4 +1,4 @@
-import { Badge, cn, Kbd, Spinner } from '@angkorgit/design-system';
+import { Badge, cn, Kbd, Spinner } from '@bayon/design-system';
 import { Command } from 'cmdk';
 import { AlertTriangle, Clock, FolderGit2, FolderOpen, FolderTree } from 'lucide-react';
 import { useEffect, useState } from 'react';

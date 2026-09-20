@@ -1,4 +1,4 @@
-import { cn } from '@angkorgit/design-system';
+import { cn } from '@bayon/design-system';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { avatarHue, initials } from '@/shared/utils';
 

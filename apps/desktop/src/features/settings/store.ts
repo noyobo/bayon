@@ -12,11 +12,21 @@ import {
   normalizeForgeHost,
   type ReviewStyle,
   seedAiLastUsedAt,
-} from '@angkorgit/core';
-import { type AccentId, findThemePair, type Theme } from '@angkorgit/design-system';
+} from '@bayon/core';
+import { type AccentId, findThemePair, type Theme } from '@bayon/design-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ipc, isTauri } from '@/core/ipc';
+
+// One-shot rename: copy AngKorGit settings into the Bayon key if needed.
+try {
+  if (!localStorage.getItem('bayon-settings')) {
+    const legacy = localStorage.getItem('angkorgit-settings');
+    if (legacy) localStorage.setItem('bayon-settings', legacy);
+  }
+} catch {
+  /* private mode */
+}
 
 export function applyReduceMotion(reduceMotion: boolean): void {
   const el = document.documentElement;
@@ -211,8 +221,8 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set, get) => ({
       theme: 'angkor-dusk',
-      followSystem: false,
-      themePairId: null,
+      followSystem: true,
+      themePairId: 'angkor-era',
       accent: 'gold',
       zoom: 1,
       sshKeyPath: '',
@@ -328,7 +338,7 @@ export const useSettings = create<SettingsState>()(
         set((s) => ({ aiStyle: { ...s.aiStyle, review: { ...s.aiStyle.review, ...style } } })),
     }),
     {
-      name: 'angkorgit-settings',
+      name: 'bayon-settings',
       partialize: (state) => ({
         ...state,
         ai: { ...state.ai, apiKey: '' },

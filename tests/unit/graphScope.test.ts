@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import type { BranchInfo } from '@angkorgit/core';
-import { autoGraphRefs, graphScopeRefs } from '@angkorgit/core';
+import type { BranchInfo } from '@bayon/core';
+import { autoGraphRefs, graphScopeRefs } from '@bayon/core';
 import {
   demoHistory,
   demoHistoryPosition,

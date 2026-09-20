@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { overlayTint } from '@angkorgit/design-system';
+import { overlayTint } from '@bayon/design-system';
 
 const src = (rel: string) => readFileSync(join(import.meta.dir, rel), 'utf8');
 

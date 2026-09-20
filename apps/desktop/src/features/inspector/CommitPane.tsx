@@ -1,9 +1,10 @@
-import type { CommitFileInfo, CommitInfo } from '@angkorgit/core';
-import { Button, Hint, PaneEmpty, Spinner } from '@angkorgit/design-system';
+import type { CommitFileInfo, CommitInfo } from '@bayon/core';
+import { Button, Hint, PaneEmpty, Spinner } from '@bayon/design-system';
 import { Layers, X } from 'lucide-react';
 import { Fragment, lazy, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
+import { logger } from '@/core/logger';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -57,6 +58,14 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
         .catch((error) => {
           if (cancelled) return;
           const message = String((error as { message?: string }).message ?? error);
+          if (useUi.getState().previewHistoryOid === oid) {
+            useUi.setState({ previewHistoryOid: null });
+          }
+          void logger.error('Could not load commit', {
+            oid,
+            path: repoPath,
+            err: message.slice(0, 300),
+          });
           toast.error(`Could not load commit: ${message}`);
           setCommitError(message);
         });
@@ -76,7 +85,13 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
       })
       .catch((error) => {
         if (cancelled) return;
-        setDiffsError(String((error as { message?: string }).message ?? error));
+        const message = String((error as { message?: string }).message ?? error);
+        void logger.warn('Could not load commit files', {
+          oid,
+          path: repoPath,
+          err: message.slice(0, 300),
+        });
+        setDiffsError(message);
       })
       .finally(() => {
         if (!cancelled) setLoadingDiffs(false);

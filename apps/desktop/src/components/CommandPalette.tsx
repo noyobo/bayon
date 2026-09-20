@@ -1,5 +1,5 @@
-import { defaultBranchName, forgeNoun, pickForgeRemote, webUrl } from '@angkorgit/core';
-import { applyTheme, Spinner, THEMES, type Theme } from '@angkorgit/design-system';
+import { defaultBranchName, forgeNoun, pickForgeRemote, webUrl } from '@bayon/core';
+import { applyTheme, Spinner, THEMES, type Theme } from '@bayon/design-system';
 import { Command, useCommandState } from 'cmdk';
 import {
   Archive,

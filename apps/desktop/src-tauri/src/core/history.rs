@@ -391,7 +391,35 @@ pub fn file_history(path: &str, file: &str, limit: usize, skip: usize) -> AppRes
 
 pub fn single(path: &str, oid: &str) -> AppResult<CommitInfo> {
     let repo = super::repo::open(path)?;
-    let commit = repo.find_commit(git2::Oid::from_str(oid)?)?;
+    let parsed = match git2::Oid::from_str(oid) {
+        Ok(oid) => oid,
+        Err(e) => {
+            crate::logger::error(
+                "git",
+                "cmd",
+                "history_commit invalid oid",
+                Some(serde_json::json!({ "path": path, "oid": oid, "error": e.message() })),
+            );
+            return Err(e.into());
+        }
+    };
+    let commit = match repo.find_commit(parsed) {
+        Ok(commit) => commit,
+        Err(e) => {
+            crate::logger::error(
+                "git",
+                "cmd",
+                "history_commit object not found",
+                Some(serde_json::json!({
+                    "path": path,
+                    "oid": oid,
+                    "error": e.message(),
+                    "code": format!("{:?}", e.code()),
+                })),
+            );
+            return Err(e.into());
+        }
+    };
     let decorations = ref_decorations(&repo);
     let head_oid = repo.head().ok().and_then(|h| h.target());
     Ok(commit_info(&repo, &commit, &decorations, head_oid))

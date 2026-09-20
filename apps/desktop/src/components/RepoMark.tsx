@@ -1,5 +1,5 @@
-import { repoMark } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import { repoMark } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 
 export function RepoMark({
   name,

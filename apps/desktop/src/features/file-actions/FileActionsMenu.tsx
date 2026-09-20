@@ -1,5 +1,5 @@
-import type { RemoteInfo } from '@angkorgit/core';
-import { DropdownMenuItem, DropdownMenuSeparator } from '@angkorgit/design-system';
+import type { RemoteInfo } from '@bayon/core';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@bayon/design-system';
 import { Clock, Copy, ExternalLink, Folder, Globe, UserRoundSearch } from 'lucide-react';
 import { Fragment } from 'react';
 import { EditorIcon } from '@/components/EditorIcon';

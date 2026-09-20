@@ -1,5 +1,5 @@
-import type { FileDiff } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import type { FileDiff } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '@/features/settings/store';
 import type { DiffViewMode } from '@/features/ui/store';

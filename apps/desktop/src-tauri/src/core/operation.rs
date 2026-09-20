@@ -100,7 +100,7 @@ fn create_journal(repo: &Repository, journal: &OperationJournal) -> AppResult<()
         .open(journal_path(repo))
         .map_err(|error| {
             if error.kind() == std::io::ErrorKind::AlreadyExists {
-                AppError::other("another AngKorGit operation is already in progress")
+                AppError::other("another Bayon operation is already in progress")
             } else {
                 error.into()
             }
@@ -133,7 +133,7 @@ fn load_journal(repo: &Repository) -> AppResult<OperationJournal> {
     let journal: OperationJournal = serde_json::from_slice(&bytes)
         .map_err(|error| AppError::other(format!("invalid operation state: {error}")))?;
     if journal.version != JOURNAL_VERSION {
-        return Err(AppError::other("unsupported AngKorGit operation state"));
+        return Err(AppError::other("unsupported Bayon operation state"));
     }
     Ok(journal)
 }

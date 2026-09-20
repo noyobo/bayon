@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { wordDiff } from '@angkorgit/core';
+import { wordDiff } from '@bayon/core';
 
 describe('wordDiff', () => {
   it('marks identical lines as fully equal', () => {

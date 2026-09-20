@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { repoMark } from '@angkorgit/core';
+import { repoMark } from '@bayon/core';
 
 describe('repo mark', () => {
   it('takes the first letter of the first two hyphen or underscore segments', () => {
@@ -9,7 +9,7 @@ describe('repo mark', () => {
   });
 
   it('takes the first two characters of a single segment', () => {
-    expect(repoMark('angkorgit').letters).toBe('AN');
+    expect(repoMark('bayon').letters).toBe('BA');
     expect(repoMark('a').letters).toBe('A');
   });
 
@@ -20,8 +20,8 @@ describe('repo mark', () => {
   });
 
   it('hashes the name onto graph lane 0–9 and stays stable', () => {
-    const a = repoMark('angkorgit');
-    const b = repoMark('angkorgit');
+    const a = repoMark('bayon');
+    const b = repoMark('bayon');
     const c = repoMark('temple-ui');
     expect(a.color).toBe(b.color);
     expect(a.color).toBeGreaterThanOrEqual(0);
@@ -31,7 +31,7 @@ describe('repo mark', () => {
 
   it('spreads names that used to collapse onto one lane', () => {
     const colors = new Set(
-      ['mothra-framework-v1', 'mothra-framework', 'angkorgit'].map((n) => repoMark(n).color),
+      ['mothra-framework-v1', 'mothra-framework', 'bayon'].map((n) => repoMark(n).color),
     );
     expect(colors.size).toBe(3);
   });

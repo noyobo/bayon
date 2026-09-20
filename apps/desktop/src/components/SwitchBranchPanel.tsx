@@ -1,6 +1,6 @@
-import type { BranchInfo, PullRequestInfo } from '@angkorgit/core';
-import { forgeNoun, pullRequestCheckoutSpec } from '@angkorgit/core';
-import { cn, DropdownMenuContent, DropdownMenuItem, SearchInput } from '@angkorgit/design-system';
+import type { BranchInfo, PullRequestInfo } from '@bayon/core';
+import { forgeNoun, pullRequestCheckoutSpec } from '@bayon/core';
+import { cn, DropdownMenuContent, DropdownMenuItem, SearchInput } from '@bayon/design-system';
 import { Command } from 'cmdk';
 import { Check, Cloud, FolderTree, GitBranch, GitPullRequest } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -116,7 +116,7 @@ function useSwitchBranchModel(open: boolean, onClose: () => void) {
     const spec = forgeRemote ? pullRequestCheckoutSpec(forgeRemote.kind, pr) : null;
     if (!spec) {
       toast.error(
-        `This ${forgeNoun(forgeRemote?.kind)} cannot be checked out from AngKorGit — open it in the browser instead.`,
+        `This ${forgeNoun(forgeRemote?.kind)} cannot be checked out from Bayon — open it in the browser instead.`,
       );
       return;
     }

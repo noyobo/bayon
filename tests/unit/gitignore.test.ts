@@ -4,7 +4,7 @@ import {
   escapeGitignorePattern,
   gitignoreFileMenu,
   pathMatchesGitignorePattern,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 describe('gitignoreFileMenu', () => {
   it('offers the file, nearest folders, and the extension', () => {

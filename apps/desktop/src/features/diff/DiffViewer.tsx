@@ -1,5 +1,5 @@
-import type { DiffHunk, DiffLine, FileDiff } from '@angkorgit/core';
-import { cn, overlayTint, PaneEmpty } from '@angkorgit/design-system';
+import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
+import { cn, overlayTint, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';

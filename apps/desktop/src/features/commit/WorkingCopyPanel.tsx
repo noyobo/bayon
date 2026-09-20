@@ -1,4 +1,4 @@
-import type { FileStatus } from '@angkorgit/core';
+import type { FileStatus } from '@bayon/core';
 import {
   aiCapabilities,
   amendHasWork,
@@ -14,7 +14,7 @@ import {
   sortFilesByPath,
   splitCommitMessage,
   truncateMiddle,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import {
   Button,
   Checkbox,
@@ -33,7 +33,7 @@ import {
   SearchInput,
   Spinner,
   Textarea,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,

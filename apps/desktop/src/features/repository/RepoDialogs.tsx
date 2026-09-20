@@ -6,7 +6,7 @@ import {
   type RemoteDraft,
   remoteUrlProtocol,
   sortFilesByPath,
-} from '@angkorgit/core';
+} from '@bayon/core';
 import {
   Button,
   Checkbox,
@@ -20,7 +20,7 @@ import {
   Hint,
   Input,
   Textarea,
-} from '@angkorgit/design-system';
+} from '@bayon/design-system';
 import { Cloud, CloudOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';

@@ -6,7 +6,7 @@ import {
   planGraphReorder,
   planGraphReorderOrder,
   rangeSelectOnChain,
-} from '@angkorgit/core';
+} from '@bayon/core';
 
 function commit(oid: string, parent?: string, merge?: string) {
   return {

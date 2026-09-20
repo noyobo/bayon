@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { graphScopeRefs, isSideLaneOid, layoutGraph } from '@angkorgit/core';
+import { graphScopeRefs, isSideLaneOid, layoutGraph } from '@bayon/core';
 import {
   demoBranches,
   demoCommitDiff,

@@ -1,5 +1,5 @@
-import type { WorktreeInfo } from '@angkorgit/core';
-import { cn } from '@angkorgit/design-system';
+import type { WorktreeInfo } from '@bayon/core';
+import { cn } from '@bayon/design-system';
 import { Command } from 'cmdk';
 import {
   AlertTriangle,

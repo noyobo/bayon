@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type AiConfig, createAiProvider, type HttpRequest } from '@angkorgit/core';
+import { type AiConfig, createAiProvider, type HttpRequest } from '@bayon/core';
 
 function fakeHttp(body: string, status = 200) {
   return async (_req: HttpRequest) => ({ status, body });

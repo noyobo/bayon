@@ -44,13 +44,10 @@ export default defineConfig({
     extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
     alias: {
       '@': path.resolve(__dirname, 'src'),
-      '@angkorgit/core': path.resolve(__dirname, '../../packages/core/src/index.ts'),
-      '@angkorgit/design-system': path.resolve(
-        __dirname,
-        '../../packages/design-system/src/index.ts',
-      ),
+      '@bayon/core': path.resolve(__dirname, '../../packages/core/src/index.ts'),
+      '@bayon/design-system': path.resolve(__dirname, '../../packages/design-system/src/index.ts'),
       // Direct file so the barrel does not pull Tabster into the boot chunk.
-      '@angkorgit/design-system/focus': path.resolve(
+      '@bayon/design-system/focus': path.resolve(
         __dirname,
         '../../packages/design-system/src/focus.tsx',
       ),

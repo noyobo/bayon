@@ -175,9 +175,9 @@ fn unusable_git() -> Option<String> {
         parse_version(&String::from_utf8_lossy(&output.stdout))
     });
     match version {
-        None => Some("git was not found. AngKorGit needs git 2.36 or newer on PATH to run repository hooks.".into()),
+        None => Some("git was not found. Bayon needs git 2.36 or newer on PATH to run repository hooks.".into()),
         Some((major, minor)) if (major, minor) < (2, 36) => Some(format!(
-            "git {major}.{minor} cannot run repository hooks. AngKorGit needs 2.36 or newer, which is where `git hook run` was added."
+            "git {major}.{minor} cannot run repository hooks. Bayon needs 2.36 or newer, which is where `git hook run` was added."
         )),
         Some(_) => None,
     }

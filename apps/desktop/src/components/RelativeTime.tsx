@@ -1,4 +1,4 @@
-import { cn, Hint } from '@angkorgit/design-system';
+import { cn, Hint } from '@bayon/design-system';
 import type { ReactNode } from 'react';
 import { COMPACT_TIME_WIDTH_SAMPLES, compactTime, formatDate } from '@/shared/utils';
 
