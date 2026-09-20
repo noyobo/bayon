@@ -24,7 +24,13 @@
         "visible": false,
         "create": false,
         "dragDropEnabled": false,
-        "backgroundColor": "#0e0b08"
+        "backgroundColor": "#0e0b08",
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 16,
+          "y": 18
+        }
       }
     ],
     "security": {

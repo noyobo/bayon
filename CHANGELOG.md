@@ -14,6 +14,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Changed
 
+- **Resizing the window only resizes the File view dock.** Commit graph, the Preview sidebar, and the Inspector keep their pixel width when the window grows or shrinks (`preserve-pixel-size`); the dock absorbs the difference. Column widths are now something you set with a separator, not something the window edge rewrites. Every column except the dock has a 300px floor (the graph's was 350px, the Preview sidebar's 320px) and the Inspector's cap is pixels instead of a percentage — a percentage cap re-compressed the pinned width at narrow windows. The dock has no floor: the window has `minWidth`, the columns have theirs, the dock takes the remainder (#133).
 - **The Changes tab is labelled WORKING COPY.** Same tab, same `changes` surface — the title now matches the pane it opens (#132).
 - **File-row checkboxes are 14px, like the header and folder ones.** The row checkbox was the only one left at the default 16px, so it sat a pixel taller than the select-all above it.
 - **Working Copy's sticky header drops its right padding.** The tools on that row are icon buttons; their own padding is the edge gap, so `px-2` read as a double inset. Commit Files keeps its padding — its right side is the change summary text.
@@ -28,6 +29,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Fixed
 
+- **The window minimum size works on macOS.** `tauri.macos.conf.json` declared an `app.windows` array, and Tauri merges platform config with JSON Merge Patch (RFC 7396), which replaces arrays wholesale instead of deep-merging per element. So the macOS build kept only that file's six keys and silently dropped `minWidth` / `minHeight` (the window could be dragged arbitrarily narrow), `width` / `height` / `center`, `title`, and `dragDropEnabled: false` — the last of which let wry's native drag-and-drop swallow repository tab reordering. The three macOS-only keys moved into `tauri.conf.json` and the platform file is gone; Windows and Linux never had one, so nothing changes there (#133).
 - **A type-changed file now carries a status mark.** `typechange` (file ↔ symlink, what `git status` prints as `T`) was missing from the mark table, so those rows showed a path with no status at all. It reads `T` in renamed blue.
 - **Cold start opens on Working Copy, not the tip commit.** Tip Frame still paints the HEAD graph row (`dirty` stays unknown on the stamp; no invented files), but selection starts on Working Copy. The first real status keeps WIP when dirty and re-homes to HEAD when clean — so the Inspector does not flash Commit details then jump (#92).
 - **Diff Expand hover keeps the row hairlines.** The wash insets 1px so it no longer covers the top and bottom seams.

@@ -27,7 +27,7 @@ describe('Preview layout mode', () => {
     expect(layout).toContain('PreviewSurfaceTabs');
     expect(layout).toContain("workspaceLayout === 'preview'");
     expect(layout).toContain("mode={previewSurface === 'history' ? 'visible' : 'hidden'}");
-    expect(layout).toContain('PREVIEW_LEFT_MIN_PX = 320');
+    expect(layout).toContain('COLUMN_MIN_PX = 300');
     expect(layout).toContain('data-preview-surface=');
     expect(layout).toContain('<PreviewSurfaceTabs surface={previewSurface} />');
     // The Inspector-over-Graph Preview is gone; Standard is the only other shape.

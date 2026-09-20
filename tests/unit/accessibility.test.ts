@@ -231,15 +231,11 @@ describe('Accessibility - workspace layouts', () => {
       'previewHistoryRightRef.current?.setLayout(PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT)',
     );
     expect(layout).toContain('onLayoutChanged={onMainLayoutChanged}');
-    expect(layout).toContain('STANDARD_GRAPH_MIN_PX = 350');
-    expect(layout).toContain('minSize={STANDARD_GRAPH_MIN_PX}');
-    expect(layout).toContain('STANDARD_INSPECTOR_MIN_PX = 300');
-    expect(layout).toContain('minSize={STANDARD_INSPECTOR_MIN_PX}');
+    expect(layout).toContain('COLUMN_MIN_PX = 300');
+    expect(layout).toContain('minSize={COLUMN_MIN_PX}');
     expect(layout).toContain('angkorgit-standard-cols-v1');
     expect(layout).toContain('angkorgit-preview-cols-v2');
     expect(layout).toContain('angkorgit-preview-history-right-v1');
-    expect(layout).toContain('PREVIEW_LEFT_MIN_PX = 320');
-    expect(layout).toContain('minSize={PREVIEW_LEFT_MIN_PX}');
     expect(layout).toContain('defaultSize="32%"');
     expect(layout).toContain('defaultSize="68%"');
     expect(layout).toContain('data-workspace-layout={workspaceLayout}');

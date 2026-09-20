@@ -107,7 +107,7 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
         .unwrap_or_else(|| default_launch_colors(prefers));
     let colors = ensure_island_contrast(colors);
     let window = if let Some(existing) = app.get_webview_window("main") {
-        // Platform conf merge can still auto-create; reuse and size it.
+        // `create: false` should keep Tauri from auto-creating; reuse and size it if it did.
         existing
     } else {
         let config = app

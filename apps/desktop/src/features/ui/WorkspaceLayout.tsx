@@ -46,11 +46,15 @@ function PaneFallback() {
 }
 
 const STANDARD_DIFF_DEFAULT = '48%';
-/** Graph column floor — GraphFindBar is `w-72` + PaneHeader `p-1.5` + trailing icons. */
-const STANDARD_GRAPH_MIN_PX = 350;
-const STANDARD_INSPECTOR_MIN_PX = 300;
-/** Preview Changes left floor — WC + commit box stay usable. */
-const PREVIEW_LEFT_MIN_PX = 320;
+/**
+ * Floor for every column except the File view dock (#133). The dock has no floor:
+ * the window has `minWidth`, the columns have this, the dock takes the remainder.
+ */
+const COLUMN_MIN_PX = 300;
+/** Pixel cap, not a percentage — a % cap re-compresses a pinned width at narrow windows. */
+const COLUMN_MAX_PX = 560;
+/** Preview `right` under History wraps the Inspector column; inner groups do not lift its floor. */
+const PREVIEW_RIGHT_HISTORY_MIN_PX = COLUMN_MIN_PX + 6;
 const STANDARD_DEFAULT_LAYOUT = { graph: 28, inspector: 24, diff: 48 };
 /** Shared left|right shell so Changes ↔ History keeps the same left width. */
 const PREVIEW_DEFAULT_LAYOUT = { left: 32, right: 68 };
@@ -283,7 +287,12 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       onLayoutChanged={onPreviewColsChanged}
       className="h-full"
     >
-      <Panel id="left" defaultSize="32%" minSize={PREVIEW_LEFT_MIN_PX}>
+      <Panel
+        id="left"
+        defaultSize="32%"
+        minSize={COLUMN_MIN_PX}
+        groupResizeBehavior="preserve-pixel-size"
+      >
         <Island id="preview-sidebar" label={previewSurface === 'changes' ? 'Changes' : 'History'}>
           <div className="flex h-full min-h-0 flex-col">
             <PreviewSurfaceTabs surface={previewSurface} />
@@ -301,7 +310,11 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         </Island>
       </Panel>
       <ResizeSeparator className="w-1.5" />
-      <Panel id="right" defaultSize="68%" minSize="22%">
+      <Panel
+        id="right"
+        defaultSize="68%"
+        minSize={previewSurface === 'history' ? PREVIEW_RIGHT_HISTORY_MIN_PX : undefined}
+      >
         {previewSurface === 'changes' ? (
           fileDock
         ) : (
@@ -316,15 +329,16 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
             <Panel
               id="inspector"
               defaultSize="32%"
-              minSize={STANDARD_INSPECTOR_MIN_PX}
-              maxSize="50%"
+              minSize={COLUMN_MIN_PX}
+              maxSize={COLUMN_MAX_PX}
+              groupResizeBehavior="preserve-pixel-size"
             >
               <Island id="inspector" label="Inspector">
                 <Inspector />
               </Island>
             </Panel>
             <ResizeSeparator className="w-1.5" />
-            <Panel id="diff" defaultSize="68%" minSize="22%">
+            <Panel id="diff" defaultSize="68%">
               {fileDock}
             </Panel>
           </Group>
@@ -345,19 +359,30 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         onLayoutChanged={onStandardLayoutChanged}
         className="h-full"
       >
-        <Panel id="graph" defaultSize="28%" minSize={STANDARD_GRAPH_MIN_PX}>
+        <Panel
+          id="graph"
+          defaultSize="28%"
+          minSize={COLUMN_MIN_PX}
+          groupResizeBehavior="preserve-pixel-size"
+        >
           <Island id="graph" label="Commit graph">
             {graph}
           </Island>
         </Panel>
         <ResizeSeparator className="w-1.5" />
-        <Panel id="inspector" defaultSize="24%" minSize={STANDARD_INSPECTOR_MIN_PX} maxSize="40%">
+        <Panel
+          id="inspector"
+          defaultSize="24%"
+          minSize={COLUMN_MIN_PX}
+          maxSize={COLUMN_MAX_PX}
+          groupResizeBehavior="preserve-pixel-size"
+        >
           <Island id="inspector" label="Inspector">
             <Inspector />
           </Island>
         </Panel>
         <ResizeSeparator className="w-1.5" />
-        <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT} minSize="22%">
+        <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT}>
           <Island id="file-view" label="File view">
             <FileViewHost
               fileView={fileView}
