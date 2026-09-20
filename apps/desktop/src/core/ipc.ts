@@ -29,7 +29,7 @@ import type {
 import { appendGitignoreRule } from '@bayon/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
-import { cmdLogMeta, logger } from './logger';
+import { cmdLogMeta, logger, setFileLoggingEnabled } from './logger';
 
 let demo = null as unknown as typeof import('./demo');
 let pushAttemptCounter = 0;
@@ -83,6 +83,8 @@ export interface EditorInfo {
   path: string;
   launch: string;
 }
+
+export type TerminalInfo = EditorInfo;
 
 export type CliRequest =
   | { kind: 'open'; path: string }
@@ -396,6 +398,17 @@ export const ipc = {
       return demo.demoEditors();
     }
     return invoke('editors_detect');
+  },
+  async openInTerminal(target: string, terminal: string): Promise<void> {
+    if (!isTauri()) return;
+    return invoke('open_in_terminal', { path: target, terminal });
+  },
+  async terminalsDetect(): Promise<TerminalInfo[]> {
+    if (!isTauri()) {
+      await delay(80);
+      return demo.demoTerminals();
+    }
+    return invoke('terminals_detect');
   },
   async pathsExist(paths: string[]): Promise<boolean[]> {
     if (!isTauri()) return paths.map((p) => !p.includes('api-gateway'));
@@ -1144,6 +1157,13 @@ export const ipc = {
       return;
     }
     return invoke('cli_uninstall');
+  },
+
+  async logSetEnabled(enabled: boolean): Promise<void> {
+    setFileLoggingEnabled(enabled);
+    if (!isTauri()) return;
+    // Bypass invoke() so turning logging off is not itself written as a cmd line.
+    await tauriInvoke('log_set_enabled', { enabled });
   },
 };
 

@@ -2760,6 +2760,28 @@ export function demoEditors(): Array<{
   ];
 }
 
+export function demoTerminals(): Array<{
+  id: string;
+  label: string;
+  path: string;
+  launch: string;
+}> {
+  return [
+    {
+      id: 'terminal',
+      label: 'Terminal',
+      path: '/Applications/Utilities/Terminal.app',
+      launch: 'app',
+    },
+    {
+      id: 'iterm2',
+      label: 'iTerm2',
+      path: '/Applications/iTerm.app',
+      launch: 'app',
+    },
+  ];
+}
+
 export function demoFileBlame(file: string, rev?: string | null): FileBlame {
   if (file === DEMO_LARGE_DELETE_PATH) {
     const lines = [`/*! yarn 4.12.0 ${'x'.repeat(5001)} */`];

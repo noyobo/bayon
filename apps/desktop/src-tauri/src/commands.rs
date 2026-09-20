@@ -287,6 +287,20 @@ pub async fn editors_detect() -> AppResult<Vec<crate::editors::EditorInfo>> {
 }
 
 #[tauri::command]
+pub async fn open_in_terminal(path: String, terminal: String) -> AppResult<()> {
+    blocking(move || {
+        crate::terminals::open(&terminal, &path)?;
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn terminals_detect() -> AppResult<Vec<crate::terminals::TerminalInfo>> {
+    blocking(|| Ok(crate::terminals::detect())).await
+}
+
+#[tauri::command]
 pub async fn paths_exist(paths: Vec<String>) -> AppResult<Vec<bool>> {
     blocking(move || {
         Ok(paths
@@ -1134,6 +1148,12 @@ pub fn cli_uninstall() -> AppResult<()> {
 #[tauri::command]
 pub fn log_write(entry: crate::logger::LogEntry) -> Result<(), String> {
     crate::logger::write_log(entry)
+}
+
+#[tauri::command]
+pub fn log_set_enabled(enabled: bool) -> Result<(), String> {
+    crate::logger::set_enabled(enabled);
+    Ok(())
 }
 
 #[tauri::command]

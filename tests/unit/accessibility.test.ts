@@ -756,6 +756,33 @@ describe('Accessibility - Open in editor title-bar control', () => {
   });
 });
 
+describe('Accessibility - Open in terminal title-bar control', () => {
+  it('split button has labels for the default terminal and the chooser', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const source = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/OpenInTerminalButton.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('aria-label={`Open repository in ${label}`}');
+    expect(source).toContain('menuLabel="Choose terminal"');
+    expect(source).toContain('no-drag');
+  });
+
+  it('sits to the left of Open in editor on the title bar', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const source = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/components/TitleBarOverlay.tsx'),
+      'utf8',
+    );
+    expect(source.indexOf('<OpenInTerminalButton />')).toBeGreaterThan(-1);
+    expect(source.indexOf('<OpenInTerminalButton />')).toBeLessThan(
+      source.indexOf('<OpenInEditorButton />'),
+    );
+  });
+});
+
 describe('Accessibility - destructive actions name the object', () => {
   const read = (rel: string) => {
     const fs = require('fs');

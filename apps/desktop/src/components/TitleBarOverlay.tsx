@@ -3,6 +3,7 @@ import { FolderTree, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
+import { OpenInTerminalButton } from '@/components/OpenInTerminalButton';
 import { pickDirectory, startWindowDrag } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
@@ -218,6 +219,7 @@ export function TitleBarOverlay() {
           </Button>
         </Hint>
         <div data-tauri-drag-region className="min-w-4 h-full flex-1" />
+        <OpenInTerminalButton />
         <OpenInEditorButton />
       </div>
     </div>

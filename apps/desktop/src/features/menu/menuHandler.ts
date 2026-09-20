@@ -17,6 +17,7 @@ import {
 import { useRepo } from '@/features/repository/store';
 import { openInChosenEditor } from '@/features/settings/editors';
 import { useSettings } from '@/features/settings/store';
+import { openInChosenTerminal } from '@/features/settings/terminals';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useUi } from '@/features/ui/store';
 import { showChanges, showHistory } from '@/features/ui/workspaceNavigation';
@@ -210,7 +211,9 @@ export async function handleMenuEvent(
         break;
 
       case 'open-in-terminal':
-        ui.toggleTerminal();
+        if (repoPath) {
+          await openInChosenTerminal(repoPath, useSettings.getState().externalTerminal);
+        }
         break;
 
       case 'open-in-finder':

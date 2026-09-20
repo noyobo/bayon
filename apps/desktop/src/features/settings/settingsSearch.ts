@@ -1,0 +1,205 @@
+export type SettingsSectionId =
+  | 'appearance'
+  | 'git'
+  | 'integrations'
+  | 'accounts'
+  | 'ai'
+  | 'shortcuts';
+
+export type SettingsSectionMeta = {
+  id: SettingsSectionId;
+  label: string;
+  description: string;
+};
+
+export const SETTINGS_SHORTCUTS: Array<[string, string[]]> = [
+  ['Command palette', ['mod', 'K / P']],
+  ['Switch repository tab', ['mod', '1–9']],
+  ['Toggle terminal', ['Ctrl', '`']],
+  ['Switch branch', ['mod', 'B']],
+  ['Undo / redo operation', ['mod', 'Z / ⇧Z']],
+  ['Refresh repository', ['mod', 'R']],
+  ['Settings', ['mod', ',']],
+  ['Commit selected changes', ['mod', '⏎']],
+  ['Previous / next commit', ['↑ / ↓']],
+  ['First / last commit', ['Home / End']],
+  ['Open the commit\u2019s files / back to the graph', ['→ / ←']],
+  ['Previous / next file (file list)', ['↑ / ↓']],
+  ['Search commits / find in diff', ['mod', 'F']],
+  ['Previous match (find in diff)', ['⇧', '⏎']],
+  ['Select / copy diff side', ['mod', 'A / C']],
+  ['Save (file editor)', ['mod', 'S']],
+  ['Zoom in / out / reset', ['mod', '+ / − / 0']],
+  ['Previous / next change (diff)', ['P / N']],
+  ['Previous / next file (diff)', ['[ / ]']],
+  ['Close diff view', ['Esc']],
+];
+
+export type SettingSearchItem = {
+  id: string;
+  section: SettingsSectionId;
+  title: string;
+  keywords?: string;
+};
+
+export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
+  {
+    id: 'theme',
+    section: 'appearance',
+    title: 'Color Theme',
+    keywords: 'dark light palette scheme follow system',
+  },
+  { id: 'accent', section: 'appearance', title: 'Accent color', keywords: 'highlight' },
+  {
+    id: 'authors',
+    section: 'appearance',
+    title: 'Graph authors',
+    keywords: 'avatar gravatar initials name',
+  },
+  { id: 'zoom', section: 'appearance', title: 'Zoom', keywords: 'scale size' },
+  { id: 'motion', section: 'appearance', title: 'Reduce motion', keywords: 'animation animate' },
+  { id: 'commit-box', section: 'appearance', title: 'Commit box', keywords: 'wip message summary' },
+  { id: 'auto-fetch', section: 'git', title: 'Auto fetch', keywords: 'remote sync' },
+  {
+    id: 'pull-requests',
+    section: 'git',
+    title: 'Pull requests',
+    keywords: 'merge request pr github gitlab',
+  },
+  {
+    id: 'forge-hosts',
+    section: 'git',
+    title: 'Forge hosts',
+    keywords: 'gitlab github bitbucket self-hosted hostname',
+  },
+  { id: 'cli-tool', section: 'git', title: 'Command line tool', keywords: 'bayon terminal' },
+  { id: 'audit-log', section: 'git', title: 'Audit log', keywords: 'diagnostic file' },
+  {
+    id: 'identity',
+    section: 'git',
+    title: 'Identity',
+    keywords: 'name email author gitconfig global repository',
+  },
+  { id: 'profiles', section: 'git', title: 'Profiles', keywords: 'work personal' },
+  {
+    id: 'editor',
+    section: 'integrations',
+    title: 'External Editor',
+    keywords: 'vscode cursor ide',
+  },
+  {
+    id: 'shell',
+    section: 'integrations',
+    title: 'External Shell',
+    keywords: 'terminal iterm',
+  },
+  {
+    id: 'accounts',
+    section: 'accounts',
+    title: 'Accounts',
+    keywords: 'github gitlab token login authentication',
+  },
+  {
+    id: 'credential-helper',
+    section: 'accounts',
+    title: 'System credential helper',
+    keywords: 'password git',
+  },
+  { id: 'ssh', section: 'accounts', title: 'SSH', keywords: 'key agent passphrase' },
+  { id: 'provider', section: 'ai', title: 'Provider', keywords: 'ollama openai model api key cli' },
+  {
+    id: 'commit-style',
+    section: 'ai',
+    title: 'Commit message style',
+    keywords: 'conventional prefix',
+  },
+  { id: 'review', section: 'ai', title: 'AI review conventions', keywords: 'rules' },
+  {
+    id: 'shortcuts',
+    section: 'shortcuts',
+    title: 'Keyboard shortcuts',
+    keywords: SETTINGS_SHORTCUTS.map(([label]) => label).join(' '),
+  },
+];
+
+export function settingsSearchTerms(query: string): string[] {
+  return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+export function matchesSettingsSearch(haystack: string, terms: string[]): boolean {
+  if (terms.length === 0) return true;
+  const hay = haystack.toLowerCase();
+  return terms.every((term) => hay.includes(term));
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function highlightSettingsQuery(
+  text: string,
+  terms: string[],
+): Array<{ text: string; hit: boolean }> {
+  if (terms.length === 0 || text.length === 0) return [{ text, hit: false }];
+  const unique = [...new Set(terms.filter(Boolean))].sort((a, b) => b.length - a.length);
+  const re = new RegExp(`(${unique.map(escapeRegExp).join('|')})`, 'gi');
+  const parts: Array<{ text: string; hit: boolean }> = [];
+  let last = 0;
+  for (const match of text.matchAll(re)) {
+    const start = match.index ?? 0;
+    if (start > last) parts.push({ text: text.slice(last, start), hit: false });
+    parts.push({ text: match[0], hit: true });
+    last = start + match[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), hit: false });
+  return parts.length > 0 ? parts : [{ text, hit: false }];
+}
+
+export type SettingsFilter = {
+  terms: string[];
+  showSection: (id: SettingsSectionId) => boolean;
+  showCard: (id: string) => boolean;
+  showShortcut: (label: string) => boolean;
+};
+
+const SHOW_ALL: SettingsFilter = {
+  terms: [],
+  showSection: () => true,
+  showCard: () => true,
+  showShortcut: () => true,
+};
+
+export function filterSettings(query: string, sections: SettingsSectionMeta[]): SettingsFilter {
+  const terms = settingsSearchTerms(query);
+  if (terms.length === 0) return SHOW_ALL;
+
+  const sectionHit = new Set<SettingsSectionId>();
+  for (const section of sections) {
+    if (matchesSettingsSearch(`${section.label} ${section.description}`, terms)) {
+      sectionHit.add(section.id);
+    }
+  }
+
+  const cardHit = new Set<string>();
+  const sectionHasCard = new Set<SettingsSectionId>();
+  for (const item of SETTING_SEARCH_ITEMS) {
+    if (matchesSettingsSearch(`${item.title} ${item.keywords ?? ''}`, terms)) {
+      cardHit.add(item.id);
+      sectionHasCard.add(item.section);
+    }
+  }
+
+  return {
+    terms,
+    showSection: (id) => sectionHit.has(id) || sectionHasCard.has(id),
+    showCard: (id) => {
+      const item = SETTING_SEARCH_ITEMS.find((entry) => entry.id === id);
+      if (!item) return true;
+      return sectionHit.has(item.section) || cardHit.has(id);
+    },
+    showShortcut: (label) =>
+      sectionHit.has('shortcuts') ||
+      matchesSettingsSearch('Keyboard shortcuts', terms) ||
+      matchesSettingsSearch(label, terms),
+  };
+}

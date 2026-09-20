@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cmdLogMeta, redactLogString, sanitizeMeta } from '../../apps/desktop/src/core/logger';
+import { expectOrder } from '../sourceOrder';
+
+const root = join(import.meta.dir, '../..');
 
 describe('sanitizeMeta (#136)', () => {
   it('redacts exact sensitive keys and leaves author alone', () => {
@@ -82,5 +87,34 @@ describe('redactLogString (#136)', () => {
     const out = redactLogString('x'.repeat(2100));
     expect(out.endsWith('…')).toBe(true);
     expect([...out].length).toBeLessThanOrEqual(2049);
+  });
+});
+
+describe('audit logging toggle (#136)', () => {
+  it('defaults on and is a Git settings switch', () => {
+    const store = readFileSync(join(root, 'apps/desktop/src/features/settings/store.ts'), 'utf8');
+    expect(store).toContain('auditLogging: boolean');
+    expect(store).toContain('auditLogging: true');
+    expect(store).toContain('setAuditLogging: (auditLogging) => {');
+    expect(store).toContain('void ipc.logSetEnabled(auditLogging)');
+    expect(store).toContain('void ipc.logSetEnabled(state.auditLogging !== false)');
+
+    const settings = readFileSync(
+      join(root, 'apps/desktop/src/features/settings/SettingsDialog.tsx'),
+      'utf8',
+    );
+    expect(settings).toContain('title="Audit log"');
+    expect(settings).toContain('checked={settings.auditLogging}');
+    expect(settings).toContain('onCheckedChange={(v) => settings.setAuditLogging(v === true)}');
+    expectOrder(
+      settings,
+      "visibleSection === 'git'",
+      'title="Audit log"',
+      "visibleSection === 'integrations'",
+    );
+
+    const logger = readFileSync(join(root, 'apps/desktop/src/core/logger.ts'), 'utf8');
+    expect(logger).toContain('export function setFileLoggingEnabled');
+    expect(logger).toContain('if (!fileLoggingEnabled) return;');
   });
 });

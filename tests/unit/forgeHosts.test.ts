@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { expectOrder } from '../sourceOrder';
 
 const root = join(import.meta.dir, '../..');
 
@@ -31,8 +32,6 @@ describe('forge host mapping setting', () => {
     expect(settings).toContain('label="Forge for unrecognized hosts"');
     expect(settings).toContain('label={`Forge for ${mapped}`}');
     expect(settings).toContain('aria-label={`Remove ${mapped}`}');
-    expect(settings.indexOf("section === 'git'")).toBeLessThan(
-      settings.indexOf('<ForgeHostsCard />'),
-    );
+    expectOrder(settings, "visibleSection === 'git'", '<ForgeHostsCard />');
   });
 });

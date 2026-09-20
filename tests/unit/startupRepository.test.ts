@@ -99,6 +99,9 @@ describe('first-frame work', () => {
 
   it('keeps editor detection and recents stat-ing off the critical path', () => {
     expect(read('features/settings/editors.ts')).toContain('whenIdle(() => void loadEditors())');
+    expect(read('features/settings/terminals.ts')).toContain(
+      'whenIdle(() => void loadTerminals())',
+    );
     expect(read('components/RecentReposDialog.tsx')).toContain('if (!recentReposOpen ||');
   });
 

@@ -28,6 +28,7 @@ import {
   Input,
   Kbd,
   Logo,
+  SearchInput,
   Separator,
   Spinner,
   Switch,
@@ -56,6 +57,7 @@ import {
   Palette,
   Plus,
   RefreshCw,
+  Search,
   Sparkles,
   SquareTerminal,
   Sun,
@@ -71,6 +73,7 @@ import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
 import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { type CliToolStatus, type HostingAccount, ipc, pickFile } from '@/core/ipc';
 import { getAiProvider } from '@/features/ai/client';
 import { useForge } from '@/features/forge/store';
@@ -82,20 +85,29 @@ import { useAccounts } from './accounts';
 import { installCliTool } from './cliTool';
 import { isStaleEditor, useEditors } from './editors';
 import { applyProfileToRepo } from './profiles';
-import { Field, SettingCard, SettingEmpty, SettingRow } from './SettingCard';
+import {
+  Field,
+  SettingCard,
+  SettingEmpty,
+  SettingRow,
+  SettingsFilterProvider,
+  SettingsHighlight,
+} from './SettingCard';
+import { filterSettings, SETTINGS_SHORTCUTS, type SettingsSectionId } from './settingsSearch';
 import {
   type ExternalEditor,
+  type ExternalTerminal,
   externalEditorLabel,
+  externalTerminalLabel,
   type IdentityProfile,
   useSettings,
   ZOOM_MAX,
   ZOOM_MIN,
 } from './store';
-
-type SectionId = 'appearance' | 'git' | 'integrations' | 'accounts' | 'ai' | 'shortcuts';
+import { useTerminals } from './terminals';
 
 const SECTIONS: Array<{
-  id: SectionId;
+  id: SettingsSectionId;
   label: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -109,7 +121,8 @@ const SECTIONS: Array<{
   {
     id: 'git',
     label: 'Git',
-    description: 'Auto fetch, pull requests, forge hosts, command line, identity and profiles',
+    description:
+      'Auto fetch, pull requests, forge hosts, command line, identity, profiles and diagnostic log',
     icon: User,
   },
   {
@@ -174,6 +187,7 @@ function SshCard() {
 
   return (
     <SettingCard
+      settingId="ssh"
       title="SSH"
       description="Used for git@… remotes; https:// remotes use the accounts above instead."
     >
@@ -252,6 +266,7 @@ function CredentialHelperCard() {
   const setUseCredentialHelper = useSettings((s) => s.setUseCredentialHelper);
   return (
     <SettingCard
+      settingId="credential-helper"
       title="System credential helper"
       description="After your accounts, fall back to credentials saved by git or another client. Turn off to test the accounts on their own."
       action={<Switch checked={useCredentialHelper} onCheckedChange={setUseCredentialHelper} />}
@@ -501,6 +516,7 @@ function CommitStyleCard() {
 
   return (
     <SettingCard
+      settingId="commit-style"
       title="Commit message style"
       description={COMMIT_STYLE_PRESETS[commit.preset].description}
       action={
@@ -660,6 +676,7 @@ function CliToolCard() {
 
   return (
     <SettingCard
+      settingId="cli-tool"
       title="Command line tool"
       description="Open or clone a repository from the terminal. Run bayon --help for the full usage."
       action={
@@ -735,6 +752,7 @@ function ForgeHostsCard() {
 
   return (
     <SettingCard
+      settingId="forge-hosts"
       title="Forge hosts"
       description="A remote's hostname usually says whether it is GitHub, GitLab, or Bitbucket. Map the instances it does not — a self-hosted GitLab on your own domain — and pick what every other host counts as."
       action={
@@ -807,6 +825,7 @@ function ReviewStyleCard() {
 
   return (
     <SettingCard
+      settingId="review"
       title="AI review conventions"
       description="What the AI reviewer pays attention to when it reviews staged changes. Applies to every repository."
     >
@@ -832,29 +851,6 @@ function ReviewStyleCard() {
   );
 }
 
-const SHORTCUTS: Array<[string, string[]]> = [
-  ['Command palette', ['mod', 'K / P']],
-  ['Switch repository tab', ['mod', '1–9']],
-  ['Toggle terminal', ['Ctrl', '`']],
-  ['Switch branch', ['mod', 'B']],
-  ['Undo / redo operation', ['mod', 'Z / ⇧Z']],
-  ['Refresh repository', ['mod', 'R']],
-  ['Settings', ['mod', ',']],
-  ['Commit selected changes', ['mod', '⏎']],
-  ['Previous / next commit', ['↑ / ↓']],
-  ['First / last commit', ['Home / End']],
-  ['Open the commit\u2019s files / back to the graph', ['→ / ←']],
-  ['Previous / next file (file list)', ['↑ / ↓']],
-  ['Search commits / find in diff', ['mod', 'F']],
-  ['Previous match (find in diff)', ['⇧', '⏎']],
-  ['Select / copy diff side', ['mod', 'A / C']],
-  ['Save (file editor)', ['mod', 'S']],
-  ['Zoom in / out / reset', ['mod', '+ / − / 0']],
-  ['Previous / next change (diff)', ['P / N']],
-  ['Previous / next file (diff)', ['[ / ]']],
-  ['Close diff view', ['Esc']],
-];
-
 export function SettingsDialog() {
   const repo = useRepo((s) => s.repo);
   const dialog = useUi((s) => s.dialog);
@@ -865,9 +861,11 @@ export function SettingsDialog() {
   const open = dialog === 'settings';
   const settings = useSettings();
   const { editors: installedEditors } = useEditors();
+  const { terminals: installedTerminals } = useTerminals();
   const hostAccounts = useAccounts((s) => s.accounts);
 
-  const [section, setSection] = useState<SectionId>('appearance');
+  const [section, setSection] = useState<SettingsSectionId>('appearance');
+  const [query, setQuery] = useState('');
   const [gitName, setGitName] = useState('');
   const [gitEmail, setGitEmail] = useState('');
   const [testing, setTesting] = useState(false);
@@ -971,798 +969,904 @@ export function SettingsDialog() {
     if (open && (dialogContext === 'ai' || dialogContext === 'git')) setSection(dialogContext);
   }, [open, dialogContext]);
 
+  useEffect(() => {
+    if (!open) setQuery('');
+  }, [open]);
+
   const preset = AI_PROVIDER_PRESETS[settings.ai.provider];
-  const active = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
+  const filter = filterSettings(query, SECTIONS);
+  const visibleSection = filter.showSection(section)
+    ? section
+    : (SECTIONS.find((s) => filter.showSection(s.id))?.id ?? section);
+  const noMatches = filter.terms.length > 0 && !SECTIONS.some((s) => filter.showSection(s.id));
+  const active = SECTIONS.find((s) => s.id === visibleSection) ?? SECTIONS[0];
   const activeProfile =
     settings.profiles.find((p) => p.email === gitEmail && p.name === gitName) ?? null;
+  const shortcutRows = SETTINGS_SHORTCUTS.filter(([label]) => filter.showShortcut(label));
+
+  useEffect(() => {
+    if (visibleSection !== section) setSection(visibleSection);
+  }, [visibleSection, section]);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
       <DialogContent className="max-w-3xl overflow-hidden p-0">
         <DialogTitle className="sr-only">Settings</DialogTitle>
-        <div className="flex h-[560px] max-h-[80vh]">
-          <nav className="flex w-52 shrink-0 flex-col border-r border-border-subtle bg-surface">
-            <p className="px-4 pb-2 pt-4 text-xs font-semibold uppercase tracking-wide text-faint">
-              Settings
-            </p>
-            <div className="flex-1 px-2">
-              {SECTIONS.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => setSection(id)}
-                  className={cn(
-                    'mb-0.5 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
-                    section === id
-                      ? 'bg-primary/10 font-medium text-primary'
-                      : 'text-muted hover:bg-surface-raised hover:text-foreground',
-                  )}
-                >
-                  <Icon className="size-4 shrink-0" />
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="border-t border-border-subtle px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Logo size={18} className="text-foreground" />
-                <span className="text-xs text-faint">Bayon</span>
+        <SettingsFilterProvider value={filter}>
+          <div className="flex h-[560px] max-h-[80vh]">
+            <nav className="flex w-52 shrink-0 flex-col border-r border-border-subtle bg-surface">
+              <div role="search" className="px-2 pb-1 pt-3">
+                <SearchInput
+                  value={query}
+                  onChange={setQuery}
+                  placeholder="Search settings"
+                  aria-label="Search settings"
+                  onClose={closeDialog}
+                />
               </div>
-            </div>
-          </nav>
+              <div className="flex-1 overflow-y-auto px-2">
+                {SECTIONS.map(({ id, label, icon: Icon }) =>
+                  filter.showSection(id) ? (
+                    <button
+                      key={id}
+                      onClick={() => setSection(id)}
+                      className={cn(
+                        'mb-0.5 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+                        visibleSection === id
+                          ? 'bg-primary/10 font-medium text-primary'
+                          : 'text-muted hover:bg-surface-raised hover:text-foreground',
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <SettingsHighlight text={label} />
+                    </button>
+                  ) : null,
+                )}
+              </div>
+              <div className="border-t border-border-subtle px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Logo size={18} className="text-foreground" />
+                  <span className="text-xs text-faint">Bayon</span>
+                </div>
+              </div>
+            </nav>
 
-          <div className="flex min-w-0 flex-1 flex-col bg-background">
-            <header className="shrink-0 border-b border-border-subtle px-6 pb-4 pt-5">
-              <h2 className="text-base font-semibold">{active.label}</h2>
-              <p className="mt-0.5 text-xs text-muted">{active.description}</p>
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto p-6">
-              {section === 'appearance' && (
-                <div className="flex flex-col gap-4">
-                  <SettingCard
-                    title="Color Theme"
-                    description="Popular editor palettes — surfaces and syntax colors follow the theme."
-                    action={
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted">Follow system</span>
-                        <Switch
-                          checked={settings.followSystem}
-                          onCheckedChange={settings.setFollowSystem}
-                        />
-                      </div>
-                    }
-                  >
-                    <div className="flex flex-col gap-3">
-                      {THEME_PAIRS.map((pair) => {
-                        const lightTheme = pair.light
-                          ? THEMES.find((t) => t.id === pair.light)
-                          : null;
-                        const darkTheme = pair.dark ? THEMES.find((t) => t.id === pair.dark) : null;
-                        const isPairActive =
-                          settings.followSystem && settings.themePairId === pair.id;
+            <div className="flex min-w-0 flex-1 flex-col bg-background">
+              <header className="shrink-0 border-b border-border-subtle px-6 pb-4 pt-5">
+                <h2 className="text-base font-semibold">
+                  {noMatches ? 'No matching settings' : active.label}
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  {noMatches
+                    ? 'Try a different word — names, and a few synonyms like zoom or ssh.'
+                    : active.description}
+                </p>
+              </header>
+              <div className="min-h-0 flex-1 overflow-y-auto p-6">
+                {noMatches ? (
+                  <SettingEmpty
+                    icon={<Search className="size-4" />}
+                    title="No matching settings"
+                    description="Try a different word. Search looks at names and a few synonyms."
+                  />
+                ) : null}
+                {!noMatches && visibleSection === 'appearance' && (
+                  <div className="flex flex-col gap-4">
+                    <SettingCard
+                      settingId="theme"
+                      title="Color Theme"
+                      description="Popular editor palettes — surfaces and syntax colors follow the theme."
+                      action={
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted">Follow system</span>
+                          <Switch
+                            checked={settings.followSystem}
+                            onCheckedChange={settings.setFollowSystem}
+                          />
+                        </div>
+                      }
+                    >
+                      <div className="flex flex-col gap-3">
+                        {THEME_PAIRS.map((pair) => {
+                          const lightTheme = pair.light
+                            ? THEMES.find((t) => t.id === pair.light)
+                            : null;
+                          const darkTheme = pair.dark
+                            ? THEMES.find((t) => t.id === pair.dark)
+                            : null;
+                          const isPairActive =
+                            settings.followSystem && settings.themePairId === pair.id;
 
-                        return (
-                          <div key={pair.id} className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium text-muted">{pair.label}</span>
-                            <div
-                              className={cn(
-                                'grid grid-cols-2 gap-2 rounded-lg p-1.5 transition-colors',
-                                isPairActive && 'bg-primary/5 ring-1 ring-primary/30',
-                              )}
-                            >
-                              {lightTheme ? (
-                                <button
-                                  onClick={() => settings.setTheme(lightTheme.id)}
-                                  aria-label={`Theme: ${lightTheme.label}`}
-                                  className={cn(
-                                    'group flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
-                                    settings.theme === lightTheme.id
-                                      ? 'border-primary ring-1 ring-primary'
-                                      : 'border-border hover:border-muted',
-                                  )}
-                                >
-                                  <span
-                                    className="flex h-14 flex-col justify-center gap-1.5 px-3"
-                                    style={{ backgroundColor: lightTheme.swatch.bg }}
-                                  >
-                                    <span className="flex items-center gap-1">
-                                      {lightTheme.swatch.dots.map((dot) => (
-                                        <span
-                                          key={dot}
-                                          className="size-2 rounded-full"
-                                          style={{ backgroundColor: dot }}
-                                        />
-                                      ))}
-                                    </span>
-                                    <span
-                                      className="h-1.5 w-3/4 rounded-full opacity-60"
-                                      style={{ backgroundColor: lightTheme.swatch.fg }}
-                                    />
-                                    <span
-                                      className="h-1.5 w-1/2 rounded-full opacity-30"
-                                      style={{ backgroundColor: lightTheme.swatch.fg }}
-                                    />
-                                  </span>
-                                  <span
+                          return (
+                            <div key={pair.id} className="flex flex-col gap-1.5">
+                              <span className="text-xs font-medium text-muted">{pair.label}</span>
+                              <div
+                                className={cn(
+                                  'grid grid-cols-2 gap-2 rounded-lg p-1.5 transition-colors',
+                                  isPairActive && 'bg-primary/5 ring-1 ring-primary/30',
+                                )}
+                              >
+                                {lightTheme ? (
+                                  <button
+                                    onClick={() => settings.setTheme(lightTheme.id)}
+                                    aria-label={`Theme: ${lightTheme.label}`}
                                     className={cn(
-                                      'flex items-center justify-between px-3 py-1.5 text-xs',
+                                      'group flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
                                       settings.theme === lightTheme.id
-                                        ? 'text-primary'
-                                        : 'text-muted group-hover:text-foreground',
+                                        ? 'border-primary ring-1 ring-primary'
+                                        : 'border-border hover:border-muted',
                                     )}
                                   >
-                                    Light
-                                    <Sun className="size-3" />
-                                  </span>
-                                </button>
-                              ) : (
-                                <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
-                                  No light variant
-                                </div>
-                              )}
-
-                              {darkTheme ? (
-                                <button
-                                  onClick={() => settings.setTheme(darkTheme.id)}
-                                  aria-label={`Theme: ${darkTheme.label}`}
-                                  className={cn(
-                                    'group flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
-                                    settings.theme === darkTheme.id
-                                      ? 'border-primary ring-1 ring-primary'
-                                      : 'border-border hover:border-muted',
-                                  )}
-                                >
-                                  <span
-                                    className="flex h-14 flex-col justify-center gap-1.5 px-3"
-                                    style={{ backgroundColor: darkTheme.swatch.bg }}
-                                  >
-                                    <span className="flex items-center gap-1">
-                                      {darkTheme.swatch.dots.map((dot) => (
-                                        <span
-                                          key={dot}
-                                          className="size-2 rounded-full"
-                                          style={{ backgroundColor: dot }}
-                                        />
-                                      ))}
+                                    <span
+                                      className="flex h-14 flex-col justify-center gap-1.5 px-3"
+                                      style={{ backgroundColor: lightTheme.swatch.bg }}
+                                    >
+                                      <span className="flex items-center gap-1">
+                                        {lightTheme.swatch.dots.map((dot) => (
+                                          <span
+                                            key={dot}
+                                            className="size-2 rounded-full"
+                                            style={{ backgroundColor: dot }}
+                                          />
+                                        ))}
+                                      </span>
+                                      <span
+                                        className="h-1.5 w-3/4 rounded-full opacity-60"
+                                        style={{ backgroundColor: lightTheme.swatch.fg }}
+                                      />
+                                      <span
+                                        className="h-1.5 w-1/2 rounded-full opacity-30"
+                                        style={{ backgroundColor: lightTheme.swatch.fg }}
+                                      />
                                     </span>
                                     <span
-                                      className="h-1.5 w-3/4 rounded-full opacity-60"
-                                      style={{ backgroundColor: darkTheme.swatch.fg }}
-                                    />
-                                    <span
-                                      className="h-1.5 w-1/2 rounded-full opacity-30"
-                                      style={{ backgroundColor: darkTheme.swatch.fg }}
-                                    />
-                                  </span>
-                                  <span
+                                      className={cn(
+                                        'flex items-center justify-between px-3 py-1.5 text-xs',
+                                        settings.theme === lightTheme.id
+                                          ? 'text-primary'
+                                          : 'text-muted group-hover:text-foreground',
+                                      )}
+                                    >
+                                      Light
+                                      <Sun className="size-3" />
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
+                                    No light variant
+                                  </div>
+                                )}
+
+                                {darkTheme ? (
+                                  <button
+                                    onClick={() => settings.setTheme(darkTheme.id)}
+                                    aria-label={`Theme: ${darkTheme.label}`}
                                     className={cn(
-                                      'flex items-center justify-between px-3 py-1.5 text-xs',
+                                      'group flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
                                       settings.theme === darkTheme.id
-                                        ? 'text-primary'
-                                        : 'text-muted group-hover:text-foreground',
+                                        ? 'border-primary ring-1 ring-primary'
+                                        : 'border-border hover:border-muted',
                                     )}
                                   >
-                                    Dark
-                                    <Moon className="size-3" />
-                                  </span>
-                                </button>
-                              ) : (
-                                <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
-                                  No dark variant
-                                </div>
-                              )}
+                                    <span
+                                      className="flex h-14 flex-col justify-center gap-1.5 px-3"
+                                      style={{ backgroundColor: darkTheme.swatch.bg }}
+                                    >
+                                      <span className="flex items-center gap-1">
+                                        {darkTheme.swatch.dots.map((dot) => (
+                                          <span
+                                            key={dot}
+                                            className="size-2 rounded-full"
+                                            style={{ backgroundColor: dot }}
+                                          />
+                                        ))}
+                                      </span>
+                                      <span
+                                        className="h-1.5 w-3/4 rounded-full opacity-60"
+                                        style={{ backgroundColor: darkTheme.swatch.fg }}
+                                      />
+                                      <span
+                                        className="h-1.5 w-1/2 rounded-full opacity-30"
+                                        style={{ backgroundColor: darkTheme.swatch.fg }}
+                                      />
+                                    </span>
+                                    <span
+                                      className={cn(
+                                        'flex items-center justify-between px-3 py-1.5 text-xs',
+                                        settings.theme === darkTheme.id
+                                          ? 'text-primary'
+                                          : 'text-muted group-hover:text-foreground',
+                                      )}
+                                    >
+                                      Dark
+                                      <Moon className="size-3" />
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
+                                    No dark variant
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </SettingCard>
+                          );
+                        })}
+                      </div>
+                    </SettingCard>
 
-                  <SettingCard
-                    title="Accent color"
-                    description="Buttons, highlights and focus follow your accent. Graph and diff colors keep their meaning."
-                  >
-                    <div className="flex items-center gap-3">
-                      {ACCENTS.map((accent) => (
-                        <Hint key={accent.id} label={accent.label}>
-                          <button
-                            aria-label={`Accent: ${accent.label}`}
-                            onClick={() => settings.setAccent(accent.id)}
-                            className={cn(
-                              'flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110',
-                              settings.accent === accent.id &&
-                                'ring-2 ring-foreground/70 ring-offset-2 ring-offset-background',
-                            )}
-                            style={{ background: accent.color }}
+                    <SettingCard
+                      settingId="accent"
+                      title="Accent color"
+                      description="Buttons, highlights and focus follow your accent. Graph and diff colors keep their meaning."
+                    >
+                      <div className="flex items-center gap-3">
+                        {ACCENTS.map((accent) => (
+                          <Hint key={accent.id} label={accent.label}>
+                            <button
+                              aria-label={`Accent: ${accent.label}`}
+                              onClick={() => settings.setAccent(accent.id)}
+                              className={cn(
+                                'flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110',
+                                settings.accent === accent.id &&
+                                  'ring-2 ring-foreground/70 ring-offset-2 ring-offset-background',
+                              )}
+                              style={{ background: accent.color }}
+                            >
+                              {settings.accent === accent.id && (
+                                <Check className="size-4 text-white drop-shadow" />
+                              )}
+                            </button>
+                          </Hint>
+                        ))}
+                      </div>
+                    </SettingCard>
+
+                    <SettingCard
+                      settingId="authors"
+                      title="Graph authors"
+                      description="Avatar on the left of each commit message, or muted name after the message."
+                    >
+                      <SettingRow
+                        title="Show author avatars"
+                        description="Gravatar when available, otherwise initials. Turn off for the compact name-only row."
+                        control={
+                          <Switch
+                            checked={graphAuthorMode === 'avatar'}
+                            onCheckedChange={(on) => setGraphAuthorMode(on ? 'avatar' : 'text')}
+                          />
+                        }
+                      />
+                    </SettingCard>
+
+                    <SettingCard
+                      settingId="zoom"
+                      title="Zoom"
+                      description={
+                        <>
+                          Also <Kbd>{modKey()}</Kbd> <Kbd>+</Kbd> / <Kbd>{modKey()}</Kbd>{' '}
+                          <Kbd>−</Kbd> anywhere
+                        </>
+                      }
+                      action={
+                        <div className="flex items-center gap-1">
+                          <Hint
+                            label={
+                              settings.zoom <= ZOOM_MIN ? 'Already at minimum zoom' : 'Zoom out'
+                            }
                           >
-                            {settings.accent === accent.id && (
-                              <Check className="size-4 text-white drop-shadow" />
-                            )}
+                            <Button
+                              variant="secondary"
+                              size="icon-sm"
+                              aria-label="Zoom out"
+                              disabled={settings.zoom <= ZOOM_MIN}
+                              onClick={settings.zoomOut}
+                            >
+                              <Minus className="size-3.5" />
+                            </Button>
+                          </Hint>
+                          <button
+                            type="button"
+                            className="w-14 rounded px-1 py-0.5 text-center font-mono text-xs text-muted hover:text-foreground"
+                            title="Reset zoom"
+                            onClick={settings.zoomReset}
+                          >
+                            {Math.round(settings.zoom * 100)}%
                           </button>
-                        </Hint>
-                      ))}
-                    </div>
-                  </SettingCard>
+                          <Hint
+                            label={
+                              settings.zoom >= ZOOM_MAX ? 'Already at maximum zoom' : 'Zoom in'
+                            }
+                          >
+                            <Button
+                              variant="secondary"
+                              size="icon-sm"
+                              aria-label="Zoom in"
+                              disabled={settings.zoom >= ZOOM_MAX}
+                              onClick={settings.zoomIn}
+                            >
+                              <Plus className="size-3.5" />
+                            </Button>
+                          </Hint>
+                        </div>
+                      }
+                    />
 
-                  <SettingCard
-                    title="Graph authors"
-                    description="Avatar on the left of each commit message, or muted name after the message."
-                  >
-                    <SettingRow
-                      title="Show author avatars"
-                      description="Gravatar when available, otherwise initials. Turn off for the compact name-only row."
-                      control={
+                    <SettingCard
+                      settingId="motion"
+                      title="Reduce motion"
+                      description="Minimize animations across the app"
+                      action={
                         <Switch
-                          checked={graphAuthorMode === 'avatar'}
-                          onCheckedChange={(on) => setGraphAuthorMode(on ? 'avatar' : 'text')}
+                          checked={settings.reduceMotion}
+                          onCheckedChange={settings.setReduceMotion}
                         />
                       }
                     />
-                  </SettingCard>
 
-                  <SettingCard
-                    title="Zoom"
-                    description={
-                      <>
-                        Also <Kbd>{modKey()}</Kbd> <Kbd>+</Kbd> / <Kbd>{modKey()}</Kbd> <Kbd>−</Kbd>{' '}
-                        anywhere
-                      </>
-                    }
-                    action={
-                      <div className="flex items-center gap-1">
-                        <Hint
-                          label={settings.zoom <= ZOOM_MIN ? 'Already at minimum zoom' : 'Zoom out'}
+                    <SettingCard
+                      settingId="commit-box"
+                      title="Commit box"
+                      description="Show the summary, description, and commit actions at the bottom of Working Copy. When off, use ⌘K → Commit box… or the WIP message button."
+                      action={
+                        <Switch
+                          checked={settings.showCommitBox}
+                          onCheckedChange={(v) => settings.setShowCommitBox(v === true)}
+                        />
+                      }
+                    />
+                  </div>
+                )}
+
+                {!noMatches && visibleSection === 'git' && (
+                  <div className="flex flex-col gap-4">
+                    <SettingCard
+                      settingId="auto-fetch"
+                      title="Auto fetch"
+                      description="Fetch from the first remote in the background so teammates' commits show up by themselves. Failures stay silent."
+                      action={
+                        <Select
+                          value={String(settings.autoFetchMinutes)}
+                          onValueChange={(v) => settings.setAutoFetchMinutes(Number(v))}
                         >
-                          <Button
-                            variant="secondary"
-                            size="icon-sm"
-                            aria-label="Zoom out"
-                            disabled={settings.zoom <= ZOOM_MIN}
-                            onClick={settings.zoomOut}
-                          >
-                            <Minus className="size-3.5" />
-                          </Button>
-                        </Hint>
-                        <button
-                          type="button"
-                          className="w-14 rounded px-1 py-0.5 text-center font-mono text-xs text-muted hover:text-foreground"
-                          title="Reset zoom"
-                          onClick={settings.zoomReset}
-                        >
-                          {Math.round(settings.zoom * 100)}%
-                        </button>
-                        <Hint
-                          label={settings.zoom >= ZOOM_MAX ? 'Already at maximum zoom' : 'Zoom in'}
-                        >
-                          <Button
-                            variant="secondary"
-                            size="icon-sm"
-                            aria-label="Zoom in"
-                            disabled={settings.zoom >= ZOOM_MAX}
-                            onClick={settings.zoomIn}
-                          >
-                            <Plus className="size-3.5" />
-                          </Button>
-                        </Hint>
+                          <SelectTrigger className="h-8 w-36">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">Off</SelectItem>
+                            <SelectItem value="1">Every minute</SelectItem>
+                            <SelectItem value="5">Every 5 minutes</SelectItem>
+                            <SelectItem value="15">Every 15 minutes</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      }
+                    />
+
+                    <SettingCard
+                      settingId="pull-requests"
+                      title="Pull requests"
+                      description="Show pull requests in Switch branch, loaded through your connected account."
+                      action={
+                        <Switch
+                          checked={settings.showPullRequests}
+                          onCheckedChange={settings.setShowPullRequests}
+                        />
+                      }
+                    />
+
+                    <ForgeHostsCard />
+
+                    <CliToolCard />
+
+                    <SettingCard
+                      settingId="audit-log"
+                      title="Audit log"
+                      description="On by default. Commands, errors, and timings go to a daily file so a failure can be diagnosed without reproducing it. Passwords, tokens, API keys, and file contents are redacted; a repository is recorded by folder name, not the full path. Help → Open Today's Log."
+                      action={
+                        <Switch
+                          checked={settings.auditLogging}
+                          onCheckedChange={(v) => settings.setAuditLogging(v === true)}
+                        />
+                      }
+                    />
+
+                    <SettingCard
+                      settingId="identity"
+                      title={repo ? 'Identity for this repository' : 'Global identity'}
+                      description={
+                        repo
+                          ? 'The name and email written on commits made here. Saved to this repository, so it wins over your global git config.'
+                          : 'The name and email written on commits when a repository has no identity of its own.'
+                      }
+                      action={
+                        activeProfile ? (
+                          <Badge tone="primary" className="mt-0.5">
+                            <UserRound className="size-3" /> {activeProfile.label}
+                          </Badge>
+                        ) : undefined
+                      }
+                    >
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field label="Name">
+                          <Input
+                            value={gitName}
+                            onChange={(e) => setGitName(e.target.value)}
+                            placeholder="Your Name"
+                          />
+                        </Field>
+                        <Field label="Email">
+                          <Input
+                            value={gitEmail}
+                            onChange={(e) => setGitEmail(e.target.value)}
+                            placeholder="you@example.com"
+                          />
+                        </Field>
                       </div>
-                    }
-                  />
-
-                  <SettingCard
-                    title="Reduce motion"
-                    description="Minimize animations across the app"
-                    action={
-                      <Switch
-                        checked={settings.reduceMotion}
-                        onCheckedChange={settings.setReduceMotion}
-                      />
-                    }
-                  />
-
-                  <SettingCard
-                    title="Commit box"
-                    description="Show the summary, description, and commit actions at the bottom of Working Copy. When off, use ⌘K → Commit box… or the WIP message button."
-                    action={
-                      <Switch
-                        checked={settings.showCommitBox}
-                        onCheckedChange={(v) => settings.setShowCommitBox(v === true)}
-                      />
-                    }
-                  />
-                </div>
-              )}
-
-              {section === 'git' && (
-                <div className="flex flex-col gap-4">
-                  <SettingCard
-                    title="Auto fetch"
-                    description="Fetch from the first remote in the background so teammates' commits show up by themselves. Failures stay silent."
-                    action={
-                      <Select
-                        value={String(settings.autoFetchMinutes)}
-                        onValueChange={(v) => settings.setAutoFetchMinutes(Number(v))}
-                      >
-                        <SelectTrigger className="h-8 w-36">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">Off</SelectItem>
-                          <SelectItem value="1">Every minute</SelectItem>
-                          <SelectItem value="5">Every 5 minutes</SelectItem>
-                          <SelectItem value="15">Every 15 minutes</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    }
-                  />
-
-                  <SettingCard
-                    title="Pull requests"
-                    description="Show pull requests in Switch branch, loaded through your connected account."
-                    action={
-                      <Switch
-                        checked={settings.showPullRequests}
-                        onCheckedChange={settings.setShowPullRequests}
-                      />
-                    }
-                  />
-
-                  <ForgeHostsCard />
-
-                  <CliToolCard />
-
-                  <SettingCard
-                    title={repo ? 'Identity for this repository' : 'Global identity'}
-                    description={
-                      repo
-                        ? 'The name and email written on commits made here. Saved to this repository, so it wins over your global git config.'
-                        : 'The name and email written on commits when a repository has no identity of its own.'
-                    }
-                    action={
-                      activeProfile ? (
-                        <Badge tone="primary" className="mt-0.5">
-                          <UserRound className="size-3" /> {activeProfile.label}
-                        </Badge>
-                      ) : undefined
-                    }
-                  >
-                    <div className="grid grid-cols-2 gap-3">
-                      <Field label="Name">
-                        <Input
-                          value={gitName}
-                          onChange={(e) => setGitName(e.target.value)}
-                          placeholder="Your Name"
-                        />
-                      </Field>
-                      <Field label="Email">
-                        <Input
-                          value={gitEmail}
-                          onChange={(e) => setGitEmail(e.target.value)}
-                          placeholder="you@example.com"
-                        />
-                      </Field>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between gap-3">
-                      <span className="text-[11px] text-faint">
-                        {repo
-                          ? `Writes user.name and user.email to ${repo.name}/.git/config`
-                          : 'Writes user.name and user.email to ~/.gitconfig'}
-                      </span>
-                      <Button size="sm" onClick={() => void saveIdentity()}>
-                        Save identity
-                      </Button>
-                    </div>
-                  </SettingCard>
-
-                  <SettingCard
-                    title="Profiles"
-                    description="Work and personal identities, each with the hosting accounts linked to it. A repository is assigned to one profile the first time you commit or push, and that choice stays with the repository."
-                    action={
-                      !addingProfile && settings.profiles.length > 0 ? (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setAddingProfile(true)}
-                        >
-                          <Plus className="size-3.5" /> New profile
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        <span className="text-[11px] text-faint">
+                          {repo
+                            ? `Writes user.name and user.email to ${repo.name}/.git/config`
+                            : 'Writes user.name and user.email to ~/.gitconfig'}
+                        </span>
+                        <Button size="sm" onClick={() => void saveIdentity()}>
+                          Save identity
                         </Button>
-                      ) : undefined
-                    }
-                  >
-                    <div className="flex flex-col gap-2">
-                      {settings.profiles.map((profile) => {
-                        const isActive = activeProfile?.id === profile.id;
-                        return (
-                          <div
-                            key={profile.id}
-                            className={cn(
-                              'rounded-lg border p-3 transition-colors',
-                              isActive
-                                ? 'border-primary/40 bg-primary/5'
-                                : 'border-border-subtle bg-surface-raised',
-                            )}
+                      </div>
+                    </SettingCard>
+
+                    <SettingCard
+                      settingId="profiles"
+                      title="Profiles"
+                      description="Work and personal identities, each with the hosting accounts linked to it. A repository is assigned to one profile the first time you commit or push, and that choice stays with the repository."
+                      action={
+                        !addingProfile && settings.profiles.length > 0 ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setAddingProfile(true)}
                           >
-                            <div className="flex items-center gap-3">
-                              <Avatar name={profile.name} email={profile.email} size={32} />
-                              <div className="min-w-0 flex-1 leading-tight">
-                                <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                  <span className="truncate">{profile.label}</span>
-                                  {isActive && (
-                                    <Badge tone="primary">
-                                      <Check className="size-3" /> {repo ? 'In use here' : 'In use'}
-                                    </Badge>
-                                  )}
-                                </p>
-                                <p className="truncate text-xs text-faint">
-                                  {profile.name} · {profile.email}
-                                </p>
-                              </div>
-                              {!isActive && (
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => void applyProfile(profile)}
-                                >
-                                  {repo ? 'Use for this repo' : 'Use'}
-                                </Button>
+                            <Plus className="size-3.5" /> New profile
+                          </Button>
+                        ) : undefined
+                      }
+                    >
+                      <div className="flex flex-col gap-2">
+                        {settings.profiles.map((profile) => {
+                          const isActive = activeProfile?.id === profile.id;
+                          return (
+                            <div
+                              key={profile.id}
+                              className={cn(
+                                'rounded-lg border p-3 transition-colors',
+                                isActive
+                                  ? 'border-primary/40 bg-primary/5'
+                                  : 'border-border-subtle bg-surface-raised',
                               )}
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
+                            >
+                              <div className="flex items-center gap-3">
+                                <Avatar name={profile.name} email={profile.email} size={32} />
+                                <div className="min-w-0 flex-1 leading-tight">
+                                  <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                                    <span className="truncate">{profile.label}</span>
+                                    {isActive && (
+                                      <Badge tone="primary">
+                                        <Check className="size-3" />{' '}
+                                        {repo ? 'In use here' : 'In use'}
+                                      </Badge>
+                                    )}
+                                  </p>
+                                  <p className="truncate text-xs text-faint">
+                                    {profile.name} · {profile.email}
+                                  </p>
+                                </div>
+                                {!isActive && (
                                   <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    aria-label={`${profile.label} profile actions`}
-                                  >
-                                    <MoreHorizontal className="size-3.5" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem
-                                    disabled={isActive}
+                                    variant="secondary"
+                                    size="sm"
                                     onClick={() => void applyProfile(profile)}
                                   >
-                                    <Check />{' '}
-                                    {repo ? 'Use for this repo' : 'Use as global identity'}
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    destructive
-                                    onClick={() => void removeProfile(profile)}
-                                  >
-                                    <UserMinus /> Remove profile…
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                            {sortedAccounts.length > 0 && (
-                              <div className="mt-3 flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
-                                <div className="flex items-baseline justify-between gap-2">
-                                  <span className="text-[11px] font-medium text-faint">
-                                    Linked accounts
-                                    <span className="font-normal">
-                                      {' '}
-                                      ·{' '}
-                                      {
-                                        sortedAccounts.filter(
-                                          (a) => profile.accounts?.[a.host] === a.username,
-                                        ).length
-                                      }{' '}
-                                      of {sortedAccounts.length}
+                                    {repo ? 'Use for this repo' : 'Use'}
+                                  </Button>
+                                )}
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      aria-label={`${profile.label} profile actions`}
+                                    >
+                                      <MoreHorizontal className="size-3.5" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                      disabled={isActive}
+                                      onClick={() => void applyProfile(profile)}
+                                    >
+                                      <Check />{' '}
+                                      {repo ? 'Use for this repo' : 'Use as global identity'}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      destructive
+                                      onClick={() => void removeProfile(profile)}
+                                    >
+                                      <UserMinus /> Remove profile…
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </div>
+                              {sortedAccounts.length > 0 && (
+                                <div className="mt-3 flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <span className="text-[11px] font-medium text-faint">
+                                      Linked accounts
+                                      <span className="font-normal">
+                                        {' '}
+                                        ·{' '}
+                                        {
+                                          sortedAccounts.filter(
+                                            (a) => profile.accounts?.[a.host] === a.username,
+                                          ).length
+                                        }{' '}
+                                        of {sortedAccounts.length}
+                                      </span>
                                     </span>
-                                  </span>
-                                  <span className="text-[11px] text-faint">
-                                    Tried first for their host
-                                  </span>
-                                </div>
-                                <div className="flex flex-col divide-y divide-border-subtle rounded-md border border-border-subtle bg-surface">
-                                  {sortedAccounts.map((account) => {
-                                    const linked =
-                                      profile.accounts?.[account.host] === account.username;
-                                    return (
-                                      <label
-                                        key={`${account.host}:${account.username}`}
-                                        className="flex cursor-pointer items-center gap-2.5 px-2.5 py-1.5"
-                                      >
-                                        <span
-                                          className={cn(
-                                            'flex size-6 shrink-0 items-center justify-center rounded [&_svg]:size-3.5',
-                                            linked
-                                              ? 'bg-primary/15 text-primary'
-                                              : 'bg-surface-raised text-muted',
-                                          )}
+                                    <span className="text-[11px] text-faint">
+                                      Tried first for their host
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-col divide-y divide-border-subtle rounded-md border border-border-subtle bg-surface">
+                                    {sortedAccounts.map((account) => {
+                                      const linked =
+                                        profile.accounts?.[account.host] === account.username;
+                                      return (
+                                        <label
+                                          key={`${account.host}:${account.username}`}
+                                          className="flex cursor-pointer items-center gap-2.5 px-2.5 py-1.5"
                                         >
-                                          {providerIcon(account.provider)}
-                                        </span>
-                                        <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-xs">
                                           <span
                                             className={cn(
-                                              'truncate font-medium',
-                                              linked ? 'text-foreground' : 'text-muted',
+                                              'flex size-6 shrink-0 items-center justify-center rounded [&_svg]:size-3.5',
+                                              linked
+                                                ? 'bg-primary/15 text-primary'
+                                                : 'bg-surface-raised text-muted',
                                             )}
                                           >
-                                            {account.username}
+                                            {providerIcon(account.provider)}
                                           </span>
-                                          <span className="min-w-0 truncate text-faint">
-                                            @ {account.host}
+                                          <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-xs">
+                                            <span
+                                              className={cn(
+                                                'truncate font-medium',
+                                                linked ? 'text-foreground' : 'text-muted',
+                                              )}
+                                            >
+                                              {account.username}
+                                            </span>
+                                            <span className="min-w-0 truncate text-faint">
+                                              @ {account.host}
+                                            </span>
                                           </span>
-                                        </span>
-                                        <Switch
-                                          checked={linked}
-                                          aria-label={`Link ${account.username} on ${account.host} to ${profile.label}`}
-                                          onCheckedChange={(on) =>
-                                            setAccountLinked(profile, account, on === true)
-                                          }
-                                        />
-                                      </label>
-                                    );
-                                  })}
+                                          <Switch
+                                            checked={linked}
+                                            aria-label={`Link ${account.username} on ${account.host} to ${profile.label}`}
+                                            onCheckedChange={(on) =>
+                                              setAccountLinked(profile, account, on === true)
+                                            }
+                                          />
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                              )}
+                            </div>
+                          );
+                        })}
 
-                      {settings.profiles.length === 0 && !addingProfile && (
-                        <SettingEmpty
-                          icon={<UsersRound className="size-4" />}
-                          title="No profiles yet"
-                          description="Add Work and Personal once, then every repository picks the right name, email and account."
-                          action={
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => setAddingProfile(true)}
-                            >
-                              <Plus className="size-3.5" /> New profile
-                            </Button>
-                          }
-                        />
-                      )}
-
-                      {addingProfile && (
-                        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-                          <p className="mb-3 text-xs font-medium text-foreground">New profile</p>
-                          <div className="grid grid-cols-3 gap-3">
-                            <Field label="Label">
-                              <Input
-                                autoFocus
-                                placeholder="Work"
-                                value={profileLabel}
-                                onChange={(e) => setProfileLabel(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') addProfile();
-                                  if (e.key === 'Escape') setAddingProfile(false);
-                                }}
-                              />
-                            </Field>
-                            <Field label="Name">
-                              <Input
-                                placeholder="Your Name"
-                                value={profileName}
-                                onChange={(e) => setProfileName(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') addProfile();
-                                  if (e.key === 'Escape') setAddingProfile(false);
-                                }}
-                              />
-                            </Field>
-                            <Field label="Email">
-                              <Input
-                                placeholder="you@company.com"
-                                value={profileEmail}
-                                onChange={(e) => setProfileEmail(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') addProfile();
-                                  if (e.key === 'Escape') setAddingProfile(false);
-                                }}
-                              />
-                            </Field>
-                          </div>
-                          <div className="mt-3 flex items-center justify-between gap-3">
-                            <span className="text-[11px] text-faint">
-                              Link hosting accounts to the profile after adding it.
-                            </span>
-                            <span className="flex gap-2">
+                        {settings.profiles.length === 0 && !addingProfile && (
+                          <SettingEmpty
+                            icon={<UsersRound className="size-4" />}
+                            title="No profiles yet"
+                            description="Add Work and Personal once, then every repository picks the right name, email and account."
+                            action={
                               <Button
-                                variant="ghost"
+                                variant="secondary"
                                 size="sm"
-                                onClick={() => setAddingProfile(false)}
+                                onClick={() => setAddingProfile(true)}
                               >
-                                Cancel
+                                <Plus className="size-3.5" /> New profile
                               </Button>
-                              <Button
-                                size="sm"
-                                disabled={
-                                  !profileLabel.trim() ||
-                                  !profileName.trim() ||
-                                  !profileEmail.trim()
-                                }
-                                onClick={addProfile}
-                              >
-                                Add profile
-                              </Button>
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </SettingCard>
-                </div>
-              )}
+                            }
+                          />
+                        )}
 
-              {section === 'integrations' && (
-                <div className="flex flex-col gap-4">
-                  <SettingCard
-                    title="External Editor"
-                    description="Opens the repository from the title bar, and files from the file menu. Only editors found on this machine are listed."
-                  >
-                    <Field label="Editor">
-                      <Select
-                        value={settings.externalEditor}
-                        onValueChange={(value) =>
-                          settings.setExternalEditor(value as ExternalEditor)
-                        }
-                      >
-                        <SelectTrigger className="h-9 w-full [&>span]:flex [&>span]:items-center [&>span]:gap-2 [&>span]:truncate">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none" indicator={false}>
-                            <EditorIcon id="none" />
-                            None
-                          </SelectItem>
-                          {isStaleEditor(installedEditors, settings.externalEditor) && (
-                            <SelectItem value={settings.externalEditor} indicator={false}>
-                              <EditorIcon id={settings.externalEditor} />
-                              {externalEditorLabel(settings.externalEditor)} — not installed
-                            </SelectItem>
-                          )}
-                          {installedEditors.map((editor) => (
-                            <SelectItem key={editor.id} value={editor.id} indicator={false}>
-                              <EditorIcon id={editor.id} />
-                              {editor.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  </SettingCard>
-                </div>
-              )}
-
-              {section === 'accounts' && (
-                <div className="flex flex-col gap-4">
-                  <AccountsTab />
-                  <CredentialHelperCard />
-                  <SshCard />
-                </div>
-              )}
-
-              {section === 'ai' && (
-                <div className="flex flex-col gap-4">
-                  <SettingCard
-                    title="Provider"
-                    description={
-                      settings.ai.provider === 'cli'
-                        ? 'Uses an AI CLI already installed on this machine — Claude Code, Codex, Gemini CLI, OpenCode or Antigravity — with its own login and quota. No API key needed.'
-                        : 'Used for commit messages, diff explanations, conflict help and reviews. Local models via Ollama or LM Studio need no API key.'
-                    }
-                    action={
-                      <Select
-                        value={settings.ai.provider}
-                        onValueChange={(value) => settings.setAiProvider(value as AiProviderKind)}
-                      >
-                        <SelectTrigger className="h-8 w-48">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.keys(AI_PROVIDER_PRESETS) as AiProviderKind[]).map((kind) => (
-                            <SelectItem key={kind} value={kind}>
-                              {AI_PROVIDER_PRESETS[kind].label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    }
-                  >
-                    <div className="flex flex-col gap-3">
-                      {settings.ai.provider === 'cli' ? (
-                        <>
-                          <CliAgentPicker />
-                          <Field
-                            label="Model override"
-                            hint="optional, the CLI's default when empty"
-                          >
-                            <Input
-                              value={settings.ai.model}
-                              onChange={(e) => settings.setAi({ model: e.target.value })}
-                              placeholder="CLI default"
-                            />
-                          </Field>
-                        </>
-                      ) : (
-                        <>
-                          {preset.needsApiKey && (
-                            <Field label="API key">
-                              <Input
-                                type="password"
-                                value={settings.ai.apiKey}
-                                onChange={(e) => settings.setAi({ apiKey: e.target.value })}
-                                placeholder="sk-…"
-                              />
-                            </Field>
-                          )}
-                          <Field
-                            label="Base URL"
-                            hint={`optional, defaults to ${preset.defaultBaseUrl}`}
-                          >
-                            <Input
-                              value={settings.ai.baseUrl ?? ''}
-                              onChange={(e) => settings.setAi({ baseUrl: e.target.value })}
-                              placeholder={preset.defaultBaseUrl}
-                            />
-                          </Field>
-                          <ModelField />
-                        </>
-                      )}
-                      <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3">
-                        <span className="flex items-center gap-1.5 text-xs">
-                          {settings.aiReachable === 'ok' && (
-                            <>
-                              <span className="size-1.5 rounded-full bg-success" />
-                              <span className="text-success">Reachable</span>
-                            </>
-                          )}
-                          {settings.aiReachable === 'fail' && (
-                            <>
-                              <span className="size-1.5 rounded-full bg-danger" />
-                              <span className="text-danger">
-                                Not reachable. Check the key, URL or that the local server is
-                                running.
+                        {addingProfile && (
+                          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                            <p className="mb-3 text-xs font-medium text-foreground">New profile</p>
+                            <div className="grid grid-cols-3 gap-3">
+                              <Field label="Label">
+                                <Input
+                                  autoFocus
+                                  placeholder="Work"
+                                  value={profileLabel}
+                                  onChange={(e) => setProfileLabel(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') addProfile();
+                                    if (e.key === 'Escape') setAddingProfile(false);
+                                  }}
+                                />
+                              </Field>
+                              <Field label="Name">
+                                <Input
+                                  placeholder="Your Name"
+                                  value={profileName}
+                                  onChange={(e) => setProfileName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') addProfile();
+                                    if (e.key === 'Escape') setAddingProfile(false);
+                                  }}
+                                />
+                              </Field>
+                              <Field label="Email">
+                                <Input
+                                  placeholder="you@company.com"
+                                  value={profileEmail}
+                                  onChange={(e) => setProfileEmail(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') addProfile();
+                                    if (e.key === 'Escape') setAddingProfile(false);
+                                  }}
+                                />
+                              </Field>
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-3">
+                              <span className="text-[11px] text-faint">
+                                Link hosting accounts to the profile after adding it.
                               </span>
-                            </>
-                          )}
-                          {settings.aiReachable === 'unknown' && (
-                            <span className="text-faint">Connection not tested yet</span>
-                          )}
-                        </span>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => void testAi()}
-                          disabled={testing}
-                        >
-                          {testing ? <Spinner /> : <Wifi className="size-3.5" />}
-                          Test connection
-                        </Button>
+                              <span className="flex gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setAddingProfile(false)}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  disabled={
+                                    !profileLabel.trim() ||
+                                    !profileName.trim() ||
+                                    !profileEmail.trim()
+                                  }
+                                  onClick={addProfile}
+                                >
+                                  Add profile
+                                </Button>
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </SettingCard>
-                  <CommitStyleCard />
-                  <ReviewStyleCard />
-                </div>
-              )}
+                    </SettingCard>
+                  </div>
+                )}
 
-              {section === 'shortcuts' && (
-                <SettingCard title="Keyboard shortcuts">
-                  <div className="flex flex-col">
-                    {SHORTCUTS.map(([label, keys], index) => (
-                      <div key={label}>
-                        {index > 0 && <Separator />}
-                        <div className="flex items-center justify-between py-2.5">
-                          <span className="text-sm">{label}</span>
-                          <span className="flex items-center gap-1">
-                            {keys.map((key) => (
-                              <Kbd key={key}>{key === 'mod' ? modKey() : key}</Kbd>
+                {!noMatches && visibleSection === 'integrations' && (
+                  <div className="flex flex-col gap-4">
+                    <SettingCard
+                      settingId="editor"
+                      title="External Editor"
+                      description="Opens the repository from the title bar, and files from the file menu. Only editors found on this machine are listed."
+                    >
+                      <Field label="Editor">
+                        <Select
+                          value={settings.externalEditor}
+                          onValueChange={(value) =>
+                            settings.setExternalEditor(value as ExternalEditor)
+                          }
+                        >
+                          <SelectTrigger className="h-9 w-full [&>span]:flex [&>span]:items-center [&>span]:gap-2 [&>span]:truncate">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none" indicator={false}>
+                              <EditorIcon id="none" />
+                              None
+                            </SelectItem>
+                            {isStaleEditor(installedEditors, settings.externalEditor) && (
+                              <SelectItem value={settings.externalEditor} indicator={false}>
+                                <EditorIcon id={settings.externalEditor} />
+                                {externalEditorLabel(settings.externalEditor)} — not installed
+                              </SelectItem>
+                            )}
+                            {installedEditors.map((editor) => (
+                              <SelectItem key={editor.id} value={editor.id} indicator={false}>
+                                <EditorIcon id={editor.id} />
+                                {editor.label}
+                              </SelectItem>
                             ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    </SettingCard>
+                    <SettingCard
+                      settingId="shell"
+                      title="External Shell"
+                      description="Opens the repository from the title bar and Repository → Open in Terminal. Only terminals found on this machine are listed."
+                    >
+                      <Field label="Terminal">
+                        <Select
+                          value={settings.externalTerminal}
+                          onValueChange={(value) =>
+                            settings.setExternalTerminal(value as ExternalTerminal)
+                          }
+                        >
+                          <SelectTrigger className="h-9 w-full [&>span]:flex [&>span]:items-center [&>span]:gap-2 [&>span]:truncate">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none" indicator={false}>
+                              <TerminalIcon id="none" />
+                              None
+                            </SelectItem>
+                            {isStaleEditor(installedTerminals, settings.externalTerminal) && (
+                              <SelectItem value={settings.externalTerminal} indicator={false}>
+                                <TerminalIcon id={settings.externalTerminal} />
+                                {externalTerminalLabel(settings.externalTerminal)} — not installed
+                              </SelectItem>
+                            )}
+                            {installedTerminals.map((terminal) => (
+                              <SelectItem key={terminal.id} value={terminal.id} indicator={false}>
+                                <TerminalIcon id={terminal.id} />
+                                {terminal.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    </SettingCard>
+                  </div>
+                )}
+
+                {!noMatches && visibleSection === 'accounts' && (
+                  <div className="flex flex-col gap-4">
+                    <AccountsTab />
+                    <CredentialHelperCard />
+                    <SshCard />
+                  </div>
+                )}
+
+                {!noMatches && visibleSection === 'ai' && (
+                  <div className="flex flex-col gap-4">
+                    <SettingCard
+                      settingId="provider"
+                      title="Provider"
+                      description={
+                        settings.ai.provider === 'cli'
+                          ? 'Uses an AI CLI already installed on this machine — Claude Code, Codex, Gemini CLI, OpenCode or Antigravity — with its own login and quota. No API key needed.'
+                          : 'Used for commit messages, diff explanations, conflict help and reviews. Local models via Ollama or LM Studio need no API key.'
+                      }
+                      action={
+                        <Select
+                          value={settings.ai.provider}
+                          onValueChange={(value) => settings.setAiProvider(value as AiProviderKind)}
+                        >
+                          <SelectTrigger className="h-8 w-48">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(Object.keys(AI_PROVIDER_PRESETS) as AiProviderKind[]).map((kind) => (
+                              <SelectItem key={kind} value={kind}>
+                                {AI_PROVIDER_PRESETS[kind].label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      }
+                    >
+                      <div className="flex flex-col gap-3">
+                        {settings.ai.provider === 'cli' ? (
+                          <>
+                            <CliAgentPicker />
+                            <Field
+                              label="Model override"
+                              hint="optional, the CLI's default when empty"
+                            >
+                              <Input
+                                value={settings.ai.model}
+                                onChange={(e) => settings.setAi({ model: e.target.value })}
+                                placeholder="CLI default"
+                              />
+                            </Field>
+                          </>
+                        ) : (
+                          <>
+                            {preset.needsApiKey && (
+                              <Field label="API key">
+                                <Input
+                                  type="password"
+                                  value={settings.ai.apiKey}
+                                  onChange={(e) => settings.setAi({ apiKey: e.target.value })}
+                                  placeholder="sk-…"
+                                />
+                              </Field>
+                            )}
+                            <Field
+                              label="Base URL"
+                              hint={`optional, defaults to ${preset.defaultBaseUrl}`}
+                            >
+                              <Input
+                                value={settings.ai.baseUrl ?? ''}
+                                onChange={(e) => settings.setAi({ baseUrl: e.target.value })}
+                                placeholder={preset.defaultBaseUrl}
+                              />
+                            </Field>
+                            <ModelField />
+                          </>
+                        )}
+                        <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3">
+                          <span className="flex items-center gap-1.5 text-xs">
+                            {settings.aiReachable === 'ok' && (
+                              <>
+                                <span className="size-1.5 rounded-full bg-success" />
+                                <span className="text-success">Reachable</span>
+                              </>
+                            )}
+                            {settings.aiReachable === 'fail' && (
+                              <>
+                                <span className="size-1.5 rounded-full bg-danger" />
+                                <span className="text-danger">
+                                  Not reachable. Check the key, URL or that the local server is
+                                  running.
+                                </span>
+                              </>
+                            )}
+                            {settings.aiReachable === 'unknown' && (
+                              <span className="text-faint">Connection not tested yet</span>
+                            )}
                           </span>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => void testAi()}
+                            disabled={testing}
+                          >
+                            {testing ? <Spinner /> : <Wifi className="size-3.5" />}
+                            Test connection
+                          </Button>
                         </div>
                       </div>
-                    ))}
+                    </SettingCard>
+                    <CommitStyleCard />
+                    <ReviewStyleCard />
                   </div>
-                </SettingCard>
-              )}
+                )}
+
+                {!noMatches && visibleSection === 'shortcuts' && (
+                  <SettingCard settingId="shortcuts" title="Keyboard shortcuts">
+                    <div className="flex flex-col">
+                      {shortcutRows.map(([label, keys], index) => (
+                        <div key={label}>
+                          {index > 0 && <Separator />}
+                          <div className="flex items-center justify-between py-2.5">
+                            <span className="text-sm">
+                              <SettingsHighlight text={label} />
+                            </span>
+                            <span className="flex items-center gap-1">
+                              {keys.map((key) => (
+                                <Kbd key={key}>{key === 'mod' ? modKey() : key}</Kbd>
+                              ))}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </SettingCard>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </SettingsFilterProvider>
       </DialogContent>
     </Dialog>
   );

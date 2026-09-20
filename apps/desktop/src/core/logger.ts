@@ -23,6 +23,12 @@ interface LogEntry {
 
 let loggerReady: Promise<void> | null = null;
 let logCommand: ((entry: LogEntry) => Promise<void>) | null = null;
+let fileLoggingEnabled = true;
+
+/** Skip UI→disk writes. Rust `write_log` is still the last gate. */
+export function setFileLoggingEnabled(on: boolean): void {
+  fileLoggingEnabled = on;
+}
 
 const REDACTED = '[REDACTED]';
 const MAX_STRING_CHARS = 2048;
@@ -225,6 +231,7 @@ async function writeLog(
   message: string,
   meta?: Record<string, unknown>,
 ) {
+  if (!fileLoggingEnabled) return;
   const entry: LogEntry = {
     layer,
     type,

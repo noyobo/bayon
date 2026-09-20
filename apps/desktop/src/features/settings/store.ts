@@ -17,6 +17,7 @@ import { type AccentId, findThemePair, type Theme } from '@bayon/design-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ipc, isTauri } from '@/core/ipc';
+import { isMac, isWindows } from '@/shared/utils';
 
 // One-shot rename: copy AngKorGit settings into the Bayon key if needed.
 try {
@@ -123,6 +124,56 @@ export function externalEditorLabel(id: ExternalEditor): string {
   return EXTERNAL_EDITORS.find((e) => e.id === id)?.label ?? 'External Editor';
 }
 
+export type ExternalTerminal =
+  | 'terminal'
+  | 'iterm2'
+  | 'warp'
+  | 'ghostty'
+  | 'alacritty'
+  | 'kitty'
+  | 'wezterm'
+  | 'windows-terminal'
+  | 'powershell'
+  | 'cmd'
+  | 'git-bash'
+  | 'gnome-terminal'
+  | 'konsole'
+  | 'xfce4-terminal'
+  | 'none';
+
+export interface ExternalTerminalInfo {
+  id: ExternalTerminal;
+  label: string;
+}
+
+export const EXTERNAL_TERMINALS: ExternalTerminalInfo[] = [
+  { id: 'terminal', label: 'Terminal' },
+  { id: 'iterm2', label: 'iTerm2' },
+  { id: 'warp', label: 'Warp' },
+  { id: 'ghostty', label: 'Ghostty' },
+  { id: 'alacritty', label: 'Alacritty' },
+  { id: 'kitty', label: 'Kitty' },
+  { id: 'wezterm', label: 'WezTerm' },
+  { id: 'windows-terminal', label: 'Windows Terminal' },
+  { id: 'powershell', label: 'PowerShell' },
+  { id: 'cmd', label: 'Command Prompt' },
+  { id: 'git-bash', label: 'Git Bash' },
+  { id: 'gnome-terminal', label: 'GNOME Terminal' },
+  { id: 'konsole', label: 'Konsole' },
+  { id: 'xfce4-terminal', label: 'Xfce Terminal' },
+  { id: 'none', label: 'None' },
+];
+
+export function defaultExternalTerminal(): ExternalTerminal {
+  if (isWindows) return 'cmd';
+  if (isMac) return 'terminal';
+  return 'none';
+}
+
+export function externalTerminalLabel(id: ExternalTerminal): string {
+  return EXTERNAL_TERMINALS.find((t) => t.id === id)?.label ?? 'External Terminal';
+}
+
 interface SettingsState {
   theme: Theme;
   followSystem: boolean;
@@ -142,6 +193,9 @@ interface SettingsState {
   cherryPickRecordOrigin: boolean;
   worktreeRoot: string | null;
   externalEditor: ExternalEditor;
+  externalTerminal: ExternalTerminal;
+  /** Daily diagnostic file under config/logs. Default on. */
+  auditLogging: boolean;
   profiles: IdentityProfile[];
   ai: AiConfig;
   aiProfiles: Partial<Record<AiProviderKind, AiProfile>>;
@@ -169,6 +223,8 @@ interface SettingsState {
   setCherryPickRecordOrigin: (value: boolean) => void;
   setWorktreeRoot: (value: string | null) => void;
   setExternalEditor: (editor: ExternalEditor) => void;
+  setExternalTerminal: (terminal: ExternalTerminal) => void;
+  setAuditLogging: (value: boolean) => void;
   addProfile: (profile: Omit<IdentityProfile, 'id'>) => void;
   updateProfile: (id: string, patch: Partial<Omit<IdentityProfile, 'id'>>) => void;
   removeProfile: (id: string) => void;
@@ -236,6 +292,8 @@ export const useSettings = create<SettingsState>()(
       cherryPickRecordOrigin: true,
       worktreeRoot: null,
       externalEditor: 'cursor',
+      externalTerminal: defaultExternalTerminal(),
+      auditLogging: true,
       reduceMotion:
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -280,6 +338,11 @@ export const useSettings = create<SettingsState>()(
       setCherryPickRecordOrigin: (cherryPickRecordOrigin) => set({ cherryPickRecordOrigin }),
       setWorktreeRoot: (worktreeRoot) => set({ worktreeRoot }),
       setExternalEditor: (externalEditor) => set({ externalEditor }),
+      setExternalTerminal: (externalTerminal) => set({ externalTerminal }),
+      setAuditLogging: (auditLogging) => {
+        set({ auditLogging });
+        void ipc.logSetEnabled(auditLogging);
+      },
       setReduceMotion: (reduceMotion) => {
         applyReduceMotion(reduceMotion);
         set({ reduceMotion });
@@ -349,6 +412,7 @@ export const useSettings = create<SettingsState>()(
         return {
           ...current,
           ...stored,
+          auditLogging: stored.auditLogging ?? current.auditLogging,
           ai: { ...current.ai, ...(stored.ai ?? {}) },
           aiReachable: stored.aiReachable ?? current.aiReachable,
           aiLastUsedAt: stored.aiLastUsedAt ?? current.aiLastUsedAt,
@@ -365,6 +429,7 @@ export const useSettings = create<SettingsState>()(
         if (zoom !== 1) applyZoom(zoom);
         applyReduceMotion(state?.reduceMotion ?? false);
         applyForgeHosts(state?.forgeHosts ?? {}, state?.unknownForgeKind ?? 'gitlab');
+        if (state) void ipc.logSetEnabled(state.auditLogging !== false);
         if (state && Object.keys(state.aiProfiles ?? {}).length === 0) {
           const { provider, profile } = splitProvider(state.ai);
           state.aiProfiles = { [provider]: profile };

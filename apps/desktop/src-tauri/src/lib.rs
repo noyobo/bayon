@@ -14,6 +14,7 @@ mod menu;
 mod proc;
 mod state;
 mod terminal;
+mod terminals;
 mod watcher;
 mod window_boot;
 
@@ -137,6 +138,8 @@ pub fn run() {
             commands::open_path,
             commands::open_in_editor,
             commands::editors_detect,
+            commands::open_in_terminal,
+            commands::terminals_detect,
             commands::read_file,
             commands::write_file,
             commands::reveal_path,
@@ -243,6 +246,7 @@ pub fn run() {
             commands::cli_install,
             commands::cli_uninstall,
             commands::log_write,
+            commands::log_set_enabled,
             commands::open_logs_folder,
             commands::open_today_log,
             commands::reveal_main_window,

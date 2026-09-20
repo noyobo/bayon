@@ -67,6 +67,7 @@ import { syncWindowChrome } from '@/app/bootTheme';
 import { useNav } from '@/app/nav';
 import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { ipc, openExternal, pickDirectory } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
@@ -90,7 +91,8 @@ import {
 import { useRepo } from '@/features/repository/store';
 import { installCliTool } from '@/features/settings/cliTool';
 import { isStaleEditor, openInChosenEditor, useEditors } from '@/features/settings/editors';
-import { externalEditorLabel, useSettings } from '@/features/settings/store';
+import { externalEditorLabel, externalTerminalLabel, useSettings } from '@/features/settings/store';
+import { openInChosenTerminal, useTerminals } from '@/features/settings/terminals';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { type CommandPaletteMode, useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -150,7 +152,9 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const openDialog = useUi((s) => s.openDialog);
   const theme = useSettings((s) => s.theme);
   const externalEditor = useSettings((s) => s.externalEditor);
+  const externalTerminal = useSettings((s) => s.externalTerminal);
   const { editors: installedEditors, loading: editorsLoading } = useEditors();
+  const { terminals: installedTerminals, loading: terminalsLoading } = useTerminals();
   const setTheme = useSettings((s) => s.setTheme);
   const zoomIn = useSettings((s) => s.zoomIn);
   const zoomOut = useSettings((s) => s.zoomOut);
@@ -1174,6 +1178,19 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   onSelect={() => {
                     close();
                     void openInChosenEditor(repo.path, externalEditor);
+                  }}
+                />
+              )}
+            {repo &&
+              externalTerminal !== 'none' &&
+              !terminalsLoading &&
+              !isStaleEditor(installedTerminals, externalTerminal) && (
+                <PaletteItem
+                  icon={<TerminalIcon id={externalTerminal} />}
+                  label={`Open repository in ${externalTerminalLabel(externalTerminal)}`}
+                  onSelect={() => {
+                    close();
+                    void openInChosenTerminal(repo.path, externalTerminal);
                   }}
                 />
               )}

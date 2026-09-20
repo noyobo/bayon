@@ -14,7 +14,13 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Settings search, WebStorm-style.** The sidebar search field filters sections and cards as you type, highlights matches, and jumps to the first hit. Shortcut rows filter the same way (#138).
+
+- **Open the repository in a detected terminal.** The title bar’s right edge now has a second split button, left of Open in editor: the Settings default’s mark opens the current tab’s root in that app (Terminal.app, iTerm2, Warp, Ghostty, Windows Terminal, and a short list of others). The chevron only changes the default. ⌘K has one matching command. Repository → Open in Terminal launches the same app; View → Toggle Terminal still owns the in-app panel. Settings → Integrations lists only installed terminals plus None (#137).
+
 - **Settings → Git → Forge hosts.** Map a host to GitHub, GitLab, Bitbucket Cloud, or Bitbucket Server when its domain does not say which it is, and pick what every unrecognized host counts as (GitLab by default). The mapping keys on the bare hostname — scheme, user, port, and path are stripped — so one entry covers the `ssh://` and `https://` forms of the same instance. Changing it re-reads the current repository's remote, so the status bar action, file links, and issue links follow immediately (#134).
+
+- **Daily audit logs redact secrets and can be turned off.** Passwords, tokens, API keys, and file contents become `[REDACTED]`; a repository is stored as its folder name, not a home path. Logging is on by default so a failure can be diagnosed from the file; Settings → Git → Audit log turns it off. README notes the same. Help → Open Today's Log still opens the file (#136).
 
 - **Preview layout is now Changes / History.** StatusBar second icon (`PanelLeft`): GitHub Desktop–style sidebar tabs. **Changes** is Working copy | File view (WIP lives here, not on the Graph). **History** reuses the three-column Graph | Inspector | File view, without a WIP row. Entering the layout always lands on Changes. The old Preview shape (Inspector stacked over Graph) is gone — the workspace has two layouts (#132).
 

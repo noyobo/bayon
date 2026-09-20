@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { expectOrder } from '../sourceOrder';
 
 const root = join(import.meta.dir, '../..');
 
@@ -19,11 +20,11 @@ describe('showCommitBox setting', () => {
     expect(settings).toContain('title="Commit box"');
     expect(settings).toContain('checked={settings.showCommitBox}');
     expect(settings).toContain('onCheckedChange={(v) => settings.setShowCommitBox(v === true)}');
-    expect(settings.indexOf('title="Reduce motion"')).toBeLessThan(
-      settings.indexOf('title="Commit box"'),
-    );
-    expect(settings.indexOf('title="Commit box"')).toBeLessThan(
-      settings.indexOf("section === 'git'"),
+    expectOrder(
+      settings,
+      'title="Reduce motion"',
+      'title="Commit box"',
+      "visibleSection === 'git'",
     );
 
     const working = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');

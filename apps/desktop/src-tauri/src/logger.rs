@@ -6,10 +6,14 @@ use serde_json::{json, Map, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
 static LOG_DIR: Lazy<Mutex<Option<PathBuf>>> = Lazy::new(|| Mutex::new(None));
+static OFF_FLAG: Lazy<Mutex<Option<PathBuf>>> = Lazy::new(|| Mutex::new(None));
+/// Last gate: off-file in the config dir survives restart (UI hydrates later).
+static ENABLED: AtomicBool = AtomicBool::new(true);
 
 const REDACTED: &str = "[REDACTED]";
 const MAX_STRING_CHARS: usize = 2048;
@@ -63,6 +67,24 @@ pub fn init_logger(config_dir: PathBuf) {
         return;
     }
     *LOG_DIR.lock().unwrap() = Some(log_dir);
+
+    let off = config_dir.join("audit-log-off");
+    ENABLED.store(!off.exists(), Ordering::Relaxed);
+    *OFF_FLAG.lock().unwrap() = Some(off);
+}
+
+/// Persist on/off next to `logs/` so the next launch honors it before the UI loads.
+pub fn set_enabled(on: bool) {
+    ENABLED.store(on, Ordering::Relaxed);
+    let flag = OFF_FLAG.lock().unwrap();
+    let Some(path) = flag.as_ref() else {
+        return;
+    };
+    if on {
+        let _ = std::fs::remove_file(path);
+    } else {
+        let _ = std::fs::write(path, b"");
+    }
 }
 
 fn today_log_path() -> Option<PathBuf> {
@@ -282,6 +304,9 @@ pub fn redact_entry(message: String, meta: Option<Value>) -> (String, Option<Val
 }
 
 pub fn write_log(entry: LogEntry) -> Result<(), String> {
+    if !ENABLED.load(Ordering::Relaxed) {
+        return Ok(());
+    }
     let path = today_log_path().ok_or("Logger not initialized")?;
 
     let (message, meta) = redact_entry(entry.message, entry.meta);
@@ -556,5 +581,58 @@ mod tests {
         let (msg, _) = redact_entry(long, None);
         assert!(msg.ends_with('…'));
         assert!(msg.chars().count() <= MAX_STRING_CHARS + 1);
+    }
+
+    #[test]
+    fn write_log_skips_when_disabled_and_persists() {
+        let dir = std::env::temp_dir().join(format!(
+            "bayon-audit-{}-{}",
+            std::process::id(),
+            "off"
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        init_logger(dir.clone());
+
+        set_enabled(false);
+        write_log(LogEntry {
+            layer: "rust".into(),
+            log_type: "lifecycle".into(),
+            level: "info".into(),
+            message: "should-not-land".into(),
+            meta: None,
+        })
+        .unwrap();
+        let today = Local::now().format("%Y-%m-%d").to_string();
+        let log = dir.join("logs").join(format!("{today}.log"));
+        assert!(!log.exists());
+        assert!(dir.join("audit-log-off").exists());
+
+        init_logger(dir.clone());
+        write_log(LogEntry {
+            layer: "rust".into(),
+            log_type: "lifecycle".into(),
+            level: "info".into(),
+            message: "still-off".into(),
+            meta: None,
+        })
+        .unwrap();
+        assert!(!log.exists());
+
+        set_enabled(true);
+        write_log(LogEntry {
+            layer: "rust".into(),
+            log_type: "lifecycle".into(),
+            level: "info".into(),
+            message: "back-on".into(),
+            meta: None,
+        })
+        .unwrap();
+        let body = std::fs::read_to_string(&log).unwrap();
+        assert!(body.contains("back-on"), "{body}");
+        assert!(!body.contains("should-not-land"));
+        assert!(!dir.join("audit-log-off").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
