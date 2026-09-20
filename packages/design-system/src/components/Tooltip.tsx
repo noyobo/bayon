@@ -188,6 +188,15 @@ function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }
 
+/** Menus / popovers keep `aria-expanded` on the trigger; a click does not fire pointerleave. */
+function triggerHasOpenPopup(root: HTMLElement): boolean {
+  return root.querySelector('[aria-expanded="true"]') !== null;
+}
+
+function hideHint(api: HintController | null, node: HTMLElement | null) {
+  if (api && node) api.hide(node, true);
+}
+
 function placeHint(
   anchor: DOMRect,
   tipW: number,
@@ -532,10 +541,13 @@ export function Hint({
   // Unmount (close panel under a hover tip) skips pointerleave — clear the singleton.
   React.useEffect(() => {
     const node = triggerRef.current;
-    return () => {
-      if (api && node) api.hide(node, true);
-    };
+    return () => hideHint(api, node);
   }, [api]);
+
+  React.useEffect(() => {
+    if (!disabled && !suspended) return;
+    hideHint(api, triggerRef.current);
+  }, [api, disabled, suspended]);
 
   // Span wrapper: disabled buttons use pointer-events-none, so the span stays hittable.
   return (
@@ -544,6 +556,8 @@ export function Hint({
       className={cn('inline-flex max-w-full', triggerClassName)}
       onPointerEnter={() => {
         if (disabled || suspended || !api || !triggerRef.current) return;
+        // Still hovering the chip after opening its menu — do not cover the popup.
+        if (triggerHasOpenPopup(triggerRef.current)) return;
         api.show({
           anchor: triggerRef.current,
           label,
@@ -556,6 +570,8 @@ export function Hint({
         if (!api || !triggerRef.current) return;
         api.hide(triggerRef.current);
       }}
+      onPointerDown={() => hideHint(api, triggerRef.current)}
+      onClick={() => hideHint(api, triggerRef.current)}
     >
       {children}
     </span>

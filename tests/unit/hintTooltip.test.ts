@@ -30,6 +30,18 @@ describe('Hint tooltip precision', () => {
     expect(tooltip).toContain('onPointerEnter');
   });
 
+  it('dismisses on press so a click-opened menu is not covered by the hover tip', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    expect(tooltip).toContain('onPointerDown={() => hideHint(api, triggerRef.current)}');
+    expect(tooltip).toContain('onClick={() => hideHint(api, triggerRef.current)}');
+    expect(tooltip).toContain('triggerHasOpenPopup');
+    expect(tooltip).toContain('[aria-expanded="true"]');
+    expect(tooltip).toContain('if (!disabled && !suspended) return');
+  });
+
   it('exposes align for wide path triggers and places them start-aware', () => {
     const tooltip = readFileSync(
       join(root, 'packages/design-system/src/components/Tooltip.tsx'),
