@@ -24,6 +24,8 @@ describe('Preview layout mode', () => {
     expect(layout).toContain('import { Activity');
     expect(layout).toContain('angkorgit-preview-cols-v2');
     expect(layout).toContain('angkorgit-preview-history-right-v1');
+    expect(layout).toContain('previewHistorySplit');
+    expect(layout).toContain("previewSurface === 'history' && !multiDiff");
     expect(layout).toContain('PreviewSurfaceTabs');
     expect(layout).toContain("workspaceLayout === 'preview'");
     expect(layout).toContain("mode={previewSurface === 'history' ? 'visible' : 'hidden'}");
@@ -134,6 +136,7 @@ describe('Preview layout mode', () => {
   it('Go to Panel omits Graph on Preview Changes', () => {
     const panels = readFileSync(join(root, 'apps/desktop/src/components/PanelsDialog.tsx'), 'utf8');
     expect(panels).toContain('hideGraphFocus');
+    expect(panels).toContain('hideInspectorFocus');
     expect(panels).toContain('focusableRegions');
   });
 });

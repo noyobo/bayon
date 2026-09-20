@@ -9,6 +9,11 @@ import {
   demoSideLaneMultiDiffOid,
   resetDemoHistory,
 } from '../../apps/desktop/src/core/demo';
+import {
+  stackedEndPad,
+  stackedIndexAt,
+  stackedOffset,
+} from '../../apps/desktop/src/features/diff/multiDiffScroll';
 
 const root = join(import.meta.dir, '../..');
 
@@ -32,6 +37,12 @@ describe('MultiDiff', () => {
     expect(store).toContain('isSideLaneOid');
     expect(store).toContain('openMultiDiff');
     expect(layout).toContain('MultiDiffPanel');
+    // Both layouts drop Inspector while MultiDiff owns the File dock.
+    expect(layout).toContain("previewSurface === 'history' && !multiDiff");
+    expect(layout).toContain('{!multiDiff && (');
+    expect(layout).toContain("multiDiff ? ['graph', 'diff']");
+    expect(inspector).not.toContain('Changes are in MultiDiff');
+    expect(inspector).not.toContain('inMultiDiff');
     expect(panel).toContain('.diffCommit(path, oid)');
     expect(panel).toContain('<DiffViewer');
     expect(panel).toContain('Previous file');
@@ -44,13 +55,12 @@ describe('MultiDiff', () => {
     expect(panel).toContain('Toggle line wrapping');
     expect(panel).toContain('Collapse all');
     expect(panel).toContain('Expand all');
+    expect(panel).toContain('flex min-h-0 flex-1 flex-col gap-island overflow-y-auto');
+    expect(panel).toContain('stackedOffsetFromRoot');
+    expect(panel).toContain('stackedEndPad');
     expect(panel).toContain('<FileLabel');
     expect(panel).not.toContain('<FileTypeIcon');
     expect(panel).not.toContain('<FilePathLabel');
-    // Inspector shows empty hint while MultiDiff owns the File dock
-    expect(inspector).toContain('inMultiDiff');
-    expect(inspector).toContain('Changes are in MultiDiff');
-    expect(inspector).toContain('<PaneEmpty');
   });
 
   it('closes MultiDiff on Esc before single-file Diff', () => {
@@ -98,5 +108,36 @@ describe('MultiDiff', () => {
     expect(
       stacked.some((d) => d.status === 'modified' && d.deletions > 0 && d.additions === 0),
     ).toBe(true);
+  });
+});
+
+describe('MultiDiff stack offset', () => {
+  const gap = 6;
+
+  it('adds each previous file height plus the stack gap', () => {
+    const heights = [200, 32, 180];
+    expect(stackedOffset(heights, 0, gap)).toBe(0);
+    expect(stackedOffset(heights, 1, gap)).toBe(206);
+    expect(stackedOffset(heights, 2, gap)).toBe(244);
+  });
+
+  it('picks the file at scrollTop after a collapsed row', () => {
+    const heights = [200, 32, 180];
+    expect(stackedIndexAt(heights, gap, 0)).toBe(0);
+    expect(stackedIndexAt(heights, gap, 205)).toBe(0);
+    expect(stackedIndexAt(heights, gap, 206)).toBe(1);
+    expect(stackedIndexAt(heights, gap, 243)).toBe(1);
+    expect(stackedIndexAt(heights, gap, 244)).toBe(2);
+  });
+
+  it('pads the last file so it can reach the top of the viewport', () => {
+    expect(stackedEndPad(500, 32, 6)).toBe(462);
+    expect(stackedEndPad(500, 520, 6)).toBe(0);
+  });
+
+  it('pins the last file when scrollTop is clamped at the end', () => {
+    const heights = [200, 32, 40];
+    expect(stackedIndexAt(heights, gap, 100, 100)).toBe(2);
+    expect(stackedIndexAt(heights, gap, 50, 100)).toBe(0);
   });
 });

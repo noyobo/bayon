@@ -129,7 +129,7 @@ New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
 
 ### MultiDiff contract
 
-Side-lane Graph commit opens MultiDiff in the File dock. The current branch stays Inspector → single Diff. The Inspector `PaneEmpty` ("Changes are in MultiDiff") is the commit hint. The Graph row is the selection. Do not repeat a branch chip, hash, or summary in the dock, and do not add a second header that copies the current file — the stack section (`FileLabel`) is the file. Selected section is `bg-primary/10`.
+Side-lane Graph commit opens MultiDiff in the File dock. The current branch stays Inspector → single Diff. Both layouts drop the Inspector column while MultiDiff is open (Graph | File dock). The Graph row is the selection. Do not repeat a branch chip, hash, or summary in the dock, and do not add a second header that copies the current file — the stack section (`FileLabel`) is the file. Selected section is `bg-primary/10`.
 
 Toolbar matches Diff, tools only: side-by-side, word diff, wrap, one collapse toggle (icon swaps), `[` / `]` file step, close. Wrap shares `wrapLines`. Each stacked file passes its scroll parent as `scrollRef`; without it `DiffViewer` always takes the wrapped path, so the toggle cannot turn wrap off.
 

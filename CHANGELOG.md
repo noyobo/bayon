@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **MultiDiff uses two columns.** A side-lane commit hides the Inspector empty pane in Preview History and Standard, so the File dock takes the rest (Graph | stacked diffs). The Graph row is the commit (#121).
+
 - **Fetch tags lives under Fetch.** The toolbar item moved from the Push split-button menu into Fetch options, next to Fetch from… and Fetch and clear local branches….
 
 - **Toolbar loading sits on the action icon.** Push, Pull, and Pop stash swap their glyph for a spinner while that op is busy; Fetch still spins its refresh icon (including Fetch tags / Fetch from…). The right-gutter `{busy}…` spinner is gone; the status bar shows the same label for every busy op, including Sync and Checkout (#140).
@@ -19,6 +21,8 @@ All notable changes to Bayon are documented here. The format follows
 - **Default theme follows the system.** First launch uses the Angkor Era pair (`angkor-dawn` / `angkor-dusk`) matched to `prefers-color-scheme`, including the pre-JS boot canvas. Locked dark is no longer the fresh-install default.
 
 ### Fixed
+
+- **MultiDiff `[` / `]` lands on the file.** Jump offset sums each file's layout height plus the stack gap. A bottom spacer lets the last file reach the top so the previous sticky title leaves; scroll spy ignores the programmatic jump and pins the last file at max scroll (#121).
 
 - **Push with tags names each tag.** libgit2 rejects the Git CLI glob `refs/tags/*`; the engine now pushes concrete `refs/tags/{name}` refspecs. Audit logs write the invoke `message` instead of `[object Object]` (#141).
 

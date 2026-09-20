@@ -87,7 +87,7 @@ A Diff between two commits, from a Graph multi-select or from Preview diff on a 
 _Avoid_: Preview Pull Request（作为独立工作面）, PR 预览（当指一块新界面）
 
 **MultiDiff**:
-A File-dock view of one commit: every changed file's Diff stacked. Opens when selecting a side-lane (other-branch) Graph commit; the Inspector shows an empty hint instead of the file list. The toolbar is tools only, same as Diff — no commit hash, summary, or a second copy of the current file. The highlighted section is the selection. `[` / `]` step files and flash the header. Side-by-side uses the same Diff setting; each file and the whole stack can collapse. The current branch keeps Inspector → single-file Diff.
+A File-dock view of one commit: every changed file's Diff stacked. Opens when selecting a side-lane (other-branch) Graph commit. Both layouts drop the Inspector column (Graph | File dock). The toolbar is tools only, same as Diff — no commit hash, summary, or a second copy of the current file. The highlighted section is the selection. `[` / `]` step files and flash the header. Side-by-side uses the same Diff setting; each file and the whole stack can collapse. The current branch keeps Inspector → single-file Diff.
 _Avoid_: multi-file DiffPanel, commit Diff editor（口头）
 
 **Conflict resolver**:

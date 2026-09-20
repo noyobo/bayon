@@ -18,6 +18,15 @@ describe('workspaceNavigation predicates', () => {
     expect(focusableRegions('standard', 'changes')).toContain('graph');
   });
 
+  it('MultiDiff omits Inspector from focus regions in both layouts', () => {
+    expect(focusableRegions('preview', 'history', true)).not.toContain('inspector');
+    expect(focusableRegions('preview', 'history', true)).toContain('graph');
+    expect(focusableRegions('preview', 'history')).toContain('inspector');
+    expect(focusableRegions('standard', 'history', true)).not.toContain('inspector');
+    expect(focusableRegions('standard', 'changes', true)).not.toContain('inspector');
+    expect(focusableRegions('standard', 'history')).toContain('inspector');
+  });
+
   it('paints the WIP row only in Standard, and only when dirty (#135)', () => {
     expect(graphHasWipRow('standard', true)).toBe(true);
     expect(graphHasWipRow('standard', false)).toBe(false);

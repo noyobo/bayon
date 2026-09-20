@@ -76,7 +76,10 @@ function PanelsDialogBody() {
 
   const workspaceLayout = useUi((s) => s.workspaceLayout);
   const previewSurface = useUi((s) => s.previewSurface);
-  const hideGraphFocus = !focusableRegions(workspaceLayout, previewSurface).includes('graph');
+  const multiDiffOpen = useUi((s) => s.multiDiff != null);
+  const regions = focusableRegions(workspaceLayout, previewSurface, multiDiffOpen);
+  const hideGraphFocus = !regions.includes('graph');
+  const hideInspectorFocus = !regions.includes('inspector');
   const prNoun = forgeNoun(useForge((s) => s.remote?.kind ?? null));
 
   const panels: PanelEntry[] = [
@@ -100,12 +103,16 @@ function PanelsDialogBody() {
             action: () => focusWorkspaceRegion('graph'),
           } satisfies PanelEntry,
         ]),
-    {
-      id: 'focus-inspector',
-      icon: <Layers />,
-      label: 'Focus Inspector',
-      action: () => focusWorkspaceRegion('inspector'),
-    },
+    ...(hideInspectorFocus
+      ? []
+      : [
+          {
+            id: 'focus-inspector',
+            icon: <Layers />,
+            label: 'Focus Inspector',
+            action: () => focusWorkspaceRegion('inspector'),
+          } satisfies PanelEntry,
+        ]),
     {
       id: 'focus-file-view',
       icon: <FileText />,

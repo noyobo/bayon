@@ -25,12 +25,15 @@ export function graphHasWipRow(layout: WorkspaceLayoutMode, dirty: boolean): boo
 export function focusableRegions(
   layout: WorkspaceLayoutMode,
   surface: PreviewSurface,
+  multiDiffOpen = false,
 ): readonly FocusRegion[] {
   const regions: FocusRegion[] = ['graph', 'inspector', 'file-view', 'terminal'];
-  if (layout === 'preview' && surface === 'changes') {
-    return regions.filter((region) => region !== 'graph');
-  }
-  return regions;
+  return regions.filter((region) => {
+    if (region === 'graph' && layout === 'preview' && surface === 'changes') return false;
+    // MultiDiff already owns the files — Inspector would be an empty column.
+    if (region === 'inspector' && multiDiffOpen) return false;
+    return true;
+  });
 }
 
 /**

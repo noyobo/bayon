@@ -218,7 +218,10 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     'angkorgit-preview-v3',
     terminalOpen ? ['main', 'terminal'] : ['main'],
   );
-  const standardColsLayout = useSavedLayout('angkorgit-standard-cols-v1');
+  const standardColsLayout = useSavedLayout(
+    'angkorgit-standard-cols-v1',
+    multiDiff ? ['graph', 'diff'] : ['graph', 'inspector', 'diff'],
+  );
   const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v2');
   const previewHistoryRightLayout = useSavedLayout('angkorgit-preview-history-right-v1');
   const standardColsRef = useGroupRef();
@@ -278,6 +281,9 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       <FileViewHost fileView={fileView} browserView={browserView} multiDiff={multiDiff} empty />
     </Island>
   );
+  // History's third column is Inspector | dock. MultiDiff already owns the
+  // files, so drop Inspector and use the same 2-col shell as Changes.
+  const previewHistorySplit = previewSurface === 'history' && !multiDiff;
 
   const previewColumns = (
     <Group
@@ -316,11 +322,9 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       <Panel
         id="right"
         defaultSize="68%"
-        minSize={previewSurface === 'history' ? PREVIEW_RIGHT_HISTORY_MIN_PX : undefined}
+        minSize={previewHistorySplit ? PREVIEW_RIGHT_HISTORY_MIN_PX : undefined}
       >
-        {previewSurface === 'changes' ? (
-          fileDock
-        ) : (
+        {previewHistorySplit ? (
           <Group
             orientation="horizontal"
             id="angkorgit-preview-history-right-v1"
@@ -345,6 +349,8 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
               {fileDock}
             </Panel>
           </Group>
+        ) : (
+          fileDock
         )}
       </Panel>
     </Group>
@@ -373,27 +379,24 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
           </Island>
         </Panel>
         <ResizeSeparator className="w-1.5" />
-        <Panel
-          id="inspector"
-          defaultSize="24%"
-          minSize={COLUMN_MIN_PX}
-          maxSize={COLUMN_MAX_PX}
-          groupResizeBehavior="preserve-pixel-size"
-        >
-          <Island id="inspector" label="Inspector">
-            <Inspector />
-          </Island>
-        </Panel>
-        <ResizeSeparator className="w-1.5" />
+        {!multiDiff && (
+          <>
+            <Panel
+              id="inspector"
+              defaultSize="24%"
+              minSize={COLUMN_MIN_PX}
+              maxSize={COLUMN_MAX_PX}
+              groupResizeBehavior="preserve-pixel-size"
+            >
+              <Island id="inspector" label="Inspector">
+                <Inspector />
+              </Island>
+            </Panel>
+            <ResizeSeparator className="w-1.5" />
+          </>
+        )}
         <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT}>
-          <Island id="file-view" label="File view">
-            <FileViewHost
-              fileView={fileView}
-              browserView={browserView}
-              multiDiff={multiDiff}
-              empty
-            />
-          </Island>
+          {fileDock}
         </Panel>
       </Group>
     )

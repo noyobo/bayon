@@ -741,7 +741,6 @@ describe('Accessibility - Pane empty states', () => {
     expect(panel).toContain('title="No diff to show"');
     expect(panel).toContain('The change may already be staged or resolved.');
     expect(read('features/ui/WorkspaceLayout.tsx')).toContain('Select a file to preview');
-    expect(read('features/inspector/CommitPane.tsx')).toContain('Changes are in MultiDiff');
   });
 });
 

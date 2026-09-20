@@ -20,7 +20,7 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -29,6 +29,13 @@ import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffViewer } from './DiffViewer';
 import { DiffViewToggle } from './DiffViewToggle';
 import { wrapUnavailable } from './diffShared';
+import {
+  stackedEndPad,
+  stackedGap,
+  stackedHeights,
+  stackedIndexAt,
+  stackedOffsetFromRoot,
+} from './multiDiffScroll';
 
 function fileKey(diff: { path: string; oldPath: string | null }): string {
   return `${diff.path}:${diff.oldPath ?? ''}`;
@@ -103,10 +110,14 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [fileIndex, setFileIndex] = useState(0);
+  const [endPad, setEndPad] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null!);
-  const jumpCleanup = useRef<(() => void) | null>(null);
+  const jumpRaf = useRef(0);
+  const jumpingTo = useRef<number | null>(null);
+  const fileIndexRef = useRef(0);
+  fileIndexRef.current = fileIndex;
 
   useEffect(() => {
     if (!path || !oid) return;
@@ -148,6 +159,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
 
   const jumpTo = (index: number) => {
     if (index < 0 || index >= diffs.length) return;
+    jumpingTo.current = index;
     setFileIndex(index);
     const picked = diffs[index];
     if (picked) {
@@ -159,36 +171,31 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
         return next;
       });
     }
-    const root = scrollRef.current;
-    const section = root?.querySelector<HTMLElement>(`[data-multi-index="${index}"]`);
-    const header = section?.querySelector<HTMLElement>('[data-multi-header]');
-    if (!root || !section || !header) return;
-    const top =
-      section.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
-    const flash = () => {
+    cancelAnimationFrame(jumpRaf.current);
+    jumpRaf.current = requestAnimationFrame(() => {
+      const root = scrollRef.current;
+      const section = root?.querySelector<HTMLElement>(`[data-multi-index="${index}"]`);
+      const header = section?.querySelector<HTMLElement>('[data-multi-header]');
+      if (!root || !section || !header) {
+        jumpingTo.current = null;
+        return;
+      }
+      const top = stackedOffsetFromRoot(root, index);
+      if (Math.abs(root.scrollTop - top) >= 2) root.scrollTo({ top });
+      requestAnimationFrame(() => {
+        jumpingTo.current = null;
+      });
       header.classList.remove('animate-locate');
       void header.offsetWidth;
       header.classList.add('animate-locate');
       header.addEventListener('animationend', () => header.classList.remove('animate-locate'), {
         once: true,
       });
-    };
-    if (Math.abs(root.scrollTop - top) < 2) {
-      flash();
-      return;
-    }
-    jumpCleanup.current?.();
-    root.scrollTo({ top, behavior: 'smooth' });
-    const finish = () => {
-      root.removeEventListener('scrollend', finish);
-      jumpCleanup.current = null;
-      flash();
-    };
-    root.addEventListener('scrollend', finish);
-    jumpCleanup.current = () => root.removeEventListener('scrollend', finish);
+    });
   };
 
-  const goFile = (direction: 1 | -1) => jumpTo(fileIndex + direction);
+  const goFile = (direction: 1 | -1) =>
+    jumpTo((jumpingTo.current ?? fileIndexRef.current) + direction);
   const goFileRef = useRef(goFile);
   goFileRef.current = goFile;
   useShortcuts([
@@ -200,18 +207,37 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
     const root = scrollRef.current;
     if (!root || fileCount === 0) return;
     const sync = () => {
-      const top = root.getBoundingClientRect().top + 8;
-      let current = 0;
-      root.querySelectorAll<HTMLElement>('[data-multi-index]').forEach((section) => {
-        if (section.getBoundingClientRect().top <= top) {
-          current = Number(section.dataset.multiIndex);
-        }
-      });
+      if (jumpingTo.current != null) return;
+      const current = stackedIndexAt(
+        stackedHeights(root),
+        stackedGap(root),
+        root.scrollTop,
+        root.scrollHeight - root.clientHeight,
+      );
       setFileIndex((prev) => (prev === current ? prev : current));
     };
     root.addEventListener('scroll', sync, { passive: true });
-    return () => root.removeEventListener('scroll', sync);
+    return () => {
+      root.removeEventListener('scroll', sync);
+      cancelAnimationFrame(jumpRaf.current);
+      jumpingTo.current = null;
+    };
   }, [fileCount, oid]);
+
+  useLayoutEffect(() => {
+    const root = scrollRef.current;
+    if (!root || fileCount === 0) return;
+    const update = () => {
+      const heights = stackedHeights(root);
+      const last = heights[heights.length - 1] ?? 0;
+      setEndPad(stackedEndPad(root.clientHeight, last, stackedGap(root)));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(root);
+    for (const el of root.querySelectorAll('[data-multi-index]')) ro.observe(el);
+    return () => ro.disconnect();
+  }, [fileCount, collapsed, loading]);
 
   return (
     <div className="flex h-full flex-col bg-transparent">
@@ -345,7 +371,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
           description="This commit did not change any files."
         />
       ) : (
-        <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-island overflow-y-auto">
           {diffs.map((diff, index) => {
             const key = fileKey(diff);
             return (
@@ -359,6 +385,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
               />
             );
           })}
+          {endPad > 0 && <div aria-hidden className="shrink-0" style={{ height: endPad }} />}
         </div>
       )}
     </div>
