@@ -32,7 +32,7 @@ describe('RelativeTime', () => {
     expect(graph).toContain('contentInsetFor');
     expect(row).toContain('equalWidth={equalDateWidth}');
     expect(row).toContain('data-graph-node="commit"');
-    expect(row).toContain('data-graph-node="merge"');
+    expect(row).toContain("data-graph-node={unpushedNode ? 'unpushed' : 'merge'}");
     expect(row).toContain('data-graph-wrap');
     expect(row).toContain('<Avatar');
   });

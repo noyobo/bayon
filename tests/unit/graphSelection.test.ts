@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sliceBetween } from '../sourceOrder';
 
 const graphStore = readFileSync(
   join(import.meta.dir, '../../apps/desktop/src/features/graph/store.ts'),
@@ -46,8 +47,13 @@ describe('graph initial selection', () => {
       'if (selectedOid !== null && selectedOid !== info.headOid) return;',
     );
     expect(repositoryStore).toContain('useGraph.getState().selectHome();');
-    // Watcher status must not steal mid-session selection.
-    const refreshStatus = repositoryStore.slice(repositoryStore.indexOf('refreshStatus:'));
+    // Watcher status must not steal mid-session selection. Scope to the action body:
+    // `refreshStatus:` also names the interface field, hundreds of lines earlier.
+    const refreshStatus = sliceBetween(
+      repositoryStore,
+      'refreshStatus: async () => {',
+      '  setBusy:',
+    );
     expect(refreshStatus).not.toContain('selectHome');
   });
 });

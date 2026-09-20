@@ -29,4 +29,8 @@ describe('sliceBetween', () => {
   it('rejects an end marker that never follows, rather than widening the region', () => {
     expect(() => sliceBetween('>body<', '<', '>')).toThrow('not after <: >');
   });
+
+  it('looks for the end past the start, so a marker can carry the end character', () => {
+    expect(sliceBetween('x class="a b" y', 'class="a', '"')).toBe('class="a b');
+  });
 });

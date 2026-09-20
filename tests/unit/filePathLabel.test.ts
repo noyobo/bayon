@@ -129,8 +129,9 @@ describe('FilePathLabel (#80)', () => {
       const src = readFileSync(join(desktop, rel), 'utf8');
       expect(src).toContain('PathTipLabel');
       expect(src).toContain('pathTipClassName');
-      expect(src).not.toMatch(/label=\{(?:file|target|diff)\.path\}/);
-      expect(src).not.toMatch(/label=\{file\}/);
+      // Leading space, so a legitimate `aria-label={file.path}` is not read as a Hint label.
+      expect(src).not.toMatch(/\slabel=\{(?:file|target|diff)\.path\}/);
+      expect(src).not.toMatch(/\slabel=\{file\}/);
     }
     expect(readFileSync(join(desktop, 'features/diff/RangeDiffPanel.tsx'), 'utf8')).not.toContain(
       'title={diff.path}',

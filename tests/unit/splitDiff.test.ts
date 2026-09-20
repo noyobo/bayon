@@ -25,6 +25,14 @@ afterEach(() => {
   useUi.getState().setWrapLines(false);
 });
 
+/**
+ * A row's text sits on several nested nodes, so a text query matches each wrapper too.
+ * Keeping the innermost hits leaves one element per rendered occurrence, which is what
+ * "shows on both sides of the split" means.
+ */
+const innermost = (matches: HTMLElement[]) =>
+  matches.filter((el) => !matches.some((other) => other !== el && el.contains(other)));
+
 function file(lines: DiffLine[]): FileDiff {
   const hunk: DiffHunk = {
     header: '@@ -1,3 +1,3 @@',
@@ -141,7 +149,11 @@ describe('split diff rows', () => {
 
     await waitFor(() => expect(view.getByText('12 unmodified lines')).toBeVisible());
     expect(
-      view.getAllByText((_content, element) => element?.textContent === '  onShowPanelDialog() {'),
+      innermost(
+        view.getAllByText(
+          (_content, element) => element?.textContent === '  onShowPanelDialog() {',
+        ),
+      ),
     ).toHaveLength(2);
 
     const complete = expandTextDiffHunk(expanded!, 0, 'down', splitFileLines(text!), 12);
@@ -150,7 +162,17 @@ describe('split diff rows', () => {
       createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
     );
 
-    await waitFor(() => expect(view.getAllByText('EOF')).toHaveLength(2));
+    // The end of the file sits past the first window once every line is expanded, and
+    // inline stacks more rows than split, so reach the tail instead of assuming it paints.
+    const expectEofAtTail = async () => {
+      scroll.scrollTop = 600;
+      await act(async () => {
+        scroll.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+      await waitFor(() => expect(innermost(view.getAllByText('EOF'))).toHaveLength(2));
+    };
+
+    await expectEofAtTail();
     expect(view.queryByRole('button', { name: 'Expand Down' })).toBeNull();
 
     useUi.getState().setDiffView('inline');
@@ -158,21 +180,21 @@ describe('split diff rows', () => {
       createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
     );
 
-    await waitFor(() => expect(view.getAllByText('EOF')).toHaveLength(2));
+    await expectEofAtTail();
 
     useUi.getState().setWrapLines(true);
     view.rerender(
       createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
     );
 
-    await waitFor(() => expect(view.getAllByText('EOF')).toHaveLength(2));
+    await expectEofAtTail();
 
     useUi.getState().setDiffView('split');
     view.rerender(
       createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
     );
 
-    await waitFor(() => expect(view.getAllByText('EOF')).toHaveLength(2));
+    await expectEofAtTail();
   });
 
   it('paints lines below the first window after the scrollport moves', async () => {

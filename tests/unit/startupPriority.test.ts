@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { BranchInfo } from '@angkorgit/core';
-import { dismissBootShell, logFirstPaint } from '../../apps/desktop/src/app/bootTheme';
+import {
+  dismissBootShell,
+  logFirstPaint,
+  resetFirstPaint,
+} from '../../apps/desktop/src/app/bootTheme';
 import { ipc } from '../../apps/desktop/src/core/ipc';
 import { useRepo } from '../../apps/desktop/src/features/repository/store';
 
@@ -84,6 +88,8 @@ describe('startup refresh priority', () => {
 
   it('hands over from the boot shell once, and times it once', async () => {
     document.body.innerHTML = '<div id="boot-shell"></div>';
+    // Another test file may already have spent the once-only paint log.
+    resetFirstPaint();
     const original = console.log;
     const lines: string[] = [];
     console.log = (...args: unknown[]) => {

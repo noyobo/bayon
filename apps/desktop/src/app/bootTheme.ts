@@ -167,6 +167,11 @@ export function rememberWindowChrome(theme: Theme): void {
  */
 let paintLogged = false;
 
+/** Test seam: the latch is module state, shared by every test file in the run. */
+export function resetFirstPaint(): void {
+  paintLogged = false;
+}
+
 export function holdBootShell(): boolean {
   try {
     return new URLSearchParams(window.location.search).get('holdBootShell') === '1';

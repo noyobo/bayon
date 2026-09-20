@@ -3,25 +3,28 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { holdBootShell, logFirstPaint } from '../../apps/desktop/src/app/bootTheme';
 
-describe('holdBootShell', () => {
-  const originalSearch = window.location.search;
+// happy-dom leaves location.search alone for history.replaceState, so the query
+// has to come in through its own seam.
+const happyDom = window as unknown as { happyDOM: { setURL: (url: string) => void } };
+const setSearch = (search: string) => happyDom.happyDOM.setURL(`http://localhost/${search}`);
 
+describe('holdBootShell', () => {
   afterEach(() => {
-    window.history.replaceState({}, '', originalSearch || '/');
+    setSearch('');
     document.getElementById('boot-shell')?.remove();
   });
 
   it('is true only for holdBootShell=1', () => {
-    window.history.replaceState({}, '', '/?holdBootShell=1');
+    setSearch('?holdBootShell=1');
     expect(holdBootShell()).toBe(true);
-    window.history.replaceState({}, '', '/?holdBootShell=0');
+    setSearch('?holdBootShell=0');
     expect(holdBootShell()).toBe(false);
-    window.history.replaceState({}, '', '/');
+    setSearch('');
     expect(holdBootShell()).toBe(false);
   });
 
   it('logFirstPaint keeps the shell when holdBootShell=1', () => {
-    window.history.replaceState({}, '', '/?holdBootShell=1');
+    setSearch('?holdBootShell=1');
     const shell = document.createElement('div');
     shell.id = 'boot-shell';
     document.body.appendChild(shell);

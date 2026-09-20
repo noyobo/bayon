@@ -18,7 +18,8 @@ describe('ADR 0010 — identifier faces (#76)', () => {
     expect(row).toContain('FilePathLabel');
 
     const graph = read('apps/desktop/src/features/graph/GraphRow.tsx');
-    expect(graph).toContain('truncate font-mono">{group.label}');
+    // chipLabel picks the shorthand for remote-only chips; the span renders its result.
+    expect(graph).toContain('truncate font-mono">{label}');
     expect(graph).toContain('truncate font-mono">{top.shorthand}');
 
     const inspector = read('apps/desktop/src/features/inspector/CommitDetails.tsx');

@@ -32,7 +32,7 @@ describe('MultiDiff', () => {
     expect(store).toContain('isSideLaneOid');
     expect(store).toContain('openMultiDiff');
     expect(layout).toContain('MultiDiffPanel');
-    expect(panel).toContain('ipc.diffCommit');
+    expect(panel).toContain('.diffCommit(path, oid)');
     expect(panel).toContain('<DiffViewer');
     expect(panel).toContain('Previous file');
     expect(panel).toContain('Next file');

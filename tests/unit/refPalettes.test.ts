@@ -49,7 +49,7 @@ describe('SwitchBranchPanel', () => {
     const menu = readFileSync(join(root, 'apps/desktop/src/features/menu/menuHandler.ts'), 'utf8');
     expect(menu).toContain("ui.openPalette('merge')");
     expect(menu).toContain("ui.openPalette('rebase')");
-    expect(menu).toContain('confirmDiscardAllUnstaged');
+    expect(menu).toContain('confirmDiscardAllChanges');
     expect(menu).not.toContain('Merge via drag-and-drop');
     const chip = readFileSync(join(root, 'apps/desktop/src/components/BranchChip.tsx'), 'utf8');
     expect(chip).toContain('title-bar-branch-chip');
@@ -139,16 +139,17 @@ describe('ManageWorktreesPanel', () => {
   });
 });
 
+/** The lucide mark on the entry carrying `label`, as a JSX prop or a table row. */
 function iconBeforeLabel(src: string, label: string): string {
   const idx =
-    [`label="${label}"`, `label={\`${label}\`}`]
+    [`label="${label}"`, `label={\`${label}\`}`, `label: '${label}'`]
       .map((needle) => src.indexOf(needle))
       .find((at) => at > -1) ?? -1;
-  expect(idx).toBeGreaterThan(-1);
+  if (idx === -1) throw new Error(`iconBeforeLabel: nothing labelled ${label}`);
   const slice = src.slice(Math.max(0, idx - 160), idx);
-  const match = slice.match(/icon=\{<(\w+)/);
-  expect(match?.[1]).toBeTruthy();
-  return match?.[1] ?? '';
+  const match = slice.match(/icon[=:]\s*\{?<(\w+)/);
+  if (!match) throw new Error(`iconBeforeLabel: no icon ahead of ${label}`);
+  return match[1];
 }
 
 describe('palette command icons', () => {

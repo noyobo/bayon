@@ -56,6 +56,9 @@ export function planRemoteEdits(remotes: RemoteInfo[], drafts: RemoteDraft[]): R
     const name = draft.name.trim();
     const url = draft.url.trim();
     if (!name && !url) continue;
+    // A repo with no remotes opens on one seeded `origin` row. Until a URL is typed
+    // there is nothing to save, so Save is a no-op rather than a complaint.
+    if (!url && remotes.length === 0 && drafts.length === 1) continue;
     if (!name || !url) {
       return { ok: false, error: 'Each remote needs a name and a URL' };
     }
@@ -68,11 +71,6 @@ export function planRemoteEdits(remotes: RemoteInfo[], drafts: RemoteDraft[]): R
     filled.push({ draft, name, url });
   }
 
-  const names = filled.map((row) => row.name);
-  if (new Set(names).size !== names.length) {
-    return { ok: false, error: 'Remote names must be unique' };
-  }
-
   const original = new Map(remotes.map((remote) => [remote.name, remote.url]));
   const keptSaved = new Set(
     filled.map((row) => row.draft.savedName).filter((name): name is string => name != null),
@@ -80,6 +78,24 @@ export function planRemoteEdits(remotes: RemoteInfo[], drafts: RemoteDraft[]): R
   const removed = new Set(
     remotes.filter((remote) => !keptSaved.has(remote.name)).map((remote) => remote.name),
   );
+
+  // Renaming onto a remote that stays names the one in the way; the generic
+  // uniqueness message below cannot, so this runs first.
+  for (const { draft, name } of filled) {
+    if (draft.savedName == null || draft.savedName === name) continue;
+    const taken = remotes.some(
+      (remote) =>
+        remote.name === name && !removed.has(remote.name) && remote.name !== draft.savedName,
+    );
+    if (taken) {
+      return { ok: false, error: `Remote "${name}" already exists` };
+    }
+  }
+
+  const names = filled.map((row) => row.name);
+  if (new Set(names).size !== names.length) {
+    return { ok: false, error: 'Remote names must be unique' };
+  }
 
   const ops: RemoteEditOp[] = [];
   for (const name of removed) {
@@ -90,15 +106,6 @@ export function planRemoteEdits(remotes: RemoteInfo[], drafts: RemoteDraft[]): R
     if (draft.savedName == null) {
       ops.push({ kind: 'add', name, url });
       continue;
-    }
-    if (draft.savedName !== name) {
-      const taken = remotes.some(
-        (remote) =>
-          remote.name === name && !removed.has(remote.name) && remote.name !== draft.savedName,
-      );
-      if (taken) {
-        return { ok: false, error: `Remote "${name}" already exists` };
-      }
     }
     if (draft.savedName !== name || original.get(draft.savedName) !== url) {
       ops.push({ kind: 'edit', from: draft.savedName, name, url });

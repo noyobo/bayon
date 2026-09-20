@@ -150,7 +150,9 @@ export class GraphLayout {
         lane,
         color,
         isMerge: commit.parents.length > 1,
-        hasIncoming: incoming.length > 0,
+        // Only an edge in this node's own lane counts. On a held lane nothing is drawn
+        // above the node, and the real edges beside it are already in `closing`.
+        hasIncoming: !held && incoming.length > 0,
         continues: firstParent !== undefined,
         closing,
         merges,

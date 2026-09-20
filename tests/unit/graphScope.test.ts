@@ -97,8 +97,9 @@ const shorthands = (commits: readonly { refs: { shorthand: string }[] }[]) =>
 describe('demo history honours the scope', () => {
   it('keeps another branch out of a branch that is behind', () => {
     resetDemoHistory();
-    const all = demoHistory({ skip: 0, limit: 60, refs: [] }).commits;
-    const scoped = demoHistory({ skip: 0, limit: 60, refs: BETA }).commits;
+    // Past the fixture's length: a 60-row window capped both sides and hid the gap.
+    const all = demoHistory({ skip: 0, limit: 5000, refs: [] }).commits;
+    const scoped = demoHistory({ skip: 0, limit: 5000, refs: BETA }).commits;
 
     expect(scoped.length).toBeGreaterThan(0);
     expect(scoped.length).toBeLessThan(all.length);

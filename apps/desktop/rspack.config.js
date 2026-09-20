@@ -54,10 +54,6 @@ export default defineConfig({
         __dirname,
         '../../packages/design-system/src/focus.tsx',
       ),
-      '@angkorgit/design-system/select': path.resolve(
-        __dirname,
-        '../../packages/design-system/src/components/Select.tsx',
-      ),
       // Ensure all modules use the same React instance (fixes "Invalid hook call")
       react: path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),

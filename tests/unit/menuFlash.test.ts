@@ -44,7 +44,8 @@ describe('menu flash', () => {
     const globals = readFileSync(join(root, 'apps/desktop/src/app/globals.css'), 'utf8');
 
     expect(helper).toContain('animate-menu-flash');
-    expect(helper).not.toContain('animate-locate');
+    // Quoted, so the doc comment naming what this is *not* does not trip the check.
+    expect(helper).not.toContain("'animate-locate'");
     expect(preset).toContain("'menu-flash'");
     expect(preset).toContain('control-active-a');
     expect(preset).toContain("active: 'hsl(var(--foreground) / var(--control-active-a))'");

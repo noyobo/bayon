@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RecentRepository } from '@angkorgit/core';
 import { startupRepositoryPath } from '../../apps/desktop/src/features/repository/store';
+import { expectOrder } from '../sourceOrder';
+
+const read = (path: string) =>
+  readFileSync(join(import.meta.dir, '../../apps/desktop/src', path), 'utf8');
 
 const recents: RecentRepository[] = [
   { path: '/repos/current', name: 'current', lastOpenedAt: 3 },
@@ -22,7 +26,7 @@ describe('startupRepositoryPath', () => {
 });
 
 describe('startup router gate', () => {
-  const app = readFileSync(join(import.meta.dir, '../../apps/desktop/src/app/App.tsx'), 'utf8');
+  const app = read('app/App.tsx');
 
   it('keeps the page unmounted until the startup entry is known', () => {
     expect(app).toContain('startupEntry');
@@ -39,16 +43,16 @@ describe('startup router gate', () => {
   });
 
   it('mounts /repo against the in-flight open instead of awaiting the refresh', () => {
-    expect(app).toContain('startupRepositoryPath');
-    expect(app).toContain('tipPath');
-    expect(app).toContain("enter('/repo')");
-    // The open starts before the mount (so `opening` is set), and is awaited after.
-    expect(app).toContain('const opened = openRepository(path)');
-    const startup = app.slice(app.indexOf('const tipPath'));
-    expect(startup.indexOf('const opened = openRepository(path)')).toBeLessThan(
-      startup.indexOf("enter('/repo')"),
+    // The open starts inside resolveStartupOpen and rides out on `opened`.
+    const startup = read('app/startupOpen.ts');
+    expect(startup).toContain('startupRepositoryPath');
+    expectOrder(
+      startup,
+      'const tipPath = deps.provisionalPath()',
+      'const tipOpened = tipPath ? deps.openRepository(tipPath) : null',
     );
-    expect(startup.indexOf("enter('/repo')")).toBeLessThan(startup.indexOf('await opened'));
+    // App mounts the page first and awaits the open after, so `opening` is set.
+    expectOrder(app, 'await resolveStartupOpen(', "enter('/repo')", 'await result.opened');
   });
 
   it('does not use Welcome as the catch-all route', () => {
@@ -79,8 +83,6 @@ describe('startup router gate', () => {
 });
 
 describe('first-frame work', () => {
-  const read = (path: string) =>
-    readFileSync(join(import.meta.dir, '../../apps/desktop/src', path), 'utf8');
   const app = read('app/App.tsx');
   const page = read('features/repository/RepositoryPage.tsx');
 
@@ -101,7 +103,7 @@ describe('first-frame work', () => {
   });
 
   it('asks for the recents and the CLI request in one round trip', () => {
-    expect(app).toContain('const [, request] = await Promise.all([');
+    expect(read('app/startupOpen.ts')).toContain('const [, request] = await Promise.all([');
   });
 
   it('keeps Diff, Editor, and framer-motion off the boot chunk', () => {
@@ -153,7 +155,9 @@ describe('boot canvas stylesheet', () => {
   const css = readFileSync(join(import.meta.dir, '../../apps/desktop/src/app/globals.css'), 'utf8');
 
   it('does not paint body with bg-canvas over the boot canvas', () => {
-    expect(css).not.toMatch(/body\s*\{[^}]*@apply[^}]*bg-canvas/s);
+    // Strip comments first: the rule's own "do not @apply bg-canvas here" note matched.
+    const declarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(declarations).not.toMatch(/body\s*\{[^}]*@apply[^}]*bg-canvas/);
     expect(css).toContain('var(--boot-canvas, #0e0b08)');
   });
 });

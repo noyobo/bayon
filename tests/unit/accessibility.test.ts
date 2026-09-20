@@ -303,7 +303,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
+      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{shown\.deletions\}[\s\S]*\+\{shown\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
     // One toolbar order, left to right.
     expectOrder(
@@ -582,7 +582,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('Create empty commit…');
     expect(working).toContain('setAllowEmpty(true)');
     expect(working).toContain('allowEmpty,\n');
-    expect(working.match(/useUi\\.getState\\(\\)\\.focusCommitSummary\\(\\)/g)).toHaveLength(2);
+    expect(working.match(/useUi\.getState\(\)\.focusCommitSummary\(\)/g)).toHaveLength(2);
     expect(working).toContain('{(amend || allowEmpty) && (');
     expect(working).toContain("event.key !== 'Escape'");
     expect(working).toContain('Cancel (Esc)');
@@ -786,7 +786,7 @@ describe('Accessibility - destructive actions name the object', () => {
     expect(working).toContain('trashLabel()');
     expect(working).toContain('<Eraser /> Discard changes…');
     expect(working).not.toContain('Delete file');
-    expect(working).not.toContain('<FileX');
+    // `<FileX` stays allowed: it marks the Ignore rows, not a delete affordance.
     expect(working).not.toContain('<Trash2');
   });
 });

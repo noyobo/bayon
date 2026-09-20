@@ -24,12 +24,13 @@ export function expectOrder(source: string, ...needles: readonly string[]): void
 /**
  * The region of `source` from `start` up to `end`, with both markers required.
  * A missing end marker turns `slice(n, -1)` into nearly the whole file, so the
- * scoped assertions that follow would pass against unrelated code.
+ * scoped assertions that follow would pass against unrelated code. `end` is looked
+ * for past `start`, so a marker like `className="x` cannot end on its own quote.
  */
 export function sliceBetween(source: string, start: string, end: string): string {
   const from = source.indexOf(start);
   if (from === -1) throw new Error(`sliceBetween: not in source: ${start}`);
-  const to = source.indexOf(end, from);
+  const to = source.indexOf(end, from + start.length);
   if (to === -1) throw new Error(`sliceBetween: not after ${start}: ${end}`);
   return source.slice(from, to);
 }

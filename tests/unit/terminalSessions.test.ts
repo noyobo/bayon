@@ -14,6 +14,7 @@ import {
   type TerminalSession,
   type TerminalTab,
 } from '../../apps/desktop/src/features/terminal/sessions';
+import { sliceBetween } from '../sourceOrder';
 
 // Mock IPC module
 mock.module('@/core/ipc', () => ({
@@ -267,8 +268,10 @@ describe('terminal sessions', () => {
       expect(src).toContain('terminal.clearSelection()');
       expect(src).toContain('<Copy /> Copy');
       expect(src).toContain('<ClipboardPaste /> Paste');
-      expect(src).not.toMatch(/DropdownMenuItem[^>]*>[\s\S]*Select all/);
-      expect(src).not.toMatch(/DropdownMenuItem[^>]*>[\s\S]*Clear terminal/);
+      // Scoped to the menu: the loose form matched the `DropdownMenuItem` import line.
+      const contextMenu = sliceBetween(src, '<ContextMenu', '</ContextMenu>');
+      expect(contextMenu).not.toContain('Select all');
+      expect(contextMenu).not.toContain('Clear terminal');
     });
   });
 

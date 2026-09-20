@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { issueHref, issueNumbers, splitIssueRefs, stripTrailingIssueParens } from '@angkorgit/core';
+import { expectOrder } from '../sourceOrder';
 
 describe('splitIssueRefs', () => {
   it('keeps plain text as one part', () => {
@@ -126,7 +127,7 @@ describe('issue link routing', () => {
       join(import.meta.dir, '../../apps/desktop/src/features/forge/BrowserView.tsx'),
       'utf8',
     );
-    expect(workspace).toContain('if (browserView) return <BrowserView target={browserView} />');
+    expectOrder(workspace, 'if (browserView)', '<BrowserView target={browserView} />');
     expect(browser).toContain('<TabStrip');
     expect(browser).toContain('items={target.tabs.map');
     expect(browser).toContain('onClose={closeTab}');

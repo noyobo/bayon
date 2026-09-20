@@ -117,7 +117,9 @@ describe('Hint tooltip precision', () => {
       join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(diffPanel).toMatch(/label=\{target\.path\}[\s\S]*?side="left"[\s\S]*?align="start"/);
+    expect(diffPanel).toMatch(
+      /<PathTipLabel path=\{target\.path\}[\s\S]*?side="left"[\s\S]*?align="start"/,
+    );
   });
 
   it('places inspector file-list path tips right/start so they do not fall back over sibling rows', () => {
@@ -129,7 +131,12 @@ describe('Hint tooltip precision', () => {
       join(root, 'apps/desktop/src/features/inspector/CommitDetails.tsx'),
       'utf8',
     );
-    expect(working).toMatch(/label=\{file\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/);
-    expect(details).toMatch(/label=\{diff\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/);
+    // `<PathTipLabel`, not a bare `label={…}`: the latter also matched `aria-label`.
+    expect(working).toMatch(
+      /<PathTipLabel path=\{file\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/,
+    );
+    expect(details).toMatch(
+      /<PathTipLabel path=\{diff\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/,
+    );
   });
 });

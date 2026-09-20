@@ -39,6 +39,6 @@ describe('ToggleButton', () => {
     expect(graph).toContain('Scroll to HEAD');
     expect(graph).not.toContain('Scroll to selection');
     expect(graph).toContain('onClick={refreshGraph}');
-    expect(graph).toContain('<Kbd>{modKey()}</Kbd>');
+    expect(graph).toContain('>{modKey()}</Kbd>');
   });
 });

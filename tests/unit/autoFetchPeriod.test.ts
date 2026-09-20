@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { autoFetchPeriodLabel } from '@/shared/utils';
+import { sliceBetween } from '../sourceOrder';
 
 describe('autoFetchPeriodLabel', () => {
   it('is null when auto-fetch is off', () => {
@@ -31,7 +32,8 @@ describe('last-fetched wiring', () => {
     );
     expect(src).toContain('lastFetchedAt: Record<string, number>');
     expect(src).toContain('markFetched:');
-    const close = src.slice(src.indexOf('close: () =>'), src.indexOf('refresh: async'));
+    // Scope to the action body: `close: () =>` also names the interface field above.
+    const close = sliceBetween(src, 'close: () =>\n    set({', '  refresh: async');
     expect(close).not.toContain('lastFetchedAt');
   });
 });

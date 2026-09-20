@@ -2202,6 +2202,8 @@ export function demoCommitFiles(oid?: string): CommitFileInfo[] {
     deletions: i % 4 === 1 ? 0 : (i % 5) + 1,
   }));
   const largeDelete = isLargeDeleteCommit(oid);
+  // One commit cannot touch a path twice, so the generated filler yields to a real
+  // diff on the same path — otherwise blame reads the wrong status for it.
   const files = [
     ...demoCommitDiff(oid)
       .filter((diff) => !largeDelete || diff.path !== DEMO_LARGE_DELETE_PATH)
@@ -2215,7 +2217,7 @@ export function demoCommitFiles(oid?: string): CommitFileInfo[] {
         deletions: diff.deletions,
       })),
     ...extra,
-  ];
+  ].filter((file, i, all) => all.findIndex((other) => other.path === file.path) === i);
   if (largeDelete) {
     files.unshift({
       path: DEMO_LARGE_DELETE_PATH,

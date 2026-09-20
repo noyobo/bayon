@@ -2,16 +2,18 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { sliceBetween } from '../sourceOrder';
+
 const read = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
 
 describe('focus indicators inside clipped controls', () => {
   it('gives raw controls an inset fallback instead of browser outlines', () => {
     const globals = read('apps/desktop/src/app/globals.css');
 
-    expect(globals).toContain(
-      ':where(button, a[href], [role="button"][tabindex="0"]):focus-visible',
-    );
+    expect(globals).toContain(':where(button, [role="button"][tabindex="0"]):focus-visible');
     expect(globals).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
+    // Links are their own rule: an inset frame would cover inline link glyphs.
+    expect(globals).toContain(':where(a[href]):focus-visible');
   });
 
   it('keeps shared non-editable controls inside their own bounds', () => {
@@ -50,7 +52,10 @@ describe('focus indicators inside clipped controls', () => {
     expect(diffSearch).toContain('focus-within:ring-primary/15');
     expect(remotes).toContain('focus-within:ring-primary/15');
     expect(terminal).not.toContain('focus-within:ring-inset');
-    expect(terminal).toContain('className="terminal-host min-h-0 flex-1 p-1.5 outline-none"');
+    // The inset lives on the host element, not in .terminal-host, whatever else it sizes with.
+    const host = sliceBetween(terminal, 'className="terminal-host', '"');
+    expect(host).toContain('p-1.5');
+    expect(host).toContain('outline-none');
     expect(globals.match(/\.terminal-host \{([^}]*)\}/)?.[1]).not.toContain('padding');
   });
 
