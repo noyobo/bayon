@@ -67,6 +67,10 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           ref={setRefs}
           value={value}
           autoFocus={autoFocus}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
           aria-label={ariaLabel ?? placeholder.replace(/…$/, '')}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}

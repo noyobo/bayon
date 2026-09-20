@@ -107,6 +107,7 @@ describe('settings search', () => {
     expect(dialog).toContain("e.key !== 'Enter'");
     expect(dialog).toContain('firstSettingsHit');
     expect(dialog).toContain('scrollAndFlash');
+    expect(dialog).toContain('targetFullyVisible');
     expect(dialog).toContain('animate-locate');
     expect(card).toContain('data-setting-id={settingId}');
     for (const item of SETTING_SEARCH_ITEMS) {

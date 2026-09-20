@@ -864,6 +864,12 @@ function flashLocate(el: HTMLElement): void {
   el.addEventListener('animationend', () => el.classList.remove('animate-locate'), { once: true });
 }
 
+function targetFullyVisible(root: HTMLElement, target: HTMLElement): boolean {
+  const r = root.getBoundingClientRect();
+  const t = target.getBoundingClientRect();
+  return t.top >= r.top - 1 && t.bottom <= r.bottom + 1;
+}
+
 function scrollAndFlash(
   root: HTMLElement,
   target: HTMLElement,
@@ -871,24 +877,34 @@ function scrollAndFlash(
   onFlash: () => void,
 ): void {
   cleanup.current?.();
-  const top =
-    target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
   const flash = () => {
     onFlash();
     flashLocate(target);
   };
-  if (Math.abs(root.scrollTop - top) < 2) {
+  // Already on screen (ssh after filter): flash now. Waiting for scrollend misses
+  // the highlight when WebKit no-ops a scrollTo that cannot move.
+  if (targetFullyVisible(root, target)) {
     flash();
     return;
   }
+  const top =
+    target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
   root.scrollTo({ top, behavior: 'smooth' });
+  let done = false;
   const finish = () => {
+    if (done) return;
+    done = true;
     root.removeEventListener('scrollend', finish);
+    window.clearTimeout(timer);
     cleanup.current = null;
     flash();
   };
+  const timer = window.setTimeout(finish, 400);
   root.addEventListener('scrollend', finish);
-  cleanup.current = () => root.removeEventListener('scrollend', finish);
+  cleanup.current = () => {
+    root.removeEventListener('scrollend', finish);
+    window.clearTimeout(timer);
+  };
 }
 
 export function SettingsDialog() {
