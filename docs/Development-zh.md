@@ -10,6 +10,7 @@
 
 - Node 20+，包管理器 **bun**（`packageManager` 已钉死版本）
 - [rustup](https://rustup.rs) 的稳定版 Rust
+- 本机有 `sccache` 时，`make start` / `make build-app` / `make release-mac` 会设 `RUSTC_WRAPPER`（不改全局 cargo config）。直接在 `src-tauri` 里跑 `cargo` 不会走缓存
 - Tauri v2 系统依赖见 [官方列表](https://v2.tauri.app/start/prerequisites/)：
   - **macOS**：Xcode Command Line Tools
   - **Linux**：`libwebkit2gtk-4.1-dev` 等

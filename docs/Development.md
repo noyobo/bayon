@@ -15,6 +15,7 @@
 
 - Node 20+ and pnpm 10+ (`corepack enable` — the repo pins the exact version via `packageManager`)
 - Rust stable via [rustup](https://rustup.rs)
+- If `sccache` is on `PATH`, `make start` / `make build-app` / `make release-mac` set `RUSTC_WRAPPER` (they do not touch `~/.cargo/config.toml`). Plain `cargo` in `src-tauri` does not
 - Tauri v2 system dependencies — see the [official list](https://v2.tauri.app/start/prerequisites/):
   - **macOS**: Xcode command line tools
   - **Linux**: `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libdbus-1-dev`
