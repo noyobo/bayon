@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Clean Working Copy actions fit on one row.** Footer buttons read Amend… and Empty commit…; hover and the accessible name keep the full phrasing.
+
 - **Product rename to Bayon.** App name, menus, bundle id (`dev.bayon`), packages (`@bayon/*`), CLI shim (`bayon`), boot globals (`__BAYON_*`), and a new cruciform four-face logo. Keyring service is now `Bayon` (re-save forge tokens / AI keys). Slogan: *Git, without the rest.*
 
 - **Default theme follows the system.** First launch uses the Angkor Era pair (`angkor-dawn` / `angkor-dusk`) matched to `prefers-color-scheme`, including the pre-JS boot canvas. Locked dark is no longer the fresh-install default.

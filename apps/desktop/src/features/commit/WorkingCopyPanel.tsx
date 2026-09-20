@@ -1012,29 +1012,35 @@ export function WorkingCopyPanel() {
         !allowEmpty &&
         repo?.state !== 'merge' ? (
         <div className="flex shrink-0 flex-wrap items-center gap-1 border-t border-border-subtle px-3 py-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted"
-            onClick={() => {
-              setAmend(true);
-              useUi.getState().focusCommitSummary();
-            }}
-          >
-            <MessageCircleReply className="size-3" /> Amend last commit…
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted"
-            onClick={() => {
-              setAmend(false);
-              setAllowEmpty(true);
-              useUi.getState().focusCommitSummary();
-            }}
-          >
-            <MessageCirclePlus className="size-3" /> Create empty commit…
-          </Button>
+          <Hint label="Amend last commit">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted"
+              aria-label="Amend last commit"
+              onClick={() => {
+                setAmend(true);
+                useUi.getState().focusCommitSummary();
+              }}
+            >
+              <MessageCircleReply className="size-3" /> Amend…
+            </Button>
+          </Hint>
+          <Hint label="Create empty commit">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted"
+              aria-label="Create empty commit"
+              onClick={() => {
+                setAmend(false);
+                setAllowEmpty(true);
+                useUi.getState().focusCommitSummary();
+              }}
+            >
+              <MessageCirclePlus className="size-3" /> Empty commit…
+            </Button>
+          </Hint>
         </div>
       ) : showCommitBox || amend || allowEmpty ? (
         <div
