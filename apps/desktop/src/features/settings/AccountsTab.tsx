@@ -20,7 +20,6 @@ import {
 import {
   AlertTriangle,
   CheckCircle2,
-  ExternalLink,
   Globe,
   KeyRound,
   MoreHorizontal,
@@ -510,7 +509,7 @@ export function AccountsTab() {
               <KeyRound className="size-3.5 text-primary" />
               {accounts.length === 0 ? 'Connect your first account' : 'Add account'}
             </p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 items-end gap-3">
               <Field label="Provider">
                 <Select value={provider} onValueChange={(v) => changeProvider(v as ProviderKind)}>
                   <SelectTrigger>
@@ -556,10 +555,10 @@ export function AccountsTab() {
                   tokenPage ? (
                     <button
                       type="button"
-                      className="flex items-center gap-1 rounded px-1 py-0.5 text-primary hover:underline"
+                      className="text-primary hover:underline"
                       onClick={() => void openExternal(tokenPage)}
                     >
-                      Create one on {preset.label} <ExternalLink className="size-3" />
+                      Create one on {preset.label}
                     </button>
                   ) : undefined
                 }

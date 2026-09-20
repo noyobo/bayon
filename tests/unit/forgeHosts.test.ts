@@ -24,14 +24,19 @@ describe('forge host mapping setting', () => {
     );
   });
 
-  it('edits the map from Settings → Git and re-reads the remote', () => {
+  it('edits the map from Settings → Authentication, next to Accounts', () => {
     const settings = read('apps/desktop/src/features/settings/SettingsDialog.tsx');
     expect(settings).toContain('title="Forge hosts"');
     expect(settings).toContain('useForge.getState().load(true)');
     expect(settings).toContain('aria-label="Host to map"');
+    expect(settings).toContain('label="Host"');
+    expect(settings).toContain('label="Forge"');
+    expect(settings).toContain('aria-label="Add host"');
+    expect(settings).toContain('title="Unrecognized hosts"');
     expect(settings).toContain('label="Forge for unrecognized hosts"');
     expect(settings).toContain('label={`Forge for ${mapped}`}');
     expect(settings).toContain('aria-label={`Remove ${mapped}`}');
-    expectOrder(settings, "visibleSection === 'git'", '<ForgeHostsCard />');
+    expect(settings).toContain('accountKinds.get(mapped) !== mappedKind');
+    expectOrder(settings, "visibleSection === 'accounts'", '<AccountsTab />', '<ForgeHostsCard />');
   });
 });

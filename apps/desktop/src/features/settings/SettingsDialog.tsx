@@ -127,8 +127,7 @@ const SECTIONS: Array<{
   {
     id: 'git',
     label: 'Git',
-    description:
-      'Auto fetch, pull requests, forge hosts, command line, identity, profiles and diagnostic log',
+    description: 'Auto fetch, pull requests, command line, identity, profiles and diagnostic log',
     icon: User,
   },
   {
@@ -140,7 +139,8 @@ const SECTIONS: Array<{
   {
     id: 'accounts',
     label: 'Authentication',
-    description: 'https:// remotes use accounts · git@ remotes use SSH keys',
+    description:
+      'https:// remotes use accounts · git@ remotes use SSH keys · map a self-hosted host without a token',
     icon: GithubIcon,
   },
   {
@@ -709,18 +709,27 @@ bayon clone [-b branch] <url>`}
   );
 }
 
+function forgeKindFromProvider(provider: string): ForgeKind | null {
+  if (provider === 'github') return 'github';
+  if (provider === 'gitlab' || provider === 'gitlab-self') return 'gitlab';
+  if (provider === 'bitbucket') return 'bitbucket';
+  return null;
+}
+
 function ForgeKindSelect({
   value,
   label,
   onChange,
+  triggerClassName,
 }: {
   value: ForgeKind;
   label: string;
   onChange: (kind: ForgeKind) => void;
+  triggerClassName?: string;
 }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as ForgeKind)}>
-      <SelectTrigger className="h-8 w-40 shrink-0" aria-label={label}>
+      <SelectTrigger className={cn('h-8 w-40 shrink-0', triggerClassName)} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -740,10 +749,29 @@ function ForgeHostsCard() {
   const setForgeHost = useSettings((s) => s.setForgeHost);
   const removeForgeHost = useSettings((s) => s.removeForgeHost);
   const setUnknownForgeKind = useSettings((s) => s.setUnknownForgeKind);
+  const accounts = useAccounts((s) => s.accounts);
   const [host, setHost] = useState('');
   const [kind, setKind] = useState<ForgeKind>('gitlab');
 
-  const entries = Object.entries(forgeHosts).sort(([a], [b]) => a.localeCompare(b));
+  useEffect(() => {
+    void useAccounts
+      .getState()
+      .load()
+      .catch(() => undefined);
+  }, []);
+
+  const accountKinds = new Map<string, ForgeKind>();
+  for (const account of accounts) {
+    const accountKind = forgeKindFromProvider(account.provider);
+    const accountHost = normalizeForgeHost(account.host);
+    if (accountKind && accountHost && !accountKinds.has(accountHost)) {
+      accountKinds.set(accountHost, accountKind);
+    }
+  }
+
+  const extraEntries = Object.entries(forgeHosts)
+    .filter(([mapped, mappedKind]) => accountKinds.get(mapped) !== mappedKind)
+    .sort(([a], [b]) => a.localeCompare(b));
   const cleanHost = normalizeForgeHost(host);
 
   // Links and the create action are parsed on render, so re-read the remote after a change.
@@ -760,20 +788,10 @@ function ForgeHostsCard() {
     <SettingCard
       settingId="forge-hosts"
       title="Forge hosts"
-      description="A remote's hostname usually says whether it is GitHub, GitLab, or Bitbucket. Map the instances it does not — a self-hosted GitLab on your own domain — and pick what every other host counts as."
-      action={
-        <ForgeKindSelect
-          value={unknownForgeKind}
-          label="Forge for unrecognized hosts"
-          onChange={(next) => {
-            setUnknownForgeKind(next);
-            reparse();
-          }}
-        />
-      }
+      description="Map a self-hosted host when you use SSH and have no account. A connected account already declares the forge — do not map that host again. Unrecognized hosts default to GitLab."
     >
-      <div className="flex flex-col gap-2">
-        {entries.map(([mapped, mappedKind]) => (
+      <div className="flex flex-col gap-3">
+        {extraEntries.map(([mapped, mappedKind]) => (
           <div key={mapped} className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate font-mono text-xs">{mapped}</span>
             <ForgeKindSelect
@@ -799,27 +817,50 @@ function ForgeHostsCard() {
             </Hint>
           </div>
         ))}
-        <div className="flex items-center gap-2">
-          <Input
-            value={host}
-            onChange={(e) => setHost(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                add();
-              }
-            }}
-            placeholder="code.example.com"
-            aria-label="Host to map"
-            className="h-8 min-w-0 flex-1 font-mono text-xs"
-          />
-          <ForgeKindSelect value={kind} label="Forge for the host being added" onChange={setKind} />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
+          <Field label="Host">
+            <Input
+              value={host}
+              onChange={(e) => setHost(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  add();
+                }
+              }}
+              placeholder="code.example.com"
+              aria-label="Host to map"
+              className="h-8 font-mono text-xs"
+            />
+          </Field>
+          <Field label="Forge">
+            <ForgeKindSelect
+              value={kind}
+              label="Forge for the host being added"
+              onChange={setKind}
+              triggerClassName="w-full"
+            />
+          </Field>
           <Hint label={cleanHost ? `Map ${cleanHost}` : 'Enter a host first'}>
-            <Button size="sm" disabled={!cleanHost} onClick={add}>
-              Add
+            <Button disabled={!cleanHost} onClick={add} aria-label="Add host">
+              Add host
             </Button>
           </Hint>
         </div>
+        <SettingRow
+          title="Unrecognized hosts"
+          description="When the hostname does not say which forge it is, and there is no mapping or account."
+          control={
+            <ForgeKindSelect
+              value={unknownForgeKind}
+              label="Forge for unrecognized hosts"
+              onChange={(next) => {
+                setUnknownForgeKind(next);
+                reparse();
+              }}
+            />
+          }
+        />
       </div>
     </SettingCard>
   );
@@ -1436,8 +1477,6 @@ export function SettingsDialog() {
                       }
                     />
 
-                    <ForgeHostsCard />
-
                     <CliToolCard />
 
                     <SettingCard
@@ -1814,6 +1853,7 @@ export function SettingsDialog() {
                 {!noMatches && visibleSection === 'accounts' && (
                   <div className="flex flex-col gap-4">
                     <AccountsTab />
+                    <ForgeHostsCard />
                     <CredentialHelperCard />
                     <SshCard />
                   </div>

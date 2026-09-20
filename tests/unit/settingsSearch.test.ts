@@ -20,14 +20,14 @@ const SECTIONS: SettingsSectionMeta[] = [
   {
     id: 'git',
     label: 'Git',
-    description:
-      'Auto fetch, pull requests, forge hosts, command line, identity, profiles and diagnostic log',
+    description: 'Auto fetch, pull requests, command line, identity, profiles and diagnostic log',
   },
   { id: 'integrations', label: 'Integrations', description: 'External editor and shell' },
   {
     id: 'accounts',
     label: 'Authentication',
-    description: 'https:// remotes use accounts · git@ remotes use SSH keys',
+    description:
+      'https:// remotes use accounts · git@ remotes use SSH keys · map a self-hosted host without a token',
   },
   { id: 'ai', label: 'AI Assistant', description: 'Provider, connection and message style' },
   { id: 'shortcuts', label: 'Shortcuts', description: 'Keyboard reference' },
