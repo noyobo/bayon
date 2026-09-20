@@ -1,8 +1,8 @@
 import type { FileDiff } from '@bayon/core';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { toast } from 'sonner';
 import { useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 
 interface CaretState {
   layer: HTMLElement;
@@ -26,9 +26,8 @@ export function diffText(diff: FileDiff, side: DiffSide): string {
 
 function copySide(diff: FileDiff, side: DiffSide): void {
   const text = diffText(diff, side);
-  void navigator.clipboard.writeText(text);
   const lines = text.length === 0 ? 0 : text.split('\n').length;
-  toast.success(`Copied ${lines} line${lines === 1 ? '' : 's'} (${side} text)`);
+  void copyToClipboard(text, `Copied ${lines} line${lines === 1 ? '' : 's'} (${side} text)`);
 }
 
 const isEditableTarget = (): boolean => {

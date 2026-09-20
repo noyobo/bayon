@@ -1,6 +1,7 @@
 import { Button, Logo } from '@bayon/design-system';
 import { AlertTriangle, ClipboardCopy, RotateCcw } from 'lucide-react';
 import { Component, type ReactNode } from 'react';
+import { copyToClipboard } from '@/shared/opFeedback';
 
 interface State {
   error: Error | null;
@@ -19,7 +20,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   private copyDetails = () => {
     const { error } = this.state;
-    void navigator.clipboard.writeText(
+    void copyToClipboard(
       `Bayon error report\n\n${error?.name}: ${error?.message}\n\n${error?.stack ?? ''}`,
     );
   };

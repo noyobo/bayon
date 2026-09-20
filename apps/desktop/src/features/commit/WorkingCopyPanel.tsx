@@ -93,6 +93,7 @@ import {
 } from '@/features/ui/fileViewFollow';
 import { firstFileOpenDecision } from '@/features/ui/firstFileOpen';
 import { focusRequests, useUi } from '@/features/ui/store';
+import { playSystemSound } from '@/shared/opFeedback';
 import { trashLabel } from '@/shared/utils';
 import { useCommitDraft } from './store';
 
@@ -437,6 +438,8 @@ export function WorkingCopyPanel() {
             ? `"${file}" is a submodule — open it as its own repository to discard the changes inside it.`
             : `Could not discard "${file}" — the change is still present.`,
         );
+      } else {
+        playSystemSound('item-deleted');
       }
     } catch (error) {
       toast.error(`Discard failed: ${(error as { message?: string }).message ?? error}`);

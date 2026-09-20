@@ -21,6 +21,7 @@ import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { isMac, modKey } from '@/shared/utils';
 import {
@@ -258,7 +259,7 @@ function TerminalPanelBody() {
     repoPath && activeTabId ? getTab(repoPath, activeTabId)?.session : undefined;
   const copySelection = () => {
     const text = activeSession()?.terminal.getSelection() ?? '';
-    if (text) void navigator.clipboard.writeText(text);
+    if (text) void copyToClipboard(text);
   };
   const paste = async () => {
     const session = activeSession();
@@ -283,7 +284,7 @@ function TerminalPanelBody() {
     terminal.selectAll();
     const text = terminal.getSelection();
     terminal.clearSelection();
-    if (text) void navigator.clipboard.writeText(text);
+    if (text) void copyToClipboard(text);
     terminal.focus();
   };
   const clearTerminal = () => {

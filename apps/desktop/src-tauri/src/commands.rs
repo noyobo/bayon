@@ -1248,6 +1248,12 @@ pub fn boot_tabs_set(app: AppHandle, tabs: Vec<String>) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// Play a FreeDesktop-style system sound. Unknown names are ignored.
+#[tauri::command]
+pub fn play_system_sound(name: String) {
+    crate::core::sound::play(&name);
+}
+
 #[cfg(test)]
 mod tests {
     use super::browser_view_url;

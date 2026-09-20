@@ -79,6 +79,7 @@ import { fileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
 import { graphHasWipRow } from '@/features/ui/workspaceNavigation';
 import { whenIdle } from '@/shared/idle';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { modKey } from '@/shared/utils';
@@ -1284,8 +1285,7 @@ export function CommitGraph() {
           )}
           <DropdownMenuItem
             onClick={() => {
-              void navigator.clipboard.writeText(refMenu.ref.shorthand);
-              toast.success('Name copied');
+              void copyToClipboard(refMenu.ref.shorthand, 'Name copied');
             }}
           >
             <Copy /> Copy name

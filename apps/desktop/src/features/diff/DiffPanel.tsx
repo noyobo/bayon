@@ -43,6 +43,7 @@ import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
+import { copyToClipboard, playSystemSound } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffFileSize } from './DiffFileSize';
@@ -381,6 +382,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     try {
       await op();
       await refreshStatus();
+      if (label.startsWith('Discard')) playSystemSound('item-deleted');
     } catch (error) {
       toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
     }
@@ -831,8 +833,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           {lineMenu.selection && (
             <DropdownMenuItem
               onClick={() => {
-                void navigator.clipboard.writeText(lineMenu.selection);
-                toast.success('Copied');
+                void copyToClipboard(lineMenu.selection, 'Copied');
               }}
             >
               <Copy /> Copy
@@ -840,8 +841,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           )}
           <DropdownMenuItem
             onClick={() => {
-              void navigator.clipboard.writeText(lineMenu.info.line.content);
-              toast.success('Line copied');
+              void copyToClipboard(lineMenu.info.line.content, 'Line copied');
             }}
           >
             <Copy /> Copy line

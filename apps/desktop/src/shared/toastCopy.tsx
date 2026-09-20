@@ -1,6 +1,12 @@
 import { buttonVariants, cn } from '@bayon/design-system';
 import { Copy } from 'lucide-react';
 import { type ExternalToast, toast } from 'sonner';
+import {
+  copyToClipboard,
+  playSystemSound,
+  type SoundToastData,
+  toastSoundKind,
+} from '@/shared/opFeedback';
 
 export function toastCopyText(message: unknown, description?: unknown): string {
   const parts = [plain(message), plain(description)].filter(Boolean);
@@ -49,17 +55,25 @@ function withCopy(fn: ToastFn): ToastFn {
           </span>
         ),
         onClick: () => {
-          void navigator.clipboard.writeText(text);
+          void copyToClipboard(text);
         },
       },
     });
   };
 }
 
+function withSound(fn: ToastFn, kind: 'success' | 'warning' | 'error' | 'info'): ToastFn {
+  return (message, data) => {
+    const sound = toastSoundKind(kind);
+    if (sound && !(data as SoundToastData | undefined)?.noSound) playSystemSound(sound);
+    return fn(message, data);
+  };
+}
+
 export function installToastCopy(): void {
-  toast.error = withCopy(toast.error) as typeof toast.error;
-  toast.warning = withCopy(toast.warning) as typeof toast.warning;
+  toast.error = withCopy(withSound(toast.error, 'error')) as typeof toast.error;
+  toast.warning = withCopy(withSound(toast.warning, 'warning')) as typeof toast.warning;
   toast.info = withCopy(toast.info) as typeof toast.info;
-  toast.success = withCopy(toast.success) as typeof toast.success;
+  toast.success = withCopy(withSound(toast.success, 'success')) as typeof toast.success;
   toast.message = withCopy(toast.message) as typeof toast.message;
 }

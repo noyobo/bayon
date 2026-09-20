@@ -21,6 +21,7 @@ import { useGraph } from '@/features/graph/store';
 import { showsWip, useRepo } from '@/features/repository/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useUi } from '@/features/ui/store';
+import { copyToClipboard, notifyDeleted } from '@/shared/opFeedback';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { isMac } from '@/shared/utils';
 import { PaletteItem, PaletteShell } from './PaletteShell';
@@ -128,7 +129,7 @@ export function ManageWorktreesPanel() {
     killTerminalSession(wt.path);
     try {
       await ipc.worktreeRemove(main.path, wt.name, dirty);
-      toast.success(`Removed worktree ${wt.name}`);
+      notifyDeleted(`Removed worktree ${wt.name}`);
       await useRepo.getState().refresh();
       await useGraph.getState().reload(main.path);
       close();
@@ -269,8 +270,7 @@ export function ManageWorktreesPanel() {
             icon={<Copy />}
             label="Copy path"
             onSelect={() => {
-              void navigator.clipboard.writeText(mode.worktree.path);
-              toast.success('Path copied');
+              void copyToClipboard(mode.worktree.path, 'Path copied');
             }}
           />
           {!mode.worktree.isMain && (

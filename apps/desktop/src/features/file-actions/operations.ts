@@ -4,6 +4,7 @@ import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { openInChosenEditor } from '@/features/settings/editors';
 import { type ExternalEditor, externalEditorLabel } from '@/features/settings/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { fileManagerLabel } from '@/shared/utils';
 
 /**
@@ -74,8 +75,7 @@ export async function copyAbsolutePathAction(ctx: FileActionContext): Promise<vo
   void logger.click('copy-absolute-path', source);
 
   const fullPath = `${repoPath}/${filePath}`;
-  await navigator.clipboard.writeText(fullPath);
-  toast.success('Absolute path copied');
+  await copyToClipboard(fullPath, 'Absolute path copied');
 }
 
 /**
@@ -85,8 +85,7 @@ export async function copyRelativePathAction(ctx: FileActionContext): Promise<vo
   const { filePath, source } = ctx;
   void logger.click('copy-relative-path', source);
 
-  await navigator.clipboard.writeText(filePath);
-  toast.success('Relative path copied');
+  await copyToClipboard(filePath, 'Relative path copied');
 }
 
 /**

@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
+import { notifyDeleted } from '@/shared/opFeedback';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { trashLabel } from '@/shared/utils';
 import { useGraph } from '../graph/store';
@@ -408,7 +409,7 @@ export async function discardAllChanges(path: string): Promise<void> {
       );
       return;
     }
-    if (before > 0) toast.success(`Discarded ${before} change${before === 1 ? '' : 's'}`);
+    if (before > 0) notifyDeleted(`Discarded ${before} change${before === 1 ? '' : 's'}`);
   } catch (error) {
     toast.error(`Discard all failed: ${(error as { message?: string }).message ?? error}`);
   } finally {

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ipc, isTauri, listen, openExternal } from '@/core/ipc';
 import { useSettings } from '@/features/settings/store';
 import { type BrowserViewTarget, useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 
 const WEBVIEW_LABEL = 'browser-view';
 
@@ -220,8 +221,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
               size="icon-sm"
               aria-label="Copy error"
               onClick={() => {
-                void navigator.clipboard.writeText(error);
-                toast.success('Copied');
+                void copyToClipboard(error, 'Copied');
               }}
             >
               <Copy className="size-3.5" />

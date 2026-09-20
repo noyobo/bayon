@@ -31,6 +31,7 @@ import { appVersion, ipc, pickDirectory, startWindowDrag } from '@/core/ipc';
 import { SettingEmpty } from '@/features/settings/SettingCard';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { useListFocus } from '@/shared/useListFocus';
 import { isMac } from '@/shared/utils';
 import { CloneDialog } from './CloneDialog';
@@ -323,8 +324,7 @@ export function WelcomePage() {
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
-              void navigator.clipboard.writeText(menu.repo.path);
-              toast.success('Path copied');
+              void copyToClipboard(menu.repo.path, 'Path copied');
             }}
           >
             <Copy /> Copy path

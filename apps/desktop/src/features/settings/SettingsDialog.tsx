@@ -76,6 +76,7 @@ import { getAiProvider } from '@/features/ai/client';
 import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { modKey } from '@/shared/utils';
 import { AccountsTab, providerIcon } from './AccountsTab';
 import { useAccounts } from './accounts';
@@ -119,7 +120,7 @@ const SECTIONS: Array<{
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, accent color, zoom, motion and Working Copy',
+    description: 'Theme, accent color, zoom, motion, sound and Working Copy',
     icon: Palette,
   },
   {
@@ -252,8 +253,7 @@ function SshCard() {
               size="sm"
               className="self-start"
               onClick={() => {
-                void navigator.clipboard.writeText(publicKey);
-                toast.success('Public key copied — paste it into your host');
+                void copyToClipboard(publicKey, 'Public key copied — paste it into your host');
               }}
             >
               <Copy /> Copy public key

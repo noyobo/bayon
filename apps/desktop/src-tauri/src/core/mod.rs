@@ -13,6 +13,7 @@ pub mod operation;
 pub mod remote;
 pub mod repo;
 pub mod sign;
+pub mod sound;
 pub mod stage;
 pub mod types;
 pub mod worktree;

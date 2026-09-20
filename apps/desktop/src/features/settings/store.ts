@@ -192,6 +192,8 @@ interface SettingsState {
   sshUseAgent: boolean;
   useCredentialHelper: boolean;
   reduceMotion: boolean;
+  /** Play OS system sounds for toasts, copy, and delete. Default on. */
+  soundFeedback: boolean;
   autoFetchMinutes: number;
   /** Host (no port) → forge kind, for instances the hostname does not give away. */
   forgeHosts: Record<string, ForgeKind>;
@@ -224,6 +226,7 @@ interface SettingsState {
   setSshUseAgent: (value: boolean) => void;
   setUseCredentialHelper: (value: boolean) => void;
   setReduceMotion: (value: boolean) => void;
+  setSoundFeedback: (value: boolean) => void;
   setAutoFetchMinutes: (minutes: number) => void;
   setForgeHost: (host: string, kind: ForgeKind) => void;
   removeForgeHost: (host: string) => void;
@@ -306,6 +309,7 @@ export const useSettings = create<SettingsState>()(
       externalEditor: 'cursor',
       externalTerminal: defaultExternalTerminal(),
       auditLogging: true,
+      soundFeedback: true,
       reduceMotion:
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -387,6 +391,7 @@ export const useSettings = create<SettingsState>()(
         applyReduceMotion(reduceMotion);
         set({ reduceMotion });
       },
+      setSoundFeedback: (soundFeedback) => set({ soundFeedback }),
       addProfile: (profile) =>
         set((s) => ({
           profiles: [...s.profiles, { ...profile, id: crypto.randomUUID() }],
@@ -461,6 +466,7 @@ export const useSettings = create<SettingsState>()(
           theme,
           themePairId,
           auditLogging: stored.auditLogging ?? current.auditLogging,
+          soundFeedback: stored.soundFeedback ?? current.soundFeedback,
           ai: { ...current.ai, ...(stored.ai ?? {}) },
           aiReachable: stored.aiReachable ?? current.aiReachable,
           aiLastUsedAt: stored.aiLastUsedAt ?? current.aiLastUsedAt,

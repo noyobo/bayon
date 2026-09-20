@@ -9,13 +9,13 @@ import {
 } from '@bayon/design-system';
 import { Copy, History } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
 import { CommitBody } from '@/components/CommitBody';
 import { IssueText } from '@/components/IssueText';
 import { ipc, openExternal } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { formatDate, timeAgo } from '@/shared/utils';
 
 type CommitStats = { files: number; additions: number; deletions: number };
@@ -53,8 +53,7 @@ function CommitHoverCard({
   const issues = issueNumbers(commit.summary, commit.body);
 
   const copyHash = () => {
-    void navigator.clipboard.writeText(commit.oid);
-    toast.success('Commit hash copied');
+    void copyToClipboard(commit.oid, 'Commit hash copied');
   };
 
   const openRemote = () => {

@@ -6,6 +6,7 @@ import { pickDeleteBranches } from '@/components/deleteBranchesDialog';
 import { ipc } from '@/core/ipc';
 import { useUndo } from '@/features/history/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
+import { notifyDeleted } from '@/shared/opFeedback';
 import { timeAgo } from '@/shared/utils';
 import { useRepo } from './store';
 
@@ -96,13 +97,13 @@ function summarize(deleted: string[], skipped: { name: string; reason: string }[
   if (deleted.length === 0 && skipped.length === 0) return;
   const skipNote = skipped.map((row) => `${row.name}: ${row.reason}`).join('\n');
   if (skipped.length === 0) {
-    toast.success(
+    notifyDeleted(
       deleted.length === 1 ? `Deleted ${deleted[0]}` : `Deleted ${deleted.length} local branches`,
     );
     return;
   }
   const title = `Deleted ${deleted.length} · Skipped ${skipped.length}`;
-  if (deleted.length > 0) toast.success(title, { description: skipNote });
+  if (deleted.length > 0) notifyDeleted(title, { description: skipNote });
   else toast.info(title, { description: skipNote });
 }
 

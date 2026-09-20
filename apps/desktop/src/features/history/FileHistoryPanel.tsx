@@ -45,6 +45,7 @@ import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 
 const HISTORY_PAGE = 500;
@@ -472,8 +473,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
           {lineMenu.selection && (
             <DropdownMenuItem
               onClick={() => {
-                void navigator.clipboard.writeText(lineMenu.selection);
-                toast.success('Copied');
+                void copyToClipboard(lineMenu.selection, 'Copied');
               }}
             >
               <Copy /> Copy
@@ -481,8 +481,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
           )}
           <DropdownMenuItem
             onClick={() => {
-              void navigator.clipboard.writeText(lineMenu.info.line.content);
-              toast.success('Line copied');
+              void copyToClipboard(lineMenu.info.line.content, 'Line copied');
             }}
           >
             <Copy /> Copy line

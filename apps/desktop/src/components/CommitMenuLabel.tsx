@@ -1,7 +1,7 @@
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSubject } from '@bayon/design-system';
 import { Copy, GitCommitHorizontal } from 'lucide-react';
 import { Fragment } from 'react';
-import { toast } from 'sonner';
+import { copyToClipboard } from '@/shared/opFeedback';
 
 /** Commit header: mark, short oid, faded summary. */
 export function CommitMenuLabel({ shortOid, summary }: { shortOid: string; summary?: string }) {
@@ -21,8 +21,7 @@ export function CopyCommitHashItem({ oid, disabled }: { oid: string; disabled?: 
       <DropdownMenuItem
         disabled={disabled}
         onClick={() => {
-          void navigator.clipboard.writeText(oid);
-          toast.success('Hash copied');
+          void copyToClipboard(oid, 'Hash copied');
         }}
       >
         <Copy /> Copy hash

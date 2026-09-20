@@ -254,6 +254,7 @@ pub fn run() {
             commands::window_chrome_set,
             commands::window_layout_set,
             commands::boot_tabs_set,
+            commands::play_system_sound,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Bayon");

@@ -72,6 +72,7 @@ import {
 } from '@/features/ui/fileViewFollow';
 import { firstFileOpenDecision } from '@/features/ui/firstFileOpen';
 import { focusRequests, useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { basename } from '@/shared/utils';
 
 const diffPath = (diff: CommitFileInfo) => diff.path;
@@ -688,8 +689,7 @@ export function CommitDetails({
                 className="flex h-5 shrink-0 items-center gap-1 rounded border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
                 aria-label="Copy commit hash"
                 onClick={() => {
-                  void navigator.clipboard.writeText(commit.oid);
-                  toast.success('Commit hash copied');
+                  void copyToClipboard(commit.oid, 'Commit hash copied');
                 }}
               >
                 {commit.shortOid} <Copy className="size-2.5" />

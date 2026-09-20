@@ -58,6 +58,12 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
   },
   { id: 'zoom', section: 'appearance', title: 'Zoom', keywords: 'scale size' },
   { id: 'motion', section: 'appearance', title: 'Reduce motion', keywords: 'animation animate' },
+  {
+    id: 'sound-feedback',
+    section: 'appearance',
+    title: 'Sound feedback',
+    keywords: 'audio sound beep copy delete discard',
+  },
   { id: 'commit-box', section: 'appearance', title: 'Commit box', keywords: 'wip message summary' },
   { id: 'auto-fetch', section: 'git', title: 'Auto fetch', keywords: 'remote sync' },
   {

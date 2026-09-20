@@ -14,12 +14,12 @@ import {
   Tag as TagIcon,
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent } from 'react';
-import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { CommitHoverTip } from '@/features/graph/CommitHoverTipLazy';
 import { DEFAULT_GRAPH_COLUMNS, type GraphColumns, useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 
 const UNPUSHED_LABEL = 'This commit has not been pushed to the remote repository';
 
@@ -771,8 +771,7 @@ export function CommitRow({
                 title="Copy full hash"
                 onClick={(e) => {
                   e.stopPropagation();
-                  void navigator.clipboard.writeText(commit.oid);
-                  toast.success('Commit hash copied');
+                  void copyToClipboard(commit.oid, 'Commit hash copied');
                 }}
               >
                 {commit.shortOid.slice(0, 7)}

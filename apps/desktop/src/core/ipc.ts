@@ -1159,6 +1159,11 @@ export const ipc = {
     // Bypass invoke() so turning logging off is not itself written as a cmd line.
     await tauriInvoke('log_set_enabled', { enabled });
   },
+  /** OS system sound by FreeDesktop-style name. Demo / unknown names no-op. */
+  async playSystemSound(name: string): Promise<void> {
+    if (!isTauri()) return;
+    await invoke('play_system_sound', { name });
+  },
 };
 
 export async function openExternal(url: string): Promise<void> {

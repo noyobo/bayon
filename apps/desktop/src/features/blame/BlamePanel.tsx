@@ -40,6 +40,7 @@ import {
   MONO_CHAR_W,
   windowedLineContent,
 } from '@/shared/highlight';
+import { copyToClipboard } from '@/shared/opFeedback';
 
 const ROW_HEIGHT = 22;
 
@@ -250,8 +251,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               size="icon-sm"
               aria-label="Copy error"
               onClick={() => {
-                void navigator.clipboard.writeText(error);
-                toast.success('Copied');
+                void copyToClipboard(error, 'Copied');
               }}
             >
               <Copy className="size-3.5" />
