@@ -24,32 +24,136 @@ interface LogEntry {
 let loggerReady: Promise<void> | null = null;
 let logCommand: ((entry: LogEntry) => Promise<void>) | null = null;
 
-// Sensitive keys to redact from logs
-const SENSITIVE_KEYS = [
-  'token',
-  'password',
-  'key',
-  'secret',
-  'apiKey',
-  'apikey',
-  'authorization',
-  'auth',
-];
+const REDACTED = '[REDACTED]';
+const MAX_STRING_CHARS = 2048;
 
-function sanitizeMeta(meta?: Record<string, unknown>): Record<string, unknown> | undefined {
-  if (!meta) return meta;
-  const sanitized: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(meta)) {
-    const lowerKey = key.toLowerCase();
-    if (SENSITIVE_KEYS.some((s) => lowerKey.includes(s))) {
-      sanitized[key] = '[REDACTED]';
-    } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      sanitized[key] = sanitizeMeta(value as Record<string, unknown>);
-    } else {
-      sanitized[key] = value;
-    }
+/** Exact meta keys (case-insensitive) whose values are never written. */
+const SENSITIVE_KEYS = new Set([
+  'password',
+  'token',
+  'secret',
+  'authorization',
+  'api_key',
+  'apikey',
+  'key',
+  'content',
+  'patch',
+  'body',
+  'diff',
+  'hunk',
+  'output',
+]);
+
+const TOKEN_PREFIX_RE =
+  /\b(ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|xox[baprs]-)[A-Za-z0-9_.\-\/=]*/gi;
+const BEARER_RE = /\bBearer\s+[A-Za-z0-9_.\-\/=]+/gi;
+const ASSIGN_RE = /\b(password|token)=[^\s&]*/gi;
+const URL_USERINFO_RE = /([a-z][a-z0-9+.-]*:\/\/)[^/@\s]+:[^/@\s]+@/gi;
+
+function isSensitiveKey(key: string): boolean {
+  return SENSITIVE_KEYS.has(key.toLowerCase());
+}
+
+function looksLikeAbsolutePath(s: string): boolean {
+  if (s.startsWith('/')) return true;
+  return /^[a-zA-Z]:[/\\]/.test(s);
+}
+
+function repoBasename(path: string): string {
+  const trimmed = path.replace(/[/\\]+$/, '');
+  const parts = trimmed.split(/[/\\]/);
+  return parts[parts.length - 1] || path;
+}
+
+function truncateStr(s: string): string {
+  if ([...s].length <= MAX_STRING_CHARS) return s;
+  return `${[...s].slice(0, MAX_STRING_CHARS).join('')}…`;
+}
+
+/** Scrub secrets embedded in free-form strings (messages, nested values). */
+export function redactLogString(input: string): string {
+  let out = input
+    .replace(URL_USERINFO_RE, '$1***@')
+    .replace(BEARER_RE, `Bearer ${REDACTED}`)
+    .replace(TOKEN_PREFIX_RE, (m) => {
+      const prefix =
+        m.match(/^(ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|xox[baprs]-)/i)?.[1] ?? '';
+      return `${prefix}${REDACTED}`;
+    })
+    .replace(ASSIGN_RE, (_, key: string) => `${key}=${REDACTED}`);
+  return truncateStr(out);
+}
+
+function redactValue(value: unknown, repoOut: { name?: string }): unknown {
+  if (typeof value === 'string') return redactLogString(value);
+  if (Array.isArray(value)) return value.map((v) => redactValue(v, repoOut));
+  if (value && typeof value === 'object') {
+    return redactObject(value as Record<string, unknown>, repoOut);
   }
-  return sanitized;
+  return value;
+}
+
+function redactObject(
+  meta: Record<string, unknown>,
+  repoOut: { name?: string },
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(meta)) {
+    if (isSensitiveKey(key)) {
+      out[key] = REDACTED;
+      continue;
+    }
+    if (key.toLowerCase() === 'path' && typeof value === 'string' && looksLikeAbsolutePath(value)) {
+      if (!repoOut.name) repoOut.name = repoBasename(value);
+      continue;
+    }
+    out[key] = redactValue(value, repoOut);
+  }
+  return out;
+}
+
+/** Sanitize meta before IPC / console: exact sensitive keys, path→repo, string scrub. */
+export function sanitizeMeta(meta?: Record<string, unknown>): Record<string, unknown> | undefined {
+  if (!meta) return meta;
+  const repoOut: { name?: string } = {};
+  const cleaned = redactObject(meta, repoOut);
+  if (repoOut.name) cleaned.repo = repoOut.name;
+  return cleaned;
+}
+
+/** Slim IPC audit fields — never includes args payloads (diff, content, tokens). */
+export function cmdLogMeta(
+  args: Record<string, unknown> | undefined,
+  result: { status: 'ok' | 'error'; duration: number; error?: string },
+): {
+  status: 'ok' | 'error';
+  duration: number;
+  repo?: string;
+  file?: string;
+  error?: string;
+} {
+  const meta: {
+    status: 'ok' | 'error';
+    duration: number;
+    repo?: string;
+    file?: string;
+    error?: string;
+  } = { status: result.status, duration: result.duration };
+  if (result.error) meta.error = redactLogString(result.error);
+  const path = args?.path;
+  if (typeof path === 'string' && looksLikeAbsolutePath(path)) {
+    meta.repo = repoBasename(path);
+  }
+  const file = args?.file;
+  if (
+    typeof file === 'string' &&
+    file.length > 0 &&
+    file.length < 512 &&
+    !looksLikeAbsolutePath(file)
+  ) {
+    meta.file = file;
+  }
+  return meta;
 }
 
 function formatMetaAsKV(meta?: Record<string, unknown>): string {
@@ -69,19 +173,20 @@ async function initLogger() {
 }
 
 function formatConsoleArgs(args: unknown[]): string {
-  return args
-    .map((arg) => {
-      if (arg instanceof Error)
-        return `${arg.name}: ${arg.message}${arg.stack ? `\n${arg.stack}` : ''}`;
-      if (typeof arg === 'string') return arg;
-      try {
-        return JSON.stringify(arg);
-      } catch {
-        return String(arg);
-      }
-    })
-    .join(' ')
-    .slice(0, 10000);
+  return redactLogString(
+    args
+      .map((arg) => {
+        if (arg instanceof Error)
+          return `${arg.name}: ${arg.message}${arg.stack ? `\n${arg.stack}` : ''}`;
+        if (typeof arg === 'string') return arg;
+        try {
+          return JSON.stringify(arg);
+        } catch {
+          return String(arg);
+        }
+      })
+      .join(' '),
+  );
 }
 
 function captureConsole() {
@@ -124,7 +229,7 @@ async function writeLog(
     layer,
     type,
     level,
-    message,
+    message: redactLogString(message),
     meta: sanitizeMeta(meta),
   };
 
@@ -133,7 +238,7 @@ async function writeLog(
 
   if (!isTauri()) {
     // Browser console format: [layer] [type] [level] message key=value
-    const formatted = `[${layer}] [${type}] [${level}] ${message}${formatMetaAsKV(entry.meta)}`;
+    const formatted = `[${layer}] [${type}] [${level}] ${entry.message}${formatMetaAsKV(entry.meta)}`;
     if (level === 'error') console.error(formatted);
     else if (level === 'warn') console.warn(formatted);
     else console.log(formatted);
@@ -151,13 +256,19 @@ export const logger = {
     await writeLog('ui', 'click', 'info', `action=${action} target=${target}`, meta);
   },
 
-  // Command execution (IPC, git, tauri)
+  // IPC command outcome only — no args payload / diff / file content.
   async cmd(
     command: string,
-    args?: Record<string, unknown>,
-    result?: { duration?: number; status?: string },
+    meta: {
+      status: 'ok' | 'error';
+      duration?: number;
+      repo?: string;
+      file?: string;
+      error?: string;
+    },
   ) {
-    await writeLog('ipc', 'cmd', 'info', `command=${command}`, { args, ...result });
+    const level: LogLevel = meta.status === 'error' ? 'error' : 'info';
+    await writeLog('ipc', 'cmd', level, `command=${command}`, meta);
   },
 
   // Push operations (special tracking for issue #4)
@@ -165,14 +276,13 @@ export const logger = {
     await writeLog('git', 'push', 'info', `attemptId=${attemptId} source=${source}`, meta);
   },
 
-  // Process stdout
-  async stdout(source: string, output: string) {
-    await writeLog('git', 'stdout', 'info', `source=${source}`, { output: output.slice(0, 10000) });
+  // Process stream markers (body never logged — redacted at write boundary too)
+  async stdout(source: string) {
+    await writeLog('git', 'stdout', 'info', `source=${source}`);
   },
 
-  // Process stderr
-  async stderr(source: string, output: string) {
-    await writeLog('git', 'stderr', 'warn', `source=${source}`, { output: output.slice(0, 10000) });
+  async stderr(source: string) {
+    await writeLog('git', 'stderr', 'warn', `source=${source}`);
   },
 
   // Lifecycle events

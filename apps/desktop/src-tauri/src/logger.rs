@@ -2,14 +2,49 @@
 use chrono::Local;
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{json, Map, Value};
 use std::fs::OpenOptions;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Instant;
 
 static LOG_DIR: Lazy<Mutex<Option<PathBuf>>> = Lazy::new(|| Mutex::new(None));
+
+const REDACTED: &str = "[REDACTED]";
+const MAX_STRING_CHARS: usize = 2048;
+
+/// Exact meta keys (case-insensitive) whose values are never written.
+const SENSITIVE_KEYS: &[&str] = &[
+    "password",
+    "token",
+    "secret",
+    "authorization",
+    "api_key",
+    "apikey",
+    "key",
+    "content",
+    "patch",
+    "body",
+    "diff",
+    "hunk",
+    "output",
+];
+
+const TOKEN_PREFIXES: &[&str] = &[
+    "ghp_",
+    "gho_",
+    "ghu_",
+    "ghs_",
+    "ghr_",
+    "github_pat_",
+    "glpat-",
+    "xoxb-",
+    "xoxa-",
+    "xoxp-",
+    "xoxr-",
+    "xoxs-",
+];
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct LogEntry {
@@ -52,15 +87,211 @@ fn format_meta_as_kv(meta: &Option<serde_json::Value>) -> String {
     }
 }
 
+fn is_sensitive_key(key: &str) -> bool {
+    let lower = key.to_ascii_lowercase();
+    SENSITIVE_KEYS.iter().any(|s| *s == lower)
+}
+
+fn looks_like_absolute_path(s: &str) -> bool {
+    if s.starts_with('/') {
+        return true;
+    }
+    let bytes = s.as_bytes();
+    bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/')
+}
+
+fn repo_basename(path: &str) -> String {
+    Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.to_string())
+}
+
+fn truncate_str(s: &str) -> String {
+    if s.chars().count() <= MAX_STRING_CHARS {
+        return s.to_string();
+    }
+    let truncated: String = s.chars().take(MAX_STRING_CHARS).collect();
+    format!("{truncated}…")
+}
+
+fn scrub_home_prefix(s: &str) -> String {
+    let mut out = s.to_string();
+    for var in ["HOME", "USERPROFILE"] {
+        if let Ok(home) = std::env::var(var) {
+            if home.len() > 1 && out.contains(&home) {
+                out = out.replace(&home, "~");
+            }
+        }
+    }
+    out
+}
+
+fn take_secret_run(rest: &str) -> usize {
+    rest.chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '=' | '/'))
+        .count()
+}
+
+/// Scrub tokens, Bearer headers, password=/token= assignments, and URL userinfo.
+fn redact_secrets_in_string(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let lower = input.to_ascii_lowercase();
+    let mut i = 0;
+
+    while i < input.len() {
+        let slice = &input[i..];
+        let slice_lower = &lower[i..];
+
+        // URL userinfo only when this slice begins a scheme://user:pass@host
+        if let Some((at_idx, userinfo_start)) = find_url_userinfo_at_start(slice) {
+            out.push_str(&slice[..userinfo_start]);
+            out.push_str("***");
+            i += at_idx;
+            continue;
+        }
+
+        if slice_lower.starts_with("bearer ") {
+            out.push_str(&input[i..i + 7]);
+            i += 7;
+            let n = take_secret_run(&input[i..]);
+            out.push_str(REDACTED);
+            i += n;
+            continue;
+        }
+
+        let mut matched = false;
+        for prefix in TOKEN_PREFIXES {
+            let p = prefix.to_ascii_lowercase();
+            if slice_lower.starts_with(&p) {
+                out.push_str(&input[i..i + prefix.len()]);
+                i += prefix.len();
+                let n = take_secret_run(&input[i..]);
+                out.push_str(REDACTED);
+                i += n;
+                matched = true;
+                break;
+            }
+        }
+        if matched {
+            continue;
+        }
+
+        for assign in ["password=", "token="] {
+            if slice_lower.starts_with(assign) {
+                out.push_str(&input[i..i + assign.len()]);
+                i += assign.len();
+                let n = input[i..]
+                    .chars()
+                    .take_while(|c| *c != '&' && !c.is_whitespace())
+                    .count();
+                out.push_str(REDACTED);
+                i += n;
+                matched = true;
+                break;
+            }
+        }
+        if matched {
+            continue;
+        }
+
+        let ch = slice.chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+
+    truncate_str(&scrub_home_prefix(&out))
+}
+
+/// When `s` begins with `scheme://user:pass@`, return (index of `@`, index after `://`).
+fn find_url_userinfo_at_start(s: &str) -> Option<(usize, usize)> {
+    let scheme_end = s.find("://")?;
+    // Scheme must start at index 0
+    let scheme = &s[..scheme_end];
+    if scheme.is_empty()
+        || !scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '.' || c == '-')
+    {
+        return None;
+    }
+    let after = scheme_end + 3;
+    let rest = &s[after..];
+    let at = rest.find('@')?;
+    let userinfo = &rest[..at];
+    if userinfo.is_empty() || !userinfo.contains(':') {
+        return None;
+    }
+    Some((after + at, after))
+}
+
+fn redact_value(value: Value, repo_out: &mut Option<String>) -> Value {
+    match value {
+        Value::String(s) => Value::String(redact_secrets_in_string(&s)),
+        Value::Array(arr) => Value::Array(
+            arr.into_iter()
+                .map(|v| redact_value(v, repo_out))
+                .collect(),
+        ),
+        Value::Object(map) => Value::Object(redact_object(map, repo_out)),
+        other => other,
+    }
+}
+
+fn redact_object(map: Map<String, Value>, repo_out: &mut Option<String>) -> Map<String, Value> {
+    let mut out = Map::new();
+    for (key, value) in map {
+        if is_sensitive_key(&key) {
+            out.insert(key, Value::String(REDACTED.into()));
+            continue;
+        }
+        if key.eq_ignore_ascii_case("path") {
+            if let Value::String(ref path) = value {
+                if looks_like_absolute_path(path) {
+                    if repo_out.is_none() {
+                        *repo_out = Some(repo_basename(path));
+                    }
+                    // Drop absolute path — repo name is injected at the top level.
+                    continue;
+                }
+            }
+        }
+        out.insert(key, redact_value(value, repo_out));
+    }
+    out
+}
+
+/// Sanitize message + meta before disk write. Returns (message, meta).
+pub fn redact_entry(message: String, meta: Option<Value>) -> (String, Option<Value>) {
+    let message = redact_secrets_in_string(&message);
+    let mut repo: Option<String> = None;
+    let meta = meta.map(|m| match m {
+        Value::Object(map) => {
+            let mut cleaned = redact_object(map, &mut repo);
+            if let Some(name) = repo {
+                cleaned.insert("repo".into(), json!(name));
+            }
+            Value::Object(cleaned)
+        }
+        other => redact_value(other, &mut repo),
+    });
+    (message, meta)
+}
+
 pub fn write_log(entry: LogEntry) -> Result<(), String> {
     let path = today_log_path().ok_or("Logger not initialized")?;
 
+    let (message, meta) = redact_entry(entry.message, entry.meta);
+
     // Format: [timestamp] [layer] [type] [level] message key=value…
     let timestamp = Local::now().format("%Y-%m-%d %H:%M:%S%.3f");
-    let kv = format_meta_as_kv(&entry.meta);
+    let kv = format_meta_as_kv(&meta);
     let line = format!(
         "[{}] [{}] [{}] [{}] {}{}",
-        timestamp, entry.layer, entry.log_type, entry.level, entry.message, kv
+        timestamp, entry.layer, entry.log_type, entry.level, message, kv
     );
 
     let mut file = OpenOptions::new()
@@ -221,4 +452,109 @@ pub fn open_today_log() -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn redacts_sensitive_keys_exactly() {
+        let (_, meta) = redact_entry(
+            "ok".into(),
+            Some(json!({
+                "password": "secret123",
+                "token": "ghp_aaaa",
+                "content": "fn main() {}",
+                "author": "Ada",
+                "apiKey": "xyz",
+            })),
+        );
+        let m = meta.unwrap();
+        assert_eq!(m["password"], REDACTED);
+        assert_eq!(m["token"], REDACTED);
+        assert_eq!(m["content"], REDACTED);
+        assert_eq!(m["apiKey"], REDACTED);
+        assert_eq!(m["author"], "Ada");
+    }
+
+    #[test]
+    fn path_becomes_repo_basename() {
+        let (_, meta) = redact_entry(
+            "history_commit invalid oid".into(),
+            Some(json!({
+                "path": "/Users/demo/projects/angkorgit",
+                "oid": "deadbeef",
+            })),
+        );
+        let m = meta.unwrap();
+        assert_eq!(m["repo"], "angkorgit");
+        assert!(m.get("path").is_none());
+        assert_eq!(m["oid"], "deadbeef");
+    }
+
+    #[test]
+    fn nested_args_path_and_content() {
+        let (_, meta) = redact_entry(
+            "command=write_file".into(),
+            Some(json!({
+                "args": {
+                    "path": "/home/u/my-repo",
+                    "file": "src/a.ts",
+                    "content": "export const x = 1;",
+                    "password": "nope",
+                },
+                "duration": 12,
+                "status": "ok",
+            })),
+        );
+        let m = meta.unwrap();
+        assert_eq!(m["repo"], "my-repo");
+        assert_eq!(m["args"]["file"], "src/a.ts");
+        assert_eq!(m["args"]["content"], REDACTED);
+        assert_eq!(m["args"]["password"], REDACTED);
+        assert!(m["args"].get("path").is_none());
+    }
+
+    #[test]
+    fn redacts_bearer_and_token_prefixes_in_message() {
+        let (msg, _) = redact_entry(
+            "auth Bearer ghp_ABCDEFG123 and glpat-xyz99 done".into(),
+            None,
+        );
+        assert!(msg.contains("Bearer [REDACTED]"), "{msg}");
+        assert!(msg.contains("ghp_[REDACTED]") || msg.contains("Bearer"), "{msg}");
+        assert!(!msg.contains("ABCDEFG123"), "{msg}");
+        assert!(!msg.contains("xyz99"), "{msg}");
+    }
+
+    #[test]
+    fn redacts_url_userinfo() {
+        let (msg, _) = redact_entry(
+            "clone https://user:secret123@github.com/org/repo.git".into(),
+            None,
+        );
+        assert!(msg.contains("https://***@github.com/org/repo.git"), "{msg}");
+        assert!(!msg.contains("secret123"), "{msg}");
+    }
+
+    #[test]
+    fn author_not_redacted_by_auth_substring() {
+        let (_, meta) = redact_entry(
+            "ok".into(),
+            Some(json!({ "author": "Pat", "authorized": true })),
+        );
+        let m = meta.unwrap();
+        assert_eq!(m["author"], "Pat");
+        assert_eq!(m["authorized"], true);
+    }
+
+    #[test]
+    fn truncates_long_strings() {
+        let long = "x".repeat(MAX_STRING_CHARS + 50);
+        let (msg, _) = redact_entry(long, None);
+        assert!(msg.ends_with('…'));
+        assert!(msg.chars().count() <= MAX_STRING_CHARS + 1);
+    }
 }

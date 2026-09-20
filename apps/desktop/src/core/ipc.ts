@@ -29,10 +29,23 @@ import type {
 import { appendGitignoreRule } from '@bayon/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
-import { logger } from './logger';
+import { cmdLogMeta, logger } from './logger';
 
 let demo = null as unknown as typeof import('./demo');
 let pushAttemptCounter = 0;
+
+function formatInvokeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'string') return error;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String((error as { message: unknown }).message);
+  }
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error);
+  }
+}
 
 export interface OpOutcome {
   status: 'ok' | 'conflicts' | 'up_to_date' | 'fast_forward';
@@ -145,12 +158,15 @@ async function invoke<T>(command: string, args?: Record<string, unknown>): Promi
   const start = performance.now();
   try {
     const result = await tauriInvoke<T>(command, args);
-    const duration = performance.now() - start;
-    void logger.cmd(command, args, { duration: Math.round(duration), status: 'ok' });
+    const duration = Math.round(performance.now() - start);
+    void logger.cmd(command, cmdLogMeta(args, { status: 'ok', duration }));
     return result;
   } catch (error) {
-    const duration = performance.now() - start;
-    void logger.cmd(command, args, { duration: Math.round(duration), status: 'error' });
+    const duration = Math.round(performance.now() - start);
+    void logger.cmd(
+      command,
+      cmdLogMeta(args, { status: 'error', duration, error: formatInvokeError(error) }),
+    );
     throw error;
   }
 }
