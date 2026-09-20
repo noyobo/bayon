@@ -16,6 +16,10 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Default theme follows the system.** First launch uses the Angkor Era pair (`angkor-dawn` / `angkor-dusk`) matched to `prefers-color-scheme`, including the pre-JS boot canvas. Locked dark is no longer the fresh-install default.
 
+### Fixed
+
+- **Push with tags names each tag.** libgit2 rejects the Git CLI glob `refs/tags/*`; the engine now pushes concrete `refs/tags/{name}` refspecs. Audit logs write the invoke `message` instead of `[object Object]` (#141).
+
 ### Added
 
 - **Settings search, WebStorm-style.** The sidebar search field filters sections and cards as you type, highlights matches, and jumps to the first hit. Enter scrolls that card into view and flashes it (`animate-locate`). Shortcut rows filter the same way (#138).

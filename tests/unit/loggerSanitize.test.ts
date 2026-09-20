@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cmdLogMeta, redactLogString, sanitizeMeta } from '../../apps/desktop/src/core/logger';
+import {
+  cmdLogMeta,
+  redactLogString,
+  sanitizeMeta,
+  stringifyLogValue,
+} from '../../apps/desktop/src/core/logger';
 import { expectOrder } from '../sourceOrder';
 
 const root = join(import.meta.dir, '../..');
@@ -66,6 +71,19 @@ describe('cmdLogMeta (#136)', () => {
     expect(out.repo).toBe('angkorgit');
     expect(out.error).toContain('Bearer [REDACTED]');
     expect(out.error).not.toContain('ABCDEFG123');
+  });
+});
+
+describe('stringifyLogValue (#141)', () => {
+  it('reads message from Tauri invoke payloads instead of [object Object]', () => {
+    expect(
+      stringifyLogValue({
+        code: 'git',
+        message: "not a valid reference 'refs/tags/*'; class=Invalid (3)",
+      }),
+    ).toBe("not a valid reference 'refs/tags/*'; class=Invalid (3)");
+    expect(stringifyLogValue(new Error('boom'))).toBe('boom');
+    expect(stringifyLogValue('already a string')).toBe('already a string');
   });
 });
 

@@ -3063,6 +3063,21 @@ fn unpushed_tags_lists_local_only_then_clears_after_push() {
 }
 
 #[test]
+fn push_with_tags_sends_named_tag_refs() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+    core::tag_create(local.path(), "v1.0.0", None, None).unwrap();
+
+    let outcome = core::push(local.path(), "origin", None, false, true, true, false).unwrap();
+    assert_eq!(outcome.status, "ok");
+    assert!(core::remote_has_ref(local.path(), "origin", "refs/tags/v1.0.0").unwrap());
+}
+
+#[test]
 fn branch_delete_refuses_unmerged_branch_without_force() {
     let repo = TempRepo::new();
     repo.write("a.txt", "main\n");

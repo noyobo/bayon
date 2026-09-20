@@ -178,18 +178,30 @@ async function initLogger() {
   logCommand = (entry: LogEntry) => invoke('log_write', { entry });
 }
 
+/** Tauri invoke rejects `{ code, message }`; `String(error)` is `[object Object]`. */
+export function stringifyLogValue(value: unknown): string {
+  if (value instanceof Error) return value.message;
+  if (typeof value === 'string') return value;
+  if (value && typeof value === 'object' && 'message' in value) {
+    const message = (value as { message: unknown }).message;
+    if (typeof message === 'string' && message.length > 0) return message;
+  }
+  try {
+    const json = JSON.stringify(value);
+    if (json !== undefined) return json;
+  } catch {
+    // fall through
+  }
+  return String(value);
+}
+
 function formatConsoleArgs(args: unknown[]): string {
   return redactLogString(
     args
       .map((arg) => {
         if (arg instanceof Error)
           return `${arg.name}: ${arg.message}${arg.stack ? `\n${arg.stack}` : ''}`;
-        if (typeof arg === 'string') return arg;
-        try {
-          return JSON.stringify(arg);
-        } catch {
-          return String(arg);
-        }
+        return stringifyLogValue(arg);
       })
       .join(' '),
   );
@@ -212,7 +224,8 @@ function captureConsole() {
   });
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason;
-    const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
+    const message =
+      reason instanceof Error ? `${reason.name}: ${reason.message}` : stringifyLogValue(reason);
     void writeLog('ui', 'console', 'error', message, {
       stack: reason instanceof Error ? reason.stack : undefined,
     }).catch(() => {});

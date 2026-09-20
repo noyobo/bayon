@@ -29,23 +29,10 @@ import type {
 import { appendGitignoreRule } from '@bayon/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
-import { cmdLogMeta, logger, setFileLoggingEnabled } from './logger';
+import { cmdLogMeta, logger, setFileLoggingEnabled, stringifyLogValue } from './logger';
 
 let demo = null as unknown as typeof import('./demo');
 let pushAttemptCounter = 0;
-
-function formatInvokeError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (typeof error === 'string') return error;
-  if (error && typeof error === 'object' && 'message' in error) {
-    return String((error as { message: unknown }).message);
-  }
-  try {
-    return JSON.stringify(error);
-  } catch {
-    return String(error);
-  }
-}
 
 export interface OpOutcome {
   status: 'ok' | 'conflicts' | 'up_to_date' | 'fast_forward';
@@ -167,7 +154,7 @@ async function invoke<T>(command: string, args?: Record<string, unknown>): Promi
     const duration = Math.round(performance.now() - start);
     void logger.cmd(
       command,
-      cmdLogMeta(args, { status: 'error', duration, error: formatInvokeError(error) }),
+      cmdLogMeta(args, { status: 'error', duration, error: stringifyLogValue(error) }),
     );
     throw error;
   }
@@ -729,7 +716,7 @@ export const ipc = {
     } catch (error) {
       await logger.push(attemptId, source ?? 'unknown', {
         ...meta,
-        error: String(error),
+        error: stringifyLogValue(error),
         result: 'failed',
       });
       throw error;
