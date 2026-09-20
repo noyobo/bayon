@@ -17,6 +17,7 @@ import {
   Badge,
   Button,
   cn,
+  DEFAULT_CUSTOM_ACCENT,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -54,6 +55,7 @@ import {
   Minus,
   MoreHorizontal,
   Palette,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -1241,10 +1243,11 @@ export function SettingsDialog() {
                       description="Buttons, highlights and focus follow your accent. Graph and diff colors keep their meaning."
                       className="p-3"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         {ACCENTS.map((accent) => (
                           <Hint key={accent.id} label={accent.label}>
                             <button
+                              type="button"
                               aria-label={`Accent: ${accent.label}`}
                               onClick={() => settings.setAccent(accent.id)}
                               className={cn(
@@ -1260,6 +1263,69 @@ export function SettingsDialog() {
                             </button>
                           </Hint>
                         ))}
+                        {settings.customAccent ? (
+                          <Hint label="Custom">
+                            <span className="relative size-8 shrink-0">
+                              <button
+                                type="button"
+                                aria-label="Accent: Custom"
+                                aria-pressed={settings.accent === 'custom'}
+                                onClick={() => settings.setAccent('custom')}
+                                className={cn(
+                                  'size-8 rounded-full transition-transform hover:scale-110',
+                                  'flex items-center justify-center',
+                                  settings.accent === 'custom' &&
+                                    'ring-2 ring-foreground/70 ring-offset-2 ring-offset-background',
+                                )}
+                                style={{ background: settings.customAccent }}
+                              >
+                                {settings.accent === 'custom' && (
+                                  <Check className="size-4 text-white drop-shadow" />
+                                )}
+                              </button>
+                              <label
+                                className={cn(
+                                  'absolute -bottom-0.5 -right-0.5 z-10 flex size-3 cursor-pointer',
+                                  'items-center justify-center rounded-full',
+                                  'bg-foreground text-background ring-2 ring-background',
+                                )}
+                              >
+                                <input
+                                  type="color"
+                                  aria-label="Edit custom accent"
+                                  value={settings.customAccent}
+                                  onChange={(e) => settings.setCustomAccent(e.target.value)}
+                                  onInput={(e) => settings.setCustomAccent(e.currentTarget.value)}
+                                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                                />
+                                <Pencil
+                                  className="pointer-events-none size-1.5"
+                                  strokeWidth={2.5}
+                                />
+                              </label>
+                            </span>
+                          </Hint>
+                        ) : (
+                          <Hint label="Custom — pick a color">
+                            <label
+                              className={cn(
+                                'relative flex size-8 cursor-pointer items-center justify-center rounded-full',
+                                'border-2 border-dashed border-muted-foreground/55 bg-surface-raised',
+                                'transition-transform hover:scale-110',
+                              )}
+                            >
+                              <input
+                                type="color"
+                                aria-label="Pick custom accent"
+                                value={DEFAULT_CUSTOM_ACCENT}
+                                onChange={(e) => settings.setCustomAccent(e.target.value)}
+                                onInput={(e) => settings.setCustomAccent(e.currentTarget.value)}
+                                className="absolute inset-0 size-full cursor-pointer opacity-0"
+                              />
+                              <Plus className="pointer-events-none size-4 text-muted" />
+                            </label>
+                          </Hint>
+                        )}
                       </div>
                     </SettingCard>
 

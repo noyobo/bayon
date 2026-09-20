@@ -76,8 +76,7 @@ import { EditorIcon } from '@/components/EditorIcon';
 import { TerminalIcon } from '@/components/TerminalIcon';
 import { ipc, openExternal, pickDirectory } from '@/core/ipc';
 import { logger } from '@/core/logger';
-import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
-import { useCommitDraft } from '@/features/commit/store';
+import { focusOrOpenCommitBox, openCommitBox } from '@/features/commit/openCommitBox';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
 import { openDeleteBranches } from '@/features/repository/deleteBranches';
@@ -1090,7 +1089,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               keywords={['commit message', 'summary', 'description']}
               onSelect={() => {
                 close();
-                openDialog('commitBox');
+                openCommitBox();
               }}
             />
             <PaletteItem
@@ -1098,9 +1097,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               label="Amend last commit"
               onSelect={() => {
                 close();
-                const draft = useCommitDraft.getState();
-                if (draft.drafts[path] || draft.amendFor === path) return;
-                draft.setAmend(path, true);
+                openCommitBox({ amend: true });
               }}
             />
             <PaletteItem

@@ -584,16 +584,16 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('title="Working tree clean"');
     expect(working).toContain('description="There are no changes to commit."');
     expect(working).toContain('className="!bg-transparent [&>svg]:hidden"');
-    expect(working).toContain('Amend…');
-    expect(working).toContain('Empty commit…');
-    expect(working).toContain('aria-label="Amend last commit"');
-    expect(working).toContain('aria-label="Create empty commit"');
-    expect(working).toContain('setAllowEmpty(true)');
-    expect(working).toContain('allowEmpty,\n');
-    expect(working.match(/useUi\.getState\(\)\.focusCommitSummary\(\)/g)).toHaveLength(2);
+    expect(working).not.toContain('Amend…');
+    expect(working).not.toContain('Empty commit…');
+    expect(working).toContain('aria-label="Undo commit"');
+    expect(working).toContain('<MessageCirclePlus className="size-3" /> Empty');
+    expect(working).toContain('setEmpty(v === true)');
     expect(working).toContain('{(amend || allowEmpty) && (');
     expect(working).toContain("event.key !== 'Escape'");
-    expect(working).toContain('Cancel (Esc)');
+    expect(working).toContain('aria-label="Cancel"');
+    expect(working).toContain('<Ban className="size-3.5" />');
+    expect(working).not.toContain('Cancel (Esc)');
 
     const tools = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/inspector/InspectorFileListTools.tsx'),

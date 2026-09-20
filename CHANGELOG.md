@@ -12,7 +12,9 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Undo the last unpushed commit from Working Copy.** When HEAD has not been pushed, the commit summary and an Undo button sit above the commit box. Undo is a mixed reset to the parent, so the files come back unstaged. The strip hides after push (#147).
+- **More accent colors, plus a custom one.** Settings → Appearance adds Turquoise, Indigo, and Amethyst. The last swatch is a color picker; the choice is saved and follows light and dark themes. Graph and diff colors stay semantic (#148).
+
+- **Undo the last unpushed commit from Working Copy.** When HEAD has not been pushed, a Last commit strip sits above the commit box (dirty or clean tree) with Undo — mixed reset to the parent and restores the message into the draft (Desktop parity). Checking Amend swaps that strip for a full-width Amending bar at the bottom of the commit box. During merge / rebase / cherry-pick / revert, a banner under the Changes header explains the operation and offers Use ours, Use theirs, Open in editor, and Abort. Unresolved conflicts disable Commit. Amend / Empty live on the commit box (or dialog when the box is hidden); the old clean-tree Amend… / Empty commit… strip is gone (#147).
 
 - **System sound feedback.** Operations that finish with a toast, clipboard copies, and delete/discard play short OS system sounds (macOS `afplay`, Windows `MessageBeep`, Linux canberra). Toggle under Settings → Appearance → Sound feedback (on by default) (#145).
 

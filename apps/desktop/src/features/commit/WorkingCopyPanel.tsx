@@ -38,16 +38,19 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,
+  Ban,
   CircleCheck,
   Eraser,
   FileText,
   FileX,
   FolderGit2,
   FolderX,
+  GitCommitHorizontal,
   Maximize2,
   MessageCircleCheck,
   MessageCirclePlus,
   MessageCircleReply,
+  Search,
   SearchCheck,
   Undo2,
   X,
@@ -60,6 +63,7 @@ import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
 import { RelativeTime } from '@/components/RelativeTime';
 import { commitShortcut } from './commitShortcut';
+import { openCommitBox, undoLastLocalCommit } from './openCommitBox';
 
 export { commitShortcut };
 
@@ -83,7 +87,6 @@ import { useAiWork } from '@/features/ai/store';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { InspectorFileListTools } from '@/features/inspector/InspectorFileListTools';
-import { abortMergeFlow } from '@/features/repository/merge';
 import { confirmDiscardAllChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
@@ -98,6 +101,7 @@ import { focusRequests, useUi } from '@/features/ui/store';
 import { playSystemSound } from '@/shared/opFeedback';
 import { trashLabel } from '@/shared/utils';
 import { useCommitDraft } from './store';
+import { WorkingCopyOpBanner } from './WorkingCopyOpBanner';
 
 function FileRow({
   file,
@@ -308,6 +312,10 @@ export function WorkingCopyPanel() {
   const setAmend = (value: boolean) => {
     if (value) setAllowEmpty(false);
     useCommitDraft.getState().setAmend(path, value);
+  };
+  const setEmpty = (value: boolean) => {
+    if (value) useCommitDraft.getState().setAmend(path, false);
+    setAllowEmpty(value);
   };
   const cancelSpecialCommit = () => {
     setAmend(false);
@@ -591,21 +599,26 @@ export function WorkingCopyPanel() {
   const committingRef = useRef(false);
 
   const undoLastCommit = () => {
-    if (!path || !undoParent || committingRef.current || busy || sequencerInProgress) return;
-    void (async () => {
-      try {
-        await ipc.reset(path, undoParent, 'mixed');
-        toast.success('Undid last commit');
-        await refreshStatus();
-        await reloadGraph(path);
-      } catch (error) {
-        toast.error(`Undo failed: ${(error as { message?: string }).message ?? error}`);
-      }
-    })();
+    if (
+      !path ||
+      !undoParent ||
+      !headCommit?.isHead ||
+      committingRef.current ||
+      busy ||
+      sequencerInProgress
+    )
+      return;
+    void undoLastLocalCommit({
+      path,
+      parentOid: undoParent,
+      summary: headCommit.summary,
+      body: headCommit.body,
+    });
   };
 
   const commit = async () => {
     if (sequencerInProgress) return;
+    if (conflicts.length > 0) return;
     if (!summary.trim() && !amend) return;
     if (amend && !amendReady) return;
     if (!amend && !allowEmpty && stagedFiles.length === 0 && repo?.state !== 'merge') return;
@@ -846,12 +859,15 @@ export function WorkingCopyPanel() {
             className="!bg-transparent [&>svg]:hidden"
           />
         ) : files.length === 0 ? (
-          <PaneEmpty
-            icon={<CircleCheck />}
-            title="Working tree clean"
-            description="There are no changes to commit."
-            className="!bg-transparent [&>svg]:hidden"
-          />
+          <div className="flex min-h-full flex-col">
+            <WorkingCopyOpBanner path={path} />
+            <PaneEmpty
+              icon={<CircleCheck />}
+              title="Working tree clean"
+              description="There are no changes to commit."
+              className="!h-auto min-h-0 flex-1 !bg-transparent [&>svg]:hidden"
+            />
+          </div>
         ) : (
           <div>
             <StickyListHeader
@@ -897,7 +913,26 @@ export function WorkingCopyPanel() {
                 }
               />
               Changes {countLabel(changedFiles.length, files.length)}
+              {!showCommitBox && (
+                <Hint
+                  label={
+                    conflicts.length > 0 ? 'Resolve conflicts before committing' : 'Open commit box'
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted"
+                    aria-label="Open commit box"
+                    disabled={conflicts.length > 0}
+                    onClick={() => openCommitBox()}
+                  >
+                    <MessageCirclePlus className="size-3.5" />
+                  </Button>
+                </Hint>
+              )}
             </StickyListHeader>
+            <WorkingCopyOpBanner path={path} />
             {changedFiles.length === 0 ? (
               <p className="px-2 pb-2 text-xs text-faint">
                 {filtering && files.length > 0
@@ -1027,12 +1062,25 @@ export function WorkingCopyPanel() {
         </ContextMenu>
       )}
 
-      {undoParent && headCommit && (
-        <div className="flex shrink-0 items-center gap-2 border-t border-border-subtle px-3 py-2">
+      {status !== null && undoParent && headCommit?.isHead && !amend && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-border-subtle bg-surface/40 px-2.5 py-1.5">
+          <div
+            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+            aria-hidden
+          >
+            <GitCommitHorizontal className="size-3" />
+          </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm">{headCommit.summary}</div>
-            <div className="flex items-center gap-1 text-xs text-muted">
-              Committed <RelativeTime time={headCommit.author.time} />
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-faint">
+              Last commit
+            </div>
+            <div className="truncate text-xs font-medium text-foreground">{headCommit.summary}</div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted">
+              <span className="font-mono tabular-nums text-faint">{headCommit.shortOid}</span>
+              <span className="text-border-subtle" aria-hidden>
+                ·
+              </span>
+              <RelativeTime time={headCommit.author.time} />
             </div>
           </div>
           <Hint
@@ -1043,7 +1091,7 @@ export function WorkingCopyPanel() {
             }
           >
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               aria-label="Undo commit"
               disabled={
@@ -1061,44 +1109,9 @@ export function WorkingCopyPanel() {
         </div>
       )}
 
-      {status === null ? null : files.length === 0 &&
-        !amend &&
-        !allowEmpty &&
-        repo?.state !== 'merge' ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-1 border-t border-border-subtle px-3 py-2">
-          <Hint label="Amend last commit">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted"
-              aria-label="Amend last commit"
-              onClick={() => {
-                setAmend(true);
-                useUi.getState().focusCommitSummary();
-              }}
-            >
-              <MessageCircleReply className="size-3" /> Amend…
-            </Button>
-          </Hint>
-          <Hint label="Create empty commit">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted"
-              aria-label="Create empty commit"
-              onClick={() => {
-                setAmend(false);
-                setAllowEmpty(true);
-                useUi.getState().focusCommitSummary();
-              }}
-            >
-              <MessageCirclePlus className="size-3" /> Empty commit…
-            </Button>
-          </Hint>
-        </div>
-      ) : showCommitBox || amend || allowEmpty ? (
+      {status === null ? null : showCommitBox ? (
         <div
-          className="relative shrink-0 border-t border-border-subtle p-3"
+          className="relative shrink-0 border-t border-border-subtle"
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || (!amend && !allowEmpty)) return;
             event.preventDefault();
@@ -1123,258 +1136,303 @@ export function WorkingCopyPanel() {
               )}
             />
           </div>
-          {reviewBusy && (
-            <div className="mb-2 rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
-              <div className="flex items-center justify-between pl-3 pr-1.5 pt-1.5">
-                <span className="flex items-center gap-1.5 font-medium text-primary">
-                  <SearchCheck className="size-3.5" /> AI review
-                </span>
-                <Hint label="Stop the review">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Stop the AI review"
-                    onClick={stopReview}
-                  >
-                    <X className="size-3" />
-                  </Button>
-                </Hint>
-              </div>
-              <div className="flex items-center gap-2.5 px-3 pb-2.5 pt-1.5 text-muted">
-                <Logo size={18} animated="loop" className="logo-draw-loop shrink-0" />
-                <span key={waitIndex} className="animate-fade-in">
-                  {REVIEW_WAIT_MESSAGES[waitIndex % REVIEW_WAIT_MESSAGES.length]}
-                </span>
-              </div>
-            </div>
-          )}
-          {!reviewBusy && review && reviewCurrent && (
-            <div className="mb-2 rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
-              <div className="flex items-center justify-between pl-3 pr-1.5 pt-1.5">
-                <span className="flex items-center gap-1.5 font-medium text-primary">
-                  <SearchCheck className="size-3.5" /> AI review
-                </span>
-                <span className="flex items-center">
-                  <Hint label="Open review in full view">
+          <div className="px-2.5 py-2">
+            {reviewBusy && (
+              <div className="mb-1.5 rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
+                <div className="flex items-center justify-between pl-2.5 pr-1 pt-1">
+                  <span className="flex items-center gap-1.5 font-medium text-primary">
+                    <SearchCheck className="size-3.5" /> AI review
+                  </span>
+                  <Hint label="Stop the review">
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Open AI review in full view"
-                      onClick={() => setReviewExpanded(true)}
-                    >
-                      <Maximize2 className="size-3" />
-                    </Button>
-                  </Hint>
-                  <Hint label="Dismiss review">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Dismiss AI review"
-                      onClick={() => useAiWork.getState().setReview(path, null)}
+                      aria-label="Stop the AI review"
+                      onClick={stopReview}
                     >
                       <X className="size-3" />
                     </Button>
                   </Hint>
-                </span>
+                </div>
+                <div className="flex items-center gap-2 px-2.5 pb-2 pt-1 text-muted">
+                  <Logo size={18} animated="loop" className="logo-draw-loop shrink-0" />
+                  <span key={waitIndex} className="animate-fade-in">
+                    {REVIEW_WAIT_MESSAGES[waitIndex % REVIEW_WAIT_MESSAGES.length]}
+                  </span>
+                </div>
               </div>
-              <div className="max-h-56 overflow-y-auto px-3 pb-2.5 pt-1">
-                <AiText text={review.text} />
+            )}
+            {!reviewBusy && review && reviewCurrent && (
+              <div className="mb-1.5 rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
+                <div className="flex items-center justify-between pl-2.5 pr-1 pt-1">
+                  <span className="flex items-center gap-1.5 font-medium text-primary">
+                    <SearchCheck className="size-3.5" /> AI review
+                  </span>
+                  <span className="flex items-center">
+                    <Hint label="Open review in full view">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Open AI review in full view"
+                        onClick={() => setReviewExpanded(true)}
+                      >
+                        <Maximize2 className="size-3" />
+                      </Button>
+                    </Hint>
+                    <Hint label="Dismiss review">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Dismiss AI review"
+                        onClick={() => useAiWork.getState().setReview(path, null)}
+                      >
+                        <X className="size-3" />
+                      </Button>
+                    </Hint>
+                  </span>
+                </div>
+                <div className="max-h-56 overflow-y-auto px-2.5 pb-2 pt-1">
+                  <AiText text={review.text} />
+                </div>
               </div>
-            </div>
-          )}
-          <EditableShell>
-            <div className="relative flex items-center">
-              <input
-                ref={summaryRef}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
+            )}
+            <EditableShell className="focus-within:ring-2">
+              <div className="relative flex items-center">
+                <input
+                  ref={summaryRef}
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+                      e.preventDefault();
+                      messageRef.current?.focus();
+                    }
+                  }}
+                  placeholder={amend ? 'New summary (leave empty to keep current)' : 'Summary'}
+                  aria-label="Commit summary"
+                  spellCheck
+                  className={cn(
+                    'h-7 min-w-0 flex-1 bg-transparent pl-2 text-sm font-medium text-foreground outline-none',
+                    'placeholder:font-normal placeholder:text-faint',
+                    summary.length > 50 ? 'pr-20' : 'pr-8',
+                  )}
+                />
+                {summary.length > 50 && (
+                  <span
+                    className={cn(
+                      'pointer-events-none absolute right-8 font-mono text-[10px] tabular-nums',
+                      summary.length > 72 ? 'text-danger' : 'text-faint',
+                    )}
+                    title="Summary length (50 recommended, 72 max)"
+                  >
+                    {summary.length}/72
+                  </span>
+                )}
+                {showAi && !allowEmpty && (
+                  <Hint
+                    label={
+                      aiBusy
+                        ? 'Stop generating'
+                        : reviewBusy
+                          ? 'Wait for the review to finish'
+                          : stagedFiles.length === 0
+                            ? 'Select some changes first'
+                            : 'Generate message with AI'
+                    }
+                  >
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={
+                        aiBusy
+                          ? 'Stop generating the commit message'
+                          : 'Generate commit message with AI'
+                      }
+                      className="absolute right-1"
+                      disabled={reviewBusy || (!aiBusy && stagedFiles.length === 0)}
+                      onClick={() => void generateMessage()}
+                    >
+                      {aiBusy ? (
+                        <Logo size={14} animated="loop" className="logo-draw-loop" />
+                      ) : (
+                        <MessageCirclePlus className="size-3.5 text-primary" />
+                      )}
+                    </Button>
+                  </Hint>
+                )}
+              </div>
+              <div className="mx-2 h-px bg-border-subtle" />
+              <Textarea
+                ref={attachMessageBox}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+                  if (e.key === 'Backspace' && body.length === 0) {
                     e.preventDefault();
-                    messageRef.current?.focus();
+                    summaryRef.current?.focus();
                   }
                 }}
-                placeholder={amend ? 'New summary (leave empty to keep current)' : 'Summary'}
-                aria-label="Commit summary"
-                spellCheck
+                placeholder="Description — what changed and why  ·  ⌘⏎ to commit"
+                aria-label="Commit description"
                 className={cn(
-                  'h-9 min-w-0 flex-1 bg-transparent pl-3 text-sm font-medium text-foreground outline-none',
-                  'placeholder:font-normal placeholder:text-faint',
-                  summary.length > 50 ? 'pr-24' : 'pr-9',
+                  'min-h-[52px] resize-none rounded-none border-0 bg-transparent px-2 py-1.5 text-xs leading-snug text-foreground shadow-none focus-visible:border-0 focus-visible:ring-0',
+                  commitBoxHeight === null ? 'max-h-[260px]' : 'max-h-[600px] overflow-y-auto',
                 )}
               />
-              {summary.length > 50 && (
-                <span
-                  className={cn(
-                    'pointer-events-none absolute right-9 font-mono text-[10px] tabular-nums',
-                    summary.length > 72 ? 'text-danger' : 'text-faint',
-                  )}
-                  title="Summary length (50 recommended, 72 max)"
-                >
-                  {summary.length}/72
-                </span>
-              )}
-              {showAi && !allowEmpty && (
+            </EditableShell>
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <div className="mr-auto flex min-w-0 items-center gap-2.5">
+                <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+                  <Checkbox
+                    checked={amend}
+                    onCheckedChange={(v) => setAmend(v === true)}
+                    disabled={allowEmpty}
+                  />
+                  <MessageCircleReply className="size-3" /> Amend
+                </label>
+                <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+                  <Checkbox
+                    checked={allowEmpty}
+                    onCheckedChange={(v) => setEmpty(v === true)}
+                    disabled={amend || stagedFiles.length > 0 || repo?.state === 'merge'}
+                  />
+                  <MessageCirclePlus className="size-3" /> Empty
+                </label>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {showAi && !allowEmpty && (
+                  <Hint
+                    label={
+                      stagedFiles.length === 0
+                        ? 'Select some changes first'
+                        : reviewBusy || committing || aiBusy
+                          ? 'Wait for the current AI task to finish'
+                          : 'Review selected changes with AI before committing'
+                    }
+                  >
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={reviewBusy || committing || aiBusy || stagedFiles.length === 0}
+                      onClick={() => void reviewStaged()}
+                    >
+                      {reviewBusy ? (
+                        <Logo size={14} animated="loop" className="logo-draw-loop" />
+                      ) : (
+                        <SearchCheck className="size-3 text-primary" />
+                      )}
+                      Review
+                    </Button>
+                  </Hint>
+                )}
+                {(amend || allowEmpty) && (
+                  <Hint label="Cancel">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Cancel"
+                      onClick={cancelSpecialCommit}
+                    >
+                      <Ban className="size-3.5" />
+                    </Button>
+                  </Hint>
+                )}
                 <Hint
                   label={
-                    aiBusy
-                      ? 'Stop generating'
-                      : reviewBusy
-                        ? 'Wait for the review to finish'
-                        : stagedFiles.length === 0
-                          ? 'Select some changes first'
-                          : 'Generate message with AI'
+                    sequencerInProgress
+                      ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
+                      : commitButtonHint({
+                          committing,
+                          summary,
+                          amend,
+                          amendReady,
+                          stagedCount: stagedFiles.length,
+                          isMerge: repo?.state === 'merge',
+                          allowEmpty,
+                          hasConflicts: conflicts.length > 0,
+                        })
                   }
                 >
                   <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={
-                      aiBusy
-                        ? 'Stop generating the commit message'
-                        : 'Generate commit message with AI'
+                    size="sm"
+                    disabled={
+                      conflicts.length > 0 ||
+                      sequencerInProgress ||
+                      committing ||
+                      (!summary.trim() && !amend) ||
+                      (stagedFiles.length === 0 &&
+                        !amend &&
+                        !allowEmpty &&
+                        repo?.state !== 'merge') ||
+                      (amend && !amendReady)
                     }
-                    className="absolute right-1.5"
-                    disabled={reviewBusy || (!aiBusy && stagedFiles.length === 0)}
-                    onClick={() => void generateMessage()}
+                    onClick={() => void commit()}
                   >
-                    {aiBusy ? (
-                      <Logo size={14} animated="loop" className="logo-draw-loop" />
+                    {committing ? (
+                      <Spinner className="text-primary-foreground" />
                     ) : (
-                      <MessageCirclePlus className="size-3.5 text-primary" />
+                      <MessageCircleCheck className="size-3.5" />
                     )}
+                    {allowEmpty
+                      ? 'Create empty commit'
+                      : amend
+                        ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
+                        : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
+                  </Button>
+                </Hint>
+              </div>
+            </div>
+          </div>
+          {amend && headCommit?.isHead && (
+            <div className="flex items-center gap-2 border-t border-border-subtle bg-surface/40 px-2.5 py-1.5">
+              <div
+                className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+                aria-hidden
+              >
+                <GitCommitHorizontal className="size-3" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-faint">
+                  Amending
+                </div>
+                <div className="truncate text-xs font-medium text-foreground">
+                  {headCommit.summary}
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted">
+                  <span className="font-mono tabular-nums text-faint">{headCommit.shortOid}</span>
+                  <span className="text-border-subtle" aria-hidden>
+                    ·
+                  </span>
+                  <RelativeTime time={headCommit.author.time} />
+                </div>
+              </div>
+              {undoParent && (
+                <Hint
+                  label={
+                    busy || committing
+                      ? 'Undo is disabled while the repository is being updated'
+                      : 'Put this unpushed commit back into Changes'
+                  }
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Undo commit"
+                    disabled={
+                      !!busy ||
+                      committing ||
+                      sequencerInProgress ||
+                      repo?.state === 'merge' ||
+                      repo?.state === 'rebase'
+                    }
+                    onClick={undoLastCommit}
+                  >
+                    <Undo2 className="size-3" /> Undo
                   </Button>
                 </Hint>
               )}
             </div>
-            <div className="mx-3 h-px bg-border-subtle" />
-            <Textarea
-              ref={attachMessageBox}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Backspace' && body.length === 0) {
-                  e.preventDefault();
-                  summaryRef.current?.focus();
-                }
-              }}
-              placeholder="Description — what changed and why  ·  ⌘⏎ to commit"
-              aria-label="Commit description"
-              className={cn(
-                'min-h-[72px] resize-none rounded-none border-0 bg-transparent px-3 py-2 text-xs leading-relaxed text-foreground shadow-none focus-visible:ring-0 focus-visible:border-0',
-                commitBoxHeight === null ? 'max-h-[260px]' : 'max-h-[600px] overflow-y-auto',
-              )}
-            />
-          </EditableShell>
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-            {!allowEmpty && (
-              <label className="mr-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
-                <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />
-                <MessageCircleReply className="size-3" /> Amend
-              </label>
-            )}
-            {showAi && !allowEmpty && (
-              <Hint
-                label={
-                  stagedFiles.length === 0
-                    ? 'Select some changes first'
-                    : reviewBusy || committing || aiBusy
-                      ? 'Wait for the current AI task to finish'
-                      : 'Review selected changes with AI before committing'
-                }
-              >
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={reviewBusy || committing || aiBusy || stagedFiles.length === 0}
-                  onClick={() => void reviewStaged()}
-                >
-                  {reviewBusy ? (
-                    <Logo size={14} animated="loop" className="logo-draw-loop" />
-                  ) : (
-                    <SearchCheck className="size-3 text-primary" />
-                  )}
-                  Review
-                </Button>
-              </Hint>
-            )}
-            {repo?.state === 'merge' && (
-              <Hint label="Reset the working copy to the state before the merge started">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-danger hover:text-danger"
-                  onClick={() => void abortMergeFlow(path)}
-                >
-                  Abort merge
-                </Button>
-              </Hint>
-            )}
-            {(amend || allowEmpty) && (
-              <Button variant="ghost" size="sm" onClick={cancelSpecialCommit}>
-                Cancel (Esc)
-              </Button>
-            )}
-            <Hint
-              label={
-                sequencerInProgress
-                  ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
-                  : commitButtonHint({
-                      committing,
-                      summary,
-                      amend,
-                      amendReady,
-                      stagedCount: stagedFiles.length,
-                      isMerge: repo?.state === 'merge',
-                      allowEmpty,
-                    })
-              }
-            >
-              <Button
-                size="sm"
-                disabled={
-                  sequencerInProgress ||
-                  committing ||
-                  (!summary.trim() && !amend) ||
-                  (stagedFiles.length === 0 && !amend && !allowEmpty && repo?.state !== 'merge') ||
-                  (amend && !amendReady)
-                }
-                onClick={() => void commit()}
-              >
-                {committing ? (
-                  <Spinner className="text-primary-foreground" />
-                ) : (
-                  <MessageCircleCheck className="size-3.5" />
-                )}
-                {allowEmpty
-                  ? 'Create empty commit'
-                  : amend
-                    ? `Amend commit ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}`
-                    : `Commit${stagedFiles.length > 0 ? ` ${stagedFiles.length} file${stagedFiles.length === 1 ? '' : 's'}` : ''}`}
-              </Button>
-            </Hint>
-          </div>
-        </div>
-      ) : repo?.state === 'merge' ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-1 border-t border-border-subtle px-3 py-2">
-          <Hint label="Reset the working copy to the state before the merge started">
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-danger hover:text-danger"
-              onClick={() => void abortMergeFlow(path)}
-            >
-              Abort merge
-            </Button>
-          </Hint>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto text-muted"
-            onClick={() => useUi.getState().openDialog('commitBox')}
-          >
-            <MessageCirclePlus className="size-3" /> Commit…
-          </Button>
+          )}
         </div>
       ) : null}
 

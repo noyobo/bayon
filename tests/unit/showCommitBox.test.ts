@@ -29,11 +29,21 @@ describe('showCommitBox setting', () => {
 
     const working = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
     expect(working).toContain('const showCommitBox = useSettings((s) => s.showCommitBox)');
-    expect(working).toContain('showCommitBox || amend || allowEmpty ? (');
-    expect(working).not.toContain(
-      "showCommitBox || amend || allowEmpty || repo?.state === 'merge'",
-    );
-    expect(working).toContain("openDialog('commitBox')");
+    expect(working).toContain('undoParent && headCommit?.isHead && !amend');
+    expect(working).toContain('Last commit');
+    expect(working).toContain('amend && headCommit?.isHead');
+    expect(working).toContain('Amending');
+    expect(working).toContain('aria-label="Undo commit"');
+    expect(working).toContain('<WorkingCopyOpBanner path={path} />');
+    expect(working).toContain('status === null ? null : showCommitBox ? (');
+    expect(working).not.toContain('Amend…');
+    expect(working).not.toContain('Empty commit…');
+    expect(working).not.toContain('Abort merge');
+    expect(working).toContain('openCommitBox()');
+    expect(working).toContain('!showCommitBox && (');
+    expect(working).toContain('aria-label="Open commit box"');
+    expect(working).toContain('<MessageCirclePlus className="size-3" /> Empty');
+    expect(working).toContain('hasConflicts: conflicts.length > 0');
   });
 
   it('opens a commit box dialog from the command palette', () => {
@@ -60,6 +70,9 @@ describe('showCommitBox setting', () => {
     expect(helper).toContain('showCommitBox');
     expect(helper).toContain("openDialog('commitBox')");
     expect(helper).toContain('focusCommitSummary');
+    expect(helper).toContain('undoLastLocalCommit');
+    expect(helper).toContain('setDraft');
+    expect(helper).not.toContain('show || amend');
 
     const wip = read('apps/desktop/src/features/graph/WipRow.tsx');
     expect(wip).toContain('focusOrOpenCommitBox');

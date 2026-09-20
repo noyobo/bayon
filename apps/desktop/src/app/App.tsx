@@ -155,6 +155,7 @@ function AppChrome({ children }: { children: ReactNode }) {
 export function App() {
   const theme = useSettings((s) => s.theme);
   const accent = useSettings((s) => s.accent);
+  const customAccent = useSettings((s) => s.customAccent);
   const followSystem = useSettings((s) => s.followSystem);
   const themePairId = useSettings((s) => s.themePairId);
   const sshKeyPath = useSettings((s) => s.sshKeyPath);
@@ -264,8 +265,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    applyAccent(document.documentElement, accent);
-  }, [accent]);
+    applyAccent(document.documentElement, accent, customAccent);
+  }, [accent, customAccent, theme]);
 
   useEffect(() => {
     void ipc.setCredentialPrefs(sshKeyPath.trim() || null, sshUseAgent, useCredentialHelper);

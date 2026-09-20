@@ -7,6 +7,7 @@ import {
   demoClearOperation,
   demoCommitDiff,
   demoCommitInfo,
+  demoCompleteOperation,
   demoConflicts,
   demoCreateBranch,
   demoDeleteBranch,
@@ -14,6 +15,7 @@ import {
   demoFileDiffFor,
   demoHistory,
   demoMerge,
+  demoMergeMessage,
   demoRepo,
   demoRepoAt,
   demoSideLaneMultiDiffOid,
@@ -32,6 +34,8 @@ import {
   demoUnstageFile,
   resetDemoPartialHunks,
   resetDemoStatus,
+  resolveDemoConflict,
+  seedDemoConflicts,
 } from '../../apps/desktop/src/core/demo';
 
 const BAYON = '/Users/demo/projects/bayon';
@@ -114,6 +118,32 @@ describe('demo fixture coverage', () => {
     expect(demoRepo.state).toBe('merge');
     expect(demoMerge('develop').status).toBe('ok');
     demoClearOperation();
+    expect(demoConflicts()).toEqual([]);
+  });
+
+  it('keeps merge in progress after resolving all conflicts until Abort or complete', () => {
+    seedDemoConflicts();
+    expect(demoRepo.state).toBe('merge');
+    expect(demoConflicts()).toHaveLength(2);
+    expect(demoMergeMessage()).toContain('feature/lane-colors');
+
+    for (const file of [...demoConflicts()]) {
+      resolveDemoConflict(file, 'resolved body\n');
+    }
+    expect(demoConflicts()).toEqual([]);
+    expect(demoRepo.state).toBe('merge');
+    expect(demoStatus.files.filter((f) => f.staged === 'modified').length).toBeGreaterThanOrEqual(
+      2,
+    );
+
+    demoCompleteOperation();
+    expect(demoRepo.state).toBe('clean');
+    expect(demoMergeMessage()).toBeNull();
+
+    seedDemoConflicts();
+    resolveDemoConflict(demoConflicts()[0]!);
+    demoClearOperation();
+    expect(demoRepo.state).toBe('clean');
     expect(demoConflicts()).toEqual([]);
   });
 

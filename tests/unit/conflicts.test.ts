@@ -5,6 +5,7 @@ import {
   conflictCount,
   parseConflicts,
   serializeResolution,
+  takeAllConflictSide,
 } from '@bayon/core';
 
 const SAMPLE = `line 1
@@ -51,6 +52,13 @@ theirs
 
     (blocks[idx] as ConflictBlock).resolution = 'both';
     expect(serializeResolution(blocks)).toBe('line 1\nours line\ntheirs line\nline 2');
+  });
+
+  it('takes every conflict for one side', () => {
+    const ours = takeAllConflictSide(parseConflicts(SAMPLE), 'current');
+    expect(serializeResolution(ours)).toBe('line 1\nours line\nline 2');
+    const theirs = takeAllConflictSide(parseConflicts(SAMPLE), 'incoming');
+    expect(serializeResolution(theirs)).toBe('line 1\ntheirs line\nline 2');
   });
 
   it('re-emits markers for unresolved conflicts (lossless)', () => {

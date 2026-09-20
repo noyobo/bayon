@@ -16,6 +16,8 @@ import {
 import {
   type AccentId,
   findThemePair,
+  normalizeAccent,
+  normalizeCustomAccent,
   normalizeTheme,
   THEME_PAIRS,
   type Theme,
@@ -187,6 +189,7 @@ interface SettingsState {
   followSystem: boolean;
   themePairId: string | null;
   accent: AccentId;
+  customAccent: string | null;
   zoom: number;
   sshKeyPath: string;
   sshUseAgent: boolean;
@@ -218,6 +221,7 @@ interface SettingsState {
   setThemePair: (pairId: string) => void;
   setFollowSystem: (value: boolean) => void;
   setAccent: (accent: AccentId) => void;
+  setCustomAccent: (hex: string) => void;
   setZoom: (zoom: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -294,6 +298,7 @@ export const useSettings = create<SettingsState>()(
       followSystem: true,
       themePairId: 'angkor-era',
       accent: 'gold',
+      customAccent: null,
       zoom: 1,
       sshKeyPath: '',
       sshUseAgent: true,
@@ -352,7 +357,16 @@ export const useSettings = create<SettingsState>()(
           window.matchMedia('(prefers-color-scheme: dark)').matches;
         set({ followSystem: true, theme: themeForSystem(theme, themePairId, prefersDark) });
       },
-      setAccent: (accent) => set({ accent }),
+      setAccent: (accent) => {
+        const id = normalizeAccent(accent);
+        if (id === 'custom' && !get().customAccent) return;
+        set({ accent: id });
+      },
+      setCustomAccent: (hex) => {
+        const customAccent = normalizeCustomAccent(hex);
+        if (!customAccent) return;
+        set({ accent: 'custom', customAccent });
+      },
       setZoom: (zoom) => {
         const clamped = clampZoom(zoom);
         applyZoom(clamped);
@@ -465,6 +479,12 @@ export const useSettings = create<SettingsState>()(
           ...stored,
           theme,
           themePairId,
+          accent:
+            normalizeAccent(stored.accent) === 'custom' &&
+            !normalizeCustomAccent(stored.customAccent)
+              ? 'gold'
+              : normalizeAccent(stored.accent),
+          customAccent: normalizeCustomAccent(stored.customAccent),
           auditLogging: stored.auditLogging ?? current.auditLogging,
           soundFeedback: stored.soundFeedback ?? current.soundFeedback,
           ai: { ...current.ai, ...(stored.ai ?? {}) },

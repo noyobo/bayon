@@ -2320,8 +2320,17 @@ const DEMO_CONFLICT_PATHS = [
   'src/features/graph/laneColors.ts',
 ] as const;
 
+/** In-progress op independent of remaining conflict files (real git stays in merge after resolve). */
+let demoInProgress: 'clean' | 'merge' | 'rebase' | 'cherrypick' | 'revert' = 'merge';
+
 function syncDemoRepoState(): void {
-  demoRepo.state = DEMO_CONFLICT_FILES.size > 0 ? 'merge' : 'clean';
+  demoRepo.state = demoInProgress === 'clean' ? 'clean' : demoInProgress;
+}
+
+function removeConflictPathRows(): void {
+  for (const path of DEMO_CONFLICT_PATHS) {
+    demoStatus.files = demoStatus.files.filter((f) => f.path !== path);
+  }
 }
 
 function syncConflictStatusRows(): void {
@@ -2339,8 +2348,6 @@ function syncConflictStatusRows(): void {
           unstaged: 'conflicted',
         });
       }
-    } else if (existing?.unstaged === 'conflicted') {
-      demoStatus.files = demoStatus.files.filter((f) => f.path !== path);
     }
   }
   syncDemoRepoState();
@@ -2350,6 +2357,7 @@ export function seedDemoConflicts(): void {
   DEMO_CONFLICT_FILES.clear();
   DEMO_CONFLICT_FILES.set('src/features/graph/drawGraph.ts', demoConflictContent);
   DEMO_CONFLICT_FILES.set('src/features/graph/laneColors.ts', demoLaneColorsConflict);
+  demoInProgress = 'merge';
   syncConflictStatusRows();
 }
 
@@ -2362,14 +2370,52 @@ export function demoConflictFile(file: string): string {
   return DEMO_CONFLICT_FILES.get(file) ?? '';
 }
 
-export function resolveDemoConflict(file: string): void {
+/** Mark one conflict resolved (staged). Keeps merge/cherry-pick/… in progress until Abort or commit. */
+export function resolveDemoConflict(file: string, content?: string): void {
+  if (content != null && content.length > 0) {
+    DEMO_CONFLICT_FILES.set(file, content);
+  }
   DEMO_CONFLICT_FILES.delete(file);
-  syncConflictStatusRows();
+  const existing = demoStatus.files.find((f) => f.path === file);
+  if (existing) {
+    existing.unstaged = null;
+    existing.staged = 'modified';
+  } else {
+    demoStatus.files.push({
+      path: file,
+      origPath: null,
+      staged: 'modified',
+      unstaged: null,
+    });
+  }
+  syncDemoRepoState();
 }
 
 export function demoClearOperation(): void {
   DEMO_CONFLICT_FILES.clear();
-  syncConflictStatusRows();
+  demoInProgress = 'clean';
+  removeConflictPathRows();
+  syncDemoRepoState();
+}
+
+/** Finish merge/cherry-pick after a successful commit (demo). */
+export function demoCompleteOperation(): void {
+  DEMO_CONFLICT_FILES.clear();
+  demoInProgress = 'clean';
+  removeConflictPathRows();
+  syncDemoRepoState();
+}
+
+export function demoMergeMessage(): string | null {
+  if (demoRepo.state !== 'merge') return null;
+  const paths = DEMO_CONFLICT_PATHS.filter(
+    (p) =>
+      DEMO_CONFLICT_FILES.has(p) ||
+      demoStatus.files.some((f) => f.path === p && f.staged === 'modified'),
+  );
+  const conflictLines =
+    paths.length > 0 ? `\n\n# Conflicts:\n${paths.map((p) => `#\t${p}`).join('\n')}` : '';
+  return `Merge branch 'feature/lane-colors' into main${conflictLines}\n`;
 }
 
 /** Merge `feature/lanes` (or any *lane*) re-seeds conflicts; other names succeed. */
@@ -2418,7 +2464,7 @@ export function demoOperationContinue(): { status: 'ok' | 'conflicts'; message: 
       message: 'Resolve remaining conflicts before continuing (demo)',
     };
   }
-  demoRepo.state = 'clean';
+  demoCompleteOperation();
   return { status: 'ok', message: 'Operation complete (demo)' };
 }
 

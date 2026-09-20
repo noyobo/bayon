@@ -51,10 +51,12 @@ export function commitButtonHint(opts: {
   stagedCount: number;
   isMerge: boolean;
   allowEmpty?: boolean;
+  hasConflicts?: boolean;
 }): string {
   if (opts.committing) return 'Committing…';
   // Same guards as the Commit button `disabled` expression, in the same spirit:
   // tell the user the action that unlocks the button.
+  if (opts.hasConflicts) return 'Resolve conflicts before committing';
   if (opts.amend && !opts.amendReady) return 'Select files or edit the message to amend';
   if (opts.stagedCount === 0 && !opts.amend && !opts.isMerge && !opts.allowEmpty)
     return 'Select files to commit';

@@ -2,11 +2,18 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  ACCENTS,
+  applyAccent,
   applyTheme,
+  customAccentTokens,
+  DEFAULT_CUSTOM_ACCENT,
   effectiveThemePalette,
   generateThemesCss,
+  normalizeAccent,
+  normalizeCustomAccent,
   normalizeTheme,
   oppositeTheme,
+  resolveCustomAccent,
   THEME_DEFINITIONS,
   THEME_PAIRS,
   THEMES,
@@ -159,5 +166,52 @@ describe('theme registry', () => {
     expect(root.classList.contains('theme-github-dark')).toBe(false);
     expect(root.classList.contains('theme-webstorm-light')).toBe(true);
     expect(root.classList.contains('host-class')).toBe(true);
+  });
+
+  it('keeps preset accents and a custom hex inside the readable band', () => {
+    expect(ACCENTS.map((accent) => accent.id)).toEqual([
+      'crimson',
+      'gold',
+      'jade',
+      'turquoise',
+      'sapphire',
+      'indigo',
+      'amethyst',
+      'lotus',
+    ]);
+    expect(normalizeAccent('nope')).toBe('gold');
+    expect(normalizeAccent('custom')).toBe('custom');
+    expect(normalizeCustomAccent('#ABCDEF')).toBe('#abcdef');
+    expect(normalizeCustomAccent('red')).toBeNull();
+    expect(normalizeCustomAccent(null)).toBeNull();
+    expect(resolveCustomAccent(null)).toBe(DEFAULT_CUSTOM_ACCENT);
+    expect(customAccentTokens('#ff0000', 'dark')).toEqual({
+      primary: '0 100% 50%',
+      'primary-foreground': '0 90% 10%',
+    });
+    expect(customAccentTokens('#ff0000', 'light')).toEqual({
+      primary: '0 100% 48%',
+      'primary-foreground': '0 0% 100%',
+    });
+    expect(customAccentTokens('#000000', 'dark')).toEqual({
+      primary: '0 0% 42%',
+      'primary-foreground': '0 0% 8%',
+    });
+    expect(customAccentTokens('nope', 'dark')).toBeNull();
+  });
+
+  it('paints a custom accent inline and clears it for a preset', () => {
+    const root = document.createElement('html');
+    root.className = 'light';
+    applyAccent(root, 'custom', '#ff0000');
+    expect(root.style.getPropertyValue('--primary')).toBe('0 100% 48%');
+    expect(root.className).toBe('light');
+
+    applyAccent(root, 'turquoise');
+    expect(root.style.getPropertyValue('--primary')).toBe('');
+    expect(root.classList.contains('accent-turquoise')).toBe(true);
+
+    applyAccent(root, 'gold');
+    expect(root.classList.contains('accent-turquoise')).toBe(false);
   });
 });

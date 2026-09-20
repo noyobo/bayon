@@ -412,6 +412,7 @@ export const ipc = {
   async commit(path: string, message: string): Promise<string> {
     if (!isTauri()) {
       await delay(200);
+      demo.demoCompleteOperation();
       return 'demo-commit-oid';
     }
     return invoke('commit_create', { path, message });
@@ -572,7 +573,7 @@ export const ipc = {
     return invoke('merge_abort', { path });
   },
   async mergeMessage(path: string): Promise<string | null> {
-    if (!isTauri()) return null;
+    if (!isTauri()) return demo.demoMergeMessage();
     return invoke('merge_message', { path });
   },
   async mergeCanFastForward(path: string, target: string, source: string): Promise<boolean> {
@@ -942,7 +943,7 @@ export const ipc = {
   },
   async conflictResolve(path: string, file: string, content: string): Promise<void> {
     if (!isTauri()) {
-      demo.resolveDemoConflict(file);
+      demo.resolveDemoConflict(file, content);
       return;
     }
     return invoke('conflict_resolve', { path, file, content });

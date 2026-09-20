@@ -144,3 +144,22 @@ export function allResolved(blocks: readonly Block[]): boolean {
 export function conflictCount(blocks: readonly Block[]): number {
   return blocks.filter((b) => b.kind === 'conflict').length;
 }
+
+/** Mark every conflict block as taking `current` (ours) or `incoming` (theirs). */
+export function takeAllConflictSide(
+  blocks: readonly Block[],
+  side: 'current' | 'incoming',
+): Block[] {
+  return blocks.map((block) =>
+    block.kind === 'conflict' ? { ...block, resolution: side } : block,
+  );
+}
+
+/** First conflict's side labels, if any. */
+export function firstConflictLabels(
+  blocks: readonly Block[],
+): { current: string; incoming: string } | null {
+  const conflict = blocks.find((b) => b.kind === 'conflict');
+  if (!conflict || conflict.kind !== 'conflict') return null;
+  return { current: conflict.currentLabel, incoming: conflict.incomingLabel };
+}

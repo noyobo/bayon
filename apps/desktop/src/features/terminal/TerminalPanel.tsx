@@ -189,6 +189,7 @@ function TerminalPanelBody() {
   const toggleTerminal = useUi((s) => s.toggleTerminal);
   const theme = useSettings((s) => s.theme);
   const accent = useSettings((s) => s.accent);
+  const customAccent = useSettings((s) => s.customAccent);
   const hostRef = useRef<HTMLDivElement>(null!);
   const panelRef = useRef<HTMLDivElement>(null!);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -219,9 +220,9 @@ function TerminalPanelBody() {
   // Apply DOM tokens first — App's effect may run after this child effect.
   useEffect(() => {
     applyTheme(document.documentElement, theme);
-    applyAccent(document.documentElement, accent);
+    applyAccent(document.documentElement, accent, customAccent);
     applyThemeToAllSessions(terminalThemeFromTokens());
-  }, [theme, accent]);
+  }, [theme, accent, customAccent]);
 
   const createNewTab = () => {
     if (!repoPath) return;

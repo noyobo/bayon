@@ -48,7 +48,12 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     title: 'Color Theme',
     keywords: 'dark light palette scheme follow system',
   },
-  { id: 'accent', section: 'appearance', title: 'Accent color', keywords: 'highlight' },
+  {
+    id: 'accent',
+    section: 'appearance',
+    title: 'Accent color',
+    keywords: 'highlight custom picker',
+  },
   {
     id: 'authors',
     section: 'appearance',

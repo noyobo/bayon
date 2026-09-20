@@ -130,4 +130,10 @@ describe('commitButtonHint', () => {
       'Create empty commit',
     );
   });
+
+  it('blocks commit while conflicts remain', () => {
+    expect(
+      commitButtonHint({ ...base, summary: 'Merge branch', isMerge: true, hasConflicts: true }),
+    ).toBe('Resolve conflicts before committing');
+  });
 });

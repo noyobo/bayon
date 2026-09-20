@@ -336,6 +336,11 @@ const BASE_THEME_IDS = new Set<Theme>(['dark', 'light']);
 const selectableIds = new Set(THEME_PAIRS.flatMap((pair) => [pair.light, pair.dark] as Theme[]));
 
 const accentPalettes = {
+  crimson: {
+    label: 'Crimson',
+    dark: { primary: '0 84% 62%', 'primary-foreground': '0 90% 10%' },
+    light: { primary: '0 72% 45%', 'primary-foreground': '0 0% 100%' },
+  },
   gold: {
     label: 'Temple Gold',
     dark: { primary: dark.primary, 'primary-foreground': dark['primary-foreground'] },
@@ -346,24 +351,56 @@ const accentPalettes = {
     dark: { primary: '160 84% 42%', 'primary-foreground': '160 90% 8%' },
     light: { primary: '161 94% 30%', 'primary-foreground': '0 0% 100%' },
   },
+  turquoise: {
+    label: 'Turquoise',
+    dark: { primary: '174 72% 42%', 'primary-foreground': '174 90% 8%' },
+    light: { primary: '175 84% 28%', 'primary-foreground': '0 0% 100%' },
+  },
   sapphire: {
     label: 'Sapphire',
     dark: { primary: '217 91% 63%', 'primary-foreground': '220 90% 10%' },
     light: { primary: '221 83% 45%', 'primary-foreground': '0 0% 100%' },
+  },
+  indigo: {
+    label: 'Indigo',
+    dark: { primary: '239 84% 67%', 'primary-foreground': '239 90% 10%' },
+    light: { primary: '239 68% 48%', 'primary-foreground': '0 0% 100%' },
+  },
+  amethyst: {
+    label: 'Amethyst',
+    dark: { primary: '271 81% 66%', 'primary-foreground': '271 90% 10%' },
+    light: { primary: '271 70% 46%', 'primary-foreground': '0 0% 100%' },
   },
   lotus: {
     label: 'Lotus',
     dark: { primary: '330 81% 62%', 'primary-foreground': '330 90% 10%' },
     light: { primary: '330 81% 43%', 'primary-foreground': '0 0% 100%' },
   },
-  crimson: {
-    label: 'Crimson',
-    dark: { primary: '0 84% 62%', 'primary-foreground': '0 90% 10%' },
-    light: { primary: '0 72% 45%', 'primary-foreground': '0 0% 100%' },
-  },
 } as const;
 
-export type AccentId = keyof typeof accentPalettes;
+export type AccentId = keyof typeof accentPalettes | 'custom';
+/** Starting hue for the empty custom picker. Not stored until the user picks. */
+export const DEFAULT_CUSTOM_ACCENT = '#f97316';
+
+const ACCENT_IDS = new Set<string>([...Object.keys(accentPalettes), 'custom']);
+const CUSTOM_ACCENT_HEX = /^#[0-9a-f]{6}$/i;
+
+export function normalizeAccent(id: string | undefined | null): AccentId {
+  if (id && ACCENT_IDS.has(id)) return id as AccentId;
+  return 'gold';
+}
+
+/** Saved custom hex, or null when the user has never picked one. */
+export function normalizeCustomAccent(value: string | undefined | null): string | null {
+  if (value && CUSTOM_ACCENT_HEX.test(value)) return value.toLowerCase();
+  return null;
+}
+
+/** Hex used to paint when accent is custom (falls back if storage is incomplete). */
+export function resolveCustomAccent(value: string | undefined | null): string {
+  return normalizeCustomAccent(value) ?? DEFAULT_CUSTOM_ACCENT;
+}
+
 export const ACCENTS: Array<{ id: AccentId; label: string; color: string }> = Object.entries(
   accentPalettes,
 ).map(([id, accent]) => ({
@@ -429,6 +466,44 @@ export const THEMES: ThemeMeta[] = THEME_DEFINITIONS.filter(
     },
   };
 });
+
+function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+  const match = hex.match(/^#([\da-f]{6})$/i);
+  if (!match) return null;
+  const raw = match[1];
+  const r = Number.parseInt(raw.slice(0, 2), 16) / 255;
+  const g = Number.parseInt(raw.slice(2, 4), 16) / 255;
+  const b = Number.parseInt(raw.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l: l * 100 };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h =
+    max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h / 6) * 360, s: s * 100, l: l * 100 };
+}
+
+/**
+ * Hue and saturation stay as picked. Lightness is shoved into the preset band
+ * (dark 42–63, light 30–48) so the fixed foreground stays readable.
+ * ponytail: not a WCAG search — upgrade path is picking foreground from relative luminance.
+ */
+export function customAccentTokens(
+  hex: string,
+  base: ThemeBase,
+): { primary: string; 'primary-foreground': string } | null {
+  const hsl = hexToHsl(hex);
+  if (!hsl) return null;
+  const h = Math.round(hsl.h) % 360;
+  const s = Math.round(hsl.s);
+  const rounded = Math.round(hsl.l);
+  const l =
+    base === 'dark' ? Math.min(63, Math.max(42, rounded)) : Math.min(48, Math.max(30, rounded));
+  const foreground = base === 'light' ? '0 0% 100%' : s < 8 ? '0 0% 8%' : `${h} 90% 10%`;
+  return { primary: `${h} ${s}% ${l}%`, 'primary-foreground': foreground };
+}
 
 function hslTripletToHex(value: string): string {
   const match = value.match(/^([\d.]+) ([\d.]+)% ([\d.]+)%$/);
