@@ -1,83 +1,13 @@
-# AngKorGit
+# Bayon
 
-A modern, fast Git client built with Tauri and React.
+Git, without the rest.
 
-[中文](./README-zh.md)
+![Bayon](./assets/snapshot.png)
+
+Built with respect for [AngKorGit](https://github.com/cheat2001/angkorgit).
+
+This project was written end-to-end with Cursor AI. I did not review the code myself. What I owned by hand: engineering architecture, UI design, performance work, and the usage habits the app is shaped around. The name Bayon — and the line *Git, without the rest.* — were suggested by Cursor AI.
 
 ## Requirements
 
-**git 2.36 or newer, on PATH.** Repository hooks are run through `git hook run`,
-which is where git 2.36 put them; on anything older AngKorGit says so and
-refuses the operation rather than committing as if the hook had passed.
-
-## Install
-
-```bash
-bun install
-```
-
-## Development
-
-```bash
-# Run desktop app
-bun tauri:dev
-
-# Run in browser (demo mode)
-bun dev
-
-# Build desktop app
-bun tauri:build
-```
-
-## Testing
-
-```bash
-# Type checking
-bun typecheck
-
-# Unit tests
-bun test
-
-# E2E tests
-bun test:e2e
-
-# Rust tests
-cd apps/desktop/src-tauri && cargo test
-```
-
-**📚 Docs:** [docs/README.md](./docs/README.md) ([中文](./docs/README-zh.md)) · [Testing Strategy](./TESTING_STRATEGY.md) · [E2E Testing](./docs/E2E-TESTING.md)
-
-## Skills
-
-Agent playbooks in [`.cursor/skills/`](./.cursor/skills/). Loaded when the task matches.
-
-| Skill | When |
-| --- | --- |
-| [angkorgit-workflow](./.cursor/skills/angkorgit-workflow/SKILL.md) | Feature, bug, PR, quality gates |
-| [angkorgit-frontend](./.cursor/skills/angkorgit-frontend/SKILL.md) | React, IPC / demo mode, tokens, a11y |
-| [angkorgit-engine](./.cursor/skills/angkorgit-engine/SKILL.md) | Rust git engine, Tauri commands, `git_engine.rs` |
-
-## Tech Stack
-
-- **Frontend**: React 18, TypeScript 7, Rspack 2
-- **Desktop**: Tauri v2
-- **Git Engine**: Rust + libgit2
-- **Testing**: bun:test, Playwright
-- **Package Manager**: Bun 1.4.2
-
-## Repository Structure
-
-```
-apps/
-  desktop/          - Desktop application
-packages/
-  core/            - Shared types and logic
-  design-system/   - UI components and tokens
-tests/
-  unit/            - Unit tests
-  e2e/             - E2E tests
-```
-
-## License
-
-MIT
+**git 2.36 or newer, on PATH.** Repository hooks run through `git hook run` (added in 2.36). Bayon does not spawn `.git/hooks/*` itself — that would miss `core.hooksPath` (husky / lefthook), the executable bit, and Windows shebang handling that only Git for Windows gets right. On anything older, Bayon refuses the operation rather than committing as if the hook had passed.
