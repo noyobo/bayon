@@ -1,37 +1,22 @@
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@bayon/design-system';
 import { UserRound } from 'lucide-react';
 import { useRef } from 'react';
-import { create } from 'zustand';
 import { type IdentityProfile, useSettings } from '@/features/settings/store';
+import { createPromptStore } from './createPromptStore';
 
-interface ProfilePromptState {
-  request: { repoName: string; resolve: (value: IdentityProfile | null) => void } | null;
-  ask: (repoName: string) => Promise<IdentityProfile | null>;
-  settle: (value: IdentityProfile | null) => void;
-}
-
-const useProfilePromptStore = create<ProfilePromptState>((set, get) => ({
-  request: null,
-  ask: (repoName) =>
-    new Promise<IdentityProfile | null>((resolve) => {
-      get().request?.resolve(null);
-      set({ request: { repoName, resolve } });
-    }),
-  settle: (value) => {
-    get().request?.resolve(value);
-    set({ request: null });
-  },
-}));
+const useProfilePromptStore = createPromptStore<{ repoName: string }, IdentityProfile | null>(null);
 
 export function pickProfile(repoName: string): Promise<IdentityProfile | null> {
-  return useProfilePromptStore.getState().ask(repoName);
+  return useProfilePromptStore.getState().ask({ repoName });
 }
 
 export function ProfilePromptHost() {
@@ -41,7 +26,7 @@ export function ProfilePromptHost() {
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
       <DialogContent
-        className="max-w-sm"
+        className="max-w-dialog-sm"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           firstProfileRef.current?.focus();
@@ -54,30 +39,32 @@ export function ProfilePromptHost() {
             accounts. Asked once — change it later from the toolbar.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-1.5">
-          {profiles.map((profile, index) => (
-            <button
-              key={profile.id}
-              ref={index === 0 ? firstProfileRef : undefined}
-              type="button"
-              className="flex items-center gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:border-primary/60 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
-              onClick={() => settle(profile)}
-            >
-              <UserRound className="size-4 shrink-0 text-muted" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{profile.label}</span>
-                <span className="block truncate text-xs text-faint">
-                  {profile.name} · {profile.email}
+        <DialogBody>
+          <div className="flex flex-col gap-dialog-gap">
+            {profiles.map((profile, index) => (
+              <button
+                key={profile.id}
+                ref={index === 0 ? firstProfileRef : undefined}
+                type="button"
+                className="flex items-center gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:border-primary/60 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                onClick={() => settle(profile)}
+              >
+                <UserRound className="size-4 shrink-0 text-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{profile.label}</span>
+                  <span className="block truncate text-xs text-faint">
+                    {profile.name} · {profile.email}
+                  </span>
                 </span>
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="flex justify-end">
+              </button>
+            ))}
+          </div>
+        </DialogBody>
+        <DialogFooter>
           <Button variant="ghost" onClick={() => settle(null)}>
             Not now
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -1,4 +1,12 @@
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@bayon/design-system';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@bayon/design-system';
 import { Copy } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -28,13 +36,12 @@ export function AiResultDialog({
             {icon} {title}
           </DialogTitle>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+        <DialogBody className="min-h-0 flex-1 overflow-y-auto pr-1">
           <AiText text={text} className="text-sm leading-relaxed text-foreground/90" />
-        </div>
-        <div className="mt-4 flex shrink-0 items-center justify-end gap-2">
+        </DialogBody>
+        <DialogFooter>
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
             onClick={() => {
               navigator.clipboard
                 .writeText(text)
@@ -44,10 +51,8 @@ export function AiResultDialog({
           >
             <Copy className="size-3" /> Copy
           </Button>
-          <Button size="sm" onClick={() => onOpenChange(false)}>
-            Done
-          </Button>
-        </div>
+          <Button onClick={() => onOpenChange(false)}>Done</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

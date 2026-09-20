@@ -1,6 +1,8 @@
 import {
   Button,
+  choiceCardClass,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -9,7 +11,7 @@ import {
 } from '@bayon/design-system';
 import { Archive, ArrowRight } from 'lucide-react';
 import { useRef } from 'react';
-import { create } from 'zustand';
+import { createPromptStore } from '@/components/createPromptStore';
 import { ipc } from '@/core/ipc';
 
 export type BranchChangeStrategy = 'leave' | 'bring';
@@ -20,30 +22,10 @@ export interface BranchSwitchOperations {
   popStash: (oid: string) => Promise<void>;
 }
 
-interface BranchSwitchRequest {
-  currentBranch: string;
-  targetBranch: string;
-  resolve: (strategy: BranchChangeStrategy | null) => void;
-}
-
-interface BranchSwitchPromptState {
-  request: BranchSwitchRequest | null;
-  ask: (currentBranch: string, targetBranch: string) => Promise<BranchChangeStrategy | null>;
-  settle: (strategy: BranchChangeStrategy | null) => void;
-}
-
-const useBranchSwitchPrompt = create<BranchSwitchPromptState>((set, get) => ({
-  request: null,
-  ask: (currentBranch, targetBranch) =>
-    new Promise((resolve) => {
-      get().request?.resolve(null);
-      set({ request: { currentBranch, targetBranch, resolve } });
-    }),
-  settle: (strategy) => {
-    get().request?.resolve(strategy);
-    set({ request: null });
-  },
-}));
+const useBranchSwitchPrompt = createPromptStore<
+  { currentBranch: string; targetBranch: string },
+  BranchChangeStrategy | null
+>(null);
 
 export function isLocalChangesConflict(error: unknown): boolean {
   return (
@@ -119,7 +101,7 @@ export async function checkoutBranchWithChanges(
     return true;
   }
 
-  const strategy = await useBranchSwitchPrompt.getState().ask(currentBranch, targetBranch);
+  const strategy = await useBranchSwitchPrompt.getState().ask({ currentBranch, targetBranch });
   if (strategy === null) return false;
 
   await performBranchCheckout(strategy, currentBranch, targetBranch, operations);
@@ -140,7 +122,6 @@ export function BranchSwitchPromptHost() {
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
       <DialogContent
-        className="max-w-md"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           leaveRef.current?.focus();
@@ -151,11 +132,11 @@ export function BranchSwitchPromptHost() {
           <DialogDescription>You have uncommitted changes. Where should they go?</DialogDescription>
         </DialogHeader>
         {request && (
-          <div className="grid gap-2">
+          <DialogBody>
             <Button
               ref={leaveRef}
-              variant="outline"
-              className="h-auto justify-start whitespace-normal p-3 text-left"
+              variant="secondary"
+              className={choiceCardClass}
               onClick={() => settle('leave')}
             >
               <Archive className="text-muted" />
@@ -167,11 +148,7 @@ export function BranchSwitchPromptHost() {
                 </span>
               </span>
             </Button>
-            <Button
-              variant="outline"
-              className="h-auto justify-start whitespace-normal p-3 text-left"
-              onClick={() => settle('bring')}
-            >
+            <Button variant="secondary" className={choiceCardClass} onClick={() => settle('bring')}>
               <ArrowRight className="text-muted" />
               <span>
                 <span className="block">Bring my changes to {request.targetBranch}</span>
@@ -180,7 +157,7 @@ export function BranchSwitchPromptHost() {
                 </span>
               </span>
             </Button>
-          </div>
+          </DialogBody>
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={() => settle(null)}>

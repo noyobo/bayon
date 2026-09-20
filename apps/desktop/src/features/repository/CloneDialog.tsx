@@ -1,6 +1,7 @@
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -128,7 +129,7 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
             helper; SSH uses your agent and keys.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <DialogBody>
           <Input
             autoFocus
             placeholder="git@github.com:user/repo.git"
@@ -146,7 +147,7 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
               if (e.key === 'Enter') void clone();
             }}
           />
-          <div className="flex gap-2">
+          <div className="flex gap-dialog-gap">
             <Input
               placeholder="Destination folder"
               value={into}
@@ -180,7 +181,7 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
               </span>
             </div>
           )}
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="ghost" disabled={cancelRequested} onClick={cancelClone}>
             {cancelRequested ? 'Cancelling…' : 'Cancel'}

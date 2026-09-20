@@ -12,6 +12,7 @@ import {
   Checkbox,
   cn,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -232,7 +233,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               )}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3">
+          <DialogBody>
             <Input
               autoFocus
               placeholder="feature/my-branch"
@@ -246,7 +247,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               <Checkbox checked={checkout} onCheckedChange={(v) => setCheckout(v === true)} />
               Checkout after creating
             </label>
-          </div>
+          </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={closeDialog}>
               Cancel
@@ -267,7 +268,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               add a message for an annotated tag.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3">
+          <DialogBody>
             <Input
               autoFocus
               placeholder="v1.0.0"
@@ -282,7 +283,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
-          </div>
+          </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={closeDialog}>
               Cancel
@@ -308,7 +309,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                   : 'Save your working changes and restore a clean tree.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3">
+          <DialogBody>
             {stashPaths.length > 0 && (
               <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised p-2 text-xs">
                 {stashPaths.map((file) => (
@@ -343,7 +344,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                 Include untracked files
               </label>
             )}
-          </div>
+          </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={closeDialog}>
               Cancel
@@ -361,14 +362,16 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
             <DialogTitle>Rename branch</DialogTitle>
             <DialogDescription>Renaming “{dialogContext}”.</DialogDescription>
           </DialogHeader>
-          <Input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') submitRename();
-            }}
-          />
+          <DialogBody>
+            <Input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submitRename();
+              }}
+            />
+          </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={closeDialog}>
               Cancel
@@ -384,7 +387,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
       </Dialog>
 
       <Dialog open={remotesOpen} onOpenChange={(o) => !o && closeDialog()}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-dialog-xl">
           <DialogHeader>
             <DialogTitle>Edit remotes</DialogTitle>
             <DialogDescription>
@@ -393,7 +396,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               keys.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-2">
+          <DialogBody>
             <div className="grid grid-cols-[8rem_minmax(0,1fr)_1.75rem] items-center gap-2 px-0.5 text-xs text-muted">
               <span>Name</span>
               <span>URL</span>
@@ -487,9 +490,9 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
               <Cloud className="size-3.5" /> Add remote
             </Button>
             {!remotePlan.ok && <p className="text-xs text-danger">{remotePlan.error}</p>}
-          </div>
+          </DialogBody>
           <DialogFooter>
-            <Button variant="secondary" onClick={closeDialog}>
+            <Button variant="ghost" onClick={closeDialog}>
               Cancel
             </Button>
             <Button disabled={busy || !remotePlan.ok} onClick={() => void submitEditRemotes()}>
@@ -518,7 +521,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                 : `Apply this commit as a new commit on ${repo?.headBranch ?? 'the current branch'}.`}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3">
+          <DialogBody>
             <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised px-2.5 py-2 text-xs">
               {pickCommits.map((commit) => (
                 <div key={commit.oid} className="flex items-baseline gap-2">
@@ -545,7 +548,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                 </span>
               </span>
             </label>
-          </div>
+          </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={closeDialog}>
               Cancel

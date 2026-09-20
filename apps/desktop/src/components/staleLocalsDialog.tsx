@@ -2,6 +2,7 @@ import type { EligibleBranch } from '@bayon/core';
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -10,30 +11,13 @@ import {
 } from '@bayon/design-system';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { create } from 'zustand';
 import { BranchPickList } from './BranchPickList';
+import { createPromptStore } from './createPromptStore';
 
-interface StaleLocalsState {
-  request: { rows: EligibleBranch[]; resolve: (names: string[] | null) => void } | null;
-  ask: (rows: EligibleBranch[]) => Promise<string[] | null>;
-  settle: (names: string[] | null) => void;
-}
-
-const useStaleLocalsStore = create<StaleLocalsState>((set, get) => ({
-  request: null,
-  ask: (rows) =>
-    new Promise<string[] | null>((resolve) => {
-      get().request?.resolve(null);
-      set({ request: { rows, resolve } });
-    }),
-  settle: (names) => {
-    get().request?.resolve(names);
-    set({ request: null });
-  },
-}));
+const useStaleLocalsStore = createPromptStore<{ rows: EligibleBranch[] }, string[] | null>(null);
 
 export function pickStaleLocals(rows: EligibleBranch[]): Promise<string[] | null> {
-  return useStaleLocalsStore.getState().ask(rows);
+  return useStaleLocalsStore.getState().ask({ rows });
 }
 
 export function StaleLocalsHost() {
@@ -51,7 +35,7 @@ export function StaleLocalsHost() {
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
       <DialogContent
-        className="max-w-sm"
+        className="max-w-dialog-sm"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           confirmRef.current?.focus();
@@ -67,22 +51,24 @@ export function StaleLocalsHost() {
           </DialogDescription>
         </DialogHeader>
         {request && (
-          <BranchPickList
-            items={request.rows.map((row) => ({
-              name: row.name,
-              disabled: Boolean(row.skip),
-              detail: row.detail,
-            }))}
-            picked={picked}
-            onToggle={(name, checked) => {
-              setPicked((prev) => {
-                const next = new Set(prev);
-                if (checked) next.add(name);
-                else next.delete(name);
-                return next;
-              });
-            }}
-          />
+          <DialogBody>
+            <BranchPickList
+              items={request.rows.map((row) => ({
+                name: row.name,
+                disabled: Boolean(row.skip),
+                detail: row.detail,
+              }))}
+              picked={picked}
+              onToggle={(name, checked) => {
+                setPicked((prev) => {
+                  const next = new Set(prev);
+                  if (checked) next.add(name);
+                  else next.delete(name);
+                  return next;
+                });
+              }}
+            />
+          </DialogBody>
         )}
         <DialogFooter className="flex-wrap">
           <Button variant="ghost" onClick={() => settle(null)}>

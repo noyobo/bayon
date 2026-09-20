@@ -14,6 +14,10 @@ describe('RelativeTime', () => {
     expect(src).not.toContain('fontFamily');
   });
 
+  it('keeps the Hint trigger shrink-0 so flex siblings cannot crush the label', () => {
+    expect(src).toContain('triggerClassName="shrink-0"');
+  });
+
   it('equal-width Graph column sizes to COMPACT_TIME_WIDTH_SAMPLES', () => {
     expect(src).toContain('COMPACT_TIME_WIDTH_SAMPLES');
     expect(src).toContain('equalWidth');

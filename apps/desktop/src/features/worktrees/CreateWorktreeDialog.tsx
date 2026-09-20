@@ -4,6 +4,7 @@ import {
   Checkbox,
   cn,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -163,7 +164,7 @@ export function CreateWorktreeDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-dialog-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderTree className="size-4 text-primary" />
@@ -175,7 +176,7 @@ export function CreateWorktreeDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
+        <DialogBody>
           <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="new">New branch</TabsTrigger>
@@ -184,7 +185,7 @@ export function CreateWorktreeDialog() {
           </Tabs>
 
           {mode === 'new' ? (
-            <label className="flex flex-col gap-1.5 text-xs text-muted">
+            <label className="flex flex-col gap-field text-xs text-muted">
               Branch name
               <Input
                 autoFocus
@@ -201,7 +202,7 @@ export function CreateWorktreeDialog() {
               </span>
             </label>
           ) : (
-            <label className="flex flex-col gap-1.5 text-xs text-muted">
+            <label className="flex flex-col gap-field text-xs text-muted">
               Branch
               <Select value={existingBranch} onValueChange={setExistingBranch}>
                 <SelectTrigger className="h-9 font-mono">
@@ -228,9 +229,9 @@ export function CreateWorktreeDialog() {
             </label>
           )}
 
-          <label className="flex flex-col gap-1.5 text-xs text-muted">
+          <label className="flex flex-col gap-field text-xs text-muted">
             Folder
-            <div className="flex gap-2">
+            <div className="flex gap-dialog-gap">
               <Input
                 value={directory}
                 onChange={(e) => {
@@ -261,7 +262,7 @@ export function CreateWorktreeDialog() {
             <Checkbox checked={openAfter} onCheckedChange={(v) => setOpenAfter(v === true)} />
             Open it in a new tab
           </label>
-        </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button variant="ghost" onClick={closeDialog}>

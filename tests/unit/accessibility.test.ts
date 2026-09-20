@@ -586,7 +586,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('className="!bg-transparent [&>svg]:hidden"');
     expect(working).not.toContain('Amend…');
     expect(working).not.toContain('Empty commit…');
-    expect(working).toContain('aria-label="Undo commit"');
+    expect(working).toContain("from './HeadCommitStrip'");
     expect(working).toContain('<MessageCirclePlus className="size-3" /> Empty');
     expect(working).toContain('setEmpty(v === true)');
     expect(working).toContain('{(amend || allowEmpty) && (');
@@ -594,6 +594,12 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('aria-label="Cancel"');
     expect(working).toContain('<Ban className="size-3.5" />');
     expect(working).not.toContain('Cancel (Esc)');
+
+    const headStrip = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/commit/HeadCommitStrip.tsx'),
+      'utf8',
+    );
+    expect(headStrip).toContain('aria-label="Undo commit"');
 
     const tools = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/inspector/InspectorFileListTools.tsx'),

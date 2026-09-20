@@ -1143,7 +1143,7 @@ export function SettingsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
-      <DialogContent className="max-w-3xl overflow-hidden p-0">
+      <DialogContent chrome="custom" className="max-w-dialog-3xl overflow-hidden">
         <DialogTitle className="sr-only">Settings</DialogTitle>
         <SettingsFilterProvider value={filter}>
           <div className="flex h-[560px] max-h-[80vh]">

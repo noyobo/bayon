@@ -20,6 +20,8 @@ const preset: Partial<Config> = {
         },
         glass: 'hsl(var(--glass) / <alpha-value>)',
         scrim: 'hsl(var(--scrim) / <alpha-value>)',
+        // Dialog overlay — alpha lives in tokens.css (--dialog-scrim-a)
+        'dialog-scrim': 'hsl(var(--scrim) / var(--dialog-scrim-a))',
         // Ghost hover / press / menu flash — alphas live in tokens.css
         control: {
           hover: 'hsl(var(--foreground) / var(--control-hover-a))',
@@ -51,12 +53,33 @@ const preset: Partial<Config> = {
       },
       spacing: {
         island: 'var(--island-gap)',
+        panel: 'var(--panel-pad)',
+        'panel-gap': 'var(--panel-gap)',
+        'dialog-gap': 'var(--dialog-gap)',
+        'dialog-inset': 'var(--dialog-inset)',
+        'dialog-close': 'var(--dialog-close-pad)',
+        field: 'var(--field-gap)',
+      },
+      maxWidth: {
+        'dialog-sm': 'var(--dialog-w-sm)',
+        dialog: 'var(--dialog-w-md)',
+        'dialog-lg': 'var(--dialog-w-lg)',
+        'dialog-xl': 'var(--dialog-w-xl)',
+        'dialog-2xl': 'var(--dialog-w-2xl)',
+        'dialog-3xl': 'var(--dialog-w-3xl)',
       },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
         island: 'var(--island-radius)',
+        dialog: 'var(--dialog-radius)',
+      },
+      backdropBlur: {
+        dialog: 'var(--dialog-blur)',
+      },
+      zIndex: {
+        dialog: 'var(--dialog-z)',
       },
       boxShadow: {
         soft: 'var(--shadow-soft)',

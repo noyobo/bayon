@@ -4,6 +4,7 @@ import {
   Button,
   cn,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -197,7 +198,7 @@ export function InteractiveRebaseDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-dialog-2xl">
         <DialogHeader>
           <DialogTitle>Interactive rebase</DialogTitle>
           <DialogDescription>
@@ -205,112 +206,114 @@ export function InteractiveRebaseDialog() {
             row becomes the oldest rebased commit. Drag rows to reorder.
           </DialogDescription>
         </DialogHeader>
-        {loading ? (
-          <div className="flex h-32 items-center justify-center">
-            <Spinner />
-          </div>
-        ) : (
-          <div
-            role="list"
-            aria-label="Rebase plan"
-            className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto pr-1"
-          >
-            {rows.length === 0 && (
-              <p className="py-6 text-center text-sm text-faint">
-                No commits to rebase above this point.
-              </p>
-            )}
-            {rows.map((row) => (
-              <div
-                key={row.commit.oid}
-                role="listitem"
-                draggable
-                onDragStart={(e) => {
-                  setDraggingOid(row.commit.oid);
-                  e.dataTransfer.setData('text/bayon-rebase-row', row.commit.oid);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragEnd={() => {
-                  setDraggingOid(null);
-                  setDropOid(null);
-                }}
-                onDragOver={(e) => {
-                  if (draggingOid && draggingOid !== row.commit.oid) {
+        <DialogBody>
+          {loading ? (
+            <div className="flex h-32 items-center justify-center">
+              <Spinner />
+            </div>
+          ) : (
+            <div
+              role="list"
+              aria-label="Rebase plan"
+              className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto pr-1"
+            >
+              {rows.length === 0 && (
+                <p className="py-6 text-center text-sm text-faint">
+                  No commits to rebase above this point.
+                </p>
+              )}
+              {rows.map((row) => (
+                <div
+                  key={row.commit.oid}
+                  role="listitem"
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggingOid(row.commit.oid);
+                    e.dataTransfer.setData('text/bayon-rebase-row', row.commit.oid);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragEnd={() => {
+                    setDraggingOid(null);
+                    setDropOid(null);
+                  }}
+                  onDragOver={(e) => {
+                    if (draggingOid && draggingOid !== row.commit.oid) {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      setDropOid(row.commit.oid);
+                    }
+                  }}
+                  onDragLeave={() => setDropOid((o) => (o === row.commit.oid ? null : o))}
+                  onDrop={(e) => {
                     e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    setDropOid(row.commit.oid);
-                  }
-                }}
-                onDragLeave={() => setDropOid((o) => (o === row.commit.oid ? null : o))}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const source = e.dataTransfer.getData('text/bayon-rebase-row');
-                  setDraggingOid(null);
-                  setDropOid(null);
-                  if (source && source !== row.commit.oid) move(source, row.commit.oid);
-                }}
-                className={cn(
-                  'flex flex-col gap-2 rounded-md border border-border-subtle bg-surface px-2 py-1.5',
-                  row.action === 'drop' && 'opacity-40',
-                  draggingOid === row.commit.oid && 'opacity-40',
-                  dropOid === row.commit.oid && 'ring-1 ring-inset ring-primary/60',
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <Hint label="Drag to reorder">
-                    <span className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing">
-                      <SeparatorHorizontal className="size-4" />
-                    </span>
-                  </Hint>
-                  <Badge className="shrink-0 font-mono">{row.commit.shortOid.slice(0, 7)}</Badge>
-                  <span className="min-w-0 flex-1 truncate text-sm">{row.commit.summary}</span>
-                  <span className="shrink-0 text-xs text-faint">{row.commit.author.name}</span>
-                  <Select
-                    value={row.action}
-                    onValueChange={(v) => setAction(row.commit.oid, v as RebaseTodoAction)}
-                  >
-                    <SelectTrigger
-                      className="h-7 w-28 shrink-0 text-xs"
-                      aria-label={`Action for ${row.commit.shortOid.slice(0, 7)}`}
+                    const source = e.dataTransfer.getData('text/bayon-rebase-row');
+                    setDraggingOid(null);
+                    setDropOid(null);
+                    if (source && source !== row.commit.oid) move(source, row.commit.oid);
+                  }}
+                  className={cn(
+                    'flex flex-col gap-2 rounded-md border border-border-subtle bg-surface px-2 py-1.5',
+                    row.action === 'drop' && 'opacity-40',
+                    draggingOid === row.commit.oid && 'opacity-40',
+                    dropOid === row.commit.oid && 'ring-1 ring-inset ring-primary/60',
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <Hint label="Drag to reorder">
+                      <span className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing">
+                        <SeparatorHorizontal className="size-4" />
+                      </span>
+                    </Hint>
+                    <Badge className="shrink-0 font-mono">{row.commit.shortOid.slice(0, 7)}</Badge>
+                    <span className="min-w-0 flex-1 truncate text-sm">{row.commit.summary}</span>
+                    <span className="shrink-0 text-xs text-faint">{row.commit.author.name}</span>
+                    <Select
+                      value={row.action}
+                      onValueChange={(v) => setAction(row.commit.oid, v as RebaseTodoAction)}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ACTIONS.map((action) => (
-                        <SelectItem key={action} value={action}>
-                          {action}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                      <SelectTrigger
+                        className="h-7 w-28 shrink-0 text-xs"
+                        aria-label={`Action for ${row.commit.shortOid.slice(0, 7)}`}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ACTIONS.map((action) => (
+                          <SelectItem key={action} value={action}>
+                            {action}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {row.action === 'reword' && (
+                    <Textarea
+                      rows={3}
+                      className="text-xs"
+                      value={row.message}
+                      onChange={(e) => setMessage(row.commit.oid, e.target.value)}
+                    />
+                  )}
+                  {row.action === 'squash' && (
+                    <Textarea
+                      rows={2}
+                      className="text-xs"
+                      placeholder="Combined message (optional)"
+                      value={row.message}
+                      onChange={(e) => setMessage(row.commit.oid, e.target.value)}
+                    />
+                  )}
                 </div>
-                {row.action === 'reword' && (
-                  <Textarea
-                    rows={3}
-                    className="text-xs"
-                    value={row.message}
-                    onChange={(e) => setMessage(row.commit.oid, e.target.value)}
-                  />
-                )}
-                {row.action === 'squash' && (
-                  <Textarea
-                    rows={2}
-                    className="text-xs"
-                    placeholder="Combined message (optional)"
-                    value={row.message}
-                    onChange={(e) => setMessage(row.commit.oid, e.target.value)}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-        {invalidCombine && (
-          <p className="mt-2 text-xs text-danger">
-            The first kept commit cannot be squash or fixup — there is no earlier commit to combine
-            it into.
-          </p>
-        )}
+              ))}
+            </div>
+          )}
+          {invalidCombine && (
+            <p className="text-xs text-danger">
+              The first kept commit cannot be squash or fixup — there is no earlier commit to
+              combine it into.
+            </p>
+          )}
+        </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={closeDialog} disabled={executing}>
             Cancel

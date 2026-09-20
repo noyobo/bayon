@@ -3,6 +3,7 @@ import { getSquashedCommitDescription } from '@bayon/core';
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -126,14 +127,14 @@ export function SquashCommitsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-dialog-lg">
         <DialogHeader>
           <DialogTitle>Squash {count} Commits</DialogTitle>
           <DialogDescription>
             These commits will be combined into one. Edit the message for the result.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <DialogBody>
           <Input
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
@@ -149,7 +150,7 @@ export function SquashCommitsDialog() {
             aria-label="Squash commit description"
             className="min-h-32 font-mono text-xs"
           />
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={closeDialog} disabled={executing}>
             Cancel

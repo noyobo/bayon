@@ -98,7 +98,10 @@ describe('Commit Details tags', () => {
     expect(source).toContain("commit.refs.filter((ref) => ref.kind !== 'tag')");
     expect(source).toContain('splitNpmPackageTag(tag.shorthand)');
     expectOrder(source, 'key={tag.name}', 'tone="primary"');
-    expect(source).toContain("'flex flex-wrap gap-1'");
+    expect(source).toContain("'flex flex-wrap gap-1.5'");
+    expect(source).toContain(
+      'flex shrink-0 items-start gap-1.5 border-t border-border-subtle px-2.5 pb-1.5 pt-1.5 text-muted',
+    );
     expect(source).toContain('rounded px-1.5 py-0 text-[10px] font-normal leading-4');
     expect(source).toContain('text-primary');
     expect(source).toContain('text-muted');
@@ -118,7 +121,12 @@ describe('Commit Details tags', () => {
     expect(source.indexOf('<Avatar name={commit.author.name}')).toBeLessThan(
       source.indexOf('aria-label="Commit message"'),
     );
-    expect(source).toContain('triggerClassName="min-w-24 max-w-64 flex-1"');
+    expect(source).toContain('triggerClassName="min-w-0 max-w-64 flex-1"');
+    expect(source).toContain('triggerClassName="shrink-0"');
+    expect(source).toContain('triggerClassName="ml-auto shrink-0"');
+    expect(source).toContain(
+      'max-w-[7rem] shrink-0 truncate text-[11px] font-medium text-foreground',
+    );
     expect(source.indexOf('<IssueText text={commit.summary} />')).toBeLessThan(
       source.indexOf('title={committerNote}'),
     );

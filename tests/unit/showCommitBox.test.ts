@@ -29,12 +29,90 @@ describe('showCommitBox setting', () => {
 
     const working = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
     expect(working).toContain('const showCommitBox = useSettings((s) => s.showCommitBox)');
+    expect(working).toContain("from './HeadCommitStrip'");
     expect(working).toContain('undoParent && headCommit?.isHead && !amend');
-    expect(working).toContain('Last commit');
-    expect(working).toContain('amend && headCommit?.isHead');
-    expect(working).toContain('Amending');
-    expect(working).toContain('aria-label="Undo commit"');
+    expect(working).toContain('mode="last"');
+    expect(working).toContain('mode="amending"');
+    expect(working).toContain('p-panel');
+    expect(working).toContain('gap-panel-gap');
     expect(working).toContain('<WorkingCopyOpBanner path={path} />');
+
+    const tokens = read('packages/design-system/src/tokens.css');
+    expect(tokens).toContain('--panel-pad:');
+    expect(tokens).toContain('--panel-gap:');
+    expect(tokens).toContain('--dialog-gap:');
+    expect(tokens).toContain('--dialog-inset:');
+    expect(tokens).toContain('--dialog-inset: var(--panel-pad)');
+    expect(tokens).toContain('--dialog-gap: var(--island-gap)');
+    expect(tokens).toContain('--dialog-radius:');
+    expect(tokens).toContain('--dialog-scrim-a:');
+    expect(tokens).toContain('--dialog-w-sm:');
+    expect(tokens).toContain('--dialog-w-3xl:');
+    const preset = read('packages/design-system/src/tailwind-preset.ts');
+    expect(preset).toContain("panel: 'var(--panel-pad)'");
+    expect(preset).toContain("'panel-gap': 'var(--panel-gap)'");
+    expect(preset).toContain("'dialog-gap': 'var(--dialog-gap)'");
+    expect(preset).toContain("'dialog-inset': 'var(--dialog-inset)'");
+    expect(preset).toContain("'dialog-sm': 'var(--dialog-w-sm)'");
+    expect(preset).toContain("dialog: 'var(--dialog-w-md)'");
+    expect(preset).toContain("'dialog-scrim':");
+    expect(preset).toContain("dialog: 'var(--dialog-blur)'");
+    const dialog = read('packages/design-system/src/components/Dialog.tsx');
+    expect(dialog).toContain('gap-dialog-gap');
+    expect(dialog).toContain('p-dialog-inset');
+    expect(dialog).toContain('max-w-dialog');
+    expect(dialog).toContain('bg-dialog-scrim');
+    expect(dialog).toContain('backdrop-blur-dialog');
+    expect(dialog).toContain("chrome = 'form'");
+    expect(dialog).toContain("chrome === 'custom'");
+    expect(dialog).toContain('right-dialog-inset');
+    expect(dialog).toContain('top-dialog-inset');
+    expect(dialog).toContain('DialogBody');
+    expect(dialog).toContain('showClose = false');
+    expect(dialog).toContain('Title and close on one row');
+    expect(dialog).not.toContain('p-[length:var(--dialog-inset)]');
+    expect(dialog).not.toContain('[--dialog-inset:1.5rem]');
+    expect(dialog).toContain('Cancel/alternate = tertiary');
+    expect(dialog).not.toContain('Cancel / alternate = `ghost`');
+
+    expect(read('apps/desktop/src/components/createPromptStore.ts')).toContain(
+      'export function createPromptStore',
+    );
+    expect(read('apps/desktop/src/components/confirm.tsx')).toContain('createPromptStore');
+    expect(read('apps/desktop/src/features/settings/SettingsDialog.tsx')).toContain(
+      'chrome="custom"',
+    );
+
+    expect(read('apps/desktop/src/features/forge/CreatePrDialog.tsx')).toMatch(
+      /DialogFooter[\s\S]*?variant="ghost"[\s\S]*?Cancel/,
+    );
+    expect(read('apps/desktop/src/features/ai/AiResultDialog.tsx')).not.toContain(
+      'variant="outline"',
+    );
+    expect(read('apps/desktop/src/features/repository/RepoDialogs.tsx')).not.toMatch(
+      /variant="secondary" onClick=\{closeDialog\}/,
+    );
+
+    const checkbox = read('packages/design-system/src/components/misc.tsx');
+    expect(checkbox).toContain("'peer size-3.5 shrink-0");
+
+    for (const rel of [
+      'apps/desktop/src/components/confirm.tsx',
+      'apps/desktop/src/features/repository/CloneDialog.tsx',
+      'apps/desktop/src/features/repository/RepoDialogs.tsx',
+      'apps/desktop/src/features/forge/CreatePrDialog.tsx',
+      'apps/desktop/src/features/commit/CommitBoxDialog.tsx',
+    ]) {
+      expect(read(rel)).toContain('DialogBody');
+    }
+    expect(read('apps/desktop/src/features/commit/CommitBoxDialog.tsx')).not.toContain(
+      '[--dialog-inset:',
+    );
+
+    const strip = read('apps/desktop/src/features/commit/HeadCommitStrip.tsx');
+    expect(strip).toContain('Last commit');
+    expect(strip).toContain('Amending');
+    expect(strip).toContain('aria-label="Undo commit"');
     expect(working).toContain('status === null ? null : showCommitBox ? (');
     expect(working).not.toContain('Amend…');
     expect(working).not.toContain('Empty commit…');

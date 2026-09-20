@@ -130,12 +130,14 @@ Repository keyboard focus follows [ADR 0015](../../../docs/adr/0015-semantic-wor
 - **Compact text actions** (hunk Stage/Unstage, file-row Delete/Resolve): always a hover plate — never ink-only. Use `compactActionClass` (neutral) or `compactDangerActionClass` (destructive). File-row overlays compose `fileRowActionClass` on top of the danger token.
 - **Semantic theme roles:** the registry derives `canvas` from `background`, `island` and `glass` from `surface`, and `island-border` from `border-subtle`. Use `semanticOverrides` only for an intentional visual exception; do not repeat aliases in theme palettes.
 - **Frosted sticky chrome**: `bg-glass/95 backdrop-blur-sm` (`stickyGlassClass`). `--glass` is theme-aware.
-- **Modal dimmer**: `bg-scrim/60` (`Dialog` overlay). `--scrim` is near-black; do not use `bg-black/…`.
+- **Modal dimmer**: `bg-dialog-scrim` + `backdrop-blur-dialog` (`Dialog` overlay). Alpha is `--dialog-scrim-a`; do not use `bg-black/…`.
 - **Text ladder** (loud → quiet): `text-foreground` (primary content / selected labels) → `text-muted` (chrome at rest: ghost toolbar, secondary copy) → `text-faint` (tertiary metadata: dates, hashes, column headers). Do not flatten these so Fetch and `12 mins` match — different jobs.
 - **Selected / pressed chrome:**
   - **Ghost icon toggles** (Inspector filter/tree, Diff toolbar, Graph Hand): use `ToggleButton` — `pressed` → `text-primary` only, **no** fill (`bg-primary/15` / `bg-surface-raised`). `pressed` means the mode is **on** (filter shown, wrap on), not “click me”.
   - **Tab / chip plates** (`TabStrip` active): still `bg-primary/15 text-primary`.
   - Not `variant="secondary"` for selection (that is a raised alternate action).
+- **Button roles** (forms / DialogFooter): **primary** (`default`) = confirm; **secondary** = raised body alternate (Browse, Settings tools); **tertiary** (`ghost`) = Cancel / Preview / toolbar; **destructive** (`danger`) = irreversible confirm. Equal-weight DialogBody options use `variant="secondary"` + `choiceCardClass`. No `outline` / `link`. A second destructive path in a footer may be tertiary + `text-danger` beside a solid danger confirm.
+- **Form field stacks:** label → control uses `gap-field` (`--field-gap`); Dialog Header/Body/Footer uses `gap-dialog-gap`.
 - Borders: `border-border` / `border-border-subtle` (dialogs, lists, menus — not workspace column seams).
 - Do **not** invent fills (`bg-muted/15`, random `/NN` alphas, hex). Blessed primary tints for selection/emphasis: `/15` plate, `/10` row highlight, `/20` pressed hover. If a step is missing, extend tokens — don’t one-off in the component.
 - No hex in components. Exceptions: `FileTypeIcon` / `EditorIcon` (baked brand fills; ADR 0004/0005); accent/theme **swatch data** in settings; xterm theme fallbacks; `Avatar` / `RepoMark` ink on saturated procedural fills (`text-white` + `hsl(…)` / `hsl(var(--graph-N))` — contrast on hue plates, not surface ladder).

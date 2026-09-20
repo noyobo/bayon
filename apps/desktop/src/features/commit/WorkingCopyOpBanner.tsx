@@ -193,7 +193,7 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
           <>
             <Hint label={`Take ${ours} for every conflicted file`}>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => void resolveAllToSide(path, conflicts, 'current')}
               >
@@ -202,7 +202,7 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
             </Hint>
             <Hint label={`Take ${theirs} for every conflicted file`}>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => void resolveAllToSide(path, conflicts, 'incoming')}
               >
@@ -217,7 +217,7 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
               }
             >
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={!editorReady}
                 onClick={() => void openConflicts()}
@@ -230,7 +230,7 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
         )}
         <Hint label="Restore the branch to the state before this operation started">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="text-danger hover:text-danger"
             onClick={() => void abortInProgress(path, state)}

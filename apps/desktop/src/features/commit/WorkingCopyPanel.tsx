@@ -45,14 +45,12 @@ import {
   FileX,
   FolderGit2,
   FolderX,
-  GitCommitHorizontal,
   Maximize2,
   MessageCircleCheck,
   MessageCirclePlus,
   MessageCircleReply,
   Search,
   SearchCheck,
-  Undo2,
   X,
 } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -61,12 +59,6 @@ import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
-import { RelativeTime } from '@/components/RelativeTime';
-import { commitShortcut } from './commitShortcut';
-import { openCommitBox, undoLastLocalCommit } from './openCommitBox';
-
-export { commitShortcut };
-
 import {
   FileTree,
   type FileTreeFold,
@@ -100,8 +92,13 @@ import { firstFileOpenDecision } from '@/features/ui/firstFileOpen';
 import { focusRequests, useUi } from '@/features/ui/store';
 import { playSystemSound } from '@/shared/opFeedback';
 import { trashLabel } from '@/shared/utils';
+import { commitShortcut } from './commitShortcut';
+import { HeadCommitStrip } from './HeadCommitStrip';
+import { openCommitBox, undoLastLocalCommit } from './openCommitBox';
 import { useCommitDraft } from './store';
 import { WorkingCopyOpBanner } from './WorkingCopyOpBanner';
+
+export { commitShortcut };
 
 function FileRow({
   file,
@@ -163,7 +160,6 @@ function FileRow({
           aria-label={
             checked === true ? `Exclude ${file.path} from commit` : `Include ${file.path} in commit`
           }
-          className="size-3.5"
           onCheckedChange={() => onPrimary(file)}
           onClick={(e) => e.stopPropagation()}
         />
@@ -757,7 +753,6 @@ export function WorkingCopyPanel() {
         aria-label={
           included ? `Exclude ${folder.path} from commit` : `Include ${folder.path} in commit`
         }
-        className="size-3.5"
         onCheckedChange={() =>
           void run(
             async () => {
@@ -904,7 +899,6 @@ export function WorkingCopyPanel() {
                 aria-label={
                   allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
                 }
-                className="size-3.5"
                 onCheckedChange={() =>
                   void run(
                     () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
@@ -1063,50 +1057,21 @@ export function WorkingCopyPanel() {
       )}
 
       {status !== null && undoParent && headCommit?.isHead && !amend && (
-        <div className="flex shrink-0 items-center gap-2 border-t border-border-subtle bg-surface/40 px-2.5 py-1.5">
-          <div
-            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
-            aria-hidden
-          >
-            <GitCommitHorizontal className="size-3" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-faint">
-              Last commit
-            </div>
-            <div className="truncate text-xs font-medium text-foreground">{headCommit.summary}</div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted">
-              <span className="font-mono tabular-nums text-faint">{headCommit.shortOid}</span>
-              <span className="text-border-subtle" aria-hidden>
-                ·
-              </span>
-              <RelativeTime time={headCommit.author.time} />
-            </div>
-          </div>
-          <Hint
-            label={
-              busy || committing
-                ? 'Undo is disabled while the repository is being updated'
-                : 'Put this unpushed commit back into Changes'
-            }
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label="Undo commit"
-              disabled={
-                !!busy ||
-                committing ||
-                sequencerInProgress ||
-                repo?.state === 'merge' ||
-                repo?.state === 'rebase'
-              }
-              onClick={undoLastCommit}
-            >
-              <Undo2 className="size-3" /> Undo
-            </Button>
-          </Hint>
-        </div>
+        <HeadCommitStrip
+          mode="last"
+          summary={headCommit.summary}
+          shortOid={headCommit.shortOid}
+          authorTime={headCommit.author.time}
+          showUndo
+          undoDisabled={
+            !!busy ||
+            committing ||
+            sequencerInProgress ||
+            repo?.state === 'merge' ||
+            repo?.state === 'rebase'
+          }
+          onUndo={undoLastCommit}
+        />
       )}
 
       {status === null ? null : showCommitBox ? (
@@ -1136,10 +1101,10 @@ export function WorkingCopyPanel() {
               )}
             />
           </div>
-          <div className="px-2.5 py-2">
+          <div className="flex flex-col gap-panel-gap p-panel">
             {reviewBusy && (
-              <div className="mb-1.5 rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
-                <div className="flex items-center justify-between pl-2.5 pr-1 pt-1">
+              <div className="rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
+                <div className="flex items-center justify-between py-panel-gap pl-panel pr-1">
                   <span className="flex items-center gap-1.5 font-medium text-primary">
                     <SearchCheck className="size-3.5" /> AI review
                   </span>
@@ -1154,7 +1119,7 @@ export function WorkingCopyPanel() {
                     </Button>
                   </Hint>
                 </div>
-                <div className="flex items-center gap-2 px-2.5 pb-2 pt-1 text-muted">
+                <div className="flex items-center gap-2 px-panel pb-panel-gap text-muted">
                   <Logo size={18} animated="loop" className="logo-draw-loop shrink-0" />
                   <span key={waitIndex} className="animate-fade-in">
                     {REVIEW_WAIT_MESSAGES[waitIndex % REVIEW_WAIT_MESSAGES.length]}
@@ -1163,8 +1128,8 @@ export function WorkingCopyPanel() {
               </div>
             )}
             {!reviewBusy && review && reviewCurrent && (
-              <div className="mb-1.5 rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
-                <div className="flex items-center justify-between pl-2.5 pr-1 pt-1">
+              <div className="rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
+                <div className="flex items-center justify-between py-panel-gap pl-panel pr-1">
                   <span className="flex items-center gap-1.5 font-medium text-primary">
                     <SearchCheck className="size-3.5" /> AI review
                   </span>
@@ -1191,12 +1156,12 @@ export function WorkingCopyPanel() {
                     </Hint>
                   </span>
                 </div>
-                <div className="max-h-56 overflow-y-auto px-2.5 pb-2 pt-1">
+                <div className="max-h-56 overflow-y-auto px-panel pb-panel-gap">
                   <AiText text={review.text} />
                 </div>
               </div>
             )}
-            <EditableShell className="focus-within:ring-2">
+            <EditableShell>
               <div className="relative flex items-center">
                 <input
                   ref={summaryRef}
@@ -1212,15 +1177,15 @@ export function WorkingCopyPanel() {
                   aria-label="Commit summary"
                   spellCheck
                   className={cn(
-                    'h-7 min-w-0 flex-1 bg-transparent pl-2 text-sm font-medium text-foreground outline-none',
+                    'h-9 min-w-0 flex-1 bg-transparent pl-3 text-sm font-medium text-foreground outline-none',
                     'placeholder:font-normal placeholder:text-faint',
-                    summary.length > 50 ? 'pr-20' : 'pr-8',
+                    summary.length > 50 ? 'pr-24' : 'pr-9',
                   )}
                 />
                 {summary.length > 50 && (
                   <span
                     className={cn(
-                      'pointer-events-none absolute right-8 font-mono text-[10px] tabular-nums',
+                      'pointer-events-none absolute right-9 font-mono text-[10px] tabular-nums',
                       summary.length > 72 ? 'text-danger' : 'text-faint',
                     )}
                     title="Summary length (50 recommended, 72 max)"
@@ -1248,7 +1213,7 @@ export function WorkingCopyPanel() {
                           ? 'Stop generating the commit message'
                           : 'Generate commit message with AI'
                       }
-                      className="absolute right-1"
+                      className="absolute right-1.5"
                       disabled={reviewBusy || (!aiBusy && stagedFiles.length === 0)}
                       onClick={() => void generateMessage()}
                     >
@@ -1261,7 +1226,7 @@ export function WorkingCopyPanel() {
                   </Hint>
                 )}
               </div>
-              <div className="mx-2 h-px bg-border-subtle" />
+              <div className="mx-3 h-px bg-border-subtle" />
               <Textarea
                 ref={attachMessageBox}
                 value={body}
@@ -1275,14 +1240,14 @@ export function WorkingCopyPanel() {
                 placeholder="Description — what changed and why  ·  ⌘⏎ to commit"
                 aria-label="Commit description"
                 className={cn(
-                  'min-h-[52px] resize-none rounded-none border-0 bg-transparent px-2 py-1.5 text-xs leading-snug text-foreground shadow-none focus-visible:border-0 focus-visible:ring-0',
+                  'min-h-[72px] resize-none rounded-none border-0 bg-transparent px-3 py-2 text-xs leading-relaxed text-foreground shadow-none focus-visible:border-0 focus-visible:ring-0',
                   commitBoxHeight === null ? 'max-h-[260px]' : 'max-h-[600px] overflow-y-auto',
                 )}
               />
             </EditableShell>
-            <div className="mt-1.5 flex items-center gap-1.5">
-              <div className="mr-auto flex min-w-0 items-center gap-2.5">
-                <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+            <div className="flex items-center gap-panel-gap">
+              <div className="mr-auto flex min-w-0 items-center gap-panel-gap">
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
                   <Checkbox
                     checked={amend}
                     onCheckedChange={(v) => setAmend(v === true)}
@@ -1290,7 +1255,7 @@ export function WorkingCopyPanel() {
                   />
                   <MessageCircleReply className="size-3" /> Amend
                 </label>
-                <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
                   <Checkbox
                     checked={allowEmpty}
                     onCheckedChange={(v) => setEmpty(v === true)}
@@ -1299,7 +1264,7 @@ export function WorkingCopyPanel() {
                   <MessageCirclePlus className="size-3" /> Empty
                 </label>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-panel-gap">
                 {showAi && !allowEmpty && (
                   <Hint
                     label={
@@ -1311,7 +1276,7 @@ export function WorkingCopyPanel() {
                     }
                   >
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       disabled={reviewBusy || committing || aiBusy || stagedFiles.length === 0}
                       onClick={() => void reviewStaged()}
@@ -1384,54 +1349,21 @@ export function WorkingCopyPanel() {
             </div>
           </div>
           {amend && headCommit?.isHead && (
-            <div className="flex items-center gap-2 border-t border-border-subtle bg-surface/40 px-2.5 py-1.5">
-              <div
-                className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
-                aria-hidden
-              >
-                <GitCommitHorizontal className="size-3" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-faint">
-                  Amending
-                </div>
-                <div className="truncate text-xs font-medium text-foreground">
-                  {headCommit.summary}
-                </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted">
-                  <span className="font-mono tabular-nums text-faint">{headCommit.shortOid}</span>
-                  <span className="text-border-subtle" aria-hidden>
-                    ·
-                  </span>
-                  <RelativeTime time={headCommit.author.time} />
-                </div>
-              </div>
-              {undoParent && (
-                <Hint
-                  label={
-                    busy || committing
-                      ? 'Undo is disabled while the repository is being updated'
-                      : 'Put this unpushed commit back into Changes'
-                  }
-                >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label="Undo commit"
-                    disabled={
-                      !!busy ||
-                      committing ||
-                      sequencerInProgress ||
-                      repo?.state === 'merge' ||
-                      repo?.state === 'rebase'
-                    }
-                    onClick={undoLastCommit}
-                  >
-                    <Undo2 className="size-3" /> Undo
-                  </Button>
-                </Hint>
-              )}
-            </div>
+            <HeadCommitStrip
+              mode="amending"
+              summary={headCommit.summary}
+              shortOid={headCommit.shortOid}
+              authorTime={headCommit.author.time}
+              showUndo={!!undoParent}
+              undoDisabled={
+                !!busy ||
+                committing ||
+                sequencerInProgress ||
+                repo?.state === 'merge' ||
+                repo?.state === 'rebase'
+              }
+              onUndo={undoLastCommit}
+            />
           )}
         </div>
       ) : null}

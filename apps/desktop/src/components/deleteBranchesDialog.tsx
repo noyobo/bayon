@@ -2,6 +2,7 @@ import { type EligibleBranch, namesOlderThan } from '@bayon/core';
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -18,10 +19,10 @@ import {
 } from '@bayon/design-system/select';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { create } from 'zustand';
 import { capCount, timeAgo } from '@/shared/utils';
 import { BranchPickList } from './BranchPickList';
 import { confirmDialog } from './confirm';
+import { createPromptStore } from './createPromptStore';
 
 export type DeleteBranchesChoice = { names: string[]; remote: boolean };
 
@@ -31,34 +32,16 @@ const AGE_OPTIONS = [
   { days: 365, label: 'Older than 1 year' },
 ] as const;
 
-interface DeleteBranchesState {
-  request: {
-    rows: EligibleBranch[];
-    hasRemote: boolean;
-    resolve: (choice: DeleteBranchesChoice | null) => void;
-  } | null;
-  ask: (rows: EligibleBranch[], hasRemote: boolean) => Promise<DeleteBranchesChoice | null>;
-  settle: (choice: DeleteBranchesChoice | null) => void;
-}
-
-const useDeleteBranchesStore = create<DeleteBranchesState>((set, get) => ({
-  request: null,
-  ask: (rows, hasRemote) =>
-    new Promise<DeleteBranchesChoice | null>((resolve) => {
-      get().request?.resolve(null);
-      set({ request: { rows, hasRemote, resolve } });
-    }),
-  settle: (choice) => {
-    get().request?.resolve(choice);
-    set({ request: null });
-  },
-}));
+const useDeleteBranchesStore = createPromptStore<
+  { rows: EligibleBranch[]; hasRemote: boolean },
+  DeleteBranchesChoice | null
+>(null);
 
 export function pickDeleteBranches(
   rows: EligibleBranch[],
   hasRemote: boolean,
 ): Promise<DeleteBranchesChoice | null> {
-  return useDeleteBranchesStore.getState().ask(rows, hasRemote);
+  return useDeleteBranchesStore.getState().ask({ rows, hasRemote });
 }
 
 function rowMeta(row: EligibleBranch): string | undefined {
@@ -94,7 +77,6 @@ export function DeleteBranchesHost() {
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
       <DialogContent
-        className="max-w-md"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           confirmRef.current?.focus();
@@ -110,9 +92,9 @@ export function DeleteBranchesHost() {
           </DialogDescription>
         </DialogHeader>
         {request && (
-          <>
-            <div className="mb-4 flex gap-2">
-              <label className="relative flex-1 flex flex-col gap-1.5 text-xs text-muted">
+          <DialogBody>
+            <div className="flex gap-dialog-gap">
+              <label className="relative flex flex-1 flex-col gap-field text-xs text-muted">
                 Filter branches
                 <SearchInput
                   value={filter}
@@ -122,7 +104,7 @@ export function DeleteBranchesHost() {
                   inputClassName="h-8"
                 />
               </label>
-              <label className="flex-1 flex flex-col gap-1.5 text-xs text-muted">
+              <label className="flex flex-1 flex-col gap-field text-xs text-muted">
                 Select by age
                 <Select
                   key={age ? 'set' : 'idle'}
@@ -164,7 +146,7 @@ export function DeleteBranchesHost() {
                 });
               }}
             />
-          </>
+          </DialogBody>
         )}
         <DialogFooter className="flex-wrap">
           <Button variant="ghost" onClick={() => settle(null)}>

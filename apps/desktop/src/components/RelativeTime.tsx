@@ -37,8 +37,11 @@ export function RelativeTime({
   hintDisabled?: boolean;
 }) {
   const label = compactTime(time);
+  // shrink-0 on the Hint trigger — callers often put it on className, but the
+  // flex item is this wrapper; an inner shrink-0 still lets the tip crush and
+  // paint over the next sibling (Commit Details hash chip).
   return (
-    <Hint label={formatDate(time)} side={side} disabled={hintDisabled}>
+    <Hint label={formatDate(time)} side={side} disabled={hintDisabled} triggerClassName="shrink-0">
       {equalWidth ? (
         <CompactTimeSlot className={className}>{label}</CompactTimeSlot>
       ) : (

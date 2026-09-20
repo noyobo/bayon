@@ -7,34 +7,55 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+/** Header / absolute dismiss — raised plate so the X is findable. */
+const dialogCloseClass =
+  'shrink-0 rounded-md bg-surface-raised p-dialog-close text-muted transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60';
+
+type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+  /**
+   * `form` (default): inset + gap tokens, Header owns close.
+   * `custom`: no pad/gap — caller owns chrome (Settings).
+   */
+  chrome?: 'form' | 'custom';
+  /** Absolute corner close. Prefer the in-header close from `DialogHeader`. */
+  showClose?: boolean;
+};
+
+/**
+ * Shell: Header → Body → Footer.
+ * Tokens: `--dialog-inset` / `--dialog-gap` / `--dialog-w-*` / `--dialog-scrim-a` / …
+ * Width: `max-w-dialog` (default) or `max-w-dialog-sm|lg|xl|2xl|3xl`.
+ */
 export const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  DialogContentProps
+>(({ className, children, chrome = 'form', showClose = false, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim/60 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-dialog bg-dialog-scrim backdrop-blur-dialog data-[state=open]:animate-fade-in" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2',
-        'rounded-lg border border-border bg-surface-overlay p-6 shadow-soft data-[state=open]:animate-dialog-in',
+        'fixed left-1/2 top-1/2 z-dialog flex w-full max-w-dialog -translate-x-1/2 -translate-y-1/2 flex-col',
+        'rounded-dialog border border-border bg-surface-overlay shadow-soft data-[state=open]:animate-dialog-in',
+        chrome === 'form' && 'gap-dialog-gap p-dialog-inset',
+        chrome === 'custom' && 'gap-0 p-0',
         className,
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm p-1 text-muted transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60">
-        <X className="size-4" />
-        <span className="sr-only">Close</span>
-      </DialogPrimitive.Close>
+      {showClose ? (
+        <DialogPrimitive.Close
+          className={cn(dialogCloseClass, 'absolute right-dialog-inset top-dialog-inset')}
+        >
+          <X className="size-4" />
+          <span className="sr-only">Close</span>
+        </DialogPrimitive.Close>
+      ) : null}
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
 ));
 DialogContent.displayName = 'DialogContent';
-
-export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mb-4 flex flex-col gap-1', className)} {...props} />;
-}
 
 export const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
@@ -42,24 +63,70 @@ export const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('[overflow-wrap:anywhere] text-base font-semibold text-foreground', className)}
+    className={cn(
+      '[overflow-wrap:anywhere] text-base font-semibold leading-none text-foreground',
+      className,
+    )}
     {...props}
   />
 ));
 DialogTitle.displayName = 'DialogTitle';
 
+/** Subtitle under the title row — keep copy short. */
 export const DialogDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('[overflow-wrap:anywhere] text-sm text-muted', className)}
+    className={cn('[overflow-wrap:anywhere] text-sm leading-snug text-muted', className)}
     {...props}
   />
 ));
 DialogDescription.displayName = 'DialogDescription';
 
+function isDialogTitleElement(
+  child: React.ReactNode,
+): child is React.ReactElement<React.ComponentPropsWithoutRef<typeof DialogTitle>> {
+  return React.isValidElement(child) && child.type === DialogTitle;
+}
+
+/**
+ * Title and close on one row; optional subtitle / extras below (`DialogDescription`, …).
+ */
+export function DialogHeader({
+  className,
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  const items = React.Children.toArray(children);
+  const title = items.find(isDialogTitleElement);
+  const rest = items.filter((child) => !isDialogTitleElement(child));
+  return (
+    <div className={cn('flex flex-col gap-dialog-gap', className)} {...props}>
+      <div className="flex items-center gap-dialog-gap">
+        <div className="min-w-0 flex-1">{title}</div>
+        <DialogPrimitive.Close className={dialogCloseClass}>
+          <X className="size-4" />
+          <span className="sr-only">Close</span>
+        </DialogPrimitive.Close>
+      </div>
+      {rest.length > 0 ? <div className="flex flex-col gap-dialog-gap">{rest}</div> : null}
+    </div>
+  );
+}
+
+/** Main region between header and footer. */
+export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn('flex min-h-0 flex-col gap-dialog-gap', className)} {...props} />;
+}
+
+/** Footer: Cancel/alternate = tertiary (`ghost`); confirm = primary (`default`) or destructive (`danger`). Never secondary Cancel. */
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mt-6 flex justify-end gap-2', className)} {...props} />;
+  return (
+    <div
+      className={cn('flex flex-wrap items-center justify-end gap-dialog-gap', className)}
+      {...props}
+    />
+  );
 }

@@ -1,6 +1,7 @@
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -9,7 +10,7 @@ import {
 } from '@bayon/design-system';
 import { AlertTriangle } from 'lucide-react';
 import { useRef } from 'react';
-import { create } from 'zustand';
+import { createPromptStore } from './createPromptStore';
 
 export type ConfirmListItem = string | { name: string; meta?: string };
 
@@ -24,35 +25,7 @@ export interface ConfirmOptions {
   hideCancel?: boolean;
 }
 
-interface ConfirmState {
-  request: (ConfirmOptions & { resolve: (value: boolean) => void }) | null;
-  ask: (options: ConfirmOptions) => Promise<boolean>;
-  settle: (value: boolean) => void;
-}
-
-let confirmReturnFocus: HTMLElement | null = null;
-
-const useConfirmStore = create<ConfirmState>((set, get) => ({
-  request: null,
-  ask: (options) =>
-    new Promise<boolean>((resolve) => {
-      if (!get().request) {
-        const active = document.activeElement;
-        confirmReturnFocus = active instanceof HTMLElement ? active : null;
-      }
-      get().request?.resolve(false);
-      set({ request: { ...options, resolve } });
-    }),
-  settle: (value) => {
-    get().request?.resolve(value);
-    set({ request: null });
-    const target = confirmReturnFocus;
-    confirmReturnFocus = null;
-    if (target && document.contains(target)) {
-      requestAnimationFrame(() => target.focus());
-    }
-  },
-}));
+const useConfirmStore = createPromptStore<ConfirmOptions, boolean>(false, { restoreFocus: true });
 
 export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   return useConfirmStore.getState().ask(options);
@@ -114,7 +87,7 @@ export function ConfirmHost() {
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && settle(false)}>
       <DialogContent
-        className={hasList ? 'max-w-md' : 'max-w-sm'}
+        className={hasList ? undefined : 'max-w-dialog-sm'}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           confirmRef.current?.focus();
@@ -126,9 +99,13 @@ export function ConfirmHost() {
             {request?.title}
           </DialogTitle>
           <DialogDescription>{request?.description}</DialogDescription>
-          {request?.path && <PathBlock path={request.path} />}
-          {hasList && request?.list && <ConfirmList items={request.list} />}
         </DialogHeader>
+        {(request?.path || hasList) && (
+          <DialogBody>
+            {request?.path && <PathBlock path={request.path} />}
+            {hasList && request?.list && <ConfirmList items={request.list} />}
+          </DialogBody>
+        )}
         <DialogFooter className="flex-wrap">
           {!request?.hideCancel && (
             <Button variant="ghost" onClick={() => settle(false)}>

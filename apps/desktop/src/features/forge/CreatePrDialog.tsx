@@ -11,6 +11,7 @@ import {
   Button,
   Checkbox,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -269,7 +270,7 @@ export function CreatePrDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-dialog-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GitPullRequest className="size-4 shrink-0 text-primary" />
@@ -281,7 +282,7 @@ export function CreatePrDialog() {
               : `Opens a ${noun} on ${provider.label} for the current branch.`}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <DialogBody>
           {targets.length > 1 && (
             <div className="flex items-center gap-2">
               <span className="w-28 shrink-0 text-xs text-muted">Into repository</span>
@@ -458,14 +459,14 @@ export function CreatePrDialog() {
             </p>
           )}
           {error && <p className="text-xs text-danger [overflow-wrap:anywhere]">{error}</p>}
-        </div>
+        </DialogBody>
         <DialogFooter>
-          <Button variant="secondary" onClick={closeDialog}>
+          <Button variant="ghost" onClick={closeDialog}>
             Cancel
           </Button>
           {base && source && (
             <Button
-              variant="secondary"
+              variant="ghost"
               onClick={() => {
                 const baseBranch =
                   branches.find((b) => !b.isRemote && b.name === base) ??

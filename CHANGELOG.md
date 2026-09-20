@@ -32,6 +32,20 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Button roles.** Forms use primary / secondary / tertiary / destructive (`default`/`primary`, `secondary`, `ghost`/`tertiary`, `danger`/`destructive`). `outline` and `link` are gone; choice cards use `secondary` + `choiceCardClass`. DialogFooter Cancel stays tertiary. Field label stacks use `--field-gap` (`gap-field`).
+
+- **Dialog spacing tokens.** Full set in `tokens.css`: `--dialog-inset` / `--dialog-gap` / `--dialog-radius` / `--dialog-close-pad` / `--dialog-blur` / `--dialog-scrim-a` / `--dialog-z` / `--dialog-w-sm…3xl`. Tailwind: `p-dialog-inset`, `gap-dialog-gap`, `max-w-dialog*`, `bg-dialog-scrim`, `backdrop-blur-dialog`, `rounded-dialog`, `z-dialog`. Form chrome is default; Settings uses `chrome="custom"`.
+
+- **Promise dialog hosts share `createPromptStore`.** Confirm, profile, stale locals, delete branches, and branch-switch ask/settle go through one module (supersede + optional focus restore).
+
+- **Dialog footer buttons.** Cancel / alternate actions use `ghost`; the confirm action uses `default` (or `danger`). No `outline` / `secondary` Cancel.
+
+- **Dialogs share one shell.** Header (title + close on one row), Body, Footer. Outer padding is `--dialog-inset` (= `--panel-pad`, 8px); stack gap is `--dialog-gap` (6px). Settings keeps its own chrome.
+
+- **Checkbox is 14×14.** Shared `Checkbox` uses `size-3.5` everywhere — no per-call overrides.
+
+- **Dense pane spacing tokens.** Commit box chrome uses `--panel-pad` / `--panel-gap` (`p-panel`, `gap-panel-gap`) instead of one-off padding. Form control sizes stay on the shared control density.
+
 - **Diff tools split view toggles from file actions.** A rule sits after Wrap, before Whole file / History / Blame, so the three that need the current path are a separate group.
 
 - **MultiDiff uses two columns.** A side-lane commit hides the Inspector empty pane in Preview History and Standard, so the File dock takes the rest (Graph | stacked diffs). The Graph row is the commit (#121).

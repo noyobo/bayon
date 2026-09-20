@@ -401,7 +401,6 @@ export function CommitDetails({
               <Checkbox
                 checked={picked.has(diff.path)}
                 aria-label={`Select ${diff.path} to apply`}
-                className="size-3.5"
                 onCheckedChange={() => togglePick(diff.path, false)}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -663,7 +662,7 @@ export function CommitDetails({
             <Avatar name={commit.author.name} email={commit.author.email} size={20} />
             <Hint
               label={canReword ? 'Edit the commit message' : commit.summary}
-              triggerClassName="min-w-24 max-w-64 flex-1"
+              triggerClassName="min-w-0 max-w-64 flex-1"
             >
               <span
                 className={cn(
@@ -677,16 +676,16 @@ export function CommitDetails({
               </span>
             </Hint>
             <span
-              className="shrink-0 truncate text-[11px] font-medium text-foreground"
+              className="max-w-[7rem] shrink-0 truncate text-[11px] font-medium text-foreground"
               title={committerNote}
             >
               {commit.author.name}
             </span>
-            <RelativeTime time={commit.author.time} className="shrink-0 text-[11px] text-faint" />
-            <Hint label="Copy full hash">
+            <RelativeTime time={commit.author.time} className="text-[11px] text-faint" />
+            <Hint label="Copy full hash" triggerClassName="shrink-0">
               <button
                 type="button"
-                className="flex h-5 shrink-0 items-center gap-1 rounded border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
+                className="flex h-5 items-center gap-1 rounded border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
                 aria-label="Copy commit hash"
                 onClick={() => {
                   void copyToClipboard(commit.oid, 'Commit hash copied');
@@ -719,11 +718,14 @@ export function CommitDetails({
                 <span className="truncate font-mono">{ref.shorthand}</span>
               </Badge>
             ))}
-            <Hint label={canReword ? 'Edit the commit message' : 'Already pushed to a remote'}>
+            <Hint
+              label={canReword ? 'Edit the commit message' : 'Already pushed to a remote'}
+              triggerClassName="ml-auto shrink-0"
+            >
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="ml-auto h-6 w-6 shrink-0"
+                className="h-6 w-6"
                 aria-label={canReword ? 'Edit the commit message' : 'Already pushed to a remote'}
                 disabled={!canReword}
                 onClick={openReword}
@@ -732,11 +734,14 @@ export function CommitDetails({
               </Button>
             </Hint>
             {(aiReady || aiBusy) && (
-              <Hint label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}>
+              <Hint
+                label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}
+                triggerClassName="shrink-0"
+              >
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="h-6 w-6 shrink-0"
+                  className="h-6 w-6"
                   aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}
                   onClick={() => void explain()}
                   disabled={loading && !aiBusy}
@@ -774,13 +779,13 @@ export function CommitDetails({
                 <div
                   role="group"
                   aria-label="Commit tags"
-                  className="flex shrink-0 items-start gap-1 border-t border-border-subtle pt-1.5 text-muted"
+                  className="flex shrink-0 items-start gap-1.5 border-t border-border-subtle px-2.5 pb-1.5 pt-1.5 text-muted"
                 >
                   <TagIcon className="mt-0.5 size-3 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div
                       className={cn(
-                        'flex flex-wrap gap-1',
+                        'flex flex-wrap gap-1.5',
                         tags.length > 3 &&
                           (tagsExpanded ? 'max-h-24 overflow-y-auto' : 'max-h-10 overflow-hidden'),
                       )}

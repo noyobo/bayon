@@ -9,6 +9,7 @@ import {
   Button,
   Checkbox,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -21,12 +22,10 @@ import {
 } from '@bayon/design-system';
 import {
   Ban,
-  GitCommitHorizontal,
   MessageCircleCheck,
   MessageCircleDashedCheck,
   MessageCirclePlus,
   MessageCircleReply,
-  Undo2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -35,6 +34,7 @@ import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useUi } from '@/features/ui/store';
+import { HeadCommitStrip } from './HeadCommitStrip';
 import { undoLastLocalCommit } from './openCommitBox';
 import { useCommitDraft } from './store';
 
@@ -194,7 +194,7 @@ export function CommitBoxDialog() {
     >
       <DialogContent
         aria-describedby={undefined}
-        className="flex w-[min(28rem,90vw)] max-w-none flex-col gap-0 p-4"
+        className="w-[min(28rem,90vw)] max-w-none"
         onKeyDown={(event) => {
           if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && canSubmit) {
             event.preventDefault();
@@ -202,7 +202,7 @@ export function CommitBoxDialog() {
           }
         }}
       >
-        <DialogHeader className="mb-3 space-y-1">
+        <DialogHeader>
           <DialogTitle>{reword ? 'Edit message' : 'Commit box'}</DialogTitle>
           <DialogDescription>
             {reword
@@ -217,89 +217,80 @@ export function CommitBoxDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        {!reword && undoParent && headCommit?.isHead && !amend && (
-          <div className="mb-2 flex items-center gap-2 rounded-md border border-border-subtle px-2.5 py-1.5">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-medium text-foreground">
-                {headCommit.summary}
-              </div>
-              <div className="text-[10px] text-muted">Last unpushed commit</div>
-            </div>
-            <Hint
-              label={
-                busy || committing
-                  ? 'Undo is disabled while the repository is being updated'
-                  : 'Put this unpushed commit back into Changes'
+        <DialogBody>
+          {!reword && undoParent && headCommit?.isHead && !amend && (
+            <HeadCommitStrip
+              mode="last"
+              appearance="card"
+              summary={headCommit.summary}
+              shortOid={headCommit.shortOid}
+              authorTime={headCommit.author.time}
+              showUndo
+              undoDisabled={
+                !!busy ||
+                committing ||
+                sequencerInProgress ||
+                repo?.state === 'merge' ||
+                repo?.state === 'rebase'
               }
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label="Undo commit"
-                disabled={
-                  !!busy ||
-                  committing ||
-                  sequencerInProgress ||
-                  repo?.state === 'merge' ||
-                  repo?.state === 'rebase'
-                }
-                onClick={undoLastCommit}
-              >
-                <Undo2 className="size-3" /> Undo
-              </Button>
-            </Hint>
-          </div>
-        )}
+              onUndo={undoLastCommit}
+            />
+          )}
 
-        <EditableShell className="focus-within:ring-2">
-          <div className="relative flex items-center">
-            <input
-              ref={summaryRef}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
+          <EditableShell>
+            <div className="relative flex items-center">
+              <input
+                ref={summaryRef}
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+                    e.preventDefault();
+                    bodyRef.current?.focus();
+                  }
+                }}
+                placeholder={
+                  reword
+                    ? 'Summary'
+                    : amend
+                      ? 'New summary (leave empty to keep current)'
+                      : 'Summary'
+                }
+                aria-label="Commit summary"
+                spellCheck
+                className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint"
+              />
+            </div>
+            <div className="mx-3 h-px bg-border-subtle" />
+            <Textarea
+              ref={bodyRef}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+                if (e.key === 'Backspace' && body.length === 0) {
                   e.preventDefault();
-                  bodyRef.current?.focus();
+                  summaryRef.current?.focus();
                 }
               }}
               placeholder={
-                reword ? 'Summary' : amend ? 'New summary (leave empty to keep current)' : 'Summary'
+                reword
+                  ? 'Description (optional)'
+                  : 'Description — what changed and why  ·  ⌘⏎ to commit'
               }
-              aria-label="Commit summary"
-              spellCheck
-              className="h-7 min-w-0 flex-1 bg-transparent px-2 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint"
+              aria-label="Commit description"
+              className="min-h-[72px] resize-none rounded-none border-0 bg-transparent px-3 py-2 text-xs leading-relaxed text-foreground shadow-none focus-visible:border-0 focus-visible:ring-0"
             />
-          </div>
-          <div className="mx-2 h-px bg-border-subtle" />
-          <Textarea
-            ref={bodyRef}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Backspace' && body.length === 0) {
-                e.preventDefault();
-                summaryRef.current?.focus();
-              }
-            }}
-            placeholder={
-              reword
-                ? 'Description (optional)'
-                : 'Description — what changed and why  ·  ⌘⏎ to commit'
-            }
-            aria-label="Commit description"
-            className="min-h-[72px] resize-none rounded-none border-0 bg-transparent px-2 py-1.5 text-xs leading-snug text-foreground shadow-none focus-visible:border-0 focus-visible:ring-0"
-          />
-        </EditableShell>
+          </EditableShell>
+        </DialogBody>
 
-        <DialogFooter className="mt-2 flex-nowrap items-center gap-1.5 sm:justify-between">
+        <DialogFooter className="flex-nowrap sm:justify-between">
           {reword ? (
             <span className="mr-auto font-mono text-[11px] text-faint">
               {reword.oid.slice(0, 7)}
             </span>
           ) : (
-            <div className="mr-auto flex min-w-0 items-center gap-2.5">
-              <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+            <div className="mr-auto flex min-w-0 items-center gap-panel-gap">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
                 <Checkbox
                   checked={amend}
                   onCheckedChange={(v) => setAmend(v === true)}
@@ -307,7 +298,7 @@ export function CommitBoxDialog() {
                 />
                 <MessageCircleReply className="size-3" /> Amend
               </label>
-              <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
                 <Checkbox
                   checked={allowEmpty}
                   onCheckedChange={(v) => setEmpty(v === true)}
@@ -317,7 +308,7 @@ export function CommitBoxDialog() {
               </label>
             </div>
           )}
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-panel-gap">
             <Hint label="Cancel">
               <Button variant="ghost" size="icon-sm" aria-label="Cancel" onClick={dismiss}>
                 <Ban className="size-3.5" />
@@ -368,50 +359,22 @@ export function CommitBoxDialog() {
         </DialogFooter>
 
         {amend && headCommit?.isHead && (
-          <div className="-mx-4 -mb-4 mt-2 flex items-center gap-2 rounded-b-lg border-t border-border-subtle bg-surface/40 px-4 py-1.5">
-            <div
-              className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
-              aria-hidden
-            >
-              <GitCommitHorizontal className="size-3" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-faint">
-                Amending
-              </div>
-              <div className="truncate text-xs font-medium text-foreground">
-                {headCommit.summary}
-              </div>
-              <div className="mt-0.5 text-[10px] text-muted">
-                <span className="font-mono tabular-nums text-faint">{headCommit.shortOid}</span>
-              </div>
-            </div>
-            {undoParent && (
-              <Hint
-                label={
-                  busy || committing
-                    ? 'Undo is disabled while the repository is being updated'
-                    : 'Put this unpushed commit back into Changes'
-                }
-              >
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label="Undo commit"
-                  disabled={
-                    !!busy ||
-                    committing ||
-                    sequencerInProgress ||
-                    repo?.state === 'merge' ||
-                    repo?.state === 'rebase'
-                  }
-                  onClick={undoLastCommit}
-                >
-                  <Undo2 className="size-3" /> Undo
-                </Button>
-              </Hint>
-            )}
-          </div>
+          <HeadCommitStrip
+            mode="amending"
+            appearance="flush"
+            summary={headCommit.summary}
+            shortOid={headCommit.shortOid}
+            authorTime={headCommit.author.time}
+            showUndo={!!undoParent}
+            undoDisabled={
+              !!busy ||
+              committing ||
+              sequencerInProgress ||
+              repo?.state === 'merge' ||
+              repo?.state === 'rebase'
+            }
+            onUndo={undoLastCommit}
+          />
         )}
       </DialogContent>
     </Dialog>
