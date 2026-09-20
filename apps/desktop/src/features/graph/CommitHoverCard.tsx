@@ -89,19 +89,16 @@ function CommitHoverCard({
         </div>
         <p className="whitespace-nowrap font-mono text-[11px] text-muted">
           {stats == null ? (
-            <span className="text-faint">Loading diff stats…</span>
+            <span className="text-faint">Loading…</span>
           ) : (
             <>
-              {stats.files} file{stats.files === 1 ? '' : 's'} changed
-              {stats.additions > 0 && (
-                <span className="text-success">
-                  , {stats.additions} insertion{stats.additions === 1 ? '' : 's'}(+)
-                </span>
-              )}
-              {stats.deletions > 0 && (
-                <span className="text-danger">
-                  , {stats.deletions} deletion{stats.deletions === 1 ? '' : 's'}(−)
-                </span>
+              {stats.files} file{stats.files === 1 ? '' : 's'}
+              {(stats.additions > 0 || stats.deletions > 0) && (
+                <>
+                  {' '}
+                  <span className="text-success">+{stats.additions}</span>{' '}
+                  <span className="text-danger">−{stats.deletions}</span>
+                </>
               )}
             </>
           )}
@@ -196,6 +193,10 @@ export function CommitHoverTip({
         sideOffset={8}
         className="pointer-events-auto max-w-none rounded-lg p-0"
         onClick={(e) => e.stopPropagation()}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
       >
         {/* overflow on an inner shell — Content stays overflow-visible for the arrow */}
         <div className="overflow-hidden rounded-lg">

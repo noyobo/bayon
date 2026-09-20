@@ -26,6 +26,9 @@ describe('Graph commit hover card', () => {
     expect(tip).toContain('CommitBody');
     expect(tip).toContain('overflow-y-auto overscroll-contain');
     expect(tip).toContain('onWheel={(event) => event.stopPropagation()}');
+    expect(tip).toMatch(
+      /onContextMenu=\{\(e\) => \{\s*e\.preventDefault\(\);\s*e\.stopPropagation\(\);/,
+    );
     expect(tip).toContain('whitespace-nowrap font-mono text-[11px]');
     const body = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/components/CommitBody.tsx'),
