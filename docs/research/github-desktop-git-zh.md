@@ -185,9 +185,7 @@ Desktop **产品路径不用 libgit2**，用 **[dugite](https://github.com/deskt
 
 ### 建议的下一刀（issue 粒度）
 
-1. ~~**Unpushed tags**~~ — 已做：`remote_unpushed_tags` + 侧栏 ↑ + Push with tags 计数 + Manage tags 面板（[#3](https://github.com/noyobo/angkorgit/issues/3)）。
-2. ~~**Fetch 后 FF tracking 分支**~~ — 已做：`fetch` 调用 `fast_forward_tracking_branches`（跳过 HEAD / 其他 worktree）。
-3. **可合并性预览** — libgit2 merge analysis / 丢弃用 index 上的 merge tree；在真正 `merge`/`rebase` 前给出冲突文件数。
+1. **可合并性预览** — libgit2 merge analysis / 丢弃用 index 上的 merge tree；在真正 `merge`/`rebase` 前给出冲突文件数。
 
 落地后在此链 issue/PR。难改的 UX → ADR。
 

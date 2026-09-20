@@ -2,13 +2,13 @@
 
 The desktop app's language for **surfaces** (where the user stands), **panels** (what they open and dismiss), and **operations** (what they do to a Repository). Folder names under `features/` are not terms.
 
-⌘1–9 switch Repository tabs, never Changes / History. Those two views exist only inside the **Preview** workspace layout (ADR 0024). See [#3](https://github.com/noyobo/angkorgit/issues/3), [#132](https://github.com/noyobo/angkorgit/issues/132).
+⌘1–9 switch Repository tabs, never Changes / History. Those two views exist only inside the **Preview** workspace layout (ADR 0024). See [#132](https://github.com/noyobo/angkorgit/issues/132).
 
 ## Surfaces
 
 **Preview layout**:
 StatusBar second mode: left **Changes** / **History** tabs (GitHub Desktop sidebar pattern). **Changes** is two columns — Working copy | File view (WIP lives here). **History** is the existing three columns — Graph (no WIP row) | Inspector | File view. Entering the layout always lands on Changes.
-_Avoid_: treating Changes/History as global surfaces outside Preview layout; mapping ⌘1/⌘2 to those tabs; showing the Graph WIP row in Preview layout; Inspector-over-Graph（那是已删除的旧 Preview 形态）
+_Avoid_: treating Changes/History as global surfaces outside Preview layout; mapping ⌘1/⌘2 to those tabs; showing the Graph WIP row in Preview layout
 
 **Changes** (Preview layout only):
 The Changes tab: Working copy beside the File view. Graph is not shown. This is where uncommitted work lives instead of a Graph WIP row.
@@ -123,6 +123,10 @@ _Avoid_: Go to Panel（面板索引）, Actions（那是组名，不是这块面
 The ⌘⇧? index of Panels only — Settings, Switch branch, Manage tags / stashes / worktrees, Recent repositories, and the rest.
 _Avoid_: Command palette（命令面板）, 快捷键帮助
 
+**Settings**:
+The Panel of app-wide preferences. A Filter field narrows its options; Enter lands on the first match.
+_Avoid_: preferences, options, Find（那是 Graph / Diff）, Settings search（口头可以，术语是 Filter）
+
 **Recent repositories**:
 The ⌘O Panel of recents. While it is open, ⌘1–9 pick a row; after it closes they switch Repository tabs again.
 _Avoid_: Open（打开文件选择器）, Welcome（欢迎页也列出最近仓库，但不是这块面板）, 最近项目
@@ -130,24 +134,21 @@ _Avoid_: Open（打开文件选择器）, Welcome（欢迎页也列出最近仓�
 **Switch branch**:
 The ⌘B / ⌘K Panel of branches (current first, then locals, remotes, pull requests). One list, Enter checks out. Create branch… is ⌘K / ⌘⇧N, not in this list. Show on graph, Merge, Squash and merge, Rebase, and Compare to branch are ⌘K pickers. Rename, Discard all, Update from main/master, Compare on remote, and Preview pull request are ⌘K commands (same as the native Branch menu).
 The toolbar chip next to the repository name opens a **dropdown of the same list** — that dropdown is only from the chip, not from ⌘B.
-_Avoid_: Show Branches List（显示分支列表）, Branches list（分支列表）, 分支面板（当指已删除的 Sidebar）, Manage branches（没有这块 Settings 式窗口）
+_Avoid_: Branches list（分支列表）
 
 **Manage tags**:
 The Palette of tags: filter, enter a row for push / checkout detached / delete.
-_Avoid_: Tags sidebar（已删除）
 
 **Manage stashes**:
 The Palette of stashes: show on graph, apply, pop, drop. ⌘K still pops the latest stash.
-_Avoid_: Stashes sidebar（已删除）
 
 **Manage worktrees**:
 The Palette of worktrees: switch, reveal, remove, prune. ⌘K still has a switch group.
-_Avoid_: Worktrees sidebar（已删除）
 
 ## Layout
 
 Graph | Inspector | File dock (**Standard**), or **Preview** (Changes = Working copy | File dock; History = Graph | Inspector | File dock, no Graph WIP — ADR 0024). Diff, Blame, and File history stay in the right dock. Switch layouts from the StatusBar (`Columns3` / `PanelLeft`). Browse refs from Switch branch, Manage tags, Manage stashes, and Manage worktrees — not a fourth column.
-_Avoid_: Desktop layout（已改名为 Preview）, Preview Layer（那是旧 Layout 名，不是一层）, Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）, Sidebar（已删除）
+_Avoid_: Preview diff（预览 diff — 那是操作）, Preview PR, 预览模式（当指 PR 预览）
 
 **Island**:
 A stable spatial keyboard scope. It does not draw its own active frame; the active Island item
@@ -189,12 +190,12 @@ _Avoid_: language icon（那是高亮的 languageOf）, editor icon（那是 Ext
 ## Operations
 
 **Find**:
-Locating commits on the Graph by message, hash, or author without changing the walk. Matches are stepped; lanes stay.
-_Avoid_: filter（筛选）, search（搜索 — 同上）
+Stepping through matches without changing the set: commits on the Graph, or text in a Diff.
+_Avoid_: filter（筛选）, search（搜索）
 
 **Filter**:
-Narrowing the Graph walk to one branch, or a file list by path.
-_Avoid_: find（查找）
+Hiding non-matches in place: Graph refs, file paths, or Settings options. The underlying set is unchanged.
+_Avoid_: find（查找）, search（当指 Find）
 
 **Discard**:
 Putting a path back to HEAD, whether the change is unstaged or staged. Not Unstage, not Drop.
@@ -246,7 +247,7 @@ _Avoid_: Preview（预览布局）, Preview Pull Request（作为另一块产品
 
 **View on remote**:
 Opening the current branch (or the repository root if detached) in the Forge's browser page. Menu id may say forge; the label is View on Remote.
-_Avoid_: View on GitHub（在 GitHub 上查看）, View on Forge（在 Forge 上查看 — 不是按钮文案）
+_Avoid_: View on Forge（在 Forge 上查看 — 不是按钮文案）
 
 **Open commit**:
 Leaving File history and selecting that commit on the Graph, with all of its files in the Inspector.

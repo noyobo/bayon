@@ -185,9 +185,7 @@ Context: Unpushed commit markers on the Graph (`history_unpushed`, `packages/cor
 
 ### Suggested next slices (issue-sized)
 
-1. ~~**Unpushed tags**~~ — done: `remote_unpushed_tags` + Sidebar ↑ + Push-with-tags count + Manage tags panel ([#3](https://github.com/noyobo/angkorgit/issues/3)).
-2. ~~**Post-fetch FF of tracking branches**~~ — done: `fetch` calls `fast_forward_tracking_branches` (skips HEAD / other worktrees).
-3. **Mergeability preview** — libgit2 merge analysis / merge trees into a throwaway index; surface conflict file count before `merge`/`rebase`.
+1. **Mergeability preview** — libgit2 merge analysis / merge trees into a throwaway index; surface conflict file count before `merge`/`rebase`.
 
 When a pattern ships, link the issue/PR here. Hard-to-reverse UX → ADR.
 

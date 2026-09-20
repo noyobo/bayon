@@ -394,7 +394,7 @@ After a feature ships, review:
 - **Issue**: Cold start paid parse for Diff, terminal, router, Tabster, Select, Logo veil, and a hand-maintained skeleton that drifted from real chrome
 - **Root cause**: Static imports from `App` / workspace chrome pulled closed panes and design-system barrels into the first script tags; vendor `chunks: 'all'` made it worse
 - **Fix**: Host `__BAYON_BOOT__` tip row; lazy panes; Select/focus as subpath aliases; vendor `chunks: 'initial'`; no Logo overlay on an already-visible tip; hide until `#boot-shell` then reveal (**直出** — do not mask the wait with a SplashScreen)
-- **Prevention**: Before adding an import, ask whether Tip Frame needs it. Follow `.cursor/rules/boot-path-components.mdc` and `angkorgit-frontend` § Boot path. See [#116](https://github.com/noyobo/angkorgit/issues/116), [#130](https://github.com/noyobo/angkorgit/issues/130).
+- **Prevention**: Before adding an import, ask whether Tip Frame needs it. Follow `.cursor/rules/boot-path-components.mdc` and `angkorgit-frontend` § Boot path. See [#116](https://github.com/noyobo/angkorgit/issues/116).
 
 ---
 
