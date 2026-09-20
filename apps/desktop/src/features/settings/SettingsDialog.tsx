@@ -42,11 +42,13 @@ import {
   SelectValue,
 } from '@bayon/design-system/select';
 import {
+  AppWindow,
   Check,
   ChevronDown,
   CircleMinus,
   Copy,
   FolderOpen,
+  GitBranch,
   Keyboard,
   KeyRound,
   Minus,
@@ -57,7 +59,6 @@ import {
   Search,
   Sparkles,
   SquareTerminal,
-  User,
   UserMinus,
   UserRound,
   UsersRound,
@@ -125,13 +126,13 @@ const SECTIONS: Array<{
     id: 'git',
     label: 'Git',
     description: 'Auto fetch, pull requests, command line, identity, profiles and diagnostic log',
-    icon: User,
+    icon: GitBranch,
   },
   {
     id: 'integrations',
     label: 'Integrations',
     description: 'External editor and shell',
-    icon: UserRound,
+    icon: AppWindow,
   },
   {
     id: 'accounts',
@@ -1115,6 +1116,7 @@ export function SettingsDialog() {
     : (SECTIONS.find((s) => filter.showSection(s.id))?.id ?? section);
   const noMatches = filter.terms.length > 0 && !SECTIONS.some((s) => filter.showSection(s.id));
   const active = SECTIONS.find((s) => s.id === visibleSection) ?? SECTIONS[0];
+  const HeaderIcon = noMatches ? Search : active.icon;
   const activeProfile =
     settings.profiles.find((p) => p.email === gitEmail && p.name === gitName) ?? null;
   const shortcutRows = SETTINGS_SHORTCUTS.filter(([label]) => filter.showShortcut(label));
@@ -1143,8 +1145,8 @@ export function SettingsDialog() {
         <DialogTitle className="sr-only">Settings</DialogTitle>
         <SettingsFilterProvider value={filter}>
           <div className="flex h-[560px] max-h-[80vh]">
-            <nav className="flex w-52 shrink-0 flex-col border-r border-border-subtle bg-surface">
-              <div role="search" className="px-2 pb-1 pt-3">
+            <nav className="flex w-52 shrink-0 flex-col gap-2 border-r border-border-subtle bg-surface p-2 pt-3">
+              <div role="search" className="shrink-0">
                 <SearchInput
                   value={query}
                   onChange={setQuery}
@@ -1162,14 +1164,14 @@ export function SettingsDialog() {
                   }}
                 />
               </div>
-              <div className="flex-1 overflow-y-auto px-2">
+              <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
                 {SECTIONS.map(({ id, label, icon: Icon }) =>
                   filter.showSection(id) ? (
                     <button
                       key={id}
                       onClick={() => setSection(id)}
                       className={cn(
-                        'mb-0.5 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+                        'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
                         visibleSection === id
                           ? 'bg-primary/10 font-medium text-primary'
                           : 'text-muted hover:bg-surface-raised hover:text-foreground',
@@ -1181,17 +1183,16 @@ export function SettingsDialog() {
                   ) : null,
                 )}
               </div>
-              <div className="border-t border-border-subtle px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <Logo size={18} className="text-foreground" />
-                  <span className="text-xs text-faint">Bayon</span>
-                </div>
+              <div className="flex shrink-0 items-center gap-2 border-t border-border-subtle px-2.5 pt-2">
+                <Logo size={18} className="text-foreground" />
+                <span className="text-xs text-faint">Bayon</span>
               </div>
             </nav>
 
             <div className="flex min-w-0 flex-1 flex-col bg-background">
               <header className="shrink-0 border-b border-border-subtle px-6 pb-4 pt-5">
-                <h2 className="text-base font-semibold">
+                <h2 className="flex items-center gap-2 text-base font-semibold">
+                  <HeaderIcon className="size-4 shrink-0 text-muted" />
                   {noMatches ? 'No matching settings' : active.label}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted">
