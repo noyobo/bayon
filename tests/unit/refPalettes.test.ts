@@ -162,6 +162,8 @@ describe('palette theme commands', () => {
     expect(palette).toContain('Switch to light theme');
     expect(palette).toContain('Switch to dark theme');
     expect(palette).toContain('setTheme(lightDarkTarget)');
+    expect(palette).toContain('Follow system appearance');
+    expect(palette).toContain('setFollowSystem(true)');
   });
 });
 
@@ -180,6 +182,7 @@ describe('palette command icons', () => {
       'Preview ${prNoun}',
       'Go to Panel…',
       'Color theme',
+      'Follow system appearance',
       'Manage stashes…',
       'Stash changes…',
       'Manage worktrees…',

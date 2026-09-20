@@ -9,6 +9,7 @@ import {
   THEME_PAIRS,
   THEMES,
   themeBase,
+  themeForSystem,
 } from '../../packages/design-system/src';
 
 describe('theme registry', () => {
@@ -36,6 +37,13 @@ describe('theme registry', () => {
     expect(oppositeTheme('webstorm-light')).toBe('webstorm-dark');
     expect(oppositeTheme('angkor-dusk')).toBe('angkor-dawn');
     expect(oppositeTheme('dracula')).toBeNull();
+  });
+
+  it('picks the pair side that matches the OS', () => {
+    expect(themeForSystem('angkor-dusk', 'angkor-era', false)).toBe('angkor-dawn');
+    expect(themeForSystem('angkor-dawn', 'angkor-era', true)).toBe('angkor-dusk');
+    expect(themeForSystem('webstorm-light', 'webstorm', true)).toBe('webstorm-dark');
+    expect(themeForSystem('webstorm-dark', 'webstorm', false)).toBe('webstorm-light');
   });
 
   it('provides complete effective palettes and derived swatches', () => {

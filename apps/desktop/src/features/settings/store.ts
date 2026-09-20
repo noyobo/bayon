@@ -13,7 +13,7 @@ import {
   type ReviewStyle,
   seedAiLastUsedAt,
 } from '@bayon/core';
-import { type AccentId, findThemePair, type Theme } from '@bayon/design-system';
+import { type AccentId, findThemePair, type Theme, themeForSystem } from '@bayon/design-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ipc, isTauri } from '@/core/ipc';
@@ -308,7 +308,17 @@ export const useSettings = create<SettingsState>()(
         const pair = findThemePair(theme);
         set({ theme, themePairId: pair?.id ?? null, followSystem: false });
       },
-      setFollowSystem: (followSystem) => set({ followSystem }),
+      setFollowSystem: (followSystem) => {
+        if (!followSystem) {
+          set({ followSystem: false });
+          return;
+        }
+        const { theme, themePairId } = get();
+        const prefersDark =
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        set({ followSystem: true, theme: themeForSystem(theme, themePairId, prefersDark) });
+      },
       setAccent: (accent) => set({ accent }),
       setZoom: (zoom) => {
         const clamped = clampZoom(zoom);

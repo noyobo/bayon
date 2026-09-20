@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { bootCanvas, bootIsland, bootScheme } from '../../apps/desktop/src/app/bootTheme';
 
 const pair = {
@@ -62,5 +64,23 @@ describe('bootScheme', () => {
   it('keeps the locked scheme when follow system is off', () => {
     expect(bootScheme({ ...pair, followSystem: false, scheme: 'light' }, true)).toBe('light');
     expect(bootScheme({ ...pair, followSystem: false, scheme: 'dark' }, false)).toBe('dark');
+  });
+});
+
+describe('setFollowSystem', () => {
+  it('resolves the OS pair in the same store update', () => {
+    const store = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/settings/store.ts'),
+      'utf8',
+    );
+    expect(store).toContain('themeForSystem(theme, themePairId, prefersDark)');
+  });
+
+  it('unlocks the native window theme while following the OS', () => {
+    const boot = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/app/bootTheme.ts'),
+      'utf8',
+    );
+    expect(boot).toContain('setTheme(followSystem ? null : scheme)');
   });
 });

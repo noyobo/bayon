@@ -30,6 +30,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Follow system applies the OS side immediately.** Settings (or ⌘K → Follow system appearance) paints the current pair's light or dark canvas now, instead of waiting for the next appearance change.
+
 - **Switch light / dark from ⌘K.** Command palette → Switch to light theme / Switch to dark theme flips the other side of the current pair (Angkor Dawn ↔ Dusk, GitHub Light ↔ Dark, …). Themes with no pair stay on Color theme.
 
 - **Settings search, WebStorm-style.** The sidebar search field filters sections and cards as you type, highlights matches, and jumps to the first hit. Enter scrolls that card into view and flashes it (`animate-locate`). Shortcut rows filter the same way (#138).

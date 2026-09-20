@@ -1182,8 +1182,14 @@ export function SettingsDialog() {
                       description="Popular editor palettes — surfaces and syntax colors follow the theme."
                       action={
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted">Follow system</span>
+                          <label
+                            htmlFor="follow-system-theme"
+                            className="cursor-pointer text-xs text-muted"
+                          >
+                            Follow system
+                          </label>
                           <Switch
+                            id="follow-system-theme"
                             checked={settings.followSystem}
                             onCheckedChange={settings.setFollowSystem}
                           />

@@ -10,6 +10,7 @@ import { BOOT_CANVAS_DARK, BOOT_ISLAND_DARK } from '@/app/bootChromeDefaults';
 import { isTauri, saveWindowChrome } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
+import { useSettings } from '@/features/settings/store';
 
 const SETTINGS_KEY = 'bayon-settings';
 const LEGACY_SETTINGS_KEY = 'angkorgit-settings';
@@ -235,7 +236,10 @@ export async function syncWindowChrome(theme: Theme): Promise<void> {
   if (!isTauri()) return;
   try {
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
-    await getCurrentWindow().setBackgroundColor(hex);
+    const win = getCurrentWindow();
+    await win.setBackgroundColor(hex);
+    const followSystem = useSettings.getState().followSystem;
+    await win.setTheme(followSystem ? null : scheme);
   } catch {
     // Capability or older runtime — document paint is enough.
   }

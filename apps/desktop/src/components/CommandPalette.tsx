@@ -61,6 +61,7 @@ import {
   Settings,
   SquareTerminal,
   Sun,
+  SunMoon,
   Tag as TagIcon,
   Undo2,
   UserRoundSearch,
@@ -158,11 +159,13 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const toggleTerminal = useUi((s) => s.toggleTerminal);
   const openDialog = useUi((s) => s.openDialog);
   const theme = useSettings((s) => s.theme);
+  const followSystem = useSettings((s) => s.followSystem);
   const externalEditor = useSettings((s) => s.externalEditor);
   const externalTerminal = useSettings((s) => s.externalTerminal);
   const { editors: installedEditors, loading: editorsLoading } = useEditors();
   const { terminals: installedTerminals, loading: terminalsLoading } = useTerminals();
   const setTheme = useSettings((s) => s.setTheme);
+  const setFollowSystem = useSettings((s) => s.setFollowSystem);
   const zoomIn = useSettings((s) => s.zoomIn);
   const zoomOut = useSettings((s) => s.zoomOut);
   const forgeRepoPath = useForge((s) => s.repoPath);
@@ -570,6 +573,18 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 
       {mode === 'theme' && (
         <Command.Group heading="Color theme">
+          <PaletteItem
+            value="follow-system"
+            keywords={['follow', 'system', 'os', 'auto', 'appearance']}
+            icon={<SunMoon />}
+            label="Follow system appearance"
+            active={followSystem}
+            onSelect={() => {
+              themeCommitted.current = true;
+              setFollowSystem(true);
+              close();
+            }}
+          />
           {themeChoices.map((t) => (
             <PaletteItem
               key={t.id}
@@ -1349,6 +1364,16 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 }}
               />
             )}
+            <PaletteItem
+              icon={<SunMoon />}
+              label="Follow system appearance"
+              keywords={['theme', 'appearance', 'system', 'os', 'auto']}
+              active={followSystem}
+              onSelect={() => {
+                close();
+                setFollowSystem(true);
+              }}
+            />
             <PaletteItem
               icon={<Palette />}
               label="Color theme"
