@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { expectOrder } from '../sourceOrder';
 
 /**
  * Accessibility unit tests
@@ -99,15 +100,8 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).toMatch(/<Clock.*File history/s);
     expect(content).toContain('<EditorIcon id={externalEditor} />');
     expect(content).toContain('Blame at this commit');
-    expect(content.indexOf('Blame at this commit')).toBeLessThan(
-      content.indexOf('<Clock /> File history'),
-    );
-    expect(content.indexOf('<Clock /> File history')).toBeLessThan(
-      content.indexOf('getRevealLabel()'),
-    );
-    expect(content.indexOf('Copy Relative File Path')).toBeLessThan(
-      content.indexOf('View on Remote'),
-    );
+    expectOrder(content, 'Blame at this commit', '<Clock /> File history', 'getRevealLabel()');
+    expectOrder(content, 'Copy Relative File Path', 'View on Remote');
     expect(content).not.toContain('separatorBefore');
   });
 
@@ -311,16 +305,21 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(src).toMatch(
       /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{diff\.deletions\}[\s\S]*\+\{diff\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
-    expect(src.indexOf('<FileLabel')).toBeLessThan(src.indexOf('<DiffSideBadge'));
-    expect(src.indexOf('label="staged"')).toBeLessThan(src.indexOf('label="modified"'));
-    expect(src.indexOf('icon={<CircleCheck')).toBeLessThan(src.indexOf('icon={<FileDiff'));
-    expect(src.indexOf('<DiffSideBadge')).toBeLessThan(src.indexOf('<DiffFileSize'));
+    // One toolbar order, left to right.
+    expectOrder(
+      src,
+      '<DiffViewToggle',
+      'aria-label="Close diff"',
+      '<FileLabel',
+      '<DiffSideBadge',
+      '<DiffFileSize',
+      '<StageButton',
+    );
+    expectOrder(src, 'label="staged"', 'label="modified"');
+    expectOrder(src, 'icon={<CircleCheck', 'icon={<FileDiff');
     expect(src).toContain('aria-label={label}');
     expect(src).not.toContain('>unstaged</Badge>');
     expect(src).not.toContain('>staged</Badge>');
-    expect(src.indexOf('<DiffFileSize')).toBeLessThan(src.indexOf('<StageButton'));
-    expect(src.indexOf('<DiffViewToggle')).toBeLessThan(src.indexOf('aria-label="Close diff"'));
-    expect(src.indexOf('aria-label="Close diff"')).toBeLessThan(src.indexOf('<FileLabel'));
     expect(viewToggle).toContain('pressed={split}');
     expect(viewToggle).toContain("'Show inline diff'");
     expect(viewToggle).toContain("'Show side-by-side diff'");
@@ -339,16 +338,12 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(blame.split('<PaneHeader').length - 1).toBe(2);
     expect(history.split('<PaneHeader').length - 1).toBe(2);
-    expect(blame.indexOf('aria-label="File history"')).toBeLessThan(
-      blame.indexOf('aria-label="Close blame"'),
-    );
-    expect(history.indexOf('<DiffViewToggle')).toBeLessThan(
-      history.indexOf('aria-label="Close file history"'),
-    );
-    expect(blame.indexOf('<FileTypeIcon')).toBeLessThan(blame.indexOf('aria-label="Close blame"'));
-    expect(history.indexOf('<FileTypeIcon')).toBeLessThan(
-      history.indexOf('aria-label="Close file history"'),
-    );
+    expectOrder(blame, 'aria-label="File history"', 'aria-label="Close blame"');
+    // FileLabel carries the file type icon — asserting on FileTypeIcon here went
+    // stale the moment it moved inside FileLabel, and nothing noticed.
+    expectOrder(blame, '<FileLabel', 'aria-label="Close blame"');
+    expectOrder(history, '<DiffViewToggle', 'aria-label="Close file history"');
+    expectOrder(history, '<FileLabel', 'aria-label="Close file history"');
   });
 
   it('shows Stage and Unstage together when a file is partially staged', () => {
@@ -502,9 +497,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
       'utf8',
     );
-    expect(src.indexOf('aria-label="Commit files"')).toBeLessThan(
-      src.indexOf('aria-label="Commit message"'),
-    );
+    expectOrder(src, 'aria-label="Commit files"', 'aria-label="Commit message"');
     expect(src).toContain('angkorgit-commit-details');
     expect(src).toContain('const wantFirstFile = useRef(true)');
     expect(src).toContain('if (!loading && listedDiffs.length > 0) openFileAt(0)');
@@ -603,9 +596,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       'utf8',
     );
     // File-list tools lead the Commit header; Back to working copy closes it.
-    expect(commitPane.indexOf('<InspectorFileListTools />')).toBeLessThan(
-      commitPane.indexOf('aria-label="Back to working copy"'),
-    );
+    expectOrder(commitPane, '<InspectorFileListTools />', 'aria-label="Back to working copy"');
     expect(tools).toContain('onClick={() => setFileTree(!fileTree)}');
     expect(tools).not.toContain('<List className="size-3.5" />');
   });
@@ -641,10 +632,12 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('aria-label={');
     expect(src).toContain('fetchPeriod');
     expect(src).toContain('formatDate(lastFetchedAt)');
-    expect(src.indexOf('data-testid="status-bar-fetched"')).toBeGreaterThan(
-      src.indexOf('data-testid="status-bar-branch"'),
+    expectOrder(
+      src,
+      'data-testid="status-bar-branch"',
+      'data-testid="status-bar-fetched"',
+      'flex-1',
     );
-    expect(src.indexOf('data-testid="status-bar-fetched"')).toBeLessThan(src.indexOf('flex-1'));
   });
 
   it('status bar AI chip is a labeled button that opens Settings', () => {

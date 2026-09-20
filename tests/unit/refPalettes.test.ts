@@ -127,6 +127,16 @@ describe('ManageWorktreesPanel', () => {
     expect(goTo).toContain('Manage worktrees…');
     expect(goTo).toContain('setWorktreesPanelOpen(true)');
   });
+
+  it('asks showsWip whether the current worktree is dirty', () => {
+    const panel = readFileSync(
+      join(root, 'apps/desktop/src/components/ManageWorktreesPanel.tsx'),
+      'utf8',
+    );
+    // Hand-rolling the formula here dropped provisionalDirty, the same miss selectHome had.
+    expect(panel).toContain('useRepo(showsWip)');
+    expect(panel).not.toContain('status?.files.length');
+  });
 });
 
 function iconBeforeLabel(src: string, label: string): string {

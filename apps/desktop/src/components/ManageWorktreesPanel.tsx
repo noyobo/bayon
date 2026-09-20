@@ -6,10 +6,10 @@ import {
   Check,
   Copy,
   Eraser,
-  FolderOpen,
-  FolderTree,
   FolderMinus,
+  FolderOpen,
   FolderPlus,
+  FolderTree,
   Home,
   Lock,
 } from 'lucide-react';
@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
-import { useRepo } from '@/features/repository/store';
+import { showsWip, useRepo } from '@/features/repository/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -33,7 +33,7 @@ const itemClass =
 export function ManageWorktreesPanel() {
   const repo = useRepo((s) => s.repo);
   const worktrees = useRepo((s) => s.worktrees);
-  const status = useRepo((s) => s.status);
+  const currentDirty = useRepo(showsWip);
   const refresh = useRepo((s) => s.refresh);
   const worktreesPanelOpen = useUi((s) => s.worktreesPanelOpen);
   const setWorktreesPanelOpen = useUi((s) => s.setWorktreesPanelOpen);
@@ -51,8 +51,7 @@ export function ManageWorktreesPanel() {
   const q = query.trim().toLowerCase();
   const filtered = q
     ? worktrees.filter(
-        (w) =>
-          w.name.toLowerCase().includes(q) || (w.branch ?? '').toLowerCase().includes(q),
+        (w) => w.name.toLowerCase().includes(q) || (w.branch ?? '').toLowerCase().includes(q),
       )
     : worktrees;
 
@@ -62,8 +61,7 @@ export function ManageWorktreesPanel() {
     setQuery('');
   };
 
-  const worktreeDirty = (wt: WorktreeInfo) =>
-    wt.isCurrent ? (status?.files.length ?? 0) > 0 : wt.isDirty === true;
+  const worktreeDirty = (wt: WorktreeInfo) => (wt.isCurrent ? currentDirty : wt.isDirty === true);
 
   const run = async (label: string, op: () => Promise<unknown>) => {
     if (!repo) return;
@@ -202,9 +200,7 @@ export function ManageWorktreesPanel() {
               <PaletteItem
                 icon={<Eraser />}
                 label="Prune missing worktrees"
-                onSelect={() =>
-                  void run('Prune worktrees', () => ipc.worktreePrune(repo.path))
-                }
+                onSelect={() => void run('Prune worktrees', () => ipc.worktreePrune(repo.path))}
               />
             )}
           </Command.Group>
@@ -280,9 +276,7 @@ export function ManageWorktreesPanel() {
           {!mode.worktree.isMain && (
             <PaletteItem
               icon={mode.worktree.isMissing ? <Eraser /> : <FolderMinus />}
-              label={
-                mode.worktree.isMissing ? 'Forget missing worktree' : 'Remove worktree…'
-              }
+              label={mode.worktree.isMissing ? 'Forget missing worktree' : 'Remove worktree…'}
               onSelect={() => void removeWorktree(mode.worktree)}
             />
           )}

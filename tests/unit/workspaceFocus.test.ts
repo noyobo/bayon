@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { expectOrder, sliceBetween } from '../sourceOrder';
 
 const read = (path: string) => readFileSync(join(import.meta.dir, '../..', path), 'utf8');
 
@@ -52,10 +53,7 @@ describe('workspace focus ownership', () => {
 
   it('lets Tab leave list items instead of traversing every row', () => {
     const source = read('apps/desktop/src/shared/useListFocus.ts');
-    const itemHandler = source.slice(
-      source.indexOf('const handleItemKeyDown'),
-      source.indexOf('const getItemProps'),
-    );
+    const itemHandler = sliceBetween(source, 'const handleItemKeyDown', 'const getItemProps');
 
     expect(itemHandler).not.toContain("e.key === 'Tab'");
   });
@@ -97,15 +95,14 @@ describe('workspace focus ownership', () => {
 
   it('keeps Working Copy selected while external repository changes refresh', () => {
     const source = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
-    const handleChange = source.slice(
-      source.indexOf('const handleChange = async () => {'),
-      source.indexOf('void ipc.watchRepo(repoPath)'),
+    const handleChange = sliceBetween(
+      source,
+      'const handleChange = async () => {',
+      'void ipc.watchRepo(repoPath)',
     );
 
     expect(handleChange).toContain('if (graph.selectedOid === null) graph.select(null)');
-    expect(handleChange.indexOf('graph.select(null)')).toBeLessThan(
-      handleChange.indexOf('await ipc.refFingerprint(repoPath)'),
-    );
+    expectOrder(handleChange, 'graph.select(null)', 'await ipc.refFingerprint(repoPath)');
   });
 
   it('does not clear Tip Frame selection on the first mount of a repo', () => {
@@ -116,10 +113,7 @@ describe('workspace focus ownership', () => {
     expect(source).toContain('if (switched) {');
     expect(source).toContain('useGraph.getState().select(null)');
     // Opening must not re-bind the repo-changed listener (double-unlisten crash).
-    const watchEffect = source.slice(
-      source.indexOf('void ipc.watchRepo(repoPath)'),
-      source.indexOf('const repoRemotes'),
-    );
+    const watchEffect = sliceBetween(source, 'void ipc.watchRepo(repoPath)', 'const repoRemotes');
     expect(watchEffect).toContain('// `opening` must not be here');
   });
 
@@ -135,7 +129,7 @@ describe('workspace focus ownership', () => {
     const layout = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
     const diff = read('apps/desktop/src/features/diff/DiffPanel.tsx');
     const viewer = read('apps/desktop/src/features/diff/VirtualDiff.tsx');
-    const diffHost = layout.slice(layout.indexOf('if (fileView)'), layout.indexOf('if (empty)'));
+    const diffHost = sliceBetween(layout, 'if (fileView)', 'if (empty)');
     expect(diffHost).toContain('fallback={<div className="h-full" />}');
     expect(diffHost).not.toContain('PaneFallback');
     expect(diff).not.toContain('Spinner');
@@ -146,10 +140,7 @@ describe('workspace focus ownership', () => {
 
   it('makes Tauri event unlistens safe to call twice', () => {
     const ipc = read('apps/desktop/src/core/ipc.ts');
-    const listenFn = ipc.slice(
-      ipc.indexOf('export async function listen('),
-      ipc.indexOf('const delay'),
-    );
+    const listenFn = sliceBetween(ipc, 'export async function listen(', 'const delay');
     expect(listenFn).toContain('let active = true');
     expect(listenFn).toContain('if (!active) return');
   });
