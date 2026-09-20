@@ -2,7 +2,7 @@
 
 The desktop app's language for **surfaces** (where the user stands), **panels** (what they open and dismiss), and **operations** (what they do to a Repository). Folder names under `features/` are not terms.
 
-⌘1–9 switch Repository tabs, never Changes / History. Those two views exist only inside the **Preview** workspace layout (ADR 0024). See [#132](https://github.com/noyobo/angkorgit/issues/132).
+⌘1–9 switch Repository tabs, never Changes / History. Those two views exist only inside the **Preview** workspace layout (ADR 0024). See [#132](https://github.com/noyobo/bayon/issues/132).
 
 ## Surfaces
 

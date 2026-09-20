@@ -15,11 +15,11 @@ Disambiguation of `I` / `l` / `1` / `O` / `0` is mandatory for both faces (Inter
 
 1. **Shared primitives own the face** — bake `font-mono` into `FileListRow`, graph `RefChips` / `CommitTags`, and inspector ref badges so callers cannot forget.
 2. **Unit tests read source** — assert those primitives contain `font-mono`; assert `RelativeTime` does **not** force JetBrains (use Inter + `tabular-nums` for alignment).
-3. Global Inter still self-hosts full `InterVariable.woff2` with `font-feature-settings: "ss02" 1` ([#73](https://github.com/noyobo/angkorgit/issues/73)).
+3. Global Inter still self-hosts full `InterVariable.woff2` with `font-feature-settings: "ss02" 1` ([#73](https://github.com/noyobo/bayon/issues/73)).
 
 ## Relative time
 
-Relative time is derived chrome, not an identifier. It stays on Inter. Tabular alignment uses `tabular-nums`, not a mono face. This supersedes the earlier JetBrains lock on `RelativeTime` ([#58](https://github.com/noyobo/angkorgit/issues/58)).
+Relative time is derived chrome, not an identifier. It stays on Inter. Tabular alignment uses `tabular-nums`, not a mono face. This supersedes the earlier JetBrains lock on `RelativeTime` ([#58](https://github.com/noyobo/bayon/issues/58)).
 
 ## Follow-ups
 

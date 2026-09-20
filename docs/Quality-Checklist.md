@@ -382,19 +382,19 @@ After a feature ships, review:
 - **Issue**: Switching `FileListRow` shook the file list in the desktop app, not in Chromium demo
 - **Root cause**: WKWebView focus-scrolls a newly focused row by a subpixel, and composites a semi-transparent hover fade over the selected wash. Chromium no-ops both.
 - **Fix**: Rows are not tab stops (the Files pane is). `pointerdown` `preventDefault` on the row itself (not inner controls; `mousedown` is too late in WKWebView). Lock 28px + `overflow-anchor: none`, paint the action fade with the same selected/hover token, `Math.round` virtualizer `offsetTop` and `translateY`.
-- **Prevention**: Sign off file-list / selection chrome in `bun tauri:dev`. Demo passing is not enough. See [#52](https://github.com/noyobo/angkorgit/issues/52).
+- **Prevention**: Sign off file-list / selection chrome in `bun tauri:dev`. Demo passing is not enough. See [#52](https://github.com/noyobo/bayon/issues/52).
 
 ### Lesson 7: Adjacent Hints need `disableHoverableContent` + skip delay
 - **Issue**: Hovering Create tag still showed the Stash tip; after closing grace area, adjacent icons waited a full 400ms again
 - **Root cause**: Radix grace area kept the previous tip open sideways; `skipDelayDuration={0}` then blocked instant open of the *new* tip
 - **Fix**: `disableHoverableContent` on `TooltipProvider` and `Hint`, plus `skipDelayDuration={300}` so the next tip opens immediately while the first hover still waits 400ms. Content stays `pointer-events-none`
-- **Prevention**: Keep both settings together for icon rows. See [#81](https://github.com/noyobo/angkorgit/issues/81).
+- **Prevention**: Keep both settings together for icon rows. See [#81](https://github.com/noyobo/bayon/issues/81).
 
 ### Lesson 8: Tip Frame boot path — new components stay lazy
 - **Issue**: Cold start paid parse for Diff, terminal, router, Tabster, Select, Logo veil, and a hand-maintained skeleton that drifted from real chrome
 - **Root cause**: Static imports from `App` / workspace chrome pulled closed panes and design-system barrels into the first script tags; vendor `chunks: 'all'` made it worse
 - **Fix**: Host `__BAYON_BOOT__` tip row; lazy panes; Select/focus as subpath aliases; vendor `chunks: 'initial'`; no Logo overlay on an already-visible tip; hide until `#boot-shell` then reveal (**直出** — do not mask the wait with a SplashScreen)
-- **Prevention**: Before adding an import, ask whether Tip Frame needs it. Follow `.cursor/rules/boot-path-components.mdc` and `angkorgit-frontend` § Boot path. See [#116](https://github.com/noyobo/angkorgit/issues/116).
+- **Prevention**: Before adding an import, ask whether Tip Frame needs it. Follow `.cursor/rules/boot-path-components.mdc` and `angkorgit-frontend` § Boot path. See [#116](https://github.com/noyobo/bayon/issues/116).
 
 ---
 

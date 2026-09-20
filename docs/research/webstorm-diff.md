@@ -6,7 +6,7 @@
 >
 > **Sources**: JetBrains Help (Diff Viewer for files; editor scrollbar / code lens appearance). Bayon code under `apps/desktop/src/features/diff/` (2026-09-18). No local WebStorm install required for this capture.
 >
-> **Issue**: [#107](https://github.com/noyobo/angkorgit/issues/107)
+> **Issue**: [#107](https://github.com/noyobo/bayon/issues/107)
 
 ---
 

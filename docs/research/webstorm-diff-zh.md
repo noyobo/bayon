@@ -6,7 +6,7 @@
 >
 > **来源**：JetBrains Help（Diff Viewer；编辑器滚动条 / code lens）。Bayon 代码：`apps/desktop/src/features/diff/`（2026-09-18）。不依赖本机安装 WebStorm。
 >
-> **Issue**：[#107](https://github.com/noyobo/angkorgit/issues/107)
+> **Issue**：[#107](https://github.com/noyobo/bayon/issues/107)
 
 ---
 

@@ -15,11 +15,11 @@ Repo 文本按**形态**分字脸，不按页面：
 
 1. **共享原语自带字脸** — `FileListRow`、Graph `RefChips` / `CommitTags`、inspector ref 徽章内置 `font-mono`，调用方无法漏。
 2. **单测读源码** — 断言上述原语含 `font-mono`；断言 `RelativeTime` **不再**强制 JetBrains（对齐用 Inter + `tabular-nums`）。
-3. 全局仍自托管完整 `InterVariable.woff2`，并设 `font-feature-settings: "ss02" 1`（[#73](https://github.com/noyobo/angkorgit/issues/73)）。
+3. 全局仍自托管完整 `InterVariable.woff2`，并设 `font-feature-settings: "ss02" 1`（[#73](https://github.com/noyobo/bayon/issues/73)）。
 
 ## 相对时间
 
-相对时间是派生 chrome，不是标识符，留在 Inter。列对齐用 `tabular-nums`，不占 mono 脸。这取代先前对 `RelativeTime` 的 JetBrains 锁定（[#58](https://github.com/noyobo/angkorgit/issues/58)）。
+相对时间是派生 chrome，不是标识符，留在 Inter。列对齐用 `tabular-nums`，不占 mono 脸。这取代先前对 `RelativeTime` 的 JetBrains 锁定（[#58](https://github.com/noyobo/bayon/issues/58)）。
 
 ## Follow-ups
 

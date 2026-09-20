@@ -1373,7 +1373,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               label="Documentation"
               onSelect={async () => {
                 close();
-                await openExternal('https://github.com/noyobo/angkorgit');
+                await openExternal('https://github.com/noyobo/bayon');
               }}
             />
             <PaletteItem
@@ -1381,7 +1381,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               label="Report Issue…"
               onSelect={async () => {
                 close();
-                await openExternal('https://github.com/noyobo/angkorgit/issues/new');
+                await openExternal('https://github.com/noyobo/bayon/issues/new');
               }}
             />
           </Command.Group>

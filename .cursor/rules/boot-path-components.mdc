@@ -8,7 +8,7 @@ alwaysApply: false
 
 Cold start paints from a host `__BAYON_BOOT__` tip (one HEAD row). The window stays hidden until `#boot-shell` is painted, then `reveal_main_window` raises it. `#boot-shell` sits above a transparent `#root` so tip text is visible before the bundle (ADR-0023); the live Graph still waits on React. Anything statically reachable from `main.tsx` → `App` → `RepositoryPage` / `WorkspaceLayout` / `Toolbar` / `CommitGraph` / boot stores is **parse cost before the live row**.
 
-Issue context: [#116](https://github.com/noyobo/angkorgit/issues/116). Skill detail: `angkorgit-frontend` § Boot path.
+Issue context: [#116](https://github.com/noyobo/bayon/issues/116). Skill detail: `angkorgit-frontend` § Boot path.
 
 ## Before you add an import
 

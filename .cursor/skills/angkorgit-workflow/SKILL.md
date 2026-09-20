@@ -14,7 +14,7 @@ Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exis
 
 | Surface | Language |
 | --- | --- |
-| Issues, PRs, comments on **noyobo/angkorgit** | English only (titles and bodies) |
+| Issues, PRs, comments on **noyobo/bayon** | English only (titles and bodies) |
 | Source (`apps/`, `packages/`, `tests/`) | English only — no Chinese in code, comments, or user-facing UI strings unless the string is a demo fixture |
 | Repo docs | Bilingual: English `docs/*.md` + human `docs/*-zh.md` |
 | Commits | English subject: `<type>: <description> (#N)` |
@@ -133,7 +133,7 @@ Sticky file title sits on an opaque `bg-surface` plate. `animate-locate` is tran
 
 ## Issue first (this repo)
 
-Work hangs on a [noyobo/angkorgit](https://github.com/noyobo/angkorgit) issue. No ticket, no standalone `feat` / `fix`.
+Work hangs on a [noyobo/bayon](https://github.com/noyobo/bayon) issue. No ticket, no standalone `feat` / `fix`.
 
 Open issues with `unpushed` are **local ship records** until push — do **not** close them just because the code landed. After push, drop the `unpushed` label (close only when the work is abandoned or truly done and merged upstream of this fork's intent).
 

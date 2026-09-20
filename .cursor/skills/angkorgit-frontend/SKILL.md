@@ -61,7 +61,7 @@ Shared domain types live in `@bayon/core` (`packages/core/src/git/types.ts`). Ke
 
 First paint is a **host tip**: Rust injects `__BAYON_BOOT__` (HEAD commit for the workspace tab) before the bundle runs. The native window stays **hidden** until `#boot-shell` is in the DOM, then `reveal_main_window` / `bring_main_to_front` raises it (Desktop-style: hide the wait). `index.html` paints a **toolbar + island shell** from a layout stamp or standard defaults (ADR-0023). When the stamp has a tip, the shell paints that HEAD row and toolbar repo/branch labels **above** a transparent `#root` — same tip identity, earlier pixels, actually visible. Inspector / Diff / Terminal plates stay empty; no invented WIP / `FileStatus`. React Tip Frame still takes over the live Graph (`logFirstPaint` removes the shell). The stamp is **tip identity** (ADR-0020): `hydrateTipFrame` opens `boot.path` without re-running `startupRepositoryPath` against zustand tabs. Anything statically imported from `main.tsx` → `App` → workspace chrome is **parse time before the live row**.
 
-Agent rule (file-scoped): [`.cursor/rules/boot-path-components.mdc`](../../rules/boot-path-components.mdc). Ship record: [#116](https://github.com/noyobo/angkorgit/issues/116).
+Agent rule (file-scoped): [`.cursor/rules/boot-path-components.mdc`](../../rules/boot-path-components.mdc). Ship record: [#116](https://github.com/noyobo/bayon/issues/116).
 
 **When writing or wiring a component:**
 

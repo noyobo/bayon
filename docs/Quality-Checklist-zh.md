@@ -159,7 +159,7 @@ E2E 有没有抓到单元漏的？合入后有没有 bug（哪道门没拦住）
 4. **先截图再猜** — 超时信息几乎没用。
 5. **代码现状 ≠ git 史** — 标「没做」之前先 grep。
 6. **`bun run dev` ≠ Tauri** — 文件行选中在 Chromium 不抖、WKWebView 抖：focus 滚动亚像素 + 半透明 hover 叠在选中底上。行不要 `tabIndex`（焦点在 Files 整列）。`pointerdown` 拦住 focus 滚动（`mousedown` 在 WK 里已经晚了），淡出层跟选中/hover 同色，virtualizer 的 `offsetTop` / `translateY` 要 `Math.round`。列表 chrome 必须 `bun tauri:dev` 过一眼。
-7. **相邻 Hint：关 hoverable + skip delay** — 悬停 Create tag 仍显示 Stash tip：Radix grace area 扣住上一个 tip。关 `disableHoverableContent` 后若 `skipDelayDuration={0}`，相邻又会再等满 400ms。应 `disableHoverableContent` + `skipDelayDuration={300}`（首次仍 400ms，邻接立刻切换）。见 [#81](https://github.com/noyobo/angkorgit/issues/81)。
-8. **Tip Frame 启动路径：新组件默认 lazy** — 冷启动不应再解析 Diff / 终端 / router / Tabster / Select，也不要用手写骨架或 Logo 描边盖住 tip。首帧是 host 注入的 HEAD 行。写组件前问：tip 要不要这个模块？不要就 `lazy` / 子路径入口，别从 `App` / Toolbar 静态引进来。见 `.cursor/rules/boot-path-components.mdc`、`angkorgit-frontend` § Boot path、[#116](https://github.com/noyobo/angkorgit/issues/116)。
+7. **相邻 Hint：关 hoverable + skip delay** — 悬停 Create tag 仍显示 Stash tip：Radix grace area 扣住上一个 tip。关 `disableHoverableContent` 后若 `skipDelayDuration={0}`，相邻又会再等满 400ms。应 `disableHoverableContent` + `skipDelayDuration={300}`（首次仍 400ms，邻接立刻切换）。见 [#81](https://github.com/noyobo/bayon/issues/81)。
+8. **Tip Frame 启动路径：新组件默认 lazy** — 冷启动不应再解析 Diff / 终端 / router / Tabster / Select，也不要用手写骨架或 Logo 描边盖住 tip。首帧是 host 注入的 HEAD 行。写组件前问：tip 要不要这个模块？不要就 `lazy` / 子路径入口，别从 `App` / Toolbar 静态引进来。见 `.cursor/rules/boot-path-components.mdc`、`angkorgit-frontend` § Boot path、[#116](https://github.com/noyobo/bayon/issues/116)。
 
 完美 PR：设计就有 a11y、逻辑有单元、关键路径有 E2E、本地 CI 过、文档数字对、UI 有截图。前面多 30 分钟，后面少排两小时。

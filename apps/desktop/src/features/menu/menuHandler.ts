@@ -384,7 +384,7 @@ export async function handleMenuEvent(
 
       // Help menu
       case 'show-docs':
-        await openExternal('https://github.com/noyobo/angkorgit');
+        await openExternal('https://github.com/noyobo/bayon');
         break;
 
       case 'show-shortcuts':
@@ -393,7 +393,7 @@ export async function handleMenuEvent(
         break;
 
       case 'report-issue':
-        await openExternal('https://github.com/noyobo/angkorgit/issues/new');
+        await openExternal('https://github.com/noyobo/bayon/issues/new');
         break;
 
       case 'show-logs':
