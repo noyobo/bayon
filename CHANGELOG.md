@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Fetch tags lives under Fetch.** The toolbar item moved from the Push split-button menu into Fetch options, next to Fetch from… and Fetch and clear local branches….
+
 - **Toolbar loading sits on the action icon.** Push, Pull, and Pop stash swap their glyph for a spinner while that op is busy; Fetch still spins its refresh icon (including Fetch tags / Fetch from…). The right-gutter `{busy}…` spinner is gone; the status bar shows the same label for every busy op, including Sync and Checkout (#140).
 
 - **Clean Working Copy actions fit on one row.** Footer buttons read Amend… and Empty commit…; hover and the accessible name keep the full phrasing.

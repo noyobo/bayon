@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sliceBetween } from '../sourceOrder';
 
 describe('multi-remote push and pull', () => {
   it('lists Push to / Pull from / Fetch from on the toolbar and in the command palette', () => {
@@ -34,6 +35,11 @@ describe('multi-remote push and pull', () => {
     expect(palette).toContain('Publish branch');
     expect(palette).toContain('Sync');
     expect(palette).toContain('syncOperation');
+
+    const fetchMenu = sliceBetween(toolbar, 'aria-label="Fetch"', 'aria-label="Pull"');
+    const pushMenu = sliceBetween(toolbar, 'aria-label="Push"', 'Create branch');
+    expect(fetchMenu).toContain("label: 'Fetch tags'");
+    expect(pushMenu).not.toContain("label: 'Fetch tags'");
   });
 
   it('shows busy on the action icon, not a right-gutter spinner', () => {

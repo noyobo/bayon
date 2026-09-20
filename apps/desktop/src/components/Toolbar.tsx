@@ -493,6 +493,17 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             )}
             <DropdownMenuItem
               onClick={() => {
+                void fetchOperation(makeContext(), {
+                  tags: true,
+                  prune: false,
+                  label: 'Fetch tags',
+                });
+              }}
+            >
+              Fetch tags
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
                 const ctx = makeContext();
                 void import('@/features/repository/fetchClear').then(
                   ({ fetchAndClearLocalBranches }) =>
@@ -612,18 +623,6 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
                 ))}
               </Fragment>
             )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                void fetchOperation(makeContext(), {
-                  tags: true,
-                  prune: false,
-                  label: 'Fetch tags',
-                });
-              }}
-            >
-              Fetch tags
-            </DropdownMenuItem>
           </Fragment>
         }
       >
