@@ -33,8 +33,6 @@ import {
   Spinner,
   Switch,
   Textarea,
-  THEME_PAIRS,
-  THEMES,
 } from '@bayon/design-system';
 import {
   Select,
@@ -52,7 +50,6 @@ import {
   Keyboard,
   KeyRound,
   Minus,
-  Moon,
   MoreHorizontal,
   Palette,
   Plus,
@@ -60,7 +57,6 @@ import {
   Search,
   Sparkles,
   SquareTerminal,
-  Sun,
   User,
   UserMinus,
   UserRound,
@@ -110,6 +106,7 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
 } from './store';
+import { ThemeDots } from './ThemeDots';
 import { useTerminals } from './terminals';
 
 const SECTIONS: Array<{
@@ -1212,11 +1209,12 @@ export function SettingsDialog() {
                   />
                 ) : null}
                 {!noMatches && visibleSection === 'appearance' && (
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3">
                     <SettingCard
                       settingId="theme"
                       title="Color Theme"
-                      description="Popular editor palettes — surfaces and syntax colors follow the theme."
+                      description="Surfaces and syntax follow the selected palette."
+                      className="p-3"
                       action={
                         <div className="flex items-center gap-2">
                           <label
@@ -1233,138 +1231,14 @@ export function SettingsDialog() {
                         </div>
                       }
                     >
-                      <div className="flex flex-col gap-3">
-                        {THEME_PAIRS.map((pair) => {
-                          const lightTheme = pair.light
-                            ? THEMES.find((t) => t.id === pair.light)
-                            : null;
-                          const darkTheme = pair.dark
-                            ? THEMES.find((t) => t.id === pair.dark)
-                            : null;
-                          const isPairActive =
-                            settings.followSystem && settings.themePairId === pair.id;
-
-                          return (
-                            <div key={pair.id} className="flex flex-col gap-1.5">
-                              <span className="text-xs font-medium text-muted">{pair.label}</span>
-                              <div
-                                className={cn(
-                                  'grid grid-cols-2 gap-2 rounded-lg p-1.5 transition-colors',
-                                  isPairActive && 'bg-primary/5 ring-1 ring-primary/30',
-                                )}
-                              >
-                                {lightTheme ? (
-                                  <button
-                                    onClick={() => settings.setTheme(lightTheme.id)}
-                                    aria-label={`Theme: ${lightTheme.label}`}
-                                    className={cn(
-                                      'group flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
-                                      settings.theme === lightTheme.id
-                                        ? 'border-primary ring-1 ring-primary'
-                                        : 'border-border hover:border-muted',
-                                    )}
-                                  >
-                                    <span
-                                      className="flex h-14 flex-col justify-center gap-1.5 px-3"
-                                      style={{ backgroundColor: lightTheme.swatch.bg }}
-                                    >
-                                      <span className="flex items-center gap-1">
-                                        {lightTheme.swatch.dots.map((dot) => (
-                                          <span
-                                            key={dot}
-                                            className="size-2 rounded-full"
-                                            style={{ backgroundColor: dot }}
-                                          />
-                                        ))}
-                                      </span>
-                                      <span
-                                        className="h-1.5 w-3/4 rounded-full opacity-60"
-                                        style={{ backgroundColor: lightTheme.swatch.fg }}
-                                      />
-                                      <span
-                                        className="h-1.5 w-1/2 rounded-full opacity-30"
-                                        style={{ backgroundColor: lightTheme.swatch.fg }}
-                                      />
-                                    </span>
-                                    <span
-                                      className={cn(
-                                        'flex items-center justify-between px-3 py-1.5 text-xs',
-                                        settings.theme === lightTheme.id
-                                          ? 'text-primary'
-                                          : 'text-muted group-hover:text-foreground',
-                                      )}
-                                    >
-                                      Light
-                                      <Sun className="size-3" />
-                                    </span>
-                                  </button>
-                                ) : (
-                                  <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
-                                    No light variant
-                                  </div>
-                                )}
-
-                                {darkTheme ? (
-                                  <button
-                                    onClick={() => settings.setTheme(darkTheme.id)}
-                                    aria-label={`Theme: ${darkTheme.label}`}
-                                    className={cn(
-                                      'group flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
-                                      settings.theme === darkTheme.id
-                                        ? 'border-primary ring-1 ring-primary'
-                                        : 'border-border hover:border-muted',
-                                    )}
-                                  >
-                                    <span
-                                      className="flex h-14 flex-col justify-center gap-1.5 px-3"
-                                      style={{ backgroundColor: darkTheme.swatch.bg }}
-                                    >
-                                      <span className="flex items-center gap-1">
-                                        {darkTheme.swatch.dots.map((dot) => (
-                                          <span
-                                            key={dot}
-                                            className="size-2 rounded-full"
-                                            style={{ backgroundColor: dot }}
-                                          />
-                                        ))}
-                                      </span>
-                                      <span
-                                        className="h-1.5 w-3/4 rounded-full opacity-60"
-                                        style={{ backgroundColor: darkTheme.swatch.fg }}
-                                      />
-                                      <span
-                                        className="h-1.5 w-1/2 rounded-full opacity-30"
-                                        style={{ backgroundColor: darkTheme.swatch.fg }}
-                                      />
-                                    </span>
-                                    <span
-                                      className={cn(
-                                        'flex items-center justify-between px-3 py-1.5 text-xs',
-                                        settings.theme === darkTheme.id
-                                          ? 'text-primary'
-                                          : 'text-muted group-hover:text-foreground',
-                                      )}
-                                    >
-                                      Dark
-                                      <Moon className="size-3" />
-                                    </span>
-                                  </button>
-                                ) : (
-                                  <div className="flex items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-raised p-3 text-xs text-faint">
-                                    No dark variant
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      <ThemeDots />
                     </SettingCard>
 
                     <SettingCard
                       settingId="accent"
                       title="Accent color"
                       description="Buttons, highlights and focus follow your accent. Graph and diff colors keep their meaning."
+                      className="p-3"
                     >
                       <div className="flex items-center gap-3">
                         {ACCENTS.map((accent) => (

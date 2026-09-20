@@ -213,6 +213,7 @@ interface SettingsState {
   aiReachable: AiReachability;
   aiLastUsedAt: number | null;
   setTheme: (theme: Theme) => void;
+  setThemePair: (pairId: string) => void;
   setFollowSystem: (value: boolean) => void;
   setAccent: (accent: AccentId) => void;
   setZoom: (zoom: number) => void;
@@ -318,6 +319,23 @@ export const useSettings = create<SettingsState>()(
       setTheme: (theme) => {
         const pair = findThemePair(theme);
         set({ theme, themePairId: pair?.id ?? null, followSystem: false });
+      },
+      setThemePair: (pairId) => {
+        const pair = THEME_PAIRS.find((p) => p.id === pairId);
+        if (!pair) return;
+        const { theme, followSystem } = get();
+        if (followSystem) {
+          const prefersDark =
+            typeof window !== 'undefined' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          set({
+            themePairId: pairId,
+            theme: prefersDark ? pair.dark : pair.light,
+          });
+          return;
+        }
+        const next = themeBase(theme) === 'light' ? pair.light : pair.dark;
+        set({ theme: next, themePairId: pairId });
       },
       setFollowSystem: (followSystem) => {
         if (!followSystem) {
@@ -431,9 +449,17 @@ export const useSettings = create<SettingsState>()(
       }),
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<SettingsState>;
+        const theme = normalizeTheme(stored.theme);
+        const pair = findThemePair(theme);
+        const themePairId =
+          stored.themePairId && THEME_PAIRS.some((p) => p.id === stored.themePairId)
+            ? stored.themePairId
+            : (pair?.id ?? current.themePairId);
         return {
           ...current,
           ...stored,
+          theme,
+          themePairId,
           auditLogging: stored.auditLogging ?? current.auditLogging,
           ai: { ...current.ai, ...(stored.ai ?? {}) },
           aiReachable: stored.aiReachable ?? current.aiReachable,

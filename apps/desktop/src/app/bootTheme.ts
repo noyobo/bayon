@@ -2,6 +2,7 @@ import {
   type AccentId,
   applyAccent,
   applyTheme,
+  normalizeTheme,
   THEMES,
   type Theme,
   themeForSystem,
@@ -16,7 +17,6 @@ const SETTINGS_KEY = 'bayon-settings';
 const LEGACY_SETTINGS_KEY = 'angkorgit-settings';
 /** Colors the boot shell in index.html paints with on the next cold start. */
 const CHROME_KEY = 'bayon-chrome';
-const DEFAULT_THEME: Theme = 'angkor-dusk';
 const FALLBACK_CANVAS = BOOT_CANVAS_DARK;
 const FALLBACK_ISLAND = BOOT_ISLAND_DARK;
 
@@ -52,7 +52,7 @@ function readPersistedSettings(): PersistedSettings {
 }
 
 function resolveTheme(settings: PersistedSettings): Theme {
-  const theme = settings.theme ?? DEFAULT_THEME;
+  const theme = normalizeTheme(settings.theme);
   const followSystem = settings.followSystem ?? true;
   const pairId = settings.themePairId ?? 'angkor-era';
   if (!followSystem) return theme;

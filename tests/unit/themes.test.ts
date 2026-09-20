@@ -5,7 +5,9 @@ import {
   applyTheme,
   effectiveThemePalette,
   generateThemesCss,
+  normalizeTheme,
   oppositeTheme,
+  THEME_DEFINITIONS,
   THEME_PAIRS,
   THEMES,
   themeBase,
@@ -13,6 +15,26 @@ import {
 } from '../../packages/design-system/src';
 
 describe('theme registry', () => {
+  it('exposes five complete pairs and keeps structural bases out of THEMES', () => {
+    expect(THEME_PAIRS).toHaveLength(5);
+    expect(THEME_PAIRS.map((p) => p.id)).toEqual([
+      'angkor-era',
+      'github',
+      'vscode',
+      'webstorm',
+      'xcode',
+    ]);
+    for (const pair of THEME_PAIRS) {
+      expect(THEMES.find((t) => t.id === pair.light)?.base).toBe('light');
+      expect(THEMES.find((t) => t.id === pair.dark)?.base).toBe('dark');
+    }
+    expect(THEMES.some((t) => t.id === 'dark' || t.id === 'light')).toBe(false);
+    expect(THEME_DEFINITIONS.some((t) => t.id === 'dark')).toBe(true);
+    expect(THEME_DEFINITIONS.some((t) => t.id === 'light')).toBe(true);
+    expect(effectiveThemePalette('dark').foreground).toBeDefined();
+    expect(effectiveThemePalette('light').foreground).toBeDefined();
+  });
+
   it('registers the WebStorm light and dark pair', () => {
     expect(THEMES.find((theme) => theme.id === 'webstorm-dark')).toMatchObject({
       label: 'WebStorm Dark',
@@ -32,11 +54,39 @@ describe('theme registry', () => {
     expect(themeBase('webstorm-light')).toBe('light');
   });
 
+  it('locks Xcode Default syntax colors from the cross-checked ports', () => {
+    const dark = effectiveThemePalette('xcode-dark');
+    const light = effectiveThemePalette('xcode-light');
+    expect(dark['syntax-keyword']).toBe('335 100% 74%');
+    expect(dark['syntax-string']).toBe('5 96% 68%');
+    expect(dark['syntax-number']).toBe('50 52% 61%');
+    expect(dark['syntax-function']).toBe('168 38% 62%');
+    expect(dark['syntax-variable']).toBe('193 55% 55%');
+    expect(dark['syntax-type']).toBe('168 73% 81%');
+    expect(dark['muted-foreground']).toBe('209 11% 55%');
+    expect(light['syntax-keyword']).toBe('305 48% 46%');
+    expect(light['syntax-string']).toBe('7 77% 46%');
+    expect(light['syntax-number']).toBe('239 69% 50%');
+    expect(light['syntax-function']).toBe('186 37% 39%');
+    expect(light['syntax-variable']).toBe('198 94% 35%');
+    expect(light['syntax-type']).toBe('185 45% 25%');
+  });
+
+  it('normalizes removed and structural theme ids to the default', () => {
+    expect(normalizeTheme('dracula')).toBe('angkor-dusk');
+    expect(normalizeTheme('dark')).toBe('angkor-dusk');
+    expect(normalizeTheme('light')).toBe('angkor-dusk');
+    expect(normalizeTheme(undefined)).toBe('angkor-dusk');
+    expect(normalizeTheme(null)).toBe('angkor-dusk');
+    expect(normalizeTheme('github-light')).toBe('github-light');
+    expect(normalizeTheme('xcode-dark')).toBe('xcode-dark');
+  });
+
   it('flips to the other side of a pair and stays put when there is none', () => {
     expect(oppositeTheme('webstorm-dark')).toBe('webstorm-light');
     expect(oppositeTheme('webstorm-light')).toBe('webstorm-dark');
     expect(oppositeTheme('angkor-dusk')).toBe('angkor-dawn');
-    expect(oppositeTheme('dracula')).toBeNull();
+    expect(oppositeTheme('dark')).toBeNull();
   });
 
   it('picks the pair side that matches the OS', () => {
@@ -47,8 +97,8 @@ describe('theme registry', () => {
   });
 
   it('provides complete effective palettes and derived swatches', () => {
-    for (const theme of ['webstorm-light', 'webstorm-dark'] as const) {
-      const palette = effectiveThemePalette(theme);
+    for (const theme of THEME_DEFINITIONS) {
+      const palette = effectiveThemePalette(theme.id);
       for (const token of [
         'canvas',
         'island',
@@ -74,7 +124,7 @@ describe('theme registry', () => {
   });
 
   it('derives shell roles and keeps only intentional canvas exceptions', () => {
-    for (const theme of THEMES) {
+    for (const theme of THEME_DEFINITIONS) {
       const palette = effectiveThemePalette(theme.id);
       expect(palette.island).toBe(palette.surface);
       expect(palette.glass).toBe(palette.surface);

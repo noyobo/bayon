@@ -27,6 +27,7 @@ export {
   effectiveThemePalette,
   findThemePair,
   generateThemesCss,
+  normalizeTheme,
   oppositeTheme,
   type SemanticThemeOverrides,
   type SemanticThemeToken,
