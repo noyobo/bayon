@@ -8,6 +8,8 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
+- **Settings → Git → Forge hosts.** Map a host to GitHub, GitLab, Bitbucket Cloud, or Bitbucket Server when its domain does not say which it is, and pick what every unrecognized host counts as (GitLab by default). The mapping keys on the bare hostname — scheme, user, port, and path are stripped — so one entry covers the `ssh://` and `https://` forms of the same instance. Changing it re-reads the current repository's remote, so the status bar action, file links, and issue links follow immediately (#134).
+
 - **Preview layout is now Changes / History.** StatusBar second icon (`PanelLeft`): GitHub Desktop–style sidebar tabs. **Changes** is Working copy | File view (WIP lives here, not on the Graph). **History** reuses the three-column Graph | Inspector | File view, without a WIP row. Entering the layout always lands on Changes. The old Preview shape (Inspector stacked over Graph) is gone — the workspace has two layouts (#132).
 
 - **Settings can hide the Working Copy commit box.** Appearance → Commit box (on by default). Turn it off for more file-list space; Amend, empty commit, and merge still open the box when those modes need it. ⌘K → Commit box… opens the same form in a dialog; the WIP message button and ⌘G do the same when the inline box is hidden (#131).

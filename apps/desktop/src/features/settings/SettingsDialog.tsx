@@ -4,7 +4,11 @@ import {
   type CliAgentInfo,
   COMMIT_STYLE_PRESETS,
   type CommitStylePreset,
+  FORGE_KIND_LABELS,
+  FORGE_KINDS,
+  type ForgeKind,
   listAiModels,
+  normalizeForgeHost,
   PROJECT_REVIEW_FILE,
   resolveCommitPrefix,
 } from '@angkorgit/core';
@@ -69,6 +73,7 @@ import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
 import { type CliToolStatus, type HostingAccount, ipc, pickFile } from '@/core/ipc';
 import { getAiProvider } from '@/features/ai/client';
+import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { modKey } from '@/shared/utils';
@@ -104,7 +109,7 @@ const SECTIONS: Array<{
   {
     id: 'git',
     label: 'Git',
-    description: 'Auto fetch, pull requests, command line, identity and profiles',
+    description: 'Auto fetch, pull requests, forge hosts, command line, identity and profiles',
     icon: User,
   },
   {
@@ -681,6 +686,121 @@ angkorgit clone [-b branch] <url>`}
   );
 }
 
+function ForgeKindSelect({
+  value,
+  label,
+  onChange,
+}: {
+  value: ForgeKind;
+  label: string;
+  onChange: (kind: ForgeKind) => void;
+}) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as ForgeKind)}>
+      <SelectTrigger className="h-8 w-40 shrink-0" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {FORGE_KINDS.map((kind) => (
+          <SelectItem key={kind} value={kind}>
+            {FORGE_KIND_LABELS[kind]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function ForgeHostsCard() {
+  const forgeHosts = useSettings((s) => s.forgeHosts);
+  const unknownForgeKind = useSettings((s) => s.unknownForgeKind);
+  const setForgeHost = useSettings((s) => s.setForgeHost);
+  const removeForgeHost = useSettings((s) => s.removeForgeHost);
+  const setUnknownForgeKind = useSettings((s) => s.setUnknownForgeKind);
+  const [host, setHost] = useState('');
+  const [kind, setKind] = useState<ForgeKind>('gitlab');
+
+  const entries = Object.entries(forgeHosts).sort(([a], [b]) => a.localeCompare(b));
+  const cleanHost = normalizeForgeHost(host);
+
+  // Links and the create action are parsed on render, so re-read the remote after a change.
+  const reparse = () => void useForge.getState().load(true);
+
+  const add = () => {
+    if (!cleanHost) return;
+    setForgeHost(cleanHost, kind);
+    setHost('');
+    reparse();
+  };
+
+  return (
+    <SettingCard
+      title="Forge hosts"
+      description="A remote's hostname usually says whether it is GitHub, GitLab, or Bitbucket. Map the instances it does not — a self-hosted GitLab on your own domain — and pick what every other host counts as."
+      action={
+        <ForgeKindSelect
+          value={unknownForgeKind}
+          label="Forge for unrecognized hosts"
+          onChange={(next) => {
+            setUnknownForgeKind(next);
+            reparse();
+          }}
+        />
+      }
+    >
+      <div className="flex flex-col gap-2">
+        {entries.map(([mapped, mappedKind]) => (
+          <div key={mapped} className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate font-mono text-xs">{mapped}</span>
+            <ForgeKindSelect
+              value={mappedKind}
+              label={`Forge for ${mapped}`}
+              onChange={(next) => {
+                setForgeHost(mapped, next);
+                reparse();
+              }}
+            />
+            <Hint label={`Remove ${mapped}`}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remove ${mapped}`}
+                onClick={() => {
+                  removeForgeHost(mapped);
+                  reparse();
+                }}
+              >
+                <CircleMinus className="size-3.5" />
+              </Button>
+            </Hint>
+          </div>
+        ))}
+        <div className="flex items-center gap-2">
+          <Input
+            value={host}
+            onChange={(e) => setHost(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                add();
+              }
+            }}
+            placeholder="code.example.com"
+            aria-label="Host to map"
+            className="h-8 min-w-0 flex-1 font-mono text-xs"
+          />
+          <ForgeKindSelect value={kind} label="Forge for the host being added" onChange={setKind} />
+          <Hint label={cleanHost ? `Map ${cleanHost}` : 'Enter a host first'}>
+            <Button size="sm" disabled={!cleanHost} onClick={add}>
+              Add
+            </Button>
+          </Hint>
+        </div>
+      </div>
+    </SettingCard>
+  );
+}
+
 function ReviewStyleCard() {
   const review = useSettings((s) => s.aiStyle.review);
   const setReviewStyle = useSettings((s) => s.setReviewStyle);
@@ -1184,6 +1304,8 @@ export function SettingsDialog() {
                       />
                     }
                   />
+
+                  <ForgeHostsCard />
 
                   <CliToolCard />
 

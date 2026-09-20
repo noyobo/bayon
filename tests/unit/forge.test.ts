@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import {
   bitbucketForgeProvider,
+  configureForgeHosts,
   createForgeProvider,
   defaultForgeTarget,
   ForgeError,
@@ -10,6 +11,7 @@ import {
   gitlabForgeProvider,
   type HttpRequest,
   type HttpResponse,
+  normalizeForgeHost,
   parseForgeRemote,
   pickForgeRemote,
 } from '@angkorgit/core';
@@ -99,6 +101,37 @@ describe('parseForgeRemote', () => {
 
   it('returns null for non-remote strings', () => {
     expect(parseForgeRemote('not a url')).toBeNull();
+  });
+});
+
+describe('configureForgeHosts', () => {
+  afterEach(() => configureForgeHosts({}, 'gitlab'));
+
+  it('keys hosts without scheme, user, path or port', () => {
+    expect(normalizeForgeHost('ssh://git@Code.Example.com:10023/group/')).toBe('code.example.com');
+    expect(normalizeForgeHost('https://code.example.com')).toBe('code.example.com');
+    expect(normalizeForgeHost('  code.example.com  ')).toBe('code.example.com');
+  });
+
+  it('maps a host the hostname does not give away', () => {
+    configureForgeHosts({ 'CODE.example.com:10023': 'github' }, 'gitlab');
+    const remote = parseForgeRemote('ssh://git@code.example.com:10023/owner/repo.git');
+    expect(remote?.kind).toBe('github');
+    expect(remote?.owner).toBe('owner');
+  });
+
+  it('lets the fallback kind decide when nothing matches', () => {
+    configureForgeHosts({}, 'github');
+    expect(parseForgeRemote('https://code.example.com/owner/repo.git')?.kind).toBe('github');
+    // A GitHub-shaped fallback still wants exactly owner/repo.
+    expect(parseForgeRemote('https://code.example.com/group/sub/repo.git')).toBeNull();
+  });
+
+  it('wins over the hostname heuristic, which still wins over the fallback', () => {
+    configureForgeHosts({ 'github.com': 'gitlab' }, 'bitbucket');
+    expect(parseForgeRemote('git@github.com:owner/repo.git')?.kind).toBe('gitlab');
+    expect(parseForgeRemote('git@gitlab.com:group/repo.git')?.kind).toBe('gitlab');
+    expect(parseForgeRemote('https://code.example.com/team/repo.git')?.kind).toBe('bitbucket');
   });
 });
 

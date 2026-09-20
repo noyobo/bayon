@@ -6,7 +6,10 @@ import {
   type AiStyleConfig,
   aiConfigFingerprint,
   type CommitStyle,
+  configureForgeHosts,
   DEFAULT_AI_STYLE,
+  type ForgeKind,
+  normalizeForgeHost,
   type ReviewStyle,
   seedAiLastUsedAt,
 } from '@angkorgit/core';
@@ -121,6 +124,9 @@ interface SettingsState {
   useCredentialHelper: boolean;
   reduceMotion: boolean;
   autoFetchMinutes: number;
+  /** Host (no port) → forge kind, for instances the hostname does not give away. */
+  forgeHosts: Record<string, ForgeKind>;
+  unknownForgeKind: ForgeKind;
   showPullRequests: boolean;
   showCommitBox: boolean;
   cherryPickRecordOrigin: boolean;
@@ -145,6 +151,9 @@ interface SettingsState {
   setUseCredentialHelper: (value: boolean) => void;
   setReduceMotion: (value: boolean) => void;
   setAutoFetchMinutes: (minutes: number) => void;
+  setForgeHost: (host: string, kind: ForgeKind) => void;
+  removeForgeHost: (host: string) => void;
+  setUnknownForgeKind: (kind: ForgeKind) => void;
   setShowPullRequests: (value: boolean) => void;
   setShowCommitBox: (value: boolean) => void;
   setCherryPickRecordOrigin: (value: boolean) => void;
@@ -159,6 +168,15 @@ interface SettingsState {
   markAiUsed: () => void;
   setCommitStyle: (style: Partial<CommitStyle>) => void;
   setReviewStyle: (style: Partial<ReviewStyle>) => void;
+}
+
+/** Hand the map to core — `parseForgeRemote` reads it — and return the slice to store. */
+function applyForgeHosts(
+  forgeHosts: Record<string, ForgeKind>,
+  unknownForgeKind: ForgeKind,
+): Pick<SettingsState, 'forgeHosts' | 'unknownForgeKind'> {
+  configureForgeHosts(forgeHosts, unknownForgeKind);
+  return { forgeHosts, unknownForgeKind };
 }
 
 const clampZoom = (zoom: number): number =>
@@ -201,6 +219,8 @@ export const useSettings = create<SettingsState>()(
       sshUseAgent: true,
       useCredentialHelper: true,
       autoFetchMinutes: 1,
+      forgeHosts: {},
+      unknownForgeKind: 'gitlab',
       showPullRequests: true,
       showCommitBox: true,
       cherryPickRecordOrigin: true,
@@ -234,6 +254,17 @@ export const useSettings = create<SettingsState>()(
       setSshUseAgent: (sshUseAgent) => set({ sshUseAgent }),
       setUseCredentialHelper: (useCredentialHelper) => set({ useCredentialHelper }),
       setAutoFetchMinutes: (autoFetchMinutes) => set({ autoFetchMinutes }),
+      setForgeHost: (host, kind) => {
+        const key = normalizeForgeHost(host);
+        if (!key) return;
+        set(applyForgeHosts({ ...get().forgeHosts, [key]: kind }, get().unknownForgeKind));
+      },
+      removeForgeHost: (host) => {
+        const forgeHosts = { ...get().forgeHosts };
+        delete forgeHosts[normalizeForgeHost(host)];
+        set(applyForgeHosts(forgeHosts, get().unknownForgeKind));
+      },
+      setUnknownForgeKind: (kind) => set(applyForgeHosts(get().forgeHosts, kind)),
       setShowPullRequests: (showPullRequests) => set({ showPullRequests }),
       setShowCommitBox: (showCommitBox) => set({ showCommitBox }),
       setCherryPickRecordOrigin: (cherryPickRecordOrigin) => set({ cherryPickRecordOrigin }),
@@ -323,6 +354,7 @@ export const useSettings = create<SettingsState>()(
         const zoom = state?.zoom ?? 1;
         if (zoom !== 1) applyZoom(zoom);
         applyReduceMotion(state?.reduceMotion ?? false);
+        applyForgeHosts(state?.forgeHosts ?? {}, state?.unknownForgeKind ?? 'gitlab');
         if (state && Object.keys(state.aiProfiles ?? {}).length === 0) {
           const { provider, profile } = splitProvider(state.ai);
           state.aiProfiles = { [provider]: profile };
