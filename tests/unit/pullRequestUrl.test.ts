@@ -62,8 +62,15 @@ describe('pullRequestUrl', () => {
     );
   });
 
-  it('returns null for unknown forges and unparseable urls', () => {
-    expect(pullRequestUrl('https://gitea.example.com/o/r.git', 'main')).toBeNull();
+  it('treats an unrecognized host as GitLab instead of dropping the link', () => {
+    expect(
+      pullRequestUrl('ssh://git@registry.code.example.com:10023/group/project.git', 'feat/x'),
+    ).toBe(
+      'https://registry.code.example.com/group/project/-/merge_requests/new?merge_request%5Bsource_branch%5D=feat%2Fx',
+    );
+  });
+
+  it('returns null for unparseable urls', () => {
     expect(pullRequestUrl('/local/path/repo', 'main')).toBeNull();
     expect(pullRequestUrl('https://github.com/o/r.git', '')).toBeNull();
     expect(pullRequestUrl('https://bitbucket.company.com/other/path.git', 'main')).toBeNull();

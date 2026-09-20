@@ -204,7 +204,7 @@ export function StatusBar() {
           label={
             createInApp
               ? `Create a ${prNoun} for ${repo?.headBranch} without leaving AngKorGit`
-              : `Open a pre-filled pull request page for ${repo?.headBranch}`
+              : `Open a pre-filled ${prNoun} page for ${repo?.headBranch}`
           }
         >
           <button

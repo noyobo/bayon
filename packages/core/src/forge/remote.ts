@@ -33,7 +33,7 @@ export function pickForgeRemote(
   return remotes.find((remote) => remote.name === 'origin') ?? remotes[0];
 }
 
-export type ForgeKind = 'github' | 'gitlab' | 'bitbucket' | 'bitbucket-server' | 'unknown';
+export type ForgeKind = 'github' | 'gitlab' | 'bitbucket' | 'bitbucket-server';
 
 export interface ForgeRemote {
   kind: ForgeKind;
@@ -69,27 +69,15 @@ export function parseForgeRemote(url: string): ForgeRemote | null {
       ...base,
     };
   }
-  if (hostname.includes('gitlab')) {
-    if (segments.length < 2) return null;
-    return {
-      kind: 'gitlab',
-      owner: segments.slice(0, -1).join('/'),
-      repo: segments[segments.length - 1],
-      ...base,
-    };
-  }
-
-  // Unknown forge: assume standard owner/repo structure
-  if (segments.length >= 2) {
-    return {
-      kind: 'unknown',
-      owner: segments.slice(0, -1).join('/'),
-      repo: segments[segments.length - 1],
-      ...base,
-    };
-  }
-
-  return null;
+  // Anything else is treated as GitLab: it covers self-hosted instances on custom
+  // domains, and nested groups make the owner everything but the last segment.
+  if (segments.length < 2) return null;
+  return {
+    kind: 'gitlab',
+    owner: segments.slice(0, -1).join('/'),
+    repo: segments[segments.length - 1],
+    ...base,
+  };
 }
 
 export interface ForgeTarget {

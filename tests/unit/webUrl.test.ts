@@ -9,12 +9,15 @@ describe('webUrl - unified forge URL builder', () => {
       expect(webUrl('/local/path', { kind: 'pr', branch: 'main' })).toBeNull();
     });
 
-    test('returns null for unknown forges requesting PR URLs', () => {
-      // Unknown forges return null for PR creation (no known URL pattern)
+    test('unrecognized hosts fall back to the GitLab merge request URL', () => {
       expect(
         webUrl('https://gitea.example.com/owner/repo.git', { kind: 'pr', branch: 'main' }),
-      ).toBeNull();
-      expect(webUrl('https://sr.ht/~user/repo', { kind: 'pr', branch: 'main' })).toBeNull();
+      ).toBe(
+        'https://gitea.example.com/owner/repo/-/merge_requests/new?merge_request%5Bsource_branch%5D=main',
+      );
+      expect(webUrl('https://sr.ht/~user/repo', { kind: 'pr', branch: 'main' })).toBe(
+        'https://sr.ht/~user/repo/-/merge_requests/new?merge_request%5Bsource_branch%5D=main',
+      );
     });
   });
 
@@ -391,9 +394,9 @@ describe('webUrl - unified forge URL builder', () => {
       );
     });
 
-    test('unknown forges still get a generic /issues/N link', () => {
+    test('unrecognized hosts get the GitLab /-/issues/N link', () => {
       expect(webUrl('https://gitea.example.com/owner/repo.git', { kind: 'issue', number: 1 })).toBe(
-        'https://gitea.example.com/owner/repo/issues/1',
+        'https://gitea.example.com/owner/repo/-/issues/1',
       );
       expect(
         webUrl('https://bitbucket.company.com/scm/proj/repo.git', { kind: 'issue', number: 1 }),

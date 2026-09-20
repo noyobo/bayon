@@ -1,3 +1,4 @@
+import { forgeNoun } from '@angkorgit/core';
 import { FocusProvider, useAppFocusFinders } from '@angkorgit/design-system/focus';
 import { Command } from 'cmdk';
 import {
@@ -23,6 +24,7 @@ import {
   Tag as TagIcon,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { focusableRegions } from '@/features/ui/workspaceNavigation';
@@ -75,6 +77,7 @@ function PanelsDialogBody() {
   const workspaceLayout = useUi((s) => s.workspaceLayout);
   const previewSurface = useUi((s) => s.previewSurface);
   const hideGraphFocus = !focusableRegions(workspaceLayout, previewSurface).includes('graph');
+  const prNoun = forgeNoun(useForge((s) => s.remote?.kind ?? null));
 
   const panels: PanelEntry[] = [
     {
@@ -253,7 +256,7 @@ function PanelsDialogBody() {
     {
       id: 'create-pr',
       icon: <GitPullRequest />,
-      label: 'Create pull request…',
+      label: `Create ${prNoun}…`,
       action: () => {
         setPanelsOpen(false);
         openDialog('createPullRequest');

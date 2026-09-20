@@ -66,14 +66,13 @@ describe('buildBrowseUrl', () => {
     );
   });
 
-  test('unknown forge returns repo root with null branch', () => {
+  test('unrecognized host returns repo root with null branch', () => {
     expect(buildBrowseUrl('https://unknown.example.com/owner/repo.git', null)).toBe(
       'https://unknown.example.com/owner/repo',
     );
   });
 
-  test('unknown forge returns GitHub-style tree URL when branch provided', () => {
-    // Unknown forges now get GitHub-style /tree/<branch> URLs (covers Gitea, Gogs, etc.)
+  test('unrecognized host returns a /tree/<branch> URL', () => {
     expect(buildBrowseUrl('https://unknown.example.com/owner/repo.git', 'main')).toBe(
       'https://unknown.example.com/owner/repo/tree/main',
     );

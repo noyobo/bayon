@@ -79,8 +79,6 @@ function buildBrowseUrl(remote: ForgeRemote, branch?: string | null): string {
   switch (remote.kind) {
     case 'github':
     case 'gitlab':
-    case 'unknown':
-      // Unknown forges use GitHub/GitLab-style /tree/<branch> pattern (covers Gitea, etc.)
       return `${webUrl}/tree/${encodeURIComponent(branch)}`;
 
     case 'bitbucket':
@@ -88,10 +86,6 @@ function buildBrowseUrl(remote: ForgeRemote, branch?: string | null): string {
 
     case 'bitbucket-server':
       return `${webUrl}/browse?at=${encodeURIComponent(`refs/heads/${branch}`)}`;
-
-    default:
-      // Unreachable, but return repo root as ultimate fallback
-      return webUrl;
   }
 }
 
@@ -105,8 +99,6 @@ function buildFileUrl(remote: ForgeRemote, filePath: string, branch: string | nu
 
   switch (kind) {
     case 'github':
-    case 'unknown':
-      // Unknown forges use GitHub-style as fallback
       return `${webUrl}/blob/${encodeURIComponent(ref)}/${encodedPath}`;
 
     case 'gitlab':
@@ -121,10 +113,6 @@ function buildFileUrl(remote: ForgeRemote, filePath: string, branch: string | nu
       const repoSlug = repoParts.join('/');
       return `${remote.scheme}://${remote.host}/projects/${projectKey.toUpperCase()}/repos/${repoSlug}/browse/${encodedPath}?at=${encodeURIComponent(`refs/heads/${ref}`)}`;
     }
-
-    default:
-      // Unreachable, but use GitHub-style as ultimate fallback
-      return `${webUrl}/blob/${encodeURIComponent(ref)}/${encodedPath}`;
   }
 }
 
@@ -154,10 +142,6 @@ function buildPullRequestUrl(remote: ForgeRemote, branch: string): string | null
       const source = encodeURIComponent(`refs/heads/${branch}`);
       return `${remote.scheme}://${remote.host}/projects/${projectKey.toUpperCase()}/repos/${repoSlug}/pull-requests?create&sourceBranch=${source}`;
     }
-
-    default:
-      // Unknown forge: no PR URL
-      return null;
   }
 }
 
@@ -168,7 +152,6 @@ function buildCompareUrl(remote: ForgeRemote, base: string, head: string): strin
   const encodedHead = encodeURIComponent(head);
   switch (remote.kind) {
     case 'github':
-    case 'unknown':
       return `${remote.webUrl}/compare/${encodedBase}...${encodedHead}`;
     case 'gitlab':
       return `${remote.webUrl}/-/compare/${encodedBase}...${encodedHead}`;
@@ -179,8 +162,6 @@ function buildCompareUrl(remote: ForgeRemote, base: string, head: string): strin
       const repoSlug = repoParts.join('/');
       return `${remote.scheme}://${remote.host}/projects/${projectKey.toUpperCase()}/repos/${repoSlug}/compare/diff?sourceBranch=${encodeURIComponent(`refs/heads/${head}`)}&targetBranch=${encodeURIComponent(`refs/heads/${base}`)}`;
     }
-    default:
-      return null;
   }
 }
 
@@ -196,7 +177,6 @@ function buildCommitUrl(remote: ForgeRemote, oid: string): string | null {
   const encoded = encodeURIComponent(hash);
   switch (remote.kind) {
     case 'github':
-    case 'unknown':
       return `${remote.webUrl}/commit/${encoded}`;
     case 'gitlab':
       return `${remote.webUrl}/-/commit/${encoded}`;
@@ -207,8 +187,6 @@ function buildCommitUrl(remote: ForgeRemote, oid: string): string | null {
       const repoSlug = repoParts.join('/');
       return `${remote.scheme}://${remote.host}/projects/${projectKey.toUpperCase()}/repos/${repoSlug}/commits/${encoded}`;
     }
-    default:
-      return `${remote.webUrl}/commit/${encoded}`;
   }
 }
 

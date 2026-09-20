@@ -170,6 +170,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const nextRedo = [...redoStack].reverse().find((e) => e.repoPath === path);
   const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
   const unpublished = Boolean(repo && !repo.isDetached && repo.headBranch && !headUpstream);
+  const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
+  const prNoun = forgeNoun(forgeCurrent ? forgeKind : null);
 
   const makeContext = (): OperationContext => ({
     path,
@@ -782,7 +784,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
             {defaultName && repo?.headOid && repo.headBranch && !onDefaultBranch && (
               <PaletteItem
                 icon={<Columns2 />}
-                label="Preview pull request"
+                label={`Preview ${prNoun}`}
                 hint={`${modKey()}⌥P`}
                 onSelect={() => {
                   const base = branches.find((b) => !b.isRemote && b.name === defaultName);
@@ -801,17 +803,15 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               />
             )}
             {(() => {
-              const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
               const prUrl = currentPullRequestUrl(
                 repo,
                 pickForgeRemote(remotes, headUpstream)?.url,
               );
-              const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
               const inApp = forgeCurrent && forgeKind !== null && forgeAccount;
               return prUrl ? (
                 <PaletteItem
                   icon={<GitPullRequest />}
-                  label={`Create ${forgeNoun(forgeCurrent ? forgeKind : null)}`}
+                  label={`Create ${prNoun}`}
                   onSelect={() => {
                     close();
                     if (inApp) openDialog('createPullRequest');

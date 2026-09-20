@@ -81,11 +81,20 @@ describe('parseForgeRemote', () => {
     expect(server?.repo).toBe('repo');
   });
 
-  it('returns unknown kind for unrecognized forges with valid structure', () => {
+  it('treats any other host as gitlab, so custom self-hosted domains work', () => {
     const result = parseForgeRemote('git@git.sr.ht:~user/repo');
-    expect(result?.kind).toBe('unknown');
+    expect(result?.kind).toBe('gitlab');
     expect(result?.owner).toBe('~user');
     expect(result?.repo).toBe('repo');
+  });
+
+  it('parses a self-hosted gitlab ssh remote on a custom port', () => {
+    const remote = parseForgeRemote('ssh://git@registry.code.example.com:10023/group/project.git');
+    expect(remote?.kind).toBe('gitlab');
+    expect(remote?.host).toBe('registry.code.example.com');
+    expect(remote?.owner).toBe('group');
+    expect(remote?.repo).toBe('project');
+    expect(remote?.webUrl).toBe('https://registry.code.example.com/group/project');
   });
 
   it('returns null for non-remote strings', () => {

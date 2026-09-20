@@ -46,7 +46,7 @@ describe('issueHref', () => {
       'https://github.com/user/repo/issues/64',
     );
     expect(issueHref('https://gitea.example.com/owner/repo.git', 64)).toBe(
-      'https://gitea.example.com/owner/repo/issues/64',
+      'https://gitea.example.com/owner/repo/-/issues/64',
     );
     expect(issueHref('https://bitbucket.company.com/scm/proj/repo.git', 64)).toBe(
       'https://bitbucket.company.com/scm/proj/repo/issues/64',

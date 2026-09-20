@@ -42,14 +42,11 @@ describe('SwitchBranchPanel', () => {
     expect(palette).toContain('Rebase current branch…');
     expect(palette).toContain('Compare to branch…');
     expect(palette).toContain('Compare on remote');
-    expect(palette).toContain('Preview pull request');
+    expect(palette).toContain('Preview ${prNoun}');
     expect(palette).toContain('Discard all changes…');
     expect(palette).toContain('Update from');
     expect(palette).toContain('ipc.squashMerge');
-    const menu = readFileSync(
-      join(root, 'apps/desktop/src/features/menu/menuHandler.ts'),
-      'utf8',
-    );
+    const menu = readFileSync(join(root, 'apps/desktop/src/features/menu/menuHandler.ts'), 'utf8');
     expect(menu).toContain("ui.openPalette('merge')");
     expect(menu).toContain("ui.openPalette('rebase')");
     expect(menu).toContain('confirmDiscardAllUnstaged');
@@ -133,8 +130,10 @@ describe('ManageWorktreesPanel', () => {
 });
 
 function iconBeforeLabel(src: string, label: string): string {
-  const needle = `label="${label}"`;
-  const idx = src.indexOf(needle);
+  const idx =
+    [`label="${label}"`, `label={\`${label}\`}`]
+      .map((needle) => src.indexOf(needle))
+      .find((at) => at > -1) ?? -1;
   expect(idx).toBeGreaterThan(-1);
   const slice = src.slice(Math.max(0, idx - 160), idx);
   const match = slice.match(/icon=\{<(\w+)/);
@@ -154,7 +153,7 @@ describe('palette command icons', () => {
       'Squash and merge into current…',
       'Compare to branch…',
       'Compare on remote',
-      'Preview pull request',
+      'Preview ${prNoun}',
       'Go to Panel…',
       'Color theme',
       'Manage stashes…',
@@ -175,8 +174,12 @@ describe('palette command icons', () => {
     const icons = labels.map((label) => iconBeforeLabel(palette, label));
     expect(new Set(icons).size).toBe(labels.length);
 
-    expect(iconBeforeLabel(goTo, 'Manage stashes…')).toBe(iconBeforeLabel(palette, 'Manage stashes…'));
-    expect(iconBeforeLabel(goTo, 'Stash changes…')).toBe(iconBeforeLabel(palette, 'Stash changes…'));
+    expect(iconBeforeLabel(goTo, 'Manage stashes…')).toBe(
+      iconBeforeLabel(palette, 'Manage stashes…'),
+    );
+    expect(iconBeforeLabel(goTo, 'Stash changes…')).toBe(
+      iconBeforeLabel(palette, 'Stash changes…'),
+    );
     expect(iconBeforeLabel(goTo, 'New worktree…')).toBe(iconBeforeLabel(palette, 'New worktree…'));
     expect(iconBeforeLabel(goTo, 'Clone repository…')).toBe(
       iconBeforeLabel(palette, 'Clone repository…'),
