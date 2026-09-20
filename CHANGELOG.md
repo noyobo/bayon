@@ -26,6 +26,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Commit Details header no longer stacks time under the hash.** `RelativeTime` keeps `shrink-0` on the Hint trigger; the summary yields with `min-w-0`, and the tag row matches the message inset.
+
 - **"Show in file manager" on Windows opens the file's folder again.** Explorer gets backslashes and `/select,"…"` via `raw_arg`, so the path is not swallowed with the switch (#144).
 
 - **A Diff text selection stays on the lines you selected while you scroll.** Virtual rows remount; selection is tracked by row and column and restored after scroll. ⌘C still copies the full selection when rows are off screen (#144).
