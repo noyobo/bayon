@@ -1,5 +1,12 @@
 import { defaultBranchName, forgeNoun, pickForgeRemote, webUrl } from '@bayon/core';
-import { applyTheme, Spinner, THEMES, type Theme } from '@bayon/design-system';
+import {
+  applyTheme,
+  oppositeTheme,
+  Spinner,
+  THEMES,
+  type Theme,
+  themeBase,
+} from '@bayon/design-system';
 import { Command, useCommandState } from 'cmdk';
 import {
   Archive,
@@ -272,6 +279,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
     mode !== 'theme'
       ? []
       : [...THEMES].sort((a, b) => Number(b.id === theme) - Number(a.id === theme));
+  const lightDarkTarget = oppositeTheme(theme);
 
   const close = () => setPaletteOpen(false);
 
@@ -1328,6 +1336,19 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 zoomOut();
               }}
             />
+            {lightDarkTarget && (
+              <PaletteItem
+                icon={themeBase(theme) === 'dark' ? <Sun /> : <Moon />}
+                label={
+                  themeBase(theme) === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+                }
+                keywords={['theme', 'appearance', 'dark', 'light', 'toggle']}
+                onSelect={() => {
+                  close();
+                  setTheme(lightDarkTarget);
+                }}
+              />
+            )}
             <PaletteItem
               icon={<Palette />}
               label="Color theme"

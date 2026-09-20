@@ -152,6 +152,19 @@ function iconBeforeLabel(src: string, label: string): string {
   return match[1];
 }
 
+describe('palette theme commands', () => {
+  it('toggles the current pair from the command list', () => {
+    const palette = readFileSync(
+      join(root, 'apps/desktop/src/components/CommandPalette.tsx'),
+      'utf8',
+    );
+    expect(palette).toContain('oppositeTheme(theme)');
+    expect(palette).toContain('Switch to light theme');
+    expect(palette).toContain('Switch to dark theme');
+    expect(palette).toContain('setTheme(lightDarkTarget)');
+  });
+});
+
 describe('palette command icons', () => {
   it('does not reuse one lucide mark for unrelated commands', () => {
     const palette = readFileSync(

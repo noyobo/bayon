@@ -24,6 +24,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Switch light / dark from ⌘K.** Command palette → Switch to light theme / Switch to dark theme flips the other side of the current pair (Angkor Dawn ↔ Dusk, GitHub Light ↔ Dark, …). Themes with no pair stay on Color theme.
+
 - **Settings search, WebStorm-style.** The sidebar search field filters sections and cards as you type, highlights matches, and jumps to the first hit. Enter scrolls that card into view and flashes it (`animate-locate`). Shortcut rows filter the same way (#138).
 
 - **Demo recents include an openable clean repository.** Switcher `notes` is a clean working tree, in sync (0↑0↓). `api-gateway` is only a missing-folder recents row — no commits, branches, or status (#114).

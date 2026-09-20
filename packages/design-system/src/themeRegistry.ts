@@ -512,6 +512,14 @@ export function findThemePair(theme: Theme): ThemePair | null {
   return THEME_PAIRS.find((pair) => pair.light === theme || pair.dark === theme) ?? null;
 }
 
+/** Other side of this theme's pair, or null when the pair has no opposite. */
+export function oppositeTheme(theme: Theme): Theme | null {
+  const pair = findThemePair(theme);
+  if (!pair) return null;
+  const next = themeBase(theme) === 'dark' ? pair.light : pair.dark;
+  return next && next !== theme ? next : null;
+}
+
 export function themeForSystem(current: Theme, pairId: string | null, prefersDark: boolean): Theme {
   const pair = THEME_PAIRS.find(({ id }) => id === pairId) ?? findThemePair(current);
   return (prefersDark ? pair?.dark : pair?.light) ?? current;

@@ -5,6 +5,7 @@ import {
   applyTheme,
   effectiveThemePalette,
   generateThemesCss,
+  oppositeTheme,
   THEME_PAIRS,
   THEMES,
   themeBase,
@@ -28,6 +29,13 @@ describe('theme registry', () => {
     });
     expect(themeBase('webstorm-dark')).toBe('dark');
     expect(themeBase('webstorm-light')).toBe('light');
+  });
+
+  it('flips to the other side of a pair and stays put when there is none', () => {
+    expect(oppositeTheme('webstorm-dark')).toBe('webstorm-light');
+    expect(oppositeTheme('webstorm-light')).toBe('webstorm-dark');
+    expect(oppositeTheme('angkor-dusk')).toBe('angkor-dawn');
+    expect(oppositeTheme('dracula')).toBeNull();
   });
 
   it('provides complete effective palettes and derived swatches', () => {
