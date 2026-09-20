@@ -17,7 +17,7 @@ Bayon is a modern, fast, beautiful cross-platform Git client (macOS/Windows/Linu
    - `angkorgit-frontend` — React 19.x, ipc.ts / demo.ts, tokens, a11y → also [docs/react/](./docs/react/README.md)
    - `angkorgit-engine` — Rust git engine, thin commands, git_engine.rs
    - `angkorgit-issue` — English discussion issue on cheat2001/angkorgit via `gh`
-   - `noyobo/angkorgit` stays the GitHub fork of upstream; this repo is `noyobo/bayon`. Fork checkout: `UPSTREAM_CHECKOUT` in `.env.local` — not this repo's `upstream-main` ([docs/Upstream.md](./docs/Upstream.md))
+   - `noyobo/angkorgit` stays the GitHub fork of upstream; this repo is `noyobo/bayon`. Fork checkout: `UPSTREAM_CHECKOUT` in `.env.local` — not this repo's `upstream-main` ([docs/Upstream.md](./docs/Upstream.md)). Commits in that clone: no `Co-authored-by:` / `Generated with` / `🤖`
 
 2. **[docs/Quality-Checklist.md](./docs/Quality-Checklist.md)** — Quality gates for every PR
    - Design → Implementation → Testing → PR → CI

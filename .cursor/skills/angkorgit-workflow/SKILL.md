@@ -215,6 +215,8 @@ E2E must hit a **production** build on `:1420` (`docs/E2E-TESTING.md`). Rspack l
 
 English. `<type>: <description> (#N)` when there is a ticket (`feat` `fix` `refactor` `style` `test` `docs` `chore`). Ticketed `feat` / `fix` without `(#N)` means the ticket is missing. Unpushed corrections omit `(#N)` and rewrite the local commit.
 
+`UPSTREAM_CHECKOUT` commits: **no** `Co-authored-by:` / `Generated with` / `🤖` (upstream CI rejects them). See [docs/Upstream.md](../../../docs/Upstream.md).
+
 ## Git remote (hard)
 
 `git push` and new branches need an explicit ask this turn. Issue comments and image uploads do not.

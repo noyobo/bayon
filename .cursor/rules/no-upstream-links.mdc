@@ -17,3 +17,5 @@ Name the version, commit, or file in plain text instead (for example `upstream v
 `noyobo/angkorgit` is still a GitHub fork of `cheat2001/angkorgit`. This repo (`noyobo/bayon`) is the renamed product. The fork's working tree path is `UPSTREAM_CHECKOUT` in `.env.local` (gitignored). Read that file; do not hardcode the path. Compare and branch for upstream PRs there.
 
 Do **not** use this repo's `upstream-main` (`git show upstream-main:`, `git checkout -b … upstream-main`). That mirror is gone — see [docs/Upstream.md](../../docs/Upstream.md).
+
+Commits in that clone: **no** tool trailers (`Co-authored-by: Cursor`, `Generated with …`, `🤖`). Upstream CI rejects them. Do not put them in the message. The clone’s local `commit-msg` hook strips them if an editor injects them.
