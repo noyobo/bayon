@@ -391,6 +391,7 @@ export function CommitDetails({
               <Checkbox
                 checked={picked.has(diff.path)}
                 aria-label={`Select ${diff.path} to apply`}
+                className="size-3.5"
                 onCheckedChange={() => togglePick(diff.path, false)}
                 onClick={(e) => {
                   e.stopPropagation();

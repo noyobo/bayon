@@ -426,12 +426,13 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
     }
   };
 
+  // Top corners belong to the repo-tab gutter above — this is the lower half of that plate.
   return (
     <header
       {...focusGroup}
       role="toolbar"
       aria-label="Repository actions"
-      className="relative isolate mx-island flex shrink-0 items-center gap-1 overflow-hidden rounded-island bg-island p-2 shadow-island outline-none"
+      className="relative isolate mx-island flex shrink-0 items-center gap-1 overflow-hidden rounded-b-island bg-island p-2 shadow-island outline-none"
     >
       <Hint label="Back to repositories">
         <Button

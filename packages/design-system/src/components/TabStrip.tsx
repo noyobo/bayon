@@ -2,8 +2,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useArrowFocusGroup } from '../lib/arrowGroup';
 import { cn } from '../lib/cn';
-
-const CONNECTED_SHOULDER_PATH = 'M10 0V10H0C5.523 10 10 5.523 10 0Z';
+import { TabShoulder } from './TabShoulder';
 
 export interface TabStripItem<T = string> {
   id: T;
@@ -21,6 +20,8 @@ export interface TabStripProps<T = string> {
   hintContent?: (index: number) => string;
   size?: 'sm' | 'md';
   variant?: 'plate' | 'connected';
+  /** Connected strip starts at the island edge: the first tab has no outer shoulder. */
+  flushStart?: boolean;
   className?: string;
   onWheel?: (e: React.WheelEvent<HTMLDivElement>) => void;
   renderExtraContent?: (item: TabStripItem<T>, index: number) => ReactNode;
@@ -45,6 +46,7 @@ export function TabStrip<T extends string>({
   hintContent,
   size = 'md',
   variant = 'plate',
+  flushStart = false,
   className,
   onWheel,
   renderExtraContent,
@@ -86,6 +88,8 @@ export function TabStrip<T extends string>({
     >
       {items.map((item, index) => {
         const active = item.id === activeId;
+        const connected = active && variant === 'connected';
+        const flushLeft = flushStart && index === 0;
         return (
           <div
             key={item.id}
@@ -102,23 +106,18 @@ export function TabStrip<T extends string>({
               maxTabWidth,
               active
                 ? variant === 'connected'
-                  ? 'z-[1] overflow-visible rounded-t-island rounded-b-none bg-island text-foreground'
+                  ? cn(
+                      'z-[1] overflow-visible rounded-t-island rounded-b-none bg-island text-foreground',
+                      flushLeft && 'rounded-tl-none',
+                    )
                   : 'bg-primary/15 text-primary'
                 : 'text-muted hover:bg-surface-raised hover:text-foreground',
+              active && 'font-semibold',
               draggingId === item.id && 'opacity-40',
               dropTargetId === item.id && 'ring-1 ring-inset ring-primary/60',
             )}
           >
-            {active && variant === 'connected' && (
-              <svg
-                aria-hidden
-                focusable="false"
-                viewBox="0 0 10 10"
-                className="pointer-events-none absolute -left-2.5 bottom-0 size-2.5 fill-island"
-              >
-                <path d={CONNECTED_SHOULDER_PATH} />
-              </svg>
-            )}
+            {connected && !flushLeft && <TabShoulder side="left" />}
             <button
               type="button"
               role="tab"
@@ -174,16 +173,7 @@ export function TabStrip<T extends string>({
             >
               <X className={iconSize} />
             </button>
-            {active && variant === 'connected' && (
-              <svg
-                aria-hidden
-                focusable="false"
-                viewBox="0 0 10 10"
-                className="pointer-events-none absolute -right-2.5 bottom-0 size-2.5 fill-island"
-              >
-                <path d={CONNECTED_SHOULDER_PATH} transform="translate(10 0) scale(-1 1)" />
-              </svg>
-            )}
+            {connected && <TabShoulder side="right" />}
           </div>
         );
       })}

@@ -6,11 +6,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StatusBadge } from '../../apps/desktop/src/components/StatusBadge';
 
 describe('StatusBadge', () => {
-  it('is a fixed-size circle for A M D R !', () => {
+  it('is a fixed-size bare mark for A M D R !', () => {
     const badges = ['new', 'modified', 'deleted', 'renamed', 'conflicted'].map((kind) =>
       renderToStaticMarkup(createElement(StatusBadge, { kind })),
     );
-    expect(badges.every((badge) => badge.includes('size-3.5') && badge.includes('p-0'))).toBe(true);
+    expect(badges.every((badge) => badge.includes('size-3.5') && badge.includes('font-mono'))).toBe(
+      true,
+    );
+    // Desktop / GitLab / Cursor all draw the letter alone — no pill plate behind it.
+    expect(badges.some((badge) => badge.includes('rounded-full') || badge.includes('border'))).toBe(
+      false,
+    );
     expect(badges.map((badge) => badge.match(/>([^<>])<\//)?.[1])).toEqual([
       'A',
       'M',
@@ -18,6 +24,21 @@ describe('StatusBadge', () => {
       'R',
       '!',
     ]);
+  });
+
+  it('marks every FileStatusKind the engine can report', () => {
+    const types = readFileSync(
+      join(import.meta.dir, '../../packages/core/src/git/types.ts'),
+      'utf8',
+    );
+    const kinds = (types.match(/export type FileStatusKind =([^;]+);/)?.[1] ?? '').match(
+      /'([a-z]+)'/g,
+    );
+    expect(kinds?.length).toBeGreaterThan(6);
+    const unmarked = (kinds ?? [])
+      .map((quoted) => quoted.slice(1, -1))
+      .filter((kind) => renderToStaticMarkup(createElement(StatusBadge, { kind })) === '');
+    expect(unmarked).toEqual([]);
   });
 
   it('is what file rows use instead of a free-sized Badge', () => {
@@ -31,6 +52,9 @@ describe('StatusBadge', () => {
       expect(src).toContain('<FileListRow');
     }
     const row = readFileSync(join(root, 'components/FileListRow.tsx'), 'utf8');
+    // The mark rides the right edge, after the path and the +/- counts.
+    expect(row.indexOf('<FilePathLabel')).toBeLessThan(row.indexOf('<StatusBadge'));
+    expect(row.indexOf('{trailing}')).toBeLessThan(row.indexOf('<StatusBadge'));
     expect(row).toContain('FILE_ROW_HEIGHT = 28');
     expect(row).toContain('FILE_ROW_STRIDE = FILE_ROW_HEIGHT');
     expect(row).toContain('h-7');

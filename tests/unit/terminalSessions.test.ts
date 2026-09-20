@@ -233,9 +233,22 @@ describe('terminal sessions', () => {
       expect(src).toContain("addEventListener('keydown', onKeyDown, true)");
       expect(src).not.toContain("combo: 'escape'");
       expect(src).toContain('session.terminal.focus();');
-      expect(src).toContain('className="ml-auto flex h-full min-w-0 items-center"');
-      expect(src).toContain('<PaneHeader className="gap-0 overflow-hidden">');
-      expect(src).toContain('className="!h-7 px-0"');
+      expect(src).toContain('className="ml-auto flex h-full min-w-0 items-center gap-1 pr-1"');
+    });
+
+    it('tabs sit in a washed gutter, not a hole punched through the island', () => {
+      const src = readFileSync(
+        join(import.meta.dir, '../../apps/desktop/src/features/terminal/TerminalPanel.tsx'),
+        'utf8',
+      );
+      // 36px row = the 24px icon buttons plus the 6px header inset the panes share.
+      expect(src).toContain('flex h-9 shrink-0 items-stretch overflow-hidden bg-tab-gutter');
+      expect(src).toContain('size="icon-xs"');
+      expect(src).not.toContain('size="icon-sm"');
+      expect(src).toContain('variant="connected"');
+      expect(src).toContain('flushStart');
+      // The body keeps the plain island tone; only the gutter is tinted.
+      expect(src).toContain('flex h-full flex-col bg-transparent');
     });
 
     it('puts Select all, Copy all, and Clear in the header; context menu keeps Copy and Paste', () => {

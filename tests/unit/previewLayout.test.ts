@@ -44,15 +44,34 @@ describe('Preview layout mode', () => {
     expect(tabs).toContain('role="tab"');
     expect(tabs).toContain('showChanges');
     expect(tabs).toContain('showHistory');
-    expect(tabs).toContain("'CHANGES'");
+    expect(tabs).toContain("'WORKING COPY'");
     expect(tabs).toContain("'HISTORY'");
-    expect(tabs).toContain('PaneHeader');
     expect(tabs).toContain('changeCount');
     expect(tabs).toContain('flex-1');
-    expect(tabs).toContain('translateX(');
-    expect(tabs).toContain('w-1/2');
-    expect(tabs).toContain('h-px');
     expect(tabs).not.toContain('InspectorFileListTools');
+  });
+
+  it('the selected surface tab reads as the island; outer edges drop their shoulder', () => {
+    const tabs = readFileSync(
+      join(root, 'apps/desktop/src/features/ui/PreviewSurfaceTabs.tsx'),
+      'utf8',
+    );
+    expect(tabs).toContain('flex h-10 w-full shrink-0 items-stretch bg-tab-gutter');
+    // One alpha drives the gutter in both tab strips.
+    expect(readFileSync(join(root, 'packages/design-system/src/tokens.css'), 'utf8')).toContain(
+      '--tab-gutter-a',
+    );
+    expect(
+      readFileSync(join(root, 'packages/design-system/src/tailwind-preset.ts'), 'utf8'),
+    ).toContain("'tab-gutter': 'hsl(var(--canvas) / var(--tab-gutter-a))'");
+    expect(tabs).toContain('rounded-t-island bg-island');
+    expect(tabs).toContain("first && 'rounded-tl-none'");
+    expect(tabs).toContain("last && 'rounded-tr-none'");
+    expect(tabs).toContain('{selected && !first && <TabShoulder side="left" />}');
+    expect(tabs).toContain('{selected && !last && <TabShoulder side="right" />}');
+    // The sliding underline is gone — the tab shape is the selection.
+    expect(tabs).not.toContain('translateX(');
+    expect(tabs).not.toContain('h-px');
   });
 
   it('Working Copy list header hosts filter/tree tools left of Discard', () => {

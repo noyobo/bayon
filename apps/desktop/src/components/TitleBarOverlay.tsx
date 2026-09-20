@@ -132,84 +132,94 @@ export function TitleBarOverlay() {
 
   return (
     <div
-      className={cn(
-        'flex h-[38px] shrink-0 items-stretch gap-2 bg-canvas pt-[3px] pr-2',
-        !isMac && 'pl-2',
-      )}
+      className="flex h-[38px] shrink-0 items-stretch bg-canvas px-island pt-[3px]"
       onPointerDown={startWindowDrag}
     >
-      {isMac && (
-        <div
-          data-tauri-drag-region
-          className="h-full shrink-0"
-          style={{ width: TRAFFIC_LIGHT_INSET }}
+      {/* Top of the Toolbar island: tabs sit in its gutter, so the two read as one plate.
+          The traffic-light space is gutter too, so the first tab keeps both shoulders. */}
+      <div
+        className={cn(
+          'relative isolate flex min-w-0 flex-1 items-stretch gap-2 rounded-t-island bg-island pr-2',
+          !isMac && 'pl-2',
+        )}
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 rounded-t-island bg-tab-gutter"
         />
-      )}
-      <div ref={stripRef} className="h-full min-w-0">
-        <TabStrip
-          items={tabs.map((path) => ({
-            id: path,
-            label: label(path),
-            title: worktreeTabs.includes(path) ? `${path} (worktree)` : path,
-            icon: worktreeTabs.includes(path) ? <FolderTree className="size-3" /> : undefined,
-          }))}
-          activeId={repo?.path ?? null}
-          onSelect={activate}
-          onClose={close}
-          showHints={showHints}
-          hintContent={(index) => `${isMac ? '⌘' : 'Ctrl+'} ${index + 1}`}
-          size="md"
-          variant="connected"
-          draggable
-          onDragStart={(path, e) => {
-            setDraggingTab(path);
-            e.dataTransfer.setData('text/angkorgit-repo-tab', path);
-            e.dataTransfer.effectAllowed = 'move';
-          }}
-          onDragEnd={() => {
-            setDraggingTab(null);
-            setDropTab(null);
-          }}
-          onDragOver={(path, e) => {
-            if (draggingTab && draggingTab !== path) {
+        {isMac && (
+          <div
+            data-tauri-drag-region
+            className="h-full shrink-0"
+            style={{ width: TRAFFIC_LIGHT_INSET }}
+          />
+        )}
+        <div ref={stripRef} className="h-full min-w-0">
+          <TabStrip
+            items={tabs.map((path) => ({
+              id: path,
+              label: label(path),
+              title: worktreeTabs.includes(path) ? `${path} (worktree)` : path,
+              icon: worktreeTabs.includes(path) ? <FolderTree className="size-3" /> : undefined,
+            }))}
+            activeId={repo?.path ?? null}
+            onSelect={activate}
+            onClose={close}
+            showHints={showHints}
+            hintContent={(index) => `${isMac ? '⌘' : 'Ctrl+'} ${index + 1}`}
+            size="md"
+            variant="connected"
+            draggable
+            onDragStart={(path, e) => {
+              setDraggingTab(path);
+              e.dataTransfer.setData('text/angkorgit-repo-tab', path);
+              e.dataTransfer.effectAllowed = 'move';
+            }}
+            onDragEnd={() => {
+              setDraggingTab(null);
+              setDropTab(null);
+            }}
+            onDragOver={(path, e) => {
+              if (draggingTab && draggingTab !== path) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                setDropTab(path);
+              }
+            }}
+            onDragLeave={(path) => setDropTab((t) => (t === path ? null : t))}
+            onDrop={(path, e) => {
               e.preventDefault();
-              e.dataTransfer.dropEffect = 'move';
-              setDropTab(path);
-            }
-          }}
-          onDragLeave={(path) => setDropTab((t) => (t === path ? null : t))}
-          onDrop={(path, e) => {
-            e.preventDefault();
-            const source = e.dataTransfer.getData('text/angkorgit-repo-tab');
-            setDraggingTab(null);
-            setDropTab(null);
-            if (source && source !== path) useUi.getState().moveRepoTab(source, path);
-          }}
-          onAuxClick={(path, e) => {
-            if (e.button === 1) close(path);
-          }}
-          onWheel={(e) => {
-            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-              e.currentTarget.scrollLeft += e.deltaY;
-            }
-          }}
-          draggingId={draggingTab}
-          dropTargetId={dropTab}
-        />
+              const source = e.dataTransfer.getData('text/angkorgit-repo-tab');
+              setDraggingTab(null);
+              setDropTab(null);
+              if (source && source !== path) useUi.getState().moveRepoTab(source, path);
+            }}
+            onAuxClick={(path, e) => {
+              if (e.button === 1) close(path);
+            }}
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.currentTarget.scrollLeft += e.deltaY;
+              }
+            }}
+            draggingId={draggingTab}
+            dropTargetId={dropTab}
+          />
+        </div>
+        <Hint label="Open another repository">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="no-drag shrink-0 self-center"
+            aria-label="Open another repository"
+            onClick={addNew}
+          >
+            <Plus className="size-4" />
+          </Button>
+        </Hint>
+        <div data-tauri-drag-region className="min-w-4 h-full flex-1" />
+        <OpenInEditorButton />
       </div>
-      <Hint label="Open another repository">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="no-drag shrink-0 self-center"
-          aria-label="Open another repository"
-          onClick={addNew}
-        >
-          <Plus className="size-4" />
-        </Button>
-      </Hint>
-      <div data-tauri-drag-region className="min-w-4 h-full flex-1" />
-      <OpenInEditorButton />
     </div>
   );
 }

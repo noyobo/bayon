@@ -7,7 +7,6 @@ import {
   DropdownMenuItem,
   Hint,
   Kbd,
-  PaneHeader,
   Spinner,
   TabStrip,
 } from '@angkorgit/design-system';
@@ -475,7 +474,8 @@ function TerminalPanelBody() {
       className="flex h-full flex-col bg-transparent focus-visible:outline-none"
       tabIndex={-1}
     >
-      <PaneHeader className="gap-0 overflow-hidden">
+      {/* Gutter tone is --tab-gutter-a; h-9 is the 24px control row plus the 6px header inset. */}
+      <div className="flex h-9 shrink-0 items-stretch overflow-hidden bg-tab-gutter">
         <TabStrip
           items={tabItems}
           activeId={activeTabId}
@@ -484,27 +484,29 @@ function TerminalPanelBody() {
           showHints={showHints}
           hintContent={(index) => `⌘ ${index + 1}`}
           size="sm"
-          className="!h-7 px-0"
+          variant="connected"
+          flushStart
         />
         <Hint label="New terminal tab">
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xs"
+            className="self-center"
             aria-label="New terminal tab"
             onClick={createNewTab}
           >
             <Plus className="size-3" />
           </Button>
         </Hint>
-        <div className="ml-auto flex h-full min-w-0 items-center">
-          <span className="mx-2 min-w-0 truncate font-mono text-[10px] text-faint">{repoPath}</span>
+        <div className="ml-auto flex h-full min-w-0 items-center gap-1 pr-1">
+          <span className="ml-2 min-w-0 truncate font-mono text-[10px] text-faint">{repoPath}</span>
           <Hint label="Select all">
-            <Button variant="ghost" size="icon-sm" aria-label="Select all" onClick={selectAll}>
+            <Button variant="ghost" size="icon-xs" aria-label="Select all" onClick={selectAll}>
               <TextSelect className="size-3" />
             </Button>
           </Hint>
           <Hint label="Copy all">
-            <Button variant="ghost" size="icon-sm" aria-label="Copy all" onClick={copyAll}>
+            <Button variant="ghost" size="icon-xs" aria-label="Copy all" onClick={copyAll}>
               <Copy className="size-3" />
             </Button>
           </Hint>
@@ -518,7 +520,7 @@ function TerminalPanelBody() {
           >
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-xs"
               aria-label="Clear terminal"
               onClick={clearTerminal}
             >
@@ -534,8 +536,7 @@ function TerminalPanelBody() {
           >
             <Button
               variant="ghost"
-              size="icon-sm"
-              className="mr-1"
+              size="icon-xs"
               aria-label="Close terminal"
               onClick={toggleTerminal}
             >
@@ -543,7 +544,7 @@ function TerminalPanelBody() {
             </Button>
           </Hint>
         </div>
-      </PaneHeader>
+      </div>
       <div className="relative min-h-0 flex-1">
         <StartingVeil visible={showStarting} />
         <div

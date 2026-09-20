@@ -11,6 +11,8 @@ const preset: Partial<Config> = {
           DEFAULT: 'hsl(var(--island) / <alpha-value>)',
           border: 'hsl(var(--island-border) / <alpha-value>)',
         },
+        // Connected-tab gutter — alpha lives in tokens.css
+        'tab-gutter': 'hsl(var(--canvas) / var(--tab-gutter-a))',
         surface: {
           DEFAULT: 'hsl(var(--surface) / <alpha-value>)',
           raised: 'hsl(var(--surface-raised) / <alpha-value>)',

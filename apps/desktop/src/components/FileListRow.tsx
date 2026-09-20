@@ -52,13 +52,13 @@ export function FileListRow({
       {...rest}
     >
       {leading}
-      <StatusBadge kind={kind} />
       <FileTypeIcon path={path} />
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <FilePathLabel path={path} showDir={showDir} className="flex-1 text-xs" />
         {extra}
       </span>
       {trailing}
+      <StatusBadge kind={kind} />
       {action ? (
         <span className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center pr-2 opacity-0 focus-within:opacity-100 group-hover:opacity-100">
           <span

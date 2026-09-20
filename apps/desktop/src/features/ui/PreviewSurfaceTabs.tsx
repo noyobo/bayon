@@ -1,71 +1,75 @@
-import { cn, PaneHeader } from '@angkorgit/design-system';
+import { cn, TabShoulder } from '@angkorgit/design-system';
 import { useRepo } from '@/features/repository/store';
 import { type PreviewSurface } from './store';
 import { showChanges, showHistory } from './workspaceNavigation';
 
 const SURFACES: { id: PreviewSurface; label: string }[] = [
-  { id: 'changes', label: 'CHANGES' },
+  { id: 'changes', label: 'WORKING COPY' },
   { id: 'history', label: 'HISTORY' },
 ];
 
-/** Changes / History tablist — full-width 50/50; one underline slides between tabs. */
+/** Changes / History tablist — full-width 50/50; the selected tab connects to the pane. */
 export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
   const changeCount = useRepo((s) => s.status?.files.length ?? 0);
-  const activeIndex = SURFACES.findIndex((t) => t.id === surface);
 
   return (
-    <PaneHeader className="gap-0 p-0">
-      <div role="tablist" aria-label="Preview surface" className="relative flex w-full">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute bottom-0 left-0 h-px w-1/2 bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none"
-          style={{ transform: `translateX(${activeIndex * 100}%)` }}
-        />
-        {SURFACES.map((tab) => {
-          const selected = surface === tab.id;
-          const badge = tab.id === 'changes' && changeCount > 0 ? changeCount : null;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`preview-tab-${tab.id}`}
-              aria-selected={selected}
-              tabIndex={selected ? 0 : -1}
-              className={cn(
-                // h-10 = former PaneHeader (p-1.5 + h-7 tools); shared line sits on border-b.
-                'relative flex h-10 flex-1 items-center justify-center gap-1.5 text-xs tracking-wide transition-colors',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
-                selected
-                  ? 'font-semibold text-foreground'
-                  : 'font-medium text-muted hover:text-foreground',
-              )}
-              onClick={() => (tab.id === 'changes' ? showChanges() : showHistory())}
-              onKeyDown={(e) => {
-                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-                e.preventDefault();
-                const i = SURFACES.findIndex((t) => t.id === surface);
-                const next =
-                  e.key === 'ArrowRight'
-                    ? SURFACES[(i + 1) % SURFACES.length]
-                    : SURFACES[(i - 1 + SURFACES.length) % SURFACES.length];
-                if (next.id === 'changes') showChanges();
-                else showHistory();
-                requestAnimationFrame(() => {
-                  document.getElementById(`preview-tab-${next.id}`)?.focus();
-                });
-              }}
-            >
-              {tab.label}
-              {badge != null ? (
-                <span className="rounded bg-surface-raised px-1 font-mono text-[10px] tabular-nums text-muted">
-                  {badge}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-    </PaneHeader>
+    // Gutter tone is --tab-gutter-a; h-10 is the 28px control row plus the 6px header inset.
+    <div
+      role="tablist"
+      aria-label="Preview surface"
+      className="flex h-10 w-full shrink-0 items-stretch bg-tab-gutter"
+    >
+      {SURFACES.map((tab, index) => {
+        const selected = surface === tab.id;
+        const first = index === 0;
+        const last = index === SURFACES.length - 1;
+        const badge = tab.id === 'changes' && changeCount > 0 ? changeCount : null;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`preview-tab-${tab.id}`}
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            className={cn(
+              'relative flex flex-1 items-center justify-center gap-1.5 text-xs tracking-wide transition-colors',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+              selected
+                ? cn(
+                    'z-[1] rounded-t-island bg-island font-semibold text-foreground',
+                    first && 'rounded-tl-none',
+                    last && 'rounded-tr-none',
+                  )
+                : 'font-medium text-muted hover:text-foreground',
+            )}
+            onClick={() => (tab.id === 'changes' ? showChanges() : showHistory())}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              e.preventDefault();
+              const i = SURFACES.findIndex((t) => t.id === surface);
+              const next =
+                e.key === 'ArrowRight'
+                  ? SURFACES[(i + 1) % SURFACES.length]
+                  : SURFACES[(i - 1 + SURFACES.length) % SURFACES.length];
+              if (next.id === 'changes') showChanges();
+              else showHistory();
+              requestAnimationFrame(() => {
+                document.getElementById(`preview-tab-${next.id}`)?.focus();
+              });
+            }}
+          >
+            {selected && !first && <TabShoulder side="left" />}
+            {tab.label}
+            {badge != null ? (
+              <span className="rounded bg-surface-raised px-1 font-mono text-[10px] tabular-nums text-muted">
+                {badge}
+              </span>
+            ) : null}
+            {selected && !last && <TabShoulder side="right" />}
+          </button>
+        );
+      })}
+    </div>
   );
 }

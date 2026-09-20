@@ -10,6 +10,10 @@ const tabStripSrc = readFileSync(
   join(import.meta.dir, '../../packages/design-system/src/components/TabStrip.tsx'),
   'utf8',
 );
+const tabShoulderSrc = readFileSync(
+  join(import.meta.dir, '../../packages/design-system/src/components/TabShoulder.tsx'),
+  'utf8',
+);
 const titleBarSrc = readFileSync(
   join(import.meta.dir, '../../apps/desktop/src/components/TitleBarOverlay.tsx'),
   'utf8',
@@ -164,21 +168,42 @@ describe('TabStrip types', () => {
 });
 
 describe('TabStrip layout contract', () => {
-  it('active tab uses the theme color as background', () => {
+  it('active tab uses the theme color as background and bolder ink', () => {
     expect(tabStripSrc).toContain('bg-primary/15 text-primary');
+    expect(tabStripSrc).toContain("active && 'font-semibold'");
   });
 
   it('lets title-bar tabs connect to the toolbar without changing the default plate', () => {
     expect(tabStripSrc).toContain("variant?: 'plate' | 'connected'");
     expect(tabStripSrc).toContain("variant = 'plate'");
     expect(tabStripSrc).toContain('rounded-t-island rounded-b-none bg-island text-foreground');
-    expect(tabStripSrc).toContain('CONNECTED_SHOULDER_PATH');
-    expect(tabStripSrc).toContain('size-2.5 fill-island');
-    expect(tabStripSrc).toContain('transform="translate(10 0) scale(-1 1)"');
+    expect(tabStripSrc).toContain('<TabShoulder side="left" />');
+    expect(tabStripSrc).toContain('<TabShoulder side="right" />');
+    expect(tabShoulderSrc).toContain('M10 0V10H0C5.523 10 10 5.523 10 0Z');
+    expect(tabShoulderSrc).toContain('size-2.5 fill-island');
+    expect(tabShoulderSrc).toContain("'translate(10 0) scale(-1 1)'");
     expect(tabStripSrc).toContain("variant === 'connected' && '-mx-2.5 px-2.5'");
     expect(titleBarSrc).toContain('variant="connected"');
-    expect(titleBarSrc).toContain('bg-canvas pt-[3px]');
-    expect(toolbarSrc).toContain('rounded-island bg-island');
+    expect(titleBarSrc).toContain('bg-canvas px-island pt-[3px]');
+    expect(toolbarSrc).toContain('rounded-b-island bg-island');
+  });
+
+  it('repo tabs sit in the gutter of the toolbar plate, not on the window canvas', () => {
+    // Band and toolbar share `mx-island`, and only the band rounds its top corners.
+    expect(titleBarSrc).toContain('rounded-t-island bg-island');
+    expect(titleBarSrc).toContain('absolute inset-0 -z-10 rounded-t-island bg-tab-gutter');
+    expect(toolbarSrc).toContain('mx-island');
+    expect(toolbarSrc).not.toContain('rounded-island');
+    // The traffic-light inset is gutter, so the first tab keeps both shoulders.
+    expect(titleBarSrc).not.toContain('flushStart');
+  });
+
+  it('a strip flush against the island edge drops the first tab outer shoulder', () => {
+    expect(tabStripSrc).toContain('flushStart = false');
+    expect(tabStripSrc).toContain('const flushLeft = flushStart && index === 0;');
+    expect(tabStripSrc).toContain("flushLeft && 'rounded-tl-none'");
+    expect(tabStripSrc).toContain('{connected && !flushLeft && <TabShoulder side="left" />}');
+    expect(tabStripSrc).toContain('{connected && <TabShoulder side="right" />}');
   });
 
   it('fills parent height so title-bar tabs are not content-sized', () => {

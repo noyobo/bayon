@@ -156,6 +156,7 @@ function FileRow({
           aria-label={
             checked === true ? `Exclude ${file.path} from commit` : `Include ${file.path} in commit`
           }
+          className="size-3.5"
           onCheckedChange={() => onPrimary(file)}
           onClick={(e) => e.stopPropagation()}
         />
@@ -834,7 +835,8 @@ export function WorkingCopyPanel() {
         ) : (
           <div>
             <StickyListHeader
-              className="normal-case tracking-normal"
+              // pr-0: the action group is icon buttons, whose own padding is the edge gap.
+              className="normal-case tracking-normal pr-0"
               action={
                 files.length > 0 ? (
                   <span className="flex items-center">

@@ -27,6 +27,13 @@
   --control-hover-a: 0.05;
   --control-active-a: 0.12;
 
+  /*
+   * Gutter behind connected tabs (Terminal, Changes / History) — canvas washed over the
+   * island. 1 is full canvas, which reads as a hole punched through the island; 0 hides
+   * the gutter and the tab shape with it. One number for every theme.
+   */
+  --tab-gutter-a: 0.65;
+
   /* Graph lane colors (10-step wheel tuned for both themes) */
   --graph-0: 32 93% 54%;
   --graph-1: 199 89% 48%;
