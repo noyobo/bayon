@@ -21,11 +21,14 @@ Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exis
 
 Upstream **cheat2001/angkorgit** is English only — `angkorgit-issue`.
 
+`noyobo/angkorgit` is still the GitHub fork of `cheat2001/angkorgit`. This repo is the renamed product (`noyobo/bayon`). The fork checkout path is `UPSTREAM_CHECKOUT` in `.env.local`. Read / compare / PR there. Do **not** use this repo's `upstream-main` (`git show upstream-main:`, branch from it). See [docs/Upstream.md](../../../docs/Upstream.md).
+
 ## Docs
 
 | File | Use for |
 | --- | --- |
 | `docs/Development.md` | Commands (ignore its pnpm mention — this repo is bun) |
+| `docs/Upstream.md` | `noyobo/angkorgit` (still the upstream fork); checkout path is `UPSTREAM_CHECKOUT` in `.env.local` |
 | `docs/Quality-Checklist.md` | a11y, pre-PR, CI lessons |
 | `docs/Testing-Guide.md` | Pyramid: unit vs E2E |
 | `docs/E2E-TESTING.md` | E2E against production build, not `dev` |
@@ -230,3 +233,4 @@ English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `d
 - Inventing docs that are not in `docs/README.md`
 - Chinese in source (code, comments, UI copy). This-repo issues, PRs, and comments are English only.
 - `git push` or a new branch without an explicit ask this turn. Issue comments and issue image uploads are fine.
+- `git show upstream-main:` or branching from `upstream-main` in this repo. Upstream path is `UPSTREAM_CHECKOUT` in `.env.local`.

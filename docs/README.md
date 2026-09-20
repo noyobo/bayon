@@ -10,6 +10,7 @@
 
 1. **[../README.md](../README.md)** — Install, commands, repo layout
 2. **[Development](./Development.md)** — Daily workflow, demo mode, Rust engine, AI providers
+3. **[Upstream](./Upstream.md)** — `noyobo/angkorgit` stays the GitHub fork; checkout path is `UPSTREAM_CHECKOUT` in `.env.local`
 
 ### ✅ Quality Assurance
 
@@ -87,6 +88,7 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 | [Testing-Guide.md](./Testing-Guide.md) | Reference | Developers | ⭐⭐ High |
 | [E2E-TESTING.md](./E2E-TESTING.md) | Guide | Developers | ⭐⭐ High |
 | [Development.md](./Development.md) | Guide | Developers | ⭐ Medium |
+| [Upstream.md](./Upstream.md) | Guide | Developers / AI | ⭐⭐ High (when reading or PRing cheat2001/angkorgit) |
 | [Coding-Standards.md](./Coding-Standards.md) | Reference | Developers | ⭐ Medium |
 | [adr/](./adr/) | Decisions | Developers | ⭐ Medium |
 | [research/github-desktop-git.md](./research/github-desktop-git.md) | Research | Developers / AI | Medium |
@@ -141,4 +143,4 @@ docs/Coding-Standards.md
 
 ---
 
-*Last Updated: 2026-09-14*
+*Last Updated: 2026-09-20*

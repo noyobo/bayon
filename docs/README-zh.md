@@ -10,6 +10,7 @@
 
 1. **[根 README](../README-zh.md)** — 安装、命令、目录
 2. **[开发](./Development-zh.md)** — 日常命令、demo 模式、Rust 引擎、AI 接入
+3. **[上游](./Upstream-zh.md)** — `noyobo/angkorgit` 仍是上游 fork；本机路径在 `.env.local` 的 `UPSTREAM_CHECKOUT`
 
 ### 质量
 
@@ -88,6 +89,7 @@ tests/                     单元 + E2E
 | --- | --- |
 | [README-zh.md](./README-zh.md) | [README.md](./README.md) |
 | [Development-zh.md](./Development-zh.md) | [Development.md](./Development.md) |
+| [Upstream-zh.md](./Upstream-zh.md) | [Upstream.md](./Upstream.md) |
 | [Quality-Checklist-zh.md](./Quality-Checklist-zh.md) | [Quality-Checklist.md](./Quality-Checklist.md) |
 | [Testing-Guide-zh.md](./Testing-Guide-zh.md) | [Testing-Guide.md](./Testing-Guide.md) |
 | [E2E-TESTING-zh.md](./E2E-TESTING-zh.md) | [E2E-TESTING.md](./E2E-TESTING.md) |
@@ -102,4 +104,4 @@ tests/                     单元 + E2E
 
 ---
 
-*更新：2026-09-18*
+*更新：2026-09-20*
