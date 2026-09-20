@@ -10,6 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  FormField,
   Input,
   Spinner,
   Tabs,
@@ -185,8 +186,7 @@ export function CreateWorktreeDialog() {
           </Tabs>
 
           {mode === 'new' ? (
-            <label className="flex flex-col gap-field text-xs text-muted">
-              Branch name
+            <FormField label="Branch name">
               <Input
                 autoFocus
                 placeholder="feature/parallel-task"
@@ -200,10 +200,9 @@ export function CreateWorktreeDialog() {
               <span className="text-[11px] text-faint [overflow-wrap:anywhere]">
                 Starts from {baseLabel}.
               </span>
-            </label>
+            </FormField>
           ) : (
-            <label className="flex flex-col gap-field text-xs text-muted">
-              Branch
+            <FormField label="Branch">
               <Select value={existingBranch} onValueChange={setExistingBranch}>
                 <SelectTrigger className="h-9 font-mono">
                   <SelectValue placeholder="Choose a branch" />
@@ -226,11 +225,10 @@ export function CreateWorktreeDialog() {
                 Branches already open in a worktree are not listed; git allows one folder per
                 branch.
               </span>
-            </label>
+            </FormField>
           )}
 
-          <label className="flex flex-col gap-field text-xs text-muted">
-            Folder
+          <FormField label="Folder">
             <div className="flex gap-dialog-gap">
               <Input
                 value={directory}
@@ -256,7 +254,7 @@ export function CreateWorktreeDialog() {
             <span className="text-[11px] text-faint">
               Created next to the repository by default. The folder must not exist yet.
             </span>
-          </label>
+          </FormField>
 
           <label className="flex cursor-pointer items-center gap-2 text-xs text-muted">
             <Checkbox checked={openAfter} onCheckedChange={(v) => setOpenAfter(v === true)} />

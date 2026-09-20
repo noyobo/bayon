@@ -330,7 +330,7 @@ function ModelField() {
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-field">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted">
           Model{' '}
@@ -423,7 +423,7 @@ function CliAgentPicker() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-field">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted">Detected on this machine</span>
         <Button variant="ghost" size="sm" onClick={() => void scan()} disabled={scanning}>
@@ -1603,7 +1603,7 @@ export function SettingsDialog() {
                                 </DropdownMenu>
                               </div>
                               {sortedAccounts.length > 0 && (
-                                <div className="mt-3 flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
+                                <div className="mt-3 flex flex-col gap-field border-t border-border-subtle pt-2.5">
                                   <div className="flex items-baseline justify-between gap-2">
                                     <span className="text-[11px] font-medium text-faint">
                                       Linked accounts

@@ -25,7 +25,7 @@ describe('PaneHeader', () => {
       'utf8',
     );
 
-    expect(html).toContain('p-1.5');
+    expect(html).toContain('p-island');
     expect(html).not.toContain('h-10');
     expect(html).not.toContain('px-3');
     expect(html).toContain('border-b');

@@ -10,7 +10,7 @@ import {
 } from '@bayon/design-system';
 import { AlertTriangle } from 'lucide-react';
 import { useRef } from 'react';
-import { createPromptStore } from './createPromptStore';
+import { createPromptStore, usePromptHost } from './createPromptStore';
 
 export type ConfirmListItem = string | { name: string; meta?: string };
 
@@ -81,11 +81,11 @@ function ConfirmList({ items }: { items: ConfirmListItem[] }) {
 }
 
 export function ConfirmHost() {
-  const { request, settle } = useConfirmStore();
+  const { request, settle, open, onOpenChange } = usePromptHost(useConfirmStore, false);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const hasList = Boolean(request?.list && request.list.length > 0);
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && settle(false)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={hasList ? undefined : 'max-w-dialog-sm'}
         onOpenAutoFocus={(event) => {

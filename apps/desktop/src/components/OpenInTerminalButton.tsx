@@ -1,7 +1,6 @@
-import { DropdownMenuItem, SplitButton } from '@bayon/design-system';
-import { toast } from 'sonner';
+import { SplitButton } from '@bayon/design-system';
+import { openInToolMenu, runOpenInTool } from '@/components/OpenInToolButton';
 import { TerminalIcon } from '@/components/TerminalIcon';
-import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
 import {
   type ExternalTerminal,
@@ -26,38 +25,6 @@ export function OpenInTerminalButton() {
   const label = externalTerminalLabel(terminalId);
   const stale = !loading && isStaleEditor(terminals, terminalId);
 
-  const openCurrent = () => {
-    void logger.click('open-in-terminal', 'title-bar');
-    if (terminalId === 'none') {
-      toast.error('Configure an external terminal in Settings first');
-      return;
-    }
-    if (stale) {
-      toast.error(
-        `${label} is not installed on this machine any more — pick another terminal in Settings → Integrations`,
-      );
-      return;
-    }
-    void openInChosenTerminal(repo.path, terminalId);
-  };
-
-  const menu =
-    terminals.length > 0
-      ? terminals.map((terminal) => (
-          <DropdownMenuItem
-            key={terminal.id}
-            className={terminal.id === terminalId ? 'bg-primary/10' : undefined}
-            onClick={() => {
-              void logger.click('switch-terminal', 'title-bar');
-              setExternalTerminal(terminal.id as ExternalTerminal);
-            }}
-          >
-            <TerminalIcon id={terminal.id} />
-            {terminal.label}
-          </DropdownMenuItem>
-        ))
-      : undefined;
-
   return (
     <SplitButton
       className="no-drag shrink-0 self-center"
@@ -66,8 +33,24 @@ export function OpenInTerminalButton() {
       hint={`Open repository in ${label}`}
       menuLabel="Choose terminal"
       menuAlign="end"
-      menu={menu}
-      onClick={openCurrent}
+      menu={openInToolMenu(
+        terminals,
+        terminalId,
+        'switch-terminal',
+        (id) => setExternalTerminal(id as ExternalTerminal),
+        (id) => <TerminalIcon id={id} />,
+      )}
+      onClick={() =>
+        runOpenInTool({
+          clickEvent: 'open-in-terminal',
+          selectedId: terminalId,
+          label,
+          stale,
+          noneMessage: 'Configure an external terminal in Settings first',
+          staleKind: 'terminal',
+          onOpen: () => void openInChosenTerminal(repo.path, terminalId),
+        })
+      }
     >
       <TerminalIcon id={terminalId} />
     </SplitButton>

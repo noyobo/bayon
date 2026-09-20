@@ -1,4 +1,4 @@
-import { cn } from '@bayon/design-system';
+import { cn, FormField } from '@bayon/design-system';
 import { createContext, Fragment, useContext } from 'react';
 import { highlightSettingsQuery, type SettingsFilter } from './settingsSearch';
 
@@ -47,13 +47,9 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex items-center justify-between gap-2 text-xs font-medium text-muted">
-        <span>{highlighted(label)}</span>
-        {hint && <span className="font-normal text-faint">{hint}</span>}
-      </span>
+    <FormField label={highlighted(label)} hint={hint ? highlighted(hint) : undefined}>
       {children}
-    </label>
+    </FormField>
   );
 }
 

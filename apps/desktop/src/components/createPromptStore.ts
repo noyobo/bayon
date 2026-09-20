@@ -1,4 +1,14 @@
-import { create } from 'zustand';
+import { create, type UseBoundStore } from 'zustand';
+
+type PromptState<TPayload extends object, TResult> = {
+  request: (TPayload & { resolve: (value: TResult) => void }) | null;
+  ask: (payload: TPayload) => Promise<TResult>;
+  settle: (value: TResult) => void;
+};
+
+export type PromptStore<TPayload extends object, TResult> = UseBoundStore<
+  PromptState<TPayload, TResult>
+>;
 
 /**
  * Shared ask / settle seam for Promise dialog hosts.
@@ -7,16 +17,10 @@ import { create } from 'zustand';
 export function createPromptStore<TPayload extends object, TResult>(
   cancelValue: TResult,
   options?: { restoreFocus?: boolean },
-) {
-  type Request = TPayload & { resolve: (value: TResult) => void };
-
+): PromptStore<TPayload, TResult> {
   let returnFocus: HTMLElement | null = null;
 
-  return create<{
-    request: Request | null;
-    ask: (payload: TPayload) => Promise<TResult>;
-    settle: (value: TResult) => void;
-  }>((set, get) => ({
+  return create<PromptState<TPayload, TResult>>((set, get) => ({
     request: null,
     ask: (payload) =>
       new Promise<TResult>((resolve) => {
@@ -38,4 +42,21 @@ export function createPromptStore<TPayload extends object, TResult>(
       }
     },
   }));
+}
+
+/** Subscribe + dismiss wiring shared by every prompt Host. */
+export function usePromptHost<TPayload extends object, TResult>(
+  useStore: PromptStore<TPayload, TResult>,
+  cancelValue: TResult,
+) {
+  const request = useStore((s) => s.request);
+  const settle = useStore((s) => s.settle);
+  return {
+    request,
+    settle,
+    open: request !== null,
+    onOpenChange: (open: boolean) => {
+      if (!open) settle(cancelValue);
+    },
+  };
 }

@@ -125,16 +125,19 @@ describe('Hint tooltip precision', () => {
   });
 
   it('places DiffPanel path tips left/start so they do not cover the toolbar above', () => {
+    const tip = readFileSync(join(root, 'apps/desktop/src/components/FilePathLabel.tsx'), 'utf8');
+    expect(tip).toContain("align = 'start'");
     const diffPanel = readFileSync(
       join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(diffPanel).toMatch(
-      /<PathTipLabel path=\{target\.path\}[\s\S]*?side="left"[\s\S]*?align="start"/,
-    );
+    expect(diffPanel).toMatch(/<PathTip path=\{target\.path\} side="left"/);
   });
 
   it('places inspector file-list path tips right/start so they do not fall back over sibling rows', () => {
+    const tip = readFileSync(join(root, 'apps/desktop/src/components/FilePathLabel.tsx'), 'utf8');
+    expect(tip).toContain("side = 'right'");
+    expect(tip).toContain("align = 'start'");
     const working = readFileSync(
       join(root, 'apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
       'utf8',
@@ -143,12 +146,7 @@ describe('Hint tooltip precision', () => {
       join(root, 'apps/desktop/src/features/inspector/CommitDetails.tsx'),
       'utf8',
     );
-    // `<PathTipLabel`, not a bare `label={…}`: the latter also matched `aria-label`.
-    expect(working).toMatch(
-      /<PathTipLabel path=\{file\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/,
-    );
-    expect(details).toMatch(
-      /<PathTipLabel path=\{diff\.path\}[\s\S]*?side="right"[\s\S]*?align="start"/,
-    );
+    expect(working).toContain('<PathTip path={file.path} kind={file.unstaged ?? file.staged}>');
+    expect(details).toContain('<PathTip key={diff.path} path={diff.path} kind={diff.status}>');
   });
 });

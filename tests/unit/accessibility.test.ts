@@ -284,8 +284,8 @@ describe('Accessibility - FilePathLabel truncated paths (#80)', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(diff).toContain('label={<PathTipLabel path={target.path} />}');
-    expect(diff).toContain('FilePathLabel');
+    expect(diff).toContain('<PathTip path={target.path} side="left"');
+    expect(diff).toContain("from '@/components/FilePathLabel'");
     expect(diff).toContain('triggerClassName="min-w-0 flex-1"');
   });
 });

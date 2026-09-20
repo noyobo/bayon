@@ -12,7 +12,7 @@ import {
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BranchPickList } from './BranchPickList';
-import { createPromptStore } from './createPromptStore';
+import { createPromptStore, usePromptHost } from './createPromptStore';
 
 const useStaleLocalsStore = createPromptStore<{ rows: EligibleBranch[] }, string[] | null>(null);
 
@@ -21,7 +21,7 @@ export function pickStaleLocals(rows: EligibleBranch[]): Promise<string[] | null
 }
 
 export function StaleLocalsHost() {
-  const { request, settle } = useStaleLocalsStore();
+  const { request, settle, open, onOpenChange } = usePromptHost(useStaleLocalsStore, null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
@@ -33,7 +33,7 @@ export function StaleLocalsHost() {
   const count = picked.size;
 
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-w-dialog-sm"
         onOpenAutoFocus={(event) => {

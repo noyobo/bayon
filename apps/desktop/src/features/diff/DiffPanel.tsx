@@ -38,7 +38,7 @@ import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState 
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
+import { PathTip } from '@/components/FilePathLabel';
 import { StageButton, StageIcon } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -610,15 +610,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         </div>
       </PaneHeader>
       <PaneHeader>
-        <Hint
-          label={<PathTipLabel path={target.path} />}
-          side="left"
-          align="start"
-          triggerClassName="min-w-0 flex-1"
-          className={pathTipClassName}
-        >
+        <PathTip path={target.path} side="left" triggerClassName="min-w-0 flex-1">
           <FileLabel path={target.path} className="select-none" />
-        </Hint>
+        </PathTip>
         {isWorkingCopy &&
           (mixed ? (
             <Fragment>

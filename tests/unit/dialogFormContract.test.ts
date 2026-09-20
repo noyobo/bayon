@@ -52,8 +52,27 @@ describe('dialog form contract', () => {
     expect(button).toContain('tertiary:');
     expect(button).toContain('destructive:');
     expect(button).toContain('choiceCardClass');
+    expect(button).toContain('ChoiceCard');
     expect(button).not.toContain('outline:');
     expect(button).not.toContain('link:');
+  });
+
+  it('FormField and SettingCard Field share gap-field', () => {
+    expect(read('packages/design-system/src/components/FormField.tsx')).toContain('gap-field');
+    expect(read('apps/desktop/src/features/settings/SettingCard.tsx')).toContain('FormField');
+  });
+
+  it('prompt hosts use usePromptHost dismiss wiring', () => {
+    expect(read('apps/desktop/src/components/createPromptStore.ts')).toContain('usePromptHost');
+    for (const rel of [
+      'apps/desktop/src/components/confirm.tsx',
+      'apps/desktop/src/components/deleteBranchesDialog.tsx',
+      'apps/desktop/src/components/profilePrompt.tsx',
+      'apps/desktop/src/components/staleLocalsDialog.tsx',
+      'apps/desktop/src/features/repository/branchSwitch.tsx',
+    ]) {
+      expect(read(rel), rel).toContain('usePromptHost');
+    }
   });
 
   it('field-gap token exists for label stacks', () => {

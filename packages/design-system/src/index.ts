@@ -2,6 +2,7 @@ export * from './components/Button';
 export * from './components/Dialog';
 export * from './components/DropdownMenu';
 export * from './components/EditableShell';
+export * from './components/FormField';
 export * from './components/Icon';
 export * from './components/Input';
 export * from './components/IslandPanel';

@@ -41,4 +41,14 @@ describe('edit commit message via Commit box (#144)', () => {
     expect(box).toContain('ipc.reword(path, reword.oid, message)');
     expect(box).not.toContain('useUndo');
   });
+
+  it('closes the Commit box before awaiting refresh after a successful reword', () => {
+    const box = read('apps/desktop/src/features/commit/CommitBoxDialog.tsx');
+    const toastAt = box.indexOf("toast.success('Commit message updated')");
+    expect(toastAt).toBeGreaterThan(-1);
+    const closeAt = box.indexOf('closeDialog()', toastAt);
+    const refreshAt = box.indexOf('await refresh()', toastAt);
+    expect(closeAt).toBeGreaterThan(toastAt);
+    expect(refreshAt).toBeGreaterThan(closeAt);
+  });
 });

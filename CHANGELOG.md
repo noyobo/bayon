@@ -34,7 +34,9 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
-- **Button roles.** Forms use primary / secondary / tertiary / destructive (`default`/`primary`, `secondary`, `ghost`/`tertiary`, `danger`/`destructive`). `outline` and `link` are gone; choice cards use `secondary` + `choiceCardClass`. DialogFooter Cancel stays tertiary. Field label stacks use `--field-gap` (`gap-field`).
+- **Shared path tips, FormField, ChoiceCard, prompt Host wiring.** `PathTip` owns Hint + PathTipLabel for file rows and pane headers. `FormField` + `gap-field` cover dialog and Settings label stacks; `PaneHeader` uses `p-island`. Prompt Hosts share `usePromptHost`. Branch-switch options use `ChoiceCard`. Open in Editor/Terminal share `runOpenInTool` / `openInToolMenu`. Spacing role table lives in the frontend skill.
+
+- **Button roles.** Forms use primary / secondary / tertiary / destructive (`default`/`primary`, `secondary`, `ghost`/`tertiary`, `danger`/`destructive`). `outline` and `link` are gone; choice cards use `ChoiceCard` / `secondary` + `choiceCardClass`. DialogFooter Cancel stays tertiary. Field label stacks use `--field-gap` (`gap-field`).
 
 - **Dialog spacing tokens.** Full set in `tokens.css`: `--dialog-inset` / `--dialog-gap` / `--dialog-radius` / `--dialog-close-pad` / `--dialog-blur` / `--dialog-scrim-a` / `--dialog-z` / `--dialog-w-sm…3xl`. Tailwind: `p-dialog-inset`, `gap-dialog-gap`, `max-w-dialog*`, `bg-dialog-scrim`, `backdrop-blur-dialog`, `rounded-dialog`, `z-dialog`. Form chrome is default; Settings uses `chrome="custom"`.
 

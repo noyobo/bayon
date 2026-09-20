@@ -28,7 +28,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
+import { PathTip } from '@/components/FilePathLabel';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
@@ -253,15 +253,9 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       </PaneHeader>
       <PaneHeader>
         {file ? (
-          <Hint
-            label={<PathTipLabel path={file} />}
-            side="left"
-            align="start"
-            triggerClassName="min-w-0 flex-1"
-            className={pathTipClassName}
-          >
+          <PathTip path={file} side="left" triggerClassName="min-w-0 flex-1">
             <FileLabel path={file} className="select-none" />
-          </Hint>
+          </PathTip>
         ) : (
           <span className="min-w-0 flex-1 select-none truncate font-mono text-xs text-muted">
             Select a file

@@ -82,12 +82,14 @@ describe('FilePathLabel (#80)', () => {
     expect(label).toContain('probe.style.fontFamily');
     expect(label).not.toContain('probe.style.font =');
 
-    // Hint around a file row must constrain width or fit() never ellipsizes.
+    // PathTip defaults w-full/min-w-0 so FilePathLabel can ellipsize (#86).
+    const tip = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
+    expect(tip).toContain('export function PathTip');
+    expect(tip).toContain("triggerClassName = 'min-w-0 w-full'");
+    expect(tip).toContain("side = 'right'");
+
     const wc = readFileSync(join(desktop, 'features/commit/WorkingCopyPanel.tsx'), 'utf8');
-    expect(wc).toContain('triggerClassName="min-w-0 w-full"');
-    expect(wc).toContain(
-      'label={<PathTipLabel path={file.path} kind={file.unstaged ?? file.staged} />}',
-    );
+    expect(wc).toContain('<PathTip path={file.path} kind={file.unstaged ?? file.staged}>');
 
     const row = readFileSync(join(desktop, 'components/FileListRow.tsx'), 'utf8');
     expect(row).toMatch(/w-full min-w-0/);
@@ -103,6 +105,7 @@ describe('FilePathLabel (#80)', () => {
   it('path Hint tips never wrap mid-filename', () => {
     const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
     expect(label).toContain('export function PathTipLabel');
+    expect(label).toContain('export function PathTip');
     expect(label).toContain('export const pathTipClassName');
     expect(label).toContain('FileTypeIcon');
     expect(label).toContain('StatusBadge');
@@ -127,8 +130,7 @@ describe('FilePathLabel (#80)', () => {
       'features/repository/RepoDialogs.tsx',
     ]) {
       const src = readFileSync(join(desktop, rel), 'utf8');
-      expect(src).toContain('PathTipLabel');
-      expect(src).toContain('pathTipClassName');
+      expect(src).toContain('PathTip');
       // Leading space, so a legitimate `aria-label={file.path}` is not read as a Hint label.
       expect(src).not.toMatch(/\slabel=\{(?:file|target|diff)\.path\}/);
       expect(src).not.toMatch(/\slabel=\{file\}/);

@@ -90,6 +90,38 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = 'Button';
 
+/** Equal-weight option inside DialogBody — icon + title + description. */
+export interface ChoiceCardProps extends Omit<ButtonProps, 'children' | 'variant'> {
+  icon?: React.ReactNode;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  variant?: ButtonProps['variant'];
+}
+
+export const ChoiceCard = React.forwardRef<HTMLButtonElement, ChoiceCardProps>(
+  (
+    { icon, title, description, variant = 'secondary', className, type = 'button', ...props },
+    ref,
+  ) => (
+    <Button
+      ref={ref}
+      type={type}
+      variant={variant}
+      className={cn(choiceCardClass, className)}
+      {...props}
+    >
+      {icon}
+      <span>
+        <span className="block">{title}</span>
+        {description ? (
+          <span className="block text-xs font-normal text-muted">{description}</span>
+        ) : null}
+      </span>
+    </Button>
+  ),
+);
+ChoiceCard.displayName = 'ChoiceCard';
+
 /** Ghost icon toggle — `pressed` → primary ink, no background plate. */
 export interface ToggleButtonProps extends Omit<ButtonProps, 'variant' | 'aria-pressed'> {
   pressed?: boolean;

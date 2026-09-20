@@ -42,7 +42,7 @@ import { Avatar } from '@/components/Avatar';
 import { CommitBody } from '@/components/CommitBody';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
+import { PathTip } from '@/components/FilePathLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -357,14 +357,7 @@ export function CommitDetails({
     const diffOid = diff.sourceOid ?? commit.oid;
     const active = cursorPath === diff.path && cursorOid === diffOid;
     return (
-      <Hint
-        key={diff.path}
-        label={<PathTipLabel path={diff.path} kind={diff.status} />}
-        side="right"
-        align="start"
-        className={pathTipClassName}
-        triggerClassName="min-w-0 w-full"
-      >
+      <PathTip key={diff.path} path={diff.path} kind={diff.status}>
         <FileListRow
           path={diff.path}
           kind={diff.status}
@@ -442,7 +435,7 @@ export function CommitDetails({
             </Fragment>
           }
         />
-      </Hint>
+      </PathTip>
     );
   };
 

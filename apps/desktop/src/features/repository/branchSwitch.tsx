@@ -1,6 +1,6 @@
 import {
   Button,
-  choiceCardClass,
+  ChoiceCard,
   Dialog,
   DialogBody,
   DialogContent,
@@ -11,7 +11,7 @@ import {
 } from '@bayon/design-system';
 import { Archive, ArrowRight } from 'lucide-react';
 import { useRef } from 'react';
-import { createPromptStore } from '@/components/createPromptStore';
+import { createPromptStore, usePromptHost } from '@/components/createPromptStore';
 import { ipc } from '@/core/ipc';
 
 export type BranchChangeStrategy = 'leave' | 'bring';
@@ -116,11 +116,11 @@ export function canLeaveChangesOnCurrentBranch(repo: {
 }
 
 export function BranchSwitchPromptHost() {
-  const { request, settle } = useBranchSwitchPrompt();
+  const { request, settle, open, onOpenChange } = usePromptHost(useBranchSwitchPrompt, null);
   const leaveRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -133,30 +133,19 @@ export function BranchSwitchPromptHost() {
         </DialogHeader>
         {request && (
           <DialogBody>
-            <Button
+            <ChoiceCard
               ref={leaveRef}
-              variant="secondary"
-              className={choiceCardClass}
+              icon={<Archive className="text-muted" />}
+              title="Stash changes before switching"
+              description={`Keep your work from ${request.currentBranch} in the stash so you can recover it later.`}
               onClick={() => settle('leave')}
-            >
-              <Archive className="text-muted" />
-              <span>
-                <span className="block">Stash changes before switching</span>
-                <span className="block text-xs font-normal text-muted">
-                  Keep your work from {request.currentBranch} in the stash so you can recover it
-                  later.
-                </span>
-              </span>
-            </Button>
-            <Button variant="secondary" className={choiceCardClass} onClick={() => settle('bring')}>
-              <ArrowRight className="text-muted" />
-              <span>
-                <span className="block">Bring my changes to {request.targetBranch}</span>
-                <span className="block text-xs font-normal text-muted">
-                  Carry your in-progress work to the new branch.
-                </span>
-              </span>
-            </Button>
+            />
+            <ChoiceCard
+              icon={<ArrowRight className="text-muted" />}
+              title={`Bring my changes to ${request.targetBranch}`}
+              description="Carry your in-progress work to the new branch."
+              onClick={() => settle('bring')}
+            />
           </DialogBody>
         )}
         <DialogFooter>

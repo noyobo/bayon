@@ -58,7 +58,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
+import { PathTip, PathTipLabel } from '@/components/FilePathLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -167,18 +167,11 @@ function FileRow({
     />
   );
   if (treeMode) return row;
-  // Hint's default inline-flex sizes to content — pass w-full/min-w-0 or
-  // FilePathLabel measures an unconstrained width and never ellipsizes (#86).
+  // PathTip defaults w-full/min-w-0 so FilePathLabel can ellipsize (#86).
   return (
-    <Hint
-      label={<PathTipLabel path={file.path} kind={file.unstaged ?? file.staged} />}
-      side="right"
-      align="start"
-      className={pathTipClassName}
-      triggerClassName="min-w-0 w-full"
-    >
+    <PathTip path={file.path} kind={file.unstaged ?? file.staged}>
       {row}
-    </Hint>
+    </PathTip>
   );
 }
 

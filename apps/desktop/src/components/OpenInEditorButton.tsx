@@ -1,7 +1,6 @@
-import { DropdownMenuItem, SplitButton } from '@bayon/design-system';
-import { toast } from 'sonner';
+import { SplitButton } from '@bayon/design-system';
 import { EditorIcon } from '@/components/EditorIcon';
-import { logger } from '@/core/logger';
+import { openInToolMenu, runOpenInTool } from '@/components/OpenInToolButton';
 import { useRepo } from '@/features/repository/store';
 import {
   isStaleEditor,
@@ -22,38 +21,6 @@ export function OpenInEditorButton() {
   const label = externalEditorLabel(editorId);
   const stale = !loading && isStaleEditor(editors, editorId);
 
-  const openCurrent = () => {
-    void logger.click('open-in-editor', 'title-bar');
-    if (editorId === 'none') {
-      toast.error('Configure an external editor in Settings first');
-      return;
-    }
-    if (stale) {
-      toast.error(
-        `${label} is not installed on this machine any more — pick another editor in Settings → Integrations`,
-      );
-      return;
-    }
-    void openInChosenEditor(repo.path, editorId);
-  };
-
-  const menu =
-    editors.length > 0
-      ? editors.map((editor) => (
-          <DropdownMenuItem
-            key={editor.id}
-            className={editor.id === editorId ? 'bg-primary/10' : undefined}
-            onClick={() => {
-              void logger.click('switch-editor', 'title-bar');
-              setExternalEditor(editor.id as ExternalEditor);
-            }}
-          >
-            <EditorIcon id={editor.id} />
-            {editor.label}
-          </DropdownMenuItem>
-        ))
-      : undefined;
-
   return (
     <SplitButton
       className="no-drag shrink-0 self-center"
@@ -62,8 +29,24 @@ export function OpenInEditorButton() {
       hint={`Open repository in ${label}`}
       menuLabel="Choose editor"
       menuAlign="end"
-      menu={menu}
-      onClick={openCurrent}
+      menu={openInToolMenu(
+        editors,
+        editorId,
+        'switch-editor',
+        (id) => setExternalEditor(id as ExternalEditor),
+        (id) => <EditorIcon id={id} />,
+      )}
+      onClick={() =>
+        runOpenInTool({
+          clickEvent: 'open-in-editor',
+          selectedId: editorId,
+          label,
+          stale,
+          noneMessage: 'Configure an external editor in Settings first',
+          staleKind: 'editor',
+          onOpen: () => void openInChosenEditor(repo.path, editorId),
+        })
+      }
     >
       <EditorIcon id={editorId} />
     </SplitButton>

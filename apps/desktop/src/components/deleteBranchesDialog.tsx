@@ -8,6 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  FormField,
   SearchInput,
 } from '@bayon/design-system';
 import {
@@ -22,7 +23,7 @@ import { useEffect, useRef, useState } from 'react';
 import { capCount, timeAgo } from '@/shared/utils';
 import { BranchPickList } from './BranchPickList';
 import { confirmDialog } from './confirm';
-import { createPromptStore } from './createPromptStore';
+import { createPromptStore, usePromptHost } from './createPromptStore';
 
 export type DeleteBranchesChoice = { names: string[]; remote: boolean };
 
@@ -52,7 +53,7 @@ function rowMeta(row: EligibleBranch): string | undefined {
 }
 
 export function DeleteBranchesHost() {
-  const { request, settle } = useDeleteBranchesStore();
+  const { request, settle, open, onOpenChange } = usePromptHost(useDeleteBranchesStore, null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [age, setAge] = useState('');
@@ -75,7 +76,7 @@ export function DeleteBranchesHost() {
   const count = picked.size;
 
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -94,8 +95,7 @@ export function DeleteBranchesHost() {
         {request && (
           <DialogBody>
             <div className="flex gap-dialog-gap">
-              <label className="relative flex flex-1 flex-col gap-field text-xs text-muted">
-                Filter branches
+              <FormField label="Filter branches" className="relative flex-1">
                 <SearchInput
                   value={filter}
                   onChange={setFilter}
@@ -103,9 +103,8 @@ export function DeleteBranchesHost() {
                   clearLabel="Clear filter"
                   inputClassName="h-8"
                 />
-              </label>
-              <label className="flex flex-1 flex-col gap-field text-xs text-muted">
-                Select by age
+              </FormField>
+              <FormField label="Select by age" className="flex-1">
                 <Select
                   key={age ? 'set' : 'idle'}
                   value={age || undefined}
@@ -126,7 +125,7 @@ export function DeleteBranchesHost() {
                     ))}
                   </SelectContent>
                 </Select>
-              </label>
+              </FormField>
             </div>
             <BranchPickList
               items={filteredRows.map((row) => ({

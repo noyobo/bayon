@@ -14,7 +14,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
-import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
+import { PathTip } from '@/components/FilePathLabel';
 import {
   FileTree,
   type FileTreeFold,
@@ -174,14 +174,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
 
   const renderRow = (diff: CommitFileInfo) => {
     return (
-      <Hint
-        key={diff.path}
-        label={<PathTipLabel path={diff.path} kind={diff.status} />}
-        side="left"
-        align="start"
-        className={pathTipClassName}
-        triggerClassName="min-w-0 w-full"
-      >
+      <PathTip key={diff.path} path={diff.path} kind={diff.status} side="left">
         <FileListRow
           as="button"
           path={diff.path}
@@ -204,20 +197,13 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             ) : null
           }
         />
-      </Hint>
+      </PathTip>
     );
   };
 
   const renderTreeRow = (diff: CommitFileInfo, depth: number) => {
     return (
-      <Hint
-        key={diff.path}
-        label={<PathTipLabel path={diff.path} kind={diff.status} />}
-        side="left"
-        align="start"
-        className={pathTipClassName}
-        triggerClassName="min-w-0 w-full"
-      >
+      <PathTip key={diff.path} path={diff.path} kind={diff.status} side="left">
         <FileListRow
           as="button"
           path={diff.path}
@@ -242,7 +228,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             ) : null
           }
         />
-      </Hint>
+      </PathTip>
     );
   };
 

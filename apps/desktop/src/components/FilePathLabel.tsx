@@ -1,6 +1,6 @@
 import { truncateFilename, truncateMiddle } from '@bayon/core';
-import { cn } from '@bayon/design-system';
-import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
+import { cn, Hint } from '@bayon/design-system';
+import { forwardRef, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { basename, dirname } from '@/shared/utils';
 import { FileTypeIcon } from './FileTypeIcon';
 import { StatusBadge } from './StatusBadge';
@@ -46,6 +46,39 @@ export function PathTipLabel({
         {name}
       </span>
     </span>
+  );
+}
+
+/**
+ * Path hover tip — owns Hint + PathTipLabel + pathTipClassName.
+ * List rows: default `side="right"` + `triggerClassName="min-w-0 w-full"`.
+ * Pane headers (Diff/Blame): `side="left"` + `triggerClassName="min-w-0 flex-1"`.
+ */
+export function PathTip({
+  path,
+  kind,
+  side = 'right',
+  align = 'start',
+  triggerClassName = 'min-w-0 w-full',
+  children,
+}: {
+  path: string;
+  kind?: string | null;
+  side?: 'top' | 'bottom' | 'left' | 'right';
+  align?: 'start' | 'center' | 'end';
+  triggerClassName?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Hint
+      label={<PathTipLabel path={path} kind={kind} />}
+      side={side}
+      align={align}
+      className={pathTipClassName}
+      triggerClassName={triggerClassName}
+    >
+      {children}
+    </Hint>
   );
 }
 

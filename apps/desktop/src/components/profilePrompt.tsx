@@ -11,7 +11,7 @@ import {
 import { UserRound } from 'lucide-react';
 import { useRef } from 'react';
 import { type IdentityProfile, useSettings } from '@/features/settings/store';
-import { createPromptStore } from './createPromptStore';
+import { createPromptStore, usePromptHost } from './createPromptStore';
 
 const useProfilePromptStore = createPromptStore<{ repoName: string }, IdentityProfile | null>(null);
 
@@ -20,11 +20,11 @@ export function pickProfile(repoName: string): Promise<IdentityProfile | null> {
 }
 
 export function ProfilePromptHost() {
-  const { request, settle } = useProfilePromptStore();
+  const { request, settle, open, onOpenChange } = usePromptHost(useProfilePromptStore, null);
   const profiles = useSettings((s) => s.profiles);
   const firstProfileRef = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && settle(null)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-w-dialog-sm"
         onOpenAutoFocus={(event) => {

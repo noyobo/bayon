@@ -26,7 +26,7 @@ import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import { FileLabel } from '@/components/FileMenuLabel';
-import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
+import { PathTip } from '@/components/FilePathLabel';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
@@ -199,15 +199,9 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
         <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
           <span className="text-muted">Blame:</span>
           {target ? (
-            <Hint
-              label={<PathTipLabel path={target.path} />}
-              side="left"
-              align="start"
-              triggerClassName="min-w-0 flex-1"
-              className={pathTipClassName}
-            >
+            <PathTip path={target.path} side="left" triggerClassName="min-w-0 flex-1">
               <FileLabel path={target.path} />
-            </Hint>
+            </PathTip>
           ) : (
             <span className="text-muted">no file selected</span>
           )}

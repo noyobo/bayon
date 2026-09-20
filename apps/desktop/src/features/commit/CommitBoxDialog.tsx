@@ -131,11 +131,12 @@ export function CommitBoxDialog() {
       try {
         const newOid = await ipc.reword(path, reword.oid, message);
         toast.success('Commit message updated');
+        // Close before refresh/reload so the spinner does not outlive the toast (#144).
+        closeDialog();
         clearReword();
         await refresh();
         await reloadGraph(path);
         select(newOid);
-        closeDialog();
       } catch (error) {
         toast.error(
           `Could not update the message: ${(error as { message?: string }).message ?? error}`,
@@ -165,9 +166,9 @@ export function CommitBoxDialog() {
       setMessage('');
       setAmend(false);
       setAllowEmpty(false);
+      closeDialog();
       await refreshStatus();
       await reloadGraph(path);
-      closeDialog();
     } catch (error) {
       toast.error(`Commit failed: ${(error as { message?: string }).message ?? error}`);
     } finally {

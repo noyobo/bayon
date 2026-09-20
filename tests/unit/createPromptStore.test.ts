@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { createPromptStore } from '../../apps/desktop/src/components/createPromptStore';
+import {
+  createPromptStore,
+  usePromptHost,
+} from '../../apps/desktop/src/components/createPromptStore';
 
 describe('createPromptStore', () => {
   it('asks, settles, and supersedes an in-flight request', async () => {
@@ -10,5 +13,9 @@ describe('createPromptStore', () => {
     store.getState().settle('ok');
     expect(await second).toBe('ok');
     expect(store.getState().request).toBeNull();
+  });
+
+  it('exports usePromptHost for Host dismiss wiring', () => {
+    expect(typeof usePromptHost).toBe('function');
   });
 });
