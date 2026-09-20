@@ -12,7 +12,8 @@ Bayon is a modern, fast, beautiful cross-platform Git client (macOS/Windows/Linu
 ## Documentation Priority (Read First)
 
 1. **[`.cursor/skills/`](./.cursor/skills/)** — **START HERE** (agent playbooks)
-   - `angkorgit-workflow` — feature/bug/PR, bun toolchain, quality gates
+   - `bayon-hotfix` / `bayon-feat` / `bayon-fix` — optional after judging the ship gate (do not always file an issue)
+   - `angkorgit-workflow` — bun toolchain, quality gates
    - `angkorgit-frontend` — React 19.x, ipc.ts / demo.ts, tokens, a11y → also [docs/react/](./docs/react/README.md)
    - `angkorgit-engine` — Rust git engine, thin commands, git_engine.rs
    - `angkorgit-issue` — English discussion issue on cheat2001/angkorgit via `gh`
@@ -144,7 +145,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Adding a New Feature
 
-1. **Issue first** — search this repo (no duplicates; fold side-fixes into the open ticket). Miss → open one (English), label `upstream` or `fork`. Then code. Commits `(#N)`. Do not close `unpushed` just because the code landed
+1. **`/bayon-feat`** — search this repo (no duplicates; fold unpushed follow-ups into the same ticket/commit). Miss → open one (English), label `upstream` or `fork`. Then code. Commits `(#N)`. Do not close `unpushed` just because the code landed
 2. **Check Quality-Checklist.md lessons + matching skill** — Has this been tried before?
 3. **Design with accessibility** — role/aria/keyboard from day 1
 4. **Write unit tests first** — Fast feedback, precise errors
@@ -154,10 +155,10 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Fixing a Bug
 
-1. **Issue first** — same as features. Duplicate → comment, do not open a second ticket. Engine bugs for cheat2001 → `upstream`
+1. Unpushed leftover we introduced → **not a bug**, `/bayon-hotfix`, rewrite the local commit, no ticket. Defect **originated in upstream** → **`/bayon-fix`** — search; duplicate → comment. Label `upstream`. Commits `(#N)`
 2. **Check Quality-Checklist.md lessons** — Is this a known gotcha?
 3. **Write failing test** — Unit test preferred over E2E
-4. **Fix the bug** — Minimal change. Commits `(#N)`
+4. **Fix the bug** — Minimal change
 5. **Add to Quality-Checklist.md** — If it's a recurring pattern
 
 ### Debugging E2E Failures

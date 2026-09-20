@@ -74,7 +74,7 @@ cd apps/desktop/src-tauri && cargo test
 
 ## Commit
 
-英文。`<type>: <description> (#N)` — `#N` 是本仓 issue（`feat` / `fix` 必带）
+英文。`<type>: <description> (#N)` — 有票才带 `#N`（`feat` / 上游 `fix` 必带）。没 push 的本地修正不带 `(#N)`，改原 commit。
 
 `feat` / `fix` / `refactor` / `style` / `test` / `docs` / `chore`
 

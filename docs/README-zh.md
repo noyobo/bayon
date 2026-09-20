@@ -41,6 +41,9 @@ Cursor 在任务匹配时加载 [`.cursor/skills/`](../.cursor/skills/)（英文
 
 | Skill | 何时用 | 要点 |
 | --- | --- | --- |
+| **bayon-hotfix** | 没 push 的本地改动 — 不算 bug，不开 issue，改原 commit | [SKILL.md](../.cursor/skills/bayon-hotfix/SKILL.md) |
+| **bayon-feat** | 新能力 — 先有 issue | [SKILL.md](../.cursor/skills/bayon-feat/SKILL.md) |
+| **bayon-fix** | 上游原有问题 — 先有 issue | [SKILL.md](../.cursor/skills/bayon-fix/SKILL.md) |
 | **angkorgit-workflow** | 功能 / bug / PR | bun 命令、测试金字塔、husky 只管 format 不管 import |
 | **angkorgit-frontend** | 改 UI / IPC / React 19.x | `ipc.ts` 必须同时写 demo 分支；颜色只用 token；交互元素四件套；[`docs/react`](./react/README.md) |
 | **angkorgit-engine** | 改 Rust git | command 保持薄、阻塞走 `blocking()`、冲突返回 `OpOutcome` |
@@ -53,14 +56,19 @@ Cursor 在任务匹配时加载 [`.cursor/skills/`](../.cursor/skills/)（英文
 
 ### 加功能
 
-1. **先有本仓 issue**（可搜可建，标题正文用英文）— [workflow skill](../.cursor/skills/angkorgit-workflow/SKILL.md)
+1. **`/bayon-feat`** — 先有本仓 issue（可搜可建，标题正文用英文）— [workflow skill](../.cursor/skills/angkorgit-workflow/SKILL.md)
 2. [质量清单](./Quality-Checklist-zh.md)。UI 看 frontend skill；git 操作再加 engine skill
 3. 先写单元测试；只有关键用户路径才加 E2E
 4. Commit 英文，末尾 `(#N)`。用户能看见的变化写 `CHANGELOG.md`
 
+### 热修（没 push，我们自己引出的）
+
+1. **不算 bug。** 分支还没 push。**不开新 issue。** 可选 `/bayon-hotfix`。
+2. 改共享处。折进未 push 的 commit（改原提交）。用户能看见的变化写 `CHANGELOG.md`，不带 `(#N)`（除非已有票覆盖）。
+
 ### 修 bug
 
-1. **先有本仓 issue**（已有票就评论，不要另开）
+1. 仅当问题 **源自上游**。`/bayon-fix` — 先有本仓 issue（已有票就评论，不要另开）
 2. [质量清单](./Quality-Checklist-zh.md) § 6：先截图。E2E「找不到元素」多半是缺 `role`，不是超时
 3. 先写会失败的单元测试。Commit 英文，末尾 `(#N)`
 4. 反复出现的坑，补一行到质量清单

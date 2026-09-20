@@ -1,0 +1,14 @@
+---
+description: Judge whether this change needs a GitHub issue. Do not always create one.
+alwaysApply: true
+---
+
+# Ship gate
+
+Judge before coding. Do not file an issue to satisfy a template. Skills `/bayon-hotfix`, `/bayon-feat`, `/bayon-fix` are optional playbooks after you pick.
+
+**No ticket** — this branch has not been pushed, and the change is ours (wrong menu, leftover chrome, follow-up on unpushed work). That is **not a bug**. Do not `gh issue create`. Fold into the unpushed commit (rewrite it). Optional: `/bayon-hotfix`.
+
+**Issue first** — new product capability → `/bayon-feat`. Defect that **originated in upstream** (`cheat2001/angkorgit`) → `/bayon-fix`. Search, then create. Commits `(#N)`.
+
+Fork-only unpushed mistakes are never `/bayon-fix`. Rest of ship path: `angkorgit-workflow`.

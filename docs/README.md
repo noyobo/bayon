@@ -41,6 +41,9 @@ Agent playbooks in [`.cursor/skills/`](../.cursor/skills/). Cursor loads them wh
 
 | Skill | When | Path |
 | --- | --- | --- |
+| **bayon-hotfix** | Unpushed leftover — not a bug, no issue, rewrite the commit | [SKILL.md](../.cursor/skills/bayon-hotfix/SKILL.md) |
+| **bayon-feat** | New capability — issue first | [SKILL.md](../.cursor/skills/bayon-feat/SKILL.md) |
+| **bayon-fix** | Defect that originated in upstream — issue first | [SKILL.md](../.cursor/skills/bayon-fix/SKILL.md) |
 | **angkorgit-workflow** | Feature, bug, PR, quality gates, toolchain | [SKILL.md](../.cursor/skills/angkorgit-workflow/SKILL.md) |
 | **angkorgit-frontend** | React 19.x, `ipc.ts` / `demo.ts`, tokens, a11y | [SKILL.md](../.cursor/skills/angkorgit-frontend/SKILL.md) · [docs/react](./react/README.md) |
 | **angkorgit-engine** | `src-tauri`, libgit2, `commands.rs`, `git_engine.rs` | [SKILL.md](../.cursor/skills/angkorgit-engine/SKILL.md) |
@@ -53,14 +56,19 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 
 ### Add a feature
 
-1. **Issue first** on this repo — search (no duplicates); skip side-fixes already covered by an open ticket. Label **`upstream`** vs **`fork`**. See [angkorgit-workflow](../.cursor/skills/angkorgit-workflow/SKILL.md)
+1. **`/bayon-feat`** — issue first on this repo — search (no duplicates); skip side-fixes already covered by an open ticket. Label **`upstream`** vs **`fork`**. See [angkorgit-workflow](../.cursor/skills/angkorgit-workflow/SKILL.md)
 2. [Quality Checklist](./Quality-Checklist.md). UI? [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md). Git op? also [angkorgit-engine](../.cursor/skills/angkorgit-engine/SKILL.md)
 3. Unit test first ([Testing Guide](./Testing-Guide.md)); E2E only for a critical user journey
 4. Commits end with `(#N)`. User-facing? `CHANGELOG.md`
 
+### Hotfix (unpushed, we introduced it)
+
+1. **Not a bug.** Branch has not been pushed. **No new issue.** Optional `/bayon-hotfix`.
+2. Patch the shared place. Fold into the unpushed commit (rewrite it). User-facing? `CHANGELOG.md` with no `(#N)` unless an open ticket already covers it.
+
 ### Fix a bug
 
-1. **Issue first** (same as features). Duplicate → comment, do not open a second ticket. Engine bugs that belong upstream → `upstream` label (+ `angkorgit-issue` when filing)
+1. Only if the defect **originated in upstream**. `/bayon-fix` — issue first. Duplicate → comment. Label `upstream` (+ `angkorgit-issue` when filing)
 2. [Quality Checklist](./Quality-Checklist.md) § 6 — screenshot, then root cause (usually missing `role`, not timeout)
 3. Failing unit test first. Commits end with `(#N)`
 4. Recurring pattern → add a line to Quality Checklist
@@ -103,9 +111,9 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 
 ## 🤖 AI Assistant Guidelines
 
-**Code change**: this-repo issue first → matching skill → Quality Checklist design phase → tests per Testing Guide → Coding Standards. Commits `(#N)`.
+**Code change**: judge first — do not always file an issue. New capability → `/bayon-feat` (issue). Upstream-originated defect → `/bayon-fix` (issue). Unpushed leftover → `/bayon-hotfix` (rewrite the commit, no issue). Then Quality Checklist → tests → Coding Standards.
 
-**Bug**: issue first, then Quality Checklist § 6 + Testing Guide debugging. Do not bump E2E timeouts.
+**Bug**: only when it originated in upstream. Otherwise it is not a bug. Do not bump E2E timeouts.
 
 **Git engine**: [angkorgit-engine](../.cursor/skills/angkorgit-engine/SKILL.md). **UI / IPC**: [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md). **Commands**: Development.md (package manager is **bun**, not pnpm).
 

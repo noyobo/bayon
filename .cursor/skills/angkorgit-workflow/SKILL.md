@@ -1,9 +1,10 @@
 ---
 name: angkorgit-workflow
 description: >-
-  Bayon daily ship workflow: issue-first, real docs, bun commands, test pyramid,
-  feature/bug/PR gates. Use when working in the Bayon repo on features, bugs, PRs,
-  tests, quality checks, or when docs/README/.cursorrules conflict with the actual toolchain.
+  Bayon daily ship workflow: bun commands, test pyramid, quality gates.
+  Do not always create an issue — judge first (bayon-ship-gate). Use when
+  working in the Bayon repo on features, bugs, PRs, tests, quality checks,
+  or when docs/README/.cursorrules conflict with the actual toolchain.
 ---
 
 # Bayon workflow
@@ -17,7 +18,7 @@ Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exis
 | Issues, PRs, comments on **noyobo/bayon** | English only (titles and bodies) |
 | Source (`apps/`, `packages/`, `tests/`) | English only — no Chinese in code, comments, or user-facing UI strings unless the string is a demo fixture |
 | Repo docs | Bilingual: English `docs/*.md` + human `docs/*-zh.md` |
-| Commits | English subject: `<type>: <description> (#N)` |
+| Commits | English subject: `<type>: <description> (#N)` when there is a ticket. Unpushed corrections omit `(#N)` and rewrite the local commit. |
 
 Upstream **cheat2001/angkorgit** is English only — `angkorgit-issue`.
 
@@ -136,7 +137,10 @@ Sticky file title sits on an opaque `bg-surface` plate. `animate-locate` is tran
 
 ## Issue first (this repo)
 
-Work hangs on a [noyobo/bayon](https://github.com/noyobo/bayon) issue. No ticket, no standalone `feat` / `fix`.
+**Do not always create an issue.** Judge first (`bayon-ship-gate`; optional `/bayon-hotfix` / `/bayon-feat` / `/bayon-fix`).
+
+- **No ticket** — the branch has not been pushed and the change is ours. Not a bug. Rewrite the unpushed commit.
+- **Ticket** — new capability (`/bayon-feat`) or a defect that **originated in upstream** (`/bayon-fix`). Those hang on a [noyobo/bayon](https://github.com/noyobo/bayon) issue.
 
 Open issues with `unpushed` are **local ship records** until push — do **not** close them just because the code landed. After push, drop the `unpushed` label (close only when the work is abandoned or truly done and merged upstream of this fork's intent).
 
@@ -149,6 +153,7 @@ Open issues with `unpushed` are **local ship records** until push — do **not**
 
 ### When to skip a ticket
 
+- Unpushed work we introduced (wrong menu, leftover chrome, follow-up on a local commit). Not a bug. No `gh issue create`. Rewrite that commit.
 - Typo / format-only `chore`
 - Pure follow-up inside an existing open issue's scope
 - Duplicate of an existing issue (comment instead)
@@ -174,13 +179,13 @@ End the body with:
 > Co-authored-by: Cursor <cursoragent@cursor.com>
 ```
 
-Then code. Every commit subject ends with `(#N)`.
+Then code. Ticketed `feat` / `fix` subjects end with `(#N)`. Unpushed corrections do not.
 
 Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgit-issue`.
 
 ## Feature
 
-0. Issue first (above).
+0. New capability → **`/bayon-feat`**, issue first (above). Follow-up on that unpushed work → no new ticket.
 1. Grep first. Duplicate menu items / helpers / chrome already exist (`FileActionsMenu`, `toastOutcome`, `PaneHeader`, `SearchInput`, `ToggleButton`, `StickyListHeader`).
 2. **Accessibility from day 1** (details in `angkorgit-frontend` + Quality-Checklist §1):
    - Interactive non-semantic nodes: `role`, `tabIndex`, `aria-label`, Enter/Space `onKeyDown`.
@@ -195,7 +200,7 @@ Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgi
 
 ## Bug
 
-0. Issue first (above).
+0. Originated in upstream → **`/bayon-fix`**, issue first. Unpushed fork leftover → **not a bug**, `/bayon-hotfix`, no ticket.
 1. Root cause, not timeout/retry. E2E "not found" → missing `role` 99% of the time. Screenshot, then fix the attribute.
 2. Failing unit test first. Patch the shared function, not one caller.
 3. Recurring pattern → add a line to `docs/Quality-Checklist.md`.
@@ -208,7 +213,7 @@ E2E must hit a **production** build on `:1420` (`docs/E2E-TESTING.md`). Rspack l
 
 ## Commits
 
-English. `<type>: <description> (#N)` (`feat` `fix` `refactor` `style` `test` `docs` `chore`). `#N` is this repo's issue. No issue number on a `feat` / `fix` means the ticket is missing.
+English. `<type>: <description> (#N)` when there is a ticket (`feat` `fix` `refactor` `style` `test` `docs` `chore`). Ticketed `feat` / `fix` without `(#N)` means the ticket is missing. Unpushed corrections omit `(#N)` and rewrite the local commit.
 
 ## Git remote (hard)
 
