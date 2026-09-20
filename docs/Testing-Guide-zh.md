@@ -38,7 +38,13 @@ bun test tests/unit/accessibility.test.ts
 
 测：纯函数、变换、类型结构、ARIA、接口、空/单/最大/缺数据。
 
-不测：私有实现、第三方、JSX 渲染（除非查结构）。
+不测：私有实现、第三方。
+
+JSX 渲染只在组件**做决定**时值得测（路由、分支）：设 store、render、断言挂了谁，子组件用 `mock.module` 换成标记（它不会被提升，先 stub 再 `await import`），见 `tests/unit/inspectorRouter.test.tsx`。挂载后改 store 要包 `act()`。
+
+读源码的顺序 / 区域断言走 `tests/sourceOrder.ts` 的 `expectOrder` / `sliceBetween`，不要裸用 `indexOf`——针找不到时返回 -1，排在任何真实位置之前，断言会静默通过。
+
+写完先把 bug 放回去跑一次，确认它真会红，再提交。
 
 ## 2. E2E
 

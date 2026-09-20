@@ -171,6 +171,39 @@ describe('Component Structure', () => {
 });
 ```
 
+Source-text assertions rot silently, so order and region checks go through
+`tests/sourceOrder.ts` (`expectOrder`, `sliceBetween`) rather than bare `indexOf`
+— a missing needle returns -1, which sorts before any real position and passes.
+
+#### Testing a Store-Driven Component
+
+Prefer this over a structural assertion when the component *decides* something.
+Set the store, render, assert what mounted. Stub the children so the test stays
+about the decision instead of dragging in their IPC — see
+`tests/unit/inspectorRouter.test.tsx` for the Inspector's subject routing.
+
+```tsx
+// mock.module is not hoisted: stub first, then import what you are testing.
+mock.module('../../apps/desktop/src/features/inspector/CommitPane', () => ({
+  CommitPane: ({ subject }: { subject: { oid: string } }) => (
+    <div data-testid="commit-pane">{subject.oid}</div>
+  ),
+}));
+
+const { Inspector } = await import('../../apps/desktop/src/features/inspector/Inspector');
+const { useGraph } = await import('../../apps/desktop/src/features/graph/store');
+
+it('hands a commit to the commit pane', () => {
+  useGraph.setState({ inspectorSubject: { kind: 'commit', oid } });
+  const view = render(<Inspector />);
+  expect(view.getByTestId('commit-pane')).toHaveTextContent(oid);
+});
+```
+
+Changing the store after mount needs `act()`, or React will not flush the update.
+A test like this is only worth writing if it fails when the logic breaks: reintroduce
+the bug once and watch it go red before you commit.
+
 ### Running Unit Tests
 
 ```bash
