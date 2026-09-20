@@ -13,7 +13,7 @@ The Preview described in this ADR’s first draft (Inspector stacked over Graph,
 
 Default on first launch is **Standard**. Preference persists in `angkorgit-ui` as `workspaceLayout`.
 
-Inspector behavior is unchanged: WIP → Working copy; selected commit → Commit details.
+Inspector behavior is unchanged: WIP → Working copy; selected commit → Commit details. That mapping was an inference from an empty selection, which stopped holding once [0024](./0024-preview-layout-mode.md) moved WIP off the Graph; [0025](./0025-inspector-subject-is-explicit.md) makes the subject explicit instead.
 
 Keyboard follows the semantic focus ownership model in [0015](./0015-semantic-workspace-focus.md).
 Standard and Preview change island geometry, so directional handoff follows the visible arrangement;

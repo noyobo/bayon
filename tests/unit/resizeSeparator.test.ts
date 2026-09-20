@@ -49,9 +49,7 @@ describe('resize Separators (#84)', () => {
 
   it('gives the terminal seam a single spacing owner', () => {
     const workspace = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
-    expect(workspace).toContain(
-      "'relative isolate h-full min-h-0 w-full px-island pt-island'",
-    );
+    expect(workspace).toContain("'relative isolate h-full min-h-0 w-full px-island pt-island'");
     expect(workspace).toContain("!terminalOpen && 'pb-island'");
     expect(workspace).toContain('<ResizeSeparator className="h-1.5" />');
     expect(workspace).not.toContain('w-full p-island');

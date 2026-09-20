@@ -31,7 +31,10 @@ describe('defaultBranchName', () => {
 
   it('ignores remotes-only main', () => {
     expect(
-      defaultBranchName([branch('feature', { isHead: true }), branch('origin/main', { isRemote: true })]),
+      defaultBranchName([
+        branch('feature', { isHead: true }),
+        branch('origin/main', { isRemote: true }),
+      ]),
     ).toBeNull();
   });
 });

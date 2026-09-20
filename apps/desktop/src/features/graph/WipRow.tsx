@@ -6,7 +6,6 @@ import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
-import { showChanges } from '@/features/ui/workspaceNavigation';
 import { modKey } from '@/shared/utils';
 import {
   contentInsetFor,
@@ -73,12 +72,9 @@ export function WipRow({
 
   if (counts.total === 0) return null;
 
+  // Only Standard paints this row (`graphHasWipRow`), so there is no Preview case here.
   const focusWorkingCopy = () => {
     const ui = useUi.getState();
-    if (ui.workspaceLayout === 'preview' && ui.previewSurface === 'history') {
-      showChanges();
-      return;
-    }
     select(null);
     if (!fileViewFollowsSubject(ui.fileView)) closeCenterDiff();
   };

@@ -12,7 +12,7 @@ describe('Graph inspector follows the commit cursor after idle', () => {
     const inspector = read('apps/desktop/src/features/inspector/Inspector.tsx');
     const row = read('apps/desktop/src/features/graph/GraphRow.tsx');
 
-    expect(store).toContain('inspectorOid: string | null');
+    expect(store).toContain('inspectorSubject: InspectorSubject');
     expect(store).toContain('select: (oid: string | null, mode?: FileViewFollowMode) => void');
     expect(store).toContain("select: (oid, mode = 'now') => {");
     expect(store).toContain('setSelection:');
@@ -20,7 +20,7 @@ describe('Graph inspector follows the commit cursor after idle', () => {
     expect(graph).toContain('g.select(next.oid, fileViewFollowMode(further != null))');
     expect(graph).toContain("useGraph.getState().setSelection(selectedOid, selectedOids, 'now')");
     expect(graph).not.toContain('useGraph.setState({ selectedOid');
-    expect(inspector).toContain('const inspectorOid = useGraph((s) => s.inspectorOid)');
+    expect(inspector).toContain('const subject = useGraph((s) => s.inspectorSubject)');
     expect(inspector).not.toContain('const selectedOid = useGraph((s) => s.selectedOid)');
     expect(row).not.toContain('transition-colors');
   });

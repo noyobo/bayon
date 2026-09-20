@@ -11,7 +11,7 @@ describe('ToggleButton', () => {
       'utf8',
     );
     const inspector = readFileSync(
-      join(root, 'apps/desktop/src/features/inspector/Inspector.tsx'),
+      join(root, 'apps/desktop/src/features/inspector/InspectorFileListTools.tsx'),
       'utf8',
     );
     const diff = readFileSync(join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'), 'utf8');

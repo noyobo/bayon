@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  EditableShell,
-  Input,
-  SearchInput,
-  Textarea,
-} from '../../packages/design-system/src';
+import { EditableShell, Input, SearchInput, Textarea } from '../../packages/design-system/src';
 
 describe('editable focus interface', () => {
   it('draws one focus frame around a compound editor', () => {

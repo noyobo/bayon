@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { StickyListHeader } from '../../apps/desktop/src/components/StickyListHeader';
 import {
   Button,
   DropdownMenuItem,
@@ -20,7 +21,6 @@ import {
   Textarea,
   ToggleButton,
 } from '../../packages/design-system/src';
-import { StickyListHeader } from '../../apps/desktop/src/components/StickyListHeader';
 
 afterEach(cleanup);
 

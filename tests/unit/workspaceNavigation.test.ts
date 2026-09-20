@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
   focusableRegions,
+  graphHasWipRow,
   graphShowsWip,
-  hideWorkingCopyChrome,
 } from '../../apps/desktop/src/features/ui/workspaceNavigation';
 
 describe('workspaceNavigation predicates', () => {
@@ -17,9 +17,10 @@ describe('workspaceNavigation predicates', () => {
     expect(focusableRegions('standard', 'changes')).toContain('graph');
   });
 
-  it('hides Working copy chrome only on Preview with no commit selected', () => {
-    expect(hideWorkingCopyChrome('preview', null)).toBe(true);
-    expect(hideWorkingCopyChrome('preview', 'abc')).toBe(false);
-    expect(hideWorkingCopyChrome('standard', null)).toBe(false);
+  it('paints the WIP row only in Standard, and only when dirty (#135)', () => {
+    expect(graphHasWipRow('standard', true)).toBe(true);
+    expect(graphHasWipRow('standard', false)).toBe(false);
+    expect(graphHasWipRow('preview', true)).toBe(false);
+    expect(graphHasWipRow('preview', false)).toBe(false);
   });
 });

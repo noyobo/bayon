@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { InputClearButton, SearchInput } from '../../packages/design-system/src';
 
 const root = join(import.meta.dir, '../..');

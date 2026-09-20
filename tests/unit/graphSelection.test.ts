@@ -20,9 +20,9 @@ const menuHandler = readFileSync(
 );
 
 describe('graph initial selection', () => {
-  it('selects HEAD only when the working tree is clean after history load', () => {
+  it('selects HEAD only when no working copy stands in for an empty selection', () => {
     expect(graphStore).toContain(
-      'if (get().selectedOid === null && !showsWip(useRepo.getState())) {',
+      'if (get().selectedOid === null && !showsWorkingCopy(subjectPlace())) {',
     );
     expect(graphStore).toContain(
       'const head = page.commits.find((c) => c.isHead) ?? page.commits[0];',

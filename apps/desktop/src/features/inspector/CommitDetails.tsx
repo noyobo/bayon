@@ -470,6 +470,8 @@ export function CommitDetails({
     commit.committer.email !== commit.author.email
       ? `Committed by ${commit.committer.name}`
       : undefined;
+  /** Nothing to read below the summary strip, so the message pane is a header only. */
+  const messageCollapsed = !commit.body?.trim() && tags.length === 0;
   const splitLayout = useDefaultLayout({
     id: 'angkorgit-commit-details',
     storage: localStorage,
@@ -640,14 +642,12 @@ export function CommitDetails({
         <ResizeSeparator className="h-px bg-border-subtle" aria-label="Resize commit message" />
         <Panel
           id="message"
-          defaultSize={commit.body?.trim() || tags.length > 0 ? '28%' : '32px'}
-          minSize={commit.body?.trim() || tags.length > 0 ? '16%' : '32px'}
-          className={cn(
-            'flex min-h-0 flex-col bg-surface-raised',
-            !commit.body?.trim() &&
-              tags.length === 0 &&
-              '!max-h-8 !grow-0 !basis-8 overflow-hidden',
-          )}
+          defaultSize={messageCollapsed ? '32px' : '28%'}
+          minSize={messageCollapsed ? '32px' : '16%'}
+          // The cap, not a class, is what collapses this: the saved layout is shared by
+          // every commit, and `defaultSize` only applies when there is none (#135).
+          maxSize={messageCollapsed ? '32px' : undefined}
+          className="flex min-h-0 flex-col bg-surface-raised"
         >
           <div className="flex h-8 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-subtle px-3">
             <Avatar name={commit.author.name} email={commit.author.email} size={20} />

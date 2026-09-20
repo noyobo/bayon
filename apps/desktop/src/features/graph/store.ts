@@ -4,12 +4,30 @@ import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { showsWip, useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
+import {
+  type InspectorSubject,
+  sameSubject,
+  showsWorkingCopy,
+  subjectForSelection,
+} from '@/features/ui/inspectorSubject';
 import { useUi } from '@/features/ui/store';
-import { graphShowsWip } from '@/features/ui/workspaceNavigation';
+import { graphHasWipRow } from '@/features/ui/workspaceNavigation';
 
 const PAGE_SIZE = 200;
 
 export const AUTO_SCOPE: GraphScope = { kind: 'auto' };
+
+/** Layout and dirt, the inputs that decide what an empty selection means. */
+function subjectPlace() {
+  const ui = useUi.getState();
+  return {
+    layout: ui.workspaceLayout,
+    surface: ui.previewSurface,
+    dirty: showsWip(useRepo.getState()),
+  };
+}
+
+const isStashOid = (oid: string) => useRepo.getState().stashes.some((s) => s.oid === oid);
 
 /**
  * Side-lane commits (not on HEAD's line) open MultiDiff; the current branch
@@ -71,7 +89,7 @@ interface GraphState {
   locatedOid: string | null;
   selectedOid: string | null;
   /** Inspector / Diff subject. Trails `selectedOid` on keyboard idle; click and → flush now. */
-  inspectorOid: string | null;
+  inspectorSubject: InspectorSubject;
   selectedOids: string[];
   layout: GraphLayout;
   lastPath: string | null;
@@ -188,7 +206,7 @@ export const useGraph = create<GraphState>((set, get) => {
     find: null,
     locatedOid: null,
     selectedOid: null,
-    inspectorOid: null,
+    inspectorSubject: { kind: 'none' },
     selectedOids: [],
     layout: new GraphLayout(),
     lastPath: null,
@@ -218,7 +236,7 @@ export const useGraph = create<GraphState>((set, get) => {
           total: null,
           error: null,
           selectedOid: null,
-          inspectorOid: null,
+          inspectorSubject: { kind: 'none' },
           selectedOids: [],
           scope: savedScope(path),
           find: null,
@@ -255,15 +273,11 @@ export const useGraph = create<GraphState>((set, get) => {
           loading: false,
           error: null,
         });
-        if (get().selectedOid === null && !showsWip(useRepo.getState())) {
-          const ui = useUi.getState();
-          const stayOnChanges =
-            !graphShowsWip(ui.workspaceLayout) && ui.previewSurface === 'changes';
-          if (!stayOnChanges) {
-            // HEAD first: on a branch that is behind, row 0 belongs to another ref.
-            const head = page.commits.find((c) => c.isHead) ?? page.commits[0];
-            get().select(head?.oid ?? null);
-          }
+        // Nothing selected and no working copy to stand in for it — land on a commit.
+        if (get().selectedOid === null && !showsWorkingCopy(subjectPlace())) {
+          // HEAD first: on a branch that is behind, row 0 belongs to another ref.
+          const head = page.commits.find((c) => c.isHead) ?? page.commits[0];
+          get().select(head?.oid ?? null);
         }
       } catch (error) {
         if (seq === requestSeq) set({ loading: false, error: errorText(error) });
@@ -415,9 +429,7 @@ export const useGraph = create<GraphState>((set, get) => {
     },
 
     selectHome: () => {
-      const hasWip =
-        graphShowsWip(useUi.getState().workspaceLayout) &&
-        (useRepo.getState().status?.files.length ?? 0) > 0;
+      const hasWip = graphHasWipRow(useUi.getState().workspaceLayout, showsWip(useRepo.getState()));
       get().select(hasWip ? null : (get().commits[0]?.oid ?? null));
       set({ pendingScrollIndex: 0 });
     },
@@ -456,23 +468,28 @@ export const useGraph = create<GraphState>((set, get) => {
 });
 
 function trailInspector(
-  get: () => { selectedOid: string | null; inspectorOid: string | null },
-  set: (partial: { inspectorOid: string | null }) => void,
+  get: () => { selectedOid: string | null; inspectorSubject: InspectorSubject },
+  set: (partial: { inspectorSubject: InspectorSubject }) => void,
   oid: string | null,
   mode: FileViewFollowMode,
 ) {
   inspectorFollow.follow(() => {
     if (get().selectedOid !== oid) return;
-    if (get().inspectorOid === oid) return;
-    set({ inspectorOid: oid });
+    // Read the place inside the idle window: status may have landed since the key.
+    const subject = subjectForSelection(oid, subjectPlace(), isStashOid);
+    if (sameSubject(get().inspectorSubject, subject)) return;
+    set({ inspectorSubject: subject });
   }, mode);
 }
 
 /** One real HEAD row, before `history_list` replaces it. Lane 0 is that commit. */
-export function seedGraphTip(path: string, tip: CommitInfo, selectOid: string | null): void {
+export function seedGraphTip(path: string, tip: CommitInfo): void {
   const layout = new GraphLayout(tip.oid);
   layout.add([tip]);
   loadedRefsKey = null;
+  // Same rule as `select` — the boot path must not carry its own (ADR-0019, ADR-0025).
+  const empty = subjectForSelection(null, subjectPlace(), isStashOid);
+  const onTip = empty.kind === 'none';
   useGraph.setState({
     commits: [tip],
     rows: layout.getRows(),
@@ -483,8 +500,8 @@ export function seedGraphTip(path: string, tip: CommitInfo, selectOid: string | 
     error: null,
     lastPath: path,
     layout,
-    selectedOid: selectOid,
-    inspectorOid: selectOid,
+    selectedOid: onTip ? tip.oid : null,
+    inspectorSubject: onTip ? { kind: 'commit', oid: tip.oid } : empty,
     selectedOids: [],
     pendingScrollIndex: null,
   });

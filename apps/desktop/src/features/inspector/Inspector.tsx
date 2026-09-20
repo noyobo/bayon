@@ -1,172 +1,46 @@
-import type { CommitFileInfo, CommitInfo } from '@angkorgit/core';
-import { Button, Hint, PaneEmpty, PaneHeader, Spinner } from '@angkorgit/design-system';
-import { Layers, X } from 'lucide-react';
-import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
-import { toast } from 'sonner';
-import { ipc } from '@/core/ipc';
+import { PaneEmpty } from '@angkorgit/design-system';
+import { GitCommitHorizontal } from 'lucide-react';
+import { useEffect } from 'react';
 import { useGraph } from '@/features/graph/store';
-import { useRepo } from '@/features/repository/store';
+import { subjectOid } from '@/features/ui/inspectorSubject';
 import { useUi } from '@/features/ui/store';
-import { fileViewFollowsSubject, followFileSubject } from '@/features/ui/workspace';
-import { hideWorkingCopyChrome as chromeHidden } from '@/features/ui/workspaceNavigation';
-import { InspectorFileListTools } from './InspectorFileListTools';
+import { followFileSubject } from '@/features/ui/workspace';
+import { CommitPane } from './CommitPane';
+import { InspectorShell } from './InspectorShell';
+import { WorkingCopyPane } from './WorkingCopyPane';
 
-const WorkingCopyPanel = lazy(() =>
-  import('@/features/commit/WorkingCopyPanel').then((m) => ({ default: m.WorkingCopyPanel })),
-);
-const CommitDetails = lazy(() =>
-  import('./CommitDetails').then((m) => ({ default: m.CommitDetails })),
-);
-
+/**
+ * Routes the Inspector column on the explicit subject (ADR-0025). Preview Changes
+ * mounts `WorkingCopyPane` directly from the layout, so it never reaches this switch.
+ */
 export function Inspector() {
-  const inspectorOid = useGraph((s) => s.inspectorOid);
-  const multiDiffOid = useUi((s) => s.multiDiff?.oid ?? null);
-  const inMultiDiff = !!inspectorOid && multiDiffOid === inspectorOid;
-  const repoPath = useRepo((s) => s.repo?.path);
-  const workspaceLayout = useUi((s) => s.workspaceLayout);
-  /** Preview Changes tabs own the Working copy chrome — skip the duplicate PaneHeader. */
-  const hideWorkingCopyChrome = chromeHidden(workspaceLayout, inspectorOid);
-
-  const [commit, setCommit] = useState<CommitInfo | null>(null);
-  const [diffs, setDiffs] = useState<CommitFileInfo[]>([]);
-  const [loadingDiffs, setLoadingDiffs] = useState(false);
-  const [commitError, setCommitError] = useState<string | null>(null);
-  const [diffsError, setDiffsError] = useState<string | null>(null);
-  const [retrySeq, setRetrySeq] = useState(0);
+  const subject = useGraph((s) => s.inspectorSubject);
+  const oid = subjectOid(subject);
 
   useEffect(() => {
-    if (!inspectorOid) {
-      const { fileView, closeCenterDiff, openCenterDiff } = useUi.getState();
-      const follow = followFileSubject(fileView, null);
-      if (follow.action === 'close') closeCenterDiff();
-      else if (follow.action === 'update') openCenterDiff({ path: follow.path, oid: follow.oid });
-    }
+    // Left a commit: Blame / File history keep the path, a Diff closes (ADR-0008).
+    if (oid !== null) return;
+    const { fileView, closeCenterDiff, openCenterDiff } = useUi.getState();
+    const follow = followFileSubject(fileView, null);
+    if (follow.action === 'close') closeCenterDiff();
+    else if (follow.action === 'update') openCenterDiff({ path: follow.path, oid: follow.oid });
+  }, [oid]);
 
-    if (!inspectorOid || !repoPath) {
-      setCommit(null);
-      setDiffs([]);
-      setCommitError(null);
-      setDiffsError(null);
-      return;
-    }
-    const local = useGraph.getState().commits.find((c) => c.oid === inspectorOid) ?? null;
-    setCommit(local);
-    setDiffs([]);
-    setCommitError(null);
-    setDiffsError(null);
-    setLoadingDiffs(true);
-    let cancelled = false;
-    if (!local) {
-      void ipc
-        .commitInfo(repoPath, inspectorOid)
-        .then((info) => {
-          if (!cancelled) setCommit(info);
-        })
-        .catch((error) => {
-          if (cancelled) return;
-          const message = String((error as { message?: string }).message ?? error);
-          toast.error(`Could not load commit: ${message}`);
-          setCommitError(message);
-        });
-    }
-    // MultiDiff owns the File dock — skip the Inspector file list fetch.
-    if (useUi.getState().multiDiff?.oid === inspectorOid) {
-      setLoadingDiffs(false);
-      return () => {
-        cancelled = true;
-      };
-    }
-    const stash = useRepo.getState().stashes.find((s) => s.oid === inspectorOid);
-    void (stash ? ipc.stashFiles(repoPath, stash.index) : ipc.commitFiles(repoPath, inspectorOid))
-      .then((result) => {
-        if (!cancelled) setDiffs(result);
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setDiffsError(String((error as { message?: string }).message ?? error));
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingDiffs(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [inspectorOid, repoPath, retrySeq, inMultiDiff]);
-
-  const retry = () => setRetrySeq((n) => n + 1);
-  const isStash = useRepo(
-    (s) => !!inspectorOid && s.stashes.some((entry) => entry.oid === inspectorOid),
-  );
-
-  return (
-    <aside className="flex h-full flex-col bg-transparent" aria-label="Inspector">
-      {!hideWorkingCopyChrome ? (
-        <PaneHeader>
-          <span className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
-            {commit || commitError ? (isStash ? 'Stash' : 'Commit') : 'Working copy'}
-          </span>
-          <div className="ml-auto flex items-center gap-0.5">
-            <InspectorFileListTools />
-            {(commit || commitError) && (
-              <Fragment>
-                <span className="mx-1 h-4 w-px bg-border-subtle" />
-                <Hint label="Back to working copy">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Back to working copy"
-                    onClick={() => {
-                      const ui = useUi.getState();
-                      useGraph.getState().select(null);
-                      if (!fileViewFollowsSubject(ui.fileView)) ui.closeCenterDiff();
-                    }}
-                  >
-                    <X className="size-3.5" />
-                  </Button>
-                </Hint>
-              </Fragment>
-            )}
-          </div>
-        </PaneHeader>
-      ) : null}
-
-      <div className="min-h-0 flex-1 overflow-hidden">
-        <Suspense
-          fallback={
-            <div className="flex h-full items-center justify-center">
-              <Spinner className="size-4" />
-            </div>
-          }
-        >
-          {inMultiDiff ? (
-            <PaneEmpty
-              icon={<Layers />}
-              title="Changes are in MultiDiff"
-              description="Every file from this commit is stacked in the File dock. Press Esc to close, or select a commit on the current branch for the usual file list."
-            />
-          ) : commit ? (
-            <CommitDetails
-              key={commit.oid}
-              commit={commit}
-              diffs={diffs}
-              loading={loadingDiffs}
-              error={diffsError}
-              onRetry={retry}
-            />
-          ) : commitError ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
-              <p className="text-xs text-danger [overflow-wrap:anywhere]">
-                Could not load commit: {commitError}
-              </p>
-              <Button variant="ghost" size="sm" onClick={retry}>
-                Retry
-              </Button>
-            </div>
-          ) : (
-            <WorkingCopyPanel />
-          )}
-        </Suspense>
-      </div>
-    </aside>
-  );
+  switch (subject.kind) {
+    case 'workingCopy':
+      return <WorkingCopyPane />;
+    case 'commit':
+    case 'stash':
+      return <CommitPane key={subject.oid} subject={subject} />;
+    case 'none':
+      return (
+        <InspectorShell>
+          <PaneEmpty
+            icon={<GitCommitHorizontal />}
+            title="No commit selected"
+            description="Pick a commit in the graph to see its message and files."
+          />
+        </InspectorShell>
+      );
+  }
 }

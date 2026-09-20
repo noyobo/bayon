@@ -110,7 +110,8 @@ describe('Commit Details tags', () => {
   it('uses commit metadata as the internal section header, not another island', () => {
     expect(source).toContain('className="h-px bg-border-subtle"');
     expect(source).toContain('aria-label="Resize commit message"');
-    expect(source).toContain('!max-h-8 !grow-0 !basis-8');
+    // A cap, not a class override: the saved split is shared by every commit (#135).
+    expect(source).toContain("maxSize={messageCollapsed ? '32px' : undefined}");
     expect(source.indexOf('<Avatar name={commit.author.name}')).toBeLessThan(
       source.indexOf('aria-label="Commit message"'),
     );

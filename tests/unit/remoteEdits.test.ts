@@ -1,12 +1,12 @@
+import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   draftsFromRemotes,
   emptyRemoteDraft,
   planRemoteEdits,
   remoteUrlProtocol,
 } from '@angkorgit/core';
-import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 const origin = { name: 'origin', url: 'git@github.com:demo/repo.git' };
 const upstream = { name: 'upstream', url: 'https://github.com/org/repo.git' };

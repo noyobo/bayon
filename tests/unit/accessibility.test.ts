@@ -445,7 +445,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     );
     expect(inspector).toContain('followFileSubject(fileView, null)');
     expect(inspector).not.toContain('followFileSubject(fileView, selectedOid)');
-    expect(inspector).toContain('const inspectorOid = useGraph((s) => s.inspectorOid)');
+    expect(inspector).toContain('const subject = useGraph((s) => s.inspectorSubject)');
     expect(graph).toContain(
       'if (ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return false;',
     );
@@ -594,15 +594,20 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain("event.key !== 'Escape'");
     expect(working).toContain('Cancel (Esc)');
 
-    const inspector = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/inspector/Inspector.tsx'),
+    const tools = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/inspector/InspectorFileListTools.tsx'),
       'utf8',
     );
-    expect(inspector.indexOf('pressed={fileTree}')).toBeLessThan(
-      inspector.indexOf('{(commit || commitError) && ('),
+    const commitPane = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitPane.tsx'),
+      'utf8',
     );
-    expect(inspector).toContain('onClick={() => setFileTree(!fileTree)}');
-    expect(inspector).not.toContain('<List className="size-3.5" />');
+    // File-list tools lead the Commit header; Back to working copy closes it.
+    expect(commitPane.indexOf('<InspectorFileListTools />')).toBeLessThan(
+      commitPane.indexOf('aria-label="Back to working copy"'),
+    );
+    expect(tools).toContain('onClick={() => setFileTree(!fileTree)}');
+    expect(tools).not.toContain('<List className="size-3.5" />');
   });
 
   it('status bar shows Cursor-style ahead/behind next to the branch and Fetches on click', () => {
@@ -740,7 +745,7 @@ describe('Accessibility - Pane empty states', () => {
     expect(panel).toContain('title="No diff to show"');
     expect(panel).toContain('The change may already be staged or resolved.');
     expect(read('features/ui/WorkspaceLayout.tsx')).toContain('Select a file to preview');
-    expect(read('features/inspector/Inspector.tsx')).toContain('Changes are in MultiDiff');
+    expect(read('features/inspector/CommitPane.tsx')).toContain('Changes are in MultiDiff');
   });
 });
 

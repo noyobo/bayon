@@ -67,8 +67,12 @@ The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Owns FlatD
 _Avoid_: DiffViewer remount key, item.index === 0 at call sites
 
 **Subject follow**:
-Delayed Inspector / File view after a list cursor moves (ADR-0008). Graph highlight (`selectedOid`) updates immediately; `inspectorOid` and the File view trail after idle (or now on click / edge row). Graph selection writes only through `select` / `setSelection`. Each list cursor owns a follower instance; the idle policy lives in one module.
+Delayed Inspector / File view after a list cursor moves (ADR-0008). Graph highlight (`selectedOid`) updates immediately; `inspectorSubject` and the File view trail after idle (or now on click / edge row). Graph selection writes only through `select` / `setSelection` — `seedGraphTip` included (ADR-0025). Each list cursor owns a follower instance; the idle policy lives in one module.
 _Avoid_: `setState({ selectedOid })` in Graph UI, a single global timer for every list
+
+**Inspector subject**:
+What the Inspector column shows, named rather than inferred: working copy, a commit, a stash, or nothing (ADR-0025). `showsWorkingCopy(layout, surface, dirty)` is the only place a layout decides what an empty selection means; `graphHasWipRow` separately decides whether the Graph paints a WIP row. Preview Changes mounts `WorkingCopyPane` by name, so no subject reaches that column.
+_Avoid_: `inspectorOid == null` as "the working copy", a layout check at each reader, one `Inspector` routing all three slots
 
 **Blame**:
 A File view: line authorship of the selected file at the Inspector's current subject — the Working copy, or a commit. A large file paints immediately, windowed the same way as Diff.

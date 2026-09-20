@@ -9,6 +9,16 @@ export function graphShowsWip(layout: WorkspaceLayoutMode): boolean {
   return layout !== 'preview';
 }
 
+/**
+ * Whether the Graph list renders a WIP row — it drives painting and the keyboard
+ * cursor. Not `showsWorkingCopy`, which answers what an empty selection *means*:
+ * Preview Changes is the working copy without any Graph row to stand for it.
+ * `dirty` is `showsWip(repo)`, so provisional boot dirt counts.
+ */
+export function graphHasWipRow(layout: WorkspaceLayoutMode, dirty: boolean): boolean {
+  return graphShowsWip(layout) && dirty;
+}
+
 /** Go to Panel destinations. Preview Changes has no Graph island. */
 export function focusableRegions(
   layout: WorkspaceLayoutMode,
@@ -19,14 +29,6 @@ export function focusableRegions(
     return regions.filter((region) => region !== 'graph');
   }
   return regions;
-}
-
-/** Preview Changes tabs own Working copy chrome. */
-export function hideWorkingCopyChrome(
-  layout: WorkspaceLayoutMode,
-  inspectorOid: string | null,
-): boolean {
-  return layout === 'preview' && inspectorOid == null;
 }
 
 function landOnChanges(): void {

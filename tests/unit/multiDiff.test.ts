@@ -24,7 +24,7 @@ describe('MultiDiff', () => {
       'utf8',
     );
     const inspector = readFileSync(
-      join(root, 'apps/desktop/src/features/inspector/Inspector.tsx'),
+      join(root, 'apps/desktop/src/features/inspector/CommitPane.tsx'),
       'utf8',
     );
 

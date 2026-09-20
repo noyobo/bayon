@@ -118,9 +118,9 @@ describe('first-frame work', () => {
     expect(page).toContain("from '@/features/editor/editorClose'");
     expect(page).toContain("from '@/features/commit/commitShortcut'");
     expect(page).not.toContain("from '@/features/commit/WorkingCopyPanel'");
-    const inspector = read('features/inspector/Inspector.tsx');
-    expect(inspector).toContain("import('@/features/commit/WorkingCopyPanel')");
-    expect(inspector).not.toContain("from '@/features/commit/WorkingCopyPanel'");
+    const pane = read('features/inspector/WorkingCopyPane.tsx');
+    expect(pane).toContain("import('@/features/commit/WorkingCopyPanel')");
+    expect(pane).not.toContain("from '@/features/commit/WorkingCopyPanel'");
     const chip = read('components/BranchChip.tsx');
     expect(chip).toContain("import('@/components/SwitchBranchPanel')");
     expect(chip).not.toContain("from '@/components/SwitchBranchPanel'");

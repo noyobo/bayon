@@ -89,5 +89,4 @@ describe('branch switching with uncommitted changes', () => {
     expect(canLeaveChangesOnCurrentBranch({ headBranch: null, isDetached: true })).toBe(false);
     expect(canLeaveChangesOnCurrentBranch({ headBranch: null, isDetached: false })).toBe(false);
   });
-
 });

@@ -87,13 +87,17 @@ describe('Preview layout mode', () => {
   });
 
   it('Preview Changes hides Working copy PaneHeader', () => {
-    const inspector = readFileSync(
-      join(root, 'apps/desktop/src/features/inspector/Inspector.tsx'),
+    const pane = readFileSync(
+      join(root, 'apps/desktop/src/features/inspector/WorkingCopyPane.tsx'),
       'utf8',
     );
-    expect(inspector).toContain('hideWorkingCopyChrome');
-    expect(inspector).toContain('chromeHidden');
-    expect(inspector).toContain('InspectorFileListTools');
+    expect(pane).toContain('showHeader = true');
+    expect(pane).toContain('InspectorFileListTools');
+    const layout = readFileSync(
+      join(root, 'apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
+      'utf8',
+    );
+    expect(layout).toContain('<WorkingCopyPane showHeader={false} />');
   });
 
   it('Preview Graph has no WIP row', () => {
@@ -101,10 +105,10 @@ describe('Preview layout mode', () => {
       join(root, 'apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
     );
-    expect(graph).toContain('graphShowsWip');
+    expect(graph).toContain('graphHasWipRow');
     expect(graph).toContain('{hasWip ? (');
     const store = readFileSync(join(root, 'apps/desktop/src/features/graph/store.ts'), 'utf8');
-    expect(store).toContain('graphShowsWip');
+    expect(store).toContain('graphHasWipRow');
   });
 
   it('menu and WIP route Preview surfaces', () => {
@@ -112,8 +116,10 @@ describe('Preview layout mode', () => {
     expect(menu).toContain('showChanges()');
     expect(menu).toContain('showHistory()');
     expect(menu).not.toContain("workspaceLayout === 'preview'");
+    // Only Standard paints the WIP row, so it carries no Preview branch of its own (#135).
     const wip = readFileSync(join(root, 'apps/desktop/src/features/graph/WipRow.tsx'), 'utf8');
-    expect(wip).toContain('showChanges()');
+    expect(wip).not.toContain("previewSurface === 'history'");
+    expect(wip).toContain('select(null)');
   });
 
   it('Go to Panel omits Graph on Preview Changes', () => {

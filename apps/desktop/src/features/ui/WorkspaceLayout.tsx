@@ -6,6 +6,7 @@ import { scheduleBootLayout } from '@/app/bootLayout';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { CommitGraph } from '@/features/graph/CommitGraph';
 import { Inspector } from '@/features/inspector/Inspector';
+import { WorkingCopyPane } from '@/features/inspector/WorkingCopyPane';
 import { loadTerminalPanel } from '@/features/terminal/preload';
 import { whenIdle } from '@/shared/idle';
 import { PreviewSurfaceTabs } from './PreviewSurfaceTabs';
@@ -298,8 +299,10 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
             <PreviewSurfaceTabs surface={previewSurface} />
             <div className="relative min-h-0 flex-1">
               {previewSurface === 'changes' ? (
+                // Named, not routed: this column is the working copy, so no subject can
+                // put a commit here (#135). The tabs above are its chrome.
                 <div className="h-full">
-                  <Inspector />
+                  <WorkingCopyPane showHeader={false} />
                 </div>
               ) : null}
               <Activity mode={previewSurface === 'history' ? 'visible' : 'hidden'}>

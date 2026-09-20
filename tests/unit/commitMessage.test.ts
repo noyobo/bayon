@@ -15,9 +15,9 @@ describe('commitInclusionState', () => {
     expect(commitInclusionState([file(null, 'modified')])).toBe(false);
     expect(commitInclusionState([file('modified', null)])).toBe(true);
     expect(commitInclusionState([file('modified', 'modified')])).toBe('indeterminate');
-    expect(
-      commitInclusionState([file('modified', null), file(null, 'untracked')]),
-    ).toBe('indeterminate');
+    expect(commitInclusionState([file('modified', null), file(null, 'untracked')])).toBe(
+      'indeterminate',
+    );
   });
 });
 
