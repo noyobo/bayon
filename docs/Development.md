@@ -25,7 +25,7 @@
 | Command | What it does |
 | --- | --- |
 | `pnpm install` | install all workspace deps |
-| `pnpm icons` | generate placeholder app icons (required once before `tauri dev`) |
+| `make logo` | generate app / Dock icons (PNG + icns + ico) |
 | `pnpm tauri:dev` | run the full desktop app (Vite + Rust, hot reload both sides) |
 | `pnpm dev` | frontend only, in the browser, on the built-in **demo dataset** |
 | `pnpm typecheck` | TypeScript across all packages |

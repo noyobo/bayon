@@ -20,7 +20,7 @@
 | 命令 | 做什么 |
 | --- | --- |
 | `bun install` | 装依赖 |
-| `bun icons` | 生成占位图标（第一次 `tauri:dev` 前跑一次） |
+| `make logo` | 生成 App / Dock 图标（PNG + icns + ico） |
 | `bun tauri:dev` | 完整桌面应用（前端 + Rust，两边热更新） |
 | `bun dev` | 只跑前端，浏览器里用 **demo 假数据** |
 | `bun typecheck` | 全仓库 TypeScript |

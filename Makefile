@@ -84,6 +84,11 @@ install-mac: ## Install built app to /Applications (macOS)
 
 ##@ Miscellaneous
 
-.PHONY: icons
-icons: ## Regenerate app icons from source
+.PHONY: logo
+logo: ## Generate app icons and refresh icns/ico
 	bun scripts/generate-icons.mjs
+	cp apps/desktop/src-tauri/icons/icon.png assets/bayon-icon.png
+	bun run --cwd apps/desktop tauri icon src-tauri/icons/icon.png
+
+.PHONY: icons
+icons: logo ## Same as logo

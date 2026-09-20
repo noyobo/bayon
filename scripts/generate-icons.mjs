@@ -2,7 +2,7 @@
 /**
  * Minimal Bayon app icon — three colors only.
  * dusk canvas · temple gold · cream tip
- * Run: bun run icons && cd apps/desktop && bunx tauri icon src-tauri/icons/icon.png
+ * Run: make logo
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -88,7 +88,7 @@ function sample(u, v, cornerRadius) {
 }
 
 const SS = 4;
-const CANVAS_SCALE = 0.88;
+const CANVAS_SCALE = 0.8;
 const CANVAS_PAD = (1 - CANVAS_SCALE) / 2;
 
 function pixel(x, y, size) {
@@ -141,4 +141,4 @@ for (const [name, size] of [
   writeFileSync(join(outDir, name), png(size, pixel));
   console.log(`generated icons/${name}`);
 }
-console.log('\nDone. Next: cd apps/desktop && bunx tauri icon src-tauri/icons/icon.png');
+console.log('generated PNG icons');

@@ -33,7 +33,7 @@
     "test:watch": "bun test ./tests/unit --watch",
     "test:e2e": "rstest tests/e2e/smoke.test.ts",
     "test:e2e:server": "bun --filter /desktop dev",
-    "icons": "bun scripts/generate-icons.mjs",
+    "icons": "make logo",
     "themes:generate": "bun scripts/generate-themes.ts",
     "prepare": "husky"
   },
