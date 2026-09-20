@@ -26,15 +26,17 @@
 | --- | --- |
 | `pnpm install` | install all workspace deps |
 | `make logo` | generate app / Dock icons (PNG + icns + ico) |
-| `pnpm tauri:dev` | run the full desktop app (Vite + Rust, hot reload both sides) |
-| `pnpm dev` | frontend only, in the browser, on the built-in **demo dataset** |
+| `make start` | full desktop app (Rspack + Rust, hot reload). Prunes coverage / old crate names; drops incremental over 1GB |
+| `make dev` | frontend only, in the browser, on the built-in **demo dataset** |
 | `pnpm typecheck` | TypeScript across all packages |
 | `pnpm test` / `pnpm test:watch` | unit tests (Vitest) |
 | `pnpm test:e2e` | Playwright against demo mode |
 | `cd apps/desktop/src-tauri && cargo test` | git engine integration tests (real temp repos) |
-| `pnpm tauri:build` | production bundles (.dmg/.msi/.deb/.AppImage) |
-| `pnpm release:mac` | build, then open the folder containing the .dmg |
-| `pnpm install:mac` | copy the built Bayon.app into /Applications and launch it |
+| `make build-app` | local `.app` with `--debug`, reuses `make start`'s `target/debug` |
+| `make release-mac` | ship: fat LTO + `.app` + DMG (separate `target/release`; slow even if deps did not change) |
+| `make install-mac` | copy the debug `.app` into /Applications and launch |
+| `make prune-target` | drop coverage leftovers, old crate names; incremental only if over 1GB |
+| `make clean-target` | delete `src-tauri/target` (full Rust rebuild next time) |
 | `pnpm website` | dev-server the marketing site (http://localhost:4321/) |
 | `pnpm website:build` / `pnpm website:preview` | build / preview the static site |
 | `pnpm website:images` | regenerate WebP screenshots + og.png from `docs/assets` |

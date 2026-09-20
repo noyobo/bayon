@@ -20,10 +20,10 @@
   "scripts": {
     "dev": "bun run --cwd apps/desktop dev",
     "tauri": "bun run --cwd apps/desktop tauri",
-    "tauri:dev": "bun run --cwd apps/desktop tauri dev",
+    "tauri:dev": "make start",
     "tauri:build": "make build-app",
-    "release:mac": "bun tauri:build && open apps/desktop/src-tauri/target/release/bundle/dmg",
-    "install:mac": "rm -rf /Applications/Bayon.app && ditto apps/desktop/src-tauri/target/release/bundle/macos/Bayon.app /Applications/Bayon.app && open -a /Applications/Bayon.app",
+    "release:mac": "make release-mac",
+    "install:mac": "make install-mac",
     "build": "bun run --filter '*' build",
     "format": "biome check --write --linter-enabled=false .",
     "format:check": "biome ci .",

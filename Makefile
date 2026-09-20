@@ -11,7 +11,7 @@ dev: ## Start frontend development server (Rspack HMR)
 	bun run --cwd apps/desktop dev
 
 .PHONY: start
-start: ## Start full Tauri development (hot reload)
+start: prune-target ## Full Tauri dev (prunes target junk first)
 	bun run --cwd apps/desktop tauri dev
 
 ##@ Quality
@@ -59,27 +59,56 @@ build: ## Build frontend packages
 	bun run --filter '*' build
 
 SIGN_KEY := $(HOME)/.tauri/angkorgit.key
+CARGO_TARGET := apps/desktop/src-tauri/target
+# rustc leaves old incremental hashes forever. Cap, do not wipe every start.
+INCREMENTAL_MAX_MB := 1024
 
-.PHONY: build-app
-build-app: ## Build Tauri app (signing-aware, local install)
+.PHONY: prune-target
+prune-target: ## Drop coverage junk, leftover crate names, oversized incremental
+	@rm -rf $(CARGO_TARGET)/llvm-cov $(CARGO_TARGET)/llvm-cov-target
+	@rm -f $(CARGO_TARGET)/debug/angkorgit $(CARGO_TARGET)/release/angkorgit
+	@rm -f $(CARGO_TARGET)/debug/libangkorgit_lib.* $(CARGO_TARGET)/release/libangkorgit_lib.*
+	@rm -rf $(CARGO_TARGET)/debug/build/angkorgit-* $(CARGO_TARGET)/release/build/angkorgit-*
+	@rm -f $(CARGO_TARGET)/debug/deps/*angkorgit* $(CARGO_TARGET)/release/deps/*angkorgit*
+	@for d in $(CARGO_TARGET)/debug/incremental $(CARGO_TARGET)/release/incremental; do \
+		if [ -d "$$d" ]; then \
+			mb=$$(du -sm "$$d" | cut -f1); \
+			if [ "$$mb" -gt $(INCREMENTAL_MAX_MB) ]; then \
+				echo "prune-target: dropping $$d ($${mb}MB)"; \
+				rm -rf "$$d"; \
+			fi; \
+		fi; \
+	done
+
+.PHONY: clean-target
+clean-target: ## Delete the Cargo target dir (full rebuild next time)
+	rm -rf $(CARGO_TARGET)
+
+.PHONY: _tauri-build
+_tauri-build:
 ifeq ($(TAURI_SIGNING_PRIVATE_KEY)$(wildcard $(SIGN_KEY)),)
-	bun run --cwd apps/desktop tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+	bun run --cwd apps/desktop tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}' $(TAURI_ARGS)
 else
 	TAURI_SIGNING_PRIVATE_KEY="$${TAURI_SIGNING_PRIVATE_KEY:-$$(cat $(SIGN_KEY))}" \
 	TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$${TAURI_SIGNING_PRIVATE_KEY_PASSWORD-}" \
-	bun run --cwd apps/desktop tauri build
+	bun run --cwd apps/desktop tauri build $(TAURI_ARGS)
 endif
+
+.PHONY: build-app
+build-app: prune-target ## Local .app from the debug cache (no LTO, no DMG)
+	$(MAKE) _tauri-build TAURI_ARGS='--debug --bundles app'
 
 ##@ Release (macOS)
 
 .PHONY: release-mac
-release-mac: build-app ## Build app and open DMG folder (macOS)
-	open apps/desktop/src-tauri/target/release/bundle/dmg
+release-mac: prune-target ## Fat LTO + .app + DMG, then open the folder
+	$(MAKE) _tauri-build TAURI_ARGS='--bundles app,dmg'
+	open $(CARGO_TARGET)/release/bundle/dmg
 
 .PHONY: install-mac
-install-mac: ## Install built app to /Applications (macOS)
+install-mac: ## Install the local debug .app to /Applications
 	rm -rf /Applications/Bayon.app
-	ditto apps/desktop/src-tauri/target/release/bundle/macos/Bayon.app /Applications/Bayon.app
+	ditto $(CARGO_TARGET)/debug/bundle/macos/Bayon.app /Applications/Bayon.app
 	open -a /Applications/Bayon.app
 
 ##@ Miscellaneous

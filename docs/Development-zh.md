@@ -21,15 +21,17 @@
 | --- | --- |
 | `bun install` | 装依赖 |
 | `make logo` | 生成 App / Dock 图标（PNG + icns + ico） |
-| `bun tauri:dev` | 完整桌面应用（前端 + Rust，两边热更新） |
-| `bun dev` | 只跑前端，浏览器里用 **demo 假数据** |
+| `make start` | 完整桌面应用（前端 + Rust 热更新）。启动前清 coverage / 旧 crate，incremental 超过 1GB 才丢掉 |
+| `make dev` | 只跑前端，浏览器里用 **demo 假数据** |
 | `bun typecheck` | 全仓库 TypeScript |
 | `bun test` / `bun test --watch` | 单元测试（`bun:test`，不是 Vitest） |
 | `bun test:e2e` | E2E（rstest + Playwright，要对着生产包） |
 | `cd apps/desktop/src-tauri && cargo test` | git 引擎集成测试（真临时仓库） |
-| `bun tauri:build` | 生产包（.dmg / .msi / .deb / .AppImage） |
-| `bun release:mac` | 打包并打开 .dmg 所在目录 |
-| `bun install:mac` | 拷到 `/Applications` 并启动 |
+| `make build-app` | 本地 `.app`，`--debug`，复用 `make start` 的 `target/debug` |
+| `make release-mac` | 发版：fat LTO + `.app` + DMG（另一份 `target/release`，依赖没变也会慢） |
+| `make install-mac` | 把 debug `.app` 拷到 `/Applications` 并启动 |
+| `make prune-target` | 清 coverage 残留、旧 crate 名；incremental 超过 1GB 才删 |
+| `make clean-target` | 删掉 `src-tauri/target`（下次 Rust 全量重编） |
 
 ## Demo 模式
 

@@ -43,6 +43,8 @@ objc2 = "0.6"
 objc2-app-kit = "0.3"
 objc2-foundation = "0.3"
 
+# Ship profile (`make release-mac` only). Local install uses `tauri build --debug`
+# so it reuses `make start`'s target/debug cache.
 [profile.release]
 codegen-units = 1
 lto = true
