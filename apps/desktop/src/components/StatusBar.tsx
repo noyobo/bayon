@@ -15,7 +15,6 @@ import {
   GitBranch,
   GitPullRequest,
   PanelLeft,
-  PanelsRightBottom,
   Pencil,
   RefreshCw,
   Settings,
@@ -30,7 +29,7 @@ import { fetchOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { enterDesktop } from '@/features/ui/workspaceNavigation';
+import { enterPreview } from '@/features/ui/workspaceNavigation';
 import {
   autoFetchPeriodLabel,
   capCount,
@@ -252,26 +251,9 @@ export function StatusBar() {
           )}
           aria-label="Preview layout"
           aria-pressed={workspaceLayout === 'preview'}
-          onClick={() => setWorkspaceLayout('preview')}
-        >
-          <PanelsRightBottom className="size-3" />
-        </button>
-      </Hint>
-      <Hint
-        triggerClassName="shrink-0"
-        label={workspaceLayout === 'desktop' ? 'Reset layout' : 'Desktop layout'}
-      >
-        <button
-          type="button"
-          className={cn(
-            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
-            workspaceLayout === 'desktop' && 'text-primary',
-          )}
-          aria-label="Desktop layout"
-          aria-pressed={workspaceLayout === 'desktop'}
           onClick={() => {
-            if (useUi.getState().workspaceLayout === 'desktop') setWorkspaceLayout('desktop');
-            else enterDesktop();
+            if (useUi.getState().workspaceLayout === 'preview') setWorkspaceLayout('preview');
+            else enterPreview();
           }}
         >
           <PanelLeft className="size-3" />

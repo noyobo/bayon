@@ -73,8 +73,8 @@ function PanelsDialogBody() {
   }, [panelsOpen]);
 
   const workspaceLayout = useUi((s) => s.workspaceLayout);
-  const desktopSurface = useUi((s) => s.desktopSurface);
-  const hideGraphFocus = !focusableRegions(workspaceLayout, desktopSurface).includes('graph');
+  const previewSurface = useUi((s) => s.previewSurface);
+  const hideGraphFocus = !focusableRegions(workspaceLayout, previewSurface).includes('graph');
 
   const panels: PanelEntry[] = [
     {

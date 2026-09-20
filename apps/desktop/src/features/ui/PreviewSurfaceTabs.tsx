@@ -1,21 +1,21 @@
 import { cn, PaneHeader } from '@angkorgit/design-system';
 import { useRepo } from '@/features/repository/store';
-import { type DesktopSurface } from './store';
+import { type PreviewSurface } from './store';
 import { showChanges, showHistory } from './workspaceNavigation';
 
-const SURFACES: { id: DesktopSurface; label: string }[] = [
+const SURFACES: { id: PreviewSurface; label: string }[] = [
   { id: 'changes', label: 'CHANGES' },
   { id: 'history', label: 'HISTORY' },
 ];
 
 /** Changes / History tablist — full-width 50/50; one underline slides between tabs. */
-export function DesktopSurfaceTabs({ surface }: { surface: DesktopSurface }) {
+export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
   const changeCount = useRepo((s) => s.status?.files.length ?? 0);
   const activeIndex = SURFACES.findIndex((t) => t.id === surface);
 
   return (
     <PaneHeader className="gap-0 p-0">
-      <div role="tablist" aria-label="Desktop surface" className="relative flex w-full">
+      <div role="tablist" aria-label="Preview surface" className="relative flex w-full">
         <span
           aria-hidden
           className="pointer-events-none absolute bottom-0 left-0 h-px w-1/2 bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none"
@@ -29,7 +29,7 @@ export function DesktopSurfaceTabs({ surface }: { surface: DesktopSurface }) {
               key={tab.id}
               type="button"
               role="tab"
-              id={`desktop-tab-${tab.id}`}
+              id={`preview-tab-${tab.id}`}
               aria-selected={selected}
               tabIndex={selected ? 0 : -1}
               className={cn(
@@ -52,7 +52,7 @@ export function DesktopSurfaceTabs({ surface }: { surface: DesktopSurface }) {
                 if (next.id === 'changes') showChanges();
                 else showHistory();
                 requestAnimationFrame(() => {
-                  document.getElementById(`desktop-tab-${next.id}`)?.focus();
+                  document.getElementById(`preview-tab-${next.id}`)?.focus();
                 });
               }}
             >

@@ -4,16 +4,16 @@ import { join } from 'node:path';
 
 const root = join(import.meta.dir, '../..');
 
-describe('Desktop layout mode', () => {
-  it('store accepts desktop mode and session surface defaults to Changes', () => {
+describe('Preview layout mode', () => {
+  it('store has two layouts and the session surface defaults to Changes', () => {
     const store = readFileSync(join(root, 'apps/desktop/src/features/ui/store.ts'), 'utf8');
-    expect(store).toContain("export type WorkspaceLayoutMode = 'standard' | 'preview' | 'desktop'");
-    expect(store).toContain("export type DesktopSurface = 'changes' | 'history'");
-    expect(store).toContain("desktopSurface: 'changes'");
-    expect(store).toContain('desktopHistoryOid: null');
-    expect(store).toContain("workspaceLayout === 'desktop'");
-    expect(store).toContain("desktopSurface: 'changes' as const");
-    expect(store).not.toContain('desktopSurface: state.desktopSurface');
+    expect(store).toContain("export type WorkspaceLayoutMode = 'standard' | 'preview'");
+    expect(store).toContain("export type PreviewSurface = 'changes' | 'history'");
+    expect(store).toContain("previewSurface: 'changes'");
+    expect(store).toContain('previewHistoryOid: null');
+    expect(store).toContain("workspaceLayout === 'preview'");
+    expect(store).toContain("previewSurface: 'changes' as const");
+    expect(store).not.toContain('previewSurface: state.previewSurface');
   });
 
   it('WorkspaceLayout paints Changes (2-col) and History (3-col) with shared left width', () => {
@@ -22,19 +22,22 @@ describe('Desktop layout mode', () => {
       'utf8',
     );
     expect(layout).toContain('import { Activity');
-    expect(layout).toContain('angkorgit-desktop-cols-v1');
-    expect(layout).toContain('angkorgit-desktop-history-right-v1');
-    expect(layout).toContain('DesktopSurfaceTabs');
-    expect(layout).toContain("workspaceLayout === 'desktop'");
-    expect(layout).toContain("mode={desktopSurface === 'history' ? 'visible' : 'hidden'}");
-    expect(layout).toContain('DESKTOP_LEFT_MIN_PX = 320');
-    expect(layout).toContain('data-desktop-surface=');
-    expect(layout).toContain('<DesktopSurfaceTabs surface={desktopSurface} />');
+    expect(layout).toContain('angkorgit-preview-cols-v2');
+    expect(layout).toContain('angkorgit-preview-history-right-v1');
+    expect(layout).toContain('PreviewSurfaceTabs');
+    expect(layout).toContain("workspaceLayout === 'preview'");
+    expect(layout).toContain("mode={previewSurface === 'history' ? 'visible' : 'hidden'}");
+    expect(layout).toContain('PREVIEW_LEFT_MIN_PX = 320');
+    expect(layout).toContain('data-preview-surface=');
+    expect(layout).toContain('<PreviewSurfaceTabs surface={previewSurface} />');
+    // The Inspector-over-Graph Preview is gone; Standard is the only other shape.
+    expect(layout).not.toContain('angkorgit-preview-left-v1');
+    expect(layout).not.toContain('previewLeftRef');
   });
 
-  it('DesktopSurfaceTabs is a Changes / History tablist with count badge', () => {
+  it('PreviewSurfaceTabs is a Changes / History tablist with count badge', () => {
     const tabs = readFileSync(
-      join(root, 'apps/desktop/src/features/ui/DesktopSurfaceTabs.tsx'),
+      join(root, 'apps/desktop/src/features/ui/PreviewSurfaceTabs.tsx'),
       'utf8',
     );
     expect(tabs).toContain('role="tablist"');
@@ -64,7 +67,7 @@ describe('Desktop layout mode', () => {
     expect(discardAt).toBeGreaterThan(toolsAt);
   });
 
-  it('Desktop Changes hides Working copy PaneHeader', () => {
+  it('Preview Changes hides Working copy PaneHeader', () => {
     const inspector = readFileSync(
       join(root, 'apps/desktop/src/features/inspector/Inspector.tsx'),
       'utf8',
@@ -74,7 +77,7 @@ describe('Desktop layout mode', () => {
     expect(inspector).toContain('InspectorFileListTools');
   });
 
-  it('Desktop Graph has no WIP row', () => {
+  it('Preview Graph has no WIP row', () => {
     const graph = readFileSync(
       join(root, 'apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
@@ -85,16 +88,16 @@ describe('Desktop layout mode', () => {
     expect(store).toContain('graphShowsWip');
   });
 
-  it('menu and WIP route Desktop surfaces', () => {
+  it('menu and WIP route Preview surfaces', () => {
     const menu = readFileSync(join(root, 'apps/desktop/src/features/menu/menuHandler.ts'), 'utf8');
     expect(menu).toContain('showChanges()');
     expect(menu).toContain('showHistory()');
-    expect(menu).not.toContain("workspaceLayout === 'desktop'");
+    expect(menu).not.toContain("workspaceLayout === 'preview'");
     const wip = readFileSync(join(root, 'apps/desktop/src/features/graph/WipRow.tsx'), 'utf8');
     expect(wip).toContain('showChanges()');
   });
 
-  it('Go to Panel omits Graph on Desktop Changes', () => {
+  it('Go to Panel omits Graph on Preview Changes', () => {
     const panels = readFileSync(join(root, 'apps/desktop/src/components/PanelsDialog.tsx'), 'utf8');
     expect(panels).toContain('hideGraphFocus');
     expect(panels).toContain('focusableRegions');

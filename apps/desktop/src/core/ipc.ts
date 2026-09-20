@@ -124,7 +124,7 @@ export async function saveWindowChrome(chrome: {
 export async function saveWindowLayout(layout: {
   mode: 'standard' | 'preview';
   standard?: { graph: number; inspector: number; diff: number };
-  preview?: { left: number; diff: number; inspector: number; graph: number };
+  preview?: { left: number; right: number; historyInspector: number; historyDiff: number };
   terminal?: { open: boolean; main: number; terminal: number };
 }): Promise<void> {
   if (!isTauri()) return;

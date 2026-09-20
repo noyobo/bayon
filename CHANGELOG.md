@@ -8,7 +8,7 @@ All notable changes to AngKorGit are documented here. The format follows
 
 ### Added
 
-- **Desktop layout mode (Changes / History).** StatusBar third icon (`PanelLeft`): GitHub Desktop–style sidebar tabs. **Changes** is Working copy | File view (WIP lives here, not on the Graph). **History** reuses the three-column Graph | Inspector | File view, without a WIP row. Entering the layout always lands on Changes (#132).
+- **Preview layout is now Changes / History.** StatusBar second icon (`PanelLeft`): GitHub Desktop–style sidebar tabs. **Changes** is Working copy | File view (WIP lives here, not on the Graph). **History** reuses the three-column Graph | Inspector | File view, without a WIP row. Entering the layout always lands on Changes. The old Preview shape (Inspector stacked over Graph) is gone — the workspace has two layouts (#132).
 
 - **Settings can hide the Working Copy commit box.** Appearance → Commit box (on by default). Turn it off for more file-list space; Amend, empty commit, and merge still open the box when those modes need it. ⌘K → Commit box… opens the same form in a dialog; the WIP message button and ⌘G do the same when the inline box is hidden (#131).
 

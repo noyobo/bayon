@@ -24,7 +24,7 @@ export function Inspector() {
   const inMultiDiff = !!inspectorOid && multiDiffOid === inspectorOid;
   const repoPath = useRepo((s) => s.repo?.path);
   const workspaceLayout = useUi((s) => s.workspaceLayout);
-  /** Desktop Changes tabs own the Working copy chrome — skip the duplicate PaneHeader. */
+  /** Preview Changes tabs own the Working copy chrome — skip the duplicate PaneHeader. */
   const hideWorkingCopyChrome = chromeHidden(workspaceLayout, inspectorOid);
 
   const [commit, setCommit] = useState<CommitInfo | null>(null);

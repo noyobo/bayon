@@ -258,7 +258,7 @@ export const useGraph = create<GraphState>((set, get) => {
         if (get().selectedOid === null && !showsWip(useRepo.getState())) {
           const ui = useUi.getState();
           const stayOnChanges =
-            !graphShowsWip(ui.workspaceLayout) && ui.desktopSurface === 'changes';
+            !graphShowsWip(ui.workspaceLayout) && ui.previewSurface === 'changes';
           if (!stayOnChanges) {
             // HEAD first: on a branch that is behind, row 0 belongs to another ref.
             const head = page.commits.find((c) => c.isHead) ?? page.commits[0];

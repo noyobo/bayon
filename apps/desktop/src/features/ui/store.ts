@@ -11,10 +11,10 @@ export type CenterDiffTarget = FileViewTarget;
 
 export type DiffViewMode = 'inline' | 'split';
 
-export type WorkspaceLayoutMode = 'standard' | 'preview' | 'desktop';
+export type WorkspaceLayoutMode = 'standard' | 'preview';
 
-/** Changes / History tab inside Desktop layout — session-only; always starts on Changes. */
-export type DesktopSurface = 'changes' | 'history';
+/** Changes / History tab inside Preview layout — session-only; always starts on Changes. */
+export type PreviewSurface = 'changes' | 'history';
 
 /** Graph commit author: muted name after the message, or Gravatar on the left. */
 export type GraphAuthorMode = 'text' | 'avatar';
@@ -161,14 +161,14 @@ interface UiState {
   graphFocusSeq: number;
   commitSummaryFocusSeq: number;
   commitBoxHeight: number | null;
-  /** Standard = Graph|Inspector|Diff; Preview = Inspector-over-Graph | Diff; Desktop = Changes/History. */
+  /** Standard = Graph|Inspector|Diff; Preview = Changes / History tabs. */
   workspaceLayout: WorkspaceLayoutMode;
   /** Session-only: clicking the active layout requests its default panel proportions. */
   workspaceLayoutResetRequest: { mode: WorkspaceLayoutMode } | null;
-  /** Session-only Desktop tab; not persisted — reload / enter Desktop always Changes. */
-  desktopSurface: DesktopSurface;
+  /** Session-only Preview tab; not persisted — reload / enter Preview always Changes. */
+  previewSurface: PreviewSurface;
   /** Session-only: last History commit so Changes → History can restore selection. */
-  desktopHistoryOid: string | null;
+  previewHistoryOid: string | null;
   /** Graph author as muted text after the message, or avatar left of the message. */
   graphAuthorMode: GraphAuthorMode;
   /** Which refs the Graph walks, per repository path — Cursor keeps this per repo too. */
@@ -283,8 +283,8 @@ export const useUi = create<UiState>()(
       commitBoxHeight: null,
       workspaceLayout: 'standard',
       workspaceLayoutResetRequest: null,
-      desktopSurface: 'changes',
-      desktopHistoryOid: null,
+      previewSurface: 'changes',
+      previewHistoryOid: null,
       graphAuthorMode: 'avatar',
       graphScopes: {},
       reorderMode: false,
@@ -407,8 +407,8 @@ export const useUi = create<UiState>()(
         set((s) =>
           s.workspaceLayout === workspaceLayout
             ? { workspaceLayoutResetRequest: { mode: workspaceLayout } }
-            : workspaceLayout === 'desktop'
-              ? { workspaceLayout, desktopSurface: 'changes' as const }
+            : workspaceLayout === 'preview'
+              ? { workspaceLayout, previewSurface: 'changes' as const }
               : { workspaceLayout },
         ),
       setFileTree: (fileTree) => set({ fileTree }),

@@ -129,7 +129,7 @@ const PREVIEW_COLUMNS = {
 export function CommitGraph() {
   const repo = useRepo((s) => s.repo);
   const workspaceLayout = useUi((s) => s.workspaceLayout);
-  /** Desktop layout parks WIP on the Changes tab — Graph has no WIP row. */
+  /** Preview layout parks WIP on the Changes tab — Graph has no WIP row. */
   const hasWip = useRepo(showsWip) && graphShowsWip(workspaceLayout);
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);

@@ -75,7 +75,7 @@ export function WipRow({
 
   const focusWorkingCopy = () => {
     const ui = useUi.getState();
-    if (ui.workspaceLayout === 'desktop' && ui.desktopSurface === 'history') {
+    if (ui.workspaceLayout === 'preview' && ui.previewSurface === 'history') {
       showChanges();
       return;
     }

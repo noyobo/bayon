@@ -6,21 +6,20 @@ import {
 } from '../../apps/desktop/src/features/ui/workspaceNavigation';
 
 describe('workspaceNavigation predicates', () => {
-  it('Graph shows WIP except in Desktop layout', () => {
+  it('Graph shows WIP in Standard, never in Preview', () => {
     expect(graphShowsWip('standard')).toBe(true);
-    expect(graphShowsWip('preview')).toBe(true);
-    expect(graphShowsWip('desktop')).toBe(false);
+    expect(graphShowsWip('preview')).toBe(false);
   });
 
-  it('Desktop Changes omits Graph from focus regions', () => {
-    expect(focusableRegions('desktop', 'changes')).not.toContain('graph');
-    expect(focusableRegions('desktop', 'history')).toContain('graph');
+  it('Preview Changes omits Graph from focus regions', () => {
+    expect(focusableRegions('preview', 'changes')).not.toContain('graph');
+    expect(focusableRegions('preview', 'history')).toContain('graph');
     expect(focusableRegions('standard', 'changes')).toContain('graph');
   });
 
-  it('hides Working copy chrome only on Desktop with no commit selected', () => {
-    expect(hideWorkingCopyChrome('desktop', null)).toBe(true);
-    expect(hideWorkingCopyChrome('desktop', 'abc')).toBe(false);
+  it('hides Working copy chrome only on Preview with no commit selected', () => {
+    expect(hideWorkingCopyChrome('preview', null)).toBe(true);
+    expect(hideWorkingCopyChrome('preview', 'abc')).toBe(false);
     expect(hideWorkingCopyChrome('standard', null)).toBe(false);
   });
 });

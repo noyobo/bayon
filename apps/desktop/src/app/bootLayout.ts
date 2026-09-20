@@ -4,20 +4,17 @@ import { whenIdle } from '@/shared/idle';
 export const BOOT_LAYOUT_KEY = 'angkorgit-boot-layout';
 
 const STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-standard-cols-v1';
-const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v1';
-const PREVIEW_LEFT_KEY = 'react-resizable-panels:angkorgit-preview-left-v1';
-const DESKTOP_COLS_KEY = 'react-resizable-panels:angkorgit-desktop-cols-v1';
-const DESKTOP_HISTORY_RIGHT_KEY = 'react-resizable-panels:angkorgit-desktop-history-right-v1';
+const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v2';
+const PREVIEW_HISTORY_RIGHT_KEY = 'react-resizable-panels:angkorgit-preview-history-right-v1';
 const MAIN_KEY = 'react-resizable-panels:angkorgit-preview-v3';
 
-export type BootLayoutMode = 'standard' | 'preview' | 'desktop';
+export type BootLayoutMode = 'standard' | 'preview';
 
 export type BootLayoutStamp = {
   mode: BootLayoutMode;
   standard?: { graph: number; inspector: number; diff: number };
-  preview?: { left: number; diff: number; inspector: number; graph: number };
   /** Shared left|right shell; cold start always paints Changes two plates. */
-  desktop?: {
+  preview?: {
     left: number;
     right: number;
     historyInspector: number;
@@ -60,19 +57,11 @@ export function collectBootLayout(mode: BootLayoutMode, terminalOpen: boolean): 
     inspector: 24,
     diff: 48,
   }) as BootLayoutStamp['standard'];
-  const previewCols = pick(readPanelMap(PREVIEW_COLS_KEY), ['left', 'diff'], {
-    left: 20,
-    diff: 80,
-  });
-  const previewLeft = pick(readPanelMap(PREVIEW_LEFT_KEY), ['inspector', 'graph'], {
-    inspector: 70,
-    graph: 30,
-  });
-  const desktopCols = pick(readPanelMap(DESKTOP_COLS_KEY), ['left', 'right'], {
+  const previewCols = pick(readPanelMap(PREVIEW_COLS_KEY), ['left', 'right'], {
     left: 32,
     right: 68,
   });
-  const desktopHistoryRight = pick(readPanelMap(DESKTOP_HISTORY_RIGHT_KEY), ['inspector', 'diff'], {
+  const previewHistoryRight = pick(readPanelMap(PREVIEW_HISTORY_RIGHT_KEY), ['inspector', 'diff'], {
     inspector: 32,
     diff: 68,
   });
@@ -82,15 +71,9 @@ export function collectBootLayout(mode: BootLayoutMode, terminalOpen: boolean): 
     standard,
     preview: {
       left: previewCols.left,
-      diff: previewCols.diff,
-      inspector: previewLeft.inspector,
-      graph: previewLeft.graph,
-    },
-    desktop: {
-      left: desktopCols.left,
-      right: desktopCols.right,
-      historyInspector: desktopHistoryRight.inspector,
-      historyDiff: desktopHistoryRight.diff,
+      right: previewCols.right,
+      historyInspector: previewHistoryRight.inspector,
+      historyDiff: previewHistoryRight.diff,
     },
     terminal: terminalOpen
       ? { open: true, main: main.main, terminal: main.terminal }
@@ -122,9 +105,7 @@ export function readBootLayout(): BootLayoutStamp | null {
     const raw = localStorage.getItem(BOOT_LAYOUT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as BootLayoutStamp;
-    if (parsed?.mode !== 'standard' && parsed?.mode !== 'preview' && parsed?.mode !== 'desktop') {
-      return null;
-    }
+    if (parsed?.mode !== 'standard' && parsed?.mode !== 'preview') return null;
     return parsed;
   } catch {
     return null;

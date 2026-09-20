@@ -79,13 +79,6 @@
         display: flex;
         gap: 6px;
       }
-      #boot-shell .boot-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        min-width: 0;
-        min-height: 0;
-      }
       #boot-shell .boot-island {
         min-width: 0;
         min-height: 0;
@@ -191,12 +184,7 @@
             layout = null;
           }
         }
-        if (
-          !layout ||
-          (layout.mode !== 'standard' &&
-            layout.mode !== 'preview' &&
-            layout.mode !== 'desktop')
-        ) {
+        if (!layout || (layout.mode !== 'standard' && layout.mode !== 'preview')) {
           layout = { mode: 'standard', standard: { graph: 28, inspector: 24, diff: 48 } };
         }
 
@@ -354,26 +342,11 @@
 
             var graphPlate;
             if (layout.mode === 'preview') {
-              var p = layout.preview || { left: 20, diff: 80, inspector: 70, graph: 30 };
-              var left = document.createElement('div');
-              left.setAttribute('class', 'boot-stack');
-              left.style.flex = String(p.left);
-              left.appendChild(plate(String(p.inspector)));
-              graphPlate = plate(String(p.graph));
-              left.appendChild(graphPlate);
-              cols.appendChild(left);
-              cols.appendChild(plate(String(p.diff)));
-            } else if (layout.mode === 'desktop') {
-              // Desktop cold start always paints Changes (Working copy | Diff), not History.
+              // Preview cold start always paints Changes (Working copy | Diff), not History.
               // No Graph tip row — Changes plates stay empty until React (ADR-0024).
-              var d = layout.desktop || {
-                left: 32,
-                right: 68,
-                changesLeft: 32,
-                changesDiff: 68,
-              };
-              cols.appendChild(plate(String(d.left != null ? d.left : d.changesLeft || 32)));
-              cols.appendChild(plate(String(d.right != null ? d.right : d.changesDiff || 68)));
+              var p = layout.preview || { left: 32, right: 68 };
+              cols.appendChild(plate(String(p.left)));
+              cols.appendChild(plate(String(p.right)));
               graphPlate = null;
             } else {
               var s = layout.standard || { graph: 28, inspector: 24, diff: 48 };
