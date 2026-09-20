@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Toolbar loading sits on the action icon.** Push, Pull, and Pop stash swap their glyph for a spinner while that op is busy; Fetch still spins its refresh icon (including Fetch tags / Fetch from…). The right-gutter `{busy}…` spinner is gone; the status bar shows the same label for every busy op, including Sync and Checkout (#140).
+
 - **Clean Working Copy actions fit on one row.** Footer buttons read Amend… and Empty commit…; hover and the accessible name keep the full phrasing.
 
 - **Product rename to Bayon.** App name, menus, bundle id (`dev.bayon`), packages (`@bayon/*`), CLI shim (`bayon`), boot globals (`__BAYON_*`), and a new cruciform four-face logo. Keyring service is now `Bayon` (re-save forge tokens / AI keys). Slogan: *Git, without the rest.* GitHub remote is [`noyobo/bayon`](https://github.com/noyobo/bayon) (was `noyobo/angkorgit`); Help / Command Palette / updater endpoints follow.

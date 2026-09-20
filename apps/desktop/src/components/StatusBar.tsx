@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
   Hint,
   Kbd,
+  Spinner,
   useArrowFocusGroup,
 } from '@bayon/design-system';
 import {
@@ -156,7 +157,7 @@ export function StatusBar() {
               }}
             >
               {!unpublished && (
-                <RefreshCw className={cn('size-3', busy === 'Fetch' && 'animate-spin')} />
+                <RefreshCw className={cn('size-3', busy?.startsWith('Fetch') && 'animate-spin')} />
               )}
               <span className={cn('select-none', !unpublished && 'tabular-nums')}>
                 {unpublished ? 'Not published' : `${capCount(ahead)}↑ ${capCount(behind)}↓`}
@@ -187,6 +188,17 @@ export function StatusBar() {
               Fetched {timeAgo(lastFetchedAt)}
             </button>
           </Hint>
+        )}
+        {busy && (
+          <span
+            className="flex shrink-0 select-none items-center gap-1"
+            role="status"
+            aria-live="polite"
+            data-testid="status-bar-busy"
+          >
+            <Spinner className="size-3" />
+            {busy}…
+          </span>
         )}
       </span>
       <span

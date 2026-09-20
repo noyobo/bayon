@@ -509,9 +509,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           </Fragment>
         }
       >
-        <RefreshCw
-          className={busy === 'Fetch' || busy === 'Fetch and clear' ? 'animate-spin' : ''}
-        />
+        <RefreshCw className={busy?.startsWith('Fetch') ? 'animate-spin' : ''} />
         <span className="select-none">Fetch</span>
       </SplitButton>
       <SplitButton
@@ -550,7 +548,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           ) : undefined
         }
       >
-        <ArrowDownToLine />
+        {busy?.startsWith('Pull') ? <Spinner /> : <ArrowDownToLine />}
         <span className="select-none">Pull</span>
         {status && status.behind > 0 && <Badge tone="info">{capCount(status.behind)}</Badge>}
       </SplitButton>
@@ -629,7 +627,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           </Fragment>
         }
       >
-        <ArrowUpFromLine />
+        {busy?.startsWith('Push') ? <Spinner /> : <ArrowUpFromLine />}
         <span className="select-none">Push</span>
         {pushCount > 0 && <Badge tone="primary">{capCount(pushCount)}</Badge>}
       </SplitButton>
@@ -705,16 +703,11 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           disabled={!latestStash || !!busy}
           onClick={() => void run('Pop stash', () => ipc.stashPop(repo.path, 0))}
         >
-          <ArchiveRestore />
+          {busy === 'Pop stash' ? <Spinner /> : <ArchiveRestore />}
         </Button>
       </Hint>
 
       <div className="ml-auto flex items-center gap-1">
-        {busy && (
-          <span className="mr-1 flex select-none items-center gap-2 text-xs text-muted">
-            <Spinner /> {busy}…
-          </span>
-        )}
         <Hint
           label={
             <span className="flex items-center gap-1">

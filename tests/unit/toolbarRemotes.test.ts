@@ -35,4 +35,18 @@ describe('multi-remote push and pull', () => {
     expect(palette).toContain('Sync');
     expect(palette).toContain('syncOperation');
   });
+
+  it('shows busy on the action icon, not a right-gutter spinner', () => {
+    const root = join(import.meta.dir, '../..');
+    const toolbar = readFileSync(join(root, 'apps/desktop/src/components/Toolbar.tsx'), 'utf8');
+    const statusBar = readFileSync(join(root, 'apps/desktop/src/components/StatusBar.tsx'), 'utf8');
+    expect(toolbar).toContain("busy?.startsWith('Fetch')");
+    expect(toolbar).toContain("busy?.startsWith('Pull') ? <Spinner />");
+    expect(toolbar).toContain("busy?.startsWith('Push') ? <Spinner />");
+    expect(toolbar).toContain("busy === 'Pop stash' ? <Spinner />");
+    expect(toolbar).not.toContain('{busy}…');
+    expect(statusBar).toContain("busy?.startsWith('Fetch')");
+    expect(statusBar).toContain('data-testid="status-bar-busy"');
+    expect(statusBar).toContain('{busy}…');
+  });
 });
