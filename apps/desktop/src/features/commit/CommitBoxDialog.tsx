@@ -18,7 +18,6 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/store';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useUi } from '@/features/ui/store';
@@ -81,12 +80,7 @@ export function CommitBoxDialog() {
       committingRef.current = true;
       setCommitting(true);
       try {
-        const newOid = await useUndo.getState().tracked({
-          path,
-          kind: 'reword',
-          label: 'edit commit message',
-          action: () => ipc.reword(path, reword.oid, message),
-        });
+        const newOid = await ipc.reword(path, reword.oid, message);
         toast.success('Commit message updated');
         clearReword();
         await refresh();
@@ -115,13 +109,7 @@ export function CommitBoxDialog() {
         await ipc.amend(path, message.trim() ? message.trim() : null);
         toast.success('Commit amended');
       } else {
-        const label = message.trim().split('\n')[0].slice(0, 50);
-        await useUndo.getState().tracked({
-          path,
-          kind: 'commit',
-          label: `commit "${label}"`,
-          action: () => ipc.commit(path, message.trim()),
-        });
+        await ipc.commit(path, message.trim());
         toast.success('Committed');
       }
       setMessage('');

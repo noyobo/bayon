@@ -26,7 +26,6 @@
 - [ ] Focus management is correct (no keyboard traps)
 
 ### Standards
-- [ ] Mutating operations go through the undo `tracked()` wrapper where undoable
 - [ ] Colors use design tokens only (no hex in components)
 - [ ] No debug code left (`console.log`, `debugger`, commented code)
 

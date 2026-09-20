@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { unpushedAheadOids, upstreamTipOid } from '@bayon/core';
+import { undoLocalCommitTarget, unpushedAheadOids, upstreamTipOid } from '@bayon/core';
 
 function commit(oid: string, parents: string[] = []) {
   return { oid, parents };
@@ -63,5 +63,15 @@ describe('Unpushed mark on CommitRow', () => {
     expect(src).toContain('<Hint');
     expect(src).toContain('ArrowUp');
     expect(src).not.toContain('bg-primary/15 text-primary');
+  });
+});
+
+describe('undoLocalCommitTarget', () => {
+  it('returns the parent only when HEAD is the newest unpushed commit', () => {
+    expect(undoLocalCommitTarget('head', 'parent', ['head', 'older'])).toBe('parent');
+    expect(undoLocalCommitTarget('older', 'parent', ['head', 'older'])).toBeNull();
+    expect(undoLocalCommitTarget('head', 'parent', [])).toBeNull();
+    expect(undoLocalCommitTarget('head', null, ['head'])).toBeNull();
+    expect(undoLocalCommitTarget(null, 'parent', ['head'])).toBeNull();
   });
 });

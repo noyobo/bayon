@@ -7,7 +7,6 @@ import { notifyDeleted } from '@/shared/opFeedback';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { trashLabel } from '@/shared/utils';
 import { useGraph } from '../graph/store';
-import { useUndo } from '../history/store';
 import { ensureRepoProfile } from '../settings/profiles';
 import { checkoutBranchWithChanges } from './branchSwitch';
 import { serializeNetworkOperation } from './networkOperation';
@@ -338,7 +337,7 @@ export async function viewOnRemoteOperation(ctx: OperationContext): Promise<void
  *
  * Flow:
  * 1. Log action
- * 2. Execute checkout via undo-tracked IPC
+ * 2. Execute checkout
  * 3. Toast outcome
  * 4. Refresh state
  */
@@ -348,13 +347,7 @@ export async function checkoutOperation(ctx: OperationContext, branch: string): 
   void logger.click('checkout', source);
 
   try {
-    const switched = await useUndo.getState().tracked({
-      path,
-      kind: 'checkout',
-      label: `Checkout ${branch}`,
-      action: () => checkoutBranchWithChanges(path, branch),
-      shouldRecord: (value) => value !== false,
-    });
+    const switched = await checkoutBranchWithChanges(path, branch);
     if (switched === false) return;
     toast.success(`Checked out ${branch}`);
   } catch (error) {

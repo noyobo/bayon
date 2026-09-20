@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { pickDeleteBranches } from '@/components/deleteBranchesDialog';
 import { ipc } from '@/core/ipc';
-import { useUndo } from '@/features/history/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { notifyDeleted } from '@/shared/opFeedback';
 import { timeAgo } from '@/shared/utils';
@@ -19,19 +18,8 @@ function errMessage(error: unknown): string {
   return (error as { message?: string }).message ?? String(error);
 }
 
-async function deleteOneLocal(
-  path: string,
-  name: string,
-  oid: string | undefined,
-  force: boolean,
-): Promise<void> {
-  await useUndo.getState().tracked({
-    path,
-    kind: 'branchDelete',
-    label: `Delete branch ${name}`,
-    extra: { branch: name, ...(oid ? { oid } : {}) },
-    action: () => ipc.deleteBranch(path, name, false, force),
-  });
+async function deleteOneLocal(path: string, name: string, force: boolean): Promise<void> {
+  await ipc.deleteBranch(path, name, false, force);
 }
 
 /** Name + last tip change for force-delete confirm rows. */
@@ -71,7 +59,6 @@ async function confirmForceDeleteUnmerged(names: string[]): Promise<boolean> {
 async function forceDeleteUnmergedIfConfirmed(
   path: string,
   unmerged: string[],
-  oidOf: Record<string, string>,
 ): Promise<{ deleted: string[]; skipped: { name: string; reason: string }[] }> {
   const deleted: string[] = [];
   const skipped: { name: string; reason: string }[] = [];
@@ -84,7 +71,7 @@ async function forceDeleteUnmergedIfConfirmed(
   }
   for (const name of unmerged) {
     try {
-      await deleteOneLocal(path, name, oidOf[name], true);
+      await deleteOneLocal(path, name, true);
       deleted.push(name);
     } catch (error) {
       skipped.push({ name, reason: errMessage(error) });
@@ -108,18 +95,14 @@ function summarize(deleted: string[], skipped: { name: string; reason: string }[
 }
 
 /** Soft-delete locals; unmerged branches get one force-delete confirm. */
-export async function deleteLocals(
-  path: string,
-  names: string[],
-  oidOf: Record<string, string>,
-): Promise<void> {
+export async function deleteLocals(path: string, names: string[]): Promise<void> {
   const deleted: string[] = [];
   const unmerged: string[] = [];
   const skipped: { name: string; reason: string }[] = [];
 
   for (const name of names) {
     try {
-      await deleteOneLocal(path, name, oidOf[name], false);
+      await deleteOneLocal(path, name, false);
       deleted.push(name);
     } catch (error) {
       if (isNotFullyMergedError(error)) unmerged.push(name);
@@ -127,7 +110,7 @@ export async function deleteLocals(
     }
   }
 
-  const forced = await forceDeleteUnmergedIfConfirmed(path, unmerged, oidOf);
+  const forced = await forceDeleteUnmergedIfConfirmed(path, unmerged);
   deleted.push(...forced.deleted);
   skipped.push(...forced.skipped);
   summarize(deleted, skipped);
@@ -138,7 +121,6 @@ async function deleteLocalsAndRemotes(
   names: string[],
   branches: BranchInfo[],
   firstRemote: string | undefined,
-  oidOf: Record<string, string>,
 ): Promise<void> {
   await ensureRepoProfile(path);
   const byName = Object.fromEntries(branches.filter((b) => !b.isRemote).map((b) => [b.name, b]));
@@ -160,7 +142,7 @@ async function deleteLocalsAndRemotes(
     }
     if (!exists) {
       try {
-        await deleteOneLocal(path, name, oidOf[name], false);
+        await deleteOneLocal(path, name, false);
         deleted.push(name);
       } catch (error) {
         if (isNotFullyMergedError(error)) unmerged.push(name);
@@ -176,7 +158,7 @@ async function deleteLocalsAndRemotes(
     }
   }
 
-  const forced = await forceDeleteUnmergedIfConfirmed(path, unmerged, oidOf);
+  const forced = await forceDeleteUnmergedIfConfirmed(path, unmerged);
   deleted.push(...forced.deleted);
   skipped.push(...forced.skipped);
   summarize(deleted, skipped);
@@ -193,12 +175,11 @@ export async function openDeleteBranches(refresh: () => Promise<void>): Promise<
   const rows: EligibleBranch[] = eligibleLocals('age', { locals: branches, heldBy });
   const choice = await pickDeleteBranches(rows, remotes.length > 0);
   if (!choice?.names.length) return;
-  const oidOf = Object.fromEntries(rows.map((row) => [row.name, row.oid]));
   try {
     if (choice.remote) {
-      await deleteLocalsAndRemotes(repo.path, choice.names, branches, remotes[0]?.name, oidOf);
+      await deleteLocalsAndRemotes(repo.path, choice.names, branches, remotes[0]?.name);
     } else {
-      await deleteLocals(repo.path, choice.names, oidOf);
+      await deleteLocals(repo.path, choice.names);
     }
   } catch (error) {
     toast.error(`Delete failed: ${errMessage(error)}`);

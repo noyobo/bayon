@@ -29,7 +29,6 @@ import { FilePathLabel, PathTipLabel, pathTipClassName } from '@/components/File
 import { ipc, type OpOutcome } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -150,13 +149,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
   const submitCreateBranch = () => {
     if (!name.trim()) return;
     void submit('Create branch', () =>
-      useUndo.getState().tracked({
-        path,
-        kind: 'branchCreate',
-        label: `create branch ${name.trim()}`,
-        extra: { branch: name.trim(), oid: dialogContext ?? repo?.headOid ?? '' },
-        action: () => ipc.createBranch(path, name.trim(), dialogContext, checkout),
-      }),
+      ipc.createBranch(path, name.trim(), dialogContext, checkout),
     );
   };
 
@@ -184,19 +177,9 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
     setBusy(true);
     void (async () => {
       try {
-        const outcome = (await useUndo.getState().tracked({
-          path,
-          kind: 'cherryPick',
-          label:
-            oids.length === 1
-              ? `Cherry-pick ${oids[0].slice(0, 8)}`
-              : `Cherry-pick ${oids.length} commits`,
-          action: () =>
-            oids.length === 1
-              ? ipc.cherryPick(path, oids[0], cherryPickRecordOrigin)
-              : ipc.cherryPickMany(path, oids, cherryPickRecordOrigin),
-          shouldRecord: (r) => (r as OpOutcome | undefined)?.status === 'ok',
-        })) as OpOutcome | undefined;
+        const outcome = (await (oids.length === 1
+          ? ipc.cherryPick(path, oids[0], cherryPickRecordOrigin)
+          : ipc.cherryPickMany(path, oids, cherryPickRecordOrigin))) as OpOutcome | undefined;
         toastOutcome(outcome, 'Cherry-pick done');
         closeDialog();
         await onDone();
@@ -212,18 +195,10 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
     const from = dialogContext ?? '';
     const to = name.trim();
     if (!to || to === from) return;
-    void submit('Rename branch', () =>
-      useUndo.getState().tracked({
-        path,
-        kind: 'branchRename',
-        label: `rename ${from} → ${to}`,
-        extra: { from, to },
-        action: async () => {
-          await ipc.renameBranch(path, from, to);
-          useGraph.getState().retargetBranchFilter(from, to);
-        },
-      }),
-    );
+    void submit('Rename branch', async () => {
+      await ipc.renameBranch(path, from, to);
+      useGraph.getState().retargetBranchFilter(from, to);
+    });
   };
 
   const branchStart = dialog === 'createBranch' ? createBranchStart(dialogContext, repo) : null;

@@ -15,7 +15,6 @@ import {
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
-import { useUndo } from '@/features/history/store';
 import { useRepo } from '@/features/repository/store';
 import { type DialogContext, type SquashCommitsPreset, useUi } from '@/features/ui/store';
 import { useGraph } from './store';
@@ -113,12 +112,7 @@ export function SquashCommitsDialog() {
         }
       }
 
-      await useUndo.getState().tracked({
-        path,
-        kind: 'rebase',
-        label: `squash ${count} commits`,
-        action: () => ipc.rebaseInteractive(path, preset.baseOid, todo),
-      });
+      await ipc.rebaseInteractive(path, preset.baseOid, todo);
       toast.success(`Squashed ${count} commits`);
       closeDialog();
       await useRepo.getState().refresh();

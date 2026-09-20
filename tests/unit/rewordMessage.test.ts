@@ -36,9 +36,9 @@ describe('edit commit message via Commit box (#144)', () => {
     expect(graph).toContain('openRewordCommitBox(');
   });
 
-  it('undoes a reword with a soft reset', () => {
-    const undo = read('apps/desktop/src/features/history/store.ts');
-    expect(undo).toContain("| 'reword'");
-    expect(undo).toMatch(/case 'commit':\s*case 'reword':/);
+  it('does not record reword on an app undo stack', () => {
+    const box = read('apps/desktop/src/features/commit/CommitBoxDialog.tsx');
+    expect(box).toContain('ipc.reword(path, reword.oid, message)');
+    expect(box).not.toContain('useUndo');
   });
 });

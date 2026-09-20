@@ -50,6 +50,17 @@ export function unpushedAheadOids(
   return unpushed;
 }
 
+/** Parent to mixed-reset to, or null. Desktop Undo: only the newest unpushed commit, and only if it has a parent. */
+export function undoLocalCommitTarget(
+  headOid: string | null | undefined,
+  parentOid: string | null | undefined,
+  unpushedOids: readonly string[],
+): string | null {
+  if (!headOid || !parentOid) return null;
+  if (unpushedOids[0] !== headOid) return null;
+  return parentOid;
+}
+
 export function upstreamTipOid(
   branches: ReadonlyArray<{ name: string; isRemote: boolean; targetOid: string }>,
   upstream: string | null | undefined,

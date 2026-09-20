@@ -17,7 +17,6 @@ export const SETTINGS_SHORTCUTS: Array<[string, string[]]> = [
   ['Switch repository tab', ['mod', '1–9']],
   ['Toggle terminal', ['Ctrl', '`']],
   ['Switch branch', ['mod', 'B']],
-  ['Undo / redo operation', ['mod', 'Z / ⇧Z']],
   ['Refresh repository', ['mod', 'R']],
   ['Settings', ['mod', ',']],
   ['Commit selected changes', ['mod', '⏎']],

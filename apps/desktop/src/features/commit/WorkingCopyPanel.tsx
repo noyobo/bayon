@@ -14,6 +14,7 @@ import {
   sortFilesByPath,
   splitCommitMessage,
   truncateMiddle,
+  undoLocalCommitTarget,
 } from '@bayon/core';
 import {
   Button,
@@ -48,6 +49,7 @@ import {
   MessageCirclePlus,
   MessageCircleReply,
   SearchCheck,
+  Undo2,
   X,
 } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -56,6 +58,7 @@ import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTipLabel, pathTipClassName } from '@/components/FilePathLabel';
+import { RelativeTime } from '@/components/RelativeTime';
 import { commitShortcut } from './commitShortcut';
 
 export { commitShortcut };
@@ -79,7 +82,6 @@ import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useAiWork } from '@/features/ai/store';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/store';
 import { InspectorFileListTools } from '@/features/inspector/InspectorFileListTools';
 import { abortMergeFlow } from '@/features/repository/merge';
 import { confirmDiscardAllChanges } from '@/features/repository/operations';
@@ -249,9 +251,16 @@ export function WorkingCopyPanel() {
   const status = useRepo((s) => s.status);
   const conflicts = useRepo((s) => s.conflicts);
   const remotes = useRepo((s) => s.remotes);
+  const unpushedOids = useRepo((s) => s.unpushedOids);
+  const busy = useRepo((s) => s.busy);
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const reloadGraph = useGraph((s) => s.reload);
   const headCommit = useGraph((s) => s.commits.find((c) => c.isHead) ?? s.commits[0] ?? null);
+  const undoParent = undoLocalCommitTarget(
+    headCommit?.isHead ? headCommit.oid : null,
+    headCommit?.isHead ? headCommit.parents[0] : null,
+    unpushedOids,
+  );
   const selectedFile = useUi((s) => s.selectedFile);
   const selectFile = useUi((s) => s.selectFile);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
@@ -581,6 +590,20 @@ export function WorkingCopyPanel() {
 
   const committingRef = useRef(false);
 
+  const undoLastCommit = () => {
+    if (!path || !undoParent || committingRef.current || busy || sequencerInProgress) return;
+    void (async () => {
+      try {
+        await ipc.reset(path, undoParent, 'mixed');
+        toast.success('Undid last commit');
+        await refreshStatus();
+        await reloadGraph(path);
+      } catch (error) {
+        toast.error(`Undo failed: ${(error as { message?: string }).message ?? error}`);
+      }
+    })();
+  };
+
   const commit = async () => {
     if (sequencerInProgress) return;
     if (!summary.trim() && !amend) return;
@@ -595,13 +618,7 @@ export function WorkingCopyPanel() {
         await ipc.amend(path, message.trim() ? message.trim() : null);
         toast.success('Commit amended');
       } else {
-        const summary = message.trim().split('\n')[0].slice(0, 50);
-        await useUndo.getState().tracked({
-          path,
-          kind: 'commit',
-          label: `commit "${summary}"`,
-          action: () => ipc.commit(path, message.trim()),
-        });
+        await ipc.commit(path, message.trim());
         toast.success(allowEmpty ? 'Created empty commit' : 'Committed');
       }
       setMessage('');
@@ -1008,6 +1025,40 @@ export function WorkingCopyPanel() {
             </DropdownMenuItem>
           </Fragment>
         </ContextMenu>
+      )}
+
+      {undoParent && headCommit && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-border-subtle px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm">{headCommit.summary}</div>
+            <div className="flex items-center gap-1 text-xs text-muted">
+              Committed <RelativeTime time={headCommit.author.time} />
+            </div>
+          </div>
+          <Hint
+            label={
+              busy || committing
+                ? 'Undo is disabled while the repository is being updated'
+                : 'Put this unpushed commit back into Changes'
+            }
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Undo commit"
+              disabled={
+                !!busy ||
+                committing ||
+                sequencerInProgress ||
+                repo?.state === 'merge' ||
+                repo?.state === 'rebase'
+              }
+              onClick={undoLastCommit}
+            >
+              <Undo2 className="size-3" /> Undo
+            </Button>
+          </Hint>
+        </div>
       )}
 
       {status === null ? null : files.length === 0 &&

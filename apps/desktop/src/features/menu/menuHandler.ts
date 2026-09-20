@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/store';
 import {
   confirmDiscardAllChanges,
   fetchOperation,
@@ -301,12 +300,7 @@ export async function handleMenuEvent(
           return;
         }
         try {
-          const result = await useUndo.getState().tracked({
-            path: repoPath,
-            kind: 'merge',
-            label: `Update from ${name}`,
-            action: () => ipc.merge(repoPath, name, false),
-          });
+          const result = await ipc.merge(repoPath, name, false);
           toastOutcome(result, `Update from ${name} done`);
           await useRepo.getState().refresh();
           await useGraph.getState().reload(repoPath);

@@ -40,7 +40,6 @@ import { RepositoryChip } from '@/components/RepositoryChip';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
-import { useUndo } from '@/features/history/store';
 import { abortMergeFlow } from '@/features/repository/merge';
 import type { OperationContext } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
@@ -299,76 +298,6 @@ function StateActions({ onRefresh }: { onRefresh: () => Promise<void> }) {
   );
 }
 
-function UndoRedoButtons({ onRefresh }: { onRefresh: () => Promise<void> }) {
-  const repo = useRepo((s) => s.repo);
-  const undoStack = useUndo((s) => s.undoStack);
-  const redoStack = useUndo((s) => s.redoStack);
-  const path = repo?.path ?? '';
-
-  const nextUndo = [...undoStack].reverse().find((e) => e.repoPath === path);
-  const nextRedo = [...redoStack].reverse().find((e) => e.repoPath === path);
-
-  const run = (direction: 'undo' | 'redo') => {
-    void logger.click(direction, 'toolbar-button');
-    const fn = direction === 'undo' ? useUndo.getState().undo : useUndo.getState().redo;
-    void fn(path).then((ok) => {
-      if (ok) void onRefresh();
-    });
-  };
-
-  return (
-    <>
-      <Hint
-        label={
-          nextUndo ? (
-            <span className="flex items-center gap-1">
-              Undo: {nextUndo.label} <Kbd>{modKey()}</Kbd>
-              <Kbd>Z</Kbd>
-            </span>
-          ) : (
-            'Nothing to undo'
-          )
-        }
-      >
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Undo"
-          disabled={!nextUndo}
-          data-menu-flash="undo"
-          onClick={() => run('undo')}
-        >
-          <Undo2 />
-        </Button>
-      </Hint>
-      <Hint
-        label={
-          nextRedo ? (
-            <span className="flex items-center gap-1">
-              Redo: {nextRedo.label} <Kbd>{modKey()}</Kbd>
-              <Kbd>⇧</Kbd>
-              <Kbd>Z</Kbd>
-            </span>
-          ) : (
-            'Nothing to redo'
-          )
-        }
-      >
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Redo"
-          disabled={!nextRedo}
-          data-menu-flash="redo"
-          onClick={() => run('redo')}
-        >
-          <Redo2 />
-        </Button>
-      </Hint>
-    </>
-  );
-}
-
 export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const focusGroup = useArrowFocusGroup({
     axis: 'horizontal',
@@ -451,8 +380,6 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
       <BranchChip />
       <ProfileButton />
       <StateActions onRefresh={onRefresh} />
-
-      <UndoRedoButtons onRefresh={onRefresh} />
 
       <Separator orientation="vertical" className="mx-2 h-6" />
 

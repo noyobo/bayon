@@ -71,7 +71,6 @@ import type { ConfirmOptions } from '@/components/confirm';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { openRewordCommitBox } from '@/features/commit/openCommitBox';
-import { type UndoKind, useUndo } from '@/features/history/store';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
 import type { OperationContext } from '@/features/repository/operations';
 import { showsWip, useRepo } from '@/features/repository/store';
@@ -346,12 +345,7 @@ export function CommitGraph() {
     }
     const todo = plan.orderOids.map((oid) => ({ oid, action: 'pick' as const }));
     try {
-      await useUndo.getState().tracked({
-        path,
-        kind: 'rebase',
-        label: 'reorder commits',
-        action: () => ipc.rebaseInteractive(path, plan.baseOid, todo),
-      });
+      await ipc.rebaseInteractive(path, plan.baseOid, todo);
       toast.success('Commits reordered');
       await useRepo.getState().refresh();
       await useGraph.getState().reload(path);
@@ -621,32 +615,13 @@ export function CommitGraph() {
     },
   ]);
 
-  const act = async (
-    label: string,
-    op: () => Promise<unknown>,
-    undoable?: { kind: UndoKind; extra?: Record<string, string> },
-  ) => {
+  const act = async (label: string, op: () => Promise<unknown>) => {
     if (busy) {
       toast.info(`${label} already in progress`);
       return;
     }
     try {
-      const run = undoable
-        ? () =>
-            useUndo.getState().tracked({
-              path,
-              kind: undoable.kind,
-              label,
-              extra: undoable.extra,
-              action: op,
-              shouldRecord: (r) => {
-                if (r === false) return false;
-                const status = (r as { status?: string } | undefined)?.status;
-                return status === undefined || status === 'ok' || status === 'fast_forward';
-              },
-            })
-        : op;
-      const result = (await run()) as { status?: string; message?: string } | false | undefined;
+      const result = (await op()) as { status?: string; message?: string } | false | undefined;
       if (result === false) return;
       toastOutcome(result, `${label} done`);
     } catch (error) {
@@ -745,9 +720,7 @@ export function CommitGraph() {
         );
       return;
     }
-    void act(`Checkout ${ref.shorthand}`, () => checkoutBranchWithChanges(path, ref.shorthand), {
-      kind: 'checkout',
-    });
+    void act(`Checkout ${ref.shorthand}`, () => checkoutBranchWithChanges(path, ref.shorthand));
   };
 
   const onRefMenu = (event: React.MouseEvent, ref: RefInfo, commit: CommitInfo) => {
@@ -779,12 +752,7 @@ export function CommitGraph() {
       if (!ok) return;
       if (!local.isHead) {
         try {
-          await useUndo.getState().tracked({
-            path,
-            kind: 'checkout',
-            label: `Checkout ${name}`,
-            action: () => ipc.checkout(path, name),
-          });
+          await ipc.checkout(path, name);
         } catch (error) {
           toast.error(
             `Checkout ${name} failed: ${(error as { message?: string }).message ?? error}`,
@@ -792,9 +760,7 @@ export function CommitGraph() {
           return;
         }
       }
-      await act(`Reset ${name} to ${ref.shorthand}`, () => ipc.reset(path, commit.oid, 'hard'), {
-        kind: 'reset',
-      });
+      await act(`Reset ${name} to ${ref.shorthand}`, () => ipc.reset(path, commit.oid, 'hard'));
     });
   };
 
@@ -837,7 +803,7 @@ export function CommitGraph() {
               type="button"
               aria-label="Show the current branch on the graph"
               className="rounded p-0.5 focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-0"
-              onClick={() => setScope(path, { kind: 'auto' })}
+              onClick={() => setScope(path)}
             >
               <X className="size-3" />
             </button>
@@ -897,12 +863,12 @@ export function CommitGraph() {
               </DropdownMenuTrigger>
             </Hint>
             <DropdownMenuContent align="end" compact>
-              <DropdownMenuItem onClick={() => setScope(path, { kind: 'auto' })}>
+              <DropdownMenuItem onClick={() => setScope(path)}>
                 <GitBranch />
                 Current branch
                 {scope.kind === 'auto' && <Check className="ml-auto" />}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setScope(path, { kind: 'all' })}>
+              <DropdownMenuItem onClick={() => setScope(path)}>
                 <GitFork />
                 All branches
                 {scope.kind === 'all' && <Check className="ml-auto" />}
@@ -1034,7 +1000,7 @@ export function CommitGraph() {
                 }
               >
                 {scope.kind === 'all' ? null : (
-                  <Button variant="ghost" size="sm" onClick={() => setScope(path, { kind: 'all' })}>
+                  <Button variant="ghost" size="sm" onClick={() => setScope(path)}>
                     Show all branches
                   </Button>
                 )}
@@ -1203,13 +1169,8 @@ export function CommitGraph() {
                 )}
               <DropdownMenuItem
                 onClick={() =>
-                  void act(
-                    `Merge ${refMenu.ref.shorthand}`,
-                    () => ipc.merge(path, refMenu.ref.shorthand, true),
-                    {
-                      kind: 'merge',
-                      extra: { branch: refMenu.ref.shorthand },
-                    },
+                  void act(`Merge ${refMenu.ref.shorthand}`, () =>
+                    ipc.merge(path, refMenu.ref.shorthand, true),
                   )
                 }
               >
@@ -1218,13 +1179,8 @@ export function CommitGraph() {
               <DropdownMenuItem
                 disabled={refMenuFf !== true}
                 onClick={() =>
-                  void act(
-                    `Fast-forward to ${refMenu.ref.shorthand}`,
-                    () => ipc.merge(path, refMenu.ref.shorthand, false),
-                    {
-                      kind: 'merge',
-                      extra: { branch: refMenu.ref.shorthand },
-                    },
+                  void act(`Fast-forward to ${refMenu.ref.shorthand}`, () =>
+                    ipc.merge(path, refMenu.ref.shorthand, false),
                   )
                 }
               >
@@ -1232,13 +1188,8 @@ export function CommitGraph() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() =>
-                  void act(
-                    `Squash merge ${refMenu.ref.shorthand}`,
-                    () => ipc.squashMerge(path, refMenu.ref.shorthand),
-                    {
-                      kind: 'merge',
-                      extra: { branch: refMenu.ref.shorthand },
-                    },
+                  void act(`Squash merge ${refMenu.ref.shorthand}`, () =>
+                    ipc.squashMerge(path, refMenu.ref.shorthand),
                   )
                 }
               >
@@ -1246,12 +1197,8 @@ export function CommitGraph() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() =>
-                  void act(
-                    `Rebase onto ${refMenu.ref.shorthand}`,
-                    () => ipc.rebase(path, refMenu.ref.shorthand),
-                    {
-                      kind: 'rebase',
-                    },
+                  void act(`Rebase onto ${refMenu.ref.shorthand}`, () =>
+                    ipc.rebase(path, refMenu.ref.shorthand),
                   )
                 }
               >
@@ -1298,10 +1245,8 @@ export function CommitGraph() {
           <CommitMenuLabel shortOid={menu.commit.shortOid} summary={menu.commit.summary} />
           <DropdownMenuItem
             onClick={() =>
-              void act(
-                `Checkout ${menu.commit.shortOid}`,
-                () => ipc.checkoutDetached(path, menu.commit.oid),
-                { kind: 'checkout' },
+              void act(`Checkout ${menu.commit.shortOid}`, () =>
+                ipc.checkoutDetached(path, menu.commit.oid),
               )
             }
           >
@@ -1358,9 +1303,7 @@ export function CommitGraph() {
           )}
           <DropdownMenuItem
             onClick={() =>
-              void act(`Revert ${menu.commit.shortOid}`, () => ipc.revert(path, menu.commit.oid), {
-                kind: 'revert',
-              })
+              void act(`Revert ${menu.commit.shortOid}`, () => ipc.revert(path, menu.commit.oid))
             }
           >
             <Undo2 /> Revert commit
@@ -1398,10 +1341,8 @@ export function CommitGraph() {
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() =>
-              void act(
-                `Soft reset to ${menu.commit.shortOid}`,
-                () => ipc.reset(path, menu.commit.oid, 'soft'),
-                { kind: 'reset' },
+              void act(`Soft reset to ${menu.commit.shortOid}`, () =>
+                ipc.reset(path, menu.commit.oid, 'soft'),
               )
             }
           >
@@ -1409,10 +1350,8 @@ export function CommitGraph() {
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
-              void act(
-                `Mixed reset to ${menu.commit.shortOid}`,
-                () => ipc.reset(path, menu.commit.oid, 'mixed'),
-                { kind: 'reset' },
+              void act(`Mixed reset to ${menu.commit.shortOid}`, () =>
+                ipc.reset(path, menu.commit.oid, 'mixed'),
               )
             }
           >
@@ -1429,12 +1368,8 @@ export function CommitGraph() {
                 destructive: true,
               }).then((ok) => {
                 if (ok)
-                  void act(
-                    `Hard reset to ${menu.commit.shortOid}`,
-                    () => ipc.reset(path, menu.commit.oid, 'hard'),
-                    {
-                      kind: 'reset',
-                    },
+                  void act(`Hard reset to ${menu.commit.shortOid}`, () =>
+                    ipc.reset(path, menu.commit.oid, 'hard'),
                   );
               });
             }}

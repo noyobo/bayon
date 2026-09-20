@@ -56,14 +56,12 @@ import {
   Palette,
   Pencil,
   Play,
-  Redo2,
   RotateCw,
   Settings,
   SquareTerminal,
   Sun,
   SunMoon,
   Tag as TagIcon,
-  Undo2,
   UserRoundSearch,
   X,
   ZoomIn,
@@ -82,7 +80,6 @@ import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
 import { useCommitDraft } from '@/features/commit/store';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/store';
 import { openDeleteBranches } from '@/features/repository/deleteBranches';
 import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
 import { abortMergeFlow } from '@/features/repository/merge';
@@ -171,8 +168,6 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const forgeRepoPath = useForge((s) => s.repoPath);
   const forgeKind = useForge((s) => s.remote?.kind ?? null);
   const forgeAccount = useForge((s) => s.hasAccount);
-  const undoStack = useUndo((s) => s.undoStack);
-  const redoStack = useUndo((s) => s.redoStack);
   const navigate = useNav((s) => s.go);
 
   const path = repo?.path ?? '';
@@ -180,8 +175,6 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const defaultName = defaultBranchName(branches);
   const onDefaultBranch = !!defaultName && repo?.headBranch === defaultName;
   const otherRepos = recents.filter((r) => r.path !== path).slice(0, 8);
-  const nextUndo = [...undoStack].reverse().find((e) => e.repoPath === path);
-  const nextRedo = [...redoStack].reverse().find((e) => e.repoPath === path);
   const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
   const unpublished = Boolean(repo && !repo.isDetached && repo.headBranch && !headUpstream);
   const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
@@ -286,15 +279,14 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
 
   const close = () => setPaletteOpen(false);
 
-  const runTracked = (
-    kind: 'merge' | 'rebase',
+  const runGraphOp = (
     label: string,
     action: () => Promise<{ status?: string; message?: string }>,
   ) => {
     close();
     void (async () => {
       try {
-        const result = await useUndo.getState().tracked({ path, kind, label, action });
+        const result = await action();
         toastOutcome(result, `${label} done`);
         await onRefresh();
         await useGraph.getState().reload(path);
@@ -316,15 +308,6 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
         toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
       }
     })();
-  };
-
-  const runHistory = (direction: 'undo' | 'redo') => {
-    void logger.click(direction, 'command-palette');
-    close();
-    const fn = direction === 'undo' ? useUndo.getState().undo : useUndo.getState().redo;
-    void fn(path).then((ok) => {
-      if (ok) void onRefresh();
-    });
   };
 
   const openRepository = () => {
@@ -680,20 +663,16 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   return;
                 }
                 if (mode === 'rebase') {
-                  runTracked('rebase', `Rebase onto ${branch.name}`, () =>
-                    ipc.rebase(path, branch.name),
-                  );
+                  runGraphOp(`Rebase onto ${branch.name}`, () => ipc.rebase(path, branch.name));
                   return;
                 }
                 if (mode === 'squashMerge') {
-                  runTracked('merge', `Squash merge ${branch.name}`, () =>
+                  runGraphOp(`Squash merge ${branch.name}`, () =>
                     ipc.squashMerge(path, branch.name),
                   );
                   return;
                 }
-                runTracked('merge', `Merge ${branch.name}`, () =>
-                  ipc.merge(path, branch.name, true),
-                );
+                runGraphOp(`Merge ${branch.name}`, () => ipc.merge(path, branch.name, true));
               }}
             />
           ))}
@@ -753,7 +732,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 hint={`${modKey()}⇧U`}
                 onSelect={() => {
                   if (!path || !defaultName) return;
-                  runTracked('merge', `Update from ${defaultName}`, () =>
+                  runGraphOp(`Update from ${defaultName}`, () =>
                     ipc.merge(path, defaultName, false),
                   );
                 }}
@@ -1133,22 +1112,6 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 focusOrOpenCommitBox();
               }}
             />
-            {nextUndo && (
-              <PaletteItem
-                icon={<Undo2 />}
-                label={`Undo: ${nextUndo.label}`}
-                hint={`${modKey()}Z`}
-                onSelect={() => runHistory('undo')}
-              />
-            )}
-            {nextRedo && (
-              <PaletteItem
-                icon={<Redo2 />}
-                label={`Redo: ${nextRedo.label}`}
-                hint={`${modKey()}⇧Z`}
-                onSelect={() => runHistory('redo')}
-              />
-            )}
             <PaletteItem
               icon={<RotateCw />}
               label="Refresh"

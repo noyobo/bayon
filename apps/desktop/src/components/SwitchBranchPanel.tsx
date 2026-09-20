@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
-import { useUndo } from '@/features/history/store';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
 import { runRepositoryNetworkOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
@@ -60,13 +59,7 @@ function useSwitchBranchModel(open: boolean, onClose: () => void) {
   const run = async (label: string, op: () => Promise<unknown>) => {
     if (!repo) return;
     try {
-      const result = await useUndo.getState().tracked({
-        path: repo.path,
-        kind: 'checkout',
-        label,
-        action: op,
-        shouldRecord: (value) => value !== false,
-      });
+      const result = await op();
       if (result === false) return;
       toastOutcome(result as { status?: string; message?: string } | undefined, `${label} done`);
     } catch (error) {

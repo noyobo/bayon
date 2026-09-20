@@ -61,7 +61,7 @@ describe('menu flash', () => {
     expect(button).toContain('hover:bg-control-hover');
     expect(button).toContain('active:bg-control-active');
 
-    for (const id of ['undo', 'redo', 'terminal', 'refresh'] as const) {
+    for (const id of ['terminal', 'refresh'] as const) {
       expect(toolbar).toContain(`data-menu-flash="${id}"`);
     }
     expect(toolbar).toContain('menuFlashId="fetch"');
@@ -71,8 +71,8 @@ describe('menu flash', () => {
     expect(page).toContain("flashMenu('fetch')");
     expect(page).toContain("flashMenu('pull')");
     expect(page).toContain("flashMenu('push')");
-    expect(page).toContain("flashMenu('undo')");
-    expect(page).toContain("flashMenu('redo')");
+    expect(page).not.toContain("flashMenu('undo')");
+    expect(page).not.toContain("flashMenu('redo')");
     expect(page).toContain("flashMenu('refresh')");
     expect(page).toContain("flashMenu('terminal')");
     // Dialogs fill the screen — no flash

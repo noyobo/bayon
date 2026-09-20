@@ -6,11 +6,17 @@ All notable changes to Bayon are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- **Git operation undo/redo.** Toolbar Undo/Redo, ⌘Z / ⌘⇧Z, command-palette entries, and the in-memory undo stack are gone. Recover with commit context menus (reset/revert/checkout). Native Edit-menu undo for text fields is unchanged (#146).
+
 ### Added
+
+- **Undo the last unpushed commit from Working Copy.** When HEAD has not been pushed, the commit summary and an Undo button sit above the commit box. Undo is a mixed reset to the parent, so the files come back unstaged. The strip hides after push (#147).
 
 - **System sound feedback.** Operations that finish with a toast, clipboard copies, and delete/discard play short OS system sounds (macOS `afplay`, Windows `MessageBeep`, Linux canberra). Toggle under Settings → Appearance → Sound feedback (on by default) (#145).
 
-- **Edit a commit message in place.** Unpushed commits only: Inspector Edit / double-click, or Graph → Edit commit message…, opens the Commit box (Edit message). HEAD keeps the tree and index; an earlier commit rewrites the ones above it (clean tree required). Undoable (#144).
+- **Edit a commit message in place.** Unpushed commits only: Inspector Edit / double-click, or Graph → Edit commit message…, opens the Commit box (Edit message). HEAD keeps the tree and index; an earlier commit rewrites the ones above it (clean tree required) (#144).
 
 - **Default clone destination.** Settings → Git → Clone destination picks the folder the clone dialog starts from; a successful clone remembers that folder (#144).
 

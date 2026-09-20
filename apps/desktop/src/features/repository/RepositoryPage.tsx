@@ -21,7 +21,6 @@ const RepoOverlays = lazy(() =>
 
 import { ipc, listen } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
-import { useUndo } from '@/features/history/store';
 import { useSettings } from '@/features/settings/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useAfterPaint, whenIdle } from '@/shared/idle';
@@ -287,38 +286,6 @@ export function RepositoryPage() {
         useUi.getState().closeAllTabs();
         useRepo.getState().close();
         navigate('/welcome');
-      },
-    },
-
-    // Undo/Redo - Desktop-aligned
-    {
-      combo: 'mod+z',
-      skipInInput: true,
-      handler: () => {
-        const path = useRepo.getState().repo?.path;
-        if (!path) return;
-        flashMenu('undo');
-        void useUndo
-          .getState()
-          .undo(path)
-          .then((ok) => {
-            if (ok) void refreshAll();
-          });
-      },
-    },
-    {
-      combo: 'mod+shift+z',
-      skipInInput: true,
-      handler: () => {
-        const path = useRepo.getState().repo?.path;
-        if (!path) return;
-        flashMenu('redo');
-        void useUndo
-          .getState()
-          .redo(path)
-          .then((ok) => {
-            if (ok) void refreshAll();
-          });
       },
     },
 

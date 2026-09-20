@@ -24,7 +24,6 @@ import { SeparatorHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
-import { useUndo } from '@/features/history/store';
 import { useRepo } from '@/features/repository/store';
 import { type DialogContext, type InteractiveRebasePreset, useUi } from '@/features/ui/store';
 import { useGraph } from './store';
@@ -184,12 +183,7 @@ export function InteractiveRebaseDialog() {
     });
     setExecuting(true);
     try {
-      await useUndo.getState().tracked({
-        path,
-        kind: 'rebase',
-        label: 'interactive rebase',
-        action: () => ipc.rebaseInteractive(path, baseOid, todo),
-      });
+      await ipc.rebaseInteractive(path, baseOid, todo);
       toast.success('Interactive rebase done');
       closeDialog();
       await useRepo.getState().refresh();
