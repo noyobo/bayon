@@ -446,6 +446,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             <WrapText className="size-3.5" />
           </ToggleButton>
         </Hint>
+        <Separator orientation="vertical" className="mx-1 h-4" />
         <Hint
           label={
             !expandable

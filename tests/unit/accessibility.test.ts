@@ -309,6 +309,11 @@ describe('Accessibility - Diff panel file identity row', () => {
     expectOrder(
       src,
       '<DiffViewToggle',
+      'aria-label="Toggle line wrapping"',
+      '<Separator',
+      'aria-label="Toggle whole file view"',
+      'aria-label="File history"',
+      'aria-label="Blame"',
       'aria-label="Close diff"',
       '<FileLabel',
       '<DiffSideBadge',

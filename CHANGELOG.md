@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Diff tools split view toggles from file actions.** A rule sits after Wrap, before Whole file / History / Blame, so the three that need the current path are a separate group.
+
 - **MultiDiff uses two columns.** A side-lane commit hides the Inspector empty pane in Preview History and Standard, so the File dock takes the rest (Graph | stacked diffs). The Graph row is the commit (#121).
 
 - **Fetch tags lives under Fetch.** The toolbar item moved from the Push split-button menu into Fetch options, next to Fetch from… and Fetch and clear local branches….
