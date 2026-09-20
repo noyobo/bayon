@@ -13,7 +13,15 @@ import {
   type ReviewStyle,
   seedAiLastUsedAt,
 } from '@bayon/core';
-import { type AccentId, findThemePair, type Theme, themeForSystem } from '@bayon/design-system';
+import {
+  type AccentId,
+  findThemePair,
+  normalizeTheme,
+  THEME_PAIRS,
+  type Theme,
+  themeBase,
+  themeForSystem,
+} from '@bayon/design-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ipc, isTauri } from '@/core/ipc';
@@ -192,6 +200,7 @@ interface SettingsState {
   showCommitBox: boolean;
   cherryPickRecordOrigin: boolean;
   worktreeRoot: string | null;
+  cloneRoot: string | null;
   externalEditor: ExternalEditor;
   externalTerminal: ExternalTerminal;
   /** Daily diagnostic file under config/logs. Default on. */
@@ -222,6 +231,7 @@ interface SettingsState {
   setShowCommitBox: (value: boolean) => void;
   setCherryPickRecordOrigin: (value: boolean) => void;
   setWorktreeRoot: (value: string | null) => void;
+  setCloneRoot: (value: string | null) => void;
   setExternalEditor: (editor: ExternalEditor) => void;
   setExternalTerminal: (terminal: ExternalTerminal) => void;
   setAuditLogging: (value: boolean) => void;
@@ -291,6 +301,7 @@ export const useSettings = create<SettingsState>()(
       showCommitBox: true,
       cherryPickRecordOrigin: true,
       worktreeRoot: null,
+      cloneRoot: null,
       externalEditor: 'cursor',
       externalTerminal: defaultExternalTerminal(),
       auditLogging: true,
@@ -347,6 +358,7 @@ export const useSettings = create<SettingsState>()(
       setShowCommitBox: (showCommitBox) => set({ showCommitBox }),
       setCherryPickRecordOrigin: (cherryPickRecordOrigin) => set({ cherryPickRecordOrigin }),
       setWorktreeRoot: (worktreeRoot) => set({ worktreeRoot }),
+      setCloneRoot: (cloneRoot) => set({ cloneRoot }),
       setExternalEditor: (externalEditor) => set({ externalEditor }),
       setExternalTerminal: (externalTerminal) => set({ externalTerminal }),
       setAuditLogging: (auditLogging) => {

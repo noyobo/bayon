@@ -13,6 +13,7 @@ import { FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, listen, pickDirectory } from '@/core/ipc';
+import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, type DialogContext, useUi } from '@/features/ui/store';
 
 function clonePreset(ctx: DialogContext): ClonePreset | null {
@@ -24,6 +25,8 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
   const dialog = useUi((s) => s.dialog);
   const dialogContext = useUi((s) => s.dialogContext);
   const closeDialog = useUi((s) => s.closeDialog);
+  const cloneRoot = useSettings((s) => s.cloneRoot);
+  const setCloneRoot = useSettings((s) => s.setCloneRoot);
   const open = dialog === 'clone';
   const [url, setUrl] = useState('');
   const [into, setInto] = useState('');
@@ -47,8 +50,10 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
     const preset = clonePreset(dialogContext);
     if (preset) {
       setUrl(preset.url);
-      setInto(preset.into);
+      setInto(preset.into || cloneRoot || '');
       setBranch(preset.branch ?? '');
+    } else if (cloneRoot) {
+      setInto(cloneRoot);
     }
     let unlisten: (() => void) | undefined;
     let cancelled = false;
@@ -65,7 +70,7 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
       cancelled = true;
       unlisten?.();
     };
-  }, [open, dialogContext]);
+  }, [open, dialogContext, cloneRoot]);
 
   const clone = async () => {
     if (progress !== null || !url.trim() || !into.trim()) return;
@@ -84,6 +89,7 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
       const target = `${into.replace(/\/$/, '')}/${name}`;
       const path = await ipc.cloneRepository(url.trim(), target, branch.trim() || null, id);
       if (cancelRequestedRef.current) return;
+      setCloneRoot(into.trim().replace(/\/$/, ''));
       toast.success('Repository cloned');
       closeDialog();
       onCloned(path);

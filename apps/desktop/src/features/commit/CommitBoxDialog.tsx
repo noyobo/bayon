@@ -13,7 +13,7 @@ import {
   Spinner,
   Textarea,
 } from '@bayon/design-system';
-import { MessageCircleCheck, MessageCircleReply } from 'lucide-react';
+import { MessageCircleCheck, MessageCircleDashedCheck, MessageCircleReply } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
@@ -30,19 +30,26 @@ export function CommitBoxDialog() {
   const open = dialog === 'commitBox';
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
+  const refresh = useRepo((s) => s.refresh);
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const reloadGraph = useGraph((s) => s.reload);
+  const select = useGraph((s) => s.select);
   const headCommit = useGraph((s) => s.commits.find((c) => c.isHead) ?? s.commits[0] ?? null);
   const path = repo?.path ?? '';
   const sequencerInProgress = repo?.state === 'cherrypick' || repo?.state === 'revert';
-  const message = useCommitDraft((s) => (path ? (s.drafts[path] ?? '') : ''));
-  const amend = useCommitDraft((s) => !!path && s.amendFor === path);
+  const reword = useCommitDraft((s) => (s.reword && s.reword.path === path ? s.reword : null));
+  const message = useCommitDraft((s) =>
+    reword ? reword.message : path ? (s.drafts[path] ?? '') : '',
+  );
+  const amend = useCommitDraft((s) => !!path && s.amendFor === path && !reword);
   const setMessage = (text: string) => {
-    if (path) useCommitDraft.getState().setDraft(path, text);
+    if (reword) useCommitDraft.getState().setRewordMessage(text);
+    else if (path) useCommitDraft.getState().setDraft(path, text);
   };
   const setAmend = (value: boolean) => {
     if (path) useCommitDraft.getState().setAmend(path, value);
   };
+  const clearReword = () => useCommitDraft.getState().setReword(null);
   const { summary, body } = splitCommitMessage(message);
   const setSummary = (text: string) => setMessage(joinCommitMessage(text, body));
   const setBody = (text: string) => setMessage(joinCommitMessage(summary, text));
@@ -60,10 +67,42 @@ export function CommitBoxDialog() {
     if (!open) return;
     const id = requestAnimationFrame(() => summaryRef.current?.focus());
     return () => cancelAnimationFrame(id);
-  }, [open]);
+  }, [open, reword?.oid]);
+
+  const dismiss = () => {
+    clearReword();
+    closeDialog();
+  };
 
   const commit = async () => {
     if (!path || sequencerInProgress) return;
+    if (reword) {
+      if (!summary.trim() || committingRef.current) return;
+      committingRef.current = true;
+      setCommitting(true);
+      try {
+        const newOid = await useUndo.getState().tracked({
+          path,
+          kind: 'reword',
+          label: 'edit commit message',
+          action: () => ipc.reword(path, reword.oid, message),
+        });
+        toast.success('Commit message updated');
+        clearReword();
+        await refresh();
+        await reloadGraph(path);
+        select(newOid);
+        closeDialog();
+      } catch (error) {
+        toast.error(
+          `Could not update the message: ${(error as { message?: string }).message ?? error}`,
+        );
+      } finally {
+        committingRef.current = false;
+        setCommitting(false);
+      }
+      return;
+    }
     if (!summary.trim() && !amend) return;
     if (amend && !amendReady) return;
     if (!amend && stagedCount === 0 && !isMerge) return;
@@ -98,15 +137,21 @@ export function CommitBoxDialog() {
     }
   };
 
-  const canSubmit =
-    !sequencerInProgress &&
-    !committing &&
-    (summary.trim() || amend) &&
-    (stagedCount > 0 || amend || isMerge) &&
-    !(amend && !amendReady);
+  const canSubmit = reword
+    ? !committing && summary.trim().length > 0
+    : !sequencerInProgress &&
+      !committing &&
+      (summary.trim() || amend) &&
+      (stagedCount > 0 || amend || isMerge) &&
+      !(amend && !amendReady);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) dismiss();
+      }}
+    >
       <DialogContent
         aria-describedby={undefined}
         className="flex w-[min(28rem,90vw)] max-w-none flex-col"
@@ -118,13 +163,15 @@ export function CommitBoxDialog() {
         }}
       >
         <DialogHeader>
-          <DialogTitle>Commit box</DialogTitle>
+          <DialogTitle>{reword ? 'Edit message' : 'Commit box'}</DialogTitle>
           <DialogDescription>
-            {amend
-              ? 'Amend the tip commit. Leave the summary empty to keep the current message.'
-              : stagedCount === 0 && !isMerge
-                ? 'Stage files in Working Copy, then write the message here.'
-                : 'Summary and description for the next commit.'}
+            {reword
+              ? 'Changes the commit message only. The tip keeps a dirty working tree; an earlier commit needs a clean tree.'
+              : amend
+                ? 'Amend the tip commit. Leave the summary empty to keep the current message.'
+                : stagedCount === 0 && !isMerge
+                  ? 'Stage files in Working Copy, then write the message here.'
+                  : 'Summary and description for the next commit.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -140,7 +187,9 @@ export function CommitBoxDialog() {
                   bodyRef.current?.focus();
                 }
               }}
-              placeholder={amend ? 'New summary (leave empty to keep current)' : 'Summary'}
+              placeholder={
+                reword ? 'Summary' : amend ? 'New summary (leave empty to keep current)' : 'Summary'
+              }
               aria-label="Commit summary"
               spellCheck
               className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint"
@@ -157,43 +206,65 @@ export function CommitBoxDialog() {
                 summaryRef.current?.focus();
               }
             }}
-            placeholder="Description — what changed and why  ·  ⌘⏎ to commit"
+            placeholder={
+              reword
+                ? 'Description (optional)'
+                : 'Description — what changed and why  ·  ⌘⏎ to commit'
+            }
             aria-label="Commit description"
             className="min-h-[120px] resize-none rounded-none border-0 bg-transparent px-3 py-2 text-xs leading-relaxed text-foreground shadow-none focus-visible:border-0 focus-visible:ring-0"
           />
         </EditableShell>
 
         <DialogFooter className="mt-4 flex-wrap items-center gap-2 sm:justify-between">
-          <label className="mr-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
-            <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />
-            <MessageCircleReply className="size-3" /> Amend
-          </label>
-          <Button variant="ghost" onClick={closeDialog}>
+          {reword ? (
+            <span className="mr-auto font-mono text-[11px] text-faint">
+              {reword.oid.slice(0, 7)}
+            </span>
+          ) : (
+            <label className="mr-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
+              <Checkbox checked={amend} onCheckedChange={(v) => setAmend(v === true)} />
+              <MessageCircleReply className="size-3" /> Amend
+            </label>
+          )}
+          <Button variant="ghost" onClick={dismiss}>
             Cancel
           </Button>
           <Hint
             label={
-              sequencerInProgress
-                ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
-                : commitButtonHint({
-                    committing,
-                    summary,
-                    amend,
-                    amendReady,
-                    stagedCount,
-                    isMerge,
-                  })
+              reword
+                ? committing
+                  ? 'Saving…'
+                  : !summary.trim()
+                    ? 'Enter a summary'
+                    : 'Save the new commit message'
+                : sequencerInProgress
+                  ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
+                  : commitButtonHint({
+                      committing,
+                      summary,
+                      amend,
+                      amendReady,
+                      stagedCount,
+                      isMerge,
+                    })
             }
           >
             <Button size="sm" disabled={!canSubmit} onClick={() => void commit()}>
               {committing ? (
                 <Spinner className="text-primary-foreground" />
+              ) : reword ? (
+                <MessageCircleDashedCheck className="size-3.5" />
               ) : (
                 <MessageCircleCheck className="size-3.5" />
               )}
-              {amend
-                ? `Amend commit${stagedCount > 0 ? ` ${stagedCount} file${stagedCount === 1 ? '' : 's'}` : ''}`
-                : `Commit${stagedCount > 0 ? ` ${stagedCount} file${stagedCount === 1 ? '' : 's'}` : ''}`}
+              {reword
+                ? committing
+                  ? 'Saving…'
+                  : 'Save message'
+                : amend
+                  ? `Amend commit${stagedCount > 0 ? ` ${stagedCount} file${stagedCount === 1 ? '' : 's'}` : ''}`
+                  : `Commit${stagedCount > 0 ? ` ${stagedCount} file${stagedCount === 1 ? '' : 's'}` : ''}`}
             </Button>
           </Hint>
         </DialogFooter>

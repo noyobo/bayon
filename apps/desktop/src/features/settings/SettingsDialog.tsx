@@ -74,7 +74,7 @@ import { GithubIcon } from '@/components/BrandIcons';
 import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
 import { TerminalIcon } from '@/components/TerminalIcon';
-import { type CliToolStatus, type HostingAccount, ipc, pickFile } from '@/core/ipc';
+import { type CliToolStatus, type HostingAccount, ipc, pickDirectory, pickFile } from '@/core/ipc';
 import { getAiProvider } from '@/features/ai/client';
 import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
@@ -641,6 +641,43 @@ function CommitStyleCard() {
           )}
         </div>
       </div>
+    </SettingCard>
+  );
+}
+
+function CloneFolderCard() {
+  const cloneRoot = useSettings((s) => s.cloneRoot);
+  const setCloneRoot = useSettings((s) => s.setCloneRoot);
+  const browse = async () => {
+    const dir = await pickDirectory('Choose the default clone folder');
+    if (dir) setCloneRoot(dir);
+  };
+  const shorten = (path: string) =>
+    path.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Z]:\\Users\\[^\\]+)(?=[/\\]|$)/, '~');
+  return (
+    <SettingCard
+      settingId="clone-destination"
+      title="Clone destination"
+      description="The folder the clone dialog starts from. The last folder you cloned into is remembered here automatically."
+      action={
+        <span className="flex items-center gap-1.5">
+          {cloneRoot && (
+            <Button variant="ghost" size="sm" onClick={() => setCloneRoot(null)}>
+              Clear
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={() => void browse()}>
+            <FolderOpen className="size-3.5" /> Choose folder
+          </Button>
+        </span>
+      }
+    >
+      <p
+        className={cn('truncate font-mono text-[11px]', cloneRoot ? 'text-muted' : 'text-faint')}
+        title={cloneRoot ?? undefined}
+      >
+        {cloneRoot ? shorten(cloneRoot) : 'Not set — the dialog asks for a folder each time'}
+      </p>
     </SettingCard>
   );
 }
@@ -1482,6 +1519,8 @@ export function SettingsDialog() {
                         />
                       }
                     />
+
+                    <CloneFolderCard />
 
                     <CliToolCard />
 

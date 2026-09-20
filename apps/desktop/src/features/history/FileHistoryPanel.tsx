@@ -39,6 +39,7 @@ import { DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffDocument } from '@/features/diff/diffDocument';
 import { useDiffFind } from '@/features/diff/diffSearch';
+import { diffSelectionText } from '@/features/diff/diffSelection';
 import { wrapUnavailable } from '@/features/diff/diffShared';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
@@ -416,7 +417,10 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                       x: e.clientX,
                       y: e.clientY,
                       info,
-                      selection: window.getSelection()?.toString() ?? '',
+                      selection:
+                        diffSelectionText(scrollRef.current) ??
+                        window.getSelection()?.toString() ??
+                        '',
                       ranges: captureSelectionRanges(),
                     });
                   }}

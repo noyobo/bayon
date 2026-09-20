@@ -61,6 +61,12 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
   { id: 'commit-box', section: 'appearance', title: 'Commit box', keywords: 'wip message summary' },
   { id: 'auto-fetch', section: 'git', title: 'Auto fetch', keywords: 'remote sync' },
   {
+    id: 'clone-destination',
+    section: 'git',
+    title: 'Clone destination',
+    keywords: 'clone folder default directory',
+  },
+  {
     id: 'pull-requests',
     section: 'git',
     title: 'Pull requests',

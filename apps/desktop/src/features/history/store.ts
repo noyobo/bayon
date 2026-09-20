@@ -5,6 +5,7 @@ import { useGraph } from '@/features/graph/store';
 
 export type UndoKind =
   | 'commit'
+  | 'reword'
   | 'checkout'
   | 'merge'
   | 'cherryPick'
@@ -39,6 +40,7 @@ const HARD_KINDS: ReadonlySet<UndoKind> = new Set([
 ]);
 const HEAD_KINDS: ReadonlySet<UndoKind> = new Set([
   'commit',
+  'reword',
   'checkout',
   'merge',
   'cherryPick',
@@ -85,7 +87,8 @@ async function applyTransition(
 ): Promise<void> {
   const path = entry.repoPath;
   switch (entry.kind) {
-    case 'commit': {
+    case 'commit':
+    case 'reword': {
       if (!to.headOid) throw new Error('nothing to reset to');
       await ipc.reset(path, to.headOid, 'soft');
       return;

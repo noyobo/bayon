@@ -2,6 +2,7 @@ import {
   type CommitInfo,
   filterSelectionToChain,
   firstParentChainFromHead,
+  joinCommitMessage,
   planGraphReorder,
   type RefInfo,
   rangeSelectOnChain,
@@ -47,6 +48,7 @@ import {
   ListOrdered,
   ListRestart,
   Locate,
+  MessageCircleDashedCheck,
   RefreshCw,
   RotateCcw,
   Undo2,
@@ -68,6 +70,7 @@ import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabe
 import type { ConfirmOptions } from '@/components/confirm';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
+import { openRewordCommitBox } from '@/features/commit/openCommitBox';
 import { type UndoKind, useUndo } from '@/features/history/store';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
 import type { OperationContext } from '@/features/repository/operations';
@@ -1303,6 +1306,18 @@ export function CommitGraph() {
             }
           >
             <Check /> Checkout commit (detached)
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!unpushedOids.has(menu.commit.oid)}
+            onClick={() => {
+              select(menu.commit.oid);
+              openRewordCommitBox(
+                menu.commit.oid,
+                joinCommitMessage(menu.commit.summary, menu.commit.body),
+              );
+            }}
+          >
+            <MessageCircleDashedCheck /> Edit commit message…
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => openDialog('createBranch', menu.commit.oid)}>
             <GitBranchPlus /> Create branch here…

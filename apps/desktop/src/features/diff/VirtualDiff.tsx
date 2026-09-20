@@ -14,6 +14,7 @@ import {
   LINE_H,
   placedRow,
 } from './diffRow';
+import { useStableSelection } from './diffSelection';
 import { CodeLine, lineBg, pairHunkLines, type SearchRanges } from './diffShared';
 import {
   attachesToHunkHeader,
@@ -28,6 +29,18 @@ export { HEADER_H, LINE_H } from './diffRow';
 /** Expand / unmodified chrome matches hunk header height; stacked long-gap uses two. */
 export const EXPAND_H = HEADER_H;
 export const EXPAND_BOTH_H = HEADER_H * 2;
+
+function SelectionSentinel({ edge }: { edge: 'start' | 'end' }) {
+  return (
+    <span
+      aria-hidden
+      data-diff-sentinel={edge}
+      className={cn('diff-sentinel', edge === 'start' ? 'top-0' : 'bottom-0')}
+    >
+      {'\u00A0'}
+    </span>
+  );
+}
 const CHAR_W = MONO_CHAR_W;
 
 export function expandRowHeight(buttons: ExpandButton[]): number {
@@ -689,6 +702,7 @@ export function VirtualInlineDiffView({
   const viewW = usePaneWidth(paneRef);
   useHorizontalPan(panes, width, setPanX);
   const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
+  useStableSelection(rows, scrollRef);
 
   return (
     <div className="flex items-start" style={frameStyle(total)} data-diff-content-h={total}>
@@ -785,12 +799,14 @@ export function VirtualInlineDiffView({
           className="absolute inset-y-0 left-0"
           style={{ width: '100%', minWidth: '100%', tabSize: 4 }}
         >
+          <SelectionSentinel edge="start" />
           {items.map((item) => {
             const row = rows[item.index];
             if (!row || row.kind !== 'line') return null;
             return (
               <div
                 key={item.key}
+                data-diff-row={item.index}
                 className="absolute left-0"
                 style={{
                   ...placedRow(item.start, item.size),
@@ -815,6 +831,7 @@ export function VirtualInlineDiffView({
               </div>
             );
           })}
+          <SelectionSentinel edge="end" />
         </div>
         {items.map((item) => {
           const row = rows[item.index];
@@ -975,6 +992,7 @@ function SplitHalf({
           className="absolute inset-y-0 left-0"
           style={{ width: '100%', minWidth: '100%', tabSize: 4 }}
         >
+          <SelectionSentinel edge="start" />
           {items.map((item) => {
             const row = rows[item.index];
             if (!row) return null;
@@ -983,6 +1001,7 @@ function SplitHalf({
             return (
               <div
                 key={item.key}
+                data-diff-row={item.index}
                 className="absolute left-0"
                 style={{
                   ...placedRow(item.start, item.size),
@@ -1007,6 +1026,7 @@ function SplitHalf({
               </div>
             );
           })}
+          <SelectionSentinel edge="end" />
         </div>
         {items.map((item) => {
           const row = rows[item.index];
@@ -1068,6 +1088,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const width = contentWidth(rowContents(props.rows));
   useHorizontalPan(panes, width, setPanX);
   const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
+  useStableSelection(props.rows, props.scrollRef);
 
   return (
     <div className="flex items-start" style={frameStyle(total)} data-diff-content-h={total}>

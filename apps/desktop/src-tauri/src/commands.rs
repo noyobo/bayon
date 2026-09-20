@@ -321,8 +321,10 @@ pub async fn reveal_path(path: String) -> AppResult<()> {
             }
             #[cfg(target_os = "windows")]
             {
+                use std::os::windows::process::CommandExt;
+                let native = path.replace('/', "\\");
                 crate::proc::hidden("explorer")
-                    .arg(format!("/select,{path}"))
+                    .raw_arg(format!("/select,\"{native}\""))
                     .status()
             }
             #[cfg(all(unix, not(target_os = "macos")))]
@@ -375,6 +377,11 @@ pub async fn commit_amend(
     noVerify: Option<bool>,
 ) -> AppResult<String> {
     blocking(move || commit::amend(&path, message.as_deref(), noVerify.unwrap_or(false))).await
+}
+
+#[tauri::command]
+pub async fn commit_reword(path: String, oid: String, message: String) -> AppResult<String> {
+    blocking(move || commit::reword(&path, &oid, &message)).await
 }
 
 #[tauri::command]

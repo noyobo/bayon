@@ -6,6 +6,20 @@ All notable changes to Bayon are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Edit a commit message in place.** Unpushed commits only: Inspector Edit / double-click, or Graph → Edit commit message…, opens the Commit box (Edit message). HEAD keeps the tree and index; an earlier commit rewrites the ones above it (clean tree required). Undoable (#144).
+
+- **Default clone destination.** Settings → Git → Clone destination picks the folder the clone dialog starts from; a successful clone remembers that folder (#144).
+
+- **Fine-grained GitHub tokens, explained.** The account form still links classic tokens and now mentions fine-grained tokens with Contents + Pull requests (read and write) (#144).
+
+### Fixed
+
+- **"Show in file manager" on Windows opens the file's folder again.** Explorer gets backslashes and `/select,"…"` via `raw_arg`, so the path is not swallowed with the switch (#144).
+
+- **A Diff text selection stays on the lines you selected while you scroll.** Virtual rows remount; selection is tracked by row and column and restored after scroll. ⌘C still copies the full selection when rows are off screen (#144).
+
 ### Changed
 
 - **Diff tools split view toggles from file actions.** A rule sits after Wrap, before Whole file / History / Blame, so the three that need the current path are a separate group.

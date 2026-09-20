@@ -28,7 +28,7 @@ import {
   Star,
   UserMinus,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { GithubIcon, GitlabIcon } from '@/components/BrandIcons';
 import { confirmDialog } from '@/components/confirm';
@@ -45,9 +45,11 @@ interface ProviderPreset {
   defaultHost: string;
   hostEditable: boolean;
   tokenUrl: (host: string) => string | null;
-  tokenHint: string;
+  tokenHint: ReactNode;
   usernameHint: string;
 }
+
+const FINE_GRAINED_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
 
 const PROVIDERS: Record<ProviderKind, ProviderPreset> = {
   github: {
@@ -55,7 +57,22 @@ const PROVIDERS: Record<ProviderKind, ProviderPreset> = {
     defaultHost: 'github.com',
     hostEditable: false,
     tokenUrl: () => 'https://github.com/settings/tokens/new?scopes=repo&description=Bayon',
-    tokenHint: 'Personal access token with the "repo" scope',
+    tokenHint: (
+      <>
+        Classic token with the repo scope, or a{' '}
+        <a
+          href={FINE_GRAINED_TOKEN_URL}
+          className="text-primary hover:underline"
+          onClick={(e) => {
+            e.preventDefault();
+            void openExternal(FINE_GRAINED_TOKEN_URL);
+          }}
+        >
+          fine-grained token
+        </a>{' '}
+        with Contents and Pull requests set to read and write.
+      </>
+    ),
     usernameHint: 'username (detected from the token)',
   },
   gitlab: {
@@ -577,7 +594,9 @@ export function AccountsTab() {
               </Field>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-[11px] text-faint">{preset.tokenHint}</span>
+              <span className="min-w-0 text-[11px] leading-snug text-faint">
+                {preset.tokenHint}
+              </span>
               <span className="flex shrink-0 gap-2">
                 {accounts.length > 0 && (
                   <Button variant="ghost" size="sm" onClick={() => setAdding(false)}>

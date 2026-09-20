@@ -53,6 +53,7 @@ import { useDiffSelectAll } from './diffCopy';
 import { useDiffDocument } from './diffDocument';
 import { contentReachesBottom } from './diffRow';
 import { useDiffFind } from './diffSearch';
+import { diffSelectionText } from './diffSelection';
 import { wrapUnavailable } from './diffShared';
 import type { LineMenuInfo } from './VirtualDiff';
 
@@ -391,7 +392,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       x: event.clientX,
       y: event.clientY,
       info,
-      selection: window.getSelection()?.toString() ?? '',
+      selection: diffSelectionText(scrollRef.current) ?? window.getSelection()?.toString() ?? '',
       ranges: captureSelectionRanges(),
       staged,
     });

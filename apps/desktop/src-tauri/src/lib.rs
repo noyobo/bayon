@@ -26,7 +26,7 @@ pub mod test_api {
         list as branches, merge, rebase, rebase_commits, rebase_interactive,
         recent as branch_recent, reset, squash_merge,
     };
-    pub use crate::core::commit::{amend, commit, merge_message, revert};
+    pub use crate::core::commit::{amend, commit, merge_message, revert, reword};
     pub use crate::core::conflict::{
         list as conflict_list, read as conflict_read, resolve as conflict_resolve,
     };
@@ -147,6 +147,7 @@ pub fn run() {
             commands::delete_file,
             commands::commit_create,
             commands::commit_amend,
+            commands::commit_reword,
             commands::merge_message,
             commands::merge_can_ff,
             commands::commit_revert,

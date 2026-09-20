@@ -76,6 +76,25 @@ pre,
   -webkit-user-select: text;
   user-select: text;
 }
+
+.diff-sentinel {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  font-size: 1px;
+  line-height: 1px;
+  color: transparent;
+  pointer-events: none;
+  user-select: text;
+}
+
+.diff-sentinel::selection {
+  background: transparent;
+  color: transparent;
+}
+
 ::selection {
   background-color: hsl(var(--primary) / 0.35);
 }

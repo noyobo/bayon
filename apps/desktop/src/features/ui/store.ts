@@ -229,7 +229,10 @@ interface UiState {
   focusCommitSummary: () => void;
 }
 
-export const focusRequests = { inspectorConsumed: 0, commitSummaryConsumed: 0 };
+export const focusRequests = {
+  inspectorConsumed: 0,
+  commitSummaryConsumed: 0,
+};
 
 let dialogReturnFocus: HTMLElement | null = null;
 

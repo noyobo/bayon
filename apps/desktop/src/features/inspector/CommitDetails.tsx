@@ -4,6 +4,7 @@ import {
   filterFiles,
   groupFilesByStatus,
   issueNumbers,
+  joinCommitMessage,
   listFilesByPath,
   sortCommitTags,
   splitNpmPackageTag,
@@ -29,6 +30,7 @@ import {
   ChevronRight,
   Cloud,
   Copy,
+  MessageCircleDashedCheck,
   Monitor,
   Sparkles,
   Tag as TagIcon,
@@ -58,6 +60,7 @@ import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { explainKeyFor, useAiWork } from '@/features/ai/store';
+import { openRewordCommitBox } from '@/features/commit/openCommitBox';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
@@ -200,6 +203,12 @@ export function CommitDetails({
   const commitIssues = issueNumbers(commit.summary, commit.body);
   const nonTagRefs = commit.refs.filter((ref) => ref.kind !== 'tag');
   const stash = useRepo((s) => s.stashes.find((entry) => entry.oid === commit.oid) ?? null);
+  const unpushedOids = useRepo((s) => s.unpushedOids);
+  const canReword = !stash && unpushedOids.includes(commit.oid);
+  const openReword = () => {
+    if (!canReword) return;
+    openRewordCommitBox(commit.oid, joinCommitMessage(commit.summary, commit.body));
+  };
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const externalEditor = useSettings((s) => s.externalEditor);
   const explainKey = explainKeyFor(repoPath, commit.oid);
@@ -651,8 +660,18 @@ export function CommitDetails({
         >
           <div className="flex h-8 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-subtle px-3">
             <Avatar name={commit.author.name} email={commit.author.email} size={20} />
-            <Hint label={commit.summary} triggerClassName="min-w-24 max-w-64 flex-1">
-              <span className="block truncate text-xs font-semibold text-foreground">
+            <Hint
+              label={canReword ? 'Edit the commit message' : commit.summary}
+              triggerClassName="min-w-24 max-w-64 flex-1"
+            >
+              <span
+                className={cn(
+                  'block truncate text-xs font-semibold text-foreground',
+                  canReword && 'cursor-text',
+                )}
+                title={canReword ? 'Edit the commit message' : undefined}
+                onDoubleClick={openReword}
+              >
                 <IssueText text={commit.summary} issues={commitIssues} />
               </span>
             </Hint>
@@ -700,12 +719,24 @@ export function CommitDetails({
                 <span className="truncate font-mono">{ref.shorthand}</span>
               </Badge>
             ))}
+            <Hint label={canReword ? 'Edit the commit message' : 'Already pushed to a remote'}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="ml-auto h-6 w-6 shrink-0"
+                aria-label={canReword ? 'Edit the commit message' : 'Already pushed to a remote'}
+                disabled={!canReword}
+                onClick={openReword}
+              >
+                <MessageCircleDashedCheck className="size-3.5" />
+              </Button>
+            </Hint>
             {(aiReady || aiBusy) && (
               <Hint label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}>
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="ml-auto h-6 w-6 shrink-0"
+                  className="h-6 w-6 shrink-0"
                   aria-label={aiBusy ? 'Stop explaining' : 'Explain this commit with AI'}
                   onClick={() => void explain()}
                   disabled={loading && !aiBusy}
@@ -728,9 +759,12 @@ export function CommitDetails({
                   data-focus-ring
                   aria-label="Commit message"
                   aria-readonly="true"
+                  title={canReword ? 'Edit the commit message' : undefined}
+                  onDoubleClick={openReword}
                   className={cn(
                     'min-h-0 overflow-y-auto break-words rounded-md px-2.5 py-2 font-sans text-xs leading-5 text-muted outline-none',
                     commit.body.trim().split('\n').length > 6 ? 'flex-1' : 'shrink-0',
+                    canReword && 'cursor-text',
                   )}
                 >
                   <CommitBody text={commit.body} issues={commitIssues} />

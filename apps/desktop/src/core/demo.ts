@@ -466,6 +466,15 @@ export function demoRepoAt(path: string): RepositoryInfo {
   };
 }
 
+export function demoReword(oid: string, message: string): string {
+  const commit = ALL_COMMITS.find((c) => c.oid === oid);
+  if (!commit) throw new Error('commit not found');
+  const newline = message.indexOf('\n');
+  commit.summary = newline === -1 ? message : message.slice(0, newline);
+  commit.body = newline === -1 ? '' : message.slice(newline + 1).replace(/^\n/, '');
+  return oid;
+}
+
 export function demoUnpushedOids(path: string): string[] {
   if (isDemoMissing(path) || path === DEMO_CLEAN_REPO_PATH) return [];
   const branches = demoBranchesAt(path);
