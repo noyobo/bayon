@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   filterSettings,
+  firstSettingsHit,
   highlightSettingsQuery,
   SETTING_SEARCH_ITEMS,
   type SettingsSectionMeta,
@@ -79,6 +80,14 @@ describe('settings search', () => {
     expect(highlightSettingsQuery('Zoom', [])).toEqual([{ text: 'Zoom', hit: false }]);
   });
 
+  it('picks the first catalog card a query would show', () => {
+    expect(firstSettingsHit(filterSettings('', SECTIONS), SECTIONS)).toBeNull();
+    expect(firstSettingsHit(filterSettings('zoom', SECTIONS), SECTIONS)).toBe('zoom');
+    expect(firstSettingsHit(filterSettings('git', SECTIONS), SECTIONS)).toBe('auto-fetch');
+    expect(firstSettingsHit(filterSettings('ssh', SECTIONS), SECTIONS)).toBe('ssh');
+    expect(firstSettingsHit(filterSettings('xyzzy', SECTIONS), SECTIONS)).toBeNull();
+  });
+
   it('wires every catalog id onto a SettingCard', () => {
     const dialog = readFileSync(
       join(root, 'apps/desktop/src/features/settings/SettingsDialog.tsx'),
@@ -88,9 +97,18 @@ describe('settings search', () => {
       join(root, 'apps/desktop/src/features/settings/AccountsTab.tsx'),
       'utf8',
     );
+    const card = readFileSync(
+      join(root, 'apps/desktop/src/features/settings/SettingCard.tsx'),
+      'utf8',
+    );
     const source = `${dialog}\n${accounts}`;
     expect(dialog).toContain('placeholder="Search settings"');
     expect(dialog).toContain('aria-label="Search settings"');
+    expect(dialog).toContain("e.key !== 'Enter'");
+    expect(dialog).toContain('firstSettingsHit');
+    expect(dialog).toContain('scrollAndFlash');
+    expect(dialog).toContain('animate-locate');
+    expect(card).toContain('data-setting-id={settingId}');
     for (const item of SETTING_SEARCH_ITEMS) {
       expect(source).toContain(`settingId="${item.id}"`);
     }

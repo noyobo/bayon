@@ -162,6 +162,24 @@ export type SettingsFilter = {
   showShortcut: (label: string) => boolean;
 };
 
+/** Catalog order: first card Enter would scroll to. Empty query → nothing to locate. */
+export function firstSettingsHit(
+  filter: SettingsFilter,
+  sections: SettingsSectionMeta[],
+): string | null {
+  if (filter.terms.length === 0) return null;
+  const section = sections.find((entry) => filter.showSection(entry.id));
+  if (!section) return null;
+  const inSection = SETTING_SEARCH_ITEMS.filter(
+    (item) => item.section === section.id && filter.showCard(item.id),
+  );
+  if (matchesSettingsSearch(section.label, filter.terms)) return inSection[0]?.id ?? null;
+  const own = inSection.find((item) =>
+    matchesSettingsSearch(`${item.title} ${item.keywords ?? ''}`, filter.terms),
+  );
+  return own?.id ?? inSection[0]?.id ?? null;
+}
+
 const SHOW_ALL: SettingsFilter = {
   terms: [],
   showSection: () => true,

@@ -14,7 +14,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Settings search, WebStorm-style.** The sidebar search field filters sections and cards as you type, highlights matches, and jumps to the first hit. Shortcut rows filter the same way (#138).
+- **Settings search, WebStorm-style.** The sidebar search field filters sections and cards as you type, highlights matches, and jumps to the first hit. Enter scrolls that card into view and flashes it (`animate-locate`). Shortcut rows filter the same way (#138).
 
 - **Open the repository in a detected terminal.** The title bar’s right edge now has a second split button, left of Open in editor: the Settings default’s mark opens the current tab’s root in that app (Terminal.app, iTerm2, Warp, Ghostty, Windows Terminal, and a short list of others). The chevron only changes the default. ⌘K has one matching command. Repository → Open in Terminal launches the same app; View → Toggle Terminal still owns the in-app panel. Settings → Integrations lists only installed terminals plus None (#137).
 

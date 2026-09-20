@@ -75,7 +75,10 @@ export function SettingCard({
   const filter = useContext(SettingsFilterContext);
   if (filter && !filter.showCard(settingId)) return null;
   return (
-    <section className={cn('rounded-lg border border-border bg-surface p-4', className)}>
+    <section
+      data-setting-id={settingId}
+      className={cn('rounded-lg border border-border bg-surface p-4', className)}
+    >
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-medium">{highlighted(title)}</h3>

@@ -67,7 +67,7 @@ import {
   UsersRound,
   Wifi,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
@@ -93,7 +93,13 @@ import {
   SettingsFilterProvider,
   SettingsHighlight,
 } from './SettingCard';
-import { filterSettings, SETTINGS_SHORTCUTS, type SettingsSectionId } from './settingsSearch';
+import {
+  filterSettings,
+  firstSettingsHit,
+  SETTING_SEARCH_ITEMS,
+  SETTINGS_SHORTCUTS,
+  type SettingsSectionId,
+} from './settingsSearch';
 import {
   type ExternalEditor,
   type ExternalTerminal,
@@ -851,6 +857,40 @@ function ReviewStyleCard() {
   );
 }
 
+function flashLocate(el: HTMLElement): void {
+  el.classList.remove('animate-locate');
+  void el.offsetWidth;
+  el.classList.add('animate-locate');
+  el.addEventListener('animationend', () => el.classList.remove('animate-locate'), { once: true });
+}
+
+function scrollAndFlash(
+  root: HTMLElement,
+  target: HTMLElement,
+  cleanup: { current: (() => void) | null },
+  onFlash: () => void,
+): void {
+  cleanup.current?.();
+  const top =
+    target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+  const flash = () => {
+    onFlash();
+    flashLocate(target);
+  };
+  if (Math.abs(root.scrollTop - top) < 2) {
+    flash();
+    return;
+  }
+  root.scrollTo({ top, behavior: 'smooth' });
+  const finish = () => {
+    root.removeEventListener('scrollend', finish);
+    cleanup.current = null;
+    flash();
+  };
+  root.addEventListener('scrollend', finish);
+  cleanup.current = () => root.removeEventListener('scrollend', finish);
+}
+
 export function SettingsDialog() {
   const repo = useRepo((s) => s.repo);
   const dialog = useUi((s) => s.dialog);
@@ -866,6 +906,10 @@ export function SettingsDialog() {
 
   const [section, setSection] = useState<SettingsSectionId>('appearance');
   const [query, setQuery] = useState('');
+  const [locate, setLocate] = useState<{ id: string; seq: number } | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const locateCleanup = useRef<(() => void) | null>(null);
+  const consumedLocateSeq = useRef(0);
   const [gitName, setGitName] = useState('');
   const [gitEmail, setGitEmail] = useState('');
   const [testing, setTesting] = useState(false);
@@ -988,6 +1032,20 @@ export function SettingsDialog() {
     if (visibleSection !== section) setSection(visibleSection);
   }, [visibleSection, section]);
 
+  useEffect(() => {
+    if (!locate || consumedLocateSeq.current === locate.seq) return;
+    const item = SETTING_SEARCH_ITEMS.find((entry) => entry.id === locate.id);
+    if (item && visibleSection !== item.section) return;
+    const root = scrollRef.current;
+    const target = root?.querySelector<HTMLElement>(`[data-setting-id="${locate.id}"]`);
+    if (!root || !target) return;
+    const seq = locate.seq;
+    scrollAndFlash(root, target, locateCleanup, () => {
+      consumedLocateSeq.current = seq;
+    });
+    return () => locateCleanup.current?.();
+  }, [locate, visibleSection]);
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
       <DialogContent className="max-w-3xl overflow-hidden p-0">
@@ -1002,6 +1060,15 @@ export function SettingsDialog() {
                   placeholder="Search settings"
                   aria-label="Search settings"
                   onClose={closeDialog}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    const id = firstSettingsHit(filter, SECTIONS);
+                    if (!id) return;
+                    const item = SETTING_SEARCH_ITEMS.find((entry) => entry.id === id);
+                    if (item) setSection(item.section);
+                    setLocate((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }));
+                  }}
                 />
               </div>
               <div className="flex-1 overflow-y-auto px-2">
@@ -1042,7 +1109,7 @@ export function SettingsDialog() {
                     : active.description}
                 </p>
               </header>
-              <div className="min-h-0 flex-1 overflow-y-auto p-6">
+              <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-6">
                 {noMatches ? (
                   <SettingEmpty
                     icon={<Search className="size-4" />}
