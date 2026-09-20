@@ -382,12 +382,19 @@ export const demoRepo: RepositoryInfo = {
   mainPath: null,
 };
 
-const DEMO_CLEAN_REPO_PATH = '/Users/demo/work/api-gateway';
+/** Openable clean working tree, in sync. Switcher can open this. */
+export const DEMO_CLEAN_REPO_PATH = '/Users/demo/projects/notes';
+/** Recents "folder missing" row only — no git snapshot. `pathsExist` is false. */
+export const DEMO_MISSING_REPO_PATH = '/Users/demo/work/api-gateway';
+
+function isDemoMissing(path: string): boolean {
+  return path === DEMO_MISSING_REPO_PATH;
+}
 
 const DEMO_HEADS: Record<string, { headBranch: string; fetchedAgoSec: number }> = {
   '/Users/demo/projects/bayon': { headBranch: 'main', fetchedAgoSec: 2 * 60 },
   '/Users/demo/projects/temple-ui': { headBranch: 'beta', fetchedAgoSec: 12 * 60 },
-  [DEMO_CLEAN_REPO_PATH]: { headBranch: 'develop', fetchedAgoSec: 2 * 3600 },
+  [DEMO_CLEAN_REPO_PATH]: { headBranch: 'main', fetchedAgoSec: 6 * 60 },
 };
 
 const demoHeadByPath: Record<string, string> = {};
@@ -401,6 +408,7 @@ function demoHead(path: string): string {
 }
 
 export function demoCheckout(path: string, name: string): void {
+  if (isDemoMissing(path)) return;
   demoHeadByPath[path] = name;
   if (path === demoRepo.path) {
     demoRepo.isDetached = false;
@@ -423,6 +431,19 @@ export function demoRecentBranches(): string[] {
 }
 
 export function demoRepoAt(path: string): RepositoryInfo {
+  if (isDemoMissing(path)) {
+    return {
+      path,
+      name: demoName(path),
+      headBranch: null,
+      headOid: null,
+      isDetached: false,
+      isBare: false,
+      state: 'clean',
+      isWorktree: false,
+      mainPath: null,
+    };
+  }
   const name = demoName(path);
   const headBranch = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === headBranch);
@@ -446,6 +467,7 @@ export function demoRepoAt(path: string): RepositoryInfo {
 }
 
 export function demoUnpushedOids(path: string): string[] {
+  if (isDemoMissing(path) || path === DEMO_CLEAN_REPO_PATH) return [];
   const branches = demoBranchesAt(path);
   const { commits } = demoHistory({ skip: 0, limit: 200, refs: [] });
   const byOid = new Map(commits.map((c) => [c.oid, c]));
@@ -482,11 +504,15 @@ export function demoUnpushedOids(path: string): string[] {
 }
 
 /** Demo: long RC tag is local-only; v0.3/v0.4 are treated as already on origin. */
-export function demoUnpushedTags(_path: string): string[] {
+export function demoUnpushedTags(path: string): string[] {
+  if (isDemoMissing(path) || path === DEMO_CLEAN_REPO_PATH) return [];
   return demoTags.filter((t) => t.name.startsWith('release-candidate')).map((t) => t.name);
 }
 
 export function demoStatusAt(path: string): StatusSummary {
+  if (isDemoMissing(path)) {
+    return { files: [], branch: null, ahead: 0, behind: 0 };
+  }
   const head = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === head);
   const files =
@@ -495,16 +521,18 @@ export function demoStatusAt(path: string): StatusSummary {
       : path === demoRepo.path
         ? demoStatus.files
         : demoStatus.files.filter((f) => f.unstaged !== 'conflicted');
+  const synced = path === DEMO_CLEAN_REPO_PATH;
   return {
     ...demoStatus,
     files,
     branch: head,
-    ahead: branch?.ahead ?? 0,
-    behind: branch?.behind ?? 0,
+    ahead: synced ? 0 : (branch?.ahead ?? 0),
+    behind: synced ? 0 : (branch?.behind ?? 0),
   };
 }
 
 export function demoBranchesAt(path: string): BranchInfo[] {
+  if (isDemoMissing(path)) return [];
   const head = demoHead(path);
   return demoBranches.map((branch) => ({
     ...branch,
@@ -513,6 +541,7 @@ export function demoBranchesAt(path: string): BranchInfo[] {
 }
 
 export function demoFetchedAt(path: string): number {
+  if (isDemoMissing(path)) return 0;
   const ago = DEMO_HEADS[path]?.fetchedAgoSec ?? 10 * 60;
   return Date.now() / 1000 - ago;
 }
@@ -522,7 +551,8 @@ const DEMO_NOW = Math.floor(Date.now() / 1000);
 export const demoRecents: RecentRepository[] = [
   { path: '/Users/demo/projects/bayon', name: 'bayon', lastOpenedAt: DEMO_NOW - 40 * MIN },
   { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: DEMO_NOW - 2 * DAY },
-  { path: DEMO_CLEAN_REPO_PATH, name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
+  { path: DEMO_CLEAN_REPO_PATH, name: 'notes', lastOpenedAt: DEMO_NOW - 5 * DAY },
+  { path: DEMO_MISSING_REPO_PATH, name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
 ];
 
 const HISTORY_SCRIPTS: Record<
@@ -630,7 +660,10 @@ function scopedCommits(refs: readonly string[]): CommitInfo[] {
   return ALL_COMMITS.filter((c) => reachable.has(c.oid));
 }
 
-export function demoHistory(query: HistoryQuery): HistoryPage {
+export function demoHistory(query: HistoryQuery, path?: string): HistoryPage {
+  if (path && isDemoMissing(path)) {
+    return { commits: [], hasMore: false, total: 0 };
+  }
   let commits = scopedCommits(query.refs);
   if (query.search) {
     const q = query.search.toLowerCase();
@@ -797,7 +830,8 @@ export function demoRebaseInteractive(baseOid: string, todo: RebaseTodoEntry[]):
   return head.oid;
 }
 
-export function demoHistorySearch(query: HistorySearchQuery): HistorySearch {
+export function demoHistorySearch(query: HistorySearchQuery, path?: string): HistorySearch {
+  if (path && isDemoMissing(path)) return { matches: [], truncated: false };
   const q = query.search.trim().toLowerCase();
   const author = query.author?.trim().toLowerCase() ?? '';
   const matches: HistoryPosition[] = [];
@@ -817,7 +851,9 @@ export function demoHistorySearch(query: HistorySearchQuery): HistorySearch {
 export function demoHistoryPosition(
   rev: string,
   refs: readonly string[] = [],
+  path?: string,
 ): { index: number; oid: string } | null {
+  if (path && isDemoMissing(path)) return null;
   const needle = rev.trim().toLowerCase();
   const commits = scopedCommits(refs);
   const index = commits.findIndex((c) => c.oid.startsWith(needle));

@@ -16,6 +16,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Settings search, WebStorm-style.** The sidebar search field filters sections and cards as you type, highlights matches, and jumps to the first hit. Enter scrolls that card into view and flashes it (`animate-locate`). Shortcut rows filter the same way (#138).
 
+- **Demo recents include an openable clean repository.** Switcher `notes` is a clean working tree, in sync (0↑0↓). `api-gateway` is only a missing-folder recents row — no commits, branches, or status (#114).
+
 - **Open the repository in a detected terminal.** The title bar’s right edge now has a second split button, left of Open in editor: the Settings default’s mark opens the current tab’s root in that app (Terminal.app, iTerm2, Warp, Ghostty, Windows Terminal, and a short list of others). The chevron only changes the default. ⌘K has one matching command. Repository → Open in Terminal launches the same app; View → Toggle Terminal still owns the in-app panel. Settings → Integrations lists only installed terminals plus None (#137).
 
 - **Settings → Git → Forge hosts.** Map a host to GitHub, GitLab, Bitbucket Cloud, or Bitbucket Server when its domain does not say which it is, and pick what every unrecognized host counts as (GitLab by default). The mapping keys on the bare hostname — scheme, user, port, and path are stripped — so one entry covers the `ssh://` and `https://` forms of the same instance. Changing it re-reads the current repository's remote, so the status bar action, file links, and issue links follow immediately (#134).

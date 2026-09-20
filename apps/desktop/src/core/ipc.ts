@@ -411,7 +411,7 @@ export const ipc = {
     return invoke('terminals_detect');
   },
   async pathsExist(paths: string[]): Promise<boolean[]> {
-    if (!isTauri()) return paths.map((p) => !p.includes('api-gateway'));
+    if (!isTauri()) return paths.map((p) => p !== demo.DEMO_MISSING_REPO_PATH);
     return invoke('paths_exist', { paths });
   },
   async revealPath(target: string): Promise<void> {
@@ -441,7 +441,7 @@ export const ipc = {
   async history(path: string, query: HistoryQuery): Promise<HistoryPage> {
     if (!isTauri()) {
       await delay(60);
-      return demo.demoHistory(query);
+      return demo.demoHistory(query, path);
     }
     return invoke('history_list', { path, query });
   },
@@ -461,13 +461,13 @@ export const ipc = {
     rev: string,
     refs: string[],
   ): Promise<HistoryPosition | null> {
-    if (!isTauri()) return demo.demoHistoryPosition(rev, refs);
+    if (!isTauri()) return demo.demoHistoryPosition(rev, refs, path);
     return invoke('history_position', { path, rev, refs });
   },
   async historySearch(path: string, query: HistorySearchQuery): Promise<HistorySearch> {
     if (!isTauri()) {
       await delay(40);
-      return demo.demoHistorySearch(query);
+      return demo.demoHistorySearch(query, path);
     }
     return invoke('history_search', { path, query });
   },

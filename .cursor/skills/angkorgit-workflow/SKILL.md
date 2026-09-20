@@ -107,7 +107,7 @@ Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). New
 | Need to see | Fixture |
 | --- | --- |
 | Edit remotes, protocol chip, **Push to / Pull from / Fetch from** | `demoRemotes`: `origin` (https) + `upstream` (ssh), plus `upstream/main` in `demoBranches` |
-| Status bar ahead/behind + last fetch | Recents: `angkorgit` `main` 2↑0↓, `temple-ui` `beta` 4↑0↓, `api-gateway` `develop` 0↑4↓. Checkout follows the branch. Last fetch is seeded. |
+| Status bar ahead/behind + last fetch | Recents: `bayon` `main` 2↑0↓, `temple-ui` `beta` 4↑0↓, `notes` `main` 0↑0↓ (clean working tree, openable). `api-gateway` is recents-only (**folder missing**, no git snapshot). Checkout follows the branch. Last fetch is seeded. |
 | `#N` issue links / chips in the graph, inspector, file history | HEAD `DEMO_ISSUE_SUMMARY` (`#68`); some `SUBJECTS`; a body with `Closes #67` / `Fixes #12 and #13` |
 | Large Diff / Show Diff | `demoLargeFileDiff` / the Yarn delete commit |
 | Conflict resolver + Continue/Abort merge | `demoRepo.state: 'merge'` + conflicted rows in `demoStatus` + `demoConflicts()` (Abort / resolve-all → clean). Re-seed via Merge `feature/lanes`. |
