@@ -475,41 +475,50 @@ export function demoReword(oid: string, message: string): string {
   return oid;
 }
 
+/** Match engine `history_unpushed`: `upstream..HEAD` (or `HEAD --not --remotes`). HEAD first. */
 export function demoUnpushedOids(path: string): string[] {
   if (isDemoMissing(path) || path === DEMO_CLEAN_REPO_PATH) return [];
   const branches = demoBranchesAt(path);
-  const { commits } = demoHistory({ skip: 0, limit: 200, refs: [] });
+  const head = branches.find((b) => !b.isRemote && b.isHead);
+  if (!head) return [];
+
+  const { commits } = demoHistory({ skip: 0, limit: 200, refs: [] }, path);
   const byOid = new Map(commits.map((c) => [c.oid, c]));
 
-  const remoteTips = branches.filter((b) => b.isRemote).map((b) => b.targetOid);
-  if (remoteTips.length === 0) return [];
-
-  // Reachable from any remote tip (hide set for `--not --remotes`).
-  const remoteReachable = new Set<string>();
-  const remoteStack = [...remoteTips];
-  while (remoteStack.length > 0) {
-    const oid = remoteStack.pop()!;
-    if (remoteReachable.has(oid) || !byOid.has(oid)) continue;
-    remoteReachable.add(oid);
-    for (const parent of byOid.get(oid)!.parents) remoteStack.push(parent);
+  let hideTips: string[];
+  if (head.upstream) {
+    const upstream = branches.find((b) => b.isRemote && b.name === head.upstream);
+    if (!upstream || upstream.targetOid === head.targetOid) return [];
+    hideTips = [upstream.targetOid];
+  } else {
+    hideTips = branches.filter((b) => b.isRemote).map((b) => b.targetOid);
+    if (hideTips.length === 0) return [];
   }
 
-  // Every local tip's exclusive commits (incl. side branches) — not just HEAD.
-  const out = new Set<string>();
-  for (const branch of branches.filter((b) => !b.isRemote)) {
-    const stack = [branch.targetOid];
-    const seen = new Set<string>();
-    while (stack.length > 0) {
-      const oid = stack.pop()!;
-      if (seen.has(oid) || remoteReachable.has(oid)) continue;
-      seen.add(oid);
-      if (byOid.has(oid)) out.add(oid);
-      const commit = byOid.get(oid);
-      if (!commit) continue;
-      for (const parent of commit.parents) stack.push(parent);
+  const hidden = new Set<string>();
+  const hideStack = [...hideTips];
+  while (hideStack.length > 0) {
+    const oid = hideStack.pop()!;
+    if (hidden.has(oid) || !byOid.has(oid)) continue;
+    hidden.add(oid);
+    for (const parent of byOid.get(oid)!.parents) hideStack.push(parent);
+  }
+
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const stack = [head.targetOid];
+  while (stack.length > 0) {
+    const oid = stack.pop()!;
+    if (seen.has(oid) || hidden.has(oid)) continue;
+    seen.add(oid);
+    if (byOid.has(oid)) out.push(oid);
+    const commit = byOid.get(oid);
+    if (!commit) continue;
+    for (let i = commit.parents.length - 1; i >= 0; i--) {
+      stack.push(commit.parents[i]!);
     }
   }
-  return [...out];
+  return out;
 }
 
 /** Demo: long RC tag is local-only; v0.3/v0.4 are treated as already on origin. */
@@ -681,6 +690,15 @@ export function demoHistory(query: HistoryQuery, path?: string): HistoryPage {
   if (query.author) {
     const q = query.author.toLowerCase();
     commits = commits.filter((c) => c.author.name.toLowerCase().includes(q));
+  }
+  // Stamp isHead for the open path — seeded ALL_COMMITS only marks the main tip.
+  if (path) {
+    const headOid = demoRepoAt(path).headOid;
+    if (headOid) {
+      commits = commits.map((c) =>
+        c.isHead === (c.oid === headOid) ? c : { ...c, isHead: c.oid === headOid },
+      );
+    }
   }
   const page = commits.slice(query.skip, query.skip + query.limit);
   return {

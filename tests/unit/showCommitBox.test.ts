@@ -132,6 +132,10 @@ describe('showCommitBox setting', () => {
     expect(dialog).toContain("dialog === 'commitBox'");
     expect(dialog).toContain('aria-label="Commit summary"');
     expect(dialog).toContain('aria-label="Commit description"');
+    expect(dialog).toContain('mode="amending"');
+    expect(dialog).not.toContain('mode="last"');
+    expect(dialog).not.toContain('showUndo');
+    expect(dialog).not.toContain('undoLastLocalCommit');
 
     const overlays = read('apps/desktop/src/features/repository/RepoOverlays.tsx');
     expect(overlays).toContain("from '@/features/commit/CommitBoxDialog'");
@@ -149,6 +153,9 @@ describe('showCommitBox setting', () => {
     expect(helper).toContain("openDialog('commitBox')");
     expect(helper).toContain('focusCommitSummary');
     expect(helper).toContain('undoLastLocalCommit');
+    expect(helper).toContain('confirmDialog');
+    expect(helper).toContain('You have changes in progress');
+    expect(helper).toContain("confirmLabel: 'Continue'");
     expect(helper).toContain('setDraft');
     expect(helper).not.toContain('show || amend');
 

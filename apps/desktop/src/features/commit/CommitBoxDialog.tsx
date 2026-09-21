@@ -1,10 +1,4 @@
-import {
-  amendHasWork,
-  commitButtonHint,
-  joinCommitMessage,
-  splitCommitMessage,
-  undoLocalCommitTarget,
-} from '@bayon/core';
+import { amendHasWork, commitButtonHint, joinCommitMessage, splitCommitMessage } from '@bayon/core';
 import {
   Button,
   Checkbox,
@@ -35,7 +29,6 @@ import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useUi } from '@/features/ui/store';
 import { HeadCommitStrip } from './HeadCommitStrip';
-import { undoLastLocalCommit } from './openCommitBox';
 import { useCommitDraft } from './store';
 
 export function CommitBoxDialog() {
@@ -45,8 +38,6 @@ export function CommitBoxDialog() {
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
   const conflicts = useRepo((s) => s.conflicts);
-  const unpushedOids = useRepo((s) => s.unpushedOids);
-  const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const reloadGraph = useGraph((s) => s.reload);
@@ -85,11 +76,6 @@ export function CommitBoxDialog() {
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedCount);
   const isMerge = repo?.state === 'merge';
-  const undoParent = undoLocalCommitTarget(
-    headCommit?.isHead ? headCommit.oid : null,
-    headCommit?.isHead ? headCommit.parents[0] : null,
-    unpushedOids,
-  );
 
   useEffect(() => {
     if (!open) {
@@ -109,17 +95,6 @@ export function CommitBoxDialog() {
     setAllowEmpty(false);
     if (path) useCommitDraft.getState().setAmend(path, false);
     closeDialog();
-  };
-
-  const undoLastCommit = () => {
-    if (!path || !undoParent || !headCommit?.isHead || committingRef.current || busy || reword)
-      return;
-    void undoLastLocalCommit({
-      path,
-      parentOid: undoParent,
-      summary: headCommit.summary,
-      body: headCommit.body,
-    });
   };
 
   const commit = async () => {
@@ -219,25 +194,6 @@ export function CommitBoxDialog() {
         </DialogHeader>
 
         <DialogBody>
-          {!reword && undoParent && headCommit?.isHead && !amend && (
-            <HeadCommitStrip
-              mode="last"
-              appearance="card"
-              summary={headCommit.summary}
-              shortOid={headCommit.shortOid}
-              authorTime={headCommit.author.time}
-              showUndo
-              undoDisabled={
-                !!busy ||
-                committing ||
-                sequencerInProgress ||
-                repo?.state === 'merge' ||
-                repo?.state === 'rebase'
-              }
-              onUndo={undoLastCommit}
-            />
-          )}
-
           <EditableShell>
             <div className="relative flex items-center">
               <input
@@ -366,15 +322,6 @@ export function CommitBoxDialog() {
             summary={headCommit.summary}
             shortOid={headCommit.shortOid}
             authorTime={headCommit.author.time}
-            showUndo={!!undoParent}
-            undoDisabled={
-              !!busy ||
-              committing ||
-              sequencerInProgress ||
-              repo?.state === 'merge' ||
-              repo?.state === 'rebase'
-            }
-            onUndo={undoLastCommit}
           />
         )}
       </DialogContent>

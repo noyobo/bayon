@@ -3,7 +3,7 @@ import { GitCommitHorizontal, Undo2 } from 'lucide-react';
 import { RelativeTime } from '@/components/RelativeTime';
 
 export type HeadCommitStripMode = 'last' | 'amending';
-export type HeadCommitStripAppearance = 'strip' | 'card' | 'flush';
+export type HeadCommitStripAppearance = 'strip' | 'flush';
 
 type HeadCommitStripProps = {
   mode: HeadCommitStripMode;
@@ -13,18 +13,17 @@ type HeadCommitStripProps = {
   showUndo?: boolean;
   undoDisabled?: boolean;
   onUndo?: () => void;
-  /** `strip` = Working Copy rail; `card` = dialog inset; `flush` = dialog bottom bleed. */
+  /** `strip` = Working Copy rail; `flush` = dialog bottom bleed when Amending. */
   appearance?: HeadCommitStripAppearance;
   className?: string;
 };
 
 const appearanceClass: Record<HeadCommitStripAppearance, string> = {
   strip: 'border-t border-border-subtle bg-surface/40',
-  card: 'rounded-md border border-border-subtle',
   flush: '-mx-panel -mb-panel rounded-b-lg border-t border-border-subtle bg-surface/40 px-panel',
 };
 
-/** Last commit / Amending rail shared by Working Copy and the commit box dialog. */
+/** Last commit (Working Copy) / Amending (commit box when Amend is on). */
 export function HeadCommitStrip({
   mode,
   summary,
@@ -76,7 +75,7 @@ export function HeadCommitStrip({
           }
         >
           <Button
-            variant={appearance === 'card' ? 'ghost' : 'outline'}
+            variant="ghost"
             size="sm"
             aria-label="Undo commit"
             disabled={undoDisabled}

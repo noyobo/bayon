@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'bun:test';
-import { layoutGraph } from '@bayon/core';
+import { layoutGraph, undoLocalCommitTarget } from '@bayon/core';
 import {
   demoBranches,
   demoHistory,
+  demoRepoAt,
   demoUnpushedOids,
   resetDemoHistory,
 } from '../../apps/desktop/src/core/demo';
 
 const BAYON = '/Users/demo/projects/bayon';
+const TEMPLE = '/Users/demo/projects/temple-ui';
 
 describe('demo graph fixture topology', () => {
   it('keeps a multi-lane tip with side-branch dots and a hollow merge', () => {
@@ -51,32 +53,40 @@ describe('demo graph fixture topology', () => {
     expect(byName['old-feature'].targetOid).toBe(byName['origin/old-feature'].targetOid);
   });
 
-  it('marks unpushed on HEAD ahead and on other local-only branch commits', () => {
+  it('marks unpushed only for commits on the current HEAD (engine parity)', () => {
     resetDemoHistory();
-    const unpushed = new Set(demoUnpushedOids(BAYON));
+    const unpushed = demoUnpushedOids(BAYON);
     const { commits } = demoHistory({ skip: 0, limit: 50, refs: [] });
 
     const mainTip = commits[0]!;
     const mainAhead = commits[1]!;
     const originMain = commits[2]!;
-    expect(unpushed.has(mainTip.oid)).toBe(true);
-    expect(unpushed.has(mainAhead.oid)).toBe(true);
-    expect(unpushed.has(originMain.oid)).toBe(false);
+    expect(unpushed[0]).toBe(mainTip.oid);
+    expect(new Set(unpushed)).toEqual(new Set([mainTip.oid, mainAhead.oid]));
+    expect(unpushed.includes(originMain.oid)).toBe(false);
 
-    // Merged feature/lanes is reachable from origin/main via the merge parent — not unpushed.
+    // Side tips are not on main's upstream..HEAD walk.
     const lanesTip = commits.find((c) => c.refs.some((r) => r.shorthand === 'feature/lanes'))!;
-    expect(unpushed.has(lanesTip.oid)).toBe(false);
-
-    // beta ahead + unpublished feature still carry ↑ on the all-refs graph.
     const betaTip = commits.find((c) => c.refs.some((r) => r.shorthand === 'beta'))!;
     const unpublished = commits.find((c) =>
       c.refs.some((r) => r.shorthand === 'feature/diff-viewer'),
     )!;
-    expect(unpushed.has(betaTip.oid)).toBe(true);
-    expect(unpushed.has(unpublished.oid)).toBe(true);
+    expect(unpushed.includes(lanesTip.oid)).toBe(false);
+    expect(unpushed.includes(betaTip.oid)).toBe(false);
+    expect(unpushed.includes(unpublished.oid)).toBe(false);
+  });
 
-    const stash = commits.find((c) => c.refs.some((r) => r.kind === 'stash'));
-    expect(stash).toBeTruthy();
+  it('seeds Working Copy Last commit (undo parent) when HEAD is ahead', () => {
+    resetDemoHistory();
+    for (const path of [BAYON, TEMPLE]) {
+      const headOid = demoRepoAt(path).headOid;
+      const { commits } = demoHistory({ skip: 0, limit: 50, refs: [] }, path);
+      const head = commits.find((c) => c.isHead);
+      expect(head?.oid).toBe(headOid);
+      const unpushed = demoUnpushedOids(path);
+      expect(unpushed[0]).toBe(headOid);
+      expect(undoLocalCommitTarget(head.oid, head.parents[0], unpushed)).toBe(head.parents[0]);
+    }
   });
 
   it('decorates tip commits with the ref kinds the Graph chips need', () => {

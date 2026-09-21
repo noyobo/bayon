@@ -602,6 +602,7 @@ export function WorkingCopyPanel() {
       parentOid: undoParent,
       summary: headCommit.summary,
       body: headCommit.body,
+      isMergeCommit: headCommit.parents.length > 1,
     });
   };
 
@@ -1345,15 +1346,6 @@ export function WorkingCopyPanel() {
               summary={headCommit.summary}
               shortOid={headCommit.shortOid}
               authorTime={headCommit.author.time}
-              showUndo={!!undoParent}
-              undoDisabled={
-                !!busy ||
-                committing ||
-                sequencerInProgress ||
-                repo?.state === 'merge' ||
-                repo?.state === 'rebase'
-              }
-              onUndo={undoLastCommit}
             />
           )}
         </div>
