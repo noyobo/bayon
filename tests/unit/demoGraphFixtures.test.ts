@@ -37,7 +37,7 @@ describe('demo graph fixture topology', () => {
     resetDemoHistory();
     const byName = Object.fromEntries(demoBranches.map((b) => [b.name, b]));
 
-    expect(byName.main).toMatchObject({ ahead: 2, behind: 0, upstream: 'origin/main' });
+    expect(byName.main).toMatchObject({ ahead: 3, behind: 2, upstream: 'origin/main' });
     expect(byName.beta).toMatchObject({ ahead: 4, behind: 0, upstream: 'origin/beta' });
     expect(byName.develop).toMatchObject({ ahead: 0, behind: 4, upstream: 'origin/develop' });
     expect(byName['feature/diff-viewer']?.upstream).toBeNull();

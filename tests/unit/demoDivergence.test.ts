@@ -2,8 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  DEMO_BEHIND_REPO_PATH,
   DEMO_CLEAN_REPO_PATH,
+  DEMO_DIVERGED_CLEAN_PATH,
+  DEMO_LIGHT_DIRTY_PATH,
   DEMO_MISSING_REPO_PATH,
+  DEMO_NO_UPSTREAM_PATH,
   demoBranchesAt,
   demoCheckout,
   demoFetchedAt,
@@ -23,11 +27,38 @@ const GATEWAY = DEMO_MISSING_REPO_PATH;
 describe('demo repo divergence fixtures', () => {
   it('gives each openable recent its own HEAD and ahead/behind', () => {
     expect(demoRepoAt(BAYON).headBranch).toBe('main');
-    expect(demoStatusAt(BAYON)).toMatchObject({ ahead: 2, behind: 0 });
+    expect(demoStatusAt(BAYON)).toMatchObject({ ahead: 3, behind: 2 });
     expect(demoRepoAt(TEMPLE)).toMatchObject({ name: 'temple-ui', headBranch: 'beta' });
     expect(demoStatusAt(TEMPLE)).toMatchObject({ ahead: 4, behind: 0 });
     expect(demoRepoAt(NOTES)).toMatchObject({ name: 'notes', headBranch: 'main' });
     expect(demoStatusAt(NOTES)).toMatchObject({ ahead: 0, behind: 0 });
+    expect(demoRepoAt(DEMO_BEHIND_REPO_PATH)).toMatchObject({
+      name: 'shop-api',
+      headBranch: 'develop',
+    });
+    expect(demoStatusAt(DEMO_BEHIND_REPO_PATH)).toMatchObject({
+      ahead: 0,
+      behind: 4,
+      files: [],
+    });
+    expect(demoRepoAt(DEMO_DIVERGED_CLEAN_PATH)).toMatchObject({
+      name: 'landing',
+      headBranch: 'main',
+    });
+    expect(demoStatusAt(DEMO_DIVERGED_CLEAN_PATH)).toMatchObject({
+      ahead: 3,
+      behind: 2,
+      files: [],
+    });
+    expect(demoRepoAt(DEMO_NO_UPSTREAM_PATH)).toMatchObject({
+      name: 'spike',
+      headBranch: 'feature/diff-viewer',
+    });
+    expect(demoStatusAt(DEMO_NO_UPSTREAM_PATH)).toMatchObject({
+      ahead: 0,
+      behind: 0,
+      files: [],
+    });
   });
 
   it('keeps the missing recent as a recents row with no git snapshot', () => {
@@ -45,10 +76,27 @@ describe('demo repo divergence fixtures', () => {
     expect(demoFetchedAt(GATEWAY)).toBe(0);
   });
 
-  it('keeps notes clean while the other openable demo repos have changes', () => {
+  it('covers dirty / conflicted / light / clean working trees across recents', () => {
     expect(demoStatusAt(NOTES).files).toEqual([]);
-    expect(demoStatusAt(BAYON).files.length).toBeGreaterThan(0);
+    expect(demoStatusAt(BAYON).files.some((f) => f.unstaged === 'conflicted')).toBe(true);
     expect(demoStatusAt(TEMPLE).files.length).toBeGreaterThan(0);
+    expect(demoStatusAt(TEMPLE).files.every((f) => f.unstaged !== 'conflicted')).toBe(true);
+    expect(demoStatusAt(DEMO_LIGHT_DIRTY_PATH).files).toHaveLength(3);
+    expect(demoStatusAt(DEMO_LIGHT_DIRTY_PATH)).toMatchObject({ ahead: 0, behind: 0 });
+  });
+
+  it('lists eight demo recents covering the sync matrix', () => {
+    expect(demoRecents).toHaveLength(8);
+    expect(demoRecents.map((r) => r.name)).toEqual([
+      'bayon',
+      'temple-ui',
+      'shop-api',
+      'landing',
+      'notes',
+      'handbook',
+      'spike',
+      'api-gateway',
+    ]);
   });
 
   it('marks the path HEAD on the branch list', () => {
@@ -63,7 +111,7 @@ describe('demo repo divergence fixtures', () => {
     demoCheckout(BAYON, 'feature/diff-viewer');
     expect(demoStatusAt(BAYON)).toMatchObject({ ahead: 0, behind: 0 });
     demoCheckout(BAYON, 'main');
-    expect(demoStatusAt(BAYON)).toMatchObject({ ahead: 2, behind: 0 });
+    expect(demoStatusAt(BAYON)).toMatchObject({ ahead: 3, behind: 2 });
   });
 
   it('seeds a last-fetched time in the past', () => {

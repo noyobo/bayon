@@ -5,5 +5,6 @@
   { "type": "dir", "name": "journeys", "label": "用户旅程" },
   { "type": "dir", "name": "flows", "label": "触发与引导" },
   "vs-github-desktop",
-  "roadmap"
+  "roadmap",
+  { "type": "file", "name": "iteration", "label": "迭代跟进" }
 ]

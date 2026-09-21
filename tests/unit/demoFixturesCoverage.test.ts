@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import {
+  DEMO_ARCHITECTURE_PATH,
   DEMO_BINARY_PATH,
   DEMO_IMAGE_PATH,
+  DEMO_RENAME_OLD_PATH,
+  DEMO_RENAME_PATH,
   DEMO_SHORT_PATH,
+  DEMO_STAGED_RENAME_OLD_PATH,
+  DEMO_STAGED_RENAME_PATH,
+  DEMO_SUBMODULE_PATH,
+  DEMO_TYPECHANGE_PATH,
+  DEMO_UNSTAGED_DELETE_PATH,
   demoBranches,
   demoClearOperation,
   demoCommitDiff,
@@ -61,8 +69,15 @@ describe('demo fixture coverage', () => {
     expect(kinds.has('conflicted')).toBe(true);
     expect(kinds.has('typechange')).toBe(true);
     expect(kinds.has('new')).toBe(true);
+    expect(kinds.has('renamed')).toBe(true);
+    expect(kinds.has('deleted')).toBe(true);
     expect(demoStatus.files.some((f) => f.isSubmodule)).toBe(true);
+    expect(demoStatus.files.some((f) => f.unstaged === 'deleted')).toBe(true);
+    expect(demoStatus.files.some((f) => f.staged === 'renamed')).toBe(true);
     expect(demoFileDiffFor(DEMO_IMAGE_PATH).isImage).toBe(true);
+    expect(demoFileDiffFor(DEMO_IMAGE_PATH).oldImage).not.toBe(
+      demoFileDiffFor(DEMO_IMAGE_PATH).newImage,
+    );
     expect(demoFileDiffFor(DEMO_BINARY_PATH).isBinary).toBe(true);
     expect(
       demoStatus.files.some((f) => f.path === DEMO_SHORT_PATH && f.unstaged === 'untracked'),
@@ -71,6 +86,40 @@ describe('demo fixture coverage', () => {
     expect(short.status).toBe('new');
     expect(short.hunks[0]?.newLines).toBeLessThan(10);
     expect(demoFileDiffFor(DEMO_SHORT_PATH, true).hunks).toEqual([]);
+  });
+
+  it('serves dedicated diffs for rename, typechange, delete, and submodule', () => {
+    const renamed = demoFileDiffFor(DEMO_RENAME_PATH);
+    expect(renamed).toMatchObject({
+      status: 'renamed',
+      oldPath: DEMO_RENAME_OLD_PATH,
+    });
+    expect(renamed.hunks.length).toBeGreaterThan(0);
+
+    const stagedRename = demoFileDiffFor(DEMO_STAGED_RENAME_PATH, true);
+    expect(stagedRename).toMatchObject({
+      status: 'renamed',
+      oldPath: DEMO_STAGED_RENAME_OLD_PATH,
+    });
+
+    const deleted = demoFileDiffFor(DEMO_UNSTAGED_DELETE_PATH);
+    expect(deleted.status).toBe('deleted');
+    expect(deleted.deletions).toBeGreaterThan(0);
+
+    const typechange = demoFileDiffFor(DEMO_TYPECHANGE_PATH);
+    expect(typechange.status).toBe('typechange');
+    expect(typechange.hunks[0]?.lines.some((l) => l.content.includes('symlink'))).toBe(true);
+
+    const submodule = demoFileDiffFor(DEMO_SUBMODULE_PATH);
+    expect(submodule.hunks[0]?.lines.some((l) => l.content.includes('Subproject commit'))).toBe(
+      true,
+    );
+
+    const architecture = demoFileDiffFor(DEMO_ARCHITECTURE_PATH);
+    expect(architecture.status).toBe('new');
+    expect(architecture.hunks[0]?.lines.some((l) => l.content.includes('IDE companion'))).toBe(
+      true,
+    );
   });
 
   it('mutates Working Copy on stage / unstage / discard', () => {

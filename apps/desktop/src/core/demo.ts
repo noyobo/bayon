@@ -386,15 +386,67 @@ export const demoRepo: RepositoryInfo = {
 export const DEMO_CLEAN_REPO_PATH = '/Users/demo/projects/notes';
 /** Recents "folder missing" row only — no git snapshot. `pathsExist` is false. */
 export const DEMO_MISSING_REPO_PATH = '/Users/demo/work/api-gateway';
+/** Clean WC on develop — behind only (pull story). */
+export const DEMO_BEHIND_REPO_PATH = '/Users/demo/projects/shop-api';
+/** Clean WC on main — ahead+behind without conflicts (sync story). */
+export const DEMO_DIVERGED_CLEAN_PATH = '/Users/demo/projects/landing';
+/** A few untracked docs only — light dirty. */
+export const DEMO_LIGHT_DIRTY_PATH = '/Users/demo/projects/handbook';
+/** Clean WC on a local-only branch (no upstream). */
+export const DEMO_NO_UPSTREAM_PATH = '/Users/demo/projects/spike';
 
 function isDemoMissing(path: string): boolean {
   return path === DEMO_MISSING_REPO_PATH;
 }
 
-const DEMO_HEADS: Record<string, { headBranch: string; fetchedAgoSec: number }> = {
-  '/Users/demo/projects/bayon': { headBranch: 'main', fetchedAgoSec: 2 * 60 },
-  '/Users/demo/projects/temple-ui': { headBranch: 'beta', fetchedAgoSec: 12 * 60 },
-  [DEMO_CLEAN_REPO_PATH]: { headBranch: 'main', fetchedAgoSec: 6 * 60 },
+type DemoStatusKind = 'conflicted' | 'dirty' | 'light' | 'clean';
+
+type DemoProfile = {
+  headBranch: string;
+  fetchedAgoSec: number;
+  status: DemoStatusKind;
+  /** Force ahead/behind 0 (notes) even when HEAD is a diverged branch tip. */
+  forceSynced?: boolean;
+};
+
+const DEMO_PROFILES: Record<string, DemoProfile> = {
+  '/Users/demo/projects/bayon': {
+    headBranch: 'main',
+    fetchedAgoSec: 2 * 60,
+    status: 'conflicted',
+  },
+  '/Users/demo/projects/temple-ui': {
+    headBranch: 'beta',
+    fetchedAgoSec: 12 * 60,
+    status: 'dirty',
+  },
+  [DEMO_CLEAN_REPO_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 6 * 60,
+    status: 'clean',
+    forceSynced: true,
+  },
+  [DEMO_BEHIND_REPO_PATH]: {
+    headBranch: 'develop',
+    fetchedAgoSec: 45 * 60,
+    status: 'clean',
+  },
+  [DEMO_DIVERGED_CLEAN_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 20 * 60,
+    status: 'clean',
+  },
+  [DEMO_LIGHT_DIRTY_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 3 * 60 * 60,
+    status: 'light',
+    forceSynced: true,
+  },
+  [DEMO_NO_UPSTREAM_PATH]: {
+    headBranch: 'feature/diff-viewer',
+    fetchedAgoSec: 90 * 60,
+    status: 'clean',
+  },
 };
 
 const demoHeadByPath: Record<string, string> = {};
@@ -404,7 +456,15 @@ function demoName(path: string): string {
 }
 
 function demoHead(path: string): string {
-  return demoHeadByPath[path] ?? DEMO_HEADS[path]?.headBranch ?? demoRepo.headBranch;
+  return demoHeadByPath[path] ?? DEMO_PROFILES[path]?.headBranch ?? demoRepo.headBranch;
+}
+
+function demoProfile(path: string): DemoProfile | undefined {
+  return DEMO_PROFILES[path];
+}
+
+function isDemoForceSynced(path: string): boolean {
+  return demoProfile(path)?.forceSynced === true;
 }
 
 export function demoCheckout(path: string, name: string): void {
@@ -477,7 +537,7 @@ export function demoReword(oid: string, message: string): string {
 
 /** Match engine `history_unpushed`: `upstream..HEAD` (or `HEAD --not --remotes`). HEAD first. */
 export function demoUnpushedOids(path: string): string[] {
-  if (isDemoMissing(path) || path === DEMO_CLEAN_REPO_PATH) return [];
+  if (isDemoMissing(path) || isDemoForceSynced(path)) return [];
   const branches = demoBranchesAt(path);
   const head = branches.find((b) => !b.isRemote && b.isHead);
   if (!head) return [];
@@ -523,9 +583,15 @@ export function demoUnpushedOids(path: string): string[] {
 
 /** Demo: long RC tag is local-only; v0.3/v0.4 are treated as already on origin. */
 export function demoUnpushedTags(path: string): string[] {
-  if (isDemoMissing(path) || path === DEMO_CLEAN_REPO_PATH) return [];
+  if (isDemoMissing(path) || isDemoForceSynced(path)) return [];
   return demoTags.filter((t) => t.name.startsWith('release-candidate')).map((t) => t.name);
 }
+
+const DEMO_LIGHT_STATUS_SEED: FileStatus[] = [
+  { path: 'README.md', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: 'docs/onboarding.md', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: 'docs/glossary.md', origPath: null, staged: 'new', unstaged: null },
+];
 
 export function demoStatusAt(path: string): StatusSummary {
   if (isDemoMissing(path)) {
@@ -533,13 +599,16 @@ export function demoStatusAt(path: string): StatusSummary {
   }
   const head = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === head);
+  const kind = demoProfile(path)?.status ?? (path === demoRepo.path ? 'conflicted' : 'dirty');
   const files =
-    path === DEMO_CLEAN_REPO_PATH
+    kind === 'clean'
       ? []
-      : path === demoRepo.path
-        ? demoStatus.files
-        : demoStatus.files.filter((f) => f.unstaged !== 'conflicted');
-  const synced = path === DEMO_CLEAN_REPO_PATH;
+      : kind === 'light'
+        ? DEMO_LIGHT_STATUS_SEED.map((f) => ({ ...f }))
+        : kind === 'conflicted'
+          ? demoStatus.files
+          : demoStatus.files.filter((f) => f.unstaged !== 'conflicted');
+  const synced = isDemoForceSynced(path);
   return {
     ...demoStatus,
     files,
@@ -560,7 +629,7 @@ export function demoBranchesAt(path: string): BranchInfo[] {
 
 export function demoFetchedAt(path: string): number {
   if (isDemoMissing(path)) return 0;
-  const ago = DEMO_HEADS[path]?.fetchedAgoSec ?? 10 * 60;
+  const ago = demoProfile(path)?.fetchedAgoSec ?? 10 * 60;
   return Date.now() / 1000 - ago;
 }
 
@@ -569,7 +638,11 @@ const DEMO_NOW = Math.floor(Date.now() / 1000);
 export const demoRecents: RecentRepository[] = [
   { path: '/Users/demo/projects/bayon', name: 'bayon', lastOpenedAt: DEMO_NOW - 40 * MIN },
   { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: DEMO_NOW - 2 * DAY },
+  { path: DEMO_BEHIND_REPO_PATH, name: 'shop-api', lastOpenedAt: DEMO_NOW - 3 * DAY },
+  { path: DEMO_DIVERGED_CLEAN_PATH, name: 'landing', lastOpenedAt: DEMO_NOW - 4 * DAY },
   { path: DEMO_CLEAN_REPO_PATH, name: 'notes', lastOpenedAt: DEMO_NOW - 5 * DAY },
+  { path: DEMO_LIGHT_DIRTY_PATH, name: 'handbook', lastOpenedAt: DEMO_NOW - 8 * DAY },
+  { path: DEMO_NO_UPSTREAM_PATH, name: 'spike', lastOpenedAt: DEMO_NOW - 12 * DAY },
   { path: DEMO_MISSING_REPO_PATH, name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
 ];
 
@@ -894,6 +967,23 @@ export function demoCommitInfo(oid: string): CommitInfo {
 
 /** Untracked file short enough that the diff is the whole file. */
 export const DEMO_SHORT_PATH = 'src/short.ts';
+/** Working Copy rename (unstaged) — Diff must carry oldPath. */
+export const DEMO_RENAME_PATH = 'src/features/graph/GraphCanvas.tsx';
+export const DEMO_RENAME_OLD_PATH = 'src/features/graph/GraphView.tsx';
+/** Staged rename. */
+export const DEMO_STAGED_RENAME_PATH = 'src/shared/formatPath.ts';
+export const DEMO_STAGED_RENAME_OLD_PATH = 'src/shared/pathFormat.ts';
+/** Unstaged deletion. */
+export const DEMO_UNSTAGED_DELETE_PATH = 'docs/legacy-notes.md';
+/** File → symlink (or mode) typechange. */
+export const DEMO_TYPECHANGE_PATH = 'README.md';
+/** Submodule row. */
+export const DEMO_SUBMODULE_PATH = 'vendor/libfoo';
+/** Nested rename with content edit. */
+export const DEMO_NESTED_RENAME_PATH = 'packages/design-system/src/components/Badge.tsx';
+export const DEMO_NESTED_RENAME_OLD_PATH = 'packages/design-system/src/components/Tag.tsx';
+/** Untracked markdown with real prose (not recycled CommitGraph hunks). */
+export const DEMO_ARCHITECTURE_PATH = 'docs/Architecture.md';
 
 const DEMO_STATUS_SEED: FileStatus[] = [
   {
@@ -915,6 +1005,20 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     origPath: 'src/features/graph/GraphView.tsx',
     staged: null,
     unstaged: 'renamed',
+  },
+  // Staged rename (distinct from unstaged rename above).
+  {
+    path: 'src/shared/formatPath.ts',
+    origPath: 'src/shared/pathFormat.ts',
+    staged: 'renamed',
+    unstaged: null,
+  },
+  // Unstaged delete (Working Copy trash without staging).
+  {
+    path: 'docs/legacy-notes.md',
+    origPath: null,
+    staged: null,
+    unstaged: 'deleted',
   },
   { path: 'docs/Architecture.md', origPath: null, staged: null, unstaged: 'untracked' },
   { path: DEMO_SHORT_PATH, origPath: null, staged: null, unstaged: 'untracked' },
@@ -967,13 +1071,20 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     submodulePointerChanged: true,
     submoduleHasChanges: true,
   },
+  // Copied-style rename with content change in Working Copy (same as rename + edit).
+  {
+    path: 'packages/design-system/src/components/Badge.tsx',
+    origPath: 'packages/design-system/src/components/Tag.tsx',
+    staged: null,
+    unstaged: 'renamed',
+  },
 ];
 
 export const demoStatus: StatusSummary = {
   files: DEMO_STATUS_SEED.map((f) => ({ ...f })),
   branch: 'main',
-  ahead: 2,
-  behind: 0,
+  ahead: 3,
+  behind: 2,
 };
 
 let demoGitignore = '';
@@ -1093,8 +1204,9 @@ export const demoBranches: BranchInfo[] = [
     isHead: true,
     isRemote: false,
     upstream: 'origin/main',
-    ahead: 2,
-    behind: 0,
+    // Diverged from origin — status bar shows both ahead and behind.
+    ahead: 3,
+    behind: 2,
     targetOid: ALL_COMMITS[0].oid,
     targetTime: ALL_COMMITS[0].author.time,
   },
@@ -2117,6 +2229,116 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
   if (path === DEMO_SHORT_PATH) return demoShortFileDiff(staged);
   if (path === DEMO_IMAGE_PATH) return demoImageDiff;
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
+  if (path === DEMO_RENAME_PATH) {
+    return demoStatusDiff(
+      DEMO_RENAME_PATH,
+      'renamed',
+      [
+        [' ', "import { GraphRow } from './GraphRow';"],
+        ['-', 'export function GraphView() {'],
+        ['+', 'export function GraphCanvas() {'],
+        [' ', '  return <VirtualList />;'],
+        [' ', '}'],
+      ],
+      DEMO_RENAME_OLD_PATH,
+    );
+  }
+  if (path === DEMO_STAGED_RENAME_PATH) {
+    return staged
+      ? demoStatusDiff(
+          DEMO_STAGED_RENAME_PATH,
+          'renamed',
+          [
+            ['-', 'export function pathFormat(path: string) {'],
+            ['+', 'export function formatPath(path: string) {'],
+            [' ', "  return path.split('/').pop() ?? path;"],
+            [' ', '}'],
+          ],
+          DEMO_STAGED_RENAME_OLD_PATH,
+        )
+      : {
+          ...demoStatusDiff(DEMO_STAGED_RENAME_PATH, 'renamed', [], DEMO_STAGED_RENAME_OLD_PATH),
+          hunks: [],
+        };
+  }
+  if (path === DEMO_NESTED_RENAME_PATH) {
+    return demoStatusDiff(
+      DEMO_NESTED_RENAME_PATH,
+      'renamed',
+      [
+        ['-', 'export function Tag({ children }: { children: React.ReactNode }) {'],
+        ['+', 'export function Badge({ children }: { children: React.ReactNode }) {'],
+        ['-', "  return <span className='tag'>{children}</span>;"],
+        ['+', "  return <span className='badge'>{children}</span>;"],
+        [' ', '}'],
+      ],
+      DEMO_NESTED_RENAME_OLD_PATH,
+    );
+  }
+  if (path === DEMO_UNSTAGED_DELETE_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'deleted', []), hunks: [] }
+      : demoStatusDiff(path, 'deleted', [
+          ['-', '# Legacy notes'],
+          ['-', ''],
+          ['-', 'Kept for the 0.9 migration. Safe to delete after v1.'],
+          ['-', ''],
+          ['-', '- temple dusk palette'],
+          ['-', '- old sidebar chrome'],
+        ]);
+  }
+  if (path === DEMO_TYPECHANGE_PATH) {
+    return demoStatusDiff(path, 'typechange', [
+      ['-', '# Bayon'],
+      ['-', ''],
+      ['-', 'Desktop Git client.'],
+      ['+', '#!/usr/bin/env bash'],
+      ['+', '# README.md is now a symlink to docs/README.md in this demo fixture.'],
+      ['+', 'exec cat "$(dirname "$0")/docs/README.md"'],
+    ]);
+  }
+  if (path === DEMO_SUBMODULE_PATH) {
+    return demoStatusDiff(path, 'modified', [
+      ['-', 'Subproject commit a1b2c3d4e5f60718293a4b5c6d7e8f901234abcd'],
+      ['+', 'Subproject commit f0e1d2c3b4a5968778695a4b3c2d1e0f98765432'],
+      ['+', '# (dirty) uncommitted changes inside vendor/libfoo'],
+    ]);
+  }
+  if (path === DEMO_ARCHITECTURE_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
+      : demoStatusDiff(path, 'new', [
+          ['+', '# Architecture'],
+          ['+', ''],
+          ['+', 'Bayon is an IDE companion: write code in your editor, manage Git here.'],
+          ['+', ''],
+          ['+', '## Layers'],
+          ['+', ''],
+          ['+', '- React UI → IPC → Rust + libgit2'],
+          ['+', '- Preview layout: Working Copy + Diff (daily)'],
+          ['+', '- History: graph on demand'],
+        ]);
+  }
+  if (path === 'src/old-layout.tsx') {
+    return staged
+      ? demoStatusDiff(path, 'deleted', [
+          ['-', 'export function OldLayout() {'],
+          ['-', '  return <ThreeColumnShell />;'],
+          ['-', '}'],
+        ])
+      : { ...demoStatusDiff(path, 'deleted', []), hunks: [] };
+  }
+  if (path === 'src/features/settings/NewThemePanel.tsx') {
+    return staged
+      ? demoStatusDiff(path, 'new', [
+          ['+', "import { ThemeDots } from './ThemeDots';"],
+          ['+', ''],
+          ['+', 'export function NewThemePanel() {'],
+          ['+', '  return <ThemeDots />;'],
+          ['+', '}'],
+        ])
+      : { ...demoStatusDiff(path, 'new', []), hunks: [] };
+  }
   return { ...demoFileDiff, path };
 }
 
