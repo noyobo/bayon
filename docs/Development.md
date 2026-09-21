@@ -29,6 +29,7 @@
 | `make logo` | generate app / Dock icons (PNG + icns + ico) |
 | `make start` | full desktop app (Rspack + Rust, hot reload). Prunes coverage / old crate names; drops incremental over 1GB |
 | `make dev` | frontend only, in the browser, on the built-in **demo dataset** |
+| `make docs` | Rspress documentation site (`website/`) |
 | `pnpm typecheck` | TypeScript across all packages |
 | `pnpm test` / `pnpm test:watch` | unit tests (Vitest) |
 | `pnpm test:e2e` | Playwright against demo mode |
@@ -38,9 +39,7 @@
 | `make install-mac` | copy the debug `.app` into /Applications and launch |
 | `make prune-target` | drop coverage leftovers, old crate names; incremental only if over 1GB |
 | `make clean-target` | delete `src-tauri/target` (full Rust rebuild next time) |
-| `pnpm website` | dev-server the marketing site (http://localhost:4321/) |
-| `pnpm website:build` / `pnpm website:preview` | build / preview the static site |
-| `pnpm website:images` | regenerate WebP screenshots + og.png from `docs/assets` |
+| `bun run website:build` / `bun run website:preview` | build / preview the static docs site (`make docs` for dev) |
 
 ## Demo mode
 

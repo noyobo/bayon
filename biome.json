@@ -10,6 +10,7 @@
       "**",
       "!**/node_modules/**",
       "!**/dist/**",
+      "!**/doc_build/**",
       "!**/target/**",
       "!**/.astro/**",
       "!**/apps/desktop/src-tauri/gen/**",

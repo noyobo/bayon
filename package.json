@@ -7,7 +7,8 @@
   "packageManager": "bun@1.4.2",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "website"
   ],
   "trustedDependencies": [
     "esbuild",
@@ -35,6 +36,9 @@
     "test:e2e:server": "bun --filter /desktop dev",
     "icons": "make logo",
     "themes:generate": "bun scripts/generate-themes.ts",
+    "website": "bun run --cwd website dev",
+    "website:build": "bun run --cwd website build",
+    "website:preview": "bun run --cwd website preview",
     "prepare": "husky"
   },
   "lint-staged": {

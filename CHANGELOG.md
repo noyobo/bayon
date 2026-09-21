@@ -12,6 +12,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Rspress documentation site** under `website/`: bilingual (en/zh) homepage and starter guide, `make docs` (or `bun run website` / `website:build` / `website:preview`), and SSG-MD `llms.txt` output (#150).
+
 - **More accent colors, plus a custom one.** Settings → Appearance adds Turquoise, Indigo, and Amethyst. The last swatch is a color picker; the choice is saved and follows light and dark themes. Graph and diff colors stay semantic (#148).
 
 - **Undo the last unpushed commit from Working Copy.** When HEAD has not been pushed, a Last commit strip sits above the commit box (dirty or clean tree) with Undo — mixed reset to the parent and restores the message into the draft (Desktop parity). Checking Amend swaps that strip for a full-width Amending bar at the bottom of the commit box. During merge / rebase / cherry-pick / revert, a banner under the Changes header explains the operation and offers Use ours, Use theirs, Open in editor, and Abort. Unresolved conflicts disable Commit. Amend / Empty live on the commit box (or dialog when the box is hidden); the old clean-tree Amend… / Empty commit… strip is gone (#147).

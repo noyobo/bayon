@@ -20,6 +20,10 @@ dev: ## Start frontend development server (Rspack HMR)
 start: prune-target ## Full Tauri dev (prunes target junk first)
 	bun run --cwd apps/desktop tauri dev
 
+.PHONY: docs
+docs: ## Start Rspress documentation site (website/)
+	bun run --cwd website dev
+
 ##@ Quality
 
 .PHONY: format

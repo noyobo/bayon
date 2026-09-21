@@ -24,6 +24,7 @@
 | `make logo` | 生成 App / Dock 图标（PNG + icns + ico） |
 | `make start` | 完整桌面应用（前端 + Rust 热更新）。启动前清 coverage / 旧 crate，incremental 超过 1GB 才丢掉 |
 | `make dev` | 只跑前端，浏览器里用 **demo 假数据** |
+| `make docs` | Rspress 文档站（`website/`） |
 | `bun typecheck` | 全仓库 TypeScript |
 | `bun test` / `bun test --watch` | 单元测试（`bun:test`，不是 Vitest） |
 | `bun test:e2e` | E2E（rstest + Playwright，要对着生产包） |
