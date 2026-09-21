@@ -1466,10 +1466,12 @@ export function demoStashFiles(index: number): CommitFileInfo[] {
   return demoCommitFiles().slice(0, 4);
 }
 
-/** 1×1 PNG — image Diff gate in Working Copy / commit diffs. */
+/** 64×48 solid PNGs — image Diff should show a visible before/after, not a 1×1 speck. */
 export const DEMO_IMAGE_PATH = 'assets/logo.png';
-const DEMO_PNG_1X1 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const DEMO_PNG_BEFORE =
+  'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAQ0lEQVR42u3PQQkAAAgEsMtlAoMbzAp+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQErhaQ60jiXrKPLQAAAABJRU5ErkJggg==';
+const DEMO_PNG_AFTER =
+  'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAQ0lEQVR42u3PQQkAAAgEsAtjLCMZ2gp+hcEKLDX9WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQErhZWWJC1IluLkgAAAABJRU5ErkJggg==';
 
 export const demoImageDiff: FileDiff = {
   path: DEMO_IMAGE_PATH,
@@ -1477,12 +1479,12 @@ export const demoImageDiff: FileDiff = {
   status: 'modified',
   isBinary: false,
   isImage: true,
-  oldImage: DEMO_PNG_1X1,
-  newImage: DEMO_PNG_1X1,
+  oldImage: DEMO_PNG_BEFORE,
+  newImage: DEMO_PNG_AFTER,
   additions: 0,
   deletions: 0,
-  oldBytes: 68,
-  newBytes: 68,
+  oldBytes: 126,
+  newBytes: 126,
   hunks: [],
 };
 

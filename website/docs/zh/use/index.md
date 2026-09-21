@@ -1,5 +1,5 @@
 ---
-description: Bayon 是什么、适合谁 — 给用户的产品介绍。
+description: Bayon 是什么、适合谁 — IDE 旁边的 Git 搭档。
 ---
 
 # Bayon 是什么
@@ -8,20 +8,20 @@ description: Bayon 是什么、适合谁 — 给用户的产品介绍。
 
 **Git，去掉多余的。**
 
-别人追一百个功能；Bayon 只把你每天真正用到的那一段 —— 看变更、提交、看历史图、换分支、同步、处理冲突 —— 做到清楚、快、少打扰。
+你在 **VS Code、Cursor、JetBrains** 里写代码；Bayon 负责 IDE 之外那一段 —— 看变更、Diff、挑选、提交、分支、同步、冲突，以及需要时再看历史。把这些事做到清楚、快、少打扰。
 
 ## 适合谁
 
-- 每天在本地仓库写代码、提交、推送的人  
-- 希望历史「长什么样」一眼可见的人  
+- 主要用外部 IDE 编程，需要顺手的 Git 管理与 Diff 的人  
 - 不想在 Git 客户端里再养一个编辑器或账号宇宙的人  
+- 配了 SSH 就能推代码、不想先登录托管账号的人  
 
 ## 不适合谁（也没关系）
 
-- 需要完整的托管站管理台（CI、Issue、组织治理）  
 - 想在 Git 客户端里直接写业务代码  
+- 需要完整的托管站管理台（CI、Issue、组织治理）  
 
-那些事请用你的编辑器、浏览器和团队已有的工具。Bayon 负责中间最顺的那段 Git。
+写代码请留在你的 IDE。Bayon 把旁边那一段 Git 做到极致。
 
 ## 你每天怎么用
 
@@ -29,15 +29,16 @@ description: Bayon 是什么、适合谁 — 给用户的产品介绍。
 
 ```mermaid
 flowchart LR
-  Open[打开仓库] --> Change[看变更并提交]
-  Change --> Sync[与远程同步]
-  Open --> Graph[看提交图]
+  Ide[IDE写代码] --> Bayon[Bayon看变更]
+  Bayon --> Diff[Diff与提交]
+  Diff --> Sync[同步]
+  Bayon --> History[需要时看历史]
   Sync --> Conflict[有冲突就解决]
-  Conflict --> Change
+  Conflict --> Ide
 ```
 
 ## 设计取向
 
 - **简单即极致**：少一步好过多个开关  
-- **提交图是一等公民**：历史不是附属页  
-- **改代码在你的编辑器**：Bayon 负责 Git，不负责当 IDE  
+- **IDE 搭档，不是第二 IDE**：注意力在外部编辑器；Bayon 管 Git  
+- **改代码在你的编辑器**：一键打开外部工具，不在 Bayon 里写业务代码  

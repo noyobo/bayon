@@ -5,7 +5,7 @@ pageType: home
 hero:
   name: Bayon
   text: Git，去掉多余的。
-  tagline: 面向 macOS、Windows 与 Linux 的现代 Git 客户端。基于 React、Tauri 与 libgit2。
+  tagline: IDE 旁边的桌面 Git 搭档。在编辑器里写代码，用 Bayon 管变更、Diff 与同步。
   actions:
     - theme: brand
       text: 了解产品
@@ -17,16 +17,16 @@ hero:
     src: /bayon-icon.png
     alt: Bayon
 features:
-  - title: 聚焦功能集
-    details: 把最重要的约 25 个 Git 工作流做到极致，而不是堆砌 forge 功能。
+  - title: IDE 搭档
+    details: 写代码留在 VS Code / Cursor / JetBrains。Bayon 把 IDE 之外的 Git 做到极致、顺手。
     icon: 🎯
     link: /zh/use/
-  - title: 提交图是一等公民
-    details: 历史结构默认可见、可导航 —— 日常路径对标 GitHub Desktop，比对功能数量。
+  - title: 变更与 Diff
+    details: Preview 日常主界面：看清改了什么、挑一部分提交。路径清楚，图片也能看前后。
     icon: 🌿
-    link: /zh/use/concepts
+    link: /zh/use/everyday
   - title: 简单即极致
-    details: 不做内置编辑器，不深入低频操作。账号与 AI 可以锦上添花，但不挡主路。
+    details: 不做内置编辑器。SSH 即可同步，不强迫账号。账号与 AI 可以有，但不挡主路。
     icon: ✨
     link: /zh/product/
   - title: 跨平台

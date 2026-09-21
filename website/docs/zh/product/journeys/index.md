@@ -4,26 +4,28 @@ description: Bayon 用户旅程全局地图 — 从欢迎页到日常开发闭�
 
 # 用户旅程 · 全局地图
 
-Bayon 的产品形状不是功能菜单，而是几条每天会走的路。下面是全局视角；细节在子页。
+Bayon 的产品形状不是功能菜单，而是几条每天会走的路 —— 而且这些路接在 **外部 IDE** 旁边：写代码在那边，管理与 Diff 在这边。
 
 ## 全局闭环
 
 ```mermaid
 flowchart TB
-  Welcome[欢迎与最近仓库] --> OpenRepo[打开或克隆]
-  OpenRepo --> Workspace[工作区主界面]
+  Ide[外部IDE写代码] --> Welcome[欢迎与最近仓库]
+  Welcome --> OpenRepo[打开或克隆]
+  OpenRepo --> Workspace[Preview主界面]
   Workspace --> WorkingCopy[查看与挑选变更]
-  WorkingCopy --> Diff[阅读 Diff]
+  WorkingCopy --> Diff[阅读Diff]
   Diff --> Commit[写说明并提交]
   Commit --> Sync[Fetch_Pull_Push]
-  Workspace --> Graph[浏览提交图]
-  Graph --> Inspect[检视提交与文件]
-  Graph --> BranchOps[分支切换与集成]
+  Workspace --> History[History按需看图]
+  History --> Inspect[检视提交与文件]
+  History --> BranchOps[分支切换与集成]
   Sync --> Conflict{出现冲突?}
   BranchOps --> Conflict
   Conflict -->|是| Recover[冲突恢复]
-  Conflict -->|否| Workspace
+  Conflict -->|否| Ide
   Recover --> WorkingCopy
+  Commit --> Ide
 ```
 
 ## 五条核心旅程
@@ -43,8 +45,8 @@ flowchart TB
 | 概念 | 用户理解 |
 | --- | --- |
 | 欢迎页 | 还没进仓：最近仓库、打开、克隆 |
-| 提交图 | 历史长什么样，我在哪 |
-| 工作区 / 变更 | 还没提交的改动 |
+| 提交图 / History | 需要时再看：历史长什么样 |
+| 工作区 / 变更 | 日常主界面：还没提交的改动 |
 | Diff | 具体改了哪几行 |
 | 检视区 | 当前选中对象的详情（提交或工作区） |
 | 同步 | 和远程交换提交 |
