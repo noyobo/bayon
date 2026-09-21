@@ -792,8 +792,18 @@ pub async fn diff_file(
     file: String,
     staged: bool,
     contextLines: Option<u32>,
+    ignoreWhitespace: Option<bool>,
 ) -> AppResult<FileDiff> {
-    blocking(move || diff::file_diff(&path, &file, staged, contextLines.unwrap_or(3))).await
+    blocking(move || {
+        diff::file_diff_with(
+            &path,
+            &file,
+            staged,
+            contextLines.unwrap_or(3),
+            ignoreWhitespace.unwrap_or(false),
+        )
+    })
+    .await
 }
 
 #[tauri::command]
@@ -801,8 +811,17 @@ pub async fn diff_commit(
     path: String,
     oid: String,
     contextLines: Option<u32>,
+    ignoreWhitespace: Option<bool>,
 ) -> AppResult<Vec<FileDiff>> {
-    blocking(move || diff::commit_diff(&path, &oid, contextLines.unwrap_or(3))).await
+    blocking(move || {
+        diff::commit_diff_with(
+            &path,
+            &oid,
+            contextLines.unwrap_or(3),
+            ignoreWhitespace.unwrap_or(false),
+        )
+    })
+    .await
 }
 
 #[tauri::command]
@@ -817,14 +836,16 @@ pub async fn diff_commit_file(
     file: String,
     oldPath: Option<String>,
     contextLines: Option<u32>,
+    ignoreWhitespace: Option<bool>,
 ) -> AppResult<FileDiff> {
     blocking(move || {
-        diff::commit_file_diff(
+        diff::commit_file_diff_with(
             &path,
             &oid,
             &file,
             oldPath.as_deref(),
             contextLines.unwrap_or(3),
+            ignoreWhitespace.unwrap_or(false),
         )
     })
     .await
@@ -836,8 +857,18 @@ pub async fn diff_range(
     fromOid: String,
     toOid: String,
     contextLines: Option<u32>,
+    ignoreWhitespace: Option<bool>,
 ) -> AppResult<Vec<FileDiff>> {
-    blocking(move || diff::range_diff(&path, &fromOid, &toOid, contextLines.unwrap_or(3))).await
+    blocking(move || {
+        diff::range_diff_with(
+            &path,
+            &fromOid,
+            &toOid,
+            contextLines.unwrap_or(3),
+            ignoreWhitespace.unwrap_or(false),
+        )
+    })
+    .await
 }
 
 #[tauri::command]

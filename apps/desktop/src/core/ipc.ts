@@ -26,6 +26,7 @@ import type {
   WorktreeAddRequest,
   WorktreeInfo,
 } from '@bayon/core';
+import { ignoreWhitespaceDiff } from '@bayon/core/diff/ignoreWhitespace';
 import { appendGitignoreRule } from '@bayon/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
@@ -863,13 +864,36 @@ export const ipc = {
     file: string,
     staged: boolean,
     contextLines?: number,
+    ignoreWhitespace?: boolean,
   ): Promise<FileDiff> {
-    if (!isTauri()) return demo.demoFileDiffFor(file, staged);
-    return invoke('diff_file', { path, file, staged, contextLines: contextLines ?? null });
+    if (!isTauri()) {
+      const diff = demo.demoFileDiffFor(file, staged);
+      return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
+    }
+    return invoke('diff_file', {
+      path,
+      file,
+      staged,
+      contextLines: contextLines ?? null,
+      ignoreWhitespace: ignoreWhitespace ?? null,
+    });
   },
-  async diffCommit(path: string, oid: string, contextLines?: number): Promise<FileDiff[]> {
-    if (!isTauri()) return demo.demoCommitDiff(oid);
-    return invoke('diff_commit', { path, oid, contextLines: contextLines ?? null });
+  async diffCommit(
+    path: string,
+    oid: string,
+    contextLines?: number,
+    ignoreWhitespace?: boolean,
+  ): Promise<FileDiff[]> {
+    if (!isTauri()) {
+      const diffs = demo.demoCommitDiff(oid);
+      return ignoreWhitespace ? diffs.map(ignoreWhitespaceDiff) : diffs;
+    }
+    return invoke('diff_commit', {
+      path,
+      oid,
+      contextLines: contextLines ?? null,
+      ignoreWhitespace: ignoreWhitespace ?? null,
+    });
   },
   async commitFiles(path: string, oid: string): Promise<CommitFileInfo[]> {
     if (!isTauri()) return demo.demoCommitFiles(oid);
@@ -881,10 +905,14 @@ export const ipc = {
     file: string,
     oldPath?: string | null,
     contextLines?: number,
+    ignoreWhitespace?: boolean,
   ): Promise<FileDiff> {
     if (!isTauri()) {
-      if (file === demo.DEMO_LARGE_DELETE_PATH) return demo.demoYarnDeletionDiff();
-      return demo.demoFileDiffFor(file, false, oid);
+      const diff =
+        file === demo.DEMO_LARGE_DELETE_PATH
+          ? demo.demoYarnDeletionDiff()
+          : demo.demoFileDiffFor(file, false, oid);
+      return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
     }
     return invoke('diff_commit_file', {
       path,
@@ -892,6 +920,7 @@ export const ipc = {
       file,
       oldPath: oldPath ?? null,
       contextLines: contextLines ?? null,
+      ignoreWhitespace: ignoreWhitespace ?? null,
     });
   },
   async rangeDiff(
@@ -899,13 +928,18 @@ export const ipc = {
     fromOid: string,
     toOid: string,
     contextLines?: number,
+    ignoreWhitespace?: boolean,
   ): Promise<FileDiff[]> {
-    if (!isTauri()) return demo.demoCommitDiff(toOid);
+    if (!isTauri()) {
+      const diffs = demo.demoCommitDiff(toOid);
+      return ignoreWhitespace ? diffs.map(ignoreWhitespaceDiff) : diffs;
+    }
     return invoke('diff_range', {
       path,
       fromOid,
       toOid,
       contextLines: contextLines ?? null,
+      ignoreWhitespace: ignoreWhitespace ?? null,
     });
   },
   async diffFileText(

@@ -8,6 +8,8 @@ export * from './ai/style';
 export * from './ai/textSegments';
 export * from './ai/types';
 export * from './conflicts/parse';
+export * from './diff/ignoreWhitespace';
+export * from './diff/pairHunk';
 export * from './diff/wordDiff';
 export { buildBrowseUrl } from './forge/browseUrl';
 export * from './forge/fileUrl';

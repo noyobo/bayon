@@ -39,7 +39,12 @@ function nonemptyDiff(diff: FileDiff | null): FileDiff | null {
   return diff;
 }
 
-function documentKey(repoPath: string, target: FileViewTarget, reloadToken: number): string {
+function documentKey(
+  repoPath: string,
+  target: FileViewTarget,
+  reloadToken: number,
+  ignoreWhitespace: boolean,
+): string {
   return [
     repoPath,
     target.path,
@@ -48,6 +53,7 @@ function documentKey(repoPath: string, target: FileViewTarget, reloadToken: numb
     target.toOid ?? '',
     target.oldPath ?? '',
     target.staged ?? false,
+    ignoreWhitespace,
     reloadToken,
   ].join('|');
 }
@@ -61,12 +67,14 @@ export function useDiffDocument({
   repoPath,
   target,
   wholeFile,
+  ignoreWhitespace = false,
   refreshKey = '',
   enabled = true,
 }: {
   repoPath: string;
   target: FileViewTarget | null;
   wholeFile: boolean;
+  ignoreWhitespace?: boolean;
   /** Extra invalidation (e.g. Working copy status signature). */
   refreshKey?: string;
   enabled?: boolean;
@@ -90,7 +98,10 @@ export function useDiffDocument({
   const requestSeq = useRef(0);
   const textSeq = useRef(0);
 
-  const key = enabled && repoPath && target ? documentKey(repoPath, target, reloadToken) : null;
+  const key =
+    enabled && repoPath && target
+      ? documentKey(repoPath, target, reloadToken, ignoreWhitespace)
+      : null;
   const filePath = target?.path ?? '';
   const oid = target?.oid;
   const fromOid = target?.fromOid;
@@ -117,20 +128,33 @@ export function useDiffDocument({
       try {
         if (isWorkingCopy) {
           const [unstaged, nextStaged] = await Promise.all([
-            ipc.diffFile(repoPath, t.path, false).then(nonemptyDiff),
-            ipc.diffFile(repoPath, t.path, true).then(nonemptyDiff),
+            ipc.diffFile(repoPath, t.path, false, undefined, ignoreWhitespace).then(nonemptyDiff),
+            ipc.diffFile(repoPath, t.path, true, undefined, ignoreWhitespace).then(nonemptyDiff),
           ]);
           if (cancelled || seq !== requestSeq.current) return;
           setPainted({ key, workingCopy: true, unstaged, staged: nextStaged, commit: null });
         } else {
           let next: FileDiff | null = null;
           if (isRange && t.fromOid && t.toOid) {
-            const diffs = await ipc.rangeDiff(repoPath, t.fromOid, t.toOid);
+            const diffs = await ipc.rangeDiff(
+              repoPath,
+              t.fromOid,
+              t.toOid,
+              undefined,
+              ignoreWhitespace,
+            );
             const match = diffs.find((d) => d.path === t.path);
             next = match ? nonemptyDiff(match) : null;
           } else if (t.oid) {
             next = nonemptyDiff(
-              await ipc.commitFileDiff(repoPath, t.oid, t.path, t.oldPath ?? null),
+              await ipc.commitFileDiff(
+                repoPath,
+                t.oid,
+                t.path,
+                t.oldPath ?? null,
+                undefined,
+                ignoreWhitespace,
+              ),
             );
           }
           if (cancelled || seq !== requestSeq.current) return;
@@ -165,7 +189,7 @@ export function useDiffDocument({
     };
     // refreshKey invalidates Working copy after stage/discard
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, oldPath, staged]);
+  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, oldPath, staged, ignoreWhitespace]);
 
   useEffect(() => {
     if (!key || !target) return;

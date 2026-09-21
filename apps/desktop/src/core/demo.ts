@@ -967,6 +967,10 @@ export function demoCommitInfo(oid: string): CommitInfo {
 
 /** Untracked file short enough that the diff is the whole file. */
 export const DEMO_SHORT_PATH = 'src/short.ts';
+/** Unstaged fixture: 3 unrelated deletes vs 5 adds, then one similar rename. */
+export const DEMO_PAIR_PATH = 'src/features/diff/pairing-fixture.ts';
+/** Unstaged: indent-only hunk plus one real token change. */
+export const DEMO_WS_PATH = 'src/features/diff/whitespace-fixture.ts';
 /** Working Copy rename (unstaged) — Diff must carry oldPath. */
 export const DEMO_RENAME_PATH = 'src/features/graph/GraphCanvas.tsx';
 export const DEMO_RENAME_OLD_PATH = 'src/features/graph/GraphView.tsx';
@@ -994,6 +998,18 @@ const DEMO_STATUS_SEED: FileStatus[] = [
   },
   {
     path: 'lynx-miniapp/pages/home/index.js',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
+    path: DEMO_PAIR_PATH,
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
+    path: DEMO_WS_PATH,
     origPath: null,
     staged: null,
     unstaged: 'modified',
@@ -2224,6 +2240,43 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
   if (path === DEMO_SPLIT_DIFF_PATH) {
     return staged ? { ...DEMO_SPLIT_DIFF, additions: 0, deletions: 0, hunks: [] } : DEMO_SPLIT_DIFF;
+  }
+  if (path === DEMO_PAIR_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', 'export function pairingFixture() {'],
+          ['-', '  // apple'],
+          ['-', '  // banana'],
+          ['-', '  // cherry'],
+          ['+', '  const overscan = 8;'],
+          ['+', '  const estimateSize = 24;'],
+          ['+', '  const paddingStart = 16;'],
+          ['+', '  const paddingEnd = 16;'],
+          ['+', '  const scrollMargin = 4;'],
+          [' ', ''],
+          ['-', "  const title = 'Pairing demo';"],
+          ['+', "  const title = 'Pairing demo (split)';"],
+          [' ', '  return title;'],
+          [' ', '}'],
+        ]);
+  }
+  if (path === DEMO_WS_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', 'export function whitespaceFixture(ready: boolean) {'],
+          ['-', '    if (ready) {'],
+          ['+', '  if (ready) {'],
+          ['-', '        return ready;'],
+          ['+', '    return ready;'],
+          ['-', '    }'],
+          ['+', '  }'],
+          [' ', ''],
+          ['-', "  return 'pending';"],
+          ['+', "  return 'ready';"],
+          [' ', '}'],
+        ]);
   }
   if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(staged);
   if (path === DEMO_SHORT_PATH) return demoShortFileDiff(staged);

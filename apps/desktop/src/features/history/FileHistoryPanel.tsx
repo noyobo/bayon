@@ -35,7 +35,7 @@ import { ipc } from '@/core/ipc';
 import { DiffFileSize } from '@/features/diff/DiffFileSize';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
 import { DiffViewer } from '@/features/diff/DiffViewer';
-import { DiffViewToggle } from '@/features/diff/DiffViewToggle';
+import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffDocument } from '@/features/diff/diffDocument';
 import { useDiffFind } from '@/features/diff/diffSearch';
@@ -91,6 +91,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const diffView = useUi((s) => s.diffView);
   const wordDiff = useUi((s) => s.wordDiff);
   const setWordDiff = useUi((s) => s.setWordDiff);
+  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const wrapLines = useUi((s) => s.wrapLines);
   const setWrapLines = useUi((s) => s.setWrapLines);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
@@ -109,6 +110,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
     repoPath: path,
     target: file && selected ? { path: file, oid: selected } : null,
     wholeFile: fullFileDiff,
+    ignoreWhitespace,
     enabled: !!file && !!selected,
   });
   const { shown, expand, expandable, lineCount, loading: diffLoading, error: diffError } = doc;
@@ -205,6 +207,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
     >
       <PaneHeader>
         <DiffViewToggle />
+        <DiffIgnoreWhitespaceToggle />
         <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
           <ToggleButton
             pressed={wordDiff}

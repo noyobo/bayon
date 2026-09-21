@@ -32,8 +32,8 @@ WebStorm 把 **精确操作放在行 gutter**，滚动条只做 **粗定位**。
 | 滚动条 code lens | 悬停预览远处代码 | 无 | **Phase 2** |
 | 双栏 vs 单栏 | 内置切换；双栏可 **对齐** 变更（补空白） | `DiffViewToggle`；`pairHunkLines` 配对；无 JetBrains 式空白对齐 | **以后**（布局轮）— 不在 Phase 1–2 |
 | 同步滚动 | 双栏设置 | Split 共用纵向虚拟列表 / 滚动父级 | **保持** |
-| 折叠未改动 | Collapse Unchanged Fragments | Hunk / 整文件展开（`textDiffExpansion`） | **保持** 我们的 expand；Phase 1 不抄折叠 UI |
-| 忽略空白 / 高亮粒度 | Diff & Merge 设置 | Word diff；无 ignore-whitespace 模式 | **以后** |
+| 折叠未改动 | Collapse Unchanged Fragments | Hunk / 整文件展开（`textDiffExpansion`） | **保持** 我们的 expand；不自动折回已展开的未改区 |
+| 忽略空白 / 高亮粒度 | Diff & Merge 设置 | Word diff + Ignore whitespace | 审查轮 — 一档 all-space |
 | 跨面板应用变更 | Chevron Accept / Append / Revert（改文件） | Working Copy **stage/unstage**（索引），不是「应用到另一缓冲」 | **不做** WebStorm chevron — 与 stage 模型冲突 |
 | 可编辑 Diff | 右侧（本地）可编 | Diff 只读；编辑走外部编辑器等 | Phase 1–2 **不做** |
 | 点 overview → 复制 unified 块 | 非产品主路径 | 曾考虑；长文件色标过小 | **不做** |

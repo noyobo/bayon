@@ -119,6 +119,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   const repo = useRepo((s) => s.repo);
   const commits = useGraph((s) => s.commits);
   const fileTree = useUi((s) => s.fileTree);
+  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const closeRangeDiff = useUi((s) => s.closeRangeDiff);
 
@@ -139,7 +140,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     setLoading(true);
     setError(null);
     void ipc
-      .rangeDiff(path, fromOid, toOid)
+      .rangeDiff(path, fromOid, toOid, undefined, ignoreWhitespace)
       .then((result) => {
         if (!cancelled) {
           setDiffs(result);
@@ -155,7 +156,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     return () => {
       cancelled = true;
     };
-  }, [path, fromOid, toOid]);
+  }, [path, fromOid, toOid, ignoreWhitespace]);
 
   const fileInfo: CommitFileInfo[] = diffs.map((d) => ({
     path: d.path,

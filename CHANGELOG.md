@@ -12,6 +12,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Clearer diffs.** Side-by-side lines pair by similarity (not deletion index). Ignore whitespace (`git`-style ignore-all-space) sits next to Word diff. Hunk/line stage stays off while whitespace is ignored so apply still matches the real index.
+
 - **Rspress documentation site** under `website/`: bilingual (en/zh) homepage and starter guide, `make docs` (or `bun run website` / `website:build` / `website:preview`), SSG-MD `llms.txt`, and Mermaid diagrams via `rspress-plugin-mermaid` (#150).
 
 - **More accent colors, plus a custom one.** Settings → Appearance adds Turquoise, Indigo, and Amethyst. The last swatch is a color picker; the choice is saved and follows light and dark themes. Graph and diff colors stay semantic (#148).

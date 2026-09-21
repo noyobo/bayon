@@ -30,7 +30,9 @@ pub mod test_api {
     pub use crate::core::conflict::{
         list as conflict_list, read as conflict_read, resolve as conflict_resolve,
     };
-    pub use crate::core::diff::{commit_file_diff, commit_files, file_diff, file_text};
+    pub use crate::core::diff::{
+        commit_file_diff, commit_files, file_diff, file_diff_with, file_text,
+    };
     pub use crate::core::history::{
         file_history, list as history, position as history_position, search as history_search,
         unpushed_oids,

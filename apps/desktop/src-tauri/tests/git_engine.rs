@@ -1763,6 +1763,21 @@ fn file_diff_reports_hunks() {
 }
 
 #[test]
+fn file_diff_can_ignore_whitespace() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n  two\nthree\n");
+    commit_all(&repo, "base");
+    repo.write("a.txt", "one\ntwo\nthree\n");
+
+    let raw = core::file_diff(repo.path(), "a.txt", false, 3).unwrap();
+    assert!(raw.additions + raw.deletions > 0);
+
+    let ignored = core::file_diff_with(repo.path(), "a.txt", false, 3, true).unwrap();
+    assert_eq!(ignored.additions, 0);
+    assert_eq!(ignored.deletions, 0);
+}
+
+#[test]
 fn file_text_returns_workdir_index_and_commit() {
     let repo = TempRepo::new();
     repo.write("a.txt", "committed\n");

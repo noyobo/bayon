@@ -32,8 +32,8 @@ WebStorm keeps **precise actions on the line gutter** and **coarse location on t
 | Scrollbar code lens | Optional hover preview of distant code (`Show code lens on scrollbar hover`) | Missing | **Phase 2** |
 | Side-by-side vs unified | Built-in toggle; side-by-side can **align** changes with padding | `DiffViewToggle` inline / split; pairing via `pairHunkLines`; no JetBrains-style blank padding align | **Later** (layout pass) — out of Phase 1–2 |
 | Synchronize scrolling | Setting for dual panes | Split shares one vertical virtualizer / scroll parent | **Keep** (already aligned enough) |
-| Collapse unchanged | “Collapse Unchanged Fragments” | Hunk expand / whole-file expand (`textDiffExpansion`) | **Keep** our expand model; do not clone JetBrains collapse UI in Phase 1 |
-| Ignore whitespace / highlight granularity | Diff & Merge settings (words / lines / characters / none) | Word diff toggle; no whitespace-ignore modes | **Later** |
+| Collapse unchanged | “Collapse Unchanged Fragments” | Hunk expand / whole-file expand (`textDiffExpansion`) | **Keep** our expand model; do not auto-fold expanded context |
+| Ignore whitespace / highlight granularity | Diff & Merge settings (words / lines / characters / none) | Word diff + Ignore whitespace (`ignore_whitespace` / demo trim) | Review pass — one all-space toggle |
 | Apply change across panes | Chevron Accept / Append / Revert (edits files) | Working Copy **stage/unstage** hunk/line (index), not “apply to other buffer” | **Won’t do** as WebStorm chevrons — conflicts with stage model |
 | Editable Diff | Right pane (local) editable | Diff is view-only; edit via external editor / other surfaces | **Won’t do** in Phase 1–2 |
 | Click overview tick → copy unified hunk | Not the product pattern | Previously considered; long-file ticks are tiny | **Won’t do** |

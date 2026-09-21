@@ -27,7 +27,7 @@ import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffViewer } from './DiffViewer';
-import { DiffViewToggle } from './DiffViewToggle';
+import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
 import { wrapUnavailable } from './diffShared';
 import {
   stackedEndPad,
@@ -105,6 +105,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const closeMultiDiff = useUi((s) => s.closeMultiDiff);
   const wordDiff = useUi((s) => s.wordDiff);
   const setWordDiff = useUi((s) => s.setWordDiff);
+  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const wrapLines = useUi((s) => s.wrapLines);
   const setWrapLines = useUi((s) => s.setWrapLines);
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
@@ -127,7 +128,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
     setCollapsed(new Set());
     setFileIndex(0);
     void ipc
-      .diffCommit(path, oid)
+      .diffCommit(path, oid, undefined, ignoreWhitespace)
       .then((result) => {
         if (cancelled) return;
         setDiffs(result);
@@ -141,7 +142,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
     return () => {
       cancelled = true;
     };
-  }, [path, oid]);
+  }, [path, oid, ignoreWhitespace]);
 
   const fileCount = diffs.length;
   const allCollapsed = fileCount > 0 && collapsed.size >= fileCount;
@@ -245,6 +246,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
         {!loading && !error && fileCount > 0 && (
           <Fragment>
             <DiffViewToggle />
+            <DiffIgnoreWhitespaceToggle />
             <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
               <ToggleButton
                 pressed={wordDiff}

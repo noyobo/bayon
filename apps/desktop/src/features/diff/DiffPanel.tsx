@@ -49,7 +49,7 @@ import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffFileSize } from './DiffFileSize';
 import { changeBlocks, DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffViewer } from './DiffViewer';
-import { DiffViewToggle } from './DiffViewToggle';
+import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
 import { useDiffSelectAll } from './diffCopy';
 import { useDiffDocument } from './diffDocument';
 import { contentReachesBottom } from './diffRow';
@@ -184,6 +184,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const diffView = useUi((s) => s.diffView);
   const wordDiff = useUi((s) => s.wordDiff);
   const setWordDiff = useUi((s) => s.setWordDiff);
+  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const wrapLines = useUi((s) => s.wrapLines);
@@ -222,6 +223,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     repoPath: path,
     target,
     wholeFile: fullFileDiff,
+    ignoreWhitespace,
     refreshKey: statusSignature,
   });
   const {
@@ -265,7 +267,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     if (isRange) {
       let cancelled = false;
       void ipc
-        .rangeDiff(path, target.fromOid!, target.toOid!)
+        .rangeDiff(path, target.fromOid!, target.toOid!, undefined, ignoreWhitespace)
         .then((diffs) => {
           if (!cancelled) {
             setCommitFileList(
@@ -288,7 +290,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       };
     }
     setCommitFileList([]);
-  }, [path, target.oid, isRange, target.fromOid, target.toOid]);
+  }, [path, target.oid, isRange, target.fromOid, target.toOid, ignoreWhitespace]);
 
   const workingSiblings =
     isWorkingCopy && status
@@ -401,7 +403,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   };
 
   const hunkActionsFor = (staged: boolean, original: FileDiff | null, current: FileDiff | null) =>
-    isWorkingCopy && current === original && !fullFileDiff
+    isWorkingCopy && current === original && !fullFileDiff && !ignoreWhitespace
       ? (hunkIndex: number) => (
           <HunkAction
             staged={staged}
@@ -422,6 +424,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     <section className="flex h-full flex-col bg-transparent" aria-label={`Diff for ${target.path}`}>
       <PaneHeader>
         <DiffViewToggle />
+        <DiffIgnoreWhitespaceToggle />
         <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
           <ToggleButton
             pressed={wordDiff}
@@ -749,34 +752,17 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           onClose={() => setLineMenu(null)}
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
-          {isWorkingCopy && lineMenu.info.line.kind !== 'context' && (
-            <Fragment>
-              {lineMenu.staged ? (
-                <DropdownMenuItem
-                  onClick={() =>
-                    void runStage(
-                      () =>
-                        ipc.unstageLine(
-                          path,
-                          target.path,
-                          lineMenu.info.line.kind,
-                          (lineMenu.info.line.kind === 'addition'
-                            ? lineMenu.info.line.newLineNo
-                            : lineMenu.info.line.oldLineNo) ?? 0,
-                        ),
-                      'Unstage line',
-                    )
-                  }
-                >
-                  <Minus /> Unstage this line
-                </DropdownMenuItem>
-              ) : (
-                <Fragment>
+          {isWorkingCopy &&
+            !fullFileDiff &&
+            !ignoreWhitespace &&
+            lineMenu.info.line.kind !== 'context' && (
+              <Fragment>
+                {lineMenu.staged ? (
                   <DropdownMenuItem
                     onClick={() =>
                       void runStage(
                         () =>
-                          ipc.stageLine(
+                          ipc.unstageLine(
                             path,
                             target.path,
                             lineMenu.info.line.kind,
@@ -784,46 +770,66 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                               ? lineMenu.info.line.newLineNo
                               : lineMenu.info.line.oldLineNo) ?? 0,
                           ),
-                        'Stage line',
+                        'Unstage line',
                       )
                     }
                   >
-                    <Plus /> Stage this line
+                    <Minus /> Unstage this line
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    destructive
-                    onClick={() => {
-                      const info = lineMenu.info;
-                      void confirmDialog({
-                        title: 'Discard this line?',
-                        description:
-                          'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
-                        confirmLabel: 'Discard line',
-                        destructive: true,
-                      }).then((ok) => {
-                        if (ok)
-                          void runStage(
-                            () =>
-                              ipc.discardLine(
-                                path,
-                                target.path,
-                                info.line.kind,
-                                (info.line.kind === 'addition'
-                                  ? info.line.newLineNo
-                                  : info.line.oldLineNo) ?? 0,
-                              ),
-                            'Discard line',
-                          );
-                      });
-                    }}
-                  >
-                    <Eraser /> Discard this line…
-                  </DropdownMenuItem>
-                </Fragment>
-              )}
-              <DropdownMenuSeparator />
-            </Fragment>
-          )}
+                ) : (
+                  <Fragment>
+                    <DropdownMenuItem
+                      onClick={() =>
+                        void runStage(
+                          () =>
+                            ipc.stageLine(
+                              path,
+                              target.path,
+                              lineMenu.info.line.kind,
+                              (lineMenu.info.line.kind === 'addition'
+                                ? lineMenu.info.line.newLineNo
+                                : lineMenu.info.line.oldLineNo) ?? 0,
+                            ),
+                          'Stage line',
+                        )
+                      }
+                    >
+                      <Plus /> Stage this line
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      destructive
+                      onClick={() => {
+                        const info = lineMenu.info;
+                        void confirmDialog({
+                          title: 'Discard this line?',
+                          description:
+                            'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
+                          confirmLabel: 'Discard line',
+                          destructive: true,
+                        }).then((ok) => {
+                          if (ok)
+                            void runStage(
+                              () =>
+                                ipc.discardLine(
+                                  path,
+                                  target.path,
+                                  info.line.kind,
+                                  (info.line.kind === 'addition'
+                                    ? info.line.newLineNo
+                                    : info.line.oldLineNo) ?? 0,
+                                ),
+                              'Discard line',
+                            );
+                        });
+                      }}
+                    >
+                      <Eraser /> Discard this line…
+                    </DropdownMenuItem>
+                  </Fragment>
+                )}
+                <DropdownMenuSeparator />
+              </Fragment>
+            )}
           {lineMenu.selection && (
             <DropdownMenuItem
               onClick={() => {

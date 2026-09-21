@@ -143,6 +143,7 @@ interface UiState {
   dialogContext: DialogContext;
   diffView: DiffViewMode;
   wordDiff: boolean;
+  ignoreWhitespace: boolean;
   fullFileDiff: boolean;
   wrapLines: boolean;
   selectedFile: { path: string; staged: boolean } | null;
@@ -193,6 +194,7 @@ interface UiState {
   closeDialog: () => void;
   setDiffView: (mode: DiffViewMode) => void;
   setWordDiff: (on: boolean) => void;
+  setIgnoreWhitespace: (on: boolean) => void;
   setFullFileDiff: (on: boolean) => void;
   setWrapLines: (on: boolean) => void;
   selectFile: (file: { path: string; staged: boolean } | null) => void;
@@ -258,6 +260,7 @@ export const useUi = create<UiState>()(
       dialogContext: null,
       diffView: 'inline',
       wordDiff: true,
+      ignoreWhitespace: false,
       fullFileDiff: false,
       wrapLines: false,
       selectedFile: null,
@@ -308,11 +311,11 @@ export const useUi = create<UiState>()(
       },
       setDiffView: (diffView) => set({ diffView }),
       setWordDiff: (wordDiff) => set({ wordDiff }),
+      setIgnoreWhitespace: (ignoreWhitespace) => set({ ignoreWhitespace }),
       setFullFileDiff: (fullFileDiff) => set({ fullFileDiff }),
       setWrapLines: (wrapLines) => set({ wrapLines }),
       selectFile: (selectedFile) => set({ selectedFile }),
-      openCenterDiff: (target) =>
-        set((s) => openDiffInDock(target, s.fileView, s.fullFileDiff)),
+      openCenterDiff: (target) => set((s) => openDiffInDock(target, s.fileView, s.fullFileDiff)),
       closeCenterDiff: () => set(closeFileDock()),
       openBrowserView: (browserView) =>
         set({ browserView, rangeDiff: null, multiDiff: null, centerEditor: null }),
@@ -326,7 +329,9 @@ export const useUi = create<UiState>()(
       openEditor: (centerEditor) => set({ centerEditor, browserView: null }),
       closeEditor: () => set({ centerEditor: null }),
       openFileHistory: (file) =>
-        set((s) => openFollowViewInDock('history', file, s.fileView, s.selectedFile, s.fullFileDiff)),
+        set((s) =>
+          openFollowViewInDock('history', file, s.fileView, s.selectedFile, s.fullFileDiff),
+        ),
       closeFileHistory: () =>
         set((s) => (s.fileView ? { fileView: { ...s.fileView, kind: 'diff' } } : s)),
       openBlame: (file, rev = null) =>
@@ -411,6 +416,7 @@ export const useUi = create<UiState>()(
       partialize: (state) => ({
         diffView: state.diffView,
         wordDiff: state.wordDiff,
+        ignoreWhitespace: state.ignoreWhitespace,
         wrapLines: state.wrapLines,
         repoTabs: state.repoTabs,
         worktreeTabs: state.worktreeTabs,
