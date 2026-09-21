@@ -967,10 +967,13 @@ export function demoCommitInfo(oid: string): CommitInfo {
 
 /** Untracked file short enough that the diff is the whole file. */
 export const DEMO_SHORT_PATH = 'src/short.ts';
-/** Unstaged fixture: 3 unrelated deletes vs 5 adds, then one similar rename. */
+/** Unstaged: 3 deletes vs 5 adds, then one 1-1 edit. */
 export const DEMO_PAIR_PATH = 'src/features/diff/pairing-fixture.ts';
 /** Unstaged: indent-only hunk plus one real token change. */
 export const DEMO_WS_PATH = 'src/features/diff/whitespace-fixture.ts';
+/** Unstaged: many replace / 1-1 / add / del blocks for split-connector paint cost. */
+export const DEMO_CONNECTOR_STRESS_PATH = 'src/features/diff/connector-stress-fixture.ts';
+const CONNECTOR_STRESS_BLOCKS = 80;
 /** Working Copy rename (unstaged) — Diff must carry oldPath. */
 export const DEMO_RENAME_PATH = 'src/features/graph/GraphCanvas.tsx';
 export const DEMO_RENAME_OLD_PATH = 'src/features/graph/GraphView.tsx';
@@ -1010,6 +1013,12 @@ const DEMO_STATUS_SEED: FileStatus[] = [
   },
   {
     path: DEMO_WS_PATH,
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
+    path: DEMO_CONNECTOR_STRESS_PATH,
     origPath: null,
     staged: null,
     unstaged: 'modified',
@@ -1129,10 +1138,18 @@ export function demoAppendGitignore(pattern: string): void {
   }
 }
 
+/** Canonical hunk indexes included in the commit. Absent = whole file follows staged/unstaged. */
+const demoStagedHunks = new Map<string, Set<number>>();
+
+export function resetDemoHunkStages(): void {
+  demoStagedHunks.clear();
+}
+
 export function demoStageFile(file: string): void {
   const row = demoStatus.files.find((f) => f.path === file);
   if (!row || row.unstaged === 'conflicted') return;
   if (!row.unstaged) return;
+  demoStagedHunks.delete(file);
   row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
   row.unstaged = null;
 }
@@ -1140,6 +1157,7 @@ export function demoStageFile(file: string): void {
 export function demoUnstageFile(file: string): void {
   const row = demoStatus.files.find((f) => f.path === file);
   if (!row || !row.staged) return;
+  demoStagedHunks.delete(file);
   if (row.staged === 'new' && !row.unstaged) {
     row.unstaged = 'untracked';
     row.staged = null;
@@ -1150,6 +1168,7 @@ export function demoUnstageFile(file: string): void {
 }
 
 export function demoStageAll(): void {
+  demoStagedHunks.clear();
   for (const row of demoStatus.files) {
     if (row.unstaged && row.unstaged !== 'conflicted') {
       row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
@@ -1159,6 +1178,7 @@ export function demoStageAll(): void {
 }
 
 export function demoUnstageAll(): void {
+  demoStagedHunks.clear();
   for (const row of [...demoStatus.files]) {
     if (row.staged) demoUnstageFile(row.path);
   }
@@ -1981,6 +2001,71 @@ function packHunk(
   };
 }
 
+/** Gap > DefaultDiffExpansionStep so middle hunks get Expand Up+Down. */
+const CONNECTOR_STRESS_GAP = 24;
+
+function connectorStressBlock(i: number): Array<readonly [' ' | '-' | '+', string]> {
+  const n = i + 1;
+  const open = [[' ', `export function step${n}() {`] as const];
+  const close = [[' ', '}'] as const];
+  switch (i % 4) {
+    case 0:
+      return [
+        ...open,
+        ['-', `  const a = ${n};`],
+        ['-', `  const b = ${n + 1};`],
+        ['-', `  const c = ${n + 2};`],
+        ['+', `  const a = ${n * 10};`],
+        ['+', `  const b = ${n * 10 + 1};`],
+        ['+', `  const c = ${n * 10 + 2};`],
+        ['+', `  const d = ${n * 10 + 3};`],
+        ...close,
+      ];
+    case 1:
+      return [...open, ['-', `  return ${n};`], ['+', `  return ${n} * 2;`], ...close];
+    case 2:
+      return [
+        ...open,
+        ['+', `  const extra${n} = true;`],
+        ['+', `  const more${n} = false;`],
+        ...close,
+      ];
+    default:
+      return [...open, ['-', `  const dead${n} = 0;`], ['-', `  void dead${n};`], ...close];
+  }
+}
+
+function demoConnectorStressDiff(): FileDiff {
+  const hunks: FileDiff['hunks'] = [];
+  let oldStart = 1;
+  let newStart = 1;
+  for (let i = 0; i < CONNECTOR_STRESS_BLOCKS; i++) {
+    if (i > 0) {
+      oldStart += CONNECTOR_STRESS_GAP;
+      newStart += CONNECTOR_STRESS_GAP;
+    }
+    const hunk = packHunk(oldStart, newStart, connectorStressBlock(i), `step${i + 1}`);
+    hunks.push(hunk);
+    oldStart += hunk.oldLines;
+    newStart += hunk.newLines;
+  }
+  const { additions, deletions } = hunkLineCounts(hunks);
+  return {
+    path: DEMO_CONNECTOR_STRESS_PATH,
+    oldPath: null,
+    status: 'modified',
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+    additions,
+    deletions,
+    oldBytes: 12_000,
+    newBytes: 14_000,
+    hunks,
+  };
+}
+
 function hunkLineCounts(hunks: FileDiff['hunks']): { additions: number; deletions: number } {
   let additions = 0;
   let deletions = 0;
@@ -1994,6 +2079,51 @@ function hunkLineCounts(hunks: FileDiff['hunks']): { additions: number; deletion
 }
 
 /** One hunk, one status. `new` is additions only; `deleted` is deletions only. */
+function demoPresentSide(path: string, staged: boolean, diff: FileDiff): FileDiff {
+  const row = demoStatus.files.find((f) => f.path === path);
+  const present = staged ? row?.staged != null : row?.unstaged != null;
+  if (!present) return { ...diff, additions: 0, deletions: 0, hunks: [] };
+  return diff;
+}
+
+function demoPairDiff(): FileDiff {
+  const hunks = [
+    packHunk(2, 2, [
+      [' ', 'export function pairingFixture() {'],
+      ['-', '  // apple'],
+      ['-', '  // banana'],
+      ['-', '  // cherry'],
+      ['+', '  const overscan = 8;'],
+      ['+', '  const estimateSize = 24;'],
+      ['+', '  const paddingStart = 16;'],
+      ['+', '  const paddingEnd = 16;'],
+      ['+', '  const scrollMargin = 4;'],
+      [' ', ''],
+    ]),
+    packHunk(18, 16, [
+      ['-', "  const title = 'Pairing demo';"],
+      ['+', "  const title = 'Pairing demo (split)';"],
+      [' ', '  return title;'],
+      [' ', '}'],
+    ]),
+  ];
+  const { additions, deletions } = hunkLineCounts(hunks);
+  return {
+    path: DEMO_PAIR_PATH,
+    oldPath: null,
+    status: 'modified',
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+    additions,
+    deletions,
+    oldBytes: 640,
+    newBytes: 720,
+    hunks,
+  };
+}
+
 function demoStatusDiff(
   path: string,
   status: FileDiff['status'],
@@ -2161,21 +2291,96 @@ export function resetDemoPartialHunks(): void {
 }
 
 export function demoStageHunk(file: string, hunkIndex: number): void {
-  if (file !== DEMO_PARTIAL_HUNK_PATH) return;
-  const unstaged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => !demoPartialStaged.has(i));
-  const original = unstaged[hunkIndex];
-  if (original === undefined) return;
-  demoPartialStaged.add(original);
-  syncPartialHunkStatus();
+  if (file === DEMO_PARTIAL_HUNK_PATH) {
+    const unstaged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => !demoPartialStaged.has(i));
+    const original = unstaged[hunkIndex];
+    if (original === undefined) return;
+    demoPartialStaged.add(original);
+    syncPartialHunkStatus();
+    return;
+  }
+  toggleDemoHunk(file, hunkIndex, true);
 }
 
 export function demoUnstageHunk(file: string, hunkIndex: number): void {
-  if (file !== DEMO_PARTIAL_HUNK_PATH) return;
-  const staged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => demoPartialStaged.has(i));
-  const original = staged[hunkIndex];
-  if (original === undefined) return;
-  demoPartialStaged.delete(original);
-  syncPartialHunkStatus();
+  if (file === DEMO_PARTIAL_HUNK_PATH) {
+    const staged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => demoPartialStaged.has(i));
+    const original = staged[hunkIndex];
+    if (original === undefined) return;
+    demoPartialStaged.delete(original);
+    syncPartialHunkStatus();
+    return;
+  }
+  toggleDemoHunk(file, hunkIndex, false);
+}
+
+function demoCanonicalDiff(path: string): FileDiff {
+  const row = demoStatus.files.find((f) => f.path === path);
+  const snap = row ? { staged: row.staged, unstaged: row.unstaged } : null;
+  const picked = demoStagedHunks.get(path);
+  demoStagedHunks.delete(path);
+  if (row) {
+    row.staged = null;
+    row.unstaged = row.unstaged ?? 'modified';
+  }
+  try {
+    return demoFileDiffFor(path, false);
+  } finally {
+    if (picked) demoStagedHunks.set(path, picked);
+    if (row && snap) {
+      row.staged = snap.staged;
+      row.unstaged = snap.unstaged;
+    }
+  }
+}
+
+function demoHunkSet(row: { path: string; staged: string | null; unstaged: string | null }, total: number): Set<number> {
+  const picked = demoStagedHunks.get(row.path);
+  if (picked) return new Set(picked);
+  const set = new Set<number>();
+  if (row.staged && !row.unstaged) {
+    for (let i = 0; i < total; i++) set.add(i);
+  }
+  return set;
+}
+
+function applyDemoHunkSet(
+  row: { path: string; staged: string | null; unstaged: string | null },
+  set: Set<number>,
+  total: number,
+): void {
+  if (set.size === 0 || set.size >= total) {
+    demoStagedHunks.delete(row.path);
+    if (set.size === 0) {
+      row.staged = null;
+      row.unstaged = row.unstaged ?? 'modified';
+    } else {
+      row.staged = row.unstaged === 'untracked' ? 'new' : (row.unstaged ?? row.staged ?? 'modified');
+      row.unstaged = null;
+    }
+    return;
+  }
+  demoStagedHunks.set(row.path, set);
+  row.staged = 'modified';
+  row.unstaged = 'modified';
+}
+
+/** `hunkIndex` is the index inside the unstaged (stage) or staged (unstage) diff, not the file. */
+function toggleDemoHunk(file: string, hunkIndex: number, stage: boolean): void {
+  const row = demoStatus.files.find((f) => f.path === file);
+  if (!row || row.unstaged === 'conflicted') return;
+  const total = demoCanonicalDiff(file).hunks.length;
+  if (total === 0) return;
+  const set = demoHunkSet(row, total);
+  const side: number[] = [];
+  for (let i = 0; i < total; i++) {
+    if (set.has(i) !== stage) side.push(i);
+  }
+  const canonical = side[hunkIndex];
+  if (canonical === undefined) return;
+  if (stage) set.add(canonical);
+  else set.delete(canonical);
+  applyDemoHunkSet(row, set, total);
 }
 
 function demoPartialFileDiff(staged: boolean): FileDiff {
@@ -2237,29 +2442,22 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
     );
   }
   if (oid) return generatedHistoryDiff(path, oid);
+  if (demoStagedHunks.has(path)) {
+    const full = demoCanonicalDiff(path);
+    const picked = demoStagedHunks.get(path) ?? new Set<number>();
+    const hunks = full.hunks.filter((_, i) => (staged ? picked.has(i) : !picked.has(i)));
+    const { additions, deletions } = hunkLineCounts(hunks);
+    return { ...full, hunks, additions, deletions };
+  }
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
   if (path === DEMO_SPLIT_DIFF_PATH) {
     return staged ? { ...DEMO_SPLIT_DIFF, additions: 0, deletions: 0, hunks: [] } : DEMO_SPLIT_DIFF;
   }
-  if (path === DEMO_PAIR_PATH) {
+  if (path === DEMO_PAIR_PATH) return demoPresentSide(path, staged, demoPairDiff());
+  if (path === DEMO_CONNECTOR_STRESS_PATH) {
     return staged
       ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', 'export function pairingFixture() {'],
-          ['-', '  // apple'],
-          ['-', '  // banana'],
-          ['-', '  // cherry'],
-          ['+', '  const overscan = 8;'],
-          ['+', '  const estimateSize = 24;'],
-          ['+', '  const paddingStart = 16;'],
-          ['+', '  const paddingEnd = 16;'],
-          ['+', '  const scrollMargin = 4;'],
-          [' ', ''],
-          ['-', "  const title = 'Pairing demo';"],
-          ['+', "  const title = 'Pairing demo (split)';"],
-          [' ', '  return title;'],
-          [' ', '}'],
-        ]);
+      : demoConnectorStressDiff();
   }
   if (path === DEMO_WS_PATH) {
     return staged

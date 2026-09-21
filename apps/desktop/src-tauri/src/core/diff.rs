@@ -279,10 +279,6 @@ fn commit_tree_diff<'a>(
     Ok(diff)
 }
 
-pub fn commit_diff(path: &str, oid: &str, context_lines: u32) -> AppResult<Vec<FileDiff>> {
-    commit_diff_with(path, oid, context_lines, false)
-}
-
 pub fn commit_diff_with(
     path: &str,
     oid: &str,
@@ -395,15 +391,6 @@ pub fn commit_file_diff_with(
         old_bytes: None,
         new_bytes: None,
     })
-}
-
-pub fn range_diff(
-    path: &str,
-    from_oid: &str,
-    to_oid: &str,
-    context_lines: u32,
-) -> AppResult<Vec<FileDiff>> {
-    range_diff_with(path, from_oid, to_oid, context_lines, false)
 }
 
 pub fn range_diff_with(

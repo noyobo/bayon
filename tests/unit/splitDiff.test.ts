@@ -4,6 +4,9 @@ import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { demoFileDiffFor, demoFileText } from '../../apps/desktop/src/core/demo';
+import { changeBarBlocks } from '../../apps/desktop/src/features/diff/changeBar';
+import { gutterClass } from '../../apps/desktop/src/features/diff/diffRow';
+import { gutterBg, gutterHoverEdges, lineBg, splitGutterEdge } from '../../apps/desktop/src/features/diff/diffShared';
 import { DiffViewer } from '../../apps/desktop/src/features/diff/DiffViewer';
 import {
   expandTextDiffHunk,
@@ -81,6 +84,10 @@ describe('split diff rows', () => {
     expect(splitRows.filter((row) => row.kind === 'pair')).toHaveLength(3);
     expect(splitRows.some((row) => row.kind === 'line')).toBe(false);
     expect(flatRowsHeight(splitRows)).toBeLessThan(flatRowsHeight(inlineRows));
+    const bar = changeBarBlocks(inlineRows, 'inline');
+    expect(bar).toHaveLength(1);
+    expect(bar[0]?.hunkIndex).toBe(0);
+    expect(bar[0]!.end - bar[0]!.start).toBe(40);
   });
 
   it('uses split-only keys after an inline-to-split transition', () => {
@@ -169,7 +176,7 @@ describe('split diff rows', () => {
       await act(async () => {
         scroll.dispatchEvent(new Event('scroll', { bubbles: true }));
       });
-      await waitFor(() => expect(innermost(view.getAllByText('EOF'))).toHaveLength(2));
+      await waitFor(() => expect(innermost(view.getAllByText('EOF'))).toHaveLength(1));
     };
 
     await expectEofAtTail();
@@ -240,6 +247,73 @@ describe('split diff rows', () => {
     });
 
     await waitFor(() => expect(view.queryByText('marker-line-200')).not.toBeNull());
+  });
+
+  it('replaces add/del wash on line numbers with diff-number', () => {
+    expect(gutterBg('deletion')).toContain('bg-diff-number');
+    expect(gutterBg('deletion')).not.toContain('text-diff-gutter-text');
+    expect(gutterBg('deletion')).toContain('hover:bg-diff-number-hover');
+    expect(gutterBg('addition')).toContain('bg-diff-number');
+    expect(gutterBg('context')).toBe('');
+    expect(gutterHoverEdges(false)).toBe('');
+    expect(gutterHoverEdges(true)).toContain('before:border-x-[length:var(--diff-border-size)]');
+    expect(gutterHoverEdges(true, 'old')).toContain('before:border-r-[length:var(--diff-border-size)]');
+    expect(gutterHoverEdges(true, 'old')).not.toContain('before:border-x-');
+    expect(gutterHoverEdges(true, 'new')).toContain('before:border-l-[length:var(--diff-border-size)]');
+    expect(gutterHoverEdges(true)).not.toContain('bg-primary');
+    expect(splitGutterEdge('old')).toBe('border-l-[length:var(--diff-border-size)] border-danger');
+    expect(splitGutterEdge('new')).toBe('border-r-[length:var(--diff-border-size)] border-success');
+    expect(gutterClass).toContain('text-diff-gutter-text');
+    expect(lineBg('deletion')).toBe('bg-diff-del/15');
+    expect(lineBg('addition')).toBe('bg-diff-add/15');
+    expect(lineBg('context')).toBe('');
+  });
+
+  it('paints the 20px split gap with the accent on the taller side', () => {
+    const virtual = readFileSync(
+      new URL('../../apps/desktop/src/features/diff/VirtualDiff.tsx', import.meta.url),
+      'utf8',
+    );
+    const viewer = readFileSync(
+      new URL('../../apps/desktop/src/features/diff/DiffViewer.tsx', import.meta.url),
+      'utf8',
+    );
+    const chrome = readFileSync(
+      new URL('../../apps/desktop/src/features/diff/diffChrome.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(virtual).toContain('ChangeBarBlocks');
+    expect(virtual).toContain('relative w-5 shrink-0');
+    expect(chrome).toContain('bg-diff-change-bar');
+    expect(chrome).toContain('ChangeBarHunkButton');
+    expect(chrome).toContain('text-diff-change-bar-check-on');
+    expect(viewer).toContain('ChangeBarCell');
+    expect(viewer).toContain('flex min-w-0 flex-1 flex-row-reverse');
+    const tokens = readFileSync(
+      new URL('../../packages/design-system/src/tokens.css', import.meta.url),
+      'utf8',
+    );
+    const preset = readFileSync(
+      new URL('../../packages/design-system/src/tailwind-preset.ts', import.meta.url),
+      'utf8',
+    );
+    expect(tokens).toContain('--diff-change-bar: var(--primary)');
+    expect(tokens).toContain('--diff-change-bar-a:');
+    expect(tokens).toContain('--diff-change-bar-checked-a:');
+    expect(tokens).toContain('--diff-gutter-text: var(--foreground)');
+    expect(tokens).toContain('--diff-border-size:');
+    expect(tokens).toContain('--diff-change-bar-check:');
+    expect(tokens).toContain('--diff-change-bar-check-on-a:');
+    expect(chrome).toContain('bg-diff-change-bar-checked');
+    expect(preset).toContain(
+      "'diff-change-bar': 'hsl(var(--diff-change-bar) / var(--diff-change-bar-a))'",
+    );
+    expect(preset).toContain(
+      "'diff-change-bar-checked': 'hsl(var(--diff-change-bar) / var(--diff-change-bar-checked-a))'",
+    );
+    expect(preset).toContain("'diff-gutter-text': 'hsl(var(--diff-gutter-text) / <alpha-value>)'");
+    expect(preset).toContain("'diff-change-bar-check'");
+    expect(preset).toContain("'diff-change-bar-check-on'");
   });
 
   it('opts virtual diff painters out of the React Compiler', () => {

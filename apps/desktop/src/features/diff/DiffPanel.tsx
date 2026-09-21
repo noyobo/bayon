@@ -1,10 +1,8 @@
-import { type CommitFileInfo, canBlameWorkingCopy, type FileDiff } from '@bayon/core';
+import { type CommitFileInfo, canBlameWorkingCopy } from '@bayon/core';
 import {
   Badge,
   Button,
   ContextMenu,
-  cn,
-  compactActionClass,
   DropdownMenuItem,
   DropdownMenuSeparator,
   Hint,
@@ -39,7 +37,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
-import { StageButton, StageIcon } from '@/components/StageButton';
+import { StageButton } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
@@ -48,14 +46,14 @@ import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelect
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffFileSize } from './DiffFileSize';
 import { changeBlocks, DiffMinimap, scrollToFraction } from './DiffMinimap';
-import { DiffViewer } from './DiffViewer';
+import { DiffViewer, type HunkStage } from './DiffViewer';
 import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
 import { useDiffSelectAll } from './diffCopy';
-import { useDiffDocument } from './diffDocument';
-import { contentReachesBottom } from './diffRow';
+import { combineWorkingCopyDiffs, useDiffDocument } from './diffDocument';
 import { useDiffFind } from './diffSearch';
 import { diffSelectionText } from './diffSelection';
 import { wrapUnavailable } from './diffShared';
+import { combinedExpansionRows, type ExpansionKind } from './textDiffExpansion';
 import type { LineMenuInfo } from './VirtualDiff';
 
 function DiffSideBadge({
@@ -73,102 +71,6 @@ function DiffSideBadge({
         {icon}
       </Badge>
     </Hint>
-  );
-}
-
-function HunkAction({ staged, onClick }: { staged: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}
-      className={cn(compactActionClass, 'gap-1 font-mono text-[10px] leading-5 text-faint')}
-      onClick={onClick}
-    >
-      <StageIcon staged={staged} className="size-3" />
-      {staged ? 'Unstage hunk' : 'Stage hunk'}
-    </button>
-  );
-}
-
-function DiffSide({
-  label,
-  shown,
-  scrollRef,
-  search,
-  onExpand,
-  lineCount,
-  hunkActions,
-  onLineContextMenu,
-  flashChangeIndex,
-  borderTop = false,
-  flushLastWhenFilled = false,
-}: {
-  label: string;
-  shown: FileDiff;
-  scrollRef: React.RefObject<HTMLDivElement>;
-  search?: ReturnType<typeof useDiffFind>['search'];
-  onExpand?: (hunkIndex: number, kind: 'up' | 'down') => void;
-  lineCount: number | null;
-  hunkActions?: (hunkIndex: number) => React.ReactNode;
-  onLineContextMenu: (event: React.MouseEvent, info: LineMenuInfo) => void;
-  flashChangeIndex?: number | null;
-  /** Staged sits under Unstaged — draw the pane seam here. */
-  borderTop?: boolean;
-  /** Drop last chrome bottom when content reaches this scrollport (avoids stacking with borderTop below). */
-  flushLastWhenFilled?: boolean;
-}) {
-  const [closeBottom, setCloseBottom] = useState(false);
-  useLayoutEffect(() => {
-    if (!flushLastWhenFilled) {
-      setCloseBottom(false);
-      return;
-    }
-    const el = scrollRef.current;
-    if (!el) return;
-    let marked: Element | null = null;
-    const ro = new ResizeObserver(() => {
-      const next = el.querySelector('[data-diff-content-h], [data-diff-body]');
-      if (next && next !== marked) {
-        if (marked) ro.unobserve(marked);
-        marked = next;
-        ro.observe(marked);
-      }
-      setCloseBottom(contentReachesBottom(el));
-    });
-    ro.observe(el);
-    const next = el.querySelector('[data-diff-content-h], [data-diff-body]');
-    if (next) {
-      marked = next;
-      ro.observe(marked);
-    }
-    setCloseBottom(contentReachesBottom(el));
-    return () => ro.disconnect();
-  }, [flushLastWhenFilled, scrollRef, shown]);
-
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div
-        className={cn(
-          'flex h-6 shrink-0 items-center border-b border-border-subtle bg-surface-raised px-3 font-mono text-[10px] font-semibold uppercase leading-5 tracking-wide text-faint',
-          borderTop && 'border-t',
-        )}
-      >
-        {label}
-      </div>
-      <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-        <DiffViewer
-          diff={shown}
-          scrollRef={scrollRef}
-          search={search}
-          onExpand={onExpand}
-          newLineCount={lineCount}
-          hunkActions={hunkActions}
-          onLineContextMenu={onLineContextMenu}
-          flashChangeIndex={flashChangeIndex}
-          closeBottom={flushLastWhenFilled && closeBottom}
-        />
-      </div>
-    </div>
   );
 }
 
@@ -190,8 +92,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const wrapLines = useUi((s) => s.wrapLines);
   const setWrapLines = useUi((s) => s.setWrapLines);
   const scrollRef = useRef<HTMLDivElement>(null!);
-  const unstagedScrollRef = useRef<HTMLDivElement>(null!);
-  const stagedScrollRef = useRef<HTMLDivElement>(null!);
   const [changeIndex, setChangeIndex] = useState(-1);
   const [flashChangeIndex, setFlashChangeIndex] = useState<number | null>(null);
   const flashClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -228,7 +128,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   });
   const {
     shown,
-    original,
     expand,
     expandable,
     lineCount,
@@ -238,12 +137,40 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     error: loadError,
     reload,
   } = doc;
-  const unstagedExp = sides?.unstaged;
-  const stagedExp = sides?.staged;
-  const findScrollRef = mixed ? (target.staged ? stagedScrollRef : unstagedScrollRef) : scrollRef;
-  const textDiff = shown && !shown.isBinary && !shown.isImage ? shown : null;
-  const { findBar, search } = useDiffFind(textDiff, findScrollRef, expandable ? lineCount : null);
-  const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, findScrollRef);
+  const mixedBodies =
+    isWorkingCopy && sides
+      ? {
+          unstaged: fullFileDiff ? sides.unstaged.original : sides.unstaged.shown,
+          staged: fullFileDiff ? sides.staged.original : sides.staged.shown,
+        }
+      : null;
+  const combined =
+    mixedBodies?.unstaged && mixedBodies.staged
+      ? combineWorkingCopyDiffs(mixedBodies.unstaged, mixedBodies.staged)
+      : null;
+  const paint = combined?.diff ?? shown;
+  const paintGaps =
+    combined && mixedBodies?.unstaged && mixedBodies.staged && sides && !fullFileDiff
+      ? combinedExpansionRows(
+          mixedBodies.unstaged,
+          mixedBodies.staged,
+          sides.unstaged.lineCount,
+          sides.staged.lineCount,
+          combined.origin,
+        )
+      : undefined;
+  const paintLineCount = !combined && expandable && !fullFileDiff ? lineCount : null;
+  const canExpand = paintLineCount != null || paintGaps != null;
+  const expandHunk = (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => {
+    if (paintGaps == null || staged == null || !sides) {
+      expand(hunkIndex, kind);
+      return;
+    }
+    (staged ? sides.staged : sides.unstaged).expand(hunkIndex, kind);
+  };
+  const textDiff = paint && !paint.isBinary && !paint.isImage ? paint : null;
+  const { findBar, search } = useDiffFind(textDiff, scrollRef, paintLineCount, paintGaps);
+  const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
   const [commitFileList, setCommitFileList] = useState<CommitFileInfo[]>([]);
   const commitFiles = commitFileList.map((f) => f.path);
 
@@ -338,16 +265,16 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   }, [status, isWorkingCopy, target.path, target.staged, openCenterDiff, closeCenterDiff]);
 
   const blocks =
-    shown && !shown.isBinary && !shown.isImage
-      ? changeBlocks(shown, diffView, expandable ? lineCount : null)
+    paint && !paint.isBinary && !paint.isImage
+      ? changeBlocks(paint, diffView, paintLineCount, paintGaps)
       : [];
 
   const autoJumpKey = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!shown || loading) return;
+    if (!paint || loading) return;
     const key = `${path}|${target.path}|${target.oid ?? ''}|${target.staged ?? false}`;
     if (autoJumpKey.current === key) return;
-    const el = findScrollRef.current;
+    const el = scrollRef.current;
     if (!el) return;
     autoJumpKey.current = key;
     const apply = () => {
@@ -366,7 +293,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   }, [shown, loading, blocks]);
 
   const jumpChange = (direction: 1 | -1) => {
-    const el = findScrollRef.current;
+    const el = scrollRef.current;
     const next = changeIndex < 0 ? (direction === 1 ? 0 : -1) : changeIndex + direction;
     if (!el || next < 0 || next >= blocks.length) return;
     setChangeIndex(next);
@@ -402,23 +329,45 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     });
   };
 
-  const hunkActionsFor = (staged: boolean, original: FileDiff | null, current: FileDiff | null) =>
-    isWorkingCopy && current === original && !fullFileDiff && !ignoreWhitespace
-      ? (hunkIndex: number) => (
-          <HunkAction
-            staged={staged}
-            onClick={() =>
-              void runStage(
-                () =>
-                  staged
-                    ? ipc.unstageHunk(path, target.path, hunkIndex)
-                    : ipc.stageHunk(path, target.path, hunkIndex),
-                'Hunk operation',
-              )
-            }
-          />
-        )
-      : undefined;
+  const hunkStage: HunkStage | undefined = (() => {
+    if (!isWorkingCopy || fullFileDiff || ignoreWhitespace) return undefined;
+    if (combined) {
+      return {
+        isStaged: (hunkIndex) => combined.origin[hunkIndex]?.staged ?? false,
+        onToggle: (hunkIndex) => {
+          const origin = combined.origin[hunkIndex];
+          if (!origin) return;
+          void runStage(
+            () =>
+              origin.staged
+                ? ipc.unstageHunk(path, target.path, origin.index)
+                : ipc.stageHunk(path, target.path, origin.index),
+            'Hunk operation',
+          );
+        },
+      };
+    }
+    if (!shown) return undefined;
+    const staged = target.staged ?? false;
+    return {
+      isStaged: () => staged,
+      onToggle: (hunkIndex) =>
+        void runStage(
+          () =>
+            staged
+              ? ipc.unstageHunk(path, target.path, hunkIndex)
+              : ipc.stageHunk(path, target.path, hunkIndex),
+          'Hunk operation',
+        ),
+    };
+  })();
+
+  const lineIsStaged = (info: LineMenuInfo) => {
+    if (!paint) return target.staged ?? false;
+    const hunkIndex = paint.hunks.findIndex((hunk) => hunk.lines.includes(info.line));
+    if (combined && hunkIndex >= 0) return combined.origin[hunkIndex]?.staged ?? false;
+    return target.staged ?? false;
+  };
 
   return (
     <section className="flex h-full flex-col bg-transparent" aria-label={`Diff for ${target.path}`}>
@@ -643,11 +592,11 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               }
             />
           ))}
-        {shown && <DiffFileSize oldBytes={shown.oldBytes} newBytes={shown.newBytes} />}
-        {shown && !shown.isBinary && !shown.isImage && (
+        {paint && <DiffFileSize oldBytes={paint.oldBytes} newBytes={paint.newBytes} />}
+        {paint && !paint.isBinary && !paint.isImage && (
           <span className="shrink-0 tabular-nums text-xs">
-            <span className="text-danger">−{shown.deletions}</span>{' '}
-            <span className="text-success">+{shown.additions}</span>
+            <span className="text-danger">−{paint.deletions}</span>{' '}
+            <span className="text-success">+{paint.additions}</span>
           </span>
         )}
         {blocks.length > 0 && (
@@ -671,76 +620,49 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         )}
       </PaneHeader>
 
-      <div className={cn('relative flex min-h-0 flex-1', mixed && 'flex-col')}>
+      <div className="relative flex min-h-0 flex-1">
         {findBar}
         {selectAllOverlay}
-        {mixed && unstagedExp?.shown && stagedExp?.shown ? (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <DiffSide
-              label="Unstaged"
-              flushLastWhenFilled
-              shown={unstagedExp.shown}
-              scrollRef={unstagedScrollRef}
-              search={target.staged ? undefined : search}
-              onExpand={unstagedExp.expandable && !fullFileDiff ? unstagedExp.expand : undefined}
-              lineCount={unstagedExp.expandable ? unstagedExp.lineCount : null}
-              hunkActions={hunkActionsFor(false, unstagedExp.original, unstagedExp.shown)}
-              onLineContextMenu={(e, info) => openLineMenu(e, info, false)}
-              flashChangeIndex={target.staged ? null : flashChangeIndex}
+        <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          {loadError ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
+              <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
+                Could not load the diff: {loadError}
+              </p>
+              <Button variant="ghost" size="sm" onClick={reload}>
+                Retry
+              </Button>
+            </div>
+          ) : paint ? (
+            <DiffViewer
+              diff={paint}
+              scrollRef={scrollRef}
+              search={search}
+              onExpand={canExpand ? expandHunk : undefined}
+              newLineCount={paintLineCount}
+              gaps={paintGaps}
+              onLineContextMenu={(e, info) => openLineMenu(e, info, lineIsStaged(info))}
+              hunkStage={hunkStage}
+              flashChangeIndex={flashChangeIndex}
             />
-            <DiffSide
-              label="Staged"
-              borderTop
-              shown={stagedExp.shown}
-              scrollRef={stagedScrollRef}
-              search={target.staged ? search : undefined}
-              onExpand={stagedExp.expandable && !fullFileDiff ? stagedExp.expand : undefined}
-              lineCount={stagedExp.expandable ? stagedExp.lineCount : null}
-              hunkActions={hunkActionsFor(true, stagedExp.original, stagedExp.shown)}
-              onLineContextMenu={(e, info) => openLineMenu(e, info, true)}
-              flashChangeIndex={target.staged ? flashChangeIndex : null}
+          ) : loading ? (
+            <div className="h-full" />
+          ) : (
+            <PaneEmpty
+              icon={<Columns2 />}
+              title="No diff to show"
+              description="The change may already be staged or resolved."
             />
-          </div>
-        ) : (
-          <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-            {loadError ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
-                <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
-                  Could not load the diff: {loadError}
-                </p>
-                <Button variant="ghost" size="sm" onClick={reload}>
-                  Retry
-                </Button>
-              </div>
-            ) : shown ? (
-              <DiffViewer
-                diff={shown}
-                scrollRef={scrollRef}
-                search={search}
-                onExpand={expandable && !fullFileDiff ? expand : undefined}
-                newLineCount={expandable ? lineCount : null}
-                onLineContextMenu={(e, info) => openLineMenu(e, info, target.staged ?? false)}
-                hunkActions={hunkActionsFor(target.staged ?? false, original, shown)}
-                flashChangeIndex={flashChangeIndex}
-              />
-            ) : loading ? (
-              <div className="h-full" />
-            ) : (
-              <PaneEmpty
-                icon={<Columns2 />}
-                title="No diff to show"
-                description="The change may already be staged or resolved."
-              />
-            )}
-          </div>
-        )}
-        {shown && !loading && !mixed && (
+          )}
+        </div>
+        {paint && !loading && (
           <DiffMinimap
-            diff={shown}
+            diff={paint}
             view={diffView}
             scrollRef={scrollRef}
             activeIndex={changeIndex}
-            newLineCount={expandable ? lineCount : null}
+            newLineCount={paintLineCount}
+            gaps={paintGaps}
           />
         )}
       </div>

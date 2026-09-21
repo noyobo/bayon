@@ -8,7 +8,7 @@ import { cn } from '@bayon/design-system';
 export const LINE_H = 20;
 
 /** Hunk chrome (@@ header, expand / unmodified). Taller than a code line for actions. */
-export const HEADER_H = 28;
+export const HEADER_H = 20;
 
 export function rowStyle(height: number = LINE_H): React.CSSProperties {
   return { height, overflow: 'hidden' };
@@ -20,11 +20,11 @@ export function frameStyle(height: number): React.CSSProperties {
   return { height, minHeight: '100%' };
 }
 
-export function placedRow(start: number, size: number): React.CSSProperties {
+export function placedRow(start: number, size: number, overflow: 'hidden' | 'visible' = 'hidden'): React.CSSProperties {
   return {
     top: 0,
     height: size,
-    overflow: 'hidden',
+    overflow,
     transform: `translateY(${start}px)`,
   };
 }
@@ -67,7 +67,7 @@ export function contentReachesBottom(scroll: HTMLElement): boolean {
 
 export const gutterClass = [
   'block w-10 shrink-0 select-none overflow-hidden pr-1.5',
-  'text-right font-mono text-[10px] leading-5 text-faint',
+  'text-right font-mono text-[10px] leading-5 text-diff-gutter-text',
 ].join(' ');
 
 export const hunkHeaderTextClass =

@@ -17,9 +17,13 @@ describe('overlayTint', () => {
     expect(on).not.toContain('9999px');
   });
 
-  it('is what Stage-hunk hover uses on the diff', () => {
-    expect(src('../../apps/desktop/src/features/diff/DiffViewer.tsx')).toContain('overlayTint');
-    expect(src('../../apps/desktop/src/features/diff/VirtualDiff.tsx')).toContain('overlayTint');
-    expect(src('../../apps/desktop/src/features/diff/diffShared.tsx')).not.toContain('hunkHoverBg');
+  it('marks changed-line gutters on hunk hover and leaves the hunk header alone', () => {
+    const virtual = src('../../apps/desktop/src/features/diff/VirtualDiff.tsx');
+    const viewer = src('../../apps/desktop/src/features/diff/DiffViewer.tsx');
+    expect(virtual).toContain('gutterHoverEdges');
+    expect(viewer).toContain('gutterHoverEdges');
+    expect(virtual).not.toContain('overlayTint(row.hunkIndex === props.hoverHunk)');
+    expect(virtual).not.toContain('overlayTint(row.hunkIndex === hoverHunk)');
+    expect(viewer).not.toContain('overlayTint(!!hovered)');
   });
 });

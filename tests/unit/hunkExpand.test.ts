@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
+import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/diffDocument';
 import {
   contentReachesBottom,
   eofRule,
@@ -7,6 +8,7 @@ import {
 } from '../../apps/desktop/src/features/diff/diffRow';
 import {
   DEFAULT_EXPAND_STEP,
+  combinedExpansionRows,
   expandClickTarget,
   expandTextDiffHunk,
   expandWholeTextDiff,
@@ -18,10 +20,12 @@ import {
   EXPAND_H,
   expandRowHeight,
   flatRowHeight,
+  expandChromeClass,
   flattenInlineDiff,
   flattenSplitDiff,
   HEADER_H,
   isDiffFullyExpanded,
+  lastExpandChromeIndex,
   LINE_H,
 } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
@@ -102,6 +106,43 @@ describe('expansionRows', () => {
   });
 });
 
+describe('combinedExpansionRows', () => {
+  it('keeps each side header buttons when hunks are interleaved', () => {
+    const staged = file([
+      hunk(10, 4, 10, 4, [line(10, 10, 'a')]),
+      hunk(80, 4, 80, 4, [line(80, 80, 'b')]),
+    ]);
+    const unstaged = file([hunk(40, 4, 40, 4, [line(40, 40, 'c')])]);
+    const combined = combineWorkingCopyDiffs(unstaged, staged);
+    const rows = combinedExpansionRows(unstaged, staged, 120, 120, combined!.origin);
+    const both = rows.find(
+      (row) => row.staged && row.buttons.includes('down') && row.buttons.includes('up'),
+    );
+    expect(both).toMatchObject({ at: 2, hunkIndex: 1, staged: true });
+    expect(expandClickTarget(both!.hunkIndex, 'down', both!.buttons)).toEqual({
+      hunkIndex: 0,
+      kind: 'down',
+    });
+
+    const flat = flattenInlineDiff(combined!.diff, null, rows);
+    const headers = flat.filter((row) => row.kind === 'header');
+    expect(headers.map((row) => (row.kind === 'header' ? row.buttons : null))).toEqual([
+      ['up'],
+      ['up'],
+      ['down', 'up'],
+    ]);
+    expect(headers[1]).toMatchObject({ staged: false, expandHunk: 0 });
+    expect(headers[2]).toMatchObject({ staged: true, expandHunk: 1 });
+    const beforeLast = flat[flat.indexOf(headers[2]!) - 1];
+    expect(beforeLast).toMatchObject({
+      kind: 'expand',
+      buttons: ['down'],
+      staged: false,
+      hunkIndex: 0,
+    });
+  });
+});
+
 describe('expandClickTarget', () => {
   it('Expand Down on a long gap grows the previous hunk', () => {
     expect(expandClickTarget(1, 'down', ['down', 'up'])).toEqual({ hunkIndex: 0, kind: 'down' });
@@ -130,19 +171,56 @@ describe('expandClickTarget', () => {
   it('ExpandBar routes clicks through expandClickTarget', () => {
     const fs = require('fs');
     const path = require('path');
-    const src = fs.readFileSync(
+    const chrome = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
+      'utf8',
+    );
+    const virtual = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/diff/VirtualDiff.tsx'),
       'utf8',
     );
-    expect(src).toContain('expandClickTarget(hunkIndex, button, buttons)');
-    expect(src).toContain('triggerClassName="flex h-full min-h-0 w-full flex-1"');
-    expect(src).toContain('hover:before:top-px');
-    expect(src).toContain('hover:before:bottom-px');
-    expect(src).toContain('hover:before:bg-surface-overlay');
-    expect(src).not.toContain('hover:bg-surface-overlay hover:text-muted');
-    expect(src).toContain('ArrowDownFromLine');
-    expect(src).toContain('ArrowUpFromLine');
-    expect(src).toContain('ListChevronsUpDown');
+    expect(chrome).toContain('expandClickTarget(hunkIndex, button, buttons)');
+    expect(chrome).toContain('triggerClassName="flex h-full w-10"');
+    expect(chrome).toContain('hover:before:top-px');
+    expect(chrome).toContain('hover:before:bottom-px');
+    expect(chrome).toContain('hover:before:bg-surface-overlay');
+    expect(chrome).not.toContain('hover:bg-surface-overlay hover:text-muted');
+    expect(chrome).toContain('ChevronDown');
+    expect(chrome).toContain('ChevronUp');
+    expect(chrome).toContain('ChevronsUpDown');
+    expect(chrome).toContain("expandPlace(split)");
+    expect(virtual).toContain('lastExpandChromeIndex');
+    expect(virtual).not.toContain("i === buttons.length - 1 && 'border-b border-border-subtle'");
+  });
+});
+
+describe('lastExpandChromeIndex', () => {
+  it('picks the trailing unmodified bar, not a mid-file header stack', () => {
+    const rows = flattenInlineDiff(
+      file([
+        hunk(1, 2, 1, 2, [line(1, 1, 'a'), line(2, 2, 'b')]),
+        hunk(40, 2, 40, 2, [line(40, 40, 'c'), line(41, 41, 'd')]),
+      ]),
+      81,
+    );
+    const last = lastExpandChromeIndex(rows);
+    expect(rows[last]?.kind).toBe('expand');
+    const mid = rows.findIndex((row) => row.kind === 'header' && row.buttons);
+    expect(mid).toBeGreaterThanOrEqual(0);
+    expect(last).toBeGreaterThan(mid);
+  });
+
+  it('is -1 when the diff has no expand chrome', () => {
+    expect(lastExpandChromeIndex(flattenInlineDiff(file([hunk(1, 1, 1, 1, [line(1, 1, 'a')])])))).toBe(
+      -1,
+    );
+  });
+
+  it('puts border-b only on the last expand chrome', () => {
+    expect(expandChromeClass(false)).toContain('bg-surface-raised');
+    expect(expandChromeClass(false)).not.toContain('border-b');
+    expect(expandChromeClass(true)).toContain('border-b');
+    expect(expandChromeClass(true)).not.toContain('border-t');
   });
 });
 
@@ -152,12 +230,12 @@ describe('expandRowHeight', () => {
     expect(expandRowHeight(['down'])).toBe(HEADER_H);
     expect(expandRowHeight(['up'])).toBe(HEADER_H);
     expect(expandRowHeight(['all'])).toBe(HEADER_H);
-    expect(expandRowHeight(['down', 'up'])).toBe(HEADER_H * 2);
+    expect(expandRowHeight(['down', 'up'])).toBe(HEADER_H);
   });
 
   it('keeps code lines on LINE_H and chrome (header / expand) on HEADER_H', () => {
     const sample = line(1, 1, 'L1');
-    expect(HEADER_H).toBeGreaterThan(LINE_H);
+    expect(HEADER_H).toBe(LINE_H);
     expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@' })).toBe(HEADER_H);
     expect(flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['up'] })).toBe(
       HEADER_H,
@@ -167,7 +245,7 @@ describe('expandRowHeight', () => {
     );
     expect(
       flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['down', 'up'] }),
-    ).toBe(HEADER_H * 2);
+    ).toBe(HEADER_H);
     expect(
       flatRowHeight({ kind: 'line', line: sample, pair: null, hunkIndex: 0, lineIndex: 0 }),
     ).toBe(LINE_H);
@@ -192,6 +270,8 @@ describe('expandRowHeight', () => {
     expect(viewer).toContain('rowStyle');
     expect(viewer).not.toContain('minHeight: expandHeight');
     expect(viewer).not.toContain('py-1');
+    expect(viewer).toContain('expandChromeClass(!!lastExpand)');
+    expect(viewer).toContain('expandChromeClass(gap.at === lastGapAt)');
   });
 });
 

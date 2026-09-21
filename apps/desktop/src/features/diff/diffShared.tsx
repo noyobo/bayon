@@ -6,6 +6,7 @@ export { pairHunkLines } from '@bayon/core';
 
 import { cn } from '@bayon/design-system';
 import {
+  displayLineContent,
   highlightLineState,
   MAX_HIGHLIGHT_LENGTH,
   supportsBlockComments,
@@ -76,6 +77,24 @@ function segmentsToHtml(
     .join('');
 }
 
+function sliceSegments(segments: WordSegment[], start: number, count: number): WordSegment[] {
+  let pos = 0;
+  const end = start + count;
+  const out: WordSegment[] = [];
+  for (const seg of segments) {
+    const next = pos + seg.text.length;
+    if (next > start && pos < end) {
+      out.push({
+        text: seg.text.slice(Math.max(0, start - pos), Math.min(seg.text.length, end - pos)),
+        kind: seg.kind,
+      });
+    }
+    pos = next;
+    if (pos >= end) break;
+  }
+  return out;
+}
+
 export function CodeLine({
   line,
   pair,
@@ -100,7 +119,6 @@ export function CodeLine({
     const source = paint ?? line.content;
     const inComment = startsInComment(line);
     if (
-      !paint &&
       useWordDiff &&
       pair &&
       line.kind !== 'context' &&
@@ -112,7 +130,13 @@ export function CodeLine({
         side === 'old'
           ? wordDiff(line.content, pair.content)
           : wordDiff(pair.content, line.content);
-      return segmentsToHtml(side === 'old' ? diff.old : diff.new, language, side, inComment);
+      let segs = side === 'old' ? diff.old : diff.new;
+      const shown = displayLineContent(line.content);
+      if (paint && paint !== shown && paint !== line.content) {
+        const start = shown.indexOf(paint);
+        if (start >= 0) segs = sliceSegments(segs, start, paint.length);
+      }
+      return segmentsToHtml(segs, language, side, inComment);
     }
     return highlightLineState(source, language, inComment).html;
   })();
@@ -140,6 +164,36 @@ export function lineBg(kind: DiffLine['kind']): string {
   if (kind === 'addition') return 'bg-diff-add/15';
   if (kind === 'deletion') return 'bg-diff-del/15';
   return '';
+}
+
+/** Changed-line number plate. Context stays bare. */
+export function gutterBg(kind: DiffLine['kind']): string {
+  if (kind === 'addition' || kind === 'deletion') {
+    return 'bg-diff-number hover:bg-diff-number-hover group-hover:bg-diff-number-hover';
+  }
+  return '';
+}
+
+/** Split changed-line number. Deletion keeps a red left edge; addition a green right edge. */
+export function splitGutterEdge(side: 'old' | 'new'): string {
+  return side === 'old'
+    ? 'border-l-[length:var(--diff-border-size)] border-danger'
+    : 'border-r-[length:var(--diff-border-size)] border-success';
+}
+
+/**
+ * Hover mark for a changed-line number plate. No fill. Host must be positioned.
+ * Split already paints one edge, so hover only adds the other side.
+ */
+export function gutterHoverEdges(on: boolean, side?: 'old' | 'new'): string {
+  if (!on) return '';
+  const edge =
+    side === 'old'
+      ? 'before:border-r-[length:var(--diff-border-size)]'
+      : side === 'new'
+        ? 'before:border-l-[length:var(--diff-border-size)]'
+        : 'before:border-x-[length:var(--diff-border-size)]';
+  return `before:pointer-events-none before:absolute before:inset-0 ${edge} before:border-primary before:content-['']`;
 }
 
 export function gutter(no: number | null): string {

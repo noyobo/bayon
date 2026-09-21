@@ -6,6 +6,7 @@ import { useUi } from '@/features/ui/store';
 import type { SearchRange, SearchRanges } from './diffShared';
 import { buildFlatDiff } from './flatDiff';
 import { flatRowHeight, panControllers } from './VirtualDiff';
+import { type ExpansionRow, expansionGapKey } from './textDiffExpansion';
 
 interface DiffMatch {
   line: DiffLine;
@@ -34,6 +35,7 @@ export function useDiffFind(
   diff: FileDiff | null,
   scrollRef: React.RefObject<HTMLDivElement>,
   newLineCount?: number | null,
+  gaps?: readonly ExpansionRow[] | null,
 ) {
   const diffView = useUi((s) => s.diffView);
   const wrapLines = useUi((s) => s.wrapLines);
@@ -72,7 +74,7 @@ export function useDiffFind(
       return;
     }
     const target = matches[bounded];
-    const rows = buildFlatDiff(diff, diffView, newLineCount);
+    const rows = buildFlatDiff(diff, diffView, newLineCount, gaps);
     let offset = 0;
     for (const row of rows) {
       const hit =
@@ -96,7 +98,7 @@ export function useDiffFind(
       }
     };
     requestAnimationFrame(() => requestAnimationFrame(revealHorizontally));
-  }, [open, matches, bounded, diff, diffView, wrapLines, newLineCount, scrollRef]);
+  }, [open, matches, bounded, diff, diffView, wrapLines, newLineCount, expansionGapKey(gaps), scrollRef]);
 
   useEffect(() => {
     if (!diff) return;

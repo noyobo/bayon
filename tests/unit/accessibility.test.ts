@@ -351,16 +351,16 @@ describe('Accessibility - Diff panel file identity row', () => {
     expectOrder(history, '<FileLabel', 'aria-label="Close file history"');
   });
 
-  it('shows Stage and Unstage together when a file is partially staged', () => {
+  it('paints mixed working-copy hunks in one scroll; check marks staged', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(src).toContain('label="Unstaged"');
-    expect(src).toContain('label="Staged"');
-    expect(src).toContain("aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}");
+    expect(src).toContain('combineWorkingCopyDiffs');
+    expect(src).not.toContain('label="Unstaged"');
+    expect(src).not.toContain('label="Staged"');
   });
 
   it('Stage hunk hover highlights the matching hunk', () => {
@@ -370,8 +370,13 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
       'utf8',
     );
-    expect(viewer).toContain('onMouseEnter={() => setHoverHunk(i)}');
-    expect(viewer).toContain('onFocusCapture={() => setHoverHunk(i)}');
+    const chrome = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
+      'utf8',
+    );
+    expect(chrome).toContain("aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}");
+    expect(chrome).toContain('onHoverHunk?.(hunkIndex)');
+    expect(viewer).toContain('onHoverHunk={setHoverHunk}');
     expect(viewer).toContain('hoverHunk');
   });
 
@@ -423,9 +428,9 @@ describe('Accessibility - Diff hunk expand bars', () => {
     expect(src).toContain('Expand Up');
     expect(src).toContain('Expand Down');
     expect(src).toContain('Expand All');
-    expect(src).toContain('ArrowDownFromLine');
-    expect(src).toContain('ArrowUpFromLine');
-    expect(src).toContain('ListChevronsUpDown');
+    expect(src).toContain('ChevronDown');
+    expect(src).toContain('ChevronUp');
+    expect(src).toContain('ChevronsUpDown');
     expect(src).toContain('unmodified');
     expect(src).toContain('aria-label={labeled ? label : undefined}');
   });

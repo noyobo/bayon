@@ -55,7 +55,7 @@ A File view: a comparison of the selected file. A large text Diff paints immedia
 _Avoid_: DiffPanel, center view（中间视图）
 
 **Diff document**:
-The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy mixed exposes unstaged and staged sides. MultiDiff does not use it yet.
+The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy mixed exposes unstaged and staged sides, and Expand on that paint stays on the side that owns the Hunk. MultiDiff does not use it yet.
 _Avoid_: DiffPanel state, dual useExpandedDiff wires, clearing fileText to remount
 
 **FlatDiff**:
@@ -65,6 +65,14 @@ _Avoid_: logicalRows, separate minimap walk
 **Virtual paint**:
 The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Owns FlatDiff flatten, remount key, and first-row hairline flush. DiffViewer does not set React keys or call flatten for the virtual path.
 _Avoid_: DiffViewer remount key, item.index === 0 at call sites
+
+**Diff chrome**:
+The painted bars on a Diff that are not code: Expand controls, Hunk header / unmodified / EOF spans, and the change-bar column. Virtual paint and wrap both use it. Wrap does not use FlatDiff.
+_Avoid_: painting those bars separately in each painter
+
+**Change bar**:
+Which rows the change-bar column covers, and which row of each run shows the stage check. Inline is consecutive changed lines; split is the taller side of a dirty pair run. Virtual paint passes row heights; wrap passes unit height and reads the same blocks.
+_Avoid_: each painter finding the first changed line itself
 
 **Subject follow**:
 Delayed Inspector / File view after a list cursor moves (ADR-0008). Graph highlight (`selectedOid`) updates immediately; `inspectorSubject` and the File view trail after idle (or now on click / edge row). Graph selection writes only through `select` / `setSelection` — `seedGraphTip` included (ADR-0025). Each list cursor owns a follower instance; the idle policy lives in one module. The Graph store keeps the fields; Subject follow owns the write path (MultiDiff sync + trail).

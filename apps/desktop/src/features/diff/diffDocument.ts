@@ -4,6 +4,42 @@ import { ipc } from '@/core/ipc';
 import type { FileViewTarget } from '@/features/ui/workspace';
 import { type ExpansionKind, useExpandedDiff } from './textDiffExpansion';
 
+export type WorkingCopyHunkOrigin = { staged: boolean; index: number };
+
+/** One scroll of unstaged+staged hunks, file order. Check color is the staged bit. */
+export function combineWorkingCopyDiffs(
+  unstaged: FileDiff | null,
+  staged: FileDiff | null,
+): { diff: FileDiff; origin: WorkingCopyHunkOrigin[] } | null {
+  if (!unstaged && !staged) return null;
+  if (!unstaged) {
+    return {
+      diff: staged!,
+      origin: staged!.hunks.map((_, index) => ({ staged: true, index })),
+    };
+  }
+  if (!staged) {
+    return {
+      diff: unstaged,
+      origin: unstaged.hunks.map((_, index) => ({ staged: false, index })),
+    };
+  }
+  const parts = [
+    ...unstaged.hunks.map((hunk, index) => ({ hunk, staged: false, index })),
+    ...staged.hunks.map((hunk, index) => ({ hunk, staged: true, index })),
+  ].sort((a, b) => a.hunk.oldStart - b.hunk.oldStart || a.hunk.newStart - b.hunk.newStart);
+  return {
+    diff: {
+      ...unstaged,
+      oldPath: unstaged.oldPath ?? staged.oldPath,
+      additions: unstaged.additions + staged.additions,
+      deletions: unstaged.deletions + staged.deletions,
+      hunks: parts.map((part) => part.hunk),
+    },
+    origin: parts.map((part) => ({ staged: part.staged, index: part.index })),
+  };
+}
+
 export interface DiffDocumentSide {
   original: FileDiff | null;
   shown: FileDiff | null;

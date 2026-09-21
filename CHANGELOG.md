@@ -12,7 +12,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Clearer diffs.** Side-by-side lines pair by similarity (not deletion index). Ignore whitespace (`git`-style ignore-all-space) sits next to Word diff. Hunk/line stage stays off while whitespace is ignored so apply still matches the real index.
+- **Clearer diffs.** Side-by-side lines zip deletions with additions in order. Replace connectors overlay the pane seam; an empty split row gets a red/green hairline at the delete/insert slot. Ignore whitespace (`git`-style ignore-all-space) sits next to Word diff. Hunk/line stage stays off while whitespace is ignored so apply still matches the real index.
 
 - **Rspress documentation site** under `website/`: bilingual (en/zh) homepage and starter guide, `make docs` (or `bun run website` / `website:build` / `website:preview`), SSG-MD `llms.txt`, and Mermaid diagrams via `rspress-plugin-mermaid` (#150).
 

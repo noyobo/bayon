@@ -129,8 +129,10 @@ describe('DiffMinimap chrome', () => {
       'utf8',
     );
     expect(src).toContain('activeIndex={changeIndex}');
-    expect(src).toContain('newLineCount={expandable ? lineCount : null}');
-    expect(src).toContain('changeBlocks(shown, diffView, expandable ? lineCount : null)');
+    expect(src).toContain('newLineCount={paintLineCount}');
+    expect(src).toContain('gaps={paintGaps}');
+    expect(src).toContain('changeBlocks(paint, diffView, paintLineCount, paintGaps)');
+    expect(src).toContain('combinedExpansionRows');
   });
 
   it('diffSearch scrolls through buildFlatDiff', () => {

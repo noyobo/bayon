@@ -10,6 +10,7 @@ import {
   changeRegions,
   flatDiffExtent,
 } from './flatDiff';
+import { type ExpansionRow, expansionGapKey } from './textDiffExpansion';
 
 export type { ChangeBlock, ChangeRegion } from './flatDiff';
 export { changeBlocks, changeRegionLines, changeRegions };
@@ -61,6 +62,7 @@ export function DiffMinimap({
   scrollRef,
   activeIndex = -1,
   newLineCount = null,
+  gaps = null,
 }: {
   diff: FileDiff;
   view: DiffViewMode;
@@ -69,6 +71,8 @@ export function DiffMinimap({
   activeIndex?: number;
   /** Expand / EOF rows when the Diff document has matching file text. */
   newLineCount?: number | null;
+  /** Mixed working-copy Expand rows. Takes the place of `newLineCount`. */
+  gaps?: readonly ExpansionRow[] | null;
 }) {
   const railRef = useRef<HTMLDivElement>(null!);
   const indicatorRef = useRef<HTMLSpanElement>(null);
@@ -76,12 +80,13 @@ export function DiffMinimap({
   const [pulseKey, setPulseKey] = useState(0);
   const reduceMotion = useSettings((s) => s.reduceMotion);
 
-  const { totalPx } = flatDiffExtent(diff, view, newLineCount);
-  const regions = changeRegions(diff, view, newLineCount);
+  const { totalPx } = flatDiffExtent(diff, view, newLineCount, gaps);
+  const regions = changeRegions(diff, view, newLineCount, gaps);
   const markers = bucketRegions(regions, totalPx);
   const activeRegion =
     activeIndex >= 0 && activeIndex < regions.length ? regions[activeIndex] : null;
 
+  const gapKey = expansionGapKey(gaps);
   useEffect(() => {
     if (activeIndex < 0 || reduceMotion) return;
     setPulseKey((n) => n + 1);
@@ -93,7 +98,7 @@ export function DiffMinimap({
     if (!el) return;
     el.classList.add('scrollbar-none');
     return () => el.classList.remove('scrollbar-none');
-  }, [scrollRef, diff, view, newLineCount]);
+  }, [scrollRef, diff, view, newLineCount, gapKey]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -120,7 +125,7 @@ export function DiffMinimap({
       el.removeEventListener('scroll', onScroll);
       observer.disconnect();
     };
-  }, [scrollRef, diff, view, newLineCount, overflows]);
+  }, [scrollRef, diff, view, newLineCount, gapKey, overflows]);
 
   const scrub = (event: React.MouseEvent) => {
     event.preventDefault();

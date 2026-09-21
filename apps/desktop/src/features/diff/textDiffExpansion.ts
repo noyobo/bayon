@@ -15,6 +15,8 @@ export interface ExpansionRow {
   hunkIndex: number;
   buttons: ExpandButton[];
   hidden: number;
+  /** Mixed working copy: which side owns this control. Hunk index stays side-local. */
+  staged?: boolean;
 }
 
 export function unmodifiedLabel(n: number): string {
@@ -93,6 +95,50 @@ export function expansionRows(diff: FileDiff, newLineCount: number): ExpansionRo
     });
   }
   return rows;
+}
+
+/**
+ * Expand controls for a mixed working-copy paint. Each side keeps its own
+ * buttons and side-local hunk index; `at` is the combined hunk index.
+ * A side's trailing Down sits just after that side's last hunk.
+ */
+export function combinedExpansionRows(
+  unstaged: FileDiff,
+  staged: FileDiff,
+  unstagedLines: number | null,
+  stagedLines: number | null,
+  origin: readonly { staged: boolean; index: number }[],
+): ExpansionRow[] {
+  const locate = (isStaged: boolean, sideIndex: number) =>
+    origin.findIndex((item) => item.staged === isStaged && item.index === sideIndex);
+
+  const place = (diff: FileDiff, lines: number | null, isStaged: boolean): ExpansionRow[] => {
+    if (lines == null || diff.hunks.length === 0) return [];
+    return expansionRows(diff, lines).flatMap((row) => {
+      if (row.at < diff.hunks.length) {
+        const at = locate(isStaged, row.at);
+        return at < 0 ? [] : [{ ...row, at, staged: isStaged }];
+      }
+      const last = locate(isStaged, diff.hunks.length - 1);
+      return last < 0 ? [] : [{ ...row, at: last + 1, staged: isStaged }];
+    });
+  };
+
+  return [
+    ...place(unstaged, unstagedLines, false),
+    ...place(staged, stagedLines, true),
+  ].sort((a, b) => a.at - b.at);
+}
+
+/** Effect dep for Expand rows. Same controls compare equal; a fresh array does not retrigger. */
+export function expansionGapKey(gaps: readonly ExpansionRow[] | null | undefined): string {
+  if (!gaps?.length) return '';
+  return gaps
+    .map(
+      (gap) =>
+        `${gap.at}:${gap.hunkIndex}:${gap.staged ? 1 : 0}:${gap.buttons.join('+')}:${gap.hidden}`,
+    )
+    .join('|');
 }
 
 function rewriteHeader(

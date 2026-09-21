@@ -88,7 +88,7 @@ function StackedFile({
         </button>
       </div>
       {!closed && (
-        <div ref={scrollRef} className="max-h-[min(70vh,28rem)] overflow-auto">
+        <div ref={scrollRef} className="isolate max-h-[min(70vh,28rem)] overflow-auto">
           <DiffViewer diff={diff} scrollRef={scrollRef} />
         </div>
       )}

@@ -63,6 +63,31 @@
    */
   --tab-gutter-a: 0.65;
 
+  /*
+   * Change bar slab (20px). Hue follows accent (--primary).
+   * Tune --diff-change-bar-a; set --diff-change-bar to an HSL triplet
+   * only if the slab should leave the accent.
+   * Staged hunks use --diff-change-bar-checked-a.
+   */
+  --diff-change-bar: var(--primary);
+  --diff-change-bar-a: 0.35;
+  --diff-change-bar-checked-a: 0.55;
+  /* Line-number plate. Hover is a second alpha on the same hue. */
+  --diff-number: var(--primary);
+  --diff-number-a: 0.15;
+  --diff-number-hover-a: 0.1;
+  /* Line-number ink — every gutter, both themes. */
+  --diff-gutter-text: var(--foreground);
+  /* Changed-line number edges and the change-bar hover hairline. */
+  --diff-border-size: 2px;
+  /*
+   * Change-bar stage check. One white.
+   * Hover: --diff-change-bar-check-a. Staged: --diff-change-bar-check-on-a, stays visible.
+   */
+  --diff-change-bar-check: 0 0% 100%;
+  --diff-change-bar-check-a: 0.75;
+  --diff-change-bar-check-on-a: 1;
+
   /* Graph lane colors (10-step wheel tuned for both themes) */
   --graph-0: 32 93% 54%;
   --graph-1: 199 89% 48%;

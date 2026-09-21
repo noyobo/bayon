@@ -1,5 +1,6 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import type { DiffViewMode } from '@/features/ui/store';
+import type { ExpansionRow } from './textDiffExpansion';
 import {
   type FlatRow,
   flatRowHeight,
@@ -16,10 +17,11 @@ export function buildFlatDiff(
   diff: FileDiff,
   view: DiffViewMode,
   newLineCount?: number | null,
+  gaps?: readonly ExpansionRow[] | null,
 ): FlatRow[] {
   return view === 'split'
-    ? flattenSplitDiff(diff, newLineCount)
-    : flattenInlineDiff(diff, newLineCount);
+    ? flattenSplitDiff(diff, newLineCount, gaps)
+    : flattenInlineDiff(diff, newLineCount, gaps);
 }
 
 type ChangeKind = 'addition' | 'deletion' | 'mixed';
@@ -65,8 +67,9 @@ export function changeRegions(
   diff: FileDiff,
   view: DiffViewMode,
   newLineCount?: number | null,
+  gaps?: readonly ExpansionRow[] | null,
 ): ChangeRegion[] {
-  const rows = buildFlatDiff(diff, view, newLineCount);
+  const rows = buildFlatDiff(diff, view, newLineCount, gaps);
   const regions: ChangeRegion[] = [];
   let px = 0;
   for (let i = 0; i < rows.length; ) {
@@ -105,10 +108,11 @@ export function changeBlocks(
   diff: FileDiff,
   view: DiffViewMode,
   newLineCount?: number | null,
+  gaps?: readonly ExpansionRow[] | null,
 ): ChangeBlock[] {
-  const rows = buildFlatDiff(diff, view, newLineCount);
+  const rows = buildFlatDiff(diff, view, newLineCount, gaps);
   const total = Math.max(flatRowsHeight(rows), 1);
-  return changeRegions(diff, view, newLineCount).map((region) => ({
+  return changeRegions(diff, view, newLineCount, gaps).map((region) => ({
     fraction: region.startPx / total,
     kind: region.kind,
     hunkIndex: region.hunkIndex,
@@ -121,10 +125,11 @@ export function changeRegionLines(
   view: DiffViewMode,
   index: number,
   newLineCount?: number | null,
+  gaps?: readonly ExpansionRow[] | null,
 ): Set<DiffLine> {
   const out = new Set<DiffLine>();
-  const rows = buildFlatDiff(diff, view, newLineCount);
-  const region = changeRegions(diff, view, newLineCount)[index];
+  const rows = buildFlatDiff(diff, view, newLineCount, gaps);
+  const region = changeRegions(diff, view, newLineCount, gaps)[index];
   if (!region) return out;
   for (let i = region.start; i < region.end; i++) {
     const row = rows[i];
@@ -141,7 +146,8 @@ export function flatDiffExtent(
   diff: FileDiff,
   view: DiffViewMode,
   newLineCount?: number | null,
+  gaps?: readonly ExpansionRow[] | null,
 ): { rows: FlatRow[]; totalPx: number } {
-  const rows = buildFlatDiff(diff, view, newLineCount);
+  const rows = buildFlatDiff(diff, view, newLineCount, gaps);
   return { rows, totalPx: Math.max(flatRowsHeight(rows), 1) };
 }
