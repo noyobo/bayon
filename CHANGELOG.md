@@ -12,7 +12,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Rspress documentation site** under `website/`: bilingual (en/zh) homepage and starter guide, `make docs` (or `bun run website` / `website:build` / `website:preview`), and SSG-MD `llms.txt` output (#150).
+- **Rspress documentation site** under `website/`: bilingual (en/zh) homepage and starter guide, `make docs` (or `bun run website` / `website:build` / `website:preview`), SSG-MD `llms.txt`, and Mermaid diagrams via `rspress-plugin-mermaid` (#150).
 
 - **More accent colors, plus a custom one.** Settings → Appearance adds Turquoise, Indigo, and Amethyst. The last swatch is a color picker; the choice is saved and follows light and dark themes. Graph and diff colors stay semantic (#148).
 

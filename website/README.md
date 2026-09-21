@@ -25,6 +25,6 @@ bun run preview
 
 - `docs/en`, `docs/zh` — bilingual content (`lang: en` default)
 - `docs/public` — static assets
-- `rspress.config.ts` — site config (`llms: true` for SSG-MD)
+- `rspress.config.ts` — site config (`llms: true` for SSG-MD, `rspress-plugin-mermaid` for diagrams)
 
 Agent skills for maintaining this site live under `.agents/skills/`.

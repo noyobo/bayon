@@ -16,6 +16,13 @@ Bayon 是面向 macOS、Windows 与 Linux 的现代 Git 客户端。
 - **后端**：Tauri v2 + Rust + libgit2
 - **文档站**：Rspress（本包）
 
+```mermaid
+flowchart LR
+  UI[React UI] --> IPC[IPC]
+  IPC --> Engine[Rust + libgit2]
+  Engine --> Git[(Git repo)]
+```
+
 ## 环境要求
 
 系统需要 **Git 2.36 或更高**，且在 `PATH` 中可用。仓库 hook 通过 `git hook run` 执行。更旧的 Git 上，Bayon 会拒绝操作，而不是假装 hook 已通过。

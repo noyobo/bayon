@@ -1,5 +1,15 @@
 [
   {
+    "text": "产品",
+    "link": "/product/",
+    "activeMatch": "/product/"
+  },
+  {
+    "text": "使用",
+    "link": "/use/",
+    "activeMatch": "/use/"
+  },
+  {
     "text": "指南",
     "link": "/guide/start/introduction",
     "activeMatch": "/guide/"

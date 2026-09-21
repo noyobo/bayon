@@ -16,6 +16,13 @@ If other clients chase a hundred features, Bayon ships the best twenty-five — 
 - **Backend**: Tauri v2 + Rust + libgit2
 - **Docs site**: Rspress (this package)
 
+```mermaid
+flowchart LR
+  UI[React UI] --> IPC[IPC]
+  IPC --> Engine[Rust + libgit2]
+  Engine --> Git[(Git repo)]
+```
+
 ## Requirements
 
 Git **2.36 or newer** must be on `PATH`. Repository hooks run through `git hook run`. On older Git, Bayon refuses the operation rather than pretending the hook passed.

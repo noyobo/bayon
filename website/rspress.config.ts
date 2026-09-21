@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { defineConfig } from '@rspress/core';
+import mermaid from 'rspress-plugin-mermaid';
 
 export default defineConfig({
   root: path.join(__dirname, 'docs'),
@@ -13,6 +14,7 @@ export default defineConfig({
   },
   logoText: 'Bayon',
   llms: true,
+  plugins: [mermaid()],
   locales: [
     {
       lang: 'en',

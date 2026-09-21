@@ -8,34 +8,34 @@ hero:
   tagline: 面向 macOS、Windows 与 Linux 的现代 Git 客户端。基于 React、Tauri 与 libgit2。
   actions:
     - theme: brand
-      text: 快速开始
-      link: /zh/guide/start/introduction
+      text: 了解产品
+      link: /zh/use/
     - theme: alt
-      text: GitHub
-      link: https://github.com/noyobo/bayon
+      text: 产品规格
+      link: /zh/product/
   image:
     src: /bayon-icon.png
     alt: Bayon
 features:
   - title: 聚焦功能集
-    details: 把最重要的 25 个 Git 工作流做到极致，而不是堆砌 forge 功能。
+    details: 把最重要的约 25 个 Git 工作流做到极致，而不是堆砌 forge 功能。
     icon: 🎯
-    link: /zh/guide/start/introduction
-  - title: 默认就快
-    details: React 19 前端、Tauri v2 壳层，以及基于 libgit2 的 Rust Git 引擎。
-    icon: ⚡
-    link: /zh/guide/start/getting-started
-  - title: Demo 模式
-    details: 无需本地仓库即可在浏览器中探索 UI — 合成数据，真实交互。
-    icon: 🧪
-    link: /zh/guide/start/getting-started
+    link: /zh/use/
+  - title: 提交图是一等公民
+    details: 历史结构默认可见、可导航 —— 日常路径对标 GitHub Desktop，比对功能数量。
+    icon: 🌿
+    link: /zh/use/concepts
+  - title: 简单即极致
+    details: 不做内置编辑器，不深入低频操作。账号与 AI 可以锦上添花，但不挡主路。
+    icon: ✨
+    link: /zh/product/
   - title: 跨平台
-    details: 同一套代码构建 macOS、Windows 与 Linux 桌面应用。
+    details: 同一套体验覆盖 macOS、Windows 与 Linux。
     icon: 🖥️
-    link: /zh/guide/start/introduction
-  - title: AI 可读文档
-    details: 本站通过 Rspress SSG-MD 输出 llms.txt 与逐页 Markdown。
-    icon: 🤖
+    link: /zh/use/
+  - title: 开发者指南
+    details: 本地开发、文档站与 Demo 模式见开发指南。
+    icon: 🛠️
     link: /zh/guide/start/introduction
   - title: 开源
     details: MIT 许可。向 AngKorGit 致敬。

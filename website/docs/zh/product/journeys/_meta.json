@@ -1,0 +1,8 @@
+[
+  { "type": "file", "name": "index", "label": "全局地图" },
+  "open-repo",
+  "daily-commit",
+  "branch-integrate",
+  "inspect-history",
+  "conflict-recover"
+]
