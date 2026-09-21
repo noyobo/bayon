@@ -89,7 +89,7 @@ import {
   useFileViewFollow,
 } from '@/features/ui/fileViewFollow';
 import { firstFileOpenDecision } from '@/features/ui/firstFileOpen';
-import { focusRequests, useUi } from '@/features/ui/store';
+import { consumeFocusRequest, useUi } from '@/features/ui/store';
 import { playSystemSound } from '@/shared/opFeedback';
 import { trashLabel } from '@/shared/utils';
 import { commitShortcut } from './commitShortcut';
@@ -677,8 +677,7 @@ export function WorkingCopyPanel() {
 
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
   useEffect(() => {
-    if (inspectorFocusSeq === focusRequests.inspectorConsumed) return;
-    focusRequests.inspectorConsumed = inspectorFocusSeq;
+    if (!consumeFocusRequest('inspector', inspectorFocusSeq)) return;
     listScrollRef.current?.focus();
     if (!useUi.getState().selectedFile && changedFiles[0]) onRowClick(changedFiles[0]);
   }, [inspectorFocusSeq, changedFiles, onRowClick]);
@@ -706,8 +705,7 @@ export function WorkingCopyPanel() {
   }, [status, changedFiles]);
 
   useEffect(() => {
-    if (commitSummaryFocusSeq === focusRequests.commitSummaryConsumed) return;
-    focusRequests.commitSummaryConsumed = commitSummaryFocusSeq;
+    if (!consumeFocusRequest('commitSummary', commitSummaryFocusSeq)) return;
     summaryRef.current?.focus();
   }, [commitSummaryFocusSeq]);
 

@@ -14,9 +14,13 @@ describe('Graph inspector follows the commit cursor after idle', () => {
 
     expect(store).toContain('inspectorSubject: InspectorSubject');
     expect(store).toContain('select: (oid: string | null, mode?: FileViewFollowMode) => void');
-    expect(store).toContain("select: (oid, mode = 'now') => {");
-    expect(store).toContain('setSelection:');
-    expect(store).toContain('flushInspector:');
+    expect(store).toContain('select: follow.select');
+    expect(store).toContain('setSelection: follow.setSelection');
+    expect(store).toContain('flushInspector: follow.flushInspector');
+    const follow = read('apps/desktop/src/features/graph/subjectFollow.ts');
+    expect(follow).toContain('createSubjectFollowActions');
+    expect(follow).toContain('trailInspector');
+    expect(follow).toContain('syncMultiDiffForSelection');
     expect(graph).toContain('g.select(next.oid, fileViewFollowMode(further != null))');
     expect(graph).toContain("useGraph.getState().setSelection(selectedOid, selectedOids, 'now')");
     expect(graph).not.toContain('useGraph.setState({ selectedOid');

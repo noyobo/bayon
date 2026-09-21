@@ -30,7 +30,7 @@ import { fetchOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { enterPreview } from '@/features/ui/workspaceNavigation';
+import { enterPreview, enterStandard } from '@/features/ui/workspaceNavigation';
 import {
   autoFetchPeriodLabel,
   capCount,
@@ -246,7 +246,10 @@ export function StatusBar() {
           )}
           aria-label="Standard layout"
           aria-pressed={workspaceLayout === 'standard'}
-          onClick={() => setWorkspaceLayout('standard')}
+          onClick={() => {
+            if (useUi.getState().workspaceLayout === 'standard') setWorkspaceLayout('standard');
+            else enterStandard();
+          }}
         >
           <Columns3 className="size-3" />
         </button>

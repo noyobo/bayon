@@ -1,13 +1,14 @@
-import type { GraphScope } from '@bayon/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { saveBootTabs } from '@/core/ipc';
 import { whenIdle } from '@/shared/idle';
+import { closeFileDock, openDiffInDock, openFollowViewInDock } from './fileDock';
 import { replaceRepoTabPaths } from './repoTabs';
-import { type FileView, type FileViewTarget, fileViewOpen, keepWholeFile } from './workspace';
+import { type FileView, type FileViewTarget } from './workspace';
 
 export type { FileView, FileViewTarget };
 export type CenterDiffTarget = FileViewTarget;
+export { consumeFocusRequest, focusRequests } from './focusRequest';
 
 export type DiffViewMode = 'inline' | 'split';
 
@@ -171,8 +172,6 @@ interface UiState {
   previewHistoryOid: string | null;
   /** Graph author as muted text after the message, or avatar left of the message. */
   graphAuthorMode: GraphAuthorMode;
-  /** Which refs the Graph walks, per repository path — Cursor keeps this per repo too. */
-  graphScopes: Record<string, GraphScope>;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
@@ -181,7 +180,6 @@ interface UiState {
   setReorderMode: (on: boolean) => void;
   setHintsSuspended: (on: boolean) => void;
   setGraphAuthorMode: (mode: GraphAuthorMode) => void;
-  setGraphScope: (path: string, scope: GraphScope) => void;
   toggleTerminal: () => void;
   setPaletteOpen: (open: boolean) => void;
   openPalette: (intent?: CommandPaletteMode) => void;
@@ -228,11 +226,6 @@ interface UiState {
   focusGraph: () => void;
   focusCommitSummary: () => void;
 }
-
-export const focusRequests = {
-  inspectorConsumed: 0,
-  commitSummaryConsumed: 0,
-};
 
 let dialogReturnFocus: HTMLElement | null = null;
 
@@ -289,15 +282,12 @@ export const useUi = create<UiState>()(
       previewSurface: 'changes',
       previewHistoryOid: null,
       graphAuthorMode: 'avatar',
-      graphScopes: {},
       reorderMode: false,
       hintsSuspended: false,
 
       setReorderMode: (reorderMode) => set({ reorderMode }),
       setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
       setGraphAuthorMode: (graphAuthorMode) => set({ graphAuthorMode }),
-      setGraphScope: (path, scope) =>
-        set((s) => ({ graphScopes: { ...s.graphScopes, [path]: scope } })),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (open) =>
         set(open ? { paletteOpen: true } : { paletteOpen: false, paletteIntent: 'commands' }),
@@ -322,14 +312,8 @@ export const useUi = create<UiState>()(
       setWrapLines: (wrapLines) => set({ wrapLines }),
       selectFile: (selectedFile) => set({ selectedFile }),
       openCenterDiff: (target) =>
-        set((s) => ({
-          fileView: { kind: s.fileView?.kind ?? 'diff', target },
-          browserView: null,
-          rangeDiff: null,
-          multiDiff: null,
-          fullFileDiff: keepWholeFile(s.fileView?.target, target, s.fullFileDiff),
-        })),
-      closeCenterDiff: () => set({ fileView: null, selectedFile: null }),
+        set((s) => openDiffInDock(target, s.fileView, s.fullFileDiff)),
+      closeCenterDiff: () => set(closeFileDock()),
       openBrowserView: (browserView) =>
         set({ browserView, rangeDiff: null, multiDiff: null, centerEditor: null }),
       closeBrowserView: () => set({ browserView: null }),
@@ -342,25 +326,13 @@ export const useUi = create<UiState>()(
       openEditor: (centerEditor) => set({ centerEditor, browserView: null }),
       closeEditor: () => set({ centerEditor: null }),
       openFileHistory: (file) =>
-        set((s) => {
-          const next = fileViewOpen('history', file, s.fileView, s.selectedFile);
-          return {
-            ...next,
-            browserView: null,
-            fullFileDiff: keepWholeFile(s.fileView?.target, next.fileView.target, s.fullFileDiff),
-          };
-        }),
+        set((s) => openFollowViewInDock('history', file, s.fileView, s.selectedFile, s.fullFileDiff)),
       closeFileHistory: () =>
         set((s) => (s.fileView ? { fileView: { ...s.fileView, kind: 'diff' } } : s)),
       openBlame: (file, rev = null) =>
-        set((s) => {
-          const next = fileViewOpen('blame', file, s.fileView, s.selectedFile, rev);
-          return {
-            ...next,
-            browserView: null,
-            fullFileDiff: keepWholeFile(s.fileView?.target, next.fileView.target, s.fullFileDiff),
-          };
-        }),
+        set((s) =>
+          openFollowViewInDock('blame', file, s.fileView, s.selectedFile, s.fullFileDiff, rev),
+        ),
       closeBlame: () =>
         set((s) => (s.fileView ? { fileView: { ...s.fileView, kind: 'diff' } } : s)),
       openConflict: (conflictFile) => set({ conflictFile }),
@@ -447,7 +419,6 @@ export const useUi = create<UiState>()(
         commitBoxHeight: state.commitBoxHeight,
         workspaceLayout: state.workspaceLayout,
         graphAuthorMode: state.graphAuthorMode,
-        graphScopes: state.graphScopes,
       }),
     },
   ),

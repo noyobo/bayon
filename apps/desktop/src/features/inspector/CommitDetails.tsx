@@ -71,7 +71,7 @@ import {
   useFileViewFollow,
 } from '@/features/ui/fileViewFollow';
 import { firstFileOpenDecision } from '@/features/ui/firstFileOpen';
-import { focusRequests, useUi } from '@/features/ui/store';
+import { consumeFocusRequest, useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { basename } from '@/shared/utils';
 
@@ -295,8 +295,7 @@ export function CommitDetails({
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
   const wantFirstFile = useRef(true);
   useEffect(() => {
-    if (inspectorFocusSeq === focusRequests.inspectorConsumed) return;
-    focusRequests.inspectorConsumed = inspectorFocusSeq;
+    if (!consumeFocusRequest('inspector', inspectorFocusSeq)) return;
     filesRef.current?.focus();
     if (activeIndex >= 0) return;
     if (!loading && listedDiffs.length > 0) openFileAt(0);

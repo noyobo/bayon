@@ -34,7 +34,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
-- **Shared path tips, FormField, ChoiceCard, prompt Host wiring.** `PathTip` owns Hint + PathTipLabel for file rows and pane headers. `FormField` + `gap-field` cover dialog and Settings label stacks; `PaneHeader` uses `p-island`. Prompt Hosts share `usePromptHost`. Branch-switch options use `ChoiceCard`. Open in Editor/Terminal share `runOpenInTool` / `openInToolMenu`. Spacing role table lives in the frontend skill.
+- **State management seams.** Subject follow, Graph scope, File dock, workspace transit, Repo session, and focus request each own one fact behind a small interface; Panel host dual adapters documented in `CONTEXT.md`.
+
 
 - **Button roles.** Forms use primary / secondary / tertiary / destructive (`default`/`primary`, `secondary`, `ghost`/`tertiary`, `danger`/`destructive`). `outline` and `link` are gone; choice cards use `ChoiceCard` / `secondary` + `choiceCardClass`. DialogFooter Cancel stays tertiary. Field label stacks use `--field-gap` (`gap-field`).
 

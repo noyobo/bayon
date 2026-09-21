@@ -11,6 +11,7 @@ import type {
 } from '@bayon/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
+import { attachRepoTab, rehomeAfterProvisional, rescopeGraphIfCurrent } from './repoSession';
 
 interface RepoState {
   repo: RepositoryInfo | null;
@@ -145,12 +146,7 @@ export const useRepo = create<RepoState>((set, get) => ({
       })
       .catch(() => undefined);
     void import('@/features/ui/store').then(({ useUi }) => {
-      if (options?.replacePath) {
-        useUi.getState().replaceRepoTab(options.replacePath, repo.path);
-      } else {
-        useUi.getState().addRepoTab(repo.path);
-      }
-      useUi.getState().markWorktreeTab(repo.path, repo.isWorktree);
+      attachRepoTab(repo.path, repo.isWorktree, options, useUi.getState());
     });
     try {
       // Opening is done when HEAD and the working copy are in; ref lists fill in after.
@@ -209,7 +205,7 @@ export const useRepo = create<RepoState>((set, get) => ({
       set({ branches, tags, stashes, remotes, submodules, worktrees, unpushedOids });
       // The Graph's `auto` scope needs the branch list (upstream + base) that just landed.
       void import('@/features/graph/store').then(({ useGraph }) => {
-        if (current()) useGraph.getState().rescopeIfStale(path);
+        rescopeGraphIfCurrent(path, current, (p) => useGraph.getState().rescopeIfStale(p));
       });
       // Network: offline / auth failure → empty list.
       const remote = remotes[0]?.name ?? 'origin';
@@ -246,10 +242,7 @@ export const useRepo = create<RepoState>((set, get) => ({
         if (wasProvisional) {
           void import('@/features/graph/store').then(({ useGraph }) => {
             if (!current()) return;
-            const selectedOid = useGraph.getState().selectedOid;
-            // Keep a commit the user already picked during open; otherwise re-home.
-            if (selectedOid !== null && selectedOid !== info.headOid) return;
-            useGraph.getState().selectHome();
+            rehomeAfterProvisional(info, useGraph.getState());
           });
         }
       } else {

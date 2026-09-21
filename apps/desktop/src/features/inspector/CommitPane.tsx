@@ -9,6 +9,7 @@ import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
+import { clearParkedHistoryOid } from '@/features/ui/workspaceNavigation';
 import { InspectorFileListTools } from './InspectorFileListTools';
 import { InspectorShell, InspectorTitle } from './InspectorShell';
 
@@ -57,7 +58,7 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
           if (cancelled) return;
           const message = String((error as { message?: string }).message ?? error);
           if (useUi.getState().previewHistoryOid === oid) {
-            useUi.setState({ previewHistoryOid: null });
+            clearParkedHistoryOid(oid);
           }
           void logger.error('Could not load commit', {
             oid,

@@ -93,7 +93,7 @@ import {
   ROW_HEIGHT,
 } from './GraphRow';
 import { nextGraphCursor } from './graphCursor';
-import { useGraph } from './store';
+import { AUTO_SCOPE, useGraph } from './store';
 import { WipRow } from './WipRow';
 
 const GraphFindBar = lazy(() =>
@@ -803,7 +803,7 @@ export function CommitGraph() {
               type="button"
               aria-label="Show the current branch on the graph"
               className="rounded p-0.5 focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-0"
-              onClick={() => setScope(path)}
+              onClick={() => setScope(path, AUTO_SCOPE)}
             >
               <X className="size-3" />
             </button>
@@ -863,12 +863,12 @@ export function CommitGraph() {
               </DropdownMenuTrigger>
             </Hint>
             <DropdownMenuContent align="end" compact>
-              <DropdownMenuItem onClick={() => setScope(path)}>
+              <DropdownMenuItem onClick={() => setScope(path, AUTO_SCOPE)}>
                 <GitBranch />
                 Current branch
                 {scope.kind === 'auto' && <Check className="ml-auto" />}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setScope(path)}>
+              <DropdownMenuItem onClick={() => setScope(path, { kind: 'all' })}>
                 <GitFork />
                 All branches
                 {scope.kind === 'all' && <Check className="ml-auto" />}
@@ -1000,7 +1000,7 @@ export function CommitGraph() {
                 }
               >
                 {scope.kind === 'all' ? null : (
-                  <Button variant="ghost" size="sm" onClick={() => setScope(path)}>
+                  <Button variant="ghost" size="sm" onClick={() => setScope(path, { kind: 'all' })}>
                     Show all branches
                   </Button>
                 )}

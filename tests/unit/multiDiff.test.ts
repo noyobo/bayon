@@ -20,6 +20,10 @@ const root = join(import.meta.dir, '../..');
 describe('MultiDiff', () => {
   it('opens only for side-lane commits; current branch keeps Inspector → Diff', () => {
     const store = readFileSync(join(root, 'apps/desktop/src/features/graph/store.ts'), 'utf8');
+    const follow = readFileSync(
+      join(root, 'apps/desktop/src/features/graph/subjectFollow.ts'),
+      'utf8',
+    );
     const layout = readFileSync(
       join(root, 'apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
@@ -33,9 +37,10 @@ describe('MultiDiff', () => {
       'utf8',
     );
 
-    expect(store).toContain('syncMultiDiffForSelection');
-    expect(store).toContain('isSideLaneOid');
-    expect(store).toContain('openMultiDiff');
+    expect(follow).toContain('syncMultiDiffForSelection');
+    expect(follow).toContain('isSideLaneOid');
+    expect(follow).toContain('openMultiDiff');
+    expect(store).toContain('createSubjectFollowActions');
     expect(layout).toContain('MultiDiffPanel');
     // Both layouts drop Inspector while MultiDiff owns the File dock.
     expect(layout).toContain("previewSurface === 'history' && !multiDiff");

@@ -49,6 +49,28 @@ export function resolveHistoryRestoreOid(
   return knownOids.includes(parked) ? parked : null;
 }
 
+/** Clear the parked Preview History oid (path change or explicit drop). */
+export function clearParkedHistoryOid(oid?: string): void {
+  const parked = useUi.getState().previewHistoryOid;
+  if (oid !== undefined && parked !== oid) return;
+  if (parked === null) return;
+  useUi.setState({ previewHistoryOid: null });
+}
+
+/** Drop the park when the oid is no longer in the known set. */
+export function parkHistoryOidIfStale(knownOids: readonly string[]): void {
+  const parked = useUi.getState().previewHistoryOid;
+  const restore = resolveHistoryRestoreOid(parked, knownOids);
+  if (parked && !restore) {
+    useUi.setState({ previewHistoryOid: null });
+    void logger.warn('preview history restore skipped; oid gone', {
+      oid: parked,
+      commitCount: knownOids.length,
+      path: useRepo.getState().repo?.path ?? null,
+    });
+  }
+}
+
 function landOnChanges(): void {
   const ui = useUi.getState();
   const graph = useGraph.getState();
@@ -73,7 +95,7 @@ function landOnHistory(): void {
   ];
   const restore = resolveHistoryRestoreOid(parked, known);
   if (parked && !restore) {
-    useUi.setState({ previewHistoryOid: null });
+    clearParkedHistoryOid();
     void logger.warn('preview history restore skipped; oid gone', {
       oid: parked,
       commitCount: graph.commits.length,
@@ -114,4 +136,10 @@ export function enterPreview(): void {
   if (useUi.getState().workspaceLayout === 'preview') return;
   useUi.getState().setWorkspaceLayout('preview');
   landOnChanges();
+}
+
+/** Enter Standard layout. StatusBar reset-on-reclick stays on `setWorkspaceLayout`. */
+export function enterStandard(): void {
+  if (useUi.getState().workspaceLayout === 'standard') return;
+  useUi.getState().setWorkspaceLayout('standard');
 }

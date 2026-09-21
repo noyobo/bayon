@@ -1,66 +1,22 @@
 import type { CommitInfo, GraphScope, HistoryPage, HistoryPosition } from '@bayon/core';
-import { GraphLayout, type GraphRow, graphScopeRefs, isSideLaneOid } from '@bayon/core';
+import { GraphLayout, type GraphRow, graphScopeRefs } from '@bayon/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
-import { showsWip, useRepo } from '@/features/repository/store';
-import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
+import { useRepo } from '@/features/repository/store';
+import type { FileViewFollowMode } from '@/features/ui/fileViewFollow';
+import { showsWorkingCopy, type InspectorSubject } from '@/features/ui/inspectorSubject';
+import { clearParkedHistoryOid, parkHistoryOidIfStale } from '@/features/ui/workspaceNavigation';
+import { AUTO_SCOPE, persistScope, scopeFor } from './graphScopes';
 import {
-  type InspectorSubject,
-  sameSubject,
-  showsWorkingCopy,
-  subjectForSelection,
-} from '@/features/ui/inspectorSubject';
-import { useUi } from '@/features/ui/store';
-import { graphHasWipRow } from '@/features/ui/workspaceNavigation';
+  buildGraphTipSeed,
+  createSubjectFollowActions,
+  disposeSubjectFollow,
+  subjectPlace,
+} from './subjectFollow';
+
+export { AUTO_SCOPE } from './graphScopes';
 
 const PAGE_SIZE = 200;
-
-export const AUTO_SCOPE: GraphScope = { kind: 'auto' };
-
-/** Layout and dirt, the inputs that decide what an empty selection means. */
-function subjectPlace() {
-  const ui = useUi.getState();
-  return {
-    layout: ui.workspaceLayout,
-    surface: ui.previewSurface,
-    dirty: showsWip(useRepo.getState()),
-  };
-}
-
-const isStashOid = (oid: string) => useRepo.getState().stashes.some((s) => s.oid === oid);
-
-/**
- * Side-lane commits (not on HEAD's line) open MultiDiff; the current branch
- * keeps the existing Inspector → single-file Diff flow.
- */
-function syncMultiDiffForSelection(
-  get: () => {
-    commits: CommitInfo[];
-    rows: readonly GraphRow[];
-  },
-  oid: string | null,
-) {
-  const ui = useUi.getState();
-  if (!oid) {
-    ui.closeMultiDiff();
-    return;
-  }
-  const { commits, rows } = get();
-  const commit = commits.find((c) => c.oid === oid);
-  if (!commit || commit.refs.some((r) => r.kind === 'stash')) {
-    ui.closeMultiDiff();
-    return;
-  }
-  const headOid = commits.find((c) => c.isHead)?.oid;
-  if (!isSideLaneOid(oid, rows, headOid)) {
-    ui.closeMultiDiff();
-    return;
-  }
-  ui.openMultiDiff({
-    oid,
-    label: commit.summary || commit.shortOid || oid.slice(0, 7),
-  });
-}
 
 export interface FindQuery {
   text: string;
@@ -127,11 +83,8 @@ let requestSeq = 0;
 let findSeq = 0;
 /** Refs the loaded rows came from, so a refresh keeps its pages but a new scope resets them. */
 let loadedRefsKey: string | null = null;
-const inspectorFollow = createFileViewFollower();
 
 const refsKey = (refs: readonly string[]) => refs.join('\n');
-
-const savedScope = (path: string): GraphScope => useUi.getState().graphScopes[path] ?? AUTO_SCOPE;
 
 const errorText = (error: unknown) =>
   (error as { message?: string } | undefined)?.message ?? String(error);
@@ -146,6 +99,8 @@ const sameQuery = (a: FindQuery | null, b: FindQuery) =>
   a !== null && a.text === b.text && a.author === b.author;
 
 export const useGraph = create<GraphState>((set, get) => {
+  const follow = createSubjectFollowActions(get, set);
+
   const appendPage = (page: HistoryPage, layout: GraphLayout) => {
     const { commits } = get();
     layout.add(page.commits);
@@ -186,7 +141,7 @@ export const useGraph = create<GraphState>((set, get) => {
   };
 
   const applyScope = async (path: string, scope: GraphScope): Promise<void> => {
-    useUi.getState().setGraphScope(path, scope);
+    persistScope(path, scope);
     set({ scope });
     await get().reload(path);
     const find = get().find;
@@ -222,13 +177,13 @@ export const useGraph = create<GraphState>((set, get) => {
         ) {
           // The picked ref is gone (deleted branch) — fall back instead of erroring.
           set({ scope: AUTO_SCOPE });
-          useUi.getState().setGraphScope(path, AUTO_SCOPE);
+          persistScope(path, AUTO_SCOPE);
         }
       }
       if (!samePath) {
         findSeq += 1;
-        inspectorFollow.dispose();
-        useUi.setState({ previewHistoryOid: null });
+        disposeSubjectFollow();
+        clearParkedHistoryOid();
         set({
           commits: [],
           rows: [],
@@ -239,7 +194,7 @@ export const useGraph = create<GraphState>((set, get) => {
           selectedOid: null,
           inspectorSubject: { kind: 'none' },
           selectedOids: [],
-          scope: savedScope(path),
+          scope: scopeFor(path),
           find: null,
           locatedOid: null,
           layout: new GraphLayout(),
@@ -275,14 +230,11 @@ export const useGraph = create<GraphState>((set, get) => {
           error: null,
         });
         // Parked Preview History oid may have been rewritten away (amend / rebase).
-        const parked = useUi.getState().previewHistoryOid;
-        if (
-          parked &&
-          !page.commits.some((c) => c.oid === parked) &&
-          !useRepo.getState().stashes.some((s) => s.oid === parked)
-        ) {
-          useUi.setState({ previewHistoryOid: null });
-        }
+        const known = [
+          ...page.commits.map((c) => c.oid),
+          ...useRepo.getState().stashes.map((s) => s.oid),
+        ];
+        parkHistoryOidIfStale(known);
         // Nothing selected and no working copy to stand in for it — land on a commit.
         if (get().selectedOid === null && !showsWorkingCopy(subjectPlace())) {
           // HEAD first: on a branch that is behind, row 0 belongs to another ref.
@@ -312,7 +264,7 @@ export const useGraph = create<GraphState>((set, get) => {
       const next: GraphScope = { kind: 'ref', name: to };
       set({ scope: next });
       const path = get().lastPath;
-      if (path) useUi.getState().setGraphScope(path, next);
+      if (path) persistScope(path, next);
     },
 
     setScope: (path, scope) => {
@@ -412,107 +364,19 @@ export const useGraph = create<GraphState>((set, get) => {
       );
     },
 
-    setSelection: (selectedOid, selectedOids, mode = 'now') => {
-      set({ selectedOid, selectedOids, locatedOid: null });
-      syncMultiDiffForSelection(get, selectedOid);
-      trailInspector(get, set, selectedOid, mode);
-    },
-
-    select: (oid, mode = 'now') => {
-      set((s) => {
-        const base = {
-          selectedOid: oid,
-          selectedOids: oid ? [oid] : ([] as string[]),
-          locatedOid: null as string | null,
-        };
-        if (!oid || !s.find?.matches.length) return base;
-        const active = s.find.matches.findIndex((m) => m.oid === oid);
-        if (active < 0) return base;
-        return {
-          ...base,
-          locatedOid: oid,
-          find: { ...s.find, active },
-        };
-      });
-      syncMultiDiffForSelection(get, oid);
-      trailInspector(get, set, oid, mode);
-    },
-
-    selectHome: () => {
-      const hasWip = graphHasWipRow(useUi.getState().workspaceLayout, showsWip(useRepo.getState()));
-      get().select(hasWip ? null : (get().commits[0]?.oid ?? null));
-      set({ pendingScrollIndex: 0 });
-    },
-
-    flushInspector: () => {
-      trailInspector(get, set, get().selectedOid, 'now');
-    },
+    setSelection: follow.setSelection,
+    select: follow.select,
+    selectHome: follow.selectHome,
+    flushInspector: follow.flushInspector,
+    toggleSelect: follow.toggleSelect,
+    rangeSelect: follow.rangeSelect,
 
     clearPendingScroll: () => set({ pendingScrollIndex: null }),
-
-    toggleSelect: (oid) => {
-      const s = get();
-      const selectedOids = s.selectedOids.includes(oid)
-        ? s.selectedOids.filter((o) => o !== oid)
-        : [...s.selectedOids, oid];
-      get().setSelection(oid, selectedOids, 'now');
-    },
-
-    rangeSelect: (oid) => {
-      const s = get();
-      const anchorIdx = s.selectedOid ? s.commits.findIndex((c) => c.oid === s.selectedOid) : -1;
-      const clickedIdx = s.commits.findIndex((c) => c.oid === oid);
-      if (clickedIdx < 0) return;
-      if (anchorIdx < 0) {
-        get().setSelection(oid, [oid], 'now');
-        return;
-      }
-      const [lo, hi] = anchorIdx <= clickedIdx ? [anchorIdx, clickedIdx] : [clickedIdx, anchorIdx];
-      get().setSelection(
-        s.selectedOid,
-        s.commits.slice(lo, hi + 1).map((c) => c.oid),
-        'now',
-      );
-    },
   };
 });
 
-function trailInspector(
-  get: () => { selectedOid: string | null; inspectorSubject: InspectorSubject },
-  set: (partial: { inspectorSubject: InspectorSubject }) => void,
-  oid: string | null,
-  mode: FileViewFollowMode,
-) {
-  inspectorFollow.follow(() => {
-    if (get().selectedOid !== oid) return;
-    // Read the place inside the idle window: status may have landed since the key.
-    const subject = subjectForSelection(oid, subjectPlace(), isStashOid);
-    if (sameSubject(get().inspectorSubject, subject)) return;
-    set({ inspectorSubject: subject });
-  }, mode);
-}
-
 /** One real HEAD row, before `history_list` replaces it. Lane 0 is that commit. */
 export function seedGraphTip(path: string, tip: CommitInfo): void {
-  const layout = new GraphLayout(tip.oid);
-  layout.add([tip]);
   loadedRefsKey = null;
-  // Same rule as `select` — the boot path must not carry its own (ADR-0019, ADR-0025).
-  const empty = subjectForSelection(null, subjectPlace(), isStashOid);
-  const onTip = empty.kind === 'none';
-  useGraph.setState({
-    commits: [tip],
-    rows: layout.getRows(),
-    maxLane: layout.maxLane,
-    hasMore: true,
-    total: null,
-    loading: false,
-    error: null,
-    lastPath: path,
-    layout,
-    selectedOid: onTip ? tip.oid : null,
-    inspectorSubject: onTip ? { kind: 'commit', oid: tip.oid } : empty,
-    selectedOids: [],
-    pendingScrollIndex: null,
-  });
+  useGraph.setState(buildGraphTipSeed(path, tip));
 }

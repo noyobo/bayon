@@ -67,8 +67,28 @@ The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Owns FlatD
 _Avoid_: DiffViewer remount key, item.index === 0 at call sites
 
 **Subject follow**:
-Delayed Inspector / File view after a list cursor moves (ADR-0008). Graph highlight (`selectedOid`) updates immediately; `inspectorSubject` and the File view trail after idle (or now on click / edge row). Graph selection writes only through `select` / `setSelection` — `seedGraphTip` included (ADR-0025). Each list cursor owns a follower instance; the idle policy lives in one module.
+Delayed Inspector / File view after a list cursor moves (ADR-0008). Graph highlight (`selectedOid`) updates immediately; `inspectorSubject` and the File view trail after idle (or now on click / edge row). Graph selection writes only through `select` / `setSelection` — `seedGraphTip` included (ADR-0025). Each list cursor owns a follower instance; the idle policy lives in one module. The Graph store keeps the fields; Subject follow owns the write path (MultiDiff sync + trail).
 _Avoid_: `setState({ selectedOid })` in Graph UI, a single global timer for every list
+
+**File dock**:
+The File view surface plus the Inspector list cursor for the same path. Opening or closing Diff / Blame / File history updates both together.
+_Avoid_: updating list cursor and File view through separate one-off paths for the same open/close
+
+**Graph scope**:
+Which refs the Graph walk starts from, remembered per Repository. One fact — not mirrored into UI chrome prefs.
+_Avoid_: reading scope from the UI store
+
+**Panel host**:
+How Panels open. Kind-based chrome dialogs (`dialog`: Settings, clone, rebase, …) and ask/settle prompts (confirm, branch switch, …) are two adapters behind the same Panel idea. Prefer the existing adapter that matches the interaction; do not invent a third.
+_Avoid_: putting a confirm-style ask into the chrome dialog slot, or a Settings-style panel into a prompt store
+
+**Repo session**:
+Opening or finishing a Tip Frame boot for one Repository: tabs, provisional clear, Graph home / rescope.
+_Avoid_: embedding tab / home-select policy inside raw open callers
+
+**Focus request**:
+A seq bump asking a pane to take DOM focus once (ADR-0015). Consume advances the mark; DOM focus stays out of stores.
+_Avoid_: storing which element is focused in a store
 
 **Inspector subject**:
 What the Inspector column shows, named rather than inferred: working copy, a commit, a stash, or nothing (ADR-0025). `showsWorkingCopy(layout, surface, dirty)` is the only place a layout decides what an empty selection means; `graphHasWipRow` separately decides whether the Graph paints a WIP row. Preview Changes mounts `WorkingCopyPane` by name, so no subject reaches that column.

@@ -1,0 +1,208 @@
+import type { CommitInfo, GraphRow } from '@bayon/core';
+import { GraphLayout, isSideLaneOid } from '@bayon/core';
+import { showsWip, useRepo } from '@/features/repository/store';
+import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
+import {
+  type InspectorSubject,
+  sameSubject,
+  subjectForSelection,
+} from '@/features/ui/inspectorSubject';
+import { useUi } from '@/features/ui/store';
+import { graphHasWipRow } from '@/features/ui/workspaceNavigation';
+
+/** Layout and dirt — inputs that decide what an empty selection means. */
+export function subjectPlace() {
+  const ui = useUi.getState();
+  return {
+    layout: ui.workspaceLayout,
+    surface: ui.previewSurface,
+    dirty: showsWip(useRepo.getState()),
+  };
+}
+
+export const isStashOid = (oid: string) => useRepo.getState().stashes.some((s) => s.oid === oid);
+
+/**
+ * Side-lane commits (not on HEAD's line) open MultiDiff; the current branch
+ * keeps the existing Inspector → single-file Diff flow.
+ */
+export function syncMultiDiffForSelection(
+  get: () => {
+    commits: CommitInfo[];
+    rows: readonly GraphRow[];
+  },
+  oid: string | null,
+) {
+  const ui = useUi.getState();
+  if (!oid) {
+    ui.closeMultiDiff();
+    return;
+  }
+  const { commits, rows } = get();
+  const commit = commits.find((c) => c.oid === oid);
+  if (!commit || commit.refs.some((r) => r.kind === 'stash')) {
+    ui.closeMultiDiff();
+    return;
+  }
+  const headOid = commits.find((c) => c.isHead)?.oid;
+  if (!isSideLaneOid(oid, rows, headOid)) {
+    ui.closeMultiDiff();
+    return;
+  }
+  ui.openMultiDiff({
+    oid,
+    label: commit.summary || commit.shortOid || oid.slice(0, 7),
+  });
+}
+
+type TrailGet = () => { selectedOid: string | null; inspectorSubject: InspectorSubject };
+// Matches zustand `set` enough for selection + trail partials.
+type StoreSet = (
+  partial: object | ((state: { find: { matches: { oid: string }[]; active: number } | null }) => object),
+  replace?: false,
+) => void;
+
+const inspectorFollow = createFileViewFollower();
+
+export function disposeSubjectFollow(): void {
+  inspectorFollow.dispose();
+}
+
+export function trailInspector(
+  get: TrailGet,
+  set: StoreSet,
+  oid: string | null,
+  mode: FileViewFollowMode,
+) {
+  inspectorFollow.follow(() => {
+    if (get().selectedOid !== oid) return;
+    // Read the place inside the idle window: status may have landed since the key.
+    const subject = subjectForSelection(oid, subjectPlace(), isStashOid);
+    if (sameSubject(get().inspectorSubject, subject)) return;
+    set({ inspectorSubject: subject });
+  }, mode);
+}
+
+type SelectionGet = () => {
+  commits: CommitInfo[];
+  rows: readonly GraphRow[];
+  selectedOid: string | null;
+  selectedOids: string[];
+  inspectorSubject: InspectorSubject;
+  find: { matches: { oid: string }[]; active: number } | null;
+};
+
+/**
+ * Subject follow write path (ADR-0019 / 0025). Fields still live on `useGraph`;
+ * this module is the sole implementation behind `select` / `setSelection`.
+ */
+export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
+  const setSelection = (
+    selectedOid: string | null,
+    selectedOids: string[],
+    mode: FileViewFollowMode = 'now',
+  ) => {
+    set({ selectedOid, selectedOids, locatedOid: null });
+    syncMultiDiffForSelection(get, selectedOid);
+    trailInspector(get, set, selectedOid, mode);
+  };
+
+  const select = (oid: string | null, mode: FileViewFollowMode = 'now') => {
+    set((s: {
+      find: { matches: { oid: string }[]; active: number } | null;
+    }) => {
+      const base = {
+        selectedOid: oid,
+        selectedOids: oid ? [oid] : ([] as string[]),
+        locatedOid: null as string | null,
+      };
+      if (!oid || !s.find?.matches.length) return base;
+      const active = s.find.matches.findIndex((m) => m.oid === oid);
+      if (active < 0) return base;
+      return {
+        ...base,
+        locatedOid: oid,
+        find: { ...s.find, active },
+      };
+    });
+    syncMultiDiffForSelection(get, oid);
+    trailInspector(get, set, oid, mode);
+  };
+
+  return {
+    setSelection,
+    select,
+    selectHome: () => {
+      const hasWip = graphHasWipRow(useUi.getState().workspaceLayout, showsWip(useRepo.getState()));
+      select(hasWip ? null : (get().commits[0]?.oid ?? null));
+      set({ pendingScrollIndex: 0 });
+    },
+    flushInspector: () => {
+      trailInspector(get, set, get().selectedOid, 'now');
+    },
+    toggleSelect: (oid: string) => {
+      const s = get();
+      const selectedOids = s.selectedOids.includes(oid)
+        ? s.selectedOids.filter((o) => o !== oid)
+        : [...s.selectedOids, oid];
+      setSelection(oid, selectedOids, 'now');
+    },
+    rangeSelect: (oid: string) => {
+      const s = get();
+      const anchorIdx = s.selectedOid ? s.commits.findIndex((c) => c.oid === s.selectedOid) : -1;
+      const clickedIdx = s.commits.findIndex((c) => c.oid === oid);
+      if (clickedIdx < 0) return;
+      if (anchorIdx < 0) {
+        setSelection(oid, [oid], 'now');
+        return;
+      }
+      const [lo, hi] = anchorIdx <= clickedIdx ? [anchorIdx, clickedIdx] : [clickedIdx, anchorIdx];
+      setSelection(
+        s.selectedOid,
+        s.commits.slice(lo, hi + 1).map((c) => c.oid),
+        'now',
+      );
+    },
+  };
+}
+
+/** Build the tip-frame Graph seed; `apply` is `useGraph.setState`. */
+export function buildGraphTipSeed(
+  path: string,
+  tip: CommitInfo,
+): {
+  commits: CommitInfo[];
+  rows: readonly GraphRow[];
+  maxLane: number;
+  hasMore: boolean;
+  total: null;
+  loading: false;
+  error: null;
+  lastPath: string;
+  layout: GraphLayout;
+  selectedOid: string | null;
+  inspectorSubject: InspectorSubject;
+  selectedOids: string[];
+  pendingScrollIndex: null;
+} {
+  const layout = new GraphLayout(tip.oid);
+  layout.add([tip]);
+  // Same rule as `select` — the boot path must not carry its own (ADR-0019, ADR-0025).
+  const empty = subjectForSelection(null, subjectPlace(), isStashOid);
+  const onTip = empty.kind === 'none';
+  return {
+    commits: [tip],
+    rows: layout.getRows(),
+    maxLane: layout.maxLane,
+    hasMore: true,
+    total: null,
+    loading: false,
+    error: null,
+    lastPath: path,
+    layout,
+    selectedOid: onTip ? tip.oid : null,
+    inspectorSubject: onTip ? { kind: 'commit', oid: tip.oid } : empty,
+    selectedOids: [],
+    pendingScrollIndex: null,
+  };
+}
