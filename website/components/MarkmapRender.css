@@ -1,0 +1,98 @@
+.mm-root {
+  margin: 0.5rem 0 1rem;
+  border: 1px solid var(--rp-c-divider-light, #e2e8f0);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--rp-c-bg-soft, #f8fafc);
+}
+
+.mm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--rp-c-divider-light, #e2e8f0);
+  background: var(--rp-c-bg, #fff);
+}
+
+.mm-btn {
+  appearance: none;
+  border: 1px solid var(--rp-c-divider, #cbd5e1);
+  background: var(--rp-c-bg, #fff);
+  color: var(--rp-c-text-1, #0f172a);
+  border-radius: 6px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.mm-btn:hover {
+  border-color: var(--rp-c-brand, #3451b2);
+  color: var(--rp-c-brand, #3451b2);
+}
+
+.mm-hint {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--rp-c-text-2, #64748b);
+}
+
+/* Use almost the full viewport — doc chrome is minimal on this page */
+.mm-viewport {
+  height: calc(100dvh - 9.5rem);
+  min-height: 480px;
+  overflow: hidden;
+  background: var(--rp-c-bg, #fff);
+}
+
+.mm-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mm-svg foreignObject {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+html.dark .mm-root {
+  background: #0b1220;
+  border-color: #1e293b;
+}
+
+html.dark .mm-toolbar {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+html.dark .mm-btn {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+html.dark .mm-viewport {
+  background: #0f172a;
+}
+
+html.dark .mm-svg {
+  color: #e2e8f0;
+}
+
+/* Full-bleed content on the mindmap page (doc-wide + no sidebar/outline) */
+.rspress-doc:has(.mm-root) {
+  max-width: none !important;
+  padding-inline: 1rem !important;
+}
+
+.rspress-doc:has(.mm-root) > .rp-doc-content,
+.rspress-doc:has(.mm-root) .rp-doc {
+  max-width: none !important;
+}

@@ -1,0 +1,489 @@
+{
+  "id": "bayon",
+  "label": "Bayon",
+  "children": [
+    {
+      "id": "repo",
+      "label": "仓库入口",
+      "children": [
+        {
+          "id": "open-local",
+          "label": "打开本地仓",
+          "layer": "C",
+          "children": [
+            { "id": "pick-folder", "label": "选文件夹" },
+            { "id": "validate-git", "label": "校验是 Git 仓库" }
+          ]
+        },
+        {
+          "id": "clone",
+          "label": "克隆",
+          "layer": "C",
+          "children": [
+            { "id": "clone-url", "label": "粘贴 URL" },
+            { "id": "clone-path", "label": "选本地路径" },
+            { "id": "clone-branch", "label": "可选分支" }
+          ]
+        },
+        {
+          "id": "recents",
+          "label": "最近仓库",
+          "layer": "C",
+          "children": [
+            { "id": "recents-search", "label": "搜索" },
+            { "id": "recents-open", "label": "打开" },
+            { "id": "recents-remove", "label": "从列表移除" },
+            { "id": "recents-reveal", "label": "在访达中显示" },
+            { "id": "recents-copy", "label": "复制路径" }
+          ]
+        },
+        {
+          "id": "tabs",
+          "label": "多仓 Tab",
+          "layer": "E",
+          "children": [
+            { "id": "tabs-switch", "label": "切换已开仓库" },
+            { "id": "tabs-close", "label": "关闭标签" }
+          ]
+        },
+        { "id": "refresh", "label": "刷新状态", "layer": "C" }
+      ]
+    },
+    {
+      "id": "working-copy",
+      "label": "工作区与提交",
+      "children": [
+        {
+          "id": "change-list",
+          "label": "变更列表",
+          "layer": "C",
+          "children": [
+            { "id": "staged-unstaged", "label": "已暂存与未暂存" },
+            { "id": "conflict-files", "label": "冲突文件" },
+            { "id": "submodule-changes", "label": "子模块改动" },
+            { "id": "filter-tree", "label": "筛选与树/扁平" },
+            { "id": "group-by-type", "label": "按变更类型分组" }
+          ]
+        },
+        {
+          "id": "select",
+          "label": "挑选",
+          "layer": "C",
+          "children": [
+            { "id": "check-file", "label": "勾选文件" },
+            { "id": "check-dir", "label": "勾选目录" },
+            { "id": "select-all", "label": "全选" },
+            { "id": "clear-selection", "label": "清空勾选" }
+          ]
+        },
+        {
+          "id": "discard",
+          "label": "丢弃变更",
+          "layer": "C",
+          "children": [
+            { "id": "discard-one", "label": "丢弃单文件" },
+            { "id": "discard-all", "label": "丢弃全部（确认）" }
+          ]
+        },
+        {
+          "id": "diff",
+          "label": "Diff",
+          "layer": "C",
+          "children": [
+            { "id": "diff-wc", "label": "工作区 Diff" },
+            { "id": "diff-commit", "label": "提交 Diff" },
+            { "id": "diff-layout", "label": "并排或行内" },
+            { "id": "word-diff", "label": "词级高亮" },
+            { "id": "expand-hunks", "label": "按块展开" },
+            { "id": "stage-hunk", "label": "按块纳入/移出" },
+            { "id": "large-file", "label": "大文件按需展开" },
+            { "id": "diff-search", "label": "查找与跳转改动" },
+            { "id": "image-preview", "label": "图片预览" },
+            { "id": "range-diff", "label": "区间对比", "layer": "E" },
+            { "id": "multi-diff", "label": "多文件堆叠", "layer": "E" }
+          ]
+        },
+        {
+          "id": "commit",
+          "label": "提交",
+          "layer": "C",
+          "children": [
+            { "id": "commit-message", "label": "摘要与描述" },
+            { "id": "amend", "label": "Amend 顶端" },
+            { "id": "empty-commit", "label": "空提交（次级）" },
+            { "id": "reword", "label": "改写未推送说明" },
+            { "id": "undo-commit", "label": "撤销未推送提交" }
+          ]
+        },
+        {
+          "id": "gitignore",
+          "label": "加入 gitignore",
+          "layer": "E",
+          "children": [
+            { "id": "ignore-path", "label": "按路径" },
+            { "id": "ignore-ext", "label": "按扩展名" },
+            { "id": "ignore-folder", "label": "按文件夹" }
+          ]
+        },
+        {
+          "id": "stash",
+          "label": "Stash",
+          "layer": "C",
+          "children": [
+            { "id": "stash-all", "label": "暂存全部" },
+            { "id": "stash-paths", "label": "部分路径", "layer": "L" },
+            { "id": "stash-apply", "label": "应用" },
+            { "id": "stash-pop", "label": "Pop" },
+            { "id": "stash-drop", "label": "丢弃一条" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "label": "提交图与历史",
+      "children": [
+        {
+          "id": "graph-browse",
+          "label": "图浏览",
+          "layer": "C",
+          "children": [
+            { "id": "scope-branch", "label": "当前分支范围" },
+            { "id": "scope-all", "label": "全部分支范围" },
+            { "id": "scroll-head", "label": "滚动与定位 HEAD" },
+            { "id": "search-commits", "label": "搜索提交" },
+            { "id": "filter-author", "label": "按作者过滤" },
+            { "id": "hover-card", "label": "悬停卡片" },
+            { "id": "copy-ref", "label": "复制 hash / 引用名" },
+            { "id": "wip-row", "label": "WIP 行（未提交）" }
+          ]
+        },
+        {
+          "id": "inspect",
+          "label": "选中检视",
+          "layer": "C",
+          "children": [
+            { "id": "inspect-message", "label": "提交说明" },
+            { "id": "inspect-files", "label": "文件列表" },
+            { "id": "inspect-file-diff", "label": "打开文件 Diff" }
+          ]
+        },
+        {
+          "id": "blame",
+          "label": "Blame",
+          "layer": "E",
+          "children": [
+            { "id": "blame-head", "label": "在 HEAD" },
+            { "id": "blame-rev", "label": "在某次提交" }
+          ]
+        },
+        {
+          "id": "file-history",
+          "label": "文件历史",
+          "layer": "E",
+          "children": [
+            { "id": "fh-path", "label": "沿路径跳转" },
+            { "id": "fh-jump-graph", "label": "回到图上提交" }
+          ]
+        },
+        {
+          "id": "history-rewrite",
+          "label": "历史改写",
+          "layer": "L",
+          "children": [
+            { "id": "drag-rebase", "label": "拖拽重排（交互 rebase）" },
+            { "id": "drop-squash", "label": "投放 squash" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "branch",
+      "label": "分支",
+      "children": [
+        {
+          "id": "switch",
+          "label": "切换分支",
+          "layer": "C",
+          "children": [
+            { "id": "switch-local", "label": "本地分支" },
+            { "id": "switch-remote", "label": "远程跟踪分支" },
+            { "id": "dirty-carry", "label": "脏工作区：携带" },
+            { "id": "dirty-stash", "label": "脏工作区：先 Stash" },
+            { "id": "dirty-cancel", "label": "脏工作区：取消" },
+            { "id": "detached", "label": "检出游离提交", "layer": "L" }
+          ]
+        },
+        {
+          "id": "branch-crud",
+          "label": "分支 CRUD",
+          "layer": "C",
+          "children": [
+            { "id": "branch-create", "label": "创建" },
+            { "id": "branch-rename", "label": "重命名" },
+            { "id": "branch-delete", "label": "删除" },
+            { "id": "branch-force-delete", "label": "强制删除未合并（确认）" }
+          ]
+        },
+        {
+          "id": "tags",
+          "label": "标签",
+          "layer": "E",
+          "children": [
+            { "id": "tag-create", "label": "创建 tag" },
+            { "id": "tag-message", "label": "可选说明" }
+          ]
+        },
+        { "id": "update-from-default", "label": "跟默认分支对齐", "layer": "E" }
+      ]
+    },
+    {
+      "id": "integrate",
+      "label": "集成",
+      "children": [
+        {
+          "id": "merge",
+          "label": "Merge",
+          "layer": "C",
+          "children": [
+            { "id": "merge-into", "label": "合入当前分支" },
+            { "id": "merge-abort", "label": "中止合并" }
+          ]
+        },
+        { "id": "squash-merge", "label": "Squash merge", "layer": "L" },
+        {
+          "id": "rebase",
+          "label": "Rebase",
+          "layer": "C",
+          "children": [
+            { "id": "rebase-onto", "label": "变基到某引用" },
+            { "id": "rebase-abort", "label": "中止变基" },
+            { "id": "rebase-interactive", "label": "交互式", "layer": "L" }
+          ]
+        },
+        {
+          "id": "cherry-pick",
+          "label": "Cherry-pick",
+          "layer": "C",
+          "children": [
+            { "id": "cherry-one", "label": "单次" },
+            { "id": "cherry-few", "label": "多次（少量）" }
+          ]
+        },
+        { "id": "revert", "label": "Revert", "layer": "L" },
+        {
+          "id": "reset",
+          "label": "Reset",
+          "layer": "L",
+          "children": [
+            { "id": "reset-soft", "label": "soft" },
+            { "id": "reset-mixed", "label": "mixed" },
+            { "id": "reset-hard", "label": "hard（确认）" },
+            { "id": "reset-remote-tip", "label": "重置到远程尖端" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sync",
+      "label": "同步",
+      "children": [
+        {
+          "id": "fetch",
+          "label": "Fetch",
+          "layer": "C",
+          "children": [
+            { "id": "fetch-remote", "label": "当前远程" },
+            { "id": "fetch-all", "label": "全部远程" },
+            { "id": "fetch-tags", "label": "含 tags" },
+            { "id": "fetch-prune", "label": "prune" },
+            { "id": "auto-fetch", "label": "自动间隔", "layer": "E" },
+            { "id": "fetch-clear", "label": "Fetch and clear", "layer": "L" }
+          ]
+        },
+        {
+          "id": "pull",
+          "label": "Pull",
+          "layer": "C",
+          "children": [
+            { "id": "pull-upstream", "label": "合入上游" },
+            { "id": "pull-conflict", "label": "冲突则进恢复" }
+          ]
+        },
+        {
+          "id": "push",
+          "label": "Push",
+          "layer": "C",
+          "children": [
+            { "id": "push-current", "label": "推送当前分支" },
+            { "id": "push-upstream", "label": "设置上游" },
+            { "id": "push-named", "label": "推送指定本地分支" },
+            { "id": "push-tags", "label": "Push tags", "layer": "E" },
+            { "id": "force-push", "label": "Force push", "layer": "L" }
+          ]
+        },
+        { "id": "sync-both", "label": "Sync = Pull 后 Push", "layer": "E" },
+        { "id": "edit-remote", "label": "编辑远程 URL", "layer": "L" }
+      ]
+    },
+    {
+      "id": "conflicts",
+      "label": "冲突恢复",
+      "layer": "C",
+      "children": [
+        {
+          "id": "in-progress",
+          "label": "进行中状态",
+          "children": [
+            { "id": "ip-merge", "label": "Merge 中" },
+            { "id": "ip-rebase", "label": "Rebase 中" },
+            { "id": "ip-cherry", "label": "Cherry-pick 中" },
+            { "id": "ip-revert", "label": "Revert 中" }
+          ]
+        },
+        {
+          "id": "conflict-strategy",
+          "label": "策略",
+          "children": [
+            { "id": "per-file", "label": "逐文件解决" },
+            { "id": "take-side", "label": "剩余全取 A 或 B" },
+            { "id": "abort-op", "label": "中止操作" }
+          ]
+        },
+        {
+          "id": "per-file-resolve",
+          "label": "单文件",
+          "children": [
+            { "id": "hunk-jump", "label": "块间跳转" },
+            { "id": "pick-ab", "label": "选 A 或 B 行" },
+            { "id": "hand-edit", "label": "手改最终结果" },
+            { "id": "mark-resolved", "label": "标记已解决" }
+          ]
+        },
+        { "id": "continue-op", "label": "继续进行中操作" },
+        { "id": "ai-conflict", "label": "AI 解释冲突块", "layer": "L" }
+      ]
+    },
+    {
+      "id": "forge",
+      "label": "Forge 与 PR",
+      "children": [
+        {
+          "id": "browse-remote",
+          "label": "在托管站查看",
+          "layer": "E",
+          "children": [
+            { "id": "browse-repo", "label": "仓库页" },
+            { "id": "browse-file", "label": "文件页" },
+            { "id": "browse-compare", "label": "对比页" },
+            { "id": "browse-open", "label": "外开或内嵌浏览器" }
+          ]
+        },
+        {
+          "id": "create-pr",
+          "label": "创建 PR",
+          "layer": "E",
+          "children": [
+            { "id": "pr-title", "label": "标题与描述" },
+            { "id": "pr-base", "label": "基分支与目标" },
+            { "id": "pr-draft", "label": "Draft" },
+            { "id": "pr-ai", "label": "AI 描述", "layer": "L" }
+          ]
+        },
+        { "id": "preview-pr", "label": "预览已有 PR", "layer": "E" },
+        {
+          "id": "accounts",
+          "label": "账号管理",
+          "layer": "L",
+          "children": [
+            { "id": "acct-github", "label": "GitHub" },
+            { "id": "acct-gitlab", "label": "GitLab" },
+            { "id": "acct-bitbucket", "label": "Bitbucket" },
+            { "id": "acct-token", "label": "通用 HTTPS 令牌" },
+            { "id": "acct-host-map", "label": "自定义 Host 映射" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extras",
+      "label": "设置与锦上添花",
+      "children": [
+        {
+          "id": "appearance",
+          "label": "外观",
+          "layer": "E",
+          "children": [
+            { "id": "theme", "label": "主题" },
+            { "id": "accent", "label": "强调色" },
+            { "id": "zoom", "label": "缩放" },
+            { "id": "reduce-motion", "label": "减少动效" }
+          ]
+        },
+        {
+          "id": "identity",
+          "label": "Git 身份",
+          "layer": "L",
+          "children": [{ "id": "profiles", "label": "全局或按仓 profile" }]
+        },
+        {
+          "id": "external-tools",
+          "label": "打开外部工具",
+          "layer": "C",
+          "children": [
+            { "id": "ext-editor", "label": "外部编辑器" },
+            { "id": "ext-terminal", "label": "系统终端" },
+            { "id": "ext-finder", "label": "文件管理器" }
+          ]
+        },
+        {
+          "id": "embedded-terminal",
+          "label": "内嵌终端",
+          "layer": "L",
+          "children": [{ "id": "term-tabs", "label": "多标签" }]
+        },
+        {
+          "id": "ai",
+          "label": "AI",
+          "layer": "L",
+          "children": [
+            { "id": "ai-commit", "label": "写提交说明" },
+            { "id": "ai-explain", "label": "解释 Diff / 提交" },
+            { "id": "ai-review", "label": "审查暂存改动" },
+            { "id": "ai-conflict-x", "label": "冲突块解释" },
+            { "id": "ai-pr", "label": "PR 描述" },
+            { "id": "ai-provider", "label": "云 / 本地 / CLI 代理" }
+          ]
+        },
+        {
+          "id": "worktree",
+          "label": "Worktree",
+          "layer": "L",
+          "children": [
+            { "id": "wt-create", "label": "创建" },
+            { "id": "wt-open", "label": "打开" },
+            { "id": "wt-remove", "label": "移除" }
+          ]
+        },
+        { "id": "command-palette", "label": "命令面板", "layer": "L" },
+        { "id": "updates", "label": "应用更新与 CLI 工具", "layer": "E" }
+      ]
+    },
+    {
+      "id": "wont",
+      "label": "明确不做",
+      "layer": "W",
+      "children": [
+        { "id": "w-editor", "label": "内置业务代码编辑器", "layer": "W" },
+        { "id": "w-review", "label": "完整 Code Review 工作台", "layer": "W" },
+        { "id": "w-ci", "label": "CI 面板", "layer": "W" },
+        { "id": "w-issues", "label": "Issues 工作台", "layer": "W" },
+        { "id": "w-sso", "label": "企业 SSO 深度", "layer": "W" },
+        { "id": "w-submodule", "label": "复杂 Submodule 生命周期", "layer": "W" },
+        { "id": "w-lfs", "label": "LFS 完整产品化", "layer": "W" },
+        { "id": "w-account-home", "label": "账号中心当首页叙事", "layer": "W" },
+        { "id": "w-feature-race", "label": "功能数对标全功能 GUI", "layer": "W" }
+      ]
+    }
+  ]
+}

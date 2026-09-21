@@ -18,6 +18,8 @@ description: Bayon 能力分层地图 — Core / Enhance / Later / Won't。管�
 
 ## 总览
 
+分层鸟瞰如下。完整父子展开（如 Push → force push）见 [功能思维脑图](./feature-mindmap)（站点内置 markmap 围栏语法）。
+
 ```mermaid
 mindmap
   root((Bayon))

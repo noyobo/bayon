@@ -16,14 +16,15 @@ bun tauri:dev        # 完整桌面应用
 
 ## 文档站
 
-本站位于 `website/`，基于 [Rspress](https://rspress.rs/)。
+本站位于 `website/`，基于 [Rspress](https://rspress.rs/)。**一键启动用 `make docs`**；产品文档、功能脑图都改这里。
 
 ```bash
-make docs                # rspress dev（推荐）
-bun run website          # 等同于 make docs
+make docs                # rspress dev（唯一推荐入口）
 bun run website:build    # 生产构建 → website/doc_build
 bun run website:preview  # 预览构建结果
 ```
+
+支持围栏语法：\`\`\`mermaid、\`\`\`markmap。产品功能树数据在 \`website/components/feature-tree.json\`，改完后 \`cd website && bun run sync:markmap\`。
 
 或在包目录内：
 

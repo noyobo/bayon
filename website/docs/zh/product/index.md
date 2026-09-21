@@ -91,6 +91,7 @@ flowchart LR
 | 文档 | 用途 |
 | --- | --- |
 | [能力地图](./capability-map) | 管控做什么、停什么、缓什么 |
+| [功能思维脑图](./feature-mindmap) | 父能力 → 子操作全景（如 Push → force push） |
 | [用户旅程](./journeys/) | 全局视角与关键场景流程 |
 | [触发与引导](./flows/) | 跨旅程复用的决策节点 |
 | [对标 GitHub Desktop](./vs-github-desktop) | 差异化与故意不做 |

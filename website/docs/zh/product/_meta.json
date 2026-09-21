@@ -1,6 +1,7 @@
 [
   { "type": "file", "name": "index", "label": "产品宪章" },
   "capability-map",
+  { "type": "file", "name": "feature-mindmap", "label": "功能思维脑图" },
   { "type": "dir", "name": "journeys", "label": "用户旅程" },
   { "type": "dir", "name": "flows", "label": "触发与引导" },
   "vs-github-desktop",

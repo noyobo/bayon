@@ -6,10 +6,14 @@
   "scripts": {
     "dev": "rspress dev",
     "build": "rspress build",
-    "preview": "rspress preview"
+    "preview": "rspress preview",
+    "sync:markmap": "bun ./scripts/sync-feature-markmap.ts"
   },
   "dependencies": {
     "@rspress/core": "^2.0.21",
+    "markmap-lib": "^0.18.12",
+    "markmap-view": "^0.18.12",
+    "rspress-plugin-devkit": "1.0.1",
     "rspress-plugin-mermaid": "^1.0.3"
   },
   "devDependencies": {

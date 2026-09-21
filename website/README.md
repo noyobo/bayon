@@ -25,6 +25,8 @@ bun run preview
 
 - `docs/en`, `docs/zh` — bilingual content (`lang: en` default)
 - `docs/public` — static assets
-- `rspress.config.ts` — site config (`llms: true` for SSG-MD, `rspress-plugin-mermaid` for diagrams)
+- `rspress.config.ts` — site config (`llms: true` for SSG-MD, `rspress-plugin-mermaid` for ```mermaid, local `plugins/rspress-plugin-markmap` for ```markmap)
+- `components/feature-tree.json` — product feature tree; `bun run sync:markmap` regenerates the product mindmap page
+- `components/MarkmapRender.tsx` — runtime renderer for ```markmap fences
 
 Agent skills for maintaining this site live under `.agents/skills/`.
