@@ -65,4 +65,21 @@ describe('Working Copy — group by change', () => {
     expect(wc).toContain("untracked: 'new'");
     expect(wc).toContain("conflicted: 'modified'");
   });
+
+  it('filters the list for paint only; Discard all still targets the full status', () => {
+    // Mode axes: path filter is paint, not a discard subset.
+    expect(wc).toContain('filterFiles(files, fileStatusPath, fileQuery)');
+    expect(wc).toContain('confirmDiscardAllChanges(path)');
+    const ops = read('features/repository/operations.ts');
+    expect(ops).toContain('const files = useRepo.getState().status?.files ?? [];');
+    expect(ops).toContain('const count = useRepo.getState().status?.files.length ?? 0');
+    expect(ops).not.toContain('filterFiles');
+  });
+
+  it('keeps openConflict on conflicted rows under tree and flat', () => {
+    expect(wc).toContain('openConflict(file.path)');
+    expect(wc).toContain('openConflict(entry.path)');
+    expect(wc).toContain('kind="conflicted"');
+    expect(wc).toContain('<FileTree');
+  });
 });

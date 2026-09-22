@@ -50,6 +50,11 @@ describe('MultiDiff', () => {
     expect(inspector).not.toContain('inMultiDiff');
     expect(panel).toContain('.diffCommit(path, oid,');
     expect(panel).toContain('<DiffViewer');
+    // Each stacked file passes its own scroll parent — without it wrap cannot turn off.
+    expect(panel).toContain('scrollRef={scrollRef}');
+    // Ignore-whitespace reloads the commit stack (same rule as DiffPanel).
+    expect(panel).toContain('.diffCommit(path, oid, undefined, ignoreWhitespace)');
+    expect(panel).toContain('}, [path, oid, ignoreWhitespace, reloadKey]);');
     // Expand rides the shared paint seam, and the file text waits for a click.
     expect(panel).toContain('assembleCommitPaint');
     expect(panel).toContain('couldExpandDiff(diff)');

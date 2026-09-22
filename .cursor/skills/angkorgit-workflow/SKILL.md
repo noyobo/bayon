@@ -133,7 +133,7 @@ hunk checks).
 | **Diff** | `inline`/`split` · wrap · whole · word · ignore-whitespace · WC sides (unstaged/staged/**mixed**) · target (WC/commit/range/history) | Whole fills context; it does **not** disable hunk/line stage. Mixed + whole stays filled after a hunk check. Ignore-whitespace may disable stage (indexes diverge) — say so explicitly. |
 | **Working Copy / Files** | staged filter · tree/list · selection · conflicted | Stage actions still make sense under tree + filter; conflicted rows keep resolve path. |
 | **Graph** | lane density · WIP · detached · multi-select / range · side-lane MultiDiff | Side-lane MultiDiff does not invent a second inspector; WIP row shares graph inset. |
-| **Blame / History** | rev · whole-file Diff follow · wrap | Follow Diff keeps the same paint axes as Diff. |
+| **Blame / History** | rev · whole-file Diff follow · wrap · ignore-ws · word · view | History shares `DiffOptionsToolbar` + the same UI-store paint axes as Diff; whole-file stays its own toggle. |
 | **Workspace chrome** | theme · accent · island focus · tip frame | Tokens, not hex; focus ring not clipped by `overflow-hidden`. |
 | **Forge / remotes** | https/ssh · multiple remotes · ahead/behind | Push/pull target follows selected remote, not a hard-coded origin. |
 

@@ -363,7 +363,8 @@ describe('Accessibility - Diff panel file identity row', () => {
     // FileLabel carries the file type icon — asserting on FileTypeIcon here went
     // stale the moment it moved inside FileLabel, and nothing noticed.
     expectOrder(blame, '<FileLabel', 'aria-label="Close blame"');
-    expectOrder(history, '<DiffViewToggle', 'aria-label="Close file history"');
+    // History shares DiffOptionsToolbar with Diff / MultiDiff (mode axes).
+    expectOrder(history, '<DiffOptionsToolbar', 'aria-label="Close file history"');
     expectOrder(history, '<FileLabel', 'aria-label="Close file history"');
   });
 

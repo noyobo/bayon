@@ -9,20 +9,12 @@ import {
   Kbd,
   PaneEmpty,
   PaneHeader,
+  Separator,
   Spinner,
   ToggleButton,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import {
-  Copy,
-  FileText,
-  GitCommitHorizontal,
-  History,
-  TextSelect,
-  WholeWord,
-  WrapText,
-  X,
-} from 'lucide-react';
+import { Copy, FileText, GitCommitHorizontal, History, TextSelect, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
@@ -35,8 +27,8 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
 import { DiffFileSize } from '@/features/diff/DiffFileSize';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
+import { DiffOptionsToolbar } from '@/features/diff/DiffOptionsToolbar';
 import { DiffViewer } from '@/features/diff/DiffViewer';
-import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffDocument } from '@/features/diff/diffDocument';
 import { assembleCommitPaint } from '@/features/diff/diffPaint';
@@ -92,11 +84,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const repo = useRepo((s) => s.repo);
   const closeFileHistory = useUi((s) => s.closeFileHistory);
   const diffView = useUi((s) => s.diffView);
-  const wordDiff = useUi((s) => s.wordDiff);
-  const setWordDiff = useUi((s) => s.setWordDiff);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
-  const wrapLines = useUi((s) => s.wrapLines);
-  const setWrapLines = useUi((s) => s.setWrapLines);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const [commits, setCommits] = useState<CommitInfo[] | null>(null);
@@ -217,35 +205,8 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       aria-label={file ? `History of ${file}` : 'File history'}
     >
       <PaneHeader>
-        <DiffViewToggle />
-        <DiffIgnoreWhitespaceToggle />
-        <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
-          <ToggleButton
-            pressed={wordDiff}
-            aria-label="Toggle word diff"
-            onClick={() => setWordDiff(!wordDiff)}
-          >
-            <WholeWord className="size-3.5" />
-          </ToggleButton>
-        </Hint>
-        <Hint
-          label={
-            textDiff && wrapUnavailable(textDiff)
-              ? 'Wrapping is off for large files to keep scrolling smooth'
-              : wrapLines
-                ? 'Lines wrapped — click for horizontal scroll'
-                : 'Wrap long lines'
-          }
-        >
-          <ToggleButton
-            pressed={wrapLines}
-            aria-label="Toggle line wrapping"
-            disabled={!!textDiff && wrapUnavailable(textDiff)}
-            onClick={() => setWrapLines(!wrapLines)}
-          >
-            <WrapText className="size-3.5" />
-          </ToggleButton>
-        </Hint>
+        <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
+        <Separator orientation="vertical" className="mx-1 h-4" />
         <Hint
           label={
             !expandable

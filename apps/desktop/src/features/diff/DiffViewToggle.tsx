@@ -21,7 +21,10 @@ export function DiffViewToggle() {
 
 export function DiffIgnoreWhitespaceToggle() {
   const ignoreWhitespace = useUi((state) => state.ignoreWhitespace);
-  const label = ignoreWhitespace ? 'Showing whitespace changes' : 'Ignore whitespace';
+  // When on, stage indexes no longer match the painted hunks — say so (mode axes).
+  const label = ignoreWhitespace
+    ? 'Ignoring whitespace — hunk and line stage off (indexes diverge)'
+    : 'Ignore whitespace';
 
   return (
     <Hint label={label}>
