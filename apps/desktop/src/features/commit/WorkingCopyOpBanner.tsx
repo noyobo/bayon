@@ -6,17 +6,15 @@ import {
   takeAllConflictSide,
 } from '@bayon/core';
 import { Button, Hint } from '@bayon/design-system';
-import { Ban, ExternalLink } from 'lucide-react';
+import { Ban, GitMerge } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
-import { openInEditorAction } from '@/features/file-actions/operations';
 import { useGraph } from '@/features/graph/store';
 import { abortMergeFlow } from '@/features/repository/merge';
 import { useRepo } from '@/features/repository/store';
-import { useEditors } from '@/features/settings/editors';
-import { type ExternalEditor, externalEditorLabel, useSettings } from '@/features/settings/store';
+import { useUi } from '@/features/ui/store';
 
 const IN_PROGRESS: ReadonlySet<RepoState> = new Set(['merge', 'rebase', 'cherrypick', 'revert']);
 
@@ -45,13 +43,13 @@ function operationCopy(
     conflictCount > 0 ? ` ${conflictCount} conflicted file${conflictCount === 1 ? '' : 's'}.` : '';
   switch (state) {
     case 'merge':
-      return `Merging ${theirs} into ${ours}.${count} Take one side for all files, open them in your editor, or abort.`;
+      return `Merging ${theirs} into ${ours}.${count} Resolve them side by side, take one side for all files, or abort.`;
     case 'rebase':
-      return `Rebasing onto ${ours}${theirs !== 'incoming' ? ` (${theirs})` : ''}.${count} Take one side for all files, open them in your editor, or abort.`;
+      return `Rebasing onto ${ours}${theirs !== 'incoming' ? ` (${theirs})` : ''}.${count} Resolve them side by side, take one side for all files, or abort.`;
     case 'cherrypick':
-      return `Cherry-picking onto ${ours}.${count} Take one side for all files, open them in your editor, or abort.`;
+      return `Cherry-picking onto ${ours}.${count} Resolve them side by side, take one side for all files, or abort.`;
     case 'revert':
-      return `Revert in progress on ${ours}.${count} Take one side for all files, open them in your editor, or abort.`;
+      return `Revert in progress on ${ours}.${count} Resolve them side by side, take one side for all files, or abort.`;
     default:
       return `Resolve conflicts or abort.${count}`;
   }
@@ -131,15 +129,11 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
   const conflicts = useRepo((s) => s.conflicts);
   const state = repo?.state;
   const headBranch = repo?.headBranch ?? 'HEAD';
-  const externalEditor = useSettings((s) => s.externalEditor);
-  const editorsLoading = useEditors((s) => s.loading);
-  const editors = useEditors((s) => s.editors);
+  const openConflict = useUi((s) => s.openConflict);
   const [incoming, setIncoming] = useState('incoming');
 
   const show = state != null && IN_PROGRESS.has(state);
   const hasConflicts = conflicts.length > 0;
-  const editorReady =
-    externalEditor !== 'none' && (editorsLoading || editors.some((e) => e.id === externalEditor));
 
   useEffect(() => {
     if (!show || !hasConflicts || !path) {
@@ -167,16 +161,6 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
   const ours = headBranch || 'HEAD';
   const theirs = incoming === 'HEAD' || incoming === '' ? 'incoming' : incoming;
 
-  const openConflicts = async () => {
-    if (!editorReady) return;
-    for (const file of conflicts) {
-      await openInEditorAction(
-        { repoPath: path, filePath: file, source: 'working-copy-op-banner' },
-        externalEditor as ExternalEditor,
-      );
-    }
-  };
-
   return (
     <div
       className="mb-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-2"
@@ -191,6 +175,14 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
       <div className="mt-2 flex flex-wrap items-center gap-1">
         {hasConflicts && (
           <>
+            <Hint
+              label={`Resolve ${conflicts.length} file${conflicts.length === 1 ? '' : 's'} side by side, ${ours} against ${theirs}`}
+            >
+              <Button variant="primary" size="sm" onClick={() => openConflict(conflicts[0])}>
+                <GitMerge className="size-3" />
+                Resolve conflicts
+              </Button>
+            </Hint>
             <Hint label={`Take ${ours} for every conflicted file`}>
               <Button
                 variant="secondary"
@@ -207,23 +199,6 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
                 onClick={() => void resolveAllToSide(path, conflicts, 'incoming')}
               >
                 Use theirs
-              </Button>
-            </Hint>
-            <Hint
-              label={
-                editorReady
-                  ? `Open conflicted files in ${externalEditorLabel(externalEditor)}`
-                  : 'Configure an external editor in Settings → Integrations'
-              }
-            >
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!editorReady}
-                onClick={() => void openConflicts()}
-              >
-                <ExternalLink className="size-3" />
-                Open in {externalEditorLabel(externalEditor)}
               </Button>
             </Hint>
           </>
