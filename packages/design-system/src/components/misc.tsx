@@ -1,6 +1,6 @@
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import * as SwitchPrimitive from '@radix-ui/react-switch';
-import { Check, Loader2, Minus } from 'lucide-react';
+import { Loader2, Square, SquareCheck, SquareMinus } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 
@@ -101,21 +101,16 @@ export const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'peer size-3.5 shrink-0 rounded-sm border border-border shadow-sm transition-colors',
+      'group peer inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted transition-colors',
       'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-50',
-      'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
-      'data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground',
+      'data-[state=checked]:text-primary data-[state=indeterminate]:text-primary',
       className,
     )}
     {...props}
   >
-    <CheckboxPrimitive.Indicator className="flex items-center justify-center">
-      {props.checked === 'indeterminate' ? (
-        <Minus className="size-3" />
-      ) : (
-        <Check className="size-3" />
-      )}
-    </CheckboxPrimitive.Indicator>
+    <Square className="size-full group-data-[state=checked]:hidden group-data-[state=indeterminate]:hidden" />
+    <SquareMinus className="hidden size-full group-data-[state=indeterminate]:block" />
+    <SquareCheck className="hidden size-full group-data-[state=checked]:block" />
   </CheckboxPrimitive.Root>
 ));
 Checkbox.displayName = 'Checkbox';
