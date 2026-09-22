@@ -62,6 +62,7 @@ export function StatusBar() {
     const path = s.repo?.path;
     return path ? (s.lastFetchedAt[path] ?? null) : null;
   });
+  const fetchFailures = useRepo((s) => s.fetchFailures);
   const [version, setVersion] = useState('');
   const [, setFetchedTick] = useState(0);
 
@@ -187,6 +188,18 @@ export function StatusBar() {
             >
               Fetched {timeAgo(lastFetchedAt)}
             </button>
+          </Hint>
+        )}
+        {fetchFailures.length > 0 && (
+          <Hint label={`Failed to fetch: ${fetchFailures.join(', ')}`}>
+            <span
+              className="flex shrink-0 select-none items-center gap-1 text-faint"
+              data-fetch-status
+              data-testid="status-bar-fetch-incomplete"
+            >
+              <RefreshCw className="size-3" />
+              Fetch incomplete
+            </span>
           </Hint>
         )}
         {busy && (

@@ -25,6 +25,21 @@ describe('last-fetched wiring', () => {
     expect(src).toContain('markFetched(path)');
   });
 
+  it('auto-fetch tries every remote and records partial failures', () => {
+    const page = readFileSync(
+      join(__dirname, '../../apps/desktop/src/features/repository/RepositoryPage.tsx'),
+      'utf8',
+    );
+    expect(page).toContain('fetchRemotes(remoteNames');
+    expect(page).toContain('setFetchFailures(result.failed.map');
+    const bar = readFileSync(
+      join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
+      'utf8',
+    );
+    expect(bar).toContain('Fetch incomplete');
+    expect(bar).toContain('data-fetch-status');
+  });
+
   it('repo store keeps lastFetchedAt across close so tab switches stay stale-aware', () => {
     const src = readFileSync(
       join(__dirname, '../../apps/desktop/src/features/repository/store.ts'),

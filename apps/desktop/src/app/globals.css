@@ -72,7 +72,15 @@ textarea,
 [contenteditable="true"],
 pre,
 [data-diff-pane],
+/* Only real code rows accept the caret. The layer itself must not — split blank
+   pair sides leave absolute gaps; user-select:text on the layer put a caret in
+   the void and reversed drag selections when the pointer crossed them. */
 [data-diff-layer] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-diff-row] {
   -webkit-user-select: text;
   user-select: text;
 }

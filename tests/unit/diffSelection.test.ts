@@ -39,4 +39,27 @@ describe('diff selection keep (#144)', () => {
     expect(src).toContain('data-diff-row={item.index}');
     expect(src).toContain('data-diff-sentinel');
   });
+
+  it('clamps the focus to the scroller edge while dragging past it', () => {
+    const src = readFileSync(join(root, 'apps/desktop/src/features/diff/diffSelection.ts'), 'utf8');
+    expect(src).toContain('function pastEdge(');
+    expect(src).toContain('function edgeEndpoint(');
+    expect(src).toContain("addEventListener('mousemove', onMouseMove, true)");
+    expect(src).toContain('pastEdge(root, pointer.current)');
+  });
+
+  it('does not edge-clamp across split blank gaps inside the scroller', () => {
+    const src = readFileSync(join(root, 'apps/desktop/src/features/diff/diffSelection.ts'), 'utf8');
+    expect(src).toContain('function rowElAtPointer(');
+    expect(src).toContain("f.kind === 'outside' && dragging.current && ptr && pastEdge(root, ptr)");
+    expect(src).toContain('if (!rowElAtPointer(previous.anchor.layer, ptr))');
+    expect(src).toContain('inBlankGap');
+    expect(src).toContain('!inBlankGap');
+  });
+
+  it('keeps the caret off split blank gaps — only data-diff-row is selectable', () => {
+    const css = readFileSync(join(root, 'apps/desktop/src/app/globals.css'), 'utf8');
+    expect(css).toMatch(/\[data-diff-layer\]\s*\{[^}]*user-select:\s*none/s);
+    expect(css).toMatch(/\[data-diff-row\]\s*\{[^}]*user-select:\s*text/s);
+  });
 });

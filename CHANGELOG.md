@@ -69,6 +69,18 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Diff drag selection past the scroller edge.** Dragging below (or above) a diff while it
+  autoscrolled used to collapse the stable selection onto a random row once the pointer left the
+  scroller — copy returned one line and the highlight jumped on scroll. The focus now clamps to the
+  first or last visible row of the anchor's layer for the duration of the drag. Split blank pair
+  sides (the empty column opposite a deletion/addition) are no longer `user-select: text`, so the
+  caret cannot land in the void and reverse a drag.
+
+- **Fetching every remote no longer stops at the first failure.** A dead remote used to abort
+  "Fetch from all remotes" and auto-fetch, so remotes after it were never tried. Each remote is
+  attempted; "Fetched … ago" still advances from any success; failed names show as a faint Fetch
+  incomplete hint in the status bar. Auto-fetch now covers every remote, not only the first.
+
 - **Commit Details header no longer stacks time under the hash.** `RelativeTime` keeps `shrink-0` on the Hint trigger; the summary yields with `min-w-0`, and the tag row matches the message inset.
 
 - **"Show in file manager" on Windows opens the file's folder again.** Explorer gets backslashes and `/select,"…"` via `raw_arg`, so the path is not swallowed with the switch (#144).

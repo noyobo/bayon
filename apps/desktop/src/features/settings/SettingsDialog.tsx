@@ -1442,7 +1442,7 @@ export function SettingsDialog() {
                     <SettingCard
                       settingId="auto-fetch"
                       title="Auto fetch"
-                      description="Fetch from the first remote in the background so teammates' commits show up by themselves. Failures stay silent."
+                      description="Fetch every remote in the background so teammates' commits show up by themselves. A dead remote shows as Fetch incomplete in the status bar."
                       action={
                         <Select
                           value={String(settings.autoFetchMinutes)}

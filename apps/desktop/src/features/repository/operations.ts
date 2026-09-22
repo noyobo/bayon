@@ -9,6 +9,7 @@ import { trashLabel } from '@/shared/utils';
 import { useGraph } from '../graph/store';
 import { ensureRepoProfile } from '../settings/profiles';
 import { checkoutBranchWithChanges } from './branchSwitch';
+import { fetchRemotes, fetchResultMessage } from './fetchRemotes';
 import { serializeNetworkOperation } from './networkOperation';
 import { useRepo } from './store';
 
@@ -233,6 +234,10 @@ export async function fetchOperation(
 
     try {
       await ipc.fetch(path, remote, tags, prune);
+      if (useRepo.getState().repo?.path === path) {
+        const remaining = useRepo.getState().fetchFailures.filter((name) => name !== remote);
+        useRepo.getState().setFetchFailures(remaining);
+      }
       toast.success(`${label} complete`);
     } catch (error) {
       toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
@@ -244,7 +249,7 @@ export async function fetchOperation(
   });
 }
 
-/** Fetch every configured remote, then refresh once. */
+/** Fetch every configured remote, then refresh once. Continues after a dead remote. */
 export async function fetchAllOperation(ctx: OperationContext): Promise<void> {
   const { path, remotes, source } = ctx;
   const label = 'Fetch from all remotes';
@@ -256,13 +261,20 @@ export async function fetchAllOperation(ctx: OperationContext): Promise<void> {
   await runRepositoryNetworkOperation(path, label, async () => {
     void logger.click('fetch-all', source);
     try {
-      for (const remote of remotes) {
-        await ipc.fetch(path, remote.name, true, true);
+      const result = await fetchRemotes(
+        remotes.map((remote) => remote.name),
+        (name) => ipc.fetch(path, name, true, true),
+      );
+      if (useRepo.getState().repo?.path === path) {
+        useRepo.getState().setFetchFailures(result.failed.map(({ name }) => name));
       }
-      toast.success(`${label} complete`);
-    } catch (error) {
-      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-      throw error;
+      const message = fetchResultMessage(result);
+      if (result.succeeded.length === 0) {
+        toast.error(message);
+        throw new Error(message);
+      }
+      if (result.failed.length > 0) toast.message(message);
+      else toast.success(message);
     } finally {
       await useRepo.getState().refresh();
       if (useRepo.getState().repo?.path === path) await useGraph.getState().reload(path);

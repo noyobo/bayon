@@ -38,6 +38,8 @@ interface RepoState {
   provisionalDirty: boolean;
   profileId: string | null;
   lastFetchedAt: Record<string, number>;
+  /** Remotes that failed on the last multi-remote fetch for the open repo. */
+  fetchFailures: string[];
 
   loadRecents: () => Promise<void>;
   open: (path: string, options?: { replacePath?: string }) => Promise<RepositoryInfo>;
@@ -48,6 +50,7 @@ interface RepoState {
   setBusy: (label: string | null) => void;
   setProfileId: (profileId: string | null) => void;
   markFetched: (path: string, at?: number) => void;
+  setFetchFailures: (names: string[]) => void;
 }
 
 let openSeq = 0;
@@ -90,6 +93,7 @@ export const useRepo = create<RepoState>((set, get) => ({
   provisionalDirty: false,
   profileId: null,
   lastFetchedAt: {},
+  fetchFailures: [],
 
   loadRecents: async () => {
     const recents = await ipc.recentRepositories();
@@ -131,11 +135,12 @@ export const useRepo = create<RepoState>((set, get) => ({
         conflicts: [],
         unpushedOids: [],
         unpushedTags: [],
+        fetchFailures: [],
         provisional: false,
         provisionalDirty: false,
       });
     } else {
-      set({ repo, profileId: null, opening: null, refreshing: true });
+      set({ repo, profileId: null, opening: null, refreshing: true, fetchFailures: [] });
     }
     // Splits the boot timeline: git cost is behind this mark, React mount is ahead of it.
     performance.mark('repo-head');
@@ -171,6 +176,7 @@ export const useRepo = create<RepoState>((set, get) => ({
       conflicts: [],
       unpushedOids: [],
       unpushedTags: [],
+      fetchFailures: [],
       opening: null,
       refreshing: false,
       profileId: null,
@@ -271,4 +277,5 @@ export const useRepo = create<RepoState>((set, get) => ({
   setProfileId: (profileId) => set({ profileId }),
   markFetched: (path, at = Date.now() / 1000) =>
     set((state) => ({ lastFetchedAt: { ...state.lastFetchedAt, [path]: at } })),
+  setFetchFailures: (fetchFailures) => set({ fetchFailures }),
 }));

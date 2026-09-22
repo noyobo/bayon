@@ -27,6 +27,7 @@ import { useAfterPaint, whenIdle } from '@/shared/idle';
 import { flashMenu } from '@/shared/menuFlash';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { basename } from '@/shared/utils';
+import { fetchRemotes } from './fetchRemotes';
 import { serializeNetworkOperation } from './networkOperation';
 
 const OVERLAY_SHOW_DELAY = 250;
@@ -195,8 +196,9 @@ export function RepositoryPage() {
   }, [settingsOpen, repoPath, forgeKey, showPullRequests]);
 
   const autoFetchMinutes = useSettings((s) => s.autoFetchMinutes);
+  const autoFetchRemotes = useRepo((s) => s.remotes.map((remote) => remote.name).join('\n'));
   useEffect(() => {
-    if (!repoPath || !autoFetchMinutes) return;
+    if (!repoPath || !autoFetchMinutes || !autoFetchRemotes) return;
     let fetching = false;
     let lastFetch = 0;
     const tick = async () => {
@@ -204,14 +206,18 @@ export function RepositoryPage() {
       if (Date.now() - lastFetch < 30_000) return;
       const state = useRepo.getState();
       if (state.busy || state.repo?.path !== repoPath) return;
-      const remote = state.remotes[0]?.name;
-      if (!remote) return;
+      const remoteNames = state.remotes.map((remote) => remote.name);
+      if (remoteNames.length === 0) return;
       fetching = true;
       lastFetch = Date.now();
       try {
-        await serializeNetworkOperation(repoPath, 'Auto fetch', () =>
-          ipc.fetch(repoPath, remote, true, false),
+        const result = await serializeNetworkOperation(repoPath, 'Auto fetch', () =>
+          fetchRemotes(remoteNames, (name) => ipc.fetch(repoPath, name, true, false)),
         );
+        if (useRepo.getState().repo?.path === repoPath) {
+          useRepo.getState().setFetchFailures(result.failed.map(({ name }) => name));
+        }
+        if (result.succeeded.length === 0) lastFetch = Date.now() + 4 * 60_000;
       } catch {
         lastFetch = Date.now() + 4 * 60_000;
       } finally {
@@ -231,7 +237,7 @@ export function RepositoryPage() {
       window.clearInterval(id);
       window.removeEventListener('focus', onFocus);
     };
-  }, [repoPath, autoFetchMinutes]);
+  }, [repoPath, autoFetchMinutes, autoFetchRemotes]);
 
   const refreshAll = async () => {
     if (!repo) return;
