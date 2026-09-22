@@ -54,6 +54,7 @@
 - [ ] 焦点可见（`:focus-visible`）。Commits / Files 这类列表用 [ADR 0007](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md) 的**整列**焦点框，不要给选中行再描一圈。File view 停住再跟上（[ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)）；Graph ↑/↓ 同一套。大文本 Diff / Blame 直接画，长行按视口切开（[ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)）。
 - [ ] 每条视觉接缝只有一个间距所有者：画布边缘用 padding，普通同级元素优先用 CSS `gap`，可调整面板由 `ResizeSeparator` 提供间距。禁止把 gap / separator 宽度与相邻 padding 或 margin 叠加，也不要在组件 class 和全局 CSS 中重复设置同一个间距属性。
 - [ ] Chrome 使用对称 padding 和内容撑开的容器。固定高度必须有渲染或行为契约（例如虚拟列表行、SVG graph lane），并由一个共享常量约束；需要对齐的同级行必须共享同一 inset。
+- [ ] **模式轴（组合门禁）** — 表面有开关时（Diff whole/wrap/split、WC 筛选/树、Graph side-lane…）先列出轴，写出交叉后仍必须成立的句子。paint/视图模式不得悄悄关掉能力。见 `angkorgit-workflow` → Mode axes。不要用 N×M 单测矩阵冒充组合覆盖；锁 seam + demo 打到交叉形。
 
 ---
 
@@ -162,5 +163,6 @@ E2E 有没有抓到单元漏的？合入后有没有 bug（哪道门没拦住）
 7. **相邻 Hint：关 hoverable + skip delay** — 悬停 Create tag 仍显示 Stash tip：Radix grace area 扣住上一个 tip。关 `disableHoverableContent` 后若 `skipDelayDuration={0}`，相邻又会再等满 400ms。应 `disableHoverableContent` + `skipDelayDuration={300}`（首次仍 400ms，邻接立刻切换）。见 [#81](https://github.com/noyobo/bayon/issues/81)。
 8. **Tip Frame 启动路径：新组件默认 lazy** — 冷启动不应再解析 Diff / 终端 / router / Tabster / Select，也不要用手写骨架或 Logo 描边盖住 tip。首帧是 host 注入的 HEAD 行。写组件前问：tip 要不要这个模块？不要就 `lazy` / 子路径入口，别从 `App` / Toolbar 静态引进来。见 `.cursor/rules/boot-path-components.mdc`、`angkorgit-frontend` § Boot path、[#116](https://github.com/noyobo/bayon/issues/116)。
 9. **触发异步操作的弹窗不是 Confirm** — push-rejected 弹窗最初没有 loading（按钮不转圈），Cancel 还 `throw` 出 unhandled rejection 弹了 dev 报错层。根因：照抄 `confirm.tsx`（点一下 resolve 即关），异步操作在弹窗关掉之后才跑，spinner 没有落脚点；`catch { toast.error; throw }` 在 `void pushOperation()` 这种 fire-and-forget 下变成 unhandled rejection。修法：弹窗自己托管异步（`onForce` / `onRebase` handler）——被点按钮显示 `Spinner`、其余按钮 `disabled`、运行期间挡住 ESC/点外面，成功才关、失败 `toast.error` 但保持打开;Cancel 静默 `settle()` 不 rethrow。完成音效走已打补丁的 `toast`（`toastOutcome` → `withSound`），无需额外接线。预防：弹窗/确认框只要会触发耗时操作，spec 必须写清 (1) 是否保持打开 + 按钮 loading，(2) 成功/失败/取消的反馈（toast + 音效 + 关或不关），(3) fire-and-forget 调用取消/失败时**不能** rethrow。别套 close-on-click 的 Confirm 模式。见 [#151](https://github.com/noyobo/bayon/issues/151)。
+10. **paint 模式不是能力锁（模式轴）** — Whole-file Diff 曾藏掉 EOF、关掉 hunk 勾选，勾选后又收成短 hunk。根因：把 `fullFileDiff` 当成功能孤岛；单例单测只证了 expand/EOF，从没交叉 whole × mixed × stage。N×M 矩阵单测仍会漏产品规则。修法：whole 只填上下文并保住 stage 下标；DiffPanel 不再因 whole 关掉 hunk/行 stage。ignore-whitespace 若要关 stage，必须有引擎理由。预防：改任何开关/paint 前走 `angkorgit-workflow` 的 **Mode axes** 门禁——写出交叉句、demo 打到交叉形、单元锁 seam；表面多一个开关就补产品轴表。
 
-完美 PR：设计就有 a11y、逻辑有单元、关键路径有 E2E、本地 CI 过、文档数字对、UI 有截图。前面多 30 分钟，后面少排两小时。
+完美 PR：设计就有 a11y、有开关就过模式轴、逻辑有单元（seam 不变量，不是笛卡尔矩阵）、关键路径有 E2E、本地 CI 过、文档数字对、UI 有截图。前面多 30 分钟，后面少排两小时。

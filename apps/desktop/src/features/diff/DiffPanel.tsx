@@ -589,17 +589,34 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           onClose={() => setLineMenu(null)}
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
-          {isWorkingCopy &&
-            !fullFileDiff &&
-            !ignoreWhitespace &&
-            lineMenu.info.line.kind !== 'context' && (
-              <Fragment>
-                {lineMenu.staged ? (
+          {isWorkingCopy && !ignoreWhitespace && lineMenu.info.line.kind !== 'context' && (
+            <Fragment>
+              {lineMenu.staged ? (
+                <DropdownMenuItem
+                  onClick={() =>
+                    void runStage(
+                      () =>
+                        ipc.unstageLine(
+                          path,
+                          target.path,
+                          lineMenu.info.line.kind,
+                          (lineMenu.info.line.kind === 'addition'
+                            ? lineMenu.info.line.newLineNo
+                            : lineMenu.info.line.oldLineNo) ?? 0,
+                        ),
+                      'Unstage line',
+                    )
+                  }
+                >
+                  <Minus /> Unstage this line
+                </DropdownMenuItem>
+              ) : (
+                <Fragment>
                   <DropdownMenuItem
                     onClick={() =>
                       void runStage(
                         () =>
-                          ipc.unstageLine(
+                          ipc.stageLine(
                             path,
                             target.path,
                             lineMenu.info.line.kind,
@@ -607,66 +624,46 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
                               ? lineMenu.info.line.newLineNo
                               : lineMenu.info.line.oldLineNo) ?? 0,
                           ),
-                        'Unstage line',
+                        'Stage line',
                       )
                     }
                   >
-                    <Minus /> Unstage this line
+                    <Plus /> Stage this line
                   </DropdownMenuItem>
-                ) : (
-                  <Fragment>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        void runStage(
-                          () =>
-                            ipc.stageLine(
-                              path,
-                              target.path,
-                              lineMenu.info.line.kind,
-                              (lineMenu.info.line.kind === 'addition'
-                                ? lineMenu.info.line.newLineNo
-                                : lineMenu.info.line.oldLineNo) ?? 0,
-                            ),
-                          'Stage line',
-                        )
-                      }
-                    >
-                      <Plus /> Stage this line
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      destructive
-                      onClick={() => {
-                        const info = lineMenu.info;
-                        void confirmDialog({
-                          title: 'Discard this line?',
-                          description:
-                            'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
-                          confirmLabel: 'Discard line',
-                          destructive: true,
-                        }).then((ok) => {
-                          if (ok)
-                            void runStage(
-                              () =>
-                                ipc.discardLine(
-                                  path,
-                                  target.path,
-                                  info.line.kind,
-                                  (info.line.kind === 'addition'
-                                    ? info.line.newLineNo
-                                    : info.line.oldLineNo) ?? 0,
-                                ),
-                              'Discard line',
-                            );
-                        });
-                      }}
-                    >
-                      <Eraser /> Discard this line…
-                    </DropdownMenuItem>
-                  </Fragment>
-                )}
-                <DropdownMenuSeparator />
-              </Fragment>
-            )}
+                  <DropdownMenuItem
+                    destructive
+                    onClick={() => {
+                      const info = lineMenu.info;
+                      void confirmDialog({
+                        title: 'Discard this line?',
+                        description:
+                          'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
+                        confirmLabel: 'Discard line',
+                        destructive: true,
+                      }).then((ok) => {
+                        if (ok)
+                          void runStage(
+                            () =>
+                              ipc.discardLine(
+                                path,
+                                target.path,
+                                info.line.kind,
+                                (info.line.kind === 'addition'
+                                  ? info.line.newLineNo
+                                  : info.line.oldLineNo) ?? 0,
+                              ),
+                            'Discard line',
+                          );
+                      });
+                    }}
+                  >
+                    <Eraser /> Discard this line…
+                  </DropdownMenuItem>
+                </Fragment>
+              )}
+              <DropdownMenuSeparator />
+            </Fragment>
+          )}
           {lineMenu.selection && (
             <DropdownMenuItem
               onClick={() => {

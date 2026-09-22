@@ -104,6 +104,43 @@ New column top chrome → import `PaneHeader`. Misaligned edges → someone over
 4. Prefer symmetric padding and content-sized containers. Keep a fixed height only for a behavior/rendering contract such as virtualization, SVG lanes, or calibrated scrolling; name the shared constant.
 5. Search sibling implementations before changing spacing. Graph row, WIP row, and graph column header are one alignment set and move together.
 
+## Mode axes (combination gate)
+
+A toggle is not a feature island. Before shipping a change that sits under
+orthogonal modes, **list the axes that share the surface**, then for each axis
+the change can interact with, name one crossed outcome that must still hold.
+Do **not** invent an N×M unit matrix — that feels thorough and still misses the
+product rule (whole-file Diff once "proved" expand/EOF while silently killing
+hunk checks).
+
+### How to run the gate
+
+1. **Name the axes** for the surface you touched (table below, or add a row).
+2. **Cross, don't multiply** — for each axis that can change the meaning of
+   your patch, write one sentence: _under X=on, Y must still …_. If you cannot
+   name the sentence, you have not designed the interaction.
+3. **Demo must hit the crossed shape** — `demo.ts` reaches the axis combo that
+   would fail the sentence. Old code must render it differently.
+4. **Unit locks the seam** — one assert on the shared gate / paint function
+   (e.g. `hunkStage` is not cleared by `fullFileDiff`), not a cartesian table.
+5. **How to test** for the human: path through each named cross in
+   `bun run dev` / `tauri:dev`. That is the regression, not "I wrote 12 cases."
+
+### Product axes (extend when a surface grows a new toggle)
+
+| Surface | Axes | Invariant examples (paint ≠ capability) |
+| --- | --- | --- |
+| **Diff** | `inline`/`split` · wrap · whole · word · ignore-whitespace · WC sides (unstaged/staged/**mixed**) · target (WC/commit/range/history) | Whole fills context; it does **not** disable hunk/line stage. Mixed + whole stays filled after a hunk check. Ignore-whitespace may disable stage (indexes diverge) — say so explicitly. |
+| **Working Copy / Files** | staged filter · tree/list · selection · conflicted | Stage actions still make sense under tree + filter; conflicted rows keep resolve path. |
+| **Graph** | lane density · WIP · detached · multi-select / range · side-lane MultiDiff | Side-lane MultiDiff does not invent a second inspector; WIP row shares graph inset. |
+| **Blame / History** | rev · whole-file Diff follow · wrap | Follow Diff keeps the same paint axes as Diff. |
+| **Workspace chrome** | theme · accent · island focus · tip frame | Tokens, not hex; focus ring not clipped by `overflow-hidden`. |
+| **Forge / remotes** | https/ssh · multiple remotes · ahead/behind | Push/pull target follows selected remote, not a hard-coded origin. |
+
+Paint / view modes change **how** something is shown. Capability gates
+(stage, discard, check) change **what the user can do**. Never silently couple
+them unless the engine cannot support the combo — and then tip why.
+
 ## Demo fixtures (`bun run dev`)
 
 Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). **Every `feat` and `fix` ships the fixture that shows it** — `bun run dev` has to be able to reach the new behavior. Do not only verify on `tauri:dev`.
@@ -202,7 +239,8 @@ Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgi
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Column top strip? Use **`PaneHeader`** (`p-1.5`, content-sized) — see vocabulary above. Do not invent a fixed header height or another inset.
 5. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.
-6. **Demo fixture** in `demo.ts` so `bun run dev` reaches it — and one that the old code would render differently (see Demo fixtures above).
+5b. **Mode axes** — if the surface has toggles, run the combination gate (above) before calling it done.
+6. **Demo fixture** in `demo.ts` so `bun run dev` reaches it — including the crossed shape from 5b — and one that the old code would render differently (see Demo fixtures above).
 7. User-facing? `CHANGELOG.md`.
 
 ## Bug
@@ -210,12 +248,12 @@ Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgi
 0. Originated in upstream → **`/bayon-fix`**, issue first. Unpushed fork leftover → **not a bug**, `/bayon-hotfix`, no ticket.
 1. Root cause, not timeout/retry. E2E "not found" → missing `role` 99% of the time. Screenshot, then fix the attribute.
 2. Failing unit test first. Patch the shared function, not one caller.
-3. **Demo fixture that reproduces it.** If `bun run dev` could not hit the bug, the fixture was missing the shape that triggers it — add it, so the next regression shows up in demo mode.
+3. **Demo fixture that reproduces it.** If `bun run dev` could not hit the bug, the fixture was missing the shape that triggers it — add it, so the next regression shows up in demo mode. Prefer the **crossed** shape (mode × action), not the happy singleton.
 4. Recurring pattern → add a line to `docs/Quality-Checklist.md`.
 
 ## Test pyramid
 
-能下沉的下沉. Attributes, structure, pure logic → unit. User journey → E2E (`getByRole`, not CSS class). Never add E2E for implementation details.
+能下沉的下沉. Attributes, structure, pure logic → unit. User journey → E2E (`getByRole`, not CSS class). Never add E2E for implementation details. Never replace the mode-axes gate with an N×M unit matrix — lock the seam invariant, demo the cross.
 
 E2E must hit a **production** build on `:1420` (`docs/E2E-TESTING.md`). Rspack lazy compilation in `dev` 404s chunks.
 
@@ -255,6 +293,7 @@ Style (matches the repo log; no need to check):
 - Truncated UI text with no full-string path for AT (`sr-only` / `aria-label`)
 - New E2E for non-critical paths
 - Shipping a `feat` / `fix` with no demo fixture, or one the old code renders identically
+- Shipping a toggle/paint change without the **mode axes** gate (crossed outcome unnamed, demo never hits the cross)
 - `gh issue create` without the user's go-ahead this turn
 - Inventing docs that are not in `docs/README.md`
 - Chinese in source (code, comments, UI copy). This-repo issues, PRs, and comments are English only.

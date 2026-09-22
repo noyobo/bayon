@@ -10,7 +10,7 @@
 - **Priority**: ⭐⭐ High (AI: read for all code changes)
 - **Related Docs**: [Testing Guide](./Testing-Guide.md), [Development](./Development.md), [Skills](./README.md#skills)
 - **Last Updated**: 2026-09-22
-- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter, adjacent Hint grace area, async recovery dialog loading/cancel (#151)
+- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter, adjacent Hint grace area, async recovery dialog loading/cancel (#151), whole-file Diff paint≠stage (mode axes)
 ---
 
 > **Purpose**: Systematic quality gates learned from production issues. Follow these to ship reliable features faster.
@@ -62,6 +62,7 @@ Every interactive element needs:
 - [ ] Focus visible (`:focus-visible` styles). Non-editable controls inside rounded or `overflow-hidden` shells use an inset ring; never rely on a browser outline that can be clipped to one edge. Follow [ADR 0015](./adr/0015-semantic-workspace-focus.md): native Tab between controls, arrows only inside their owning Composite, Tabster for plain composites, and feature-owned logical cursors for virtual lists. File view follows the cursor after idle ([ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)); Graph ↑/↓ is the same split. Large text Diffs and Blame paint immediately, windowed to the viewport ([ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)).
 - [ ] Every visual seam has one spacing owner: canvas edges use padding, ordinary siblings prefer CSS `gap`, and resizable panel seams use `ResizeSeparator` as the gap. Never stack gap/separator width with adjacent padding or margin, or set the same spacing property in both a component class and global CSS.
 - [ ] Chrome uses symmetric padding and content-sized containers. Fixed heights require a rendering or behavior contract (for example virtual rows or SVG graph lanes) backed by one shared constant; aligned sibling rows must share the same inset.
+- [ ] **Mode axes** — if this surface has toggles (Diff whole/wrap/split, WC filter/tree, Graph side-lane, …), list them and name the crossed outcomes that must still hold. Paint/view modes do not silently disable capabilities. See `angkorgit-workflow` → Mode axes. Do not invent an N×M unit matrix; lock the seam + demo the cross.
 
 ---
 
@@ -402,18 +403,25 @@ After a feature ships, review:
 - **Fix**: The dialog owns the async work (`onForce` / `onRebase` handlers): the clicked button shows a `Spinner`, all buttons `disabled`, ESC / outside-click blocked while running, close on success, keep open + `toast.error` on failure. Cancel resolves quietly (never rethrows). The completion sound already rides the patched `toast` via `toastOutcome` → `withSound`
 - **Prevention**: When a dialog/confirm kicks off a slow operation, the spec must state (1) does it stay open with per-button loading, (2) success / failure / cancel feedback (toast + sound + close-or-stay), (3) fire-and-forget callers must not rethrow on cancel/failure. Do not copy the close-on-click Confirm pattern for it. See [#151](https://github.com/noyobo/bayon/issues/151).
 
+### Lesson 10: Paint modes are not capability locks (mode axes)
+- **Issue**: Whole-file Diff hid EOF, disabled hunk checks, and collapsed after staging one hunk into a mixed working copy
+- **Root cause**: `fullFileDiff` was treated as a feature island. Singleton tests proved expand/EOF in isolation and never crossed whole × mixed × stage. An N×M unit matrix would still miss the product rule.
+- **Fix**: Whole fills context and keeps stage indexes; DiffPanel no longer gates hunk/line stage on whole. Ignore-whitespace may still disable stage — only with an explicit engine reason.
+- **Prevention**: Run the **mode axes** gate in `angkorgit-workflow` before shipping any toggle/paint change. Name crossed outcomes, demo the cross, unit-lock the seam. Extend the product-axes table when a surface grows a new toggle.
+
 ---
 
 ## 🎯 Summary: The Perfect PR
 
 A perfect PR:
 1. ✅ Designed with accessibility from the start
-2. ✅ Has unit tests for logic and structure
-3. ✅ Has E2E tests for critical user flows only
-4. ✅ Passes all local CI checks before pushing
-5. ✅ Pre-commit hook fixed formatting and imports
-6. ✅ Documentation and test counts are accurate
-7. ✅ Screenshots included for UI changes
-8. ✅ PR checklist fully completed
+2. ✅ Mode axes named when the surface has toggles (paint ≠ capability)
+3. ✅ Has unit tests for logic and structure (seam invariants, not cartesian matrices)
+4. ✅ Has E2E tests for critical user flows only
+5. ✅ Passes all local CI checks before pushing
+6. ✅ Pre-commit hook fixed formatting and imports
+7. ✅ Documentation and test counts are accurate
+8. ✅ Screenshots included for UI changes
+9. ✅ PR checklist fully completed
 
 **Time investment**: +30 minutes upfront → -2 hours debugging later

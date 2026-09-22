@@ -126,6 +126,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 - [ ] Interactive elements need `role`, `tabIndex`, `aria-label`, `onKeyDown`
 - [ ] Grep codebase to avoid duplicating existing logic
 - [ ] Plan unit tests first (TDD approach)
+- [ ] **Mode axes** — if the surface has toggles, list them and name the crossed outcomes that must still hold (`angkorgit-workflow` → Mode axes). Paint/view modes do not silently disable capabilities.
 
 ### Before Committing
 
@@ -134,6 +135,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 - [ ] Pre-commit hook auto-formats and organizes imports
 - [ ] Unit tests cover new logic, E2E tests cover critical flows
 - [ ] `demo.ts` fixture reaches the new behavior in `bun run dev`, and the old code would render it differently
+- [ ] Crossed shape from the mode-axes gate is reachable in demo (not only the singleton happy path)
 
 ### Before PR
 
@@ -151,7 +153,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 3. **Design with accessibility** — role/aria/keyboard from day 1
 4. **Write unit tests first** — Fast feedback, precise errors
 5. **Implement in small commits** — One logical change per commit
-6. **Add the demo fixture** — `demo.ts`, so `bun run dev` reaches the new behavior. It must be a shape the old code renders differently, or it proves nothing
+6. **Add the demo fixture** — `demo.ts`, so `bun run dev` reaches the new behavior. It must be a shape the old code renders differently, or it proves nothing. If the surface has toggles, the fixture must hit the **crossed** shape from the mode-axes gate (`angkorgit-workflow`).
 7. **Add E2E test if critical path** — User flow, not implementation
 8. **Update docs** — CHANGELOG + matching skill if architectural. Docs stay bilingual
 
@@ -161,7 +163,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 2. **Check Quality-Checklist.md lessons** — Is this a known gotcha?
 3. **Write failing test** — Unit test preferred over E2E
 4. **Fix the bug** — Minimal change
-5. **Add the demo fixture that reproduces it** — if `bun run dev` could not hit the bug, the fixture was missing the shape that triggers it
+5. **Add the demo fixture that reproduces it** — if `bun run dev` could not hit the bug, the fixture was missing the shape that triggers it. Prefer the crossed mode × action shape.
 6. **Add to Quality-Checklist.md** — If it's a recurring pattern
 
 ### Debugging E2E Failures
@@ -258,6 +260,7 @@ Stages:
 - Duplicate menu items (consolidate into shared components)
 - Chinese in source (code, comments, UI copy). This-repo issues, PRs, and comments are English only
 - Shipping a `feat` / `fix` with no demo fixture, or one the old code renders identically
+- Shipping a toggle/paint change without naming crossed mode-axis outcomes (`angkorgit-workflow` Mode axes)
 - `gh issue create` without the user's go-ahead this turn. Issue comments do not need it
 - `git push` or a new branch unless the user explicitly asked this turn. Issue comments and uploading images onto the issue are allowed.
 
