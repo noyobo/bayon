@@ -9,8 +9,8 @@
 - **Type**: Process checklist
 - **Priority**: ⭐⭐ High (AI: read for all code changes)
 - **Related Docs**: [Testing Guide](./Testing-Guide.md), [Development](./Development.md), [Skills](./README.md#skills)
-- **Last Updated**: 2026-09-14
-- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter, adjacent Hint grace area
+- **Last Updated**: 2026-09-22
+- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter, adjacent Hint grace area, async recovery dialog loading/cancel (#151)
 ---
 
 > **Purpose**: Systematic quality gates learned from production issues. Follow these to ship reliable features faster.
@@ -395,6 +395,12 @@ After a feature ships, review:
 - **Root cause**: Static imports from `App` / workspace chrome pulled closed panes and design-system barrels into the first script tags; vendor `chunks: 'all'` made it worse
 - **Fix**: Host `__BAYON_BOOT__` tip row; lazy panes; Select/focus as subpath aliases; vendor `chunks: 'initial'`; no Logo overlay on an already-visible tip; hide until `#boot-shell` then reveal (**直出** — do not mask the wait with a SplashScreen)
 - **Prevention**: Before adding an import, ask whether Tip Frame needs it. Follow `.cursor/rules/boot-path-components.mdc` and `angkorgit-frontend` § Boot path. See [#116](https://github.com/noyobo/bayon/issues/116).
+
+### Lesson 9: A dialog that triggers an async op is not a Confirm
+- **Issue**: The push-rejected dialog shipped with no loading state (the button never spun), and Cancel threw an unhandled rejection into the dev error overlay
+- **Root cause**: It was modelled on `confirm.tsx`, which resolves a choice and closes on click — so the async op ran *after* the dialog was gone (spinner had nowhere to live), and the `catch { toast.error; throw }` house style became an unhandled rejection under a fire-and-forget `void pushOperation()`
+- **Fix**: The dialog owns the async work (`onForce` / `onRebase` handlers): the clicked button shows a `Spinner`, all buttons `disabled`, ESC / outside-click blocked while running, close on success, keep open + `toast.error` on failure. Cancel resolves quietly (never rethrows). The completion sound already rides the patched `toast` via `toastOutcome` → `withSound`
+- **Prevention**: When a dialog/confirm kicks off a slow operation, the spec must state (1) does it stay open with per-button loading, (2) success / failure / cancel feedback (toast + sound + close-or-stay), (3) fire-and-forget callers must not rethrow on cancel/failure. Do not copy the close-on-click Confirm pattern for it. See [#151](https://github.com/noyobo/bayon/issues/151).
 
 ---
 
