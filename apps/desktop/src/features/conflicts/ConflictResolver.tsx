@@ -34,6 +34,8 @@ import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
+import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
+import { LINE_H } from '@/features/diff/diffRow';
 import { segmentsToHtml } from '@/features/diff/diffShared';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
@@ -48,8 +50,10 @@ import { basename, modKey } from '@/shared/utils';
 
 const EMPTY_SIDE = -1;
 const VIRTUAL_THRESHOLD = 1500;
-const TEXT_ROW_HEIGHT = 20;
-const CONFLICT_ROW_HEIGHT = 24;
+/** Code lines share the diff's single line-height source; conflict rows sit a touch
+ * taller to host the per-line pick control. */
+const TEXT_ROW_HEIGHT = LINE_H;
+const CONFLICT_ROW_HEIGHT = LINE_H + 4;
 
 type PaneRow =
   | { kind: 'text'; block: number; text: string; li: number }
@@ -982,7 +986,7 @@ export function ConflictResolver({
   ) => (
     <div
       data-line={lineNo - (outputStarts.get(index) ?? 1)}
-      className="flex cursor-text items-start gap-2 border-l-2 border-danger bg-danger/5 px-2 transition-colors hover:bg-danger/10"
+      className="flex cursor-text items-start gap-2 border-l-[length:var(--diff-border-size)] border-danger bg-danger/5 px-2 transition-colors hover:bg-danger/10"
       title="Unresolved conflict — click to edit the result, or pick lines above"
       onMouseDown={(e) => {
         e.preventDefault();
@@ -1184,8 +1188,8 @@ export function ConflictResolver({
     const li = side === 'current' ? row.a : row.b;
     const paneCls =
       side === 'current'
-        ? 'border-l-2 border-r border-border-subtle border-l-info/60'
-        : 'border-l-2 border-l-success/60';
+        ? 'border-l-[length:var(--diff-border-size)] border-r border-border-subtle border-l-info/60'
+        : 'border-l-[length:var(--diff-border-size)] border-l-success/60';
     const start = paneModel.lineStart.get(index);
     const first = start ? (side === 'current' ? start.a : start.b) : null;
     if (lines.length === 0) {
@@ -1482,22 +1486,13 @@ export function ConflictResolver({
               Mark resolved
             </Button>
           </Hint>
-          <Hint label="Close">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Close"
-              onClick={() => void requestClose()}
-            >
-              <X />
-            </Button>
-          </Hint>
+          <PaneCloseButton onClose={() => void requestClose()} />
         </div>
       </header>
 
       {!blocks ? (
         <div className="flex flex-1 items-center justify-center">
-          <Spinner className="size-6" />
+          <Spinner className="size-5" />
         </div>
       ) : (
         <Group
@@ -1510,7 +1505,7 @@ export function ConflictResolver({
           <Panel id="sides" defaultSize="60%" minSize="25%" className="relative">
             <div ref={topScrollRef} className="relative h-full overflow-y-auto pb-6">
               <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-border-subtle bg-surface">
-                <label className="flex cursor-pointer items-center gap-2 border-r border-t-2 border-border-subtle border-t-info/60 px-3 py-1.5">
+                <label className="flex cursor-pointer items-center gap-2 border-r border-t-[length:var(--diff-border-size)] border-border-subtle border-t-info/60 px-3 py-1.5">
                   <Hint label="Accept all current changes in this file">
                     <Checkbox
                       checked={allOfSidePicked('current')}
@@ -1527,7 +1522,7 @@ export function ConflictResolver({
                     {currentLabel}
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 border-t-2 border-t-success/60 px-3 py-1.5">
+                <label className="flex cursor-pointer items-center gap-2 border-t-[length:var(--diff-border-size)] border-t-success/60 px-3 py-1.5">
                   <Hint label="Accept all incoming changes in this file">
                     <Checkbox
                       checked={allOfSidePicked('incoming')}

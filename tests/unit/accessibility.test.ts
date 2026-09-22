@@ -302,14 +302,18 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewToggle.tsx'),
       'utf8',
     );
-    expect(src).toMatch(
-      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{paint\.deletions\}[\s\S]*\+\{paint\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
+    const optionsToolbar = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffOptionsToolbar.tsx'),
+      'utf8',
     );
-    // One toolbar order, left to right.
+    expect(src).toMatch(
+      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
+    );
+    // One toolbar order, left to right. The reading options now ride in a shared
+    // strip, so DiffPanel shows that block then its own file-scoped controls.
     expectOrder(
       src,
-      '<DiffViewToggle',
-      'aria-label="Toggle line wrapping"',
+      '<DiffOptionsToolbar',
       '<Separator',
       'aria-label="Toggle whole file view"',
       'aria-label="File history"',
@@ -319,6 +323,14 @@ describe('Accessibility - Diff panel file identity row', () => {
       '<DiffSideBadge',
       '<DiffFileSize',
       '<StageButton',
+    );
+    // The shared strip keeps the same left-to-right options every diff view gets.
+    expectOrder(
+      optionsToolbar,
+      '<DiffViewToggle',
+      '<DiffIgnoreWhitespaceToggle',
+      'aria-label="Toggle word diff"',
+      'aria-label="Toggle line wrapping"',
     );
     expectOrder(src, 'label="staged"', 'label="modified"');
     expectOrder(src, 'icon={<CircleCheck', 'icon={<FileDiff');

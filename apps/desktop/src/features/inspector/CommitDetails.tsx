@@ -52,6 +52,7 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
+import { ChangeSummary, FILE_STATUS_META } from '@/components/fileStatus';
 import { IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
@@ -78,44 +79,6 @@ import { basename } from '@/shared/utils';
 const diffPath = (diff: CommitFileInfo) => diff.path;
 
 const VIRTUAL_FILE_THRESHOLD = 200;
-
-const statusMeta: Record<
-  CommitFileInfo['status'],
-  {
-    label: string;
-    mark: string;
-    className: string;
-    tone: 'info' | 'success' | 'danger' | 'primary';
-  }
-> = {
-  modified: { label: 'modified', mark: 'M', className: 'text-info', tone: 'info' },
-  new: { label: 'added', mark: 'A', className: 'text-success', tone: 'success' },
-  deleted: { label: 'deleted', mark: 'D', className: 'text-danger', tone: 'danger' },
-  renamed: { label: 'renamed', mark: 'R', className: 'text-primary', tone: 'primary' },
-};
-
-function ChangeSummary({ diffs }: { diffs: CommitFileInfo[] }) {
-  if (diffs.length === 0) return <Fragment>No changes</Fragment>;
-  const order: CommitFileInfo['status'][] = ['modified', 'new', 'deleted', 'renamed'];
-  const parts = order
-    .map((status) => ({ status, count: diffs.filter((d) => d.status === status).length }))
-    .filter((p) => p.count > 0);
-  return (
-    <span className="flex items-center gap-x-2.5 whitespace-nowrap">
-      {parts.map(({ status, count }) => (
-        <span
-          key={status}
-          title={`${count} ${statusMeta[status].label}`}
-          aria-label={`${count} ${statusMeta[status].label}`}
-          className={cn('flex items-center gap-1 tabular-nums', statusMeta[status].className)}
-        >
-          <span className="font-mono">{statusMeta[status].mark}</span>
-          {count}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 function diffToText(diffs: FileDiff[]): string {
   return diffs
@@ -516,7 +479,7 @@ export function CommitDetails({
                       </span>
                     </Hint>
                   )}
-                  {loading ? 'Loading…' : error ? '' : <ChangeSummary diffs={diffs} />}
+                  {loading ? 'Loading…' : error ? '' : <ChangeSummary files={diffs} />}
                   {fileTree && !loading && !error && (
                     <FileTreeFoldButton
                       state={foldState}
@@ -625,7 +588,7 @@ export function CommitDetails({
               fileGroups.map((group, index) => (
                 <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
                   <StickyListHeader level="group">
-                    {statusMeta[group.status].label}
+                    {FILE_STATUS_META[group.status].label}
                     <span className="ml-1 font-normal normal-case tracking-normal text-faint">
                       {group.files.length}
                     </span>

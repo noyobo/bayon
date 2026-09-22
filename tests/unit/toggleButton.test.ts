@@ -15,6 +15,10 @@ describe('ToggleButton', () => {
       'utf8',
     );
     const diff = readFileSync(join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'), 'utf8');
+    const diffOptions = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/DiffOptionsToolbar.tsx'),
+      'utf8',
+    );
     const graph = readFileSync(
       join(root, 'apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
@@ -30,7 +34,9 @@ describe('ToggleButton', () => {
     expect(inspector).toContain('ToggleButton');
     expect(inspector).toContain('pressed={fileFilterOpen}');
     expect(diff).toContain('ToggleButton');
-    expect(diff).toContain('pressed={wrapLines}');
+    // The whole-file toggle stays in DiffPanel; wrap/word moved to the shared strip.
+    expect(diff).toContain('pressed={fullFileDiff}');
+    expect(diffOptions).toContain('pressed={wrapLines}');
     expect(graph).toContain('ToggleButton');
     expect(graph).toContain('pressed={reorderMode}');
     expect(graph).toContain('aria-label="Graph actions"');

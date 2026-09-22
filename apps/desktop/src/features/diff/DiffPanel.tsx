@@ -27,13 +27,11 @@ import {
   Plus,
   TextSelect,
   UserRoundSearch,
-  WholeWord,
-  WrapText,
-  X,
 } from 'lucide-react';
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import { DiffStat } from '@/components/DiffStat';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
 import { StageButton } from '@/components/StageButton';
@@ -45,8 +43,9 @@ import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelect
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffFileSize } from './DiffFileSize';
 import { DiffMinimap, scrollToFraction } from './DiffMinimap';
+import { DiffOptionsToolbar } from './DiffOptionsToolbar';
+import { DiffLoadError, PaneCloseButton } from './DiffViewChrome';
 import { DiffViewer, type HunkStage } from './DiffViewer';
-import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
 import { useDiffSelectAll } from './diffCopy';
 import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
@@ -84,13 +83,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const openFileHistory = useUi((s) => s.openFileHistory);
   const openBlame = useUi((s) => s.openBlame);
   const diffView = useUi((s) => s.diffView);
-  const wordDiff = useUi((s) => s.wordDiff);
-  const setWordDiff = useUi((s) => s.setWordDiff);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const setFullFileDiff = useUi((s) => s.setFullFileDiff);
-  const wrapLines = useUi((s) => s.wrapLines);
-  const setWrapLines = useUi((s) => s.setWrapLines);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const [changeIndex, setChangeIndex] = useState(-1);
   const [flashChangeIndex, setFlashChangeIndex] = useState<number | null>(null);
@@ -356,35 +351,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   return (
     <section className="flex h-full flex-col bg-transparent" aria-label={`Diff for ${target.path}`}>
       <PaneHeader>
-        <DiffViewToggle />
-        <DiffIgnoreWhitespaceToggle />
-        <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
-          <ToggleButton
-            pressed={wordDiff}
-            aria-label="Toggle word diff"
-            onClick={() => setWordDiff(!wordDiff)}
-          >
-            <WholeWord className="size-3.5" />
-          </ToggleButton>
-        </Hint>
-        <Hint
-          label={
-            textDiff && wrapUnavailable(textDiff)
-              ? 'Wrapping is off for large files to keep scrolling smooth'
-              : wrapLines
-                ? 'Lines wrapped — click for horizontal scroll'
-                : 'Wrap long lines'
-          }
-        >
-          <ToggleButton
-            pressed={wrapLines}
-            aria-label="Toggle line wrapping"
-            disabled={!!textDiff && wrapUnavailable(textDiff)}
-            onClick={() => setWrapLines(!wrapLines)}
-          >
-            <WrapText className="size-3.5" />
-          </ToggleButton>
-        </Hint>
+        <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
         <Separator orientation="vertical" className="mx-1 h-4" />
         <Hint
           label={
@@ -489,22 +456,15 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           </Fragment>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <Hint
-            label={
+          <PaneCloseButton
+            onClose={closeCenterDiff}
+            label="Close diff"
+            hint={
               <span className="flex items-center gap-1">
                 Back to graph <Kbd>Esc</Kbd>
               </span>
             }
-          >
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close diff"
-              onClick={closeCenterDiff}
-            >
-              <X className="size-4" />
-            </Button>
-          </Hint>
+          />
         </div>
       </PaneHeader>
       <PaneHeader>
@@ -540,10 +500,11 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           ))}
         {paint && <DiffFileSize oldBytes={paint.oldBytes} newBytes={paint.newBytes} />}
         {paint && !paint.isBinary && !paint.isImage && (
-          <span className="shrink-0 tabular-nums text-xs">
-            <span className="text-danger">−{paint.deletions}</span>{' '}
-            <span className="text-success">+{paint.additions}</span>
-          </span>
+          <DiffStat
+            additions={paint.additions}
+            deletions={paint.deletions}
+            className="shrink-0 text-xs"
+          />
         )}
         {blocks.length > 0 && (
           <span className="shrink-0 text-xs text-faint">
@@ -571,14 +532,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         {selectAllOverlay}
         <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {loadError ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
-              <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
-                Could not load the diff: {loadError}
-              </p>
-              <Button variant="ghost" size="sm" onClick={reload}>
-                Retry
-              </Button>
-            </div>
+            <DiffLoadError error={`Could not load the diff: ${loadError}`} onRetry={reload} />
           ) : paint ? (
             <DiffViewer
               diff={paint}

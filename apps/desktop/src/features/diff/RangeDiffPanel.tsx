@@ -1,18 +1,10 @@
 import type { CommitFileInfo, FileDiff } from '@bayon/core';
 import { filterFiles, sortFilesByPath } from '@bayon/core';
-import {
-  Button,
-  cn,
-  Hint,
-  Kbd,
-  PaneEmpty,
-  PaneHeader,
-  SearchInput,
-  Spinner,
-} from '@bayon/design-system';
+import { PaneEmpty, PaneHeader, SearchInput } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { FileText, X } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { DiffStat } from '@/components/DiffStat';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { PathTip } from '@/components/FilePathLabel';
 import {
@@ -22,7 +14,10 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
+import { ChangeSummary } from '@/components/fileStatus';
 import { ipc } from '@/core/ipc';
+import { DiffLoadError, DiffLoading, PaneCloseButton } from '@/features/diff/DiffViewChrome';
+import { DiffIgnoreWhitespaceToggle } from '@/features/diff/DiffViewToggle';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -30,44 +25,6 @@ import { useUi } from '@/features/ui/store';
 const diffPath = (diff: CommitFileInfo) => diff.path;
 
 const VIRTUAL_FILE_THRESHOLD = 200;
-
-const statusMeta: Record<
-  CommitFileInfo['status'],
-  {
-    label: string;
-    mark: string;
-    className: string;
-    tone: 'info' | 'success' | 'danger' | 'primary';
-  }
-> = {
-  modified: { label: 'modified', mark: 'M', className: 'text-info', tone: 'info' },
-  new: { label: 'added', mark: 'A', className: 'text-success', tone: 'success' },
-  deleted: { label: 'deleted', mark: 'D', className: 'text-danger', tone: 'danger' },
-  renamed: { label: 'renamed', mark: 'R', className: 'text-primary', tone: 'primary' },
-};
-
-function ChangeSummary({ diffs }: { diffs: CommitFileInfo[] }) {
-  if (diffs.length === 0) return <>No changes</>;
-  const order: CommitFileInfo['status'][] = ['modified', 'new', 'deleted', 'renamed'];
-  const parts = order
-    .map((status) => ({ status, count: diffs.filter((d) => d.status === status).length }))
-    .filter((p) => p.count > 0);
-  return (
-    <span className="flex items-center gap-x-2.5 whitespace-nowrap">
-      {parts.map(({ status, count }) => (
-        <span
-          key={status}
-          title={`${count} ${statusMeta[status].label}`}
-          aria-label={`${count} ${statusMeta[status].label}`}
-          className={cn('flex items-center gap-1 tabular-nums', statusMeta[status].className)}
-        >
-          <span className="font-mono">{statusMeta[status].mark}</span>
-          {count}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 function VirtualFileRows({
   diffs,
@@ -126,6 +83,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState('');
   const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
 
@@ -156,7 +114,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     return () => {
       cancelled = true;
     };
-  }, [path, fromOid, toOid, ignoreWhitespace]);
+  }, [path, fromOid, toOid, ignoreWhitespace, reloadKey]);
 
   const fileInfo: CommitFileInfo[] = diffs.map((d) => ({
     path: d.path,
@@ -191,10 +149,11 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           }}
           trailing={
             !diff.oldPath ? (
-              <span className="shrink-0 tabular-nums text-faint">
-                <span className="text-success">+{diff.additions}</span>{' '}
-                <span className="text-danger">−{diff.deletions}</span>
-              </span>
+              <DiffStat
+                additions={diff.additions}
+                deletions={diff.deletions}
+                className="shrink-0 text-faint"
+              />
             ) : null
           }
         />
@@ -222,10 +181,11 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           }}
           trailing={
             !diff.oldPath ? (
-              <span className="shrink-0 tabular-nums text-faint">
-                <span className="text-success">+{diff.additions}</span>{' '}
-                <span className="text-danger">−{diff.deletions}</span>
-              </span>
+              <DiffStat
+                additions={diff.additions}
+                deletions={diff.deletions}
+                className="shrink-0 text-faint"
+              />
             ) : null
           }
         />
@@ -241,35 +201,20 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           {' → '}
           {toLabel ?? toCommit?.shortOid ?? toOid.slice(0, 8)}
         </span>
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Close <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={closeRangeDiff}>
-            <X className="size-4" />
-          </Button>
-        </Hint>
+        <DiffIgnoreWhitespaceToggle />
+        <PaneCloseButton onClose={closeRangeDiff} />
       </PaneHeader>
 
       {loading ? (
-        <div className="flex h-full items-center justify-center">
-          <Spinner className="size-5" />
-        </div>
+        <DiffLoading />
       ) : error ? (
-        <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
-          <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
-            {error}
-          </p>
-        </div>
+        <DiffLoadError error={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : (
         <>
           <PaneHeader>
             <span className="text-xs font-medium">FILES {filtered.length}</span>
             <div className="flex-1" />
-            <ChangeSummary diffs={fileInfo} />
+            <ChangeSummary files={fileInfo} />
           </PaneHeader>
 
           {fileInfo.length > 0 && (

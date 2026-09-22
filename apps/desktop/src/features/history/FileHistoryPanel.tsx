@@ -27,6 +27,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
+import { DiffStat } from '@/components/DiffStat';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
 import { IssueChips, IssueText } from '@/components/IssueText';
@@ -276,10 +277,11 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
         )}
         {shown && <DiffFileSize oldBytes={shown.oldBytes} newBytes={shown.newBytes} />}
         {shown && !shown.isBinary && !shown.isImage && (
-          <span className="shrink-0 tabular-nums text-xs">
-            <span className="text-danger">−{shown.deletions}</span>{' '}
-            <span className="text-success">+{shown.additions}</span>
-          </span>
+          <DiffStat
+            additions={shown.additions}
+            deletions={shown.deletions}
+            className="shrink-0 text-xs"
+          />
         )}
         <Hint
           label={

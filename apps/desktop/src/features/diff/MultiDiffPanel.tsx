@@ -1,33 +1,16 @@
 import type { FileDiff } from '@bayon/core';
-import {
-  Button,
-  cn,
-  Hint,
-  Kbd,
-  PaneEmpty,
-  PaneHeader,
-  Separator,
-  Spinner,
-  Stepper,
-  ToggleButton,
-} from '@bayon/design-system';
-import {
-  ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  FileText,
-  WholeWord,
-  WrapText,
-  X,
-} from 'lucide-react';
+import { Button, cn, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/design-system';
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DiffStat } from '@/components/DiffStat';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { DiffOptionsToolbar } from './DiffOptionsToolbar';
+import { DiffLoadError, DiffLoading, PaneCloseButton } from './DiffViewChrome';
 import { DiffViewer } from './DiffViewer';
-import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
 import { assembleCommitPaint } from './diffPaint';
 import { fileStepHints, wrapUnavailable } from './diffShared';
 import {
@@ -136,10 +119,11 @@ function StackedFile({
             )}
           />
           <FileLabel path={diff.path} />
-          <span className="shrink-0 font-mono text-[11px] tabular-nums text-faint">
-            <span className="text-success">+{diff.additions}</span>{' '}
-            <span className="text-danger">−{diff.deletions}</span>
-          </span>
+          <DiffStat
+            additions={diff.additions}
+            deletions={diff.deletions}
+            className="shrink-0 font-mono text-[11px] text-faint"
+          />
         </button>
       </div>
       {!closed && (
@@ -162,17 +146,14 @@ function StackedFile({
 export function MultiDiffPanel({ oid }: { oid: string }) {
   const path = useRepo((s) => s.repo?.path) ?? '';
   const closeMultiDiff = useUi((s) => s.closeMultiDiff);
-  const wordDiff = useUi((s) => s.wordDiff);
-  const setWordDiff = useUi((s) => s.setWordDiff);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
-  const wrapLines = useUi((s) => s.wrapLines);
-  const setWrapLines = useUi((s) => s.setWrapLines);
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [fileIndex, setFileIndex] = useState(0);
   const [endPad, setEndPad] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const jumpRaf = useRef(0);
   const jumpingTo = useRef<number | null>(null);
@@ -201,7 +182,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
     return () => {
       cancelled = true;
     };
-  }, [path, oid, ignoreWhitespace]);
+  }, [path, oid, ignoreWhitespace, reloadKey]);
 
   const fileCount = diffs.length;
   const allCollapsed = fileCount > 0 && collapsed.size >= fileCount;
@@ -304,35 +285,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
       <PaneHeader>
         {!loading && !error && fileCount > 0 && (
           <Fragment>
-            <DiffViewToggle />
-            <DiffIgnoreWhitespaceToggle />
-            <Hint label={wordDiff ? 'Word diff on' : 'Word diff off'}>
-              <ToggleButton
-                pressed={wordDiff}
-                aria-label="Toggle word diff"
-                onClick={() => setWordDiff(!wordDiff)}
-              >
-                <WholeWord className="size-3.5" />
-              </ToggleButton>
-            </Hint>
-            <Hint
-              label={
-                currentText && wrapUnavailable(currentText)
-                  ? 'Wrapping is off for large files to keep scrolling smooth'
-                  : wrapLines
-                    ? 'Lines wrapped — click for horizontal scroll'
-                    : 'Wrap long lines'
-              }
-            >
-              <ToggleButton
-                pressed={wrapLines}
-                aria-label="Toggle line wrapping"
-                disabled={!!currentText && wrapUnavailable(currentText)}
-                onClick={() => setWrapLines(!wrapLines)}
-              >
-                <WrapText className="size-3.5" />
-              </ToggleButton>
-            </Hint>
+            <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />
             <Hint label={allCollapsed ? 'Expand all' : 'Collapse all'}>
               <Button
                 variant="ghost"
@@ -358,35 +311,14 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
           </Fragment>
         )}
         <div className="ml-auto flex items-center">
-          <Hint
-            label={
-              <span className="flex items-center gap-1">
-                Close <Kbd>Esc</Kbd>
-              </span>
-            }
-          >
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close multi-diff"
-              onClick={closeMultiDiff}
-            >
-              <X className="size-4" />
-            </Button>
-          </Hint>
+          <PaneCloseButton onClose={closeMultiDiff} label="Close multi-diff" />
         </div>
       </PaneHeader>
 
       {loading ? (
-        <div className="flex h-full items-center justify-center">
-          <Spinner className="size-5" />
-        </div>
+        <DiffLoading />
       ) : error ? (
-        <div className="flex h-full flex-col items-center justify-center gap-3 px-6">
-          <p className="max-w-md text-center text-sm text-danger [overflow-wrap:anywhere]">
-            {error}
-          </p>
-        </div>
+        <DiffLoadError error={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : diffs.length === 0 ? (
         <PaneEmpty
           icon={<FileText />}

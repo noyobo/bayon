@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { GithubIcon } from '@/components/BrandIcons';
 import { CommitBody } from '@/components/CommitBody';
+import { DiffStat } from '@/components/DiffStat';
 import { IssueText } from '@/components/IssueText';
 import { ipc, openExternal } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -95,8 +96,7 @@ function CommitHoverCard({
               {(stats.additions > 0 || stats.deletions > 0) && (
                 <>
                   {' '}
-                  <span className="text-success">+{stats.additions}</span>{' '}
-                  <span className="text-danger">−{stats.deletions}</span>
+                  <DiffStat additions={stats.additions} deletions={stats.deletions} />
                 </>
               )}
             </>

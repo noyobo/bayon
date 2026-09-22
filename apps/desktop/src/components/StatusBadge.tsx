@@ -1,22 +1,12 @@
 import { cn } from '@bayon/design-system';
-
-const MARK: Record<string, { mark: string; tone: string }> = {
-  new: { mark: 'A', tone: 'text-success' },
-  untracked: { mark: 'A', tone: 'text-success' },
-  modified: { mark: 'M', tone: 'text-warning' },
-  deleted: { mark: 'D', tone: 'text-danger' },
-  renamed: { mark: 'R', tone: 'text-info' },
-  typechange: { mark: 'T', tone: 'text-info' },
-  conflicted: { mark: '!', tone: 'text-danger' },
-};
+import { fileStatusMeta } from './fileStatus';
 
 /**
  * Bare A / M / D / R / T / ! mark, one per `FileStatusKind`. Fixed 14px box so
- * marks line up down the right edge.
+ * marks line up down the right edge. Color comes from the shared status source.
  */
 export function StatusBadge({ kind }: { kind: string | null | undefined }) {
-  if (!kind) return null;
-  const meta = MARK[kind];
+  const meta = fileStatusMeta(kind);
   if (!meta) return null;
   return (
     <span
