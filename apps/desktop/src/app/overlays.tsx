@@ -5,6 +5,7 @@ import { ManageTagsPanel } from '@/components/ManageTagsPanel';
 import { ManageWorktreesPanel } from '@/components/ManageWorktreesPanel';
 import { PanelsDialog } from '@/components/PanelsDialog';
 import { ProfilePromptHost } from '@/components/profilePrompt';
+import { PushRejectedHost } from '@/components/pushRejected';
 import { RecentReposDialog } from '@/components/RecentReposDialog';
 import { SwitchBranchPanel } from '@/components/SwitchBranchPanel';
 import { StaleLocalsHost } from '@/components/staleLocalsDialog';
@@ -19,6 +20,7 @@ export function AppOverlays() {
   return (
     <>
       <ConfirmHost />
+      <PushRejectedHost />
       <ProfilePromptHost />
       <StaleLocalsHost />
       <DeleteBranchesHost />

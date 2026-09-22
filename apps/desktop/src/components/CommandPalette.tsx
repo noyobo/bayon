@@ -894,6 +894,19 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 void pullOperation(makeContext());
               }}
             />
+            <PaletteItem
+              icon={<ArrowDownToLine />}
+              label="Pull (rebase)"
+              keywords={['pull', 'rebase']}
+              onSelect={() => {
+                if (busy) {
+                  toast.info('Pull already in progress');
+                  return;
+                }
+                close();
+                void pullOperation(makeContext(), { rebase: true, label: 'Pull (rebase)' });
+              }}
+            />
             {remotes.length > 1 &&
               remotes.map((remote) => (
                 <PaletteItem

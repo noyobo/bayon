@@ -126,13 +126,37 @@ export async function pushOperation(
     // Step 2: Select remote (explicit, else upstream-aware)
     const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);
 
-    // Step 3: Execute push
+    // Step 3: Execute push, with guided recovery on a non-fast-forward reject.
     try {
       const result = await ipc.push(path, remote, force, tags, true, branch, source);
       toastOutcome(result, `${label} complete`);
     } catch (error) {
-      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-      throw error;
+      const code = (error as { code?: string }).code;
+      const targetBranch = branch ?? branches.find((b) => !b.isRemote && b.isHead)?.name;
+      const fail = () =>
+        toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      if (code !== 'non_fast_forward' || force || !targetBranch) {
+        fail();
+        throw error;
+      }
+      // Amend/rebase of already-pushed work -> Force push; remote moved -> Pull (rebase).
+      // The dialog runs the chosen action itself so its button shows a loading
+      // spinner; the completion sound rides the toast each handler fires.
+      const { pushRejectedDialog } = await import('@/components/pushRejected');
+      const likelyRewrite = await ipc.divergedIsLocalRewrite(path, targetBranch);
+      await pushRejectedDialog({
+        branch: targetBranch,
+        likelyRewrite,
+        onForce: async () => {
+          const forced = await ipc.push(path, remote, true, tags, true, branch, source);
+          toastOutcome(forced, 'Push (force) complete');
+        },
+        onRebase: async () => {
+          const pulled = await ipc.pull(path, remote, true);
+          // User reviews the result (and resolves any conflicts) before re-pushing.
+          toastOutcome(pulled, 'Pull (rebase) complete');
+        },
+      });
     }
 
     // Step 4: Refresh state
@@ -156,7 +180,7 @@ export async function pushOperation(
  */
 export async function pullOperation(
   ctx: OperationContext,
-  options: { remote?: string; label?: string } = {},
+  options: { remote?: string; label?: string; rebase?: boolean } = {},
 ): Promise<void> {
   const { path, remotes, source } = ctx;
   const label = options.label ?? 'Pull';
@@ -167,7 +191,7 @@ export async function pullOperation(
     const remote = options.remote ?? selectRemoteForFetch(remotes);
 
     try {
-      const result = await ipc.pull(path, remote);
+      const result = await ipc.pull(path, remote, options.rebase ?? false);
       toastOutcome(result, `${label} complete`);
     } catch (error) {
       toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);

@@ -23,8 +23,8 @@ pub mod test_api {
     pub use crate::core::branch::{
         can_fast_forward, checkout_branch, cherry_pick, cherry_pick_many, create as branch_create,
         delete as branch_delete, delete_local_and_remote as branch_delete_local_and_remote,
-        list as branches, merge, rebase, rebase_commits, rebase_interactive,
-        recent as branch_recent, reset, squash_merge,
+        diverged_is_local_rewrite, list as branches, merge, rebase, rebase_commits,
+        rebase_interactive, recent as branch_recent, reset, squash_merge,
     };
     pub use crate::core::commit::{amend, commit, merge_message, revert, reword};
     pub use crate::core::conflict::{
@@ -152,6 +152,7 @@ pub fn run() {
             commands::commit_reword,
             commands::merge_message,
             commands::merge_can_ff,
+            commands::branch_diverged_is_local_rewrite,
             commands::commit_revert,
             commands::history_list,
             commands::history_unpushed,

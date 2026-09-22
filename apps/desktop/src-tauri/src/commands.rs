@@ -395,6 +395,11 @@ pub async fn merge_can_ff(path: String, target: String, source: String) -> AppRe
 }
 
 #[tauri::command]
+pub async fn branch_diverged_is_local_rewrite(path: String, branch: String) -> AppResult<bool> {
+    blocking(move || branch::diverged_is_local_rewrite(&path, &branch)).await
+}
+
+#[tauri::command]
 pub async fn commit_revert(path: String, oid: String) -> AppResult<OpOutcome> {
     blocking(move || commit::revert(&path, &oid)).await
 }
@@ -617,8 +622,8 @@ pub async fn remote_fetch(
 }
 
 #[tauri::command]
-pub async fn remote_pull(path: String, remote: String) -> AppResult<OpOutcome> {
-    blocking(move || remote::pull(&path, &remote)).await
+pub async fn remote_pull(path: String, remote: String, rebase: bool) -> AppResult<OpOutcome> {
+    blocking(move || remote::pull(&path, &remote, rebase)).await
 }
 
 #[tauri::command]

@@ -665,9 +665,16 @@ fn apply_pull_policy(
     }
 }
 
-pub fn pull(path: &str, remote_name: &str) -> AppResult<OpOutcome> {
+pub fn pull(path: &str, remote_name: &str, rebase: bool) -> AppResult<OpOutcome> {
     let mut repo = super::repo::open(path)?;
-    let policy = PullPolicy::from_config(&repo)?;
+    let mut policy = PullPolicy::from_config(&repo)?;
+    // Explicit "Pull (rebase)" overrides config; rebase also enables autostash so
+    // a dirty tree does not block the replay (matches `git pull --rebase`).
+    if rebase {
+        policy.rebase = true;
+        policy.ff_only = false;
+        policy.autostash = true;
+    }
     let stash = AutoStash::create_if_needed(&mut repo, policy.autostash)?;
     drop(repo);
 

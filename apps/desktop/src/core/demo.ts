@@ -684,11 +684,14 @@ export function demoPush(
   const info = demoBranches.find((b) => !b.isRemote && b.name === head);
   const ref = demoRefState(path, head);
   if (info?.upstream && ref.ahead > 0 && ref.behind > 0 && !opts.force) {
-    // Mirror libgit2's rejection so the "Force push required" cue means something.
-    throw new Error(
+    // Mirror libgit2's NotFastForward rejection, including the `code` the real
+    // IPC surfaces, so the guided recovery dialog fires in demo mode too.
+    const rejected = new Error(
       'Updates were rejected because the remote contains work you do not have locally. ' +
         'Fetch and integrate the remote changes, or use Force push to overwrite.',
-    );
+    ) as Error & { code: string };
+    rejected.code = 'non_fast_forward';
+    throw rejected;
   }
   if (ref.ahead === 0 && !opts.force) {
     return { status: 'up_to_date', message: `${head} is already up to date (demo)` };
@@ -703,14 +706,28 @@ export function demoPush(
 /** Demo Pull: integrate the remote — the branch is no longer behind.
  *  ponytail: skips the merge commit a real diverged pull would add (ahead+1);
  *  upgrade by bumping ahead when ref.behind > 0 && ref.ahead > 0 if a test needs it. */
-export function demoPull(path: string, remote: string, branch?: string): DemoOutcome {
-  const head = branch ?? demoHead(path);
+export function demoPull(
+  path: string,
+  remote: string,
+  opts: { rebase?: boolean } = {},
+): DemoOutcome {
+  const head = demoHead(path);
   const ref = demoRefState(path, head);
   if (ref.behind === 0) {
     return { status: 'up_to_date', message: `${head} is already up to date (demo)` };
   }
   demoWorld(path).divergence.set(head, { ahead: ref.ahead, behind: 0 });
-  return { status: 'ok', message: `Pulled ${remote}/${head} (demo)` };
+  const how = opts.rebase ? ' (rebase)' : '';
+  return { status: 'ok', message: `Pulled ${remote}/${head}${how} (demo)` };
+}
+
+/** Demo detection for a rejected push: a diverged branch reads as our own
+ *  amend/rebase of already-pushed work, so the recovery dialog leads with Force
+ *  push. Mirrors the amend-after-push shape DEMO_DIVERGED_CLEAN_PATH sets up. */
+export function demoDivergedIsLocalRewrite(path: string, branch?: string): boolean {
+  const head = branch ?? demoHead(path);
+  const ref = demoRefState(path, head);
+  return ref.ahead > 0 && ref.behind > 0;
 }
 
 export function demoFetchedAt(path: string): number {
@@ -3495,7 +3512,7 @@ export function drawGraph(rows: Row[]) {
 // Seed after demoConflictContent is defined (drawGraph + laneColors bodies above).
 seedDemoConflicts();
 
-const demoPull = (
+const demoPullRequest = (
   number: number,
   title: string,
   branch: string,
@@ -3531,7 +3548,7 @@ export function demoForgeResponse(request: HttpRequest): HttpResponse {
     return {
       status: 201,
       body: JSON.stringify(
-        demoPull(
+        demoPullRequest(
           99,
           payload.title ?? 'New pull request',
           payload.head ?? 'feature/demo',
@@ -3577,7 +3594,7 @@ export function demoForgeResponse(request: HttpRequest): HttpResponse {
     return {
       status: 200,
       body: JSON.stringify([
-        demoPull(
+        demoPullRequest(
           12,
           'feat(diff): side-by-side word diff polish',
           'feature/diff-viewer',
@@ -3585,8 +3602,22 @@ export function demoForgeResponse(request: HttpRequest): HttpResponse {
           false,
           false,
         ),
-        demoPull(11, 'fix(stash): apply race on fast repos', 'fix/stash-race', 'maly', true, false),
-        demoPull(9, 'docs: translate first-launch guide', 'docs/khmer-guide', 'sokha', false, true),
+        demoPullRequest(
+          11,
+          'fix(stash): apply race on fast repos',
+          'fix/stash-race',
+          'maly',
+          true,
+          false,
+        ),
+        demoPullRequest(
+          9,
+          'docs: translate first-launch guide',
+          'docs/khmer-guide',
+          'sokha',
+          false,
+          true,
+        ),
       ]),
     };
   }

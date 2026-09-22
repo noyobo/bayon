@@ -3289,7 +3289,7 @@ fn pull_respects_pull_rebase_config() {
 
     core::set_config(Some(local.path()), "pull.rebase", "true", false).unwrap();
 
-    let outcome = core::pull(local.path(), "origin").unwrap();
+    let outcome = core::pull(local.path(), "origin", false).unwrap();
     assert_eq!(outcome.status, "ok");
 
     let query = core::HistoryQuery {
@@ -3348,7 +3348,7 @@ fn pull_respects_pull_ff_only_config() {
 
     core::set_config(Some(local.path()), "pull.ff", "only", false).unwrap();
 
-    let err = core::pull(local.path(), "origin").unwrap_err();
+    let err = core::pull(local.path(), "origin", false).unwrap_err();
     assert!(err.to_string().contains("Cannot fast-forward"));
 }
 
@@ -3392,7 +3392,7 @@ fn pull_with_rebase_autostash_stashes_and_restores() {
     core::set_config(Some(local.path()), "pull.rebase", "true", false).unwrap();
     core::set_config(Some(local.path()), "rebase.autostash", "true", false).unwrap();
 
-    let outcome = core::pull(local.path(), "origin").unwrap();
+    let outcome = core::pull(local.path(), "origin", false).unwrap();
     assert_eq!(outcome.status, "ok");
 
     assert_eq!(local.read("work.txt"), "uncommitted work\n");
@@ -3416,10 +3416,153 @@ fn pull_restores_autostash_when_fetch_fails() {
     core::set_config(Some(local.path()), "pull.rebase", "true", false).unwrap();
     core::set_config(Some(local.path()), "rebase.autostash", "true", false).unwrap();
 
-    core::pull(local.path(), "origin").unwrap_err();
+    core::pull(local.path(), "origin", false).unwrap_err();
 
     assert_eq!(local.read("a.txt"), "local work\n");
     assert!(core::stash_list(local.path()).unwrap().is_empty());
+}
+
+#[test]
+fn pull_rebase_flag_overrides_missing_config() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    let base = commit_all(&local, "initial");
+
+    let remote = TempRepo::bare_clone(&local);
+    git()
+        .args(["remote", "add", "origin", remote.path()])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+    git()
+        .args(["push", "-u", "origin", "master"])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+
+    let other = TempRepo::new();
+    std::fs::remove_dir_all(&other.dir).unwrap();
+    git()
+        .args(["clone", remote.path(), other.path()])
+        .output()
+        .unwrap();
+    other.write("remote.txt", "remote change\n");
+    git().args(["-C", other.path(), "add", "."]).output().unwrap();
+    git()
+        .args(["-C", other.path(), "commit", "-m", "remote"])
+        .output()
+        .unwrap();
+    git().args(["-C", other.path(), "push"]).output().unwrap();
+
+    local.write("local.txt", "local change\n");
+    commit_all(&local, "local");
+
+    // No pull.rebase in config — the explicit flag must still rebase (linear
+    // history: local replayed on top of remote, no merge commit).
+    let outcome = core::pull(local.path(), "origin", true).unwrap();
+    assert_eq!(outcome.status, "ok");
+
+    let page = core::history(
+        local.path(),
+        core::HistoryQuery {
+            skip: 0,
+            limit: 100,
+            search: None,
+            author: None,
+            refs: Vec::new(),
+        },
+    )
+    .unwrap();
+    assert_eq!(page.commits.len(), 3);
+    assert_eq!(page.commits[0].summary, "local");
+    assert_eq!(page.commits[1].summary, "remote");
+    assert_eq!(page.commits[2].summary, "initial");
+    assert_eq!(page.commits[0].parents, vec![page.commits[1].oid.clone()]);
+    assert_eq!(page.commits[1].parents, vec![base]);
+}
+
+#[test]
+fn diverged_is_local_rewrite_true_after_amending_a_pushed_commit() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+    local.write("b.txt", "feature\n");
+    commit_all(&local, "feature");
+
+    let remote = TempRepo::bare_clone(&local);
+    git()
+        .args(["remote", "add", "origin", remote.path()])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+    git()
+        .args(["push", "-u", "origin", "master"])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+
+    // Amend the already-pushed tip: local tip and origin/master now diverge, and
+    // the upstream-only commit is committed by us -> looks like our own rewrite.
+    local.write("b.txt", "feature v2\n");
+    core::stage_all(local.path()).unwrap();
+    core::amend(local.path(), Some("feature amended"), false).unwrap();
+
+    assert!(core::diverged_is_local_rewrite(local.path(), "master").unwrap());
+}
+
+#[test]
+fn diverged_is_local_rewrite_false_when_upstream_has_others_work() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+
+    let remote = TempRepo::bare_clone(&local);
+    git()
+        .args(["remote", "add", "origin", remote.path()])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+    git()
+        .args(["push", "-u", "origin", "master"])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+
+    let other = TempRepo::new();
+    std::fs::remove_dir_all(&other.dir).unwrap();
+    git()
+        .args(["clone", remote.path(), other.path()])
+        .output()
+        .unwrap();
+    other.write("remote.txt", "remote change\n");
+    git().args(["-C", other.path(), "add", "."]).output().unwrap();
+    // Commit as a teammate. GIT_*_EMAIL env vars override repo config, so the
+    // identity must be set on this command, not via `git()` (which forces us).
+    Command::new("git")
+        .env("GIT_AUTHOR_NAME", "Teammate")
+        .env("GIT_AUTHOR_EMAIL", "teammate@elsewhere.dev")
+        .env("GIT_COMMITTER_NAME", "Teammate")
+        .env("GIT_COMMITTER_EMAIL", "teammate@elsewhere.dev")
+        .args(["-C", other.path(), "commit", "-m", "teammate"])
+        .output()
+        .unwrap();
+    git().args(["-C", other.path(), "push"]).output().unwrap();
+
+    // Our own local commit, plus fetch so origin/master advances to the teammate
+    // commit: diverged, but the upstream-only commit is not ours -> not a rewrite.
+    local.write("local.txt", "local change\n");
+    commit_all(&local, "local");
+    core::fetch(local.path(), "origin", false, false).unwrap();
+
+    assert!(!core::diverged_is_local_rewrite(local.path(), "master").unwrap());
+}
+
+#[test]
+fn diverged_is_local_rewrite_false_without_upstream() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "initial\n");
+    commit_all(&repo, "initial");
+    assert!(!core::diverged_is_local_rewrite(repo.path(), "master").unwrap());
 }
 
 #[test]
@@ -3461,7 +3604,7 @@ fn pull_keeps_autostash_when_restore_conflicts() {
     core::set_config(Some(local.path()), "pull.rebase", "true", false).unwrap();
     core::set_config(Some(local.path()), "rebase.autostash", "true", false).unwrap();
 
-    let error = core::pull(local.path(), "origin").unwrap_err();
+    let error = core::pull(local.path(), "origin", false).unwrap_err();
 
     assert!(error.to_string().contains("kept for manual recovery"));
     assert_eq!(core::stash_list(local.path()).unwrap().len(), 1);

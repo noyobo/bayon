@@ -288,6 +288,52 @@ pub fn can_fast_forward(path: &str, target: &str, source: &str) -> AppResult<boo
     Ok(target_unique == 0 && source_unique > 0)
 }
 
+/// Heuristic for "you rewrote commits you'd already pushed" (amend / rebase), so
+/// a rejected push should offer Force push rather than Pull. True when `branch`
+/// is diverged from its upstream and every commit the upstream has that we don't
+/// (`branch..upstream`) is committed by the current `user.email`.
+///
+/// ponytail: committer-email heuristic — a teammate who shares your email would
+/// read as a rewrite. Safe because the caller's Force push is force-with-lease
+/// guarded (`push()` rejects when the advertised tip has moved unexpectedly).
+pub fn diverged_is_local_rewrite(path: &str, branch: &str) -> AppResult<bool> {
+    let repo = super::repo::open(path)?;
+    let local = repo.find_branch(branch, git2::BranchType::Local)?;
+    let Some(head_oid) = local.get().target() else {
+        return Ok(false);
+    };
+    let Ok(upstream) = local.upstream() else {
+        return Ok(false);
+    };
+    let Some(up_oid) = upstream.get().target() else {
+        return Ok(false);
+    };
+    let (ahead, behind) = repo.graph_ahead_behind(head_oid, up_oid)?;
+    if ahead == 0 || behind == 0 {
+        return Ok(false);
+    }
+    let my_email = repo
+        .config()?
+        .get_string("user.email")
+        .ok()
+        .filter(|email| !email.is_empty());
+    let Some(my_email) = my_email else {
+        return Ok(false);
+    };
+    let mut walk = repo.revwalk()?;
+    walk.push(up_oid)?;
+    walk.hide(head_oid)?;
+    for oid in walk {
+        let commit = repo.find_commit(oid?)?;
+        let committer = commit.committer();
+        match committer.email() {
+            Some(email) if email == my_email => {}
+            _ => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
 fn fast_forward_and_checkout(
     repo: &Repository,
     local_name: &str,

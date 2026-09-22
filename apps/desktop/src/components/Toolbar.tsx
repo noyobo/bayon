@@ -470,23 +470,33 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           void pullOperation(makeContext());
         }}
         menu={
-          remotes.length > 1 ? (
-            <Fragment>
-              {remotes.map((remote) => (
-                <DropdownMenuItem
-                  key={remote.name}
-                  onClick={() => {
-                    void pullOperation(makeContext(), {
-                      remote: remote.name,
-                      label: `Pull from ${remote.name}`,
-                    });
-                  }}
-                >
-                  Pull from {remote.name}
-                </DropdownMenuItem>
-              ))}
-            </Fragment>
-          ) : undefined
+          <Fragment>
+            <DropdownMenuItem
+              onClick={() => {
+                void pullOperation(makeContext(), { rebase: true, label: 'Pull (rebase)' });
+              }}
+            >
+              Pull (rebase)
+            </DropdownMenuItem>
+            {remotes.length > 1 && (
+              <Fragment>
+                <DropdownMenuSeparator />
+                {remotes.map((remote) => (
+                  <DropdownMenuItem
+                    key={remote.name}
+                    onClick={() => {
+                      void pullOperation(makeContext(), {
+                        remote: remote.name,
+                        label: `Pull from ${remote.name}`,
+                      });
+                    }}
+                  >
+                    Pull from {remote.name}
+                  </DropdownMenuItem>
+                ))}
+              </Fragment>
+            )}
+          </Fragment>
         }
       >
         {busy?.startsWith('Pull') ? <Spinner /> : <ArrowDownToLine />}

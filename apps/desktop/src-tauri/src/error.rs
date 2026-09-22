@@ -53,7 +53,18 @@ impl AppError {
                           The token is usually missing a write scope, or the account has no \
                           write access to this repository."
                 .to_string(),
-            _ => self.to_string(),
+            _ => {
+                if let AppError::Git(e) = self {
+                    if e.code() == git2::ErrorCode::NotFastForward {
+                        return "The remote has commits your branch doesn't. If you amended or \
+                                rebased commits you already pushed, use Force push to update the \
+                                remote. If someone else pushed new work, Pull (rebase) first, then \
+                                push."
+                            .to_string();
+                    }
+                }
+                self.to_string()
+            }
         }
     }
 
@@ -156,6 +167,19 @@ mod tests {
             "denied",
         ));
         assert_eq!(denied.code(), "io");
+    }
+
+    #[test]
+    fn non_fast_forward_pushes_explain_force_vs_pull() {
+        let error = AppError::Git(git2::Error::new(
+            git2::ErrorCode::NotFastForward,
+            git2::ErrorClass::Reference,
+            "cannot push non-fastforwardable reference",
+        ));
+        assert_eq!(error.code(), "non_fast_forward");
+        assert!(error.message().contains("Force push"));
+        assert!(error.message().contains("Pull (rebase)"));
+        assert!(!error.message().contains("non-fastforwardable"));
     }
 
     #[test]

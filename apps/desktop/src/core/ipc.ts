@@ -581,6 +581,10 @@ export const ipc = {
     if (!isTauri()) return demo.demoMergeCanFastForward(target, source);
     return invoke('merge_can_ff', { path, target, source });
   },
+  async divergedIsLocalRewrite(path: string, branch: string): Promise<boolean> {
+    if (!isTauri()) return demo.demoDivergedIsLocalRewrite(path, branch);
+    return invoke('branch_diverged_is_local_rewrite', { path, branch });
+  },
   async rebase(path: string, upstream: string): Promise<OpOutcome> {
     if (!isTauri()) return { status: 'ok', message: `Rebased onto ${upstream} (demo)` };
     return invoke('branch_rebase', { path, upstream });
@@ -665,13 +669,13 @@ export const ipc = {
     noteFetched(path);
     return result;
   },
-  async pull(path: string, remote: string): Promise<OpOutcome> {
+  async pull(path: string, remote: string, rebase = false): Promise<OpOutcome> {
     let result: OpOutcome;
     if (!isTauri()) {
       await delay(400);
-      result = demo.demoPull(path, remote);
+      result = demo.demoPull(path, remote, { rebase });
     } else {
-      result = await invoke<OpOutcome>('remote_pull', { path, remote });
+      result = await invoke<OpOutcome>('remote_pull', { path, remote, rebase });
     }
     noteFetched(path);
     return result;
