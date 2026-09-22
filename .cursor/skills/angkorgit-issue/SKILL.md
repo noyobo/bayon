@@ -31,7 +31,7 @@ gh issue list --repo cheat2001/angkorgit --state all --search "KEYWORDS"
 gh search issues --repo cheat2001/angkorgit KEYWORDS
 ```
 
-2. Read their issue templates and CONTRIBUTING if present (`gh api repos/cheat2001/angkorgit/contents/.github/ISSUE_TEMPLATE`). Match labels / template fields if they exist; still keep the four sections below.
+2. Read their issue templates and CONTRIBUTING if present (`gh api repos/cheat2001/angkorgit/contents/.github/ISSUE_TEMPLATE`). Match labels / template fields if they exist; still keep the four sections below. Their `bug_report.yml` form has no field for options / verification / questions — do **not** collapse into it. Keep the four sections, but front-load the form's required facts (**version, OS, error text, repro**) as scannable lines at the top of section 1 so a maintainer used to the form is not missing them. Form fields are not enforced by `gh issue create --body`.
 3. Confirm we actually **tried** something. "We thought about X" is not a verification.
 
 ## Body (required order)

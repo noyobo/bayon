@@ -61,6 +61,7 @@ Conflicts are a status. Real failures (missing repo, invalid oid) stay `AppError
 
 - Use crate `test_api` (`use bayon_lib::test_api as core`), not git CLI for the behavior under test.
 - `TempRepo::new()` inits a real repo and forces branch `master` (CI `init.defaultBranch` may be `main`).
+- Git's own identity env vars (`GIT_AUTHOR/COMMITTER_NAME/EMAIL`) outrank repo config — precedence is `git -c …` > env > `.git/config` > global. The `git()` helper sets `GIT_*_EMAIL=test@bayon.dev`, so `core::set_config(user.email)` will **not** change the committer. To commit as someone else (e.g. exercising an author/committer heuristic), set `GIT_*_EMAIL` on that one `Command` (or `git -c user.email=…`), not through `git()`.
 - Cover the new fn: happy path + one failure/edge (missing file, conflicts, empty).
 - Run: `cd apps/desktop/src-tauri && cargo test`
 

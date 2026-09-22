@@ -41,6 +41,7 @@ async fileBlame(path: string, file: string, rev?: string | null): Promise<FileBl
 - `isTauri()` false → `demo.ts` synthetic data (Playwright + `bun run dev`)
 - Repo-shaped UI needs a fixture in `demo.ts`. Remotes: `origin` (https) + `upstream` (ssh). Issue links / chips: HEAD summary `(#68)` and a body with `Fixes #12`. Large diffs: the Yarn delete commit. Recents: `bayon` 2↑0↓, `temple-ui` 4↑0↓, `notes` 0↑0↓ (clean, openable), `api-gateway` folder-missing (no git snapshot). Conflicts: seeded `merge` state + conflicted status rows (Abort clears). Stage/discard mutate status. Image/binary paths + multi-file `demoCommitDiff` (side-lane stack uses `demoStatusDiff`, not one cloned hunk). See workflow skill demo table and MultiDiff contract.
 - Command name = Rust fn name (`file_blame`)
+- `demo.ts` module-scope names must be unique: `bun test` parses the whole file and **rejects a duplicate declaration** even though rspack (`bun run dev`) tolerates it. PR/forge fixture builders are `demoPullRequest` etc. — never collide with network stubs like `demoPull`.
 - Args camelCase, match `#[tauri::command]` params (`path`, `file`, `rev`)
 - Pausable git ops return `OpOutcome` (`ok` | `conflicts` | `up_to_date` | `fast_forward`), not thrown errors. Surface with existing `toastOutcome()` from `@/shared/toastOutcome`
 
