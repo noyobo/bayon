@@ -31,7 +31,7 @@ export function stackedIndexAt(
   let y = 0;
   let current = 0;
   for (let i = 0; i < heights.length; i++) {
-    if (y > scrollTop + 1) break;
+    if (y > scrollTop) break;
     current = i;
     y += heights[i] + gap;
   }

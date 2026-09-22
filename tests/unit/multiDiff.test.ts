@@ -48,7 +48,7 @@ describe('MultiDiff', () => {
     expect(layout).toContain("multiDiff ? ['graph', 'diff']");
     expect(inspector).not.toContain('Changes are in MultiDiff');
     expect(inspector).not.toContain('inMultiDiff');
-    expect(panel).toContain('.diffCommit(path, oid)');
+    expect(panel).toContain('.diffCommit(path, oid,');
     expect(panel).toContain('<DiffViewer');
     expect(panel).toContain('Previous file');
     expect(panel).toContain('Next file');

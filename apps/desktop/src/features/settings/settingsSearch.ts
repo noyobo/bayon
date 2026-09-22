@@ -190,9 +190,12 @@ export function firstSettingsHit(
     (item) => item.section === section.id && filter.showCard(item.id),
   );
   if (matchesSettingsSearch(section.label, filter.terms)) return inSection[0]?.id ?? null;
-  const own = inSection.find((item) =>
-    matchesSettingsSearch(`${item.title} ${item.keywords ?? ''}`, filter.terms),
-  );
+  // A title beats a keyword: "ssh" is the SSH card, not Forge hosts listing it.
+  const own =
+    inSection.find((item) => matchesSettingsSearch(item.title, filter.terms)) ??
+    inSection.find((item) =>
+      matchesSettingsSearch(`${item.title} ${item.keywords ?? ''}`, filter.terms),
+    );
   return own?.id ?? inSection[0]?.id ?? null;
 }
 
@@ -209,9 +212,9 @@ export function filterSettings(query: string, sections: SettingsSectionMeta[]): 
 
   const sectionHit = new Set<SettingsSectionId>();
   for (const section of sections) {
-    if (matchesSettingsSearch(`${section.label} ${section.description}`, terms)) {
-      sectionHit.add(section.id);
-    }
+    // Label only. A description enumerates the cards below it, so matching one
+    // would keep the whole section when the query names a single card.
+    if (matchesSettingsSearch(section.label, terms)) sectionHit.add(section.id);
   }
 
   const cardHit = new Set<string>();

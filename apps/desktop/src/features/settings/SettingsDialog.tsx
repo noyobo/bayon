@@ -1412,6 +1412,18 @@ export function SettingsDialog() {
                     />
 
                     <SettingCard
+                      settingId="sound-feedback"
+                      title="Sound feedback"
+                      description="Play the system sound for copy, delete, discard, and finished operations"
+                      action={
+                        <Switch
+                          checked={settings.soundFeedback}
+                          onCheckedChange={settings.setSoundFeedback}
+                        />
+                      }
+                    />
+
+                    <SettingCard
                       settingId="commit-box"
                       title="Commit box"
                       description="Show the summary, description, and commit actions at the bottom of Working Copy. When off, use ⌘K → Commit box… or the WIP message button."
