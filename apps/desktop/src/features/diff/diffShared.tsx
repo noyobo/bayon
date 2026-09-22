@@ -6,6 +6,7 @@ export { pairHunkLines } from '@bayon/core';
 
 import { cn, Kbd } from '@bayon/design-system';
 import {
+  COMMENT_STATE_LINE_CAP,
   displayLineContent,
   highlightLineState,
   MAX_HIGHLIGHT_LENGTH,
@@ -48,7 +49,6 @@ export function wrapUnavailable(diff: FileDiff): boolean {
   return false;
 }
 
-const COMMENT_STATE_LINE_CAP = 8000;
 const commentStates = new WeakMap<DiffLine, boolean>();
 const preparedDiffs = new WeakMap<FileDiff, string | null>();
 
@@ -84,10 +84,10 @@ export function prepareCommentStates(diff: FileDiff, language: string | null): v
 
 export const startsInComment = (line: DiffLine): boolean => commentStates.get(line) ?? false;
 
-function segmentsToHtml(
+export function segmentsToHtml(
   segments: WordSegment[],
   language: string | null,
-  side: 'old' | 'new',
+  changedClass: string,
   inComment: boolean,
 ): string {
   let state = inComment;
@@ -96,8 +96,7 @@ function segmentsToHtml(
       const highlighted = highlightLineState(seg.text, language, state);
       state = highlighted.endsInComment;
       if (seg.kind === 'equal') return highlighted.html;
-      const cls = side === 'old' ? 'bg-diff-del/40 rounded-sm' : 'bg-diff-add/40 rounded-sm';
-      return `<span class="${cls}">${highlighted.html}</span>`;
+      return `<span class="${changedClass}">${highlighted.html}</span>`;
     })
     .join('');
 }
@@ -161,7 +160,12 @@ export function CodeLine({
         const start = shown.indexOf(paint);
         if (start >= 0) segs = sliceSegments(segs, start, paint.length);
       }
-      return segmentsToHtml(segs, language, side, inComment);
+      return segmentsToHtml(
+        segs,
+        language,
+        side === 'old' ? 'bg-diff-del/40 rounded-sm' : 'bg-diff-add/40 rounded-sm',
+        inComment,
+      );
     }
     return highlightLineState(source, language, inComment).html;
   })();

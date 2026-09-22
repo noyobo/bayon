@@ -3238,6 +3238,18 @@ export function laneLabel(lane: Lane): string {
 >>>>>>> feature/lane-colors
 }
 
+export function lanePalette(name: string): string[] {
+  const base = paletteFor(name);
+<<<<<<< HEAD
+  const unique = [...new Set(base)];
+  if (unique.length === 0) return [FALLBACK];
+  return unique;
+=======
+  const unique = [...new Set(base)];
+  return unique;
+>>>>>>> feature/lane-colors
+}
+
 export const defaultPalette = paletteFor('angkor-dusk');
 `;
 

@@ -23,7 +23,30 @@ export interface ConflictBlock {
 
 export type Resolution = 'unresolved' | 'current' | 'incoming' | 'both' | 'manual';
 
+export type ConflictSide = 'current' | 'incoming';
+
 export type Block = TextBlock | ConflictBlock;
+
+/** One line taken from one side of a conflict. `line` is -1 for a side with no lines. */
+export interface ConflictPick {
+  side: ConflictSide;
+  line: number;
+}
+
+/**
+ * Order picks by the side that was taken first, keeping file order within a side.
+ *
+ * Callers push onto an already-normalized array, so `picks[0].side` is the side that
+ * leads, and taking `incoming` before `current` writes incoming first — VS Code's
+ * merge editor works the same way, and shows the order back as "incoming + current".
+ * Dropping every pick of the leading side promotes the other one.
+ */
+export function normalizePicks(picks: readonly ConflictPick[]): ConflictPick[] {
+  const first = picks[0]?.side;
+  return [...picks].sort((x, y) =>
+    x.side === y.side ? x.line - y.line : x.side === first ? -1 : 1,
+  );
+}
 
 const OPEN_MARKER = /^<{7}(?: |\r?$)/;
 const BASE_MARKER = /^\|{7}(?: |\r?$)/;

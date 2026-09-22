@@ -2,27 +2,29 @@ import {
   aiCapabilities,
   type Block,
   type ConflictBlock,
+  normalizePicks,
+  type ConflictPick as Pick,
+  pairSides,
   parseConflicts,
   type RepoState,
+  type ConflictSide as Side,
   serializeResolution,
+  wordDiff,
 } from '@bayon/core';
-import { Badge, Button, Checkbox, cn, Hint, Kbd, Logo, Spinner } from '@bayon/design-system';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { motion } from 'framer-motion';
 import {
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  GitMerge,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Sparkles,
-  X,
-} from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+  Badge,
+  Button,
+  Checkbox,
+  cn,
+  Hint,
+  Kbd,
+  Logo,
+  Spinner,
+  Stepper,
+} from '@bayon/design-system';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { Check, GitMerge, Pencil, Plus, RotateCcw, Sparkles, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
@@ -32,18 +34,17 @@ import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
+import { segmentsToHtml } from '@/features/diff/diffShared';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { ReducedMotion } from '@/shared/reducedMotion';
+import {
+  commentStates,
+  highlightLineState,
+  languageOf,
+  MAX_HIGHLIGHT_LENGTH,
+} from '@/shared/highlight';
 import { basename, modKey } from '@/shared/utils';
-
-type Side = 'current' | 'incoming';
-
-interface Pick {
-  side: Side;
-  line: number;
-}
 
 const EMPTY_SIDE = -1;
 const VIRTUAL_THRESHOLD = 1500;
@@ -53,7 +54,18 @@ const CONFLICT_ROW_HEIGHT = 24;
 type PaneRow =
   | { kind: 'text'; block: number; text: string; li: number }
   | { kind: 'header'; block: number }
-  | { kind: 'conflict'; block: number; li: number; last: boolean };
+  | {
+      kind: 'conflict';
+      block: number;
+      /** Index into `block.current`, or null where Current has no line on this row. */
+      a: number | null;
+      /** Index into `block.incoming`, or null where Incoming has no line on this row. */
+      b: number | null;
+      first: boolean;
+      last: boolean;
+    };
+
+type ConflictPaneRow = Extract<PaneRow, { kind: 'conflict' }>;
 
 interface SideStart {
   a: number;
@@ -100,12 +112,6 @@ function editSaveLines(edit: string, crlf: boolean): string[] {
   return crlf ? lines.map((line) => `${line}\r`) : lines;
 }
 
-function normalizePicks(picks: Pick[]): Pick[] {
-  return [...picks].sort((x, y) =>
-    x.side === y.side ? x.line - y.line : x.side === 'current' ? -1 : 1,
-  );
-}
-
 function buildPaneRows(blocks: Block[] | null): {
   rows: PaneRow[];
   blockStart: Map<number, number>;
@@ -127,10 +133,19 @@ function buildPaneRows(blocks: Block[] | null): {
       return;
     }
     rows.push({ kind: 'header', block });
-    const count = Math.max(blk.current.length || 1, blk.incoming.length || 1);
-    for (let li = 0; li < count; li += 1) {
-      rows.push({ kind: 'conflict', block, li, last: li === count - 1 });
-    }
+    const pairs = pairSides(blk.current, blk.incoming);
+    // Both sides empty still needs one row to host the "deletes this section" control.
+    if (pairs.length === 0) pairs.push({ a: null, b: null });
+    pairs.forEach((pair, li) =>
+      rows.push({
+        kind: 'conflict',
+        block,
+        a: pair.a,
+        b: pair.b,
+        first: li === 0,
+        last: li === pairs.length - 1,
+      }),
+    );
     a += blk.current.length;
     b += blk.incoming.length;
   });
@@ -139,6 +154,19 @@ function buildPaneRows(blocks: Block[] | null): {
 
 function gutterWidth(lastLine: number): number {
   return Math.max(36, String(lastLine).length * 7 + 14);
+}
+
+/** One rendered code line. `html` comes from highlight.js, which escapes its input. */
+function CodeText({ html, className }: { html: string; className?: string }) {
+  return (
+    <pre
+      className={cn(
+        'min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5',
+        className,
+      )}
+      dangerouslySetInnerHTML={{ __html: html || ' ' }}
+    />
+  );
 }
 
 function LineNo({ n }: { n: number | null }) {
@@ -165,7 +193,7 @@ function useOffsetTop(ref: React.RefObject<HTMLDivElement>): number {
 function sideLabel(block: ConflictBlock, side: Side, headBranch: string | null): string {
   const raw = side === 'current' ? block.currentLabel : block.incomingLabel;
   if (side === 'current' && (raw === 'HEAD' || raw === '') && headBranch) return headBranch;
-  return raw || (side === 'current' ? 'current' : 'incoming');
+  return raw || (side === 'current' ? 'Current' : 'Incoming');
 }
 
 function sideHint(state: RepoState | undefined, side: Side): string {
@@ -206,6 +234,7 @@ export function ConflictResolver({
   const repo = useRepo((s) => s.repo);
   const conflicts = useRepo((s) => s.conflicts);
   const openConflict = useUi((s) => s.openConflict);
+  const useWord = useUi((s) => s.wordDiff);
   const overlayRef = useRef<HTMLDivElement>(null!);
   useEffect(() => {
     overlayRef.current?.focus({ preventScroll: true });
@@ -266,12 +295,13 @@ export function ConflictResolver({
     };
   }, [path, file, openConflict]);
 
-  const conflictIndices = blocks
-    ? blocks.flatMap((b, i) => (b.kind === 'conflict' ? [i] : []))
-    : [];
-  const paneModel = buildPaneRows(blocks);
+  const conflictIndices = useMemo(
+    () => (blocks ? blocks.flatMap((b, i) => (b.kind === 'conflict' ? [i] : [])) : []),
+    [blocks],
+  );
+  const paneModel = useMemo(() => buildPaneRows(blocks), [blocks]);
   const virtualized = paneModel.rows.length > VIRTUAL_THRESHOLD;
-  const outputStarts = (() => {
+  const outputStarts = useMemo(() => {
     const starts = new Map<number, number>();
     let n = 1;
     (blocks ?? []).forEach((block, index) => {
@@ -297,9 +327,9 @@ export function ConflictResolver({
       n += blockPicks.filter((p) => p.line !== EMPTY_SIDE).length;
     });
     return starts;
-  })();
+  }, [blocks, picks, blockEdits, editingBlock, editDraft]);
 
-  const outputModel = (() => {
+  const outputModel = useMemo(() => {
     const rows: OutputRow[] = [];
     const blockRow = new Map<number, number>();
     if (!blocks) return { rows, blockRow };
@@ -371,7 +401,38 @@ export function ConflictResolver({
       );
     });
     return { rows, blockRow };
-  })();
+  }, [blocks, outputStarts, picks, blockEdits, editingBlock]);
+
+  const language = useMemo(() => languageOf(file), [file]);
+
+  /**
+   * Block comments run across lines, so each side of the file needs its own walk:
+   * A replays the text blocks plus `current`, B the text blocks plus `incoming`.
+   * Indices line up with `paneModel.lineStart`, which counts the same way.
+   */
+  const sideComments = useMemo(() => {
+    const a: string[] = [];
+    const b: string[] = [];
+    for (const block of blocks ?? []) {
+      if (block.kind === 'text') {
+        a.push(...block.lines);
+        b.push(...block.lines);
+      } else {
+        a.push(...block.current);
+        b.push(...block.incoming);
+      }
+    }
+    return { a: commentStates(a, language), b: commentStates(b, language) };
+  }, [blocks, language]);
+
+  const outputComments = useMemo(
+    () =>
+      commentStates(
+        outputModel.rows.map((row) => ('text' in row ? row.text : '')),
+        language,
+      ),
+    [outputModel, language],
+  );
 
   const topMargin = useOffsetTop(topListRef);
   const outputMargin = useOffsetTop(outputListRef);
@@ -403,8 +464,10 @@ export function ConflictResolver({
 
   const firstConflict = blocks?.find((b): b is ConflictBlock => b.kind === 'conflict');
   const headBranch = repo?.headBranch ?? null;
-  const aLabel = firstConflict ? sideLabel(firstConflict, 'current', headBranch) : 'current';
-  const bLabel = firstConflict ? sideLabel(firstConflict, 'incoming', headBranch) : 'incoming';
+  const currentLabel = firstConflict ? sideLabel(firstConflict, 'current', headBranch) : 'Current';
+  const incomingLabel = firstConflict
+    ? sideLabel(firstConflict, 'incoming', headBranch)
+    : 'Incoming';
   const fileIndex = conflicts.indexOf(file);
 
   const pickedLines = (block: ConflictBlock, blockPicks: Pick[]): string[] =>
@@ -580,7 +643,7 @@ export function ConflictResolver({
   const discardManual = async () => {
     const ok = await confirmDialog({
       title: 'Discard the hand-written result?',
-      description: 'The result goes back to the lines picked from A and B.',
+      description: 'The result goes back to the lines picked from Current and Incoming.',
       confirmLabel: 'Discard',
       destructive: true,
     });
@@ -630,7 +693,8 @@ export function ConflictResolver({
   const revertEdit = async (index: number) => {
     const ok = await confirmDialog({
       title: 'Discard hand-edited result?',
-      description: 'This conflict goes back to the lines picked from A and B, or to unresolved.',
+      description:
+        'This conflict goes back to the lines picked from Current and Incoming, or to unresolved.',
       confirmLabel: 'Discard',
       destructive: true,
     });
@@ -788,11 +852,13 @@ export function ConflictResolver({
       jump(e.key === 'ArrowDown' ? 1 : -1);
       return;
     }
-    if (!mod && !e.altKey && /^[abAB]$/.test(e.key)) {
+    // Left/right take the pane on that side, the way VS Code names the commands
+    // "Toggle Current Conflict from Left / from Right".
+    if (!mod && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       const index = conflictIndices[activeConflict];
       if (index === undefined) return;
       e.preventDefault();
-      void toggleBlockSide(index, e.key.toLowerCase() === 'a' ? 'current' : 'incoming');
+      void toggleBlockSide(index, e.key === 'ArrowLeft' ? 'current' : 'incoming');
     }
   };
 
@@ -907,7 +973,13 @@ export function ConflictResolver({
     );
   };
 
-  const renderUnresolvedLine = (index: number, text: string, lineNo: number, first: boolean) => (
+  const renderUnresolvedLine = (
+    index: number,
+    text: string,
+    lineNo: number,
+    first: boolean,
+    inComment: boolean,
+  ) => (
     <div
       data-line={lineNo - (outputStarts.get(index) ?? 1)}
       className="flex cursor-text items-start gap-2 border-l-2 border-danger bg-danger/5 px-2 transition-colors hover:bg-danger/10"
@@ -919,9 +991,10 @@ export function ConflictResolver({
     >
       <LineNo n={lineNo} />
       <span className="w-3.5 shrink-0" />
-      <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs italic leading-5 text-faint">
-        {text || ' '}
-      </pre>
+      <CodeText
+        html={highlightLineState(text, language, inComment).html}
+        className="italic opacity-60"
+      />
       {first && (
         <span className="shrink-0 select-none whitespace-nowrap pl-3 text-[10px] font-medium leading-5 text-danger/80">
           Conflict {conflictIndices.indexOf(index) + 1} · unresolved
@@ -930,22 +1003,38 @@ export function ConflictResolver({
     </div>
   );
 
-  const renderOutputRow = (row: OutputRow) => {
+  /**
+   * The order the sides were taken, as VS Code's result lens writes it: "main + feature".
+   * Empty until something is picked, so callers only render it on a resolved block.
+   */
+  const pickOrder = (index: number): string => {
+    const block = blocks?.[index];
+    if (!block || block.kind !== 'conflict') return '';
+    const sides: Side[] = [];
+    for (const p of picks.get(index) ?? []) if (!sides.includes(p.side)) sides.push(p.side);
+    return sides.map((s) => sideLabel(block, s, headBranch)).join(' + ');
+  };
+
+  /** Result rows belonging to the conflict the sides pane is sitting on. */
+  const activeOutputRow = (row: OutputRow) =>
+    'block' in row && conflictIndices[activeConflict] === row.block;
+
+  const renderOutputRow = (row: OutputRow, at: number) => {
+    const inComment = outputComments[at] ?? false;
+    const html = 'text' in row ? highlightLineState(row.text, language, inComment).html : '';
     switch (row.kind) {
       case 'text':
         return (
           <div className="flex items-start px-2">
             <LineNo n={row.lineNo} />
             <span className="w-4 shrink-0" />
-            <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-muted">
-              {row.text || ' '}
-            </pre>
+            <CodeText html={html} className="opacity-80" />
           </div>
         );
       case 'editor':
         return renderBlockEditor(row.block);
       case 'unresolved':
-        return renderUnresolvedLine(row.block, row.text, row.lineNo, row.first);
+        return renderUnresolvedLine(row.block, row.text, row.lineNo, row.first, inComment);
       case 'deleted':
         return renderDeletedRow(row.block, row.side);
       case 'edited':
@@ -962,9 +1051,7 @@ export function ConflictResolver({
             <span className="flex w-4 shrink-0 items-center justify-center leading-5">
               <Pencil className="size-3 text-primary" />
             </span>
-            <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5">
-              {row.text || ' '}
-            </pre>
+            <CodeText html={html} />
             {row.first && renderRevertAction(row.block)}
           </div>
         );
@@ -990,39 +1077,18 @@ export function ConflictResolver({
                 )}
               />
             </span>
-            <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5">
-              {row.text || ' '}
-            </pre>
+            <CodeText html={html} />
+            {row.first && (
+              <span className="shrink-0 select-none whitespace-nowrap pl-3 text-[10px] font-medium leading-5 text-faint">
+                Conflict {conflictIndices.indexOf(row.block) + 1} · {pickOrder(row.block)}
+              </span>
+            )}
           </div>
         );
     }
   };
 
-  const renderLineControl = (index: number, side: Side, li: number, lineCount: number) => {
-    const middle = Math.floor((lineCount - 1) / 2);
-    if (li === middle) {
-      const edited = blockEdits.has(index);
-      const checked = edited
-        ? false
-        : sideFullyPicked(index, side)
-          ? true
-          : sidePartlyPicked(index, side)
-            ? 'indeterminate'
-            : false;
-      return (
-        <Checkbox
-          className="mt-1"
-          checked={checked}
-          onCheckedChange={() => void toggleBlockSide(index, side)}
-          onClick={(e) => e.stopPropagation()}
-          aria-label={
-            side === 'current'
-              ? 'Take all lines from A for this conflict'
-              : 'Take all lines from B for this conflict'
-          }
-        />
-      );
-    }
+  const renderLineControl = (index: number, side: Side, li: number) => {
     const picked = isPicked(index, side, li);
     return (
       <button
@@ -1046,8 +1112,76 @@ export function ConflictResolver({
     );
   };
 
-  const renderSideLine = (block: ConflictBlock, index: number, side: Side, li: number) => {
+  /** Take (or drop) the whole of one side. Shows its keycap on the active conflict. */
+  const renderUseSide = (index: number, side: Side, active: boolean) => {
+    const name = side === 'current' ? 'Current' : 'Incoming';
+    const full = sideFullyPicked(index, side) && !blockEdits.has(index);
+    const partial = !full && sidePartlyPicked(index, side);
+    const blue = side === 'current';
+    return (
+      <button
+        type="button"
+        aria-pressed={full}
+        aria-label={`${full ? 'Remove' : 'Accept'} ${name} for this conflict`}
+        className={cn(
+          'flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 text-[10px] font-medium leading-4 transition-colors',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
+          full
+            ? blue
+              ? 'border-info bg-info/20 text-info'
+              : 'border-success bg-success/20 text-success'
+            : partial
+              ? blue
+                ? 'border-info/60 text-info'
+                : 'border-success/60 text-success'
+              : blue
+                ? 'border-border-subtle text-muted hover:border-info/60 hover:text-info'
+                : 'border-border-subtle text-muted hover:border-success/60 hover:text-success',
+        )}
+        onClick={() => void toggleBlockSide(index, side)}
+      >
+        {full ? 'Remove' : 'Accept'} {name}
+        {active && (
+          <Kbd className="h-3.5 min-w-3.5 rounded-[3px] px-1 text-[9px]">{blue ? '←' : '→'}</Kbd>
+        )}
+      </button>
+    );
+  };
+
+  /** Paint one conflict line: syntax highlight, plus a word diff against its counterpart. */
+  const conflictLineHtml = (
+    block: ConflictBlock,
+    index: number,
+    side: Side,
+    row: ConflictPaneRow,
+  ) => {
+    const start = paneModel.lineStart.get(index);
+    const base = (side === 'current' ? (start?.a ?? 1) : (start?.b ?? 1)) - 1;
+    const li = (side === 'current' ? row.a : row.b) as number;
+    const inComment = (side === 'current' ? sideComments.a : sideComments.b)[base + li] ?? false;
+    const text = (side === 'current' ? block.current : block.incoming)[li];
+    if (row.a === null || row.b === null || !useWord) {
+      return highlightLineState(text, language, inComment).html;
+    }
+    const a = block.current[row.a];
+    const b = block.incoming[row.b];
+    if (a === b || a.length > MAX_HIGHLIGHT_LENGTH || b.length > MAX_HIGHLIGHT_LENGTH) {
+      return highlightLineState(text, language, inComment).html;
+    }
+    const diff = wordDiff(a, b);
+    return side === 'current'
+      ? segmentsToHtml(diff.old, language, 'rounded-sm bg-info/30', inComment)
+      : segmentsToHtml(diff.new, language, 'rounded-sm bg-success/30', inComment);
+  };
+
+  const renderSideLine = (
+    block: ConflictBlock,
+    index: number,
+    side: Side,
+    row: ConflictPaneRow,
+  ) => {
     const lines = side === 'current' ? block.current : block.incoming;
+    const li = side === 'current' ? row.a : row.b;
     const paneCls =
       side === 'current'
         ? 'border-l-2 border-r border-border-subtle border-l-info/60'
@@ -1057,7 +1191,7 @@ export function ConflictResolver({
     if (lines.length === 0) {
       return (
         <div className={cn('min-w-0', paneCls)}>
-          {li === 0 && (
+          {row.first && (
             <label className="flex cursor-pointer items-center gap-2 px-3 py-1">
               <Checkbox
                 checked={isPicked(index, side, EMPTY_SIDE)}
@@ -1072,7 +1206,7 @@ export function ConflictResolver({
         </div>
       );
     }
-    if (li >= lines.length) return <div className={cn('min-w-0', paneCls)} />;
+    if (li === null) return <div className={cn('min-w-0', paneCls)} />;
     return (
       <div className={cn('min-w-0', paneCls)}>
         <div
@@ -1088,34 +1222,35 @@ export function ConflictResolver({
           )}
           onClick={() => void toggleLine(index, side, li)}
         >
-          {renderLineControl(index, side, li, lines.length)}
+          {renderLineControl(index, side, li)}
           <LineNo n={first === null ? null : first + li} />
-          <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5">
-            {lines[li] || ' '}
-          </pre>
+          <CodeText html={conflictLineHtml(block, index, side, row)} />
         </div>
       </div>
     );
   };
 
-  const renderTextPair = (block: number, li: number, text: string) => (
-    <div className="grid grid-cols-2">
-      <div className="flex min-w-0 items-start gap-2 border-r border-border-subtle px-3">
-        <span className="mt-1 w-4 shrink-0" />
-        <LineNo n={(paneModel.lineStart.get(block)?.a ?? 1) + li} />
-        <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-faint">
-          {text || ' '}
-        </pre>
+  const renderTextPair = (block: number, li: number, text: string) => {
+    const aNo = (paneModel.lineStart.get(block)?.a ?? 1) + li;
+    const bNo = (paneModel.lineStart.get(block)?.b ?? 1) + li;
+    // Context is identical on both sides, so only the comment state can differ.
+    const aHtml = highlightLineState(text, language, sideComments.a[aNo - 1] ?? false).html;
+    const bHtml = highlightLineState(text, language, sideComments.b[bNo - 1] ?? false).html;
+    return (
+      <div className="grid grid-cols-2">
+        <div className="flex min-w-0 items-start gap-2 border-r border-border-subtle px-3">
+          <span className="mt-1 w-4 shrink-0" />
+          <LineNo n={aNo} />
+          <CodeText html={aHtml} className="opacity-70" />
+        </div>
+        <div className="flex min-w-0 items-start gap-2 px-3">
+          <span className="mt-1 w-4 shrink-0" />
+          <LineNo n={bNo} />
+          <CodeText html={bHtml} className="opacity-70" />
+        </div>
       </div>
-      <div className="flex min-w-0 items-start gap-2 px-3">
-        <span className="mt-1 w-4 shrink-0" />
-        <LineNo n={(paneModel.lineStart.get(block)?.b ?? 1) + li} />
-        <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-faint">
-          {text || ' '}
-        </pre>
-      </div>
-    </div>
-  );
+    );
+  };
 
   const renderPaneRow = (row: PaneRow) => {
     if (!blocks) return null;
@@ -1126,446 +1261,480 @@ export function ConflictResolver({
     if (row.kind === 'header') {
       const state = blockState(row.block);
       return (
-        <div
-          className={cn(
-            'relative border-x border-t',
-            active
-              ? 'border-x-primary/50 border-t-primary/50'
-              : 'border-x-transparent border-t-border-subtle',
-          )}
-        >
-          <div className="flex items-center gap-2 bg-surface-raised px-3 py-1 pr-8">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-faint">
-              Conflict {conflictIndices.indexOf(row.block) + 1}
-            </span>
-            {state !== 'unresolved' && (
+        // The gap above lifts the block off the flat context around it; the tint and the
+        // rule colour are what say "you are here" while scrolling.
+        <div className="pt-3">
+          <div
+            className={cn(
+              'relative border-t',
+              active ? 'border-t-primary bg-primary/10' : 'border-t-border bg-surface-raised',
+            )}
+          >
+            <div className="flex items-center gap-2 px-3 py-1.5 pr-8">
               <span
                 className={cn(
-                  'flex items-center gap-1 text-[10px] font-medium',
-                  state === 'edited' ? 'text-primary' : 'text-success',
+                  'text-[10px] font-semibold uppercase tracking-wide',
+                  active ? 'text-primary' : 'text-muted',
                 )}
               >
-                {state === 'edited' ? (
-                  <Pencil className="size-2.5" />
-                ) : (
-                  <Check className="size-3" />
-                )}
-                {state === 'edited' ? 'edited by hand' : 'resolved'}
+                Conflict {conflictIndices.indexOf(row.block) + 1}
               </span>
+              {renderUseSide(row.block, 'current', active)}
+              {renderUseSide(row.block, 'incoming', active)}
+              {state !== 'unresolved' && (
+                <span
+                  className={cn(
+                    'flex items-center gap-1 text-[10px] font-medium',
+                    state === 'edited' ? 'text-primary' : 'text-success',
+                  )}
+                >
+                  {state === 'edited' ? (
+                    <Pencil className="size-2.5" />
+                  ) : (
+                    <Check className="size-3" />
+                  )}
+                  {state === 'edited' ? 'Manual Resolution' : 'resolved'}
+                </span>
+              )}
+            </div>
+            {(aiReady || aiBusy) && (
+              <Hint label="Explain this conflict with AI">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="absolute right-1 top-1 z-10 h-6 w-6"
+                  disabled={aiBusy}
+                  aria-label="Explain this conflict with AI"
+                  onClick={() => void explain(block.current.join('\n'), block.incoming.join('\n'))}
+                >
+                  {aiBusy ? (
+                    <Logo size={14} animated="loop" className="logo-draw-loop" />
+                  ) : (
+                    <Sparkles className="size-3 text-primary" />
+                  )}
+                </Button>
+              </Hint>
             )}
           </div>
-          {(aiReady || aiBusy) && (
-            <Hint label="Explain this conflict with AI">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="absolute right-1 top-0.5 z-10 h-6 w-6"
-                disabled={aiBusy}
-                aria-label="Explain this conflict with AI"
-                onClick={() => void explain(block.current.join('\n'), block.incoming.join('\n'))}
-              >
-                {aiBusy ? (
-                  <Logo size={14} animated="loop" className="logo-draw-loop" />
-                ) : (
-                  <Sparkles className="size-3 text-primary" />
-                )}
-              </Button>
-            </Hint>
-          )}
         </div>
       );
     }
     return (
-      <div
-        className={cn(
-          'relative border-x',
-          active ? 'border-x-primary/50' : 'border-x-transparent',
-          row.last && cn('border-b', active ? 'border-b-primary/50' : 'border-b-border-subtle'),
-        )}
-      >
-        <div className="grid grid-cols-2">
-          {renderSideLine(block, row.block, 'current', row.li)}
-          {renderSideLine(block, row.block, 'incoming', row.li)}
+      <div className={cn(row.last && 'pb-3')}>
+        <div
+          className={cn(
+            'relative',
+            active ? 'bg-primary/[0.04]' : 'bg-surface',
+            row.last && cn('border-b', active ? 'border-b-primary' : 'border-b-border'),
+          )}
+        >
+          <div className="grid grid-cols-2">
+            {renderSideLine(block, row.block, 'current', row)}
+            {renderSideLine(block, row.block, 'incoming', row)}
+          </div>
         </div>
       </div>
     );
   };
 
+  /**
+   * Ticks down the right edge of the sides pane: where each conflict sits in the file,
+   * what state it is in, and a click to jump there. Scrolling a long file otherwise gives
+   * no clue how many are left or how far away they are.
+   */
+  const renderConflictRail = () => {
+    if (total < 2) return null;
+    const rowCount = Math.max(1, paneModel.rows.length);
+    return (
+      <div
+        role="group"
+        aria-label="Conflict map"
+        className="absolute bottom-2 right-2.5 top-10 z-20 w-2"
+      >
+        {conflictIndices.map((blockIndex, i) => {
+          const state = blockState(blockIndex);
+          return (
+            <button
+              key={blockIndex}
+              type="button"
+              aria-label={`Go to conflict ${i + 1}, ${state}`}
+              aria-current={i === activeConflict ? 'true' : undefined}
+              style={{ top: `${((paneModel.blockStart.get(blockIndex) ?? 0) / rowCount) * 100}%` }}
+              className={cn(
+                'absolute left-0 w-2 rounded-sm transition-all',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                state === 'unresolved'
+                  ? 'bg-danger'
+                  : state === 'edited'
+                    ? 'bg-primary'
+                    : 'bg-success',
+                // The one you are on grows into a bar; the rest stay quiet ticks. Height
+                // carries the state so the tick colour never has to fight a ring colour.
+                i === activeConflict ? 'h-4' : 'h-1.5 opacity-50 hover:opacity-100',
+              )}
+              onClick={() => {
+                setActiveConflict(i);
+                scrollTopToBlock(blockIndex);
+                scrollOutputToBlock(blockIndex);
+              }}
+            />
+          );
+        })}
+      </div>
+    );
+  };
+
   const paneRowKey = (row: PaneRow) =>
-    row.kind === 'header' ? `h${row.block}` : `${row.kind[0]}${row.block}:${row.li}`;
+    row.kind === 'header'
+      ? `h${row.block}`
+      : row.kind === 'text'
+        ? `t${row.block}:${row.li}`
+        : `c${row.block}:${row.a}:${row.b}`;
 
   const resultStatus =
     total === 0
       ? 'No conflict markers in this file. Mark it resolved to keep it as it is.'
       : resolvedCount === total
         ? 'Ready to mark resolved. Click any result line to edit it by hand.'
-        : 'Pick lines from A and B above. Click any result line to edit it by hand.';
+        : 'Pick lines from Current and Incoming above. Click any result line to edit it by hand.';
 
   return (
-    <ReducedMotion>
-      <motion.div
-        ref={overlayRef}
-        tabIndex={-1}
-        className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
-        style={{ ['--gutter' as string]: `${gutterWidth(paneModel.lastLine)}px` }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Resolve conflicts in ${file}`}
-        onKeyDown={onKeyDown}
-      >
-        <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface px-4">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-danger/15 text-danger">
-            <GitMerge className="size-4" />
-          </span>
-          <div className="min-w-0 leading-tight">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">
-              Resolve conflicts
-            </p>
-            <p className="flex min-w-0 items-center gap-1.5 text-sm">
-              <PathTip path={file} side="left" triggerClassName="min-w-0 flex-1">
-                <FileLabel path={file} />
-              </PathTip>
-            </p>
-          </div>
-          {conflicts.length > 1 && fileIndex >= 0 && (
-            <span className="flex shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
-              <Hint label="Previous conflicted file">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="h-5 w-5"
-                  aria-label="Previous file"
-                  onClick={() => void switchFile(-1)}
-                >
-                  <ChevronLeft className="size-3.5" />
-                </Button>
-              </Hint>
-              <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
-                File {fileIndex + 1} of {conflicts.length}
-              </span>
-              <Hint label="Next conflicted file">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="h-5 w-5"
-                  aria-label="Next file"
-                  onClick={() => void switchFile(1)}
-                >
-                  <ChevronRight className="size-3.5" />
-                </Button>
-              </Hint>
-            </span>
-          )}
-          {total > 0 && (
-            <div
-              className="flex shrink-0 items-center gap-2"
-              aria-label={`${resolvedCount} of ${total} conflicts resolved`}
-            >
-              <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-raised">
-                <span
-                  className={cn(
-                    'block h-full rounded-full transition-[width] duration-300',
-                    resolvedCount === total ? 'bg-success' : 'bg-primary',
-                  )}
-                  style={{ width: `${Math.round((resolvedCount / total) * 100)}%` }}
-                />
-              </span>
+    // Plain div, not motion: the overlay remounts on every file switch (keyed on the path in
+    // RepositoryPage, which is what resets per-file state), so a mount fade replayed as a flash
+    // each time you stepped through the files.
+    <div
+      ref={overlayRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
+      style={{ ['--gutter' as string]: `${gutterWidth(paneModel.lastLine)}px` }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Resolve conflicts in ${file}`}
+      onKeyDown={onKeyDown}
+    >
+      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface px-4">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-danger/15 text-danger">
+          <GitMerge className="size-4" />
+        </span>
+        <div className="min-w-0 leading-tight">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">
+            Resolve conflicts
+          </p>
+          <p className="flex min-w-0 items-center gap-1.5 text-sm">
+            <PathTip path={file} side="left" triggerClassName="min-w-0 flex-1">
+              <FileLabel path={file} />
+            </PathTip>
+          </p>
+        </div>
+        {conflicts.length > 1 && fileIndex >= 0 && (
+          <Stepper
+            noun="File"
+            index={fileIndex}
+            count={conflicts.length}
+            wrap
+            prevHint="Previous conflicted file"
+            nextHint="Next conflicted file"
+            onStep={(delta: 1 | -1) => void switchFile(delta)}
+          />
+        )}
+        {total > 0 && (
+          <div
+            className="flex shrink-0 items-center gap-2"
+            aria-label={`${resolvedCount} of ${total} conflicts resolved`}
+          >
+            <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-raised">
               <span
                 className={cn(
-                  'text-xs tabular-nums',
-                  resolvedCount === total ? 'text-success' : 'text-muted',
+                  'block h-full rounded-full transition-[width] duration-300',
+                  resolvedCount === total ? 'bg-success' : 'bg-primary',
                 )}
-              >
-                {resolvedCount} of {total} resolved
-              </span>
-            </div>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            <Hint
-              label={
-                manualHasMarkers || (manualText === null && blockEditsHaveMarkers) ? (
-                  'Remove the remaining <<<<<<< markers from the result first'
-                ) : !canSave ? (
-                  'Pick lines for every conflict (or edit the result by hand) first'
-                ) : saving ? (
-                  'Saving…'
-                ) : (
-                  <span className="flex items-center gap-1.5">
-                    Write the result and mark the file resolved <Kbd>{modKey()}⏎</Kbd>
-                  </span>
-                )
-              }
+                style={{ width: `${Math.round((resolvedCount / total) * 100)}%` }}
+              />
+            </span>
+            <span
+              className={cn(
+                'text-xs tabular-nums',
+                resolvedCount === total ? 'text-success' : 'text-muted',
+              )}
             >
-              <Button size="sm" disabled={!canSave || saving} onClick={() => void save()}>
-                {saving ? <Spinner className="text-primary-foreground" /> : <Check />}
-                Mark resolved
-              </Button>
-            </Hint>
-            <Hint label="Close">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Close"
-                onClick={() => void requestClose()}
-              >
-                <X />
-              </Button>
-            </Hint>
+              {resolvedCount} of {total} resolved
+            </span>
           </div>
-        </header>
-
-        {!blocks ? (
-          <div className="flex flex-1 items-center justify-center">
-            <Spinner className="size-6" />
-          </div>
-        ) : (
-          <Group
-            orientation="vertical"
-            id="angkorgit-conflict-v2"
-            className="min-h-0 flex-1"
-            defaultLayout={splitLayout.defaultLayout}
-            onLayoutChanged={splitLayout.onLayoutChanged}
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <Hint
+            label={
+              manualHasMarkers || (manualText === null && blockEditsHaveMarkers) ? (
+                'Remove the remaining <<<<<<< markers from the result first'
+              ) : !canSave ? (
+                'Pick lines for every conflict (or edit the result by hand) first'
+              ) : saving ? (
+                'Saving…'
+              ) : (
+                <span className="flex items-center gap-1.5">
+                  Write the result and mark the file resolved <Kbd>{modKey()}⏎</Kbd>
+                </span>
+              )
+            }
           >
-            <Panel id="sides" defaultSize="60%" minSize="25%" className="relative">
-              <div ref={topScrollRef} className="relative h-full overflow-y-auto pb-6">
-                <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-border-subtle bg-surface">
-                  <label className="flex cursor-pointer items-center gap-2 border-r border-t-2 border-border-subtle border-t-info/60 px-3 py-1.5">
+            <Button size="sm" disabled={!canSave || saving} onClick={() => void save()}>
+              {saving ? <Spinner className="text-primary-foreground" /> : <Check />}
+              Mark resolved
+            </Button>
+          </Hint>
+          <Hint label="Close">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Close"
+              onClick={() => void requestClose()}
+            >
+              <X />
+            </Button>
+          </Hint>
+        </div>
+      </header>
+
+      {!blocks ? (
+        <div className="flex flex-1 items-center justify-center">
+          <Spinner className="size-6" />
+        </div>
+      ) : (
+        <Group
+          orientation="vertical"
+          id="angkorgit-conflict-v2"
+          className="min-h-0 flex-1"
+          defaultLayout={splitLayout.defaultLayout}
+          onLayoutChanged={splitLayout.onLayoutChanged}
+        >
+          <Panel id="sides" defaultSize="60%" minSize="25%" className="relative">
+            <div ref={topScrollRef} className="relative h-full overflow-y-auto pb-6">
+              <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-border-subtle bg-surface">
+                <label className="flex cursor-pointer items-center gap-2 border-r border-t-2 border-border-subtle border-t-info/60 px-3 py-1.5">
+                  <Hint label="Accept all current changes in this file">
                     <Checkbox
                       checked={allOfSidePicked('current')}
                       onCheckedChange={() => void togglePaneSide('current')}
-                      aria-label="Take all lines from side A"
+                      aria-label="Accept All Current"
                     />
-                    <Badge tone="info">A</Badge>
-                    <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-info">
-                      {aLabel}
-                    </span>
-                    <Hint label={sideHint(repoState, 'current')}>
-                      <span className="shrink-0 cursor-help text-[10px] uppercase tracking-wide text-faint">
-                        current
-                      </span>
-                    </Hint>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2 border-t-2 border-t-success/60 px-3 py-1.5">
+                  </Hint>
+                  <Hint label={sideHint(repoState, 'current')}>
+                    <Badge tone="info" className="shrink-0 cursor-help">
+                      Current
+                    </Badge>
+                  </Hint>
+                  <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-info">
+                    {currentLabel}
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 border-t-2 border-t-success/60 px-3 py-1.5">
+                  <Hint label="Accept all incoming changes in this file">
                     <Checkbox
                       checked={allOfSidePicked('incoming')}
                       onCheckedChange={() => void togglePaneSide('incoming')}
-                      aria-label="Take all lines from side B"
+                      aria-label="Accept All Incoming"
                     />
-                    <Badge tone="success">B</Badge>
-                    <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-success">
-                      {bLabel}
-                    </span>
-                    <Hint label={sideHint(repoState, 'incoming')}>
-                      <span className="shrink-0 cursor-help text-[10px] uppercase tracking-wide text-faint">
-                        incoming
-                      </span>
-                    </Hint>
-                  </label>
-                </div>
-                {virtualized ? (
-                  <div
-                    ref={topListRef}
-                    className="relative"
-                    style={{ height: topVirtualizer.getTotalSize() }}
-                  >
-                    {topVirtualizer.getVirtualItems().map((item) => (
-                      <div
-                        key={item.key}
-                        ref={topVirtualizer.measureElement}
-                        data-index={item.index}
-                        className="absolute left-0 w-full"
-                        style={{ transform: `translateY(${item.start - topMargin}px)` }}
-                      >
-                        {renderPaneRow(paneModel.rows[item.index])}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div ref={topListRef}>
-                    {paneModel.rows.map((row) => (
-                      <div
-                        key={paneRowKey(row)}
-                        ref={row.kind === 'header' ? registerBlock(row.block) : undefined}
-                      >
-                        {renderPaneRow(row)}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  </Hint>
+                  <Hint label={sideHint(repoState, 'incoming')}>
+                    <Badge tone="success" className="shrink-0 cursor-help">
+                      Incoming
+                    </Badge>
+                  </Hint>
+                  <span className="min-w-0 flex-1 select-none truncate text-xs font-medium text-success">
+                    {incomingLabel}
+                  </span>
+                </label>
               </div>
-              {(aiBusy || aiText) && (
-                <div className="absolute bottom-3 right-3 z-20 flex max-h-[60%] w-[min(480px,90%)] flex-col overflow-hidden rounded-md border border-primary/30 bg-surface-overlay shadow-soft">
-                  <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1.5">
-                    <Sparkles className="size-3.5 text-primary" />
-                    <span className="text-xs font-semibold">
-                      {aiBusy ? 'Explaining conflict…' : 'AI explanation'}
-                    </span>
-                    <Hint label={aiBusy ? 'Stop explaining' : 'Dismiss'}>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="ml-auto h-5 w-5"
-                        aria-label={aiBusy ? 'Stop the AI explanation' : 'Dismiss AI explanation'}
-                        onClick={() => (aiBusy ? stopExplain() : setAiText(null))}
-                      >
-                        <X className="size-3" />
-                      </Button>
-                    </Hint>
-                  </div>
-                  {aiBusy ? (
-                    <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted">
-                      <Logo size={16} animated="loop" className="logo-draw-loop shrink-0" /> Reading
-                      both sides of the conflict…
+              {virtualized ? (
+                <div
+                  ref={topListRef}
+                  className="relative"
+                  style={{ height: topVirtualizer.getTotalSize() }}
+                >
+                  {topVirtualizer.getVirtualItems().map((item) => (
+                    <div
+                      key={item.key}
+                      ref={topVirtualizer.measureElement}
+                      data-index={item.index}
+                      className="absolute left-0 w-full"
+                      style={{ transform: `translateY(${item.start - topMargin}px)` }}
+                    >
+                      {renderPaneRow(paneModel.rows[item.index])}
                     </div>
-                  ) : (
-                    <div className="overflow-y-auto px-3 py-2 text-xs leading-relaxed">
-                      <AiText text={aiText ?? ''} />
+                  ))}
+                </div>
+              ) : (
+                <div ref={topListRef}>
+                  {paneModel.rows.map((row) => (
+                    <div
+                      key={paneRowKey(row)}
+                      ref={row.kind === 'header' ? registerBlock(row.block) : undefined}
+                    >
+                      {renderPaneRow(row)}
                     </div>
-                  )}
+                  ))}
                 </div>
               )}
-            </Panel>
-            <ResizeSeparator className="h-px" aria-label="Resize conflict panels" />
-            <Panel id="result" defaultSize="40%" minSize="20%" className="relative flex flex-col">
-              <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                  Result
-                </span>
-                {total > 0 && (
-                  <span className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1">
-                    <Hint label="Previous conflict (↑)">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="h-5 w-5"
-                        aria-label="Previous conflict"
-                        onClick={() => jump(-1)}
-                      >
-                        <ChevronUp className="size-3.5" />
-                      </Button>
-                    </Hint>
-                    <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
-                      Conflict {activeConflict + 1} of {total}
-                    </span>
-                    <Hint label="Next conflict (↓)">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="h-5 w-5"
-                        aria-label="Next conflict"
-                        onClick={() => jump(1)}
-                      >
-                        <ChevronDown className="size-3.5" />
-                      </Button>
-                    </Hint>
+            </div>
+            {renderConflictRail()}
+            {(aiBusy || aiText) && (
+              <div className="absolute bottom-3 right-3 z-20 flex max-h-[60%] w-[min(480px,90%)] flex-col overflow-hidden rounded-md border border-primary/30 bg-surface-overlay shadow-soft">
+                <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1.5">
+                  <Sparkles className="size-3.5 text-primary" />
+                  <span className="text-xs font-semibold">
+                    {aiBusy ? 'Explaining conflict…' : 'AI explanation'}
                   </span>
-                )}
-                {manualText !== null ? (
-                  <>
-                    <Badge tone="primary">
-                      <Pencil className="size-2.5" /> edited by hand
-                    </Badge>
-                    {manualHasMarkers && <Badge tone="danger">markers remain</Badge>}
-                  </>
-                ) : (
-                  <>
-                    <span className="min-w-0 truncate text-[10px] text-faint">{resultStatus}</span>
-                    {blockEdits.size > 0 && (
-                      <Badge tone="primary" className="shrink-0">
-                        <Pencil className="size-2.5" /> {blockEdits.size} edited by hand
-                      </Badge>
-                    )}
-                  </>
-                )}
-                <span className="ml-auto flex shrink-0 items-center gap-1">
-                  {manualText === null ? (
-                    <Hint label="Edit the whole result by hand">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Edit output by hand"
-                        onClick={() => {
-                          setEditingBlock(null);
-                          setManualText(buildResult());
-                        }}
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                    </Hint>
-                  ) : (
-                    <Hint label="Discard the hand-written result and rebuild from the checkboxes">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Reset manual edits"
-                        onClick={() => void discardManual()}
-                      >
-                        <RotateCcw className="size-3.5" />
-                      </Button>
-                    </Hint>
-                  )}
-                  <Hint label="Clear every pick and start over">
-                    <Button variant="ghost" size="sm" onClick={() => void reset()}>
-                      Reset
+                  <Hint label={aiBusy ? 'Stop explaining' : 'Dismiss'}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="ml-auto h-5 w-5"
+                      aria-label={aiBusy ? 'Stop the AI explanation' : 'Dismiss AI explanation'}
+                      onClick={() => (aiBusy ? stopExplain() : setAiText(null))}
+                    >
+                      <X className="size-3" />
                     </Button>
                   </Hint>
-                </span>
-              </div>
-              {manualText !== null ? (
-                <textarea
-                  value={manualText}
-                  onChange={(e) => setManualText(e.target.value)}
-                  spellCheck={false}
-                  aria-label="Resolved file content (editable)"
-                  className={cn(
-                    'min-h-0 flex-1 resize-none bg-transparent px-4 py-2 font-mono text-xs leading-5 text-foreground',
-                    'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary/40',
-                  )}
-                />
-              ) : (
-                <div ref={outputScrollRef} className="relative min-h-0 flex-1 overflow-y-auto py-1">
-                  {virtualized ? (
-                    <div
-                      ref={outputListRef}
-                      className="relative"
-                      style={{ height: outputVirtualizer.getTotalSize() }}
-                    >
-                      {outputVirtualizer.getVirtualItems().map((item) => (
-                        <div
-                          key={item.key}
-                          ref={outputVirtualizer.measureElement}
-                          data-index={item.index}
-                          className="absolute left-0 w-full"
-                          style={{ transform: `translateY(${item.start - outputMargin}px)` }}
-                        >
-                          {renderOutputRow(outputModel.rows[item.index])}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div ref={outputListRef}>
-                      {outputModel.rows.map((row, i) => (
-                        <div
-                          key={row.key}
-                          ref={
-                            row.kind !== 'text' && outputModel.blockRow.get(row.block) === i
-                              ? registerOutputBlock(row.block)
-                              : undefined
-                          }
-                        >
-                          {renderOutputRow(row)}
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
+                {aiBusy ? (
+                  <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted">
+                    <Logo size={16} animated="loop" className="logo-draw-loop shrink-0" /> Reading
+                    both sides of the conflict…
+                  </div>
+                ) : (
+                  <div className="overflow-y-auto px-3 py-2 text-xs leading-relaxed">
+                    <AiText text={aiText ?? ''} />
+                  </div>
+                )}
+              </div>
+            )}
+          </Panel>
+          <ResizeSeparator className="h-px" aria-label="Resize conflict panels" />
+          <Panel id="result" defaultSize="40%" minSize="20%" className="relative flex flex-col">
+            <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Result
+              </span>
+              {total > 0 && (
+                <Stepper
+                  noun="Conflict"
+                  axis="y"
+                  index={activeConflict}
+                  count={total}
+                  wrap
+                  prevHint="Previous conflict (↑)"
+                  nextHint="Next conflict (↓)"
+                  onStep={jump}
+                />
               )}
-            </Panel>
-          </Group>
-        )}
-      </motion.div>
-    </ReducedMotion>
+              {manualText !== null ? (
+                <>
+                  <Badge tone="primary">
+                    <Pencil className="size-2.5" /> Manual Resolution
+                  </Badge>
+                  {manualHasMarkers && <Badge tone="danger">markers remain</Badge>}
+                </>
+              ) : (
+                <>
+                  <span className="min-w-0 truncate text-[10px] text-faint">{resultStatus}</span>
+                  {blockEdits.size > 0 && (
+                    <Badge tone="primary" className="shrink-0">
+                      <Pencil className="size-2.5" /> {blockEdits.size} Manual Resolution
+                      {blockEdits.size === 1 ? '' : 's'}
+                    </Badge>
+                  )}
+                </>
+              )}
+              <span className="ml-auto flex shrink-0 items-center gap-1">
+                {manualText === null ? (
+                  <Hint label="Edit the whole result by hand">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Edit output by hand"
+                      onClick={() => {
+                        setEditingBlock(null);
+                        setManualText(buildResult());
+                      }}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  </Hint>
+                ) : (
+                  <Hint label="Discard the hand-written result and rebuild from the checkboxes">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Reset manual edits"
+                      onClick={() => void discardManual()}
+                    >
+                      <RotateCcw className="size-3.5" />
+                    </Button>
+                  </Hint>
+                )}
+                <Hint label="Clear every pick and start over">
+                  <Button variant="ghost" size="sm" onClick={() => void reset()}>
+                    Reset
+                  </Button>
+                </Hint>
+              </span>
+            </div>
+            {manualText !== null ? (
+              <textarea
+                value={manualText}
+                onChange={(e) => setManualText(e.target.value)}
+                spellCheck={false}
+                aria-label="Resolved file content (editable)"
+                className={cn(
+                  'min-h-0 flex-1 resize-none bg-transparent px-4 py-2 font-mono text-xs leading-5 text-foreground',
+                  'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary/40',
+                )}
+              />
+            ) : (
+              <div ref={outputScrollRef} className="relative min-h-0 flex-1 overflow-y-auto py-1">
+                {virtualized ? (
+                  <div
+                    ref={outputListRef}
+                    className="relative"
+                    style={{ height: outputVirtualizer.getTotalSize() }}
+                  >
+                    {outputVirtualizer.getVirtualItems().map((item) => (
+                      <div
+                        key={item.key}
+                        ref={outputVirtualizer.measureElement}
+                        data-index={item.index}
+                        className={cn(
+                          'absolute left-0 w-full',
+                          activeOutputRow(outputModel.rows[item.index]) && 'bg-primary/[0.04]',
+                        )}
+                        style={{ transform: `translateY(${item.start - outputMargin}px)` }}
+                      >
+                        {renderOutputRow(outputModel.rows[item.index], item.index)}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div ref={outputListRef}>
+                    {outputModel.rows.map((row, i) => (
+                      <div
+                        key={row.key}
+                        className={cn(activeOutputRow(row) && 'bg-primary/[0.04]')}
+                        ref={
+                          row.kind !== 'text' && outputModel.blockRow.get(row.block) === i
+                            ? registerOutputBlock(row.block)
+                            : undefined
+                        }
+                      >
+                        {renderOutputRow(row, i)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </Panel>
+        </Group>
+      )}
+    </div>
   );
 }

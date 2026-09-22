@@ -10,7 +10,44 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Git operation undo/redo.** Toolbar Undo/Redo, ⌘Z / ⌘⇧Z, command-palette entries, and the in-memory undo stack are gone. Recover with commit context menus (reset/revert/checkout). Native Edit-menu undo for text fields is unchanged (#146).
 
+### Changed
+
+- **One stepper everywhere.** Previous / position / next had drifted into two shapes with their own
+  chevron sizes: a bare row in the diff and multi-diff file toolbars, a bordered pill in the
+  conflict resolver and graph find. All five are now the same `Stepper`, the pill, and all five
+  name what they are stepping through — File 15 of 18, Conflict 1 of 4, Match 2 of 30.
+
+- **The conflict resolver no longer flashes when you change file.** It fades in on open, and
+  because stepping to the next conflicted file rebuilds the whole overlay, that fade replayed every
+  time. The fade is gone; the view just swaps.
+
+- **The conflict banner opens Bayon's own resolver.** Merge / rebase / cherry-pick / revert led
+  with Open in {editor}, which sent you out of the app and sat disabled until you had configured an
+  external editor. It is now Resolve conflicts, the banner's primary button, going straight to the
+  side-by-side view on the first conflicted file. Opening a single file externally is still on its
+  right-click menu.
+
 ### Added
+
+- **Resolved conflicts stay visible in Working Copy.** Resolving a conflict stages the result, which
+  until now was indistinguishable from a file git merged cleanly — the row simply turned into an
+  ordinary staged change. Those rows now carry a green check and a "Conflict resolved — the merged
+  result is staged" tip for as long as the merge is in progress, read off the `# Conflicts:` block
+  of `MERGE_MSG`. Demo mode seeds one of its merge conflicts already resolved, so all three states
+  (conflicted, resolved, ordinary) sit in the same list.
+
+- **Clearer conflicts.** The two panes align on identical lines instead of zipping by index, so
+  unequal sides stop sliding out of step; paired lines get syntax highlighting and a word diff that
+  follows the global Word diff switch. Naming follows VS Code: the panes are Current and Incoming
+  (the invented A / B badges are gone), each conflict header carries Accept Current / Accept
+  Incoming buttons that read Remove once a side is taken, and hand-edited blocks say Manual
+  Resolution. Pick order is now the result order — taking Incoming before Current writes incoming
+  first, and the result line says which, the same way VS Code's merge editor does. ← and → take the
+  left and right pane (↑ / ↓ still jump between conflicts). Each conflict now sits on its own raised
+  surface with a gap around it, so it reads as a block against the flat context; the one you are on
+  is tinted in both the sides pane and the result. A rail down the right edge maps every conflict
+  onto its place in the file, coloured by state, click to jump. Keycaps are smaller and stand up off
+  the surface instead of wearing a flat drop shadow.
 
 - **Clearer diffs.** Side-by-side lines zip deletions with additions in order. Replace connectors overlay the pane seam; an empty split row gets a red/green hairline at the delete/insert slot. Ignore whitespace (`git`-style ignore-all-space) sits next to Word diff. Hunk/line stage stays off while whitespace is ignored so apply still matches the real index.
 

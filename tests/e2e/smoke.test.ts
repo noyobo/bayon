@@ -55,7 +55,7 @@ test('resolves conflict by picking side', async ({ page }) => {
     .click();
   await expect(page.getByText('0 of 1 resolved')).toBeVisible({ timeout: CI_TIMEOUT });
 
-  await page.getByLabel('Take all lines from side A').click();
+  await page.getByLabel('Accept All Current').click();
   await expect(page.getByText('1 of 1 resolved')).toBeVisible({ timeout: CI_TIMEOUT });
   await expect(page.getByRole('button', { name: 'Mark resolved' })).toBeEnabled();
 });
