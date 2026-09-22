@@ -50,6 +50,11 @@ describe('MultiDiff', () => {
     expect(inspector).not.toContain('inMultiDiff');
     expect(panel).toContain('.diffCommit(path, oid,');
     expect(panel).toContain('<DiffViewer');
+    // Expand rides the shared paint seam, and the file text waits for a click.
+    expect(panel).toContain('assembleCommitPaint');
+    expect(panel).toContain('couldExpandDiff(diff)');
+    expect(panel).toContain('lines ?? (await loadLines())');
+    expect(panel).toContain('expand={paint?.expand ?? null}');
     expect(panel).toContain('Previous file');
     expect(panel).toContain('Next file');
     expect(panel).toContain("combo: '['");

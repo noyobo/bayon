@@ -28,6 +28,7 @@ import { useUi } from '@/features/ui/store';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffViewer } from './DiffViewer';
 import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
+import { assembleCommitPaint } from './diffPaint';
 import { wrapUnavailable } from './diffShared';
 import {
   stackedEndPad,
@@ -36,9 +37,58 @@ import {
   stackedIndexAt,
   stackedOffsetFromRoot,
 } from './multiDiffScroll';
+import {
+  couldExpandDiff,
+  type ExpansionKind,
+  expandTextDiffHunk,
+  splitFileLines,
+} from './textDiffExpansion';
 
 function fileKey(diff: { path: string; oldPath: string | null }): string {
   return `${diff.path}:${diff.oldPath ?? ''}`;
+}
+
+/**
+ * Expand for one stacked file. The commit's file text costs an IPC read per
+ * file, so a thirty-file stack would pay thirty up front — fetch on first use.
+ * Until it lands the end-of-file bar stays hidden; the gaps between hunks come
+ * from the hunk bounds alone.
+ */
+function useLazyExpand(repoPath: string, oid: string, diff: FileDiff) {
+  const [lines, setLines] = useState<string[] | null>(null);
+  const [live, setLive] = useState(diff);
+  const loading = useRef(false);
+
+  useEffect(() => {
+    setLive(diff);
+    setLines(null);
+  }, [diff]);
+
+  const loadLines = async (): Promise<string[] | null> => {
+    if (loading.current) return null;
+    loading.current = true;
+    try {
+      const text = await ipc.diffFileText(repoPath, diff.path, oid, false);
+      if (text == null) return null;
+      const next = splitFileLines(text);
+      setLines(next);
+      return next;
+    } catch {
+      return null;
+    } finally {
+      loading.current = false;
+    }
+  };
+
+  const onExpand = async (hunkIndex: number, kind: ExpansionKind) => {
+    const content = lines ?? (await loadLines());
+    if (!content) return;
+    setLive((current) => expandTextDiffHunk(current, hunkIndex, kind, content) ?? current);
+  };
+
+  return assembleCommitPaint(live, lines?.length ?? null, couldExpandDiff(diff), false, (h, k) => {
+    void onExpand(h, k);
+  });
 }
 
 function StackedFile({
@@ -47,14 +97,19 @@ function StackedFile({
   selected,
   closed,
   onToggle,
+  repoPath,
+  oid,
 }: {
   diff: FileDiff;
   index: number;
   selected: boolean;
   closed: boolean;
   onToggle: () => void;
+  repoPath: string;
+  oid: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
+  const paint = useLazyExpand(repoPath, oid, diff);
   return (
     <section
       data-multi-index={index}
@@ -89,7 +144,11 @@ function StackedFile({
       </div>
       {!closed && (
         <div ref={scrollRef} className="isolate max-h-[min(70vh,28rem)] overflow-auto">
-          <DiffViewer diff={diff} scrollRef={scrollRef} />
+          <DiffViewer
+            diff={paint?.diff ?? diff}
+            expand={paint?.expand ?? null}
+            scrollRef={scrollRef}
+          />
         </div>
       )}
     </section>
@@ -384,6 +443,8 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
                 selected={index === fileIndex}
                 closed={collapsed.has(key)}
                 onToggle={() => toggleFile(key)}
+                repoPath={path}
+                oid={oid}
               />
             );
           })}

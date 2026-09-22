@@ -88,6 +88,16 @@ describe('expansionRows', () => {
     expect(rows[rows.length - 1]).toEqual({ at: 2, hunkIndex: 1, buttons: ['down'], hidden: 44 });
   });
 
+  it('keeps the gaps between hunks but drops the EOF bar when no line count is known', () => {
+    const diff = file([hunk(1, 8, 1, 12), hunk(24, 9, 25, 12)]);
+    expect(expansionRows(diff, 80)).toHaveLength(2);
+    // Lazy file text: the bar between hunks comes from the hunk bounds alone.
+    expect(expansionRows(diff, null)).toEqual([
+      { at: 1, hunkIndex: 1, buttons: ['all'], hidden: 12 },
+    ]);
+    expect(isDiffFullyExpanded(diff, null)).toBe(false);
+  });
+
   it('offers Expand Down then Expand Up for a long gap', () => {
     const prev = hunk(1, 8, 1, 8);
     const next = hunk(1 + 8 + DEFAULT_EXPAND_STEP + 1, 4, 1 + 8 + DEFAULT_EXPAND_STEP + 1, 4);

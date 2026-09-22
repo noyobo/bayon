@@ -76,12 +76,15 @@ export function splitFileLines(text: string): string[] {
   return lines;
 }
 
+/** Structure alone — hunks that could hold hidden context. Needs no file text. */
+export function couldExpandDiff(diff: FileDiff | null): boolean {
+  if (!diff || diff.isBinary || diff.isImage || diff.hunks.length === 0) return false;
+  return diff.status !== 'new' && diff.status !== 'deleted';
+}
+
 export function canExpandDiff(diff: FileDiff | null, fileText: string | null): boolean {
-  if (!diff || fileText == null) return false;
-  if (diff.isBinary || diff.isImage || diff.hunks.length === 0) return false;
-  if (diff.status === 'new' || diff.status === 'deleted') return false;
-  if (new TextEncoder().encode(fileText).length > MAX_EXPAND_BYTES) return false;
-  return true;
+  if (!couldExpandDiff(diff) || fileText == null) return false;
+  return new TextEncoder().encode(fileText).length <= MAX_EXPAND_BYTES;
 }
 
 export function getHunkExpansionType(
@@ -99,9 +102,9 @@ export function getHunkExpansionType(
   return 'both';
 }
 
-export function expansionRows(diff: FileDiff, newLineCount: number): ExpansionRow[] {
-  if (diff.isBinary || diff.isImage || diff.hunks.length === 0) return [];
-  if (diff.status === 'new' || diff.status === 'deleted') return [];
+/** A null `newLineCount` means the file text is not loaded, so no end-of-file bar. */
+export function expansionRows(diff: FileDiff, newLineCount: number | null): ExpansionRow[] {
+  if (!couldExpandDiff(diff)) return [];
   const rows: ExpansionRow[] = [];
   for (let i = 0; i < diff.hunks.length; i++) {
     const hunk = diff.hunks[i];
@@ -115,7 +118,7 @@ export function expansionRows(diff: FileDiff, newLineCount: number): ExpansionRo
     else if (type === 'both') rows.push({ at: i, hunkIndex: i, buttons: ['down', 'up'], hidden });
   }
   const last = diff.hunks[diff.hunks.length - 1];
-  if (last && last.newStart + last.newLines - 1 < newLineCount) {
+  if (newLineCount != null && last && last.newStart + last.newLines - 1 < newLineCount) {
     rows.push({
       at: diff.hunks.length,
       hunkIndex: diff.hunks.length - 1,

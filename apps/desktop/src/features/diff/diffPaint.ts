@@ -40,7 +40,6 @@ export function expandFromSide(
   if (wholeFile || !expandable) {
     return isDiffFullyExpanded(diff, null) ? { gaps: [], eof: true, onExpand } : null;
   }
-  if (lineCount == null) return null;
   return {
     gaps: expansionRows(diff, lineCount),
     eof: isDiffFullyExpanded(diff, lineCount),
