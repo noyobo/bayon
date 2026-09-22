@@ -413,6 +413,29 @@ pub fn merge(path: &str, branch: &str, no_ff: bool, no_verify: bool) -> AppResul
     repo.merge(&[&annotated], None, None)?;
     let index = repo.index()?;
     if index.has_conflicts() {
+        // libgit2 writes MERGE_MSG, but whether it appends the conflicts block —
+        // and whether it prefixes each path with `# ` like git CLI — varies by
+        // version. The frontend needs `# Conflicts:` to tell a hand-resolved file
+        // apart from one merged cleanly, so write it ourselves, deterministically.
+        let into = repo.head()?.shorthand().unwrap_or("HEAD").to_string();
+        let mut paths: Vec<String> = Vec::new();
+        for conflict in index.conflicts()? {
+            let conflict = conflict?;
+            if let Some(entry) = conflict.our.or(conflict.their).or(conflict.ancestor) {
+                if let Ok(path) = String::from_utf8(entry.path) {
+                    if !paths.contains(&path) {
+                        paths.push(path);
+                    }
+                }
+            }
+        }
+        let mut msg = format!("Merge branch '{branch}' into {into}\n\n# Conflicts:\n");
+        for path in &paths {
+            msg.push_str("#\t");
+            msg.push_str(path);
+            msg.push('\n');
+        }
+        std::fs::write(repo.path().join("MERGE_MSG"), msg)?;
         return Ok(OpOutcome {
             status: "conflicts".into(),
             message: format!("Merge of {branch} has conflicts to resolve"),
