@@ -100,6 +100,14 @@ describe('rewrite detection drives the recovery dialog primary action', () => {
     expect(demoDivergedIsLocalRewrite(AHEAD_ONLY)).toBe(false);
     expect(demoDivergedIsLocalRewrite(BEHIND_ONLY)).toBe(false);
   });
+
+  it('landing (diverged clean) is the positive fixture: Force push is primary', () => {
+    resetDemoStatus();
+    expect(demoDivergedIsLocalRewrite(DEMO_DIVERGED_CLEAN_PATH)).toBe(true);
+    const { ahead, behind } = demoStatusAt(DEMO_DIVERGED_CLEAN_PATH);
+    expect(ahead).toBeGreaterThan(0);
+    expect(behind).toBeGreaterThan(0);
+  });
 });
 
 // The guard that would have caught the "clean repo rejects a push" bug: the

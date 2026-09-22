@@ -60,6 +60,12 @@ describe('push-rejected recovery wiring', () => {
     expect(recoveryBlock).not.toMatch(/ipc\.(push|pull)\([^)]*'origin'/);
   });
 
+  it('blocks ESC and outside dismiss while a recovery action is pending', () => {
+    const content = src('components/pushRejected.tsx');
+    expect(content).toContain('if (!busy) onOpenChange(next)');
+    expect(content).toContain('disabled={busy}');
+  });
+
   it('exposes a standing Pull (rebase) entry in the toolbar and palette', () => {
     expect(src('components/Toolbar.tsx')).toContain('Pull (rebase)');
     expect(src('components/Toolbar.tsx')).toContain('rebase: true');

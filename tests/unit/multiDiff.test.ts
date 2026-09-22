@@ -86,6 +86,23 @@ describe('MultiDiff', () => {
     expect(panel).not.toContain('<FilePathLabel');
   });
 
+  it('RangeDiff reloads when ignore-whitespace flips (same rule as MultiDiff)', () => {
+    const range = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/RangeDiffPanel.tsx'),
+      'utf8',
+    );
+    expect(range).toContain('.rangeDiff(path, fromOid, toOid, undefined, ignoreWhitespace)');
+    expect(range).toContain('}, [path, fromOid, toOid, ignoreWhitespace, reloadKey]);');
+    // Single-file Diff on a range target also reloads with the toggle.
+    const panel = readFileSync(join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'), 'utf8');
+    expect(panel).toContain(
+      '.rangeDiff(path, target.fromOid!, target.toOid!, undefined, ignoreWhitespace)',
+    );
+    expect(panel).toContain(
+      '}, [path, target.oid, isRange, target.fromOid, target.toOid, ignoreWhitespace]);',
+    );
+  });
+
   it('closes MultiDiff on Esc before single-file Diff', () => {
     const page = readFileSync(
       join(root, 'apps/desktop/src/features/repository/RepositoryPage.tsx'),

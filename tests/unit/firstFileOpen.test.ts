@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { firstFileOpenDecision } from '../../apps/desktop/src/features/ui/firstFileOpen';
 
 describe('firstFileOpenDecision', () => {
@@ -48,5 +50,20 @@ describe('firstFileOpenDecision', () => {
 
   it('opens once the tip settled and the first path is ready', () => {
     expect(firstFileOpenDecision(base)).toBe('open');
+  });
+
+  it('Working Copy keeps the one-shot armed on a clean tree; Inspector does not', () => {
+    const root = join(import.meta.dir, '../..');
+    const wc = readFileSync(
+      join(root, 'apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
+      'utf8',
+    );
+    const details = readFileSync(
+      join(root, 'apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    expect(wc).toContain('emptyKeepsWaiting: true');
+    expect(details).toContain('firstFileOpenDecision');
+    expect(details).not.toContain('emptyKeepsWaiting');
   });
 });

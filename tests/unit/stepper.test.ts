@@ -53,6 +53,14 @@ describe('Stepper', () => {
     expect(read(CALLERS[3])).toContain('axis="y"');
     expect(read(CALLERS[3])).toContain('truncated={find.truncated}');
   });
+
+  it('anchors the file stepper on the right so chrome growth never shoves it', () => {
+    // Variable left chrome (long path, 9→10) must not walk the chevrons.
+    expect(stepper).toContain('minWidth: `${String(count).length}ch`');
+    for (const rel of CALLERS.slice(0, 3)) {
+      expect(read(rel)).toContain('ml-auto flex items-center gap-2');
+    }
+  });
 });
 
 describe('conflict overlay', () => {

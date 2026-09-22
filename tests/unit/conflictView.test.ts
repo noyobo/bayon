@@ -167,6 +167,14 @@ describe('conflict view wiring', () => {
     expect(src).toContain('useUi((s) => s.wordDiff)');
   });
 
+  it('only enables Mark resolved when every conflict is picked and markers are gone', () => {
+    // Progress can show before save is legal — paint ≠ capability.
+    expect(src).toContain('disabled={!canSave || saving}');
+    expect(src).toContain('Mark resolved');
+    expect(src).toContain('resolvedCount === total && !blockEditsHaveMarkers');
+    expect(src).toContain('? !manualHasMarkers');
+  });
+
   it('offers the whole-side pick as a labelled button with its keycap', () => {
     expect(src).toContain("`${full ? 'Remove' : 'Accept'} ${name} for this conflict`");
     expect(src).toContain('<Kbd className="h-3.5 min-w-3.5 rounded-[3px] px-1 text-[9px]">');

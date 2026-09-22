@@ -114,6 +114,13 @@ describe('showCommitBox setting', () => {
     expect(strip).toContain('Amending');
     expect(strip).toContain('aria-label="Undo commit"');
     expect(working).toContain('status === null ? null : showCommitBox ? (');
+    // Undo stays painted on a merge/rebase tip but must stay capability-locked.
+    expect(working).toContain('undoDisabled={');
+    expect(working).toContain("repo?.state === 'merge'");
+    expect(working).toContain("repo?.state === 'rebase'");
+    const openBox = read('apps/desktop/src/features/commit/openCommitBox.ts');
+    expect(openBox).toContain('Undoing a merge commit will apply the changes from the merge');
+    expect(openBox).toContain('You have changes in progress. Undoing the merge commit');
     expect(working).not.toContain('Amend…');
     expect(working).not.toContain('Empty commit…');
     expect(working).not.toContain('Abort merge');
@@ -122,6 +129,10 @@ describe('showCommitBox setting', () => {
     expect(working).toContain('aria-label="Open commit box"');
     expect(working).toContain('<MessageCirclePlus className="size-3" /> Empty');
     expect(working).toContain('hasConflicts: conflicts.length > 0');
+    // Conflicted tree: open box / inline Commit / ⌘Enter must stay capability-locked.
+    expect(working).toContain('disabled={conflicts.length > 0}');
+    expect(working).toContain('conflicts.length > 0 ||');
+    expect(working).toContain('if (conflicts.length > 0) return;');
   });
 
   it('opens a commit box dialog from the command palette', () => {
@@ -136,6 +147,9 @@ describe('showCommitBox setting', () => {
     expect(dialog).not.toContain('mode="last"');
     expect(dialog).not.toContain('showUndo');
     expect(dialog).not.toContain('undoLastLocalCommit');
+    // Dialog submit shares the conflict lock with the Working Copy strip.
+    expect(dialog).toContain('conflicts.length === 0');
+    expect(dialog).toContain("event.key === 'Enter' && canSubmit");
 
     const overlays = read('apps/desktop/src/features/repository/RepoOverlays.tsx');
     expect(overlays).toContain("from '@/features/commit/CommitBoxDialog'");
