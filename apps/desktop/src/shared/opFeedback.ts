@@ -36,5 +36,5 @@ export async function copyToClipboard(text: string, successToast?: string): Prom
 /** Destructive delete/discard success: trash-style sound + optional toast. */
 export function notifyDeleted(message: string, data?: SoundToastData): void {
   playSystemSound('item-deleted');
-  toast.success(message, { ...data, noSound: true });
+  toast.success(message, { ...data, noSound: true } as SoundToastData);
 }

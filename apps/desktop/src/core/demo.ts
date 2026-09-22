@@ -2831,7 +2831,9 @@ export function demoFileDiffFor(
         ]);
   }
   if (path === DEMO_TYPECHANGE_PATH) {
-    return demoStatusDiff(path, 'typechange', [
+    // The engine folds Delta::Typechange into "modified"; the T mark rides on
+    // FileStatus, not on the diff.
+    return demoStatusDiff(path, 'modified', [
       ['-', '# Bayon'],
       ['-', ''],
       ['-', 'Desktop Git client.'],

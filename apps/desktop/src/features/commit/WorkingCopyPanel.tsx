@@ -49,7 +49,6 @@ import {
   MessageCircleCheck,
   MessageCirclePlus,
   MessageCircleReply,
-  Search,
   SearchCheck,
   X,
 } from 'lucide-react';

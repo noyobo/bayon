@@ -91,7 +91,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = 'Button';
 
 /** Equal-weight option inside DialogBody — icon + title + description. */
-export interface ChoiceCardProps extends Omit<ButtonProps, 'children' | 'variant'> {
+export interface ChoiceCardProps extends Omit<ButtonProps, 'children' | 'variant' | 'title'> {
   icon?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;

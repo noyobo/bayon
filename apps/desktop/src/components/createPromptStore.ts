@@ -1,4 +1,4 @@
-import { create, type UseBoundStore } from 'zustand';
+import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
 type PromptState<TPayload extends object, TResult> = {
   request: (TPayload & { resolve: (value: TResult) => void }) | null;
@@ -7,7 +7,7 @@ type PromptState<TPayload extends object, TResult> = {
 };
 
 export type PromptStore<TPayload extends object, TResult> = UseBoundStore<
-  PromptState<TPayload, TResult>
+  StoreApi<PromptState<TPayload, TResult>>
 >;
 
 /**

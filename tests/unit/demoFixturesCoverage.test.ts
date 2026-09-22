@@ -120,7 +120,7 @@ describe('demo fixture coverage', () => {
     expect(deleted.deletions).toBeGreaterThan(0);
 
     const typechange = demoFileDiffFor(DEMO_TYPECHANGE_PATH);
-    expect(typechange.status).toBe('typechange');
+    expect(typechange.status).toBe('modified');
     expect(typechange.hunks[0]?.lines.some((l) => l.content.includes('symlink'))).toBe(true);
 
     const submodule = demoFileDiffFor(DEMO_SUBMODULE_PATH);

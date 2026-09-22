@@ -908,10 +908,9 @@ export const ipc = {
     ignoreWhitespace?: boolean,
   ): Promise<FileDiff> {
     if (!isTauri()) {
-      const diff =
-        file === demo.DEMO_LARGE_DELETE_PATH
-          ? demo.demoYarnDeletionDiff()
-          : demo.demoFileDiffFor(file, false, oid);
+      const diff = await (file === demo.DEMO_LARGE_DELETE_PATH
+        ? demo.demoYarnDeletionDiff()
+        : demo.demoFileDiffFor(file, false, oid));
       return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
     }
     return invoke('diff_commit_file', {

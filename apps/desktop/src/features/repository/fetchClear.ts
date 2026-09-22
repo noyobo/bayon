@@ -45,9 +45,8 @@ export async function fetchAndClearLocalBranches(
   }
   const picked = await pickStaleLocals(rows);
   if (!picked?.length) return;
-  const oidOf = Object.fromEntries(rows.map((row) => [row.name, row.oid]));
   try {
-    await deleteLocals(path, picked, oidOf);
+    await deleteLocals(path, picked);
   } catch (error) {
     toast.error(`Delete failed: ${(error as { message?: string }).message ?? error}`);
   }
