@@ -3,7 +3,7 @@ import { cn } from '@bayon/design-system';
 const MARK: Record<string, { mark: string; tone: string }> = {
   new: { mark: 'A', tone: 'text-success' },
   untracked: { mark: 'A', tone: 'text-success' },
-  modified: { mark: 'M', tone: 'text-primary' },
+  modified: { mark: 'M', tone: 'text-warning' },
   deleted: { mark: 'D', tone: 'text-danger' },
   renamed: { mark: 'R', tone: 'text-info' },
   typechange: { mark: 'T', tone: 'text-info' },

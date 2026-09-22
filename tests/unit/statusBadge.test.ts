@@ -26,6 +26,22 @@ describe('StatusBadge', () => {
     ]);
   });
 
+  it('colors marks by status, never with the accent (text-primary)', () => {
+    // A / M / D / R / T / ! are state, not brand — swapping the accent must
+    // not repaint them. Only --primary follows the accent picker; the fixed
+    // status tokens (success / danger / info / warning) do not.
+    const kinds = ['new', 'modified', 'deleted', 'renamed', 'typechange', 'conflicted'];
+    for (const kind of kinds) {
+      expect(renderToStaticMarkup(createElement(StatusBadge, { kind }))).not.toContain(
+        'text-primary',
+      );
+    }
+    // Modified is the one that used to ride the accent — pin it to the fixed amber.
+    expect(renderToStaticMarkup(createElement(StatusBadge, { kind: 'modified' }))).toContain(
+      'text-warning',
+    );
+  });
+
   it('marks every FileStatusKind the engine can report', () => {
     const types = readFileSync(
       join(import.meta.dir, '../../packages/core/src/git/types.ts'),
