@@ -1066,7 +1066,12 @@ pub async fn http_request(
 
 fn browser_view_url(raw: &str) -> AppResult<tauri::Url> {
     let url = tauri::Url::parse(raw).map_err(|_| AppError::other("invalid Browser view URL"))?;
-    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+    // `Url::parse` follows WHATWG and rewrites `https:/host` (one slash) into
+    // `https://host`, inventing an authority the caller never typed. Require the
+    // explicit `scheme://` so a malformed URL can't slip through as a real host.
+    let lower = raw.to_ascii_lowercase();
+    let has_authority = lower.starts_with("http://") || lower.starts_with("https://");
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() || !has_authority {
         return Err(AppError::other(
             "Browser view only supports absolute http(s) URLs",
         ));
