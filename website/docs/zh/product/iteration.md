@@ -66,7 +66,7 @@ description: 2026-09-21 体验 review 的迭代跟进 — 待产品确认后交�
 - 不把图做回 Working Copy 旁边的常驻栏  
 - 不做账号中心，不把 Push 失败引导到「请登录」  
 - 不改冲突条的按钮集合  
-- 不新增仓库。八个够覆盖同步矩阵  
+- 不新增同步矩阵仓库。那八个够覆盖 ahead/behind。`syntax-lab` 与 `commit-lab` 是观测仓，不参与 ahead/behind。  
 
 ## 验收
 
@@ -79,4 +79,5 @@ description: 2026-09-21 体验 review 的迭代跟进 — 待产品确认后交�
 5. **handbook**：三个文档；点 `docs/glossary.md` 看到的是这份文档的 Diff，不是图组件源码。  
 6. **spike**：Not published — no upstream；无 Create pull request。  
 7. **顶栏**：Fetch / Pull / Push 有文字；Stash、Tag、终端不在主排。  
-8. **History**：从 Working Copy 切过去能看提交列表，能回到 Working Copy。图不出现在 Working Copy。
+8. **History**：从 Working Copy 切过去能看提交列表，能回到 Working Copy。图不出现在 Working Copy。  
+9. **commit-lab**：History 第一条是 `fix: typo`；带三个 tag 的那条 subject 是 `release: 1.1.0`。

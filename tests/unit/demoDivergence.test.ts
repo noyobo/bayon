@@ -4,10 +4,12 @@ import { join } from 'node:path';
 import {
   DEMO_BEHIND_REPO_PATH,
   DEMO_CLEAN_REPO_PATH,
+  DEMO_COMMIT_LAB_PATH,
   DEMO_DIVERGED_CLEAN_PATH,
   DEMO_LIGHT_DIRTY_PATH,
   DEMO_MISSING_REPO_PATH,
   DEMO_NO_UPSTREAM_PATH,
+  DEMO_SYNTAX_REPO_PATH,
   demoBranchesAt,
   demoCheckout,
   demoFetchedAt,
@@ -76,17 +78,21 @@ describe('demo repo divergence fixtures', () => {
     expect(demoFetchedAt(GATEWAY)).toBe(0);
   });
 
-  it('covers dirty / conflicted / light / clean working trees across recents', () => {
+  it('covers dirty / conflicted / light / clean / syntax working trees across recents', () => {
     expect(demoStatusAt(NOTES).files).toEqual([]);
     expect(demoStatusAt(BAYON).files.some((f) => f.unstaged === 'conflicted')).toBe(true);
     expect(demoStatusAt(TEMPLE).files.length).toBeGreaterThan(0);
     expect(demoStatusAt(TEMPLE).files.every((f) => f.unstaged !== 'conflicted')).toBe(true);
     expect(demoStatusAt(DEMO_LIGHT_DIRTY_PATH).files).toHaveLength(3);
     expect(demoStatusAt(DEMO_LIGHT_DIRTY_PATH)).toMatchObject({ ahead: 0, behind: 0 });
+    expect(demoStatusAt(DEMO_SYNTAX_REPO_PATH).files).toHaveLength(10);
+    expect(demoStatusAt(DEMO_SYNTAX_REPO_PATH)).toMatchObject({ ahead: 0, behind: 0 });
+    expect(demoStatusAt(DEMO_COMMIT_LAB_PATH).files).toEqual([]);
+    expect(demoStatusAt(DEMO_COMMIT_LAB_PATH)).toMatchObject({ ahead: 0, behind: 0 });
   });
 
-  it('lists eight demo recents covering the sync matrix', () => {
-    expect(demoRecents).toHaveLength(8);
+  it('lists ten demo recents covering the sync matrix and the two labs', () => {
+    expect(demoRecents).toHaveLength(10);
     expect(demoRecents.map((r) => r.name)).toEqual([
       'bayon',
       'temple-ui',
@@ -94,6 +100,8 @@ describe('demo repo divergence fixtures', () => {
       'landing',
       'notes',
       'handbook',
+      'syntax-lab',
+      'commit-lab',
       'spike',
       'api-gateway',
     ]);

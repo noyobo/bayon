@@ -789,7 +789,7 @@ export const ipc = {
   },
 
   async tags(path: string): Promise<TagInfo[]> {
-    if (!isTauri()) return demo.demoTags;
+    if (!isTauri()) return demo.demoTagsAt(path);
     return invoke('tag_list', { path });
   },
   async tagCreate(

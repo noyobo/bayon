@@ -394,12 +394,16 @@ export const DEMO_DIVERGED_CLEAN_PATH = '/Users/demo/projects/landing';
 export const DEMO_LIGHT_DIRTY_PATH = '/Users/demo/projects/handbook';
 /** Clean WC on a local-only branch (no upstream). */
 export const DEMO_NO_UPSTREAM_PATH = '/Users/demo/projects/spike';
+/** Suffix-only Working Copy — syntax-highlight smoke, nothing else. */
+export const DEMO_SYNTAX_REPO_PATH = '/Users/demo/projects/syntax-lab';
+/** Clean WC. History is the specimen: each subject names the case. */
+export const DEMO_COMMIT_LAB_PATH = '/Users/demo/projects/commit-lab';
 
 function isDemoMissing(path: string): boolean {
   return path === DEMO_MISSING_REPO_PATH;
 }
 
-type DemoStatusKind = 'conflicted' | 'dirty' | 'light' | 'clean';
+type DemoStatusKind = 'conflicted' | 'dirty' | 'light' | 'syntax' | 'clean';
 
 type DemoProfile = {
   headBranch: string;
@@ -446,6 +450,18 @@ const DEMO_PROFILES: Record<string, DemoProfile> = {
     headBranch: 'feature/diff-viewer',
     fetchedAgoSec: 90 * 60,
     status: 'clean',
+  },
+  [DEMO_SYNTAX_REPO_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 15 * 60,
+    status: 'syntax',
+    forceSynced: true,
+  },
+  [DEMO_COMMIT_LAB_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 30 * 60,
+    status: 'clean',
+    forceSynced: true,
   },
 };
 
@@ -507,7 +523,10 @@ export function demoRepoAt(path: string): RepositoryInfo {
   const name = demoName(path);
   const headBranch = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === headBranch);
-  const headOid = branch?.targetOid ?? demoRepo.headOid;
+  const headOid =
+    path === DEMO_COMMIT_LAB_PATH
+      ? COMMIT_LAB_COMMITS[0].oid
+      : (branch?.targetOid ?? demoRepo.headOid);
   if (path === demoRepo.path) {
     return {
       ...demoRepo,
@@ -593,6 +612,20 @@ const DEMO_LIGHT_STATUS_SEED: FileStatus[] = [
   { path: 'docs/glossary.md', origPath: null, staged: 'new', unstaged: null },
 ];
 
+/** Only extension / basename samples — open this repo to judge highlight, not bayon WIP. */
+const DEMO_SYNTAX_STATUS_SEED: FileStatus[] = [
+  { path: 'styles/theme.less', origPath: null, staged: null, unstaged: 'modified' },
+  { path: 'styles/button.scss', origPath: null, staged: null, unstaged: 'modified' },
+  { path: 'Dockerfile', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: 'Makefile', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: 'CMakeLists.txt', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: 'build/tool.cmake', origPath: null, staged: null, unstaged: 'modified' },
+  { path: '.gitignore', origPath: null, staged: null, unstaged: 'modified' },
+  { path: '.editorconfig', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: 'config/app.ini', origPath: null, staged: null, unstaged: 'modified' },
+  { path: 'config/messages.properties', origPath: null, staged: null, unstaged: 'modified' },
+];
+
 export function demoStatusAt(path: string): StatusSummary {
   if (isDemoMissing(path)) {
     return { files: [], branch: null, ahead: 0, behind: 0 };
@@ -605,9 +638,11 @@ export function demoStatusAt(path: string): StatusSummary {
       ? []
       : kind === 'light'
         ? DEMO_LIGHT_STATUS_SEED.map((f) => ({ ...f }))
-        : kind === 'conflicted'
-          ? demoStatus.files
-          : demoStatus.files.filter((f) => f.unstaged !== 'conflicted');
+        : kind === 'syntax'
+          ? DEMO_SYNTAX_STATUS_SEED.map((f) => ({ ...f }))
+          : kind === 'conflicted'
+            ? demoStatus.files
+            : demoStatus.files.filter((f) => f.unstaged !== 'conflicted');
   const synced = isDemoForceSynced(path);
   return {
     ...demoStatus,
@@ -642,6 +677,8 @@ export const demoRecents: RecentRepository[] = [
   { path: DEMO_DIVERGED_CLEAN_PATH, name: 'landing', lastOpenedAt: DEMO_NOW - 4 * DAY },
   { path: DEMO_CLEAN_REPO_PATH, name: 'notes', lastOpenedAt: DEMO_NOW - 5 * DAY },
   { path: DEMO_LIGHT_DIRTY_PATH, name: 'handbook', lastOpenedAt: DEMO_NOW - 8 * DAY },
+  { path: DEMO_SYNTAX_REPO_PATH, name: 'syntax-lab', lastOpenedAt: DEMO_NOW - 9 * DAY },
+  { path: DEMO_COMMIT_LAB_PATH, name: 'commit-lab', lastOpenedAt: DEMO_NOW - 10 * DAY },
   { path: DEMO_NO_UPSTREAM_PATH, name: 'spike', lastOpenedAt: DEMO_NOW - 12 * DAY },
   { path: DEMO_MISSING_REPO_PATH, name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
 ];
@@ -751,11 +788,16 @@ function scopedCommits(refs: readonly string[]): CommitInfo[] {
   return ALL_COMMITS.filter((c) => reachable.has(c.oid));
 }
 
+function historySource(path: string | undefined, refs: readonly string[]): CommitInfo[] {
+  if (path === DEMO_COMMIT_LAB_PATH) return COMMIT_LAB_COMMITS;
+  return scopedCommits(refs);
+}
+
 export function demoHistory(query: HistoryQuery, path?: string): HistoryPage {
   if (path && isDemoMissing(path)) {
     return { commits: [], hasMore: false, total: 0 };
   }
-  let commits = scopedCommits(query.refs);
+  let commits = historySource(path, query.refs);
   if (query.search) {
     const q = query.search.toLowerCase();
     commits = commits.filter((c) => c.summary.toLowerCase().includes(q) || c.oid.startsWith(q));
@@ -936,7 +978,7 @@ export function demoHistorySearch(query: HistorySearchQuery, path?: string): His
   const author = query.author?.trim().toLowerCase() ?? '';
   const matches: HistoryPosition[] = [];
   if (q || author) {
-    scopedCommits(query.refs).forEach((c, index) => {
+    historySource(path, query.refs).forEach((c, index) => {
       const textOk = !q || c.summary.toLowerCase().includes(q) || c.oid.includes(q);
       const authorOk =
         !author ||
@@ -955,14 +997,18 @@ export function demoHistoryPosition(
 ): { index: number; oid: string } | null {
   if (path && isDemoMissing(path)) return null;
   const needle = rev.trim().toLowerCase();
-  const commits = scopedCommits(refs);
+  const commits = historySource(path, refs);
   const index = commits.findIndex((c) => c.oid.startsWith(needle));
   return index === -1 ? null : { index, oid: commits[index].oid };
 }
 
 export function demoCommitInfo(oid: string): CommitInfo {
   const needle = oid.trim().toLowerCase();
-  return ALL_COMMITS.find((c) => c.oid.startsWith(needle)) ?? ALL_COMMITS[0];
+  return (
+    COMMIT_LAB_COMMITS.find((c) => c.oid.startsWith(needle)) ??
+    ALL_COMMITS.find((c) => c.oid.startsWith(needle)) ??
+    ALL_COMMITS[0]
+  );
 }
 
 /** Untracked file short enough that the diff is the whole file. */
@@ -991,6 +1037,17 @@ export const DEMO_NESTED_RENAME_PATH = 'packages/design-system/src/components/Ba
 export const DEMO_NESTED_RENAME_OLD_PATH = 'packages/design-system/src/components/Tag.tsx';
 /** Untracked markdown with real prose (not recycled CommitGraph hunks). */
 export const DEMO_ARCHITECTURE_PATH = 'docs/Architecture.md';
+/** Paths under `syntax-lab` — highlight smoke only. */
+export const DEMO_LESS_PATH = 'styles/theme.less';
+export const DEMO_SCSS_PATH = 'styles/button.scss';
+export const DEMO_DOCKERFILE_PATH = 'Dockerfile';
+export const DEMO_MAKEFILE_PATH = 'Makefile';
+export const DEMO_CMAKE_LISTS_PATH = 'CMakeLists.txt';
+export const DEMO_CMAKE_PATH = 'build/tool.cmake';
+export const DEMO_GITIGNORE_PATH = '.gitignore';
+export const DEMO_EDITORCONFIG_PATH = '.editorconfig';
+export const DEMO_INI_PATH = 'config/app.ini';
+export const DEMO_PROPERTIES_PATH = 'config/messages.properties';
 
 const DEMO_STATUS_SEED: FileStatus[] = [
   {
@@ -1466,6 +1523,173 @@ export function demoRemoteEdit(name: string, newName: string, url: string): void
 export function demoRemoteRemove(name: string): void {
   const index = demoRemotes.findIndex((remote) => remote.name === name);
   if (index >= 0) demoRemotes.splice(index, 1);
+}
+
+const COMMIT_LAB_OID = (n: number) => `c1ab${n.toString(16).padStart(4, '0')}${'c'.repeat(32)}`;
+
+const COMMIT_LAB_LONG_SUBJECT =
+  'feat: rename the public helper so callers can tell staging from the working tree at a glance';
+
+const COMMIT_LAB_LONG_BODY = `How a release is cut in this lab.
+
+1. Land the rename on main.
+2. Tag the release commit.
+3. Push the tag, not a second branch.
+4. Note the body length here, not the diff.
+
+The subject stays short so the inspector shows a tall note.`;
+
+type LabSpec = {
+  summary: string;
+  body: string;
+  tags?: { name: string; message: string | null; annotated: boolean }[];
+};
+
+/** Newest first. Subject is the case name; body only fills in the dimension. */
+const COMMIT_LAB_SPECS: LabSpec[] = [
+  { summary: 'fix: typo', body: '' },
+  { summary: 'fix: rename helper', body: 'Rename formatPath to labelPath in the one call site.' },
+  { summary: 'docs: explain the release process', body: COMMIT_LAB_LONG_BODY },
+  { summary: COMMIT_LAB_LONG_SUBJECT, body: '' },
+  {
+    summary: 'release: 1.0.0',
+    body: 'First numbered release.',
+    tags: [{ name: 'v1.0.0', message: 'Release 1.0.0', annotated: true }],
+  },
+  {
+    summary: 'release: 1.1.0',
+    body: '',
+    tags: [
+      { name: 'v1.1.0', message: null, annotated: false },
+      { name: 'stable', message: null, annotated: false },
+      { name: 'release-candidate-for-the-big-migration', message: null, annotated: false },
+    ],
+  },
+  {
+    summary: 'feat: split theme tokens across files',
+    body: 'One hunk in each of three files.',
+  },
+  {
+    summary: 'feat: expand the fixture table',
+    body: 'About eighty added lines in a single file.',
+  },
+  { summary: 'chore: follow the rename', body: '' },
+];
+
+function commitLabCommits(): CommitInfo[] {
+  const now = Math.floor(Date.now() / 1000);
+  const author = { name: 'Ada Lovelace', email: 'ada@demo.local', time: now };
+  return COMMIT_LAB_SPECS.map((spec, i) => {
+    const oid = COMMIT_LAB_OID(i + 1);
+    const parent = i + 1 < COMMIT_LAB_SPECS.length ? COMMIT_LAB_OID(i + 2) : null;
+    const refs: CommitInfo['refs'] = [];
+    if (i === 0) refs.push({ kind: 'localBranch', name: 'refs/heads/main', shorthand: 'main' });
+    for (const tag of spec.tags ?? []) {
+      refs.push({ kind: 'tag', name: `refs/tags/${tag.name}`, shorthand: tag.name });
+    }
+    return {
+      oid,
+      shortOid: oid.slice(0, 8),
+      summary: spec.summary,
+      body: spec.body,
+      author: { ...author, time: now - i * 86_400 },
+      committer: { ...author, time: now - i * 86_400 },
+      parents: parent ? [parent] : [],
+      refs,
+      isHead: i === 0,
+    };
+  });
+}
+
+const COMMIT_LAB_COMMITS = commitLabCommits();
+
+export const COMMIT_LAB_TAGS: TagInfo[] = COMMIT_LAB_SPECS.flatMap((spec, i) =>
+  (spec.tags ?? []).map((tag) => ({
+    name: tag.name,
+    targetOid: COMMIT_LAB_OID(i + 1),
+    message: tag.message,
+    isAnnotated: tag.annotated,
+  })),
+);
+
+export function demoTagsAt(path: string): TagInfo[] {
+  if (path === DEMO_COMMIT_LAB_PATH) return COMMIT_LAB_TAGS;
+  return demoTags;
+}
+
+function commitLabDiff(oid: string): FileDiff[] | null {
+  const commit = COMMIT_LAB_COMMITS.find((c) => c.oid === oid || c.oid.startsWith(oid));
+  if (!commit) return null;
+  const one = (path: string, rows: Array<readonly [' ' | '-' | '+', string]>) =>
+    demoStatusDiff(path, 'modified', rows);
+  switch (commit.summary) {
+    case 'fix: typo':
+      return [
+        one('src/label.ts', [
+          ['-', 'const title = "Lable";'],
+          ['+', 'const title = "Label";'],
+        ]),
+      ];
+    case 'fix: rename helper':
+      return [
+        one('src/label.ts', [
+          [' ', 'export function formatPath(path: string) {'],
+          ['-', '  return formatPath(path);'],
+          ['+', '  return labelPath(path);'],
+          [' ', '}'],
+        ]),
+      ];
+    case 'docs: explain the release process':
+      return [
+        one('docs/release.md', [
+          ['+', '# Release'],
+          ['+', ''],
+          ['+', 'Tag the commit. Push the tag.'],
+        ]),
+      ];
+    case COMMIT_LAB_LONG_SUBJECT:
+      return [
+        one('src/label.ts', [
+          ['-', 'export function formatPath(path: string) {'],
+          ['+', 'export function labelPath(path: string) {'],
+        ]),
+      ];
+    case 'release: 1.0.0':
+      return [
+        one('package.json', [
+          ['-', '  "version": "0.9.0",'],
+          ['+', '  "version": "1.0.0",'],
+        ]),
+      ];
+    case 'release: 1.1.0':
+      return [
+        one('package.json', [
+          ['-', '  "version": "1.0.0",'],
+          ['+', '  "version": "1.1.0",'],
+        ]),
+      ];
+    case 'feat: split theme tokens across files':
+      return [
+        one('styles/color.css', [['+', '--accent: #2563eb;']]),
+        one('styles/type.css', [['+', '--font: 13px;']]),
+        one('styles/space.css', [['+', '--gap: 8px;']]),
+      ];
+    case 'feat: expand the fixture table': {
+      const rows: Array<readonly [' ' | '-' | '+', string]> = [[' ', 'export const rows = [']];
+      for (let n = 0; n < 80; n++) rows.push(['+', `  'row ${n}',`]);
+      rows.push([' ', '];']);
+      return [one('src/fixtures.ts', rows)];
+    }
+    case 'chore: follow the rename':
+      return [
+        one('src/label.ts', [
+          ['-', 'labelPath(file);'],
+          ['+', 'labelPath(path);'],
+        ]),
+      ];
+    default:
+      return null;
+  }
 }
 
 export const demoTags: TagInfo[] = [
@@ -2334,7 +2558,10 @@ function demoCanonicalDiff(path: string): FileDiff {
   }
 }
 
-function demoHunkSet(row: { path: string; staged: string | null; unstaged: string | null }, total: number): Set<number> {
+function demoHunkSet(
+  row: { path: string; staged: string | null; unstaged: string | null },
+  total: number,
+): Set<number> {
   const picked = demoStagedHunks.get(row.path);
   if (picked) return new Set(picked);
   const set = new Set<number>();
@@ -2355,7 +2582,8 @@ function applyDemoHunkSet(
       row.staged = null;
       row.unstaged = row.unstaged ?? 'modified';
     } else {
-      row.staged = row.unstaged === 'untracked' ? 'new' : (row.unstaged ?? row.staged ?? 'modified');
+      row.staged =
+        row.unstaged === 'untracked' ? 'new' : (row.unstaged ?? row.staged ?? 'modified');
       row.unstaged = null;
     }
     return;
@@ -2570,6 +2798,115 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
           ['+', '- History: graph on demand'],
         ]);
   }
+  if (path === DEMO_LESS_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', '@accent: #2563eb;'],
+          ['-', '.btn { color: #111; }'],
+          ['+', '.btn {'],
+          ['+', '  color: @accent;'],
+          ['+', '  &:hover { color: darken(@accent, 8%); }'],
+          ['+', '}'],
+        ]);
+  }
+  if (path === DEMO_SCSS_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', '$radius: 8px;'],
+          ['-', '.chip { border-radius: 4px; }'],
+          ['+', '.chip {'],
+          ['+', '  border-radius: $radius;'],
+          ['+', '  &--active { font-weight: 600; }'],
+          ['+', '}'],
+        ]);
+  }
+  if (path === DEMO_DOCKERFILE_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
+      : demoStatusDiff(path, 'new', [
+          ['+', 'FROM node:20-alpine'],
+          ['+', 'WORKDIR /app'],
+          ['+', 'COPY package.json bun.lock ./'],
+          ['+', 'RUN bun install --frozen-lockfile'],
+          ['+', 'COPY . .'],
+          ['+', 'CMD ["bun", "run", "dev"]'],
+        ]);
+  }
+  if (path === DEMO_MAKEFILE_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
+      : demoStatusDiff(path, 'new', [
+          ['+', '.PHONY: build test'],
+          ['+', ''],
+          ['+', 'build:'],
+          ['+', '\tbun run build'],
+          ['+', ''],
+          ['+', 'test:'],
+          ['+', '\tbun test'],
+        ]);
+  }
+  if (path === DEMO_CMAKE_LISTS_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
+      : demoStatusDiff(path, 'new', [
+          ['+', 'cmake_minimum_required(VERSION 3.20)'],
+          ['+', 'project(syntax_lab LANGUAGES CXX)'],
+          ['+', 'add_executable(app main.cpp)'],
+        ]);
+  }
+  if (path === DEMO_CMAKE_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', 'option(SYNTAX_LAB_TESTS "Build tests" ON)'],
+          ['-', 'set(SYNTAX_LAB_WARNINGS OFF)'],
+          ['+', 'set(SYNTAX_LAB_WARNINGS ON)'],
+        ]);
+  }
+  if (path === DEMO_GITIGNORE_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', 'node_modules/'],
+          [' ', 'dist/'],
+          ['-', '.env'],
+          ['+', '.env'],
+          ['+', '.env.local'],
+          ['+', '*.log'],
+        ]);
+  }
+  if (path === DEMO_EDITORCONFIG_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
+      : demoStatusDiff(path, 'new', [
+          ['+', 'root = true'],
+          ['+', ''],
+          ['+', '[*]'],
+          ['+', 'indent_style = space'],
+          ['+', 'indent_size = 2'],
+        ]);
+  }
+  if (path === DEMO_INI_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', '[app]'],
+          ['-', 'theme = dark'],
+          ['+', 'theme = system'],
+          ['+', 'locale = en'],
+        ]);
+  }
+  if (path === DEMO_PROPERTIES_PATH) {
+    return staged
+      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
+      : demoStatusDiff(path, 'modified', [
+          [' ', 'app.name=Bayon'],
+          ['-', 'app.tagline=Git client'],
+          ['+', 'app.tagline=Fast Git client'],
+        ]);
+  }
   if (path === 'src/old-layout.tsx') {
     return staged
       ? demoStatusDiff(path, 'deleted', [
@@ -2615,6 +2952,10 @@ export function demoFileText(path: string, staged = false): string | null {
 }
 
 export function demoCommitDiff(oid?: string): FileDiff[] {
+  if (oid) {
+    const lab = commitLabDiff(oid);
+    if (lab) return lab;
+  }
   if (isLargeDeleteCommit(oid)) {
     return [yarnDeletion ?? demoFileDiffFor(DEMO_LARGE_DELETE_PATH)].filter(Boolean) as FileDiff[];
   }

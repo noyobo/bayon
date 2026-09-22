@@ -2,13 +2,25 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import {
   DEMO_ARCHITECTURE_PATH,
   DEMO_BINARY_PATH,
+  DEMO_CMAKE_LISTS_PATH,
+  DEMO_CMAKE_PATH,
+  DEMO_COMMIT_LAB_PATH,
+  DEMO_DOCKERFILE_PATH,
+  DEMO_EDITORCONFIG_PATH,
+  DEMO_GITIGNORE_PATH,
   DEMO_IMAGE_PATH,
+  DEMO_INI_PATH,
+  DEMO_LESS_PATH,
+  DEMO_MAKEFILE_PATH,
+  DEMO_PROPERTIES_PATH,
   DEMO_RENAME_OLD_PATH,
   DEMO_RENAME_PATH,
+  DEMO_SCSS_PATH,
   DEMO_SHORT_PATH,
   DEMO_STAGED_RENAME_OLD_PATH,
   DEMO_STAGED_RENAME_PATH,
   DEMO_SUBMODULE_PATH,
+  DEMO_SYNTAX_REPO_PATH,
   DEMO_TYPECHANGE_PATH,
   DEMO_UNSTAGED_DELETE_PATH,
   demoBranches,
@@ -38,6 +50,7 @@ import {
   demoTagCreate,
   demoTagDelete,
   demoTags,
+  demoTagsAt,
   demoUnpushedTags,
   demoUnstageFile,
   resetDemoPartialHunks,
@@ -120,6 +133,91 @@ describe('demo fixture coverage', () => {
     expect(architecture.hunks[0]?.lines.some((l) => l.content.includes('IDE companion'))).toBe(
       true,
     );
+  });
+
+  it('keeps syntax highlight samples in syntax-lab only', () => {
+    expect(demoStatus.files.some((f) => f.path === DEMO_LESS_PATH)).toBe(false);
+    const files = demoStatusAt(DEMO_SYNTAX_REPO_PATH).files;
+    expect(files.map((f) => f.path)).toEqual([
+      DEMO_LESS_PATH,
+      DEMO_SCSS_PATH,
+      DEMO_DOCKERFILE_PATH,
+      DEMO_MAKEFILE_PATH,
+      DEMO_CMAKE_LISTS_PATH,
+      DEMO_CMAKE_PATH,
+      DEMO_GITIGNORE_PATH,
+      DEMO_EDITORCONFIG_PATH,
+      DEMO_INI_PATH,
+      DEMO_PROPERTIES_PATH,
+    ]);
+    expect(demoStatusAt(DEMO_SYNTAX_REPO_PATH)).toMatchObject({ ahead: 0, behind: 0 });
+    expect(demoRepoAt(DEMO_SYNTAX_REPO_PATH)).toMatchObject({
+      name: 'syntax-lab',
+      headBranch: 'main',
+    });
+
+    const less = demoFileDiffFor(DEMO_LESS_PATH);
+    expect(less.hunks[0]?.lines.some((l) => l.content.includes('@accent'))).toBe(true);
+    expect(demoFileDiffFor(DEMO_LESS_PATH, true).hunks).toEqual([]);
+    expect(
+      demoFileDiffFor(DEMO_SCSS_PATH).hunks[0]?.lines.some((l) => l.content.includes('$radius')),
+    ).toBe(true);
+    expect(demoFileDiffFor(DEMO_DOCKERFILE_PATH).status).toBe('new');
+    expect(
+      demoFileDiffFor(DEMO_MAKEFILE_PATH).hunks[0]?.lines.some((l) => l.content.includes('.PHONY')),
+    ).toBe(true);
+    expect(
+      demoFileDiffFor(DEMO_CMAKE_LISTS_PATH).hunks[0]?.lines.some((l) =>
+        l.content.includes('project('),
+      ),
+    ).toBe(true);
+    expect(
+      demoFileDiffFor(DEMO_CMAKE_PATH).hunks[0]?.lines.some((l) => l.content.includes('WARNINGS')),
+    ).toBe(true);
+    expect(
+      demoFileDiffFor(DEMO_GITIGNORE_PATH).hunks[0]?.lines.some((l) => l.content === '.env.local'),
+    ).toBe(true);
+    expect(
+      demoFileDiffFor(DEMO_EDITORCONFIG_PATH).hunks[0]?.lines.some((l) =>
+        l.content.includes('indent_size'),
+      ),
+    ).toBe(true);
+    expect(
+      demoFileDiffFor(DEMO_INI_PATH).hunks[0]?.lines.some((l) => l.content.includes('theme')),
+    ).toBe(true);
+    expect(
+      demoFileDiffFor(DEMO_PROPERTIES_PATH).hunks[0]?.lines.some((l) =>
+        l.content.includes('tagline'),
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps commit specimens on commit-lab, off the shared history', () => {
+    const page = demoHistory({ skip: 0, limit: 20, refs: [] }, DEMO_COMMIT_LAB_PATH);
+    expect(page.commits[0]?.summary).toBe('fix: typo');
+    expect(page.total).toBe(9);
+    const by = new Map(page.commits.map((c) => [c.summary, c]));
+    expect(by.get('fix: typo')?.body).toBe('');
+    expect(by.get('fix: rename helper')?.body.split('\n')).toHaveLength(1);
+    expect((by.get('docs: explain the release process')?.body.split('\n').length ?? 0) >= 8).toBe(
+      true,
+    );
+    const long = page.commits.find((c) => c.summary.startsWith('feat: rename the public helper'));
+    expect(long?.summary.length).toBeGreaterThan(80);
+    expect(long?.body).toBe('');
+    expect(by.get('chore: follow the rename')?.body).toBe('');
+
+    const tags = demoTagsAt(DEMO_COMMIT_LAB_PATH);
+    expect(tags.filter((t) => t.targetOid === by.get('release: 1.0.0')?.oid)).toHaveLength(1);
+    expect(tags.filter((t) => t.targetOid === by.get('release: 1.1.0')?.oid)).toHaveLength(3);
+    expect(demoTags).toHaveLength(3);
+    expect(demoTags.every((t) => !t.targetOid.startsWith('c1ab'))).toBe(true);
+
+    expect(demoCommitDiff(by.get('feat: split theme tokens across files')?.oid)).toHaveLength(3);
+    expect(demoCommitDiff(by.get('feat: expand the fixture table')?.oid)[0]?.additions).toBe(80);
+    expect(demoCommitDiff(by.get('chore: follow the rename')?.oid)[0]?.additions).toBe(1);
+    expect(demoCommitDiff(by.get('fix: typo')?.oid)).toHaveLength(1);
+    expect(demoStatusAt(DEMO_COMMIT_LAB_PATH).files).toEqual([]);
   });
 
   it('mutates Working Copy on stage / unstage / discard', () => {
