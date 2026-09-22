@@ -1,5 +1,5 @@
 import { cn, Hint } from '@bayon/design-system';
-import { Check, ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
 import { Fragment } from 'react';
 import { hunkHeaderTextClass, placedRow } from './diffRow';
 import {
@@ -21,10 +21,10 @@ export function expandPlace(split: boolean): 'span' | 'gutter' {
 
 /** Mixed rows carry a side bit so Expand grows that side, not the combined index. */
 export function bindExpand(
-  onExpand: ((hunkIndex: number, kind: ExpansionKind, staged?: boolean) => void) | undefined,
+  onExpand: (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => void,
   staged?: boolean,
-): ((hunkIndex: number, kind: ExpansionKind) => void) | undefined {
-  if (!onExpand || staged == null) return onExpand;
+): (hunkIndex: number, kind: ExpansionKind) => void {
+  if (staged == null) return onExpand;
   return (hunkIndex, kind) => onExpand(hunkIndex, kind, staged);
 }
 
@@ -148,7 +148,10 @@ export function ChangeBarCell({
   }
   if (!hunkStage) {
     return (
-      <div className={cn(overlay ? 'absolute inset-0' : 'w-5 shrink-0', 'bg-diff-change-bar')} aria-hidden />
+      <div
+        className={cn(overlay ? 'absolute inset-0' : 'w-5 shrink-0', 'bg-diff-change-bar')}
+        aria-hidden
+      />
     );
   }
   return (

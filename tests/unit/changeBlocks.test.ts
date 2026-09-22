@@ -4,8 +4,13 @@ import {
   changeBlocks,
   changeRegionLines,
   changeRegions,
+  flatDiffExtent,
+  isDiffFullyExpanded,
 } from '../../apps/desktop/src/features/diff/flatDiff';
-import { DEFAULT_EXPAND_STEP } from '../../apps/desktop/src/features/diff/textDiffExpansion';
+import {
+  DEFAULT_EXPAND_STEP,
+  expansionRows,
+} from '../../apps/desktop/src/features/diff/textDiffExpansion';
 
 function add(newLineNo: number, content: string): DiffLine {
   return { kind: 'addition', oldLineNo: null, newLineNo, content };
@@ -83,15 +88,25 @@ describe('changeBlocks', () => {
     expect([...second]).toEqual([e]);
   });
 
-  it('Expand gap between hunks increases later change pixel offset', () => {
+  it('keeps change offsets steady across an Expand gap; the tail bar only grows the extent', () => {
     const gapStart = 1 + 2 + DEFAULT_EXPAND_STEP + 5;
     const diff = file([
       hunk([ctx(1, 1, 'a'), add(2, 'b')], 1, 1),
       hunk([ctx(gapStart, gapStart, 'c'), add(gapStart + 1, 'd')], gapStart, gapStart),
     ]);
+    const lineCount = gapStart + 10;
+    const chrome = {
+      gaps: expansionRows(diff, lineCount),
+      eof: isDiffFullyExpanded(diff, lineCount),
+    };
+    // A mid-file gap rides the hunk header, so it adds no row and no offset.
     const without = changeRegions(diff, 'inline', null);
-    const withExpand = changeRegions(diff, 'inline', gapStart + 10);
-    expect(withExpand[1].startPx).toBeGreaterThan(without[1].startPx);
+    const withExpand = changeRegions(diff, 'inline', chrome);
+    expect(withExpand.map((r) => r.startPx)).toEqual(without.map((r) => r.startPx));
+    // The trailing Expand Down is its own bar, so the painted extent grows.
+    expect(flatDiffExtent(diff, 'inline', chrome).totalPx).toBeGreaterThan(
+      flatDiffExtent(diff, 'inline', null).totalPx,
+    );
   });
 });
 
@@ -117,11 +132,10 @@ describe('DiffMinimap chrome', () => {
     expect(src).toContain('tabIndex={0}');
     expect(src).toContain('activeIndex');
     expect(src).toContain('animate-minimap-tick');
-    expect(src).toContain('flatDiffExtent');
-    expect(src).toContain('newLineCount');
+    expect(src).toContain('flatDiffExtentFromRows(rows)');
   });
 
-  it('DiffPanel passes changeIndex and FlatDiff line count into the minimap', () => {
+  it('DiffPanel builds FlatDiff once and shares it with the minimap', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
@@ -129,19 +143,19 @@ describe('DiffMinimap chrome', () => {
       'utf8',
     );
     expect(src).toContain('activeIndex={changeIndex}');
-    expect(src).toContain('newLineCount={paintLineCount}');
-    expect(src).toContain('gaps={paintGaps}');
-    expect(src).toContain('changeBlocks(paint, diffView, paintLineCount, paintGaps)');
-    expect(src).toContain('combinedExpansionRows');
+    expect(src).toContain('rows={flatRows}');
+    expect(src).toContain('changeBlocksFromRows(flatRows)');
+    // One buildFlatDiff per paint — every consumer takes the same rows.
+    expect(src.match(/buildFlatDiff\(/g)).toHaveLength(1);
   });
 
-  it('diffSearch scrolls through buildFlatDiff', () => {
+  it('diffSearch reuses the painted rows before flattening itself', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/diff/diffSearch.tsx'),
       'utf8',
     );
-    expect(src).toContain('buildFlatDiff(diff, diffView, newLineCount)');
+    expect(src).toContain('rows ?? buildFlatDiff(diff, diffView, chrome)');
   });
 });

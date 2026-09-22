@@ -58,12 +58,20 @@ _Avoid_: DiffPanel, center view（中间视图）
 The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy mixed exposes unstaged and staged sides, and Expand on that paint stays on the side that owns the Hunk. MultiDiff does not use it yet.
 _Avoid_: DiffPanel state, dual useExpandedDiff wires, clearing fileText to remount
 
+**Diff paint**:
+What one frame paints: the resolved FileDiff, its Expand chrome, and mixed Hunk origins. `diffPaint.ts` assembles it from the Diff document so panels never fork on lineCount vs combined gaps. DiffPanel and File history both go through it.
+_Avoid_: canExpand flags, paintGaps / paintLineCount pairs at call sites
+
+**Expand chrome**:
+The gaps + EOF bit a paint hands FlatDiff (`ExpandChrome`). One shape for single-side and mixed working copy; mixed rows carry the side that owns the Hunk.
+_Avoid_: passing newLineCount and gaps side by side
+
 **FlatDiff**:
-The ordered row list for one Diff paint — Hunk headers, Expand gaps, lines / pairs, and EOF. Virtual list, Diff Minimap / N/P, and find scroll share it. Fractions use row height so Expand and EOF count. Wrap mode does not use FlatDiff.
-_Avoid_: logicalRows, separate minimap walk
+The ordered row list for one Diff paint — Hunk headers, Expand gaps, lines / pairs, and EOF. Lives in `flatDiff.ts`. DiffPanel builds it once per paint; virtual list, Diff Minimap / N/P, and find scroll take those rows. Fractions use row height so Expand and EOF count. Wrap mode does not use FlatDiff.
+_Avoid_: logicalRows, separate minimap walk, re-flattening per consumer
 
 **Virtual paint**:
-The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Owns FlatDiff flatten, remount key, and first-row hairline flush. DiffViewer does not set React keys or call flatten for the virtual path.
+The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Owns the remount key and first-row hairline flush; takes FlatDiff rows from the paint seam and falls back to flattening only when none arrive. Virtualizer / pan plumbing sits in `diffVirtual.ts`, text measuring in `diffMeasure.ts`, find highlight boxes in `diffMarks.tsx`.
 _Avoid_: DiffViewer remount key, item.index === 0 at call sites
 
 **Diff chrome**:

@@ -358,7 +358,12 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(src).toContain('combineWorkingCopyDiffs');
+    const paint = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/diffPaint.ts'),
+      'utf8',
+    );
+    expect(paint).toContain('combineWorkingCopyDiffs');
+    expect(src).toContain('assembleWorkingCopyPaint');
     expect(src).not.toContain('label="Unstaged"');
     expect(src).not.toContain('label="Staged"');
   });

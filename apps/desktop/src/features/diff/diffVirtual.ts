@@ -1,0 +1,159 @@
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { LINE_H } from './diffRow';
+import { diffRowKey, type FlatRow, flatRowHeight, type SplitFlatRow } from './flatDiff';
+
+export interface DiffVirtualItem {
+  key: React.Key;
+  index: number;
+  start: number;
+  size: number;
+}
+
+// ponytail: Eagerly paint small split diffs so dynamic expansion cannot outrun the
+// virtualizer; raise this only after profiling the doubled left/right DOM cost.
+export const EAGER_SPLIT_ROW_LIMIT = 200;
+
+export function materializeRows(rows: SplitFlatRow[]): DiffVirtualItem[] {
+  let start = 0;
+  return rows.map((row, index) => {
+    const size = flatRowHeight(row);
+    const item = { key: diffRowKey(row, index), index, start, size };
+    start += size;
+    return item;
+  });
+}
+
+function observeDiffScrollRect(
+  instance: { scrollElement: Element | Window | null },
+  cb: (rect: { width: number; height: number }) => void,
+): void | (() => void) {
+  const element = instance.scrollElement;
+  if (!(element instanceof HTMLElement)) return;
+  const fire = () => {
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+    if (width === 0 || height === 0) return;
+    cb({ width, height });
+  };
+  fire();
+  const ro = new ResizeObserver(fire);
+  ro.observe(element);
+  const raf = requestAnimationFrame(fire);
+  return () => {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+  };
+}
+
+interface DiffVirtualRange {
+  startIndex: number;
+  endIndex: number;
+  overscan: number;
+  count: number;
+}
+
+/** Expand chrome always paints, so a click target never scrolls out of the window. */
+export function diffRangeExtractor(rows: FlatRow[], range: DiffVirtualRange): number[] {
+  const indexes = new Set<number>();
+  const start = Math.max(0, range.startIndex - range.overscan);
+  const end = Math.min(range.count - 1, range.endIndex + range.overscan);
+  for (let index = start; index <= end; index++) indexes.add(index);
+  rows.forEach((row, index) => {
+    if (row.kind === 'expand' || (row.kind === 'header' && row.buttons)) indexes.add(index);
+  });
+  return [...indexes].sort((a, b) => a - b);
+}
+
+export function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivElement>) {
+  // The scrollport is already the dock (the empty state filled it). A 1px
+  // initial rect paints nothing, then the real size arrives and the view jumps.
+  const el = scrollRef.current;
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: (index) => {
+      const row = rows[index];
+      return row ? flatRowHeight(row) : LINE_H;
+    },
+    getItemKey: (index) => diffRowKey(rows[index], index),
+    rangeExtractor: (range) => diffRangeExtractor(rows, range),
+    overscan: 8,
+    initialRect:
+      el && el.clientWidth > 0 && el.clientHeight > 0
+        ? { width: el.clientWidth, height: el.clientHeight }
+        : { width: 960, height: 720 },
+    observeElementRect: observeDiffScrollRect,
+  });
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, rows]);
+  return virtualizer;
+}
+
+export const panControllers = new WeakMap<HTMLElement, (dx: number) => void>();
+
+export function useHorizontalPan(
+  panes: React.RefObject<HTMLDivElement>[],
+  width: number,
+  onX: (x: number) => void,
+) {
+  const x = useRef(0);
+  const onXRef = useRef(onX);
+  onXRef.current = onX;
+  const panesRef = useRef(panes);
+  panesRef.current = panes;
+  useEffect(() => {
+    let raf = 0;
+    const maxX = () => {
+      const pane = panesRef.current.find((p) => p.current)?.current;
+      if (!pane) return 0;
+      return Math.max(0, width - pane.clientWidth);
+    };
+    const apply = () => {
+      raf = 0;
+      x.current = Math.min(x.current, maxX());
+      onXRef.current(x.current);
+    };
+    const panBy = (dx: number) => {
+      x.current = Math.min(Math.max(0, x.current + dx), maxX());
+      apply();
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+      const next = Math.min(Math.max(0, x.current + dx), maxX());
+      e.preventDefault();
+      if (next === x.current) return;
+      x.current = next;
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    const els = panesRef.current.flatMap((p) => (p.current ? [p.current] : []));
+    for (const el of els) {
+      el.addEventListener('wheel', onWheel, { passive: false });
+      panControllers.set(el, panBy);
+    }
+    apply();
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      for (const el of els) {
+        el.removeEventListener('wheel', onWheel);
+        panControllers.delete(el);
+      }
+    };
+  }, [width]);
+}
+
+export function usePaneWidth(pane: React.RefObject<HTMLDivElement>) {
+  const [w, setW] = useState(960);
+  useLayoutEffect(() => {
+    const el = pane.current;
+    if (!el) return;
+    const update = () => setW(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pane]);
+  return w;
+}

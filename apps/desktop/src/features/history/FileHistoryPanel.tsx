@@ -38,9 +38,11 @@ import { DiffViewer } from '@/features/diff/DiffViewer';
 import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from '@/features/diff/DiffViewToggle';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffDocument } from '@/features/diff/diffDocument';
+import { assembleCommitPaint } from '@/features/diff/diffPaint';
 import { useDiffFind } from '@/features/diff/diffSearch';
 import { diffSelectionText } from '@/features/diff/diffSelection';
 import { wrapUnavailable } from '@/features/diff/diffShared';
+import { buildFlatDiff, type ExpandChrome } from '@/features/diff/flatDiff';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
@@ -114,8 +116,16 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
     enabled: !!file && !!selected,
   });
   const { shown, expand, expandable, lineCount, loading: diffLoading, error: diffError } = doc;
-  const textDiff = shown && !shown.isBinary && !shown.isImage ? shown : null;
-  const { findBar, search } = useDiffFind(textDiff, scrollRef, expandable ? lineCount : null);
+  const paintSession = assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
+  const paint = paintSession?.diff ?? null;
+  const paintExpand = paintSession?.expand ?? null;
+  const paintChrome: ExpandChrome = paintExpand
+    ? { gaps: paintExpand.gaps, eof: paintExpand.eof }
+    : null;
+  const flatRows =
+    paint && !paint.isBinary && !paint.isImage ? buildFlatDiff(paint, diffView, paintChrome) : null;
+  const textDiff = paint && !paint.isBinary && !paint.isImage ? paint : null;
+  const { findBar, search } = useDiffFind(textDiff, scrollRef, flatRows);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
   useEffect(() => {
     if (diffError) toast.error(`Could not load diff: ${diffError}`);
@@ -402,13 +412,13 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                 <div className="flex h-full items-center justify-center">
                   <Spinner className="size-5" />
                 </div>
-              ) : shown ? (
+              ) : paint ? (
                 <DiffViewer
-                  diff={shown}
+                  diff={paint}
                   scrollRef={scrollRef}
                   search={search}
-                  onExpand={expandable && !fullFileDiff ? expand : undefined}
-                  newLineCount={expandable ? lineCount : null}
+                  expand={paintExpand}
+                  rows={flatRows ?? undefined}
                   onLineContextMenu={(e, info) => {
                     e.preventDefault();
                     setLineMenu({
@@ -435,13 +445,8 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                 />
               )}
             </div>
-            {shown && !diffLoading && (
-              <DiffMinimap
-                diff={shown}
-                view={diffView}
-                scrollRef={scrollRef}
-                newLineCount={expandable ? lineCount : null}
-              />
+            {paint && !diffLoading && flatRows && (
+              <DiffMinimap diff={paint} view={diffView} scrollRef={scrollRef} rows={flatRows} />
             )}
           </div>
         </div>

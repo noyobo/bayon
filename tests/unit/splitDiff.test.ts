@@ -5,9 +5,15 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { demoFileDiffFor, demoFileText } from '../../apps/desktop/src/core/demo';
 import { changeBarBlocks } from '../../apps/desktop/src/features/diff/changeBar';
-import { gutterClass } from '../../apps/desktop/src/features/diff/diffRow';
-import { gutterBg, gutterHoverEdges, lineBg, splitGutterEdge } from '../../apps/desktop/src/features/diff/diffShared';
 import { DiffViewer } from '../../apps/desktop/src/features/diff/DiffViewer';
+import { expandFromSide } from '../../apps/desktop/src/features/diff/diffPaint';
+import { gutterClass } from '../../apps/desktop/src/features/diff/diffRow';
+import {
+  gutterBg,
+  gutterHoverEdges,
+  lineBg,
+  splitGutterEdge,
+} from '../../apps/desktop/src/features/diff/diffShared';
 import {
   expandTextDiffHunk,
   splitFileLines,
@@ -35,6 +41,10 @@ afterEach(() => {
  */
 const innermost = (matches: HTMLElement[]) =>
   matches.filter((el) => !matches.some((other) => other !== el && el.contains(other)));
+
+/** Expand paint DiffPanel would hand the viewer for one expandable side. */
+const paintExpand = (diff: FileDiff, lineCount: number | null) =>
+  expandFromSide(diff, lineCount, true, false, () => {});
 
 function file(lines: DiffLine[]): FileDiff {
   const hunk: DiffHunk = {
@@ -136,12 +146,17 @@ describe('split diff rows', () => {
     expect(staged.hunks).toHaveLength(0);
     expect(lineCount).toBe(48);
     useUi.getState().setDiffView('split');
-    const view = render(createElement(DiffViewer, { ...props, newLineCount: null }), {
-      container: scroll,
-    });
+    const view = render(
+      createElement(DiffViewer, { ...props, expand: paintExpand(unstaged, null) }),
+      {
+        container: scroll,
+      },
+    );
     expect(view.queryByRole('button', { name: 'Expand Down' })).toBeNull();
 
-    view.rerender(createElement(DiffViewer, { ...props, newLineCount: lineCount }));
+    view.rerender(
+      createElement(DiffViewer, { ...props, expand: paintExpand(unstaged, lineCount) }),
+    );
 
     await waitFor(() => expect(view.getByRole('button', { name: 'Expand Down' })).toBeVisible());
     expect(view.getByText('32 unmodified lines')).toBeVisible();
@@ -151,7 +166,11 @@ describe('split diff rows', () => {
     const expanded = expandTextDiffHunk(unstaged, 0, 'down', splitFileLines(text!));
     expect(expanded).not.toBeNull();
     view.rerender(
-      createElement(DiffViewer, { ...props, diff: expanded!, newLineCount: lineCount }),
+      createElement(DiffViewer, {
+        ...props,
+        diff: expanded!,
+        expand: paintExpand(expanded!, lineCount),
+      }),
     );
 
     await waitFor(() => expect(view.getByText('12 unmodified lines')).toBeVisible());
@@ -166,7 +185,11 @@ describe('split diff rows', () => {
     const complete = expandTextDiffHunk(expanded!, 0, 'down', splitFileLines(text!), 12);
     expect(complete).not.toBeNull();
     view.rerender(
-      createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
+      createElement(DiffViewer, {
+        ...props,
+        diff: complete!,
+        expand: paintExpand(complete!, lineCount),
+      }),
     );
 
     // The end of the file sits past the first window once every line is expanded, and
@@ -184,21 +207,33 @@ describe('split diff rows', () => {
 
     useUi.getState().setDiffView('inline');
     view.rerender(
-      createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
+      createElement(DiffViewer, {
+        ...props,
+        diff: complete!,
+        expand: paintExpand(complete!, lineCount),
+      }),
     );
 
     await expectEofAtTail();
 
     useUi.getState().setWrapLines(true);
     view.rerender(
-      createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
+      createElement(DiffViewer, {
+        ...props,
+        diff: complete!,
+        expand: paintExpand(complete!, lineCount),
+      }),
     );
 
     await expectEofAtTail();
 
     useUi.getState().setDiffView('split');
     view.rerender(
-      createElement(DiffViewer, { ...props, diff: complete!, newLineCount: lineCount }),
+      createElement(DiffViewer, {
+        ...props,
+        diff: complete!,
+        expand: paintExpand(complete!, lineCount),
+      }),
     );
 
     await expectEofAtTail();
@@ -257,9 +292,13 @@ describe('split diff rows', () => {
     expect(gutterBg('context')).toBe('');
     expect(gutterHoverEdges(false)).toBe('');
     expect(gutterHoverEdges(true)).toContain('before:border-x-[length:var(--diff-border-size)]');
-    expect(gutterHoverEdges(true, 'old')).toContain('before:border-r-[length:var(--diff-border-size)]');
+    expect(gutterHoverEdges(true, 'old')).toContain(
+      'before:border-r-[length:var(--diff-border-size)]',
+    );
     expect(gutterHoverEdges(true, 'old')).not.toContain('before:border-x-');
-    expect(gutterHoverEdges(true, 'new')).toContain('before:border-l-[length:var(--diff-border-size)]');
+    expect(gutterHoverEdges(true, 'new')).toContain(
+      'before:border-l-[length:var(--diff-border-size)]',
+    );
     expect(gutterHoverEdges(true)).not.toContain('bg-primary');
     expect(splitGutterEdge('old')).toBe('border-l-[length:var(--diff-border-size)] border-danger');
     expect(splitGutterEdge('new')).toBe('border-r-[length:var(--diff-border-size)] border-success');

@@ -96,7 +96,7 @@ describe('large diff paint', () => {
   it('windows a minified line to the viewport instead of mounting it', () => {
     const virtual = read('../../apps/desktop/src/features/diff/VirtualDiff.tsx');
     expect(virtual).toContain('windowedLineContent');
-    expect(virtual).toContain('useVirtualizer');
+    expect(read('../../apps/desktop/src/features/diff/diffVirtual.ts')).toContain('useVirtualizer');
     const shown = windowedLineContent('a'.repeat(300_000), 0, 960);
     expect(shown.length).toBeGreaterThan(100);
     expect(shown.length).toBeLessThan(200);

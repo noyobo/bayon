@@ -4,14 +4,18 @@ import { FileText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
-import { changeRegionLines } from './DiffMinimap';
+import { changeBarBlocks, changeBarMark } from './changeBar';
 import {
-  DiffGutter,
-  eofRule,
-  HEADER_H,
-  LINE_H,
-  rowStyle,
-} from './diffRow';
+  bindExpand,
+  ChangeBarCell,
+  DiffChromeBar,
+  DiffHunkHeaderText,
+  DiffSpanLabel,
+  type HunkStage,
+  UnmodifiedCaption,
+} from './diffChrome';
+import type { DiffExpand } from './diffPaint';
+import { DiffGutter, eofRule, HEADER_H, LINE_H, rowStyle } from './diffRow';
 import {
   CodeLine,
   gutter,
@@ -24,28 +28,22 @@ import {
   splitGutterEdge,
   wrapUnavailable,
 } from './diffShared';
-import { changeBarBlocks, changeBarMark } from './changeBar';
 import {
-  attachesToHunkHeader,
+  buildFlatDiff,
+  changeRegionLinesFromRows,
+  type ExpandChrome,
+  type FlatRow,
+} from './flatDiff';
+import {
   type ExpandButton,
   type ExpansionKind,
-  type ExpansionRow,
-  expansionRows,
+  placeExpandGaps,
+  trailingExpandGaps,
 } from './textDiffExpansion';
-import {
-  bindExpand,
-  ChangeBarCell,
-  DiffChromeBar,
-  DiffHunkHeaderText,
-  DiffSpanLabel,
-  type HunkStage,
-  UnmodifiedCaption,
-} from './diffChrome';
 import {
   expandChromeClass,
   expandRowHeight,
   isChromeFlushTop,
-  isDiffFullyExpanded,
   type LineMenuInfo,
   VirtualInlineDiff,
   VirtualSplitDiff,
@@ -178,54 +176,54 @@ function WrappedInlineHunk({
       {hunk.lines.map((line, i) => {
         const bar = changeBarMark(bars, i);
         return (
-        <div
-          key={i}
-          className={cn(
-            'relative flex group',
-            lineBg(line.kind),
-            overlayTint(!!flashLines?.has(line)),
-          )}
-          style={{ minHeight: LINE_H, ...searchTint(line, search) }}
-          data-search-current={isCurrent(line, search)}
-        >
-          <ChangeBarCell
-            active={bar.active}
-            showCheck={bar.check}
-            hunkStage={hunkStage}
-            hunkIndex={hunkIndex}
-            onHoverHunk={onHoverHunk}
-            tabIndex={bar.check ? 0 : -1}
-          />
           <div
+            key={i}
             className={cn(
-              'relative flex',
-              gutterHoverEdges(!!hovered && line.kind !== 'context'),
+              'relative flex group',
+              lineBg(line.kind),
+              overlayTint(!!flashLines?.has(line)),
             )}
+            style={{ minHeight: LINE_H, ...searchTint(line, search) }}
+            data-search-current={isCurrent(line, search)}
           >
-            <DiffGutter text={gutter(line.oldLineNo)} className={gutterBg(line.kind)} />
-            <DiffGutter text={gutter(line.newLineNo)} className={gutterBg(line.kind)} />
-          </div>
-          <span
-            className={cn(
-              'w-5 shrink-0 select-none text-center font-mono text-xs leading-5',
-              line.kind === 'addition' && 'text-success',
-              line.kind === 'deletion' && 'text-danger',
-            )}
-          >
-            {line.kind === 'addition' ? '+' : line.kind === 'deletion' ? '−' : ''}
-          </span>
-          <div className="min-w-0 flex-1 px-1">
-            <CodeLine
-              line={line}
-              pair={counterpart.get(line)}
-              language={language}
-              useWordDiff={useWordDiff}
-              side={line.kind === 'deletion' ? 'old' : 'new'}
-              wrap
-              commentEpoch={commentEpoch}
+            <ChangeBarCell
+              active={bar.active}
+              showCheck={bar.check}
+              hunkStage={hunkStage}
+              hunkIndex={hunkIndex}
+              onHoverHunk={onHoverHunk}
+              tabIndex={bar.check ? 0 : -1}
             />
+            <div
+              className={cn(
+                'relative flex',
+                gutterHoverEdges(!!hovered && line.kind !== 'context'),
+              )}
+            >
+              <DiffGutter text={gutter(line.oldLineNo)} className={gutterBg(line.kind)} />
+              <DiffGutter text={gutter(line.newLineNo)} className={gutterBg(line.kind)} />
+            </div>
+            <span
+              className={cn(
+                'w-5 shrink-0 select-none text-center font-mono text-xs leading-5',
+                line.kind === 'addition' && 'text-success',
+                line.kind === 'deletion' && 'text-danger',
+              )}
+            >
+              {line.kind === 'addition' ? '+' : line.kind === 'deletion' ? '−' : ''}
+            </span>
+            <div className="min-w-0 flex-1 px-1">
+              <CodeLine
+                line={line}
+                pair={counterpart.get(line)}
+                language={language}
+                useWordDiff={useWordDiff}
+                side={line.kind === 'deletion' ? 'old' : 'new'}
+                wrap
+                commentEpoch={commentEpoch}
+              />
+            </div>
           </div>
-        </div>
         );
       })}
     </div>
@@ -271,97 +269,105 @@ function WrappedSplitHunk({
       {pairs.map((pair, i) => {
         const bar = changeBarMark(bars, i);
         return (
-        <div key={i} className="flex">
-          <div
-            className={cn(
-              'relative flex min-w-0 flex-1 flex-row-reverse group',
-              pair.left
-                ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
-                : 'bg-surface-raised',
-              overlayTint(
-                !!(pair.left && flashLines?.has(pair.left) && pair.left.kind === 'deletion'),
-              ),
-            )}
-            style={{ minHeight: LINE_H, ...searchTint(pair.left, search) }}
-            data-search-current={isCurrent(pair.left, search)}
-          >
+          <div key={i} className="flex">
             <div
               className={cn(
-                'relative h-full',
-                pair.left?.kind === 'deletion' && splitGutterEdge('old'),
-                gutterHoverEdges(!!hovered && pair.left?.kind === 'deletion', 'old'),
+                'relative flex min-w-0 flex-1 flex-row-reverse group',
+                pair.left
+                  ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
+                  : 'bg-surface-raised',
+                overlayTint(
+                  !!(pair.left && flashLines?.has(pair.left) && pair.left.kind === 'deletion'),
+                ),
               )}
+              style={{ minHeight: LINE_H, ...searchTint(pair.left, search) }}
+              data-search-current={isCurrent(pair.left, search)}
             >
-              <DiffGutter
-                text={pair.left ? gutter(pair.left.oldLineNo) : ''}
-                className={pair.left ? gutterBg(pair.left.kind === 'context' ? 'context' : 'deletion') : undefined}
+              <div
+                className={cn(
+                  'relative h-full',
+                  pair.left?.kind === 'deletion' && splitGutterEdge('old'),
+                  gutterHoverEdges(!!hovered && pair.left?.kind === 'deletion', 'old'),
+                )}
+              >
+                <DiffGutter
+                  text={pair.left ? gutter(pair.left.oldLineNo) : ''}
+                  className={
+                    pair.left
+                      ? gutterBg(pair.left.kind === 'context' ? 'context' : 'deletion')
+                      : undefined
+                  }
+                />
+              </div>
+              <div className="min-w-0 flex-1 px-1.5">
+                {pair.left && (
+                  <CodeLine
+                    line={pair.left}
+                    pair={pair.left.kind !== 'context' ? pair.right : null}
+                    language={language}
+                    useWordDiff={useWordDiff}
+                    side="old"
+                    wrap
+                    commentEpoch={commentEpoch}
+                  />
+                )}
+              </div>
+            </div>
+            <div className="relative w-5 shrink-0">
+              <ChangeBarCell
+                active={bar.active}
+                overlay
+                showCheck={bar.check}
+                hunkStage={hunkStage}
+                hunkIndex={hunkIndex}
+                onHoverHunk={onHoverHunk}
+                tabIndex={bar.check ? 0 : -1}
               />
             </div>
-            <div className="min-w-0 flex-1 px-1.5">
-              {pair.left && (
-                <CodeLine
-                  line={pair.left}
-                  pair={pair.left.kind !== 'context' ? pair.right : null}
-                  language={language}
-                  useWordDiff={useWordDiff}
-                  side="old"
-                  wrap
-                  commentEpoch={commentEpoch}
-                />
-              )}
-            </div>
-          </div>
-          <div className="relative w-5 shrink-0">
-            <ChangeBarCell
-              active={bar.active}
-              overlay
-              showCheck={bar.check}
-              hunkStage={hunkStage}
-              hunkIndex={hunkIndex}
-              onHoverHunk={onHoverHunk}
-              tabIndex={bar.check ? 0 : -1}
-            />
-          </div>
-          <div
-            className={cn(
-              'relative flex min-w-0 flex-1 group',
-              pair.right
-                ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
-                : 'bg-surface-raised',
-              overlayTint(
-                !!(pair.right && flashLines?.has(pair.right) && pair.right.kind === 'addition'),
-              ),
-            )}
-            style={{ minHeight: LINE_H, ...searchTint(pair.right, search) }}
-            data-search-current={isCurrent(pair.right, search)}
-          >
             <div
               className={cn(
-                'relative h-full',
-                pair.right?.kind === 'addition' && splitGutterEdge('new'),
-                gutterHoverEdges(!!hovered && pair.right?.kind === 'addition', 'new'),
+                'relative flex min-w-0 flex-1 group',
+                pair.right
+                  ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
+                  : 'bg-surface-raised',
+                overlayTint(
+                  !!(pair.right && flashLines?.has(pair.right) && pair.right.kind === 'addition'),
+                ),
               )}
+              style={{ minHeight: LINE_H, ...searchTint(pair.right, search) }}
+              data-search-current={isCurrent(pair.right, search)}
             >
-              <DiffGutter
-                text={pair.right ? gutter(pair.right.newLineNo) : ''}
-                className={pair.right ? gutterBg(pair.right.kind === 'context' ? 'context' : 'addition') : undefined}
-              />
-            </div>
-            <div className="min-w-0 flex-1 px-1.5">
-              {pair.right && (
-                <CodeLine
-                  line={pair.right}
-                  pair={pair.right.kind !== 'context' ? pair.left : null}
-                  language={language}
-                  useWordDiff={useWordDiff}
-                  side="new"
-                  wrap
-                  commentEpoch={commentEpoch}
+              <div
+                className={cn(
+                  'relative h-full',
+                  pair.right?.kind === 'addition' && splitGutterEdge('new'),
+                  gutterHoverEdges(!!hovered && pair.right?.kind === 'addition', 'new'),
+                )}
+              >
+                <DiffGutter
+                  text={pair.right ? gutter(pair.right.newLineNo) : ''}
+                  className={
+                    pair.right
+                      ? gutterBg(pair.right.kind === 'context' ? 'context' : 'addition')
+                      : undefined
+                  }
                 />
-              )}
+              </div>
+              <div className="min-w-0 flex-1 px-1.5">
+                {pair.right && (
+                  <CodeLine
+                    line={pair.right}
+                    pair={pair.right.kind !== 'context' ? pair.left : null}
+                    language={language}
+                    useWordDiff={useWordDiff}
+                    side="new"
+                    wrap
+                    commentEpoch={commentEpoch}
+                  />
+                )}
+              </div>
             </div>
           </div>
-        </div>
         );
       })}
     </div>
@@ -411,9 +417,8 @@ export function DiffViewer({
   hunkStage,
   onLineContextMenu,
   search,
-  onExpand,
-  newLineCount,
-  gaps: gapsProp,
+  expand = null,
+  rows: rowsProp,
   flashChangeIndex = null,
   closeBottom = false,
 }: {
@@ -422,10 +427,10 @@ export function DiffViewer({
   hunkStage?: HunkStage;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
-  onExpand?: (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => void;
-  newLineCount?: number | null;
-  /** Precomputed Expand rows. Mixed diffs pass these instead of one line count. */
-  gaps?: readonly ExpansionRow[] | null;
+  /** One Expand paint interface — gaps + eof + handler. */
+  expand?: DiffExpand | null;
+  /** Prebuilt FlatDiff from the paint seam (virtual path). */
+  rows?: FlatRow[];
   flashChangeIndex?: number | null;
   /** Neighbor below draws a top rule — last chrome omits its bottom when flush. */
   closeBottom?: boolean;
@@ -457,21 +462,20 @@ export function DiffViewer({
   }, [diff, language]);
   const split = diffView === 'split';
   const wrap = wrapLines && !wrapUnavailable(diff);
-  const showExpand = !!onExpand && (gapsProp != null || newLineCount != null);
-  const gaps =
-    gapsProp != null
-      ? gapsProp
-      : showExpand && newLineCount != null
-        ? expansionRows(diff, newLineCount)
-        : [];
+  const chrome: ExpandChrome = expand ? { gaps: expand.gaps, eof: expand.eof } : null;
+  const onExpand = expand?.onExpand;
+  const gaps = chrome?.gaps ?? [];
   const lastGapAt = gaps.reduce((max, gap) => (gap.at > max ? gap.at : max), -1);
-  const showEof = isDiffFullyExpanded(diff, gapsProp != null ? null : newLineCount);
+  const showEof = !!chrome?.eof;
+  const rows = rowsProp ?? (!wrap ? buildFlatDiff(diff, diffView, chrome) : undefined);
 
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
   const flashLines =
-    flashChangeIndex != null
-      ? changeRegionLines(diff, diffView, flashChangeIndex, newLineCount, gapsProp)
-      : null;
+    flashChangeIndex != null && rows
+      ? changeRegionLinesFromRows(rows, flashChangeIndex)
+      : flashChangeIndex != null
+        ? changeRegionLinesFromRows(buildFlatDiff(diff, diffView, chrome), flashChangeIndex)
+        : null;
 
   if (diff.isImage) return <ImageDiff diff={diff} />;
   if (diff.isBinary) {
@@ -496,15 +500,15 @@ export function DiffViewer({
   if (!wrap && scrollRef) {
     const props = {
       diff,
-      newLineCount,
-      gaps: gapsProp,
+      rows,
+      chrome,
       language,
       useWordDiff: useWord,
       scrollRef,
       hunkStage,
       onLineContextMenu,
       search,
-      onExpand: showExpand ? onExpand : undefined,
+      onExpand: onExpand,
       hoverHunk,
       onHoverHunk: setHoverHunk,
       flashLines,
@@ -518,9 +522,7 @@ export function DiffViewer({
     <div className="select-text" style={{ minHeight: '100%' }}>
       <div data-diff-body>
         {diff.hunks.map((hunk, i) => {
-          const here = gaps.filter((g) => g.at === i);
-          const before = here.filter((g) => !attachesToHunkHeader(g.buttons));
-          const headerGap = here.find((g) => attachesToHunkHeader(g.buttons));
+          const { before, header: headerGap } = placeExpandGaps(gaps, i);
           const expandFirst = before.length > 0 && !!onExpand && i === 0;
           const props: HunkProps = {
             hunk,
@@ -535,7 +537,7 @@ export function DiffViewer({
             commentEpoch,
             flushTop: isChromeFlushTop(i) && !expandFirst,
             expandButtons: headerGap?.buttons,
-            onExpand: bindExpand(onExpand, headerGap?.staged),
+            onExpand: onExpand && bindExpand(onExpand, headerGap?.staged),
             expandHunk: headerGap && headerGap.hunkIndex !== i ? headerGap.hunkIndex : undefined,
             expandHeight: headerGap ? expandRowHeight(headerGap.buttons) : undefined,
             lastExpand: !!headerGap && headerGap.at === lastGapAt,
@@ -562,22 +564,20 @@ export function DiffViewer({
             </Fragment>
           );
         })}
-        {gaps
-          .filter((g) => g.at === diff.hunks.length)
-          .map((g) => (
-            <DiffChromeBar
-              key={`expand-end-${g.staged ? 's' : 'u'}-${g.buttons.join('-')}`}
-              split={split}
-              lead={!split}
-              buttons={g.buttons}
-              hunkIndex={g.hunkIndex}
-              onExpand={bindExpand(onExpand, g.staged)}
-              className={expandChromeClass(g.at === lastGapAt)}
-              style={rowStyle(expandRowHeight(g.buttons))}
-            >
-              <UnmodifiedCaption hidden={g.hidden} />
-            </DiffChromeBar>
-          ))}
+        {trailingExpandGaps(gaps, diff.hunks.length).map((g) => (
+          <DiffChromeBar
+            key={`expand-end-${g.staged ? 's' : 'u'}-${g.buttons.join('-')}`}
+            split={split}
+            lead={!split}
+            buttons={g.buttons}
+            hunkIndex={g.hunkIndex}
+            onExpand={onExpand && bindExpand(onExpand, g.staged)}
+            className={expandChromeClass(g.at === lastGapAt)}
+            style={rowStyle(expandRowHeight(g.buttons))}
+          >
+            <UnmodifiedCaption hidden={g.hidden} />
+          </DiffChromeBar>
+        ))}
         {showEof && <WrappedEofRow closeBottom={closeBottom} split={split} />}
       </div>
     </div>

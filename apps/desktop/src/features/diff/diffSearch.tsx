@@ -4,9 +4,8 @@ import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import type { SearchRange, SearchRanges } from './diffShared';
-import { buildFlatDiff } from './flatDiff';
-import { flatRowHeight, panControllers } from './VirtualDiff';
-import { type ExpansionRow, expansionGapKey } from './textDiffExpansion';
+import { panControllers } from './diffVirtual';
+import { buildFlatDiff, type ExpandChrome, type FlatRow, flatRowHeight } from './flatDiff';
 
 interface DiffMatch {
   line: DiffLine;
@@ -34,8 +33,8 @@ function findMatches(diff: FileDiff, query: string, caseSensitive: boolean): Dif
 export function useDiffFind(
   diff: FileDiff | null,
   scrollRef: React.RefObject<HTMLDivElement>,
-  newLineCount?: number | null,
-  gaps?: readonly ExpansionRow[] | null,
+  rows?: readonly FlatRow[] | null,
+  chrome: ExpandChrome = null,
 ) {
   const diffView = useUi((s) => s.diffView);
   const wrapLines = useUi((s) => s.wrapLines);
@@ -74,9 +73,9 @@ export function useDiffFind(
       return;
     }
     const target = matches[bounded];
-    const rows = buildFlatDiff(diff, diffView, newLineCount, gaps);
+    const flat = rows ?? buildFlatDiff(diff, diffView, chrome);
     let offset = 0;
-    for (const row of rows) {
+    for (const row of flat) {
       const hit =
         row.kind === 'line'
           ? row.line === target.line
@@ -98,7 +97,7 @@ export function useDiffFind(
       }
     };
     requestAnimationFrame(() => requestAnimationFrame(revealHorizontally));
-  }, [open, matches, bounded, diff, diffView, wrapLines, newLineCount, expansionGapKey(gaps), scrollRef]);
+  }, [open, matches, bounded, diff, diffView, wrapLines, rows, chrome, scrollRef]);
 
   useEffect(() => {
     if (!diff) return;

@@ -6,14 +6,18 @@ import type { DiffViewMode } from '@/features/ui/store';
 import {
   type ChangeRegion,
   changeBlocks,
+  changeBlocksFromRows,
   changeRegionLines,
   changeRegions,
+  changeRegionsFromRows,
+  type ExpandChrome,
+  type FlatRow,
   flatDiffExtent,
+  flatDiffExtentFromRows,
 } from './flatDiff';
-import { type ExpansionRow, expansionGapKey } from './textDiffExpansion';
 
 export type { ChangeBlock, ChangeRegion } from './flatDiff';
-export { changeBlocks, changeRegionLines, changeRegions };
+export { changeBlocks, changeBlocksFromRows, changeRegionLines, changeRegions };
 
 export function scrollToFraction(
   el: HTMLElement,
@@ -61,18 +65,17 @@ export function DiffMinimap({
   view,
   scrollRef,
   activeIndex = -1,
-  newLineCount = null,
-  gaps = null,
+  rows = null,
+  chrome = null,
 }: {
   diff: FileDiff;
   view: DiffViewMode;
   scrollRef: React.RefObject<HTMLDivElement>;
   /** Index into `changeBlocks` / `changeRegions` from N/P navigation; `-1` = none. */
   activeIndex?: number;
-  /** Expand / EOF rows when the Diff document has matching file text. */
-  newLineCount?: number | null;
-  /** Mixed working-copy Expand rows. Takes the place of `newLineCount`. */
-  gaps?: readonly ExpansionRow[] | null;
+  /** Prefer a FlatDiff from the paint seam. */
+  rows?: readonly FlatRow[] | null;
+  chrome?: ExpandChrome;
 }) {
   const railRef = useRef<HTMLDivElement>(null!);
   const indicatorRef = useRef<HTMLSpanElement>(null);
@@ -80,17 +83,16 @@ export function DiffMinimap({
   const [pulseKey, setPulseKey] = useState(0);
   const reduceMotion = useSettings((s) => s.reduceMotion);
 
-  const { totalPx } = flatDiffExtent(diff, view, newLineCount, gaps);
-  const regions = changeRegions(diff, view, newLineCount, gaps);
+  const { totalPx } = rows ? flatDiffExtentFromRows(rows) : flatDiffExtent(diff, view, chrome);
+  const regions = rows ? changeRegionsFromRows(rows) : changeRegions(diff, view, chrome);
   const markers = bucketRegions(regions, totalPx);
   const activeRegion =
     activeIndex >= 0 && activeIndex < regions.length ? regions[activeIndex] : null;
 
-  const gapKey = expansionGapKey(gaps);
   useEffect(() => {
     if (activeIndex < 0 || reduceMotion) return;
     setPulseKey((n) => n + 1);
-  }, [activeIndex, reduceMotion, diff, view, newLineCount]);
+  }, [activeIndex, reduceMotion, diff, view, rows, chrome]);
 
   // Always own scrolling chrome while mounted so macOS / Windows / Linux match.
   useEffect(() => {
@@ -98,7 +100,7 @@ export function DiffMinimap({
     if (!el) return;
     el.classList.add('scrollbar-none');
     return () => el.classList.remove('scrollbar-none');
-  }, [scrollRef, diff, view, newLineCount, gapKey]);
+  }, [scrollRef, diff, view, rows, chrome]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -125,7 +127,7 @@ export function DiffMinimap({
       el.removeEventListener('scroll', onScroll);
       observer.disconnect();
     };
-  }, [scrollRef, diff, view, newLineCount, gapKey, overflows]);
+  }, [scrollRef, diff, view, rows, chrome, overflows]);
 
   const scrub = (event: React.MouseEvent) => {
     event.preventDefault();

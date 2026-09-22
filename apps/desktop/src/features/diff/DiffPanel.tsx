@@ -45,15 +45,16 @@ import { copyToClipboard, playSystemSound } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffFileSize } from './DiffFileSize';
-import { changeBlocks, DiffMinimap, scrollToFraction } from './DiffMinimap';
+import { DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffViewer, type HunkStage } from './DiffViewer';
 import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
 import { useDiffSelectAll } from './diffCopy';
-import { combineWorkingCopyDiffs, useDiffDocument } from './diffDocument';
+import { useDiffDocument } from './diffDocument';
+import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
 import { useDiffFind } from './diffSearch';
 import { diffSelectionText } from './diffSelection';
 import { wrapUnavailable } from './diffShared';
-import { combinedExpansionRows, type ExpansionKind } from './textDiffExpansion';
+import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from './flatDiff';
 import type { LineMenuInfo } from './VirtualDiff';
 
 function DiffSideBadge({
@@ -137,39 +138,26 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     error: loadError,
     reload,
   } = doc;
-  const mixedBodies =
-    isWorkingCopy && sides
-      ? {
-          unstaged: fullFileDiff ? sides.unstaged.original : sides.unstaged.shown,
-          staged: fullFileDiff ? sides.staged.original : sides.staged.shown,
-        }
-      : null;
-  const combined =
-    mixedBodies?.unstaged && mixedBodies.staged
-      ? combineWorkingCopyDiffs(mixedBodies.unstaged, mixedBodies.staged)
-      : null;
-  const paint = combined?.diff ?? shown;
-  const paintGaps =
-    combined && mixedBodies?.unstaged && mixedBodies.staged && sides && !fullFileDiff
-      ? combinedExpansionRows(
-          mixedBodies.unstaged,
-          mixedBodies.staged,
-          sides.unstaged.lineCount,
-          sides.staged.lineCount,
-          combined.origin,
-        )
-      : undefined;
-  const paintLineCount = !combined && expandable && !fullFileDiff ? lineCount : null;
-  const canExpand = paintLineCount != null || paintGaps != null;
-  const expandHunk = (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => {
-    if (paintGaps == null || staged == null || !sides) {
-      expand(hunkIndex, kind);
-      return;
-    }
-    (staged ? sides.staged : sides.unstaged).expand(hunkIndex, kind);
-  };
+  const paintSession = isWorkingCopy
+    ? assembleWorkingCopyPaint({
+        shown,
+        sides,
+        expand,
+        expandable,
+        lineCount,
+        wholeFile: fullFileDiff,
+      })
+    : assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
+  const paint = paintSession?.diff ?? null;
+  const paintExpand = paintSession?.expand ?? null;
+  const paintOrigin = paintSession?.origin ?? null;
+  const paintChrome: ExpandChrome = paintExpand
+    ? { gaps: paintExpand.gaps, eof: paintExpand.eof }
+    : null;
+  const flatRows =
+    paint && !paint.isBinary && !paint.isImage ? buildFlatDiff(paint, diffView, paintChrome) : null;
   const textDiff = paint && !paint.isBinary && !paint.isImage ? paint : null;
-  const { findBar, search } = useDiffFind(textDiff, scrollRef, paintLineCount, paintGaps);
+  const { findBar, search } = useDiffFind(textDiff, scrollRef, flatRows);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
   const [commitFileList, setCommitFileList] = useState<CommitFileInfo[]>([]);
   const commitFiles = commitFileList.map((f) => f.path);
@@ -264,10 +252,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     else closeCenterDiff();
   }, [status, isWorkingCopy, target.path, target.staged, openCenterDiff, closeCenterDiff]);
 
-  const blocks =
-    paint && !paint.isBinary && !paint.isImage
-      ? changeBlocks(paint, diffView, paintLineCount, paintGaps)
-      : [];
+  const blocks = flatRows ? changeBlocksFromRows(flatRows) : [];
 
   const autoJumpKey = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -331,11 +316,11 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
 
   const hunkStage: HunkStage | undefined = (() => {
     if (!isWorkingCopy || fullFileDiff || ignoreWhitespace) return undefined;
-    if (combined) {
+    if (paintOrigin) {
       return {
-        isStaged: (hunkIndex) => combined.origin[hunkIndex]?.staged ?? false,
+        isStaged: (hunkIndex) => paintOrigin[hunkIndex]?.staged ?? false,
         onToggle: (hunkIndex) => {
-          const origin = combined.origin[hunkIndex];
+          const origin = paintOrigin[hunkIndex];
           if (!origin) return;
           void runStage(
             () =>
@@ -365,7 +350,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const lineIsStaged = (info: LineMenuInfo) => {
     if (!paint) return target.staged ?? false;
     const hunkIndex = paint.hunks.findIndex((hunk) => hunk.lines.includes(info.line));
-    if (combined && hunkIndex >= 0) return combined.origin[hunkIndex]?.staged ?? false;
+    if (paintOrigin && hunkIndex >= 0) return paintOrigin[hunkIndex]?.staged ?? false;
     return target.staged ?? false;
   };
 
@@ -638,9 +623,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               diff={paint}
               scrollRef={scrollRef}
               search={search}
-              onExpand={canExpand ? expandHunk : undefined}
-              newLineCount={paintLineCount}
-              gaps={paintGaps}
+              expand={paintExpand}
+              rows={flatRows ?? undefined}
               onLineContextMenu={(e, info) => openLineMenu(e, info, lineIsStaged(info))}
               hunkStage={hunkStage}
               flashChangeIndex={flashChangeIndex}
@@ -655,14 +639,13 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             />
           )}
         </div>
-        {paint && !loading && (
+        {paint && !loading && flatRows && (
           <DiffMinimap
             diff={paint}
             view={diffView}
             scrollRef={scrollRef}
             activeIndex={changeIndex}
-            newLineCount={paintLineCount}
-            gaps={paintGaps}
+            rows={flatRows}
           />
         )}
       </div>

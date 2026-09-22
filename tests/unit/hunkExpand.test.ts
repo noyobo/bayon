@@ -7,8 +7,8 @@ import {
   hunkRule,
 } from '../../apps/desktop/src/features/diff/diffRow';
 import {
-  DEFAULT_EXPAND_STEP,
   combinedExpansionRows,
+  DEFAULT_EXPAND_STEP,
   expandClickTarget,
   expandTextDiffHunk,
   expandWholeTextDiff,
@@ -18,15 +18,15 @@ import {
 } from '../../apps/desktop/src/features/diff/textDiffExpansion';
 import {
   EXPAND_H,
+  expandChromeClass,
   expandRowHeight,
   flatRowHeight,
-  expandChromeClass,
   flattenInlineDiff,
   flattenSplitDiff,
   HEADER_H,
   isDiffFullyExpanded,
-  lastExpandChromeIndex,
   LINE_H,
+  lastExpandChromeIndex,
 } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
 function line(newLineNo: number, oldLineNo: number, content: string): DiffLine {
@@ -68,6 +68,12 @@ function file(hunks: DiffHunk[], status: FileDiff['status'] = 'modified'): FileD
 }
 
 const numbered = Array.from({ length: 80 }, (_, i) => `L${i + 1}`);
+
+/** Expand chrome from one side's line count — what the paint seam hands FlatDiff. */
+function chromeOf(diff: FileDiff, lineCount: number | null) {
+  if (lineCount == null) return isDiffFullyExpanded(diff, null) ? { gaps: [], eof: true } : null;
+  return { gaps: expansionRows(diff, lineCount), eof: isDiffFullyExpanded(diff, lineCount) };
+}
 
 describe('expansionRows', () => {
   it('offers Expand Up when the first hunk is not the start of the file', () => {
@@ -124,7 +130,7 @@ describe('combinedExpansionRows', () => {
       kind: 'down',
     });
 
-    const flat = flattenInlineDiff(combined!.diff, null, rows);
+    const flat = flattenInlineDiff(combined!.diff, { gaps: rows, eof: false });
     const headers = flat.filter((row) => row.kind === 'header');
     expect(headers.map((row) => (row.kind === 'header' ? row.buttons : null))).toEqual([
       ['up'],
@@ -188,7 +194,7 @@ describe('expandClickTarget', () => {
     expect(chrome).toContain('ChevronDown');
     expect(chrome).toContain('ChevronUp');
     expect(chrome).toContain('ChevronsUpDown');
-    expect(chrome).toContain("expandPlace(split)");
+    expect(chrome).toContain('expandPlace(split)');
     expect(virtual).toContain('lastExpandChromeIndex');
     expect(virtual).not.toContain("i === buttons.length - 1 && 'border-b border-border-subtle'");
   });
@@ -196,13 +202,11 @@ describe('expandClickTarget', () => {
 
 describe('lastExpandChromeIndex', () => {
   it('picks the trailing unmodified bar, not a mid-file header stack', () => {
-    const rows = flattenInlineDiff(
-      file([
-        hunk(1, 2, 1, 2, [line(1, 1, 'a'), line(2, 2, 'b')]),
-        hunk(40, 2, 40, 2, [line(40, 40, 'c'), line(41, 41, 'd')]),
-      ]),
-      81,
-    );
+    const diff = file([
+      hunk(1, 2, 1, 2, [line(1, 1, 'a'), line(2, 2, 'b')]),
+      hunk(40, 2, 40, 2, [line(40, 40, 'c'), line(41, 41, 'd')]),
+    ]);
+    const rows = flattenInlineDiff(diff, chromeOf(diff, 81));
     const last = lastExpandChromeIndex(rows);
     expect(rows[last]?.kind).toBe('expand');
     const mid = rows.findIndex((row) => row.kind === 'header' && row.buttons);
@@ -211,9 +215,9 @@ describe('lastExpandChromeIndex', () => {
   });
 
   it('is -1 when the diff has no expand chrome', () => {
-    expect(lastExpandChromeIndex(flattenInlineDiff(file([hunk(1, 1, 1, 1, [line(1, 1, 'a')])])))).toBe(
-      -1,
-    );
+    expect(
+      lastExpandChromeIndex(flattenInlineDiff(file([hunk(1, 1, 1, 1, [line(1, 1, 'a')])]))),
+    ).toBe(-1);
   });
 
   it('puts border-b only on the last expand chrome', () => {
@@ -349,14 +353,14 @@ describe('isDiffFullyExpanded', () => {
 
     const short = file([hunk(1, 5, 1, 5, [line(5, 5, 'end')])]);
     expect(isDiffFullyExpanded(short, 5)).toBe(true);
-    expect(flattenInlineDiff(short, 5).at(-1)?.kind).toBe('eof');
+    expect(flattenInlineDiff(short, chromeOf(short, 5)).at(-1)?.kind).toBe('eof');
     expect(isDiffFullyExpanded(short, null)).toBe(false);
 
     const partial = file([hunk(40, 8, 40, 8)]);
     expect(isDiffFullyExpanded(partial, 80)).toBe(false);
     const whole = expandWholeTextDiff(file([hunk(21, 2, 21, 2, [line(21, 21, 'L21')])]), numbered);
     expect(isDiffFullyExpanded(whole, numbered.length)).toBe(true);
-    expect(flattenInlineDiff(whole, numbered.length).at(-1)?.kind).toBe('eof');
+    expect(flattenInlineDiff(whole, chromeOf(whole, numbered.length)).at(-1)?.kind).toBe('eof');
   });
 
   it('drops the edge that would stack with the neighbor rule', () => {

@@ -40,6 +40,35 @@ export function attachesToHunkHeader(buttons: ExpandButton[]): boolean {
   return !(buttons.length === 1 && buttons[0] === 'down');
 }
 
+/** Gaps before a hunk header vs on the header. Trailing Down stays in `before`. */
+export function placeExpandGaps(
+  gaps: readonly ExpansionRow[],
+  at: number,
+): { before: ExpansionRow[]; header: ExpansionRow | undefined } {
+  const here = gaps.filter((gap) => gap.at === at);
+  return {
+    before: here.filter((gap) => !attachesToHunkHeader(gap.buttons)),
+    header: here.find((gap) => attachesToHunkHeader(gap.buttons)),
+  };
+}
+
+export function trailingExpandGaps(
+  gaps: readonly ExpansionRow[],
+  hunkCount: number,
+): ExpansionRow[] {
+  return gaps.filter((gap) => gap.at === hunkCount);
+}
+
+export function groupExpandGaps(gaps: readonly ExpansionRow[]): Map<number, ExpansionRow[]> {
+  const map = new Map<number, ExpansionRow[]>();
+  for (const gap of gaps) {
+    const list = map.get(gap.at);
+    if (list) list.push(gap);
+    else map.set(gap.at, [gap]);
+  }
+  return map;
+}
+
 export function splitFileLines(text: string): string[] {
   if (text.length === 0) return [];
   const lines = text.split('\n');
@@ -124,10 +153,9 @@ export function combinedExpansionRows(
     });
   };
 
-  return [
-    ...place(unstaged, unstagedLines, false),
-    ...place(staged, stagedLines, true),
-  ].sort((a, b) => a.at - b.at);
+  return [...place(unstaged, unstagedLines, false), ...place(staged, stagedLines, true)].sort(
+    (a, b) => a.at - b.at,
+  );
 }
 
 /** Effect dep for Expand rows. Same controls compare equal; a fresh array does not retrigger. */
