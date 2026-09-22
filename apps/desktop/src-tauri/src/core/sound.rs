@@ -1,7 +1,7 @@
 //! Play OS system sounds by FreeDesktop-style semantic names.
 //! Failures are silent — missing themes or players must not break the UI.
 
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 /// Whitelisted semantic names the frontend may request.
 pub fn play(name: &str) {
@@ -28,7 +28,7 @@ fn play_macos(name: &str) {
         _ => return,
     };
     let path = format!("/System/Library/Sounds/{file}.aiff");
-    let _ = Command::new("afplay")
+    let _ = crate::proc::hidden("afplay")
         .arg(&path)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -68,7 +68,7 @@ fn play_linux(name: &str) {
         "item-deleted" => "item-deleted",
         _ => return,
     };
-    let _ = Command::new("canberra-gtk-play")
+    let _ = crate::proc::hidden("canberra-gtk-play")
         .args(["-i", id])
         .stdin(Stdio::null())
         .stdout(Stdio::null())

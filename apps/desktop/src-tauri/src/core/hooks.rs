@@ -326,7 +326,7 @@ mod tests {
         let nasty = "it's $HOME `whoami` \"q\" ;rm -rf /|& \\ *";
         let script = shell_script(&[OsStr::new("printf"), OsStr::new("%s"), OsStr::new(nasty)]);
 
-        let output = Command::new("/bin/sh")
+        let output = crate::proc::hidden("/bin/sh")
             .arg("-c")
             .arg(&script)
             .output()

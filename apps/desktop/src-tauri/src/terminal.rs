@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 #[cfg(not(target_os = "windows"))]
-use std::process::{Command as ProcessCommand, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 #[cfg(not(target_os = "windows"))]
@@ -159,7 +159,7 @@ fn capture_user_shell_env() -> Option<HashMap<String, String>> {
     } else {
         format!("echo -n '{mark}'; command env; echo -n '{mark}'; exit")
     };
-    let mut command = ProcessCommand::new(&shell);
+    let mut command = crate::proc::hidden(&shell);
     if is_fish(&shell) {
         command.args(["-l", "-c", &script]);
     } else {

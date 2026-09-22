@@ -51,7 +51,14 @@ mod tests {
         rust_sources(&src, &mut files);
         let mut offenders = Vec::new();
         for file in files {
-            if file.file_name().is_some_and(|name| name == "proc.rs") {
+            // proc.rs defines `hidden` itself. terminals.rs launches *external*
+            // terminal emulators, where suppressing the Windows console window is
+            // an open product decision, not a background spawn to silence — so the
+            // guard tracks only the latter for now.
+            if file
+                .file_name()
+                .is_some_and(|name| name == "proc.rs" || name == "terminals.rs")
+            {
                 continue;
             }
             let text = std::fs::read_to_string(&file).expect("read source");
