@@ -1,5 +1,5 @@
 import { Transformer } from 'markmap-lib';
-import { Markmap, deriveOptions } from 'markmap-view';
+import { deriveOptions, Markmap } from 'markmap-view';
 import { useEffect, useId, useRef } from 'react';
 import './MarkmapRender.css';
 
@@ -42,22 +42,13 @@ export default function MarkmapRender({ code }: MarkmapRenderProps) {
   return (
     <div className="mm-root" data-markmap-id={reactId}>
       <div className="mm-toolbar" role="toolbar" aria-label="Markmap tools">
-        <button
-          type="button"
-          className="mm-btn"
-          onClick={() => void mmRef.current?.fit()}
-        >
+        <button type="button" className="mm-btn" onClick={() => void mmRef.current?.fit()}>
           Fit
         </button>
         <span className="mm-hint">Drag to pan · scroll to zoom · click node to fold</span>
       </div>
       <div className="mm-viewport">
-        <svg
-          ref={svgRef}
-          className="mm-svg"
-          role="img"
-          aria-label="Markmap diagram"
-        />
+        <svg ref={svgRef} className="mm-svg" role="img" aria-label="Markmap diagram" />
       </div>
     </div>
   );

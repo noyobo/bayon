@@ -1,15 +1,9 @@
 import tree from '../components/feature-tree.json';
-import {
-  featureTreeToMarkdown,
-  type TreeNode,
-} from '../components/featureTreeToMarkdown';
+import { featureTreeToMarkdown, type TreeNode } from '../components/featureTreeToMarkdown';
 
 const body = featureTreeToMarkdown(tree as TreeNode).trimEnd();
 
-await Bun.write(
-  new URL('../components/feature-tree.markmap.md', import.meta.url),
-  `${body}\n`,
-);
+await Bun.write(new URL('../components/feature-tree.markmap.md', import.meta.url), `${body}\n`);
 
 const page = `---
 description: Bayon feature mindmap rendered via markmap fenced blocks.
@@ -51,8 +45,5 @@ ${body}
 </details>
 `;
 
-await Bun.write(
-  new URL('../docs/zh/product/feature-mindmap.mdx', import.meta.url),
-  page,
-);
+await Bun.write(new URL('../docs/zh/product/feature-mindmap.mdx', import.meta.url), page);
 console.log('Synced feature-tree → markmap.md + feature-mindmap.mdx');

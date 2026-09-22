@@ -48,8 +48,7 @@ const preset: Partial<Config> = {
         'diff-del': 'hsl(var(--diff-del-bg) / <alpha-value>)',
         // Change bar slab — hue/alpha live in tokens.css. Checked is staged.
         'diff-change-bar': 'hsl(var(--diff-change-bar) / var(--diff-change-bar-a))',
-        'diff-change-bar-checked':
-          'hsl(var(--diff-change-bar) / var(--diff-change-bar-checked-a))',
+        'diff-change-bar-checked': 'hsl(var(--diff-change-bar) / var(--diff-change-bar-checked-a))',
         'diff-number': 'hsl(var(--diff-number) / var(--diff-number-a))',
         'diff-number-hover': 'hsl(var(--diff-number) / var(--diff-number-hover-a))',
         'diff-gutter-text': 'hsl(var(--diff-gutter-text) / <alpha-value>)',

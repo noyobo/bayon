@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import type { FileViewFollowMode } from '@/features/ui/fileViewFollow';
-import { showsWorkingCopy, type InspectorSubject } from '@/features/ui/inspectorSubject';
+import { type InspectorSubject, showsWorkingCopy } from '@/features/ui/inspectorSubject';
 import { clearParkedHistoryOid, parkHistoryOidIfStale } from '@/features/ui/workspaceNavigation';
 import { AUTO_SCOPE, persistScope, scopeFor } from './graphScopes';
 import {

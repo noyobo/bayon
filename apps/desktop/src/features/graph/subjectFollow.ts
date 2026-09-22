@@ -58,7 +58,9 @@ export function syncMultiDiffForSelection(
 type TrailGet = () => { selectedOid: string | null; inspectorSubject: InspectorSubject };
 // Matches zustand `set` enough for selection + trail partials.
 type StoreSet = (
-  partial: object | ((state: { find: { matches: { oid: string }[]; active: number } | null }) => object),
+  partial:
+    | object
+    | ((state: { find: { matches: { oid: string }[]; active: number } | null }) => object),
   replace?: false,
 ) => void;
 
@@ -108,9 +110,7 @@ export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
   };
 
   const select = (oid: string | null, mode: FileViewFollowMode = 'now') => {
-    set((s: {
-      find: { matches: { oid: string }[]; active: number } | null;
-    }) => {
+    set((s: { find: { matches: { oid: string }[]; active: number } | null }) => {
       const base = {
         selectedOid: oid,
         selectedOids: oid ? [oid] : ([] as string[]),

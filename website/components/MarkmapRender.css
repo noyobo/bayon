@@ -54,12 +54,7 @@
 }
 
 .mm-svg foreignObject {
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html.dark .mm-root {
