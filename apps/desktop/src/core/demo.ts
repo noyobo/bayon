@@ -631,29 +631,86 @@ const DEMO_SYNTAX_STATUS_SEED: FileStatus[] = [
   { path: 'config/messages.properties', origPath: null, staged: null, unstaged: 'modified' },
 ];
 
+/** Live ahead/behind for a local branch: the Push/Pull overlay, else the fixture. */
+export function demoRefState(path: string, name: string): { ahead: number; behind: number } {
+  const override = demoWorld(path).divergence.get(name);
+  if (override) return override;
+  const b = demoBranches.find((x) => !x.isRemote && x.name === name);
+  return { ahead: b?.ahead ?? 0, behind: b?.behind ?? 0 };
+}
+
 export function demoStatusAt(path: string): StatusSummary {
   if (isDemoMissing(path)) {
     return { files: [], branch: null, ahead: 0, behind: 0 };
   }
   const head = demoHead(path);
-  const branch = demoBranches.find((b) => !b.isRemote && b.name === head);
   const synced = isDemoForceSynced(path);
+  const ref = demoRefState(path, head);
   return {
     ...demoStatus,
     files: demoWorld(path).files,
     branch: head,
-    ahead: synced ? 0 : (branch?.ahead ?? 0),
-    behind: synced ? 0 : (branch?.behind ?? 0),
+    ahead: synced ? 0 : ref.ahead,
+    behind: synced ? 0 : ref.behind,
   };
 }
 
 export function demoBranchesAt(path: string): BranchInfo[] {
   if (isDemoMissing(path)) return [];
   const head = demoHead(path);
-  return demoBranches.map((branch) => ({
-    ...branch,
-    isHead: !branch.isRemote && branch.name === head,
-  }));
+  return demoBranches.map((branch) => {
+    const ref = !branch.isRemote ? demoWorld(path).divergence.get(branch.name) : undefined;
+    return {
+      ...branch,
+      isHead: !branch.isRemote && branch.name === head,
+      ahead: ref?.ahead ?? branch.ahead,
+      behind: ref?.behind ?? branch.behind,
+    };
+  });
+}
+
+type DemoOutcome = { status: 'ok' | 'up_to_date'; message: string };
+
+/** Demo Push: reconcile the mock remote the way libgit2 would.
+ *  - Diverged (ahead AND behind an upstream) without force → non-fast-forward reject.
+ *  - Force push → remote adopts local, so the branch lands at 0/0.
+ *  - Fast-forward push (ahead only) → ahead clears, behind untouched. */
+export function demoPush(
+  path: string,
+  remote: string,
+  opts: { branch?: string; force?: boolean } = {},
+): DemoOutcome {
+  const head = opts.branch ?? demoHead(path);
+  const info = demoBranches.find((b) => !b.isRemote && b.name === head);
+  const ref = demoRefState(path, head);
+  if (info?.upstream && ref.ahead > 0 && ref.behind > 0 && !opts.force) {
+    // Mirror libgit2's rejection so the "Force push required" cue means something.
+    throw new Error(
+      'Updates were rejected because the remote contains work you do not have locally. ' +
+        'Fetch and integrate the remote changes, or use Force push to overwrite.',
+    );
+  }
+  if (ref.ahead === 0 && !opts.force) {
+    return { status: 'up_to_date', message: `${head} is already up to date (demo)` };
+  }
+  demoWorld(path).divergence.set(head, { ahead: 0, behind: opts.force ? 0 : ref.behind });
+  return {
+    status: 'ok',
+    message: `Pushed ${head} to ${remote}${opts.force ? ' (forced)' : ''} (demo)`,
+  };
+}
+
+/** Demo Pull: integrate the remote — the branch is no longer behind.
+ *  ponytail: skips the merge commit a real diverged pull would add (ahead+1);
+ *  upgrade by bumping ahead when ref.behind > 0 && ref.ahead > 0 if a test needs it. */
+export function demoPull(path: string, remote: string, branch?: string): DemoOutcome {
+  const head = branch ?? demoHead(path);
+  const ref = demoRefState(path, head);
+  if (ref.behind === 0) {
+    return { status: 'up_to_date', message: `${head} is already up to date (demo)` };
+  }
+  demoWorld(path).divergence.set(head, { ahead: ref.ahead, behind: 0 });
+  return { status: 'ok', message: `Pulled ${remote}/${head} (demo)` };
 }
 
 export function demoFetchedAt(path: string): number {
@@ -1176,6 +1233,10 @@ export interface DemoWorld {
   /** Hunk indexes staged on the three-hunk mixed fixture. */
   partialStaged: Set<number>;
   gitignore: string;
+  /** Live ahead/behind per local branch, keyed by name. Absent = the static
+   *  fixture default. Push/Pull/Sync write here so the mock reconciles like a
+   *  real remote (force push → 0/0, pull → behind 0). */
+  divergence: Map<string, { ahead: number; behind: number }>;
 }
 
 const demoWorlds = new Map<string, DemoWorld>();
@@ -1204,6 +1265,7 @@ export function demoWorld(path: string): DemoWorld {
       stagedHunks: new Map(),
       partialStaged: new Set(DEMO_PARTIAL_STAGED_START),
       gitignore: '',
+      divergence: new Map(),
     };
     demoWorlds.set(path, world);
     syncPartialHunkStatus(world);

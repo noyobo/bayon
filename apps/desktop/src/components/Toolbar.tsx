@@ -325,6 +325,9 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const unpublished = Boolean(!repo.isDetached && repo.headBranch && !headUpstream);
   // Upstream ahead, or unpublished local commits (`HEAD --not --remotes`) — same set as Graph ↑.
   const pushCount = unpublished ? unpushedOids.length : (status?.ahead ?? 0);
+  // Published branch that is both ahead and behind its upstream — a plain push is
+  // rejected as non-fast-forward, so the user must Force push (dropdown).
+  const diverged = !unpublished && pushCount > 0 && (status?.behind ?? 0) > 0;
 
   const makeContext = (): OperationContext => ({
     path: repo.path,
@@ -496,15 +499,20 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
         menuFlashId="push"
         disabled={!!busy}
         hint={
-          <span className="flex items-center gap-1">
-            Push
-            {pushCount > 0
-              ? unpublished
-                ? ` (${pushCount} to publish)`
-                : ` (${pushCount} ahead)`
-              : ''}{' '}
-            <Kbd>{modKey()}</Kbd>
-            <Kbd>P</Kbd>
+          <span className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-1">
+              Push
+              {pushCount > 0
+                ? unpublished
+                  ? ` (${pushCount} to publish)`
+                  : ` (${pushCount} ahead${diverged ? `, ${status?.behind ?? 0} behind` : ''})`
+                : ''}{' '}
+              <Kbd>{modKey()}</Kbd>
+              <Kbd>P</Kbd>
+            </span>
+            {diverged && (
+              <span className="text-danger">Diverged from remote — Force push required</span>
+            )}
           </span>
         }
         onClick={() => {
@@ -555,7 +563,9 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
       >
         {busy?.startsWith('Push') ? <Spinner /> : <ArrowUpFromLine />}
         <span className="select-none">Push</span>
-        {pushCount > 0 && <Badge tone="primary">{capCount(pushCount)}</Badge>}
+        {pushCount > 0 && (
+          <Badge tone={diverged ? 'danger' : 'primary'}>{capCount(pushCount)}</Badge>
+        )}
       </SplitButton>
 
       <Separator orientation="vertical" className="mx-2 h-6" />

@@ -669,7 +669,7 @@ export const ipc = {
     let result: OpOutcome;
     if (!isTauri()) {
       await delay(400);
-      result = { status: 'ok', message: 'Already up to date (demo)' };
+      result = demo.demoPull(path, remote);
     } else {
       result = await invoke<OpOutcome>('remote_pull', { path, remote });
     }
@@ -699,12 +699,24 @@ export const ipc = {
 
     if (!isTauri()) {
       await delay(400);
+      let result: OpOutcome;
+      try {
+        // The mock repo reconciles ahead/behind; diverged non-force throws (reject).
+        result = demo.demoPush(path, remote, { branch, force });
+      } catch (error) {
+        await logger.push(attemptId, source ?? 'unknown', {
+          ...meta,
+          status: 'rejected',
+          result: 'rejected-demo',
+        });
+        throw error;
+      }
       await logger.push(attemptId, source ?? 'unknown', {
         ...meta,
-        status: 'ok',
+        status: result.status,
         result: 'completed-demo',
       });
-      return { status: 'ok', message: `Pushed to ${remote} (demo)` };
+      return result;
     }
 
     try {

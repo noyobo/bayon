@@ -42,6 +42,22 @@ describe('multi-remote push and pull', () => {
     expect(pushMenu).not.toContain("label: 'Fetch tags'");
   });
 
+  it('warns on the Push button when the branch diverged and needs a force push', () => {
+    const root = join(import.meta.dir, '../..');
+    const toolbar = readFileSync(join(root, 'apps/desktop/src/components/Toolbar.tsx'), 'utf8');
+    const demo = readFileSync(join(root, 'apps/desktop/src/core/demo.ts'), 'utf8');
+    // Diverged = published, ahead, and behind the upstream.
+    expect(toolbar).toContain(
+      'const diverged = !unpublished && pushCount > 0 && (status?.behind ?? 0) > 0',
+    );
+    // Force-push cue: danger badge + explicit hint line.
+    expect(toolbar).toContain("tone={diverged ? 'danger' : 'primary'}");
+    expect(toolbar).toContain('Force push required');
+    // Demo fixture reaches the diverged shape so `bun run dev` renders the cue.
+    expect(demo).toContain('ahead: 3,');
+    expect(demo).toContain('behind: 2,');
+  });
+
   it('shows busy on the action icon, not a right-gutter spinner', () => {
     const root = join(import.meta.dir, '../..');
     const toolbar = readFileSync(join(root, 'apps/desktop/src/components/Toolbar.tsx'), 'utf8');
