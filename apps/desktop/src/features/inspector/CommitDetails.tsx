@@ -20,12 +20,14 @@ import {
   dismissHints,
   Hint,
   Logo,
+  PaneHeader,
   SearchInput,
-  Switch,
+  ToggleButton,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArchiveRestore,
+  Boxes,
   ChevronDown,
   ChevronRight,
   Cloud,
@@ -35,7 +37,7 @@ import {
   Sparkles,
   Tag as TagIcon,
 } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
@@ -56,7 +58,7 @@ import { ChangeSummary, FILE_STATUS_META } from '@/components/fileStatus';
 import { IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
-import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
+import { StickyListHeader } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -75,6 +77,8 @@ import { firstFileOpenDecision } from '@/features/ui/firstFileOpen';
 import { consumeFocusRequest, useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { basename } from '@/shared/utils';
+import { InspectorFileListTools } from './InspectorFileListTools';
+import { InspectorTitle } from './InspectorShell';
 
 const diffPath = (diff: CommitFileInfo) => diff.path;
 
@@ -147,12 +151,18 @@ export function CommitDetails({
   loading,
   error,
   onRetry,
+  title,
+  back,
 }: {
   commit: CommitInfo;
   diffs: CommitFileInfo[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  /** Pane identity for the merged bar: "Commit" or "Stash". */
+  title: string;
+  /** Back-to-working-copy control, owned by CommitPane, closed here in the bar. */
+  back: ReactNode;
 }) {
   const select = useGraph((s) => s.select);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
@@ -444,6 +454,69 @@ export function CommitDetails({
 
   return (
     <div className="flex h-full flex-col">
+      {/* One merged pane bar (title + count + summary + tools + group/fold + close).
+          Living above the scroll keeps it always visible and gives the file filter
+          below room for its focus ring. */}
+      <PaneHeader>
+        <InspectorTitle>{title}</InspectorTitle>
+        {!loading && !error && (
+          <span className="text-xs font-semibold uppercase tracking-wide text-faint">
+            {filtering ? (
+              <Fragment>
+                {shownDiffs.length}{' '}
+                <span className="font-normal normal-case tracking-normal">of {diffs.length}</span>
+              </Fragment>
+            ) : (
+              diffs.length
+            )}
+          </span>
+        )}
+        <span className="ml-auto flex min-w-0 items-center gap-3 text-[11px] font-normal">
+          {loading ? (
+            <span className="text-faint">Loading…</span>
+          ) : error ? null : (
+            <ChangeSummary files={diffs} />
+          )}
+          <span className="flex shrink-0 items-center gap-0.5">
+            <InspectorFileListTools />
+            {/* Group (flat) / Fold (tree) share one fixed slot after the tools, so
+                switching mode never nudges Back beside it. */}
+            {!loading && !error && diffs.length > 0 && (
+              <span className="flex w-7 items-center justify-center">
+                {fileTree ? (
+                  <FileTreeFoldButton
+                    state={foldState}
+                    onFold={(mode) => setFold((f) => nextFold(f, mode))}
+                  />
+                ) : (
+                  <Hint label="Group by change">
+                    <ToggleButton
+                      pressed={fileGroup}
+                      aria-label="Group files by change"
+                      onClick={() => setFileGroup(!fileGroup)}
+                    >
+                      <Boxes className="size-3.5" />
+                    </ToggleButton>
+                  </Hint>
+                )}
+              </span>
+            )}
+            <span className="mx-1 h-4 w-px bg-border-subtle" />
+            {back}
+          </span>
+        </span>
+      </PaneHeader>
+      {!loading && !error && fileFilterOpen && (
+        <div className="shrink-0 px-2 py-1.5">
+          <SearchInput
+            value={fileQuery}
+            onChange={setFileQuery}
+            onClose={() => useUi.getState().setFileFilterOpen(false)}
+            focusSeq={fileFilterFocusSeq}
+            placeholder="Filter files…"
+          />
+        </div>
+      )}
       <Group
         orientation="vertical"
         id="angkorgit-commit-details"
@@ -461,50 +534,11 @@ export function CommitDetails({
             onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
             className={cn(
               'h-full overflow-y-auto rounded-md px-2 pb-2 outline-none',
-              stickyListScrollPt(!!fileGroup && !fileTree),
+              // Group headers sit at the scroll top now (no in-scroll pane header);
+              // clear them when ↑/↓ scrolls a row into view.
+              grouped && 'scroll-pt-7',
             )}
           >
-            <StickyListHeader
-              action={
-                <span className="flex min-w-0 items-center gap-3 text-[11px] font-normal normal-case tracking-normal">
-                  {!fileTree && !loading && !error && diffs.length > 0 && (
-                    <Hint label="Group by change">
-                      <span className="flex items-center gap-1">
-                        <Switch
-                          size="sm"
-                          checked={fileGroup}
-                          onCheckedChange={setFileGroup}
-                          aria-label="Group files by change"
-                        />
-                      </span>
-                    </Hint>
-                  )}
-                  {loading ? 'Loading…' : error ? '' : <ChangeSummary files={diffs} />}
-                  {fileTree && !loading && !error && (
-                    <FileTreeFoldButton
-                      state={foldState}
-                      onFold={(mode) => setFold((f) => nextFold(f, mode))}
-                    />
-                  )}
-                </span>
-              }
-            >
-              Files
-              {!loading && !error && (
-                <span className="ml-1 text-faint">
-                  {filtering ? (
-                    <Fragment>
-                      {shownDiffs.length}{' '}
-                      <span className="font-normal normal-case tracking-normal">
-                        of {diffs.length}
-                      </span>
-                    </Fragment>
-                  ) : (
-                    diffs.length
-                  )}
-                </span>
-              )}
-            </StickyListHeader>
             {stash && !loading && !error && diffs.length > 0 && (
               <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-md border border-border-subtle bg-surface-raised px-2 py-1 text-[11px]">
                 {picked.size === 0 ? (
@@ -546,17 +580,6 @@ export function CommitDetails({
                 )}
               </div>
             )}
-            {!loading && !error && fileFilterOpen && (
-              <div className="mb-1.5">
-                <SearchInput
-                  value={fileQuery}
-                  onChange={setFileQuery}
-                  onClose={() => useUi.getState().setFileFilterOpen(false)}
-                  focusSeq={fileFilterFocusSeq}
-                  placeholder="Filter files…"
-                />
-              </div>
-            )}
             {loading ? (
               <div className="space-y-1">
                 {[0, 1, 2].map((i) => (
@@ -587,7 +610,8 @@ export function CommitDetails({
               // rows into one virtualizer if a grouped commit ever feels slow.
               fileGroups.map((group, index) => (
                 <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
-                  <StickyListHeader level="group">
+                  {/* top-0: no in-scroll pane header above these any more. */}
+                  <StickyListHeader level="group" className="top-0">
                     {FILE_STATUS_META[group.status].label}
                     <span className="ml-1 font-normal normal-case tracking-normal text-faint">
                       {group.files.length}

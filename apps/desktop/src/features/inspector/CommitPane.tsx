@@ -10,7 +10,6 @@ import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { fileViewFollowsSubject } from '@/features/ui/workspace';
 import { clearParkedHistoryOid } from '@/features/ui/workspaceNavigation';
-import { InspectorFileListTools } from './InspectorFileListTools';
 import { InspectorShell, InspectorTitle } from './InspectorShell';
 
 const CommitDetails = lazy(() =>
@@ -95,30 +94,36 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
 
   const retry = () => setRetrySeq((n) => n + 1);
 
+  const title = kind === 'stash' ? 'Stash' : 'Commit';
+  const back = (
+    <Hint label="Back to working copy">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Back to working copy"
+        onClick={() => {
+          const ui = useUi.getState();
+          useGraph.getState().select(null);
+          if (!fileViewFollowsSubject(ui.fileView)) ui.closeCenterDiff();
+        }}
+      >
+        <X className="size-3.5" />
+      </Button>
+    </Hint>
+  );
+
   return (
     <InspectorShell
+      // Loaded: CommitDetails owns the one merged file bar (title + tools + close),
+      // so the pane needs no second header. Loading/error: a minimal header keeps
+      // the title and the way back to the working copy.
       header={
-        <Fragment>
-          <InspectorTitle>{kind === 'stash' ? 'Stash' : 'Commit'}</InspectorTitle>
-          <div className="ml-auto flex items-center gap-0.5">
-            <InspectorFileListTools />
-            <span className="mx-1 h-4 w-px bg-border-subtle" />
-            <Hint label="Back to working copy">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Back to working copy"
-                onClick={() => {
-                  const ui = useUi.getState();
-                  useGraph.getState().select(null);
-                  if (!fileViewFollowsSubject(ui.fileView)) ui.closeCenterDiff();
-                }}
-              >
-                <X className="size-3.5" />
-              </Button>
-            </Hint>
-          </div>
-        </Fragment>
+        commit ? undefined : (
+          <Fragment>
+            <InspectorTitle>{title}</InspectorTitle>
+            <div className="ml-auto flex items-center gap-0.5">{back}</div>
+          </Fragment>
+        )
       }
     >
       {commit ? (
@@ -128,6 +133,8 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
           loading={loadingDiffs}
           error={diffsError}
           onRetry={retry}
+          title={title}
+          back={back}
         />
       ) : commitError ? (
         <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">

@@ -539,9 +539,10 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('useFileViewFollow');
     expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');
-    expect(src).toContain('stickyListScrollPt');
+    // The one merged bar is a pane-level PaneHeader; group headers stick at top-0.
+    expect(src).toContain('<PaneHeader');
     expect(src).toContain('StickyListHeader');
-    expect(src).toContain('level="group"');
+    expect(src).toContain('level="group" className="top-0"');
     expect(src).toContain('data-focus-ring');
     expect(src).toContain('focus-visible:ring-primary/60');
     expect(src).not.toContain('peer-focus-visible');
@@ -552,7 +553,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('AiResultDialog');
     expect(src).toContain('aria-label="Group files by change"');
     expect(src).toContain('size="sm"');
-    expect(src).toContain('!fileTree && !loading && !error && diffs.length > 0');
+    // Group / Fold share one slot, gated on a loaded, non-empty list.
+    expect(src).toContain('!loading && !error && diffs.length > 0');
     expect(src).toContain('aria-label="Commit message"');
     expect(src).toContain('data-select-scope');
     expect(src).toContain('<CommitBody text={commit.body}');
@@ -631,8 +633,17 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitPane.tsx'),
       'utf8',
     );
-    // File-list tools lead the Commit header; Back to working copy closes it.
-    expectOrder(commitPane, '<InspectorFileListTools />', 'aria-label="Back to working copy"');
+    const commitDetails = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    // One merged file bar: the list tools lead it, Back to working copy closes it.
+    // CommitPane owns Back and still shows a minimal header while a commit loads.
+    expectOrder(commitDetails, '<InspectorFileListTools />', '{back}');
+    expect(commitPane).toContain('aria-label="Back to working copy"');
+    // Loaded commits get no second PaneHeader — CommitDetails' bar is the only one.
+    expect(commitPane).toContain('commit ? undefined');
+    expect(commitDetails).toContain('{back}');
     expect(tools).toContain('onClick={() => setFileTree(!fileTree)}');
     expect(tools).not.toContain('<List className="size-3.5" />');
   });

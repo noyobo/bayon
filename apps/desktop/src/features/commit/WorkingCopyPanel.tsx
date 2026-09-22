@@ -1,4 +1,4 @@
-import type { FileStatus } from '@bayon/core';
+import type { FileChangeStatus, FileStatus } from '@bayon/core';
 import {
   aiCapabilities,
   amendHasWork,
@@ -8,8 +8,10 @@ import {
   commitInclusionState,
   filterFiles,
   gitignoreFileMenu,
+  groupFilesByStatus,
   hashText,
   joinCommitMessage,
+  listFilesByPath,
   mergeCommitMessage,
   mergeConflictPaths,
   PROJECT_REVIEW_FILE,
@@ -36,11 +38,13 @@ import {
   SearchInput,
   Spinner,
   Textarea,
+  ToggleButton,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,
   Ban,
+  Boxes,
   CheckCheck,
   CircleCheck,
   Eraser,
@@ -71,6 +75,7 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
+import { FILE_STATUS_META } from '@/components/fileStatus';
 import { StageIcon } from '@/components/StageButton';
 import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
@@ -192,6 +197,20 @@ function FileRow({
 
 const fileStatusPath = (file: FileStatus) => file.path;
 
+/** Fold a working-copy kind into one of the four change buckets the grouped list
+ * knows, so untracked/typechange/conflicted files are not silently dropped. */
+const CHANGE_BUCKET: Record<string, FileChangeStatus> = {
+  new: 'new',
+  untracked: 'new',
+  modified: 'modified',
+  typechange: 'modified',
+  conflicted: 'modified',
+  deleted: 'deleted',
+  renamed: 'renamed',
+};
+const fileBucket = (file: FileStatus): FileChangeStatus =>
+  CHANGE_BUCKET[file.unstaged ?? file.staged ?? 'modified'] ?? 'modified';
+
 const COMMIT_BOX_MIN = 72;
 const COMMIT_BOX_AUTO_MAX = 260;
 const COMMIT_BOX_MAX = 600;
@@ -275,6 +294,8 @@ export function WorkingCopyPanel() {
   const openEditor = useUi((s) => s.openEditor);
   const openConflict = useUi((s) => s.openConflict);
   const fileTree = useUi((s) => s.fileTree);
+  const fileGroup = useUi((s) => s.fileGroup);
+  const setFileGroup = useUi((s) => s.setFileGroup);
   const externalEditor = useSettings((s) => s.externalEditor);
   const showCommitBox = useSettings((s) => s.showCommitBox);
   const path = repo?.path ?? '';
@@ -395,10 +416,15 @@ export function WorkingCopyPanel() {
   const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
-  const changedFiles = sortFilesByPath(
+  // Grouping shares the Inspector's toggle; the tree view owns its own ordering.
+  const grouped = fileGroup && !fileTree;
+  const changedFiles = listFilesByPath(
     filterFiles(files, fileStatusPath, fileQuery),
     fileStatusPath,
+    fileBucket,
+    grouped,
   );
+  const fileGroups = grouped ? groupFilesByStatus(changedFiles, fileBucket) : null;
   const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
   const allChecked = commitInclusionState(selectableFiles);
   const allIncluded = allChecked === true;
@@ -859,7 +885,7 @@ export function WorkingCopyPanel() {
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
         className={cn(
           'min-h-0 flex-1 overflow-y-auto px-2 pb-2 outline-none',
-          stickyListScrollPt(),
+          stickyListScrollPt(grouped),
         )}
       >
         {status === null ? (
@@ -886,14 +912,28 @@ export function WorkingCopyPanel() {
               className="normal-case tracking-normal pr-0"
               action={
                 files.length > 0 ? (
-                  <span className="flex items-center">
+                  <span className="flex items-center gap-1">
                     <InspectorFileListTools />
-                    {fileTree && (
-                      <FileTreeFoldButton
-                        state={foldState}
-                        onFold={(mode) => setFold((current) => nextFold(current, mode))}
-                      />
-                    )}
+                    {/* One arrangement control per mode, in a fixed 28px slot: Group
+                        (flat) swaps with Fold (tree) without shifting Discard beside it. */}
+                    <span className="flex w-7 items-center justify-center">
+                      {fileTree ? (
+                        <FileTreeFoldButton
+                          state={foldState}
+                          onFold={(mode) => setFold((current) => nextFold(current, mode))}
+                        />
+                      ) : (
+                        <Hint label="Group by change">
+                          <ToggleButton
+                            pressed={fileGroup}
+                            aria-label="Group files by change"
+                            onClick={() => setFileGroup(!fileGroup)}
+                          >
+                            <Boxes className="size-3.5" />
+                          </ToggleButton>
+                        </Hint>
+                      )}
+                    </span>
                     <Hint label="Discard all changes">
                       <Button
                         variant="ghost"
@@ -958,6 +998,20 @@ export function WorkingCopyPanel() {
                 fold={fold}
                 onFoldState={setFoldState}
               />
+            ) : fileGroups ? (
+              // ponytail: grouped lists skip the virtualizer, matching Commit details.
+              // Flatten header + rows into one virtualizer if a huge working tree drags.
+              fileGroups.map((group, index) => (
+                <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
+                  <StickyListHeader level="group">
+                    {FILE_STATUS_META[group.status].label}
+                    <span className="ml-1 font-normal normal-case tracking-normal text-faint">
+                      {group.files.length}
+                    </span>
+                  </StickyListHeader>
+                  {group.files.map((file) => renderFile(file))}
+                </div>
+              ))
             ) : (
               <VirtualFileList
                 files={changedFiles}
