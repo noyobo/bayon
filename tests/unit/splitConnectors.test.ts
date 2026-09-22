@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffLine } from '@bayon/core';
-import { LINE_H, type SplitFlatRow } from '../../apps/desktop/src/features/diff/VirtualDiff';
 import { changeBarBlocks, changeBarMark } from '../../apps/desktop/src/features/diff/changeBar';
 import {
   connectorFills,
   connectorPath,
   connectorsInView,
   pairConnectorKind,
-  splitLeads,
   splitConnectors,
+  splitLeads,
 } from '../../apps/desktop/src/features/diff/splitConnectors';
+import { LINE_H, type SplitFlatRow } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
 const del = (n: number): DiffLine => ({
   kind: 'deletion',
@@ -108,14 +108,16 @@ describe('splitConnectors', () => {
 
   it('paints only the taller side of a split gap run', () => {
     expect(
-      changeBarBlocks([
-        pair(del(1), null),
-        pair(del(2), null),
-        pair(null, add(1)),
-        pair(null, add(2)),
-        pair(null, add(3)),
-      ],
-      'split',
+      changeBarBlocks(
+        [
+          pair(del(1), null),
+          pair(del(2), null),
+          pair(null, add(1)),
+          pair(null, add(2)),
+          pair(null, add(3)),
+        ],
+        'split',
+      ),
     ).toEqual([{ start: LINE_H * 2, end: LINE_H * 5, hunkIndex: 0 }]);
     expect(changeBarBlocks([pair(del(1), add(1)), pair(del(2), add(2))], 'split')).toEqual([
       { start: 0, end: LINE_H * 2, hunkIndex: 0 },
@@ -124,11 +126,13 @@ describe('splitConnectors', () => {
       { start: LINE_H, end: LINE_H * 2, hunkIndex: 0 },
     ]);
     expect(
-      changeBarBlocks([
-        { ...pair(del(1), null), hunkIndex: 1 },
-        { ...pair(null, add(1)), hunkIndex: 2 },
-      ],
-      'split',
+      changeBarBlocks(
+        [
+          { ...pair(del(1), null), hunkIndex: 1 },
+          { ...pair(null, add(1)), hunkIndex: 2 },
+        ],
+        'split',
+      ),
     ).toEqual([
       { start: 0, end: LINE_H, hunkIndex: 1 },
       { start: LINE_H, end: LINE_H * 2, hunkIndex: 2 },
@@ -167,5 +171,4 @@ describe('splitConnectors', () => {
     expect(connectorsInView(bands, LINE_H * 2, LINE_H * 4)).toHaveLength(0);
     expect(connectorsInView(bands, 0, LINE_H)).toHaveLength(1);
   });
-
 });

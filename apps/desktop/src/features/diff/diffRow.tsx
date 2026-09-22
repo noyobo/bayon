@@ -20,7 +20,11 @@ export function frameStyle(height: number): React.CSSProperties {
   return { height, minHeight: '100%' };
 }
 
-export function placedRow(start: number, size: number, overflow: 'hidden' | 'visible' = 'hidden'): React.CSSProperties {
+export function placedRow(
+  start: number,
+  size: number,
+  overflow: 'hidden' | 'visible' = 'hidden',
+): React.CSSProperties {
   return {
     top: 0,
     height: size,

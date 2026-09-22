@@ -4,8 +4,11 @@ import {
   rehomeAfterProvisional,
   rescopeGraphIfCurrent,
 } from '../../apps/desktop/src/features/repository/repoSession';
-import { consumeFocusRequest, focusRequests } from '../../apps/desktop/src/features/ui/focusRequest';
 import { closeFileDock, openDiffInDock } from '../../apps/desktop/src/features/ui/fileDock';
+import {
+  consumeFocusRequest,
+  focusRequests,
+} from '../../apps/desktop/src/features/ui/focusRequest';
 
 describe('repoSession', () => {
   it('attachRepoTab adds or replaces then marks worktree', () => {
@@ -18,11 +21,16 @@ describe('repoSession', () => {
     expect(calls).toEqual(['add:/b', 'wt:/b:true']);
 
     calls.length = 0;
-    attachRepoTab('/b', false, { replacePath: '/a' }, {
-      addRepoTab: (p) => calls.push(`add:${p}`),
-      replaceRepoTab: (a, b) => calls.push(`replace:${a}->${b}`),
-      markWorktreeTab: (p, w) => calls.push(`wt:${p}:${w}`),
-    });
+    attachRepoTab(
+      '/b',
+      false,
+      { replacePath: '/a' },
+      {
+        addRepoTab: (p) => calls.push(`add:${p}`),
+        replaceRepoTab: (a, b) => calls.push(`replace:${a}->${b}`),
+        markWorktreeTab: (p, w) => calls.push(`wt:${p}:${w}`),
+      },
+    );
     expect(calls).toEqual(['replace:/a->/b', 'wt:/b:false']);
   });
 
@@ -46,13 +54,21 @@ describe('repoSession', () => {
 
   it('rescopeGraphIfCurrent respects the stillCurrent gate', () => {
     let n = 0;
-    rescopeGraphIfCurrent('/p', () => false, () => {
-      n += 1;
-    });
+    rescopeGraphIfCurrent(
+      '/p',
+      () => false,
+      () => {
+        n += 1;
+      },
+    );
     expect(n).toBe(0);
-    rescopeGraphIfCurrent('/p', () => true, () => {
-      n += 1;
-    });
+    rescopeGraphIfCurrent(
+      '/p',
+      () => true,
+      () => {
+        n += 1;
+      },
+    );
     expect(n).toBe(1);
   });
 });

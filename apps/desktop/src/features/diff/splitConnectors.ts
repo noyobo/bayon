@@ -124,16 +124,10 @@ export function splitLeads(rows: SplitRow[]): SplitLead[] {
   const out: SplitLead[] = [];
   for (const band of splitConnectors(rows)) {
     if (alignedChange(band)) continue;
-    if (
-      (band.kind === 'deletion' || band.kind === 'change') &&
-      band.leftEnd > band.leftStart
-    ) {
+    if ((band.kind === 'deletion' || band.kind === 'change') && band.leftEnd > band.leftStart) {
       out.push({ kind: 'deletion', side: 'new', y: band.leftEnd - 1 });
     }
-    if (
-      (band.kind === 'addition' || band.kind === 'change') &&
-      band.rightEnd > band.rightStart
-    ) {
+    if ((band.kind === 'addition' || band.kind === 'change') && band.rightEnd > band.rightStart) {
       out.push({ kind: 'addition', side: 'old', y: band.rightStart });
     }
   }
@@ -149,21 +143,27 @@ export function connectorFills(
     return [
       {
         kind: 'deletion',
-        d: connectorPath({
-          ...band,
-          kind: 'deletion',
-          rightStart: band.leftEnd,
-          rightEnd: band.leftEnd,
-        }, width),
+        d: connectorPath(
+          {
+            ...band,
+            kind: 'deletion',
+            rightStart: band.leftEnd,
+            rightEnd: band.leftEnd,
+          },
+          width,
+        ),
       },
       {
         kind: 'addition',
-        d: connectorPath({
-          ...band,
-          kind: 'addition',
-          leftStart: band.rightStart,
-          leftEnd: band.rightStart,
-        }, width),
+        d: connectorPath(
+          {
+            ...band,
+            kind: 'addition',
+            leftStart: band.rightStart,
+            leftEnd: band.rightStart,
+          },
+          width,
+        ),
       },
     ];
   }
@@ -178,7 +178,6 @@ export function connectorPath(band: SplitConnector, width = SPLIT_CONNECTOR_W): 
   const { leftStart, leftEnd, rightStart, rightEnd } = band;
   return `M ${x0} ${leftStart} C ${c1} ${leftStart} ${c2} ${rightStart} ${x1} ${rightStart} L ${x1} ${rightEnd} C ${c2} ${rightEnd} ${c1} ${leftEnd} ${x0} ${leftEnd} Z`;
 }
-
 
 export function connectorsInView(
   bands: SplitConnector[],
