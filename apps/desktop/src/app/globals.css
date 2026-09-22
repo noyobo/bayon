@@ -99,18 +99,21 @@ pre,
   background-color: hsl(var(--primary) / 0.35);
 }
 
-/* Subtle scrollbars everywhere */
+/* Subtle scrollbars everywhere, tinted by the accent (--primary is set by applyAccent). */
 * {
   scrollbar-width: thin;
-  scrollbar-color: hsl(var(--border)) transparent;
+  scrollbar-color: hsl(var(--primary) / 0.4) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
+  background: hsl(var(--primary) / 0.4);
   border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.65);
 }
 *::-webkit-scrollbar-track {
   background: transparent;
@@ -215,13 +218,13 @@ pre,
   width: 12px;
 }
 .terminal-host .xterm .xterm-viewport::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
+  background: hsl(var(--primary) / 0.4);
   border: 3px solid transparent;
   background-clip: padding-box;
   border-radius: 6px;
 }
 .terminal-host .xterm .xterm-viewport::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground));
+  background: hsl(var(--primary) / 0.65);
   background-clip: padding-box;
 }
 .terminal-host .xterm .xterm-viewport::-webkit-scrollbar-track {

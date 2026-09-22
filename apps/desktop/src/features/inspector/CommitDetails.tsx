@@ -58,6 +58,7 @@ import { ChangeSummary, FILE_STATUS_META } from '@/components/fileStatus';
 import { IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
+import { ScrollView } from '@/components/ScrollView';
 import { StickyListHeader } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
@@ -525,15 +526,17 @@ export function CommitDetails({
         onLayoutChanged={splitLayout.onLayoutChanged}
       >
         <Panel id="files" defaultSize="72%" minSize="30%" className="min-h-0">
-          <div
+          <ScrollView
             ref={filesRef}
+            // grouped: sticky group headers fill the top edge, so skip the top inset.
+            topFlush={grouped}
             tabIndex={0}
             aria-label="Commit files"
             data-focus-ring
             onKeyDown={onFilesKeyDown}
             onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
             className={cn(
-              'h-full overflow-y-auto rounded-md px-2 pb-2 outline-none',
+              'h-full rounded-md px-2 outline-none',
               // Group headers sit at the scroll top now (no in-scroll pane header);
               // clear them when ↑/↓ scrolls a row into view.
               grouped && 'scroll-pt-7',
@@ -625,7 +628,7 @@ export function CommitDetails({
             ) : (
               listedDiffs.map((diff) => renderDiffRow(diff))
             )}
-          </div>
+          </ScrollView>
         </Panel>
         <ResizeSeparator className="h-px bg-border-subtle" aria-label="Resize commit message" />
         <Panel

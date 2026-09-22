@@ -76,6 +76,7 @@ import {
   treeIndent,
 } from '@/components/FileTree';
 import { FILE_STATUS_META } from '@/components/fileStatus';
+import { ScrollView } from '@/components/ScrollView';
 import { StageIcon } from '@/components/StageButton';
 import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
@@ -870,8 +871,10 @@ export function WorkingCopyPanel() {
           />
         </div>
       )}
-      <div
+      <ScrollView
         ref={listScrollRef}
+        // The in-scroll StickyListHeader ("Changes") pins the top edge.
+        topFlush
         tabIndex={0}
         aria-label="Changed files"
         data-focus-ring
@@ -884,10 +887,7 @@ export function WorkingCopyPanel() {
           if (!currentIsVisible) moveFileSelection(1);
         }}
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
-        className={cn(
-          'min-h-0 flex-1 overflow-y-auto px-2 pb-2 outline-none',
-          stickyListScrollPt(grouped),
-        )}
+        className={cn('min-h-0 flex-1 px-2 outline-none', stickyListScrollPt(grouped))}
       >
         {status === null ? (
           <PaneEmpty
@@ -1022,7 +1022,7 @@ export function WorkingCopyPanel() {
             )}
           </div>
         )}
-      </div>
+      </ScrollView>
 
       {fileMenu && ignoreMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>

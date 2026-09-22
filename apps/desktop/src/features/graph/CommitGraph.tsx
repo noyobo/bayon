@@ -68,6 +68,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import type { ConfirmOptions } from '@/components/confirm';
+import { ScrollView } from '@/components/ScrollView';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { openRewordCommitBox } from '@/features/commit/openCommitBox';
@@ -965,9 +966,11 @@ export function CommitGraph() {
             ))}
           {!graphColumns.message && <span className="min-w-0 flex-1" />}
         </div>
-        <div
+        <ScrollView
           ref={scrollRef}
-          className="relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none"
+          // The Date/Move column-header bar sits directly above, filling the top edge.
+          topFlush
+          className="relative min-h-0 flex-1 scroll-pt-9 outline-none"
         >
           {hasWip ? (
             <WipRow
@@ -1109,7 +1112,7 @@ export function CommitGraph() {
               </button>
             </div>
           )}
-        </div>
+        </ScrollView>
       </div>
 
       {refMenu && (
