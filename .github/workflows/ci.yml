@@ -50,6 +50,10 @@ jobs:
               - 'bun.lock'
               - 'bun.lockb'
               - 'biome.json*'
+              # Format runs `biome ci .` over the whole repo, so anything it
+              # formats has to select the pipeline or the check never sees it.
+              - 'website/**'
+              - 'scripts/**'
             e2e:
               - 'apps/desktop/src/**'
               - 'apps/desktop/index.html'
@@ -108,21 +112,15 @@ jobs:
       - name: Format
         run: bun run format:check
       
-      # 2-3. Typecheck & Unit Tests (all parallel)
+      # 2-3. Typecheck & Unit Tests (parallel, but every status is checked)
       - name: Typecheck and Unit Tests
         run: |
-          # Typecheck in parallel
-          bun run --filter '@angkorgit/core' typecheck &
-          bun run --filter '@angkorgit/design-system' typecheck &
-          bun run --filter '@angkorgit/desktop' typecheck &
-          
-          # Unit tests in parallel
-          bun test tests/unit/graphLayout.test.ts tests/unit/wordDiff.test.ts tests/unit/conflicts.test.ts tests/unit/fileFilter.test.ts &
-          bun test tests/unit/ai*.test.ts tests/unit/forge.test.ts tests/unit/pullRequestUrl.test.ts &
-          bun test tests/unit/commitStyle.test.ts tests/unit/highlight.test.ts tests/unit/worktree.test.ts tests/unit/workspace.test.ts &
-          
-          # Wait for all background jobs to complete
-          wait
+          bun run typecheck & typecheck=$!
+          bun run test & unit=$!
+          # A bare `wait` reports 0 no matter how the children exited.
+          wait "$typecheck" || fail=1
+          wait "$unit" || fail=1
+          exit "${fail:-0}"
       
       # 4. Build
       - name: Build

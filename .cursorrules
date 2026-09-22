@@ -216,12 +216,15 @@ docs/
 
 ## Pre-commit Hook
 
-Located at `.git/hooks/pre-commit`:
-- Runs `biome check --write --organize-imports-enabled=true`
-- Auto-formats code and organizes imports
-- Must match CI checks exactly
+Husky owns the hook (`core.hooksPath` is `.husky/_`):
 
-If pre-commit passes but CI fails → hook is broken, needs update.
+`.husky/pre-commit` → `bun x lint-staged` → `biome check --write --linter-enabled=false --no-errors-on-unmatched` on the staged files.
+
+- Auto-formats and re-stages, so the commit holds the formatted bytes
+- Organize-imports comes from `assist.actions.source.organizeImports` in `biome.json`, not a CLI flag
+- The linter is off repo-wide (`linter.enabled: false`), which is why the flag is a no-op and the hook still matches `biome ci .`
+
+The hook only sees staged files. `bun run format:check` scans the whole repo, so a `--no-verify` commit can still turn CI red — run it before pushing.
 
 ## CI Workflow
 
