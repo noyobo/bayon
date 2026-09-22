@@ -77,6 +77,18 @@ describe('demo fixture coverage', () => {
     expect(demoRepoAt(TEMPLE).state).toBe('clean');
   });
 
+  it('seeds one conflict of that merge already resolved: staged, off the conflict list', () => {
+    const resolved = 'src/features/graph/lanePalette.ts';
+    expect(demoConflicts(BAYON)).not.toContain(resolved);
+    const row = demoStatusAt(BAYON).files.find((f) => f.path === resolved);
+    expect(row).toEqual({ path: resolved, origPath: null, staged: 'modified', unstaged: null });
+    // Staged side carries the merged body; nothing left unstaged.
+    expect(demoFileDiffFor(resolved, true).hunks).not.toHaveLength(0);
+    expect(demoFileDiffFor(resolved, false).hunks).toHaveLength(0);
+    // Git keeps every file that conflicted in the merge message, resolved ones included.
+    expect(demoMergeMessage()).toContain(resolved);
+  });
+
   it('covers status kind matrix and binary/image diffs', () => {
     const kinds = new Set(demoStatus.files.flatMap((f) => [f.staged, f.unstaged]).filter(Boolean));
     expect(kinds.has('conflicted')).toBe(true);

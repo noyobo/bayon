@@ -87,13 +87,9 @@ pub fn merge_message(path: &str) -> AppResult<Option<String>> {
     let Ok(raw) = std::fs::read_to_string(repo.path().join("MERGE_MSG")) else {
         return Ok(None);
     };
-    let message = raw
-        .lines()
-        .filter(|line| !line.starts_with('#'))
-        .collect::<Vec<_>>()
-        .join("\n")
-        .trim()
-        .to_string();
+    // Raw, comments kept: the `# Conflicts:` block is the only record of which files
+    // conflicted once they are resolved. The frontend strips comments for the commit box.
+    let message = raw.trim().to_string();
     Ok((!message.is_empty()).then_some(message))
 }
 

@@ -1118,6 +1118,14 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     staged: null,
     unstaged: 'conflicted',
   },
+  // Conflicted earlier in the same merge, already resolved: staged, no longer in the
+  // conflict list, so it renders as an ordinary staged row (see DEMO_RESOLVED_CONFLICT_PATH).
+  {
+    path: 'src/features/graph/lanePalette.ts',
+    origPath: null,
+    staged: 'modified',
+    unstaged: null,
+  },
   // Kind matrix + binary/image Diff gates.
   {
     path: 'src/features/settings/NewThemePanel.tsx',
@@ -2768,6 +2776,22 @@ export function demoFileDiffFor(
           [' ', '}'],
         ]);
   }
+  if (path === DEMO_RESOLVED_CONFLICT_PATH) {
+    // The resolution git staged for us: both sides kept, Current's guard first.
+    return staged
+      ? demoStatusDiff(path, 'modified', [
+          [' ', "import { paletteFor } from './palette';"],
+          [' ', ''],
+          [' ', 'export function lanePalette(name: string): string[] {'],
+          ['-', '  return paletteFor(name);'],
+          ['+', '  const base = paletteFor(name);'],
+          ['+', '  const unique = [...new Set(base)];'],
+          ['+', '  if (unique.length === 0) return [FALLBACK];'],
+          ['+', '  return unique;'],
+          [' ', '}'],
+        ])
+      : { ...demoStatusDiff(path, 'modified', []), hunks: [] };
+  }
   if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(world, staged);
   if (path === DEMO_SHORT_PATH) return demoShortFileDiff(world, staged);
   if (path === DEMO_IMAGE_PATH) return demoImageDiff;
@@ -3219,9 +3243,17 @@ export const defaultPalette = paletteFor('angkor-dusk');
 
 const DEMO_CONFLICT_FILES = new Map<string, string>();
 
+/**
+ * Conflicted earlier in this merge and already resolved. Git stages the resolution and drops
+ * the file from the conflict list, so Working Copy shows it as a plain staged modification —
+ * seeded here so demo mode reaches that state without resolving one by hand first.
+ */
+const DEMO_RESOLVED_CONFLICT_PATH = 'src/features/graph/lanePalette.ts';
+
 const DEMO_CONFLICT_PATHS = [
   'src/features/graph/drawGraph.ts',
   'src/features/graph/laneColors.ts',
+  DEMO_RESOLVED_CONFLICT_PATH,
 ] as const;
 
 /** In-progress op independent of remaining conflict files (real git stays in merge after resolve). */
@@ -3263,6 +3295,7 @@ export function seedDemoConflicts(): void {
   DEMO_CONFLICT_FILES.set('src/features/graph/laneColors.ts', demoLaneColorsConflict);
   demoInProgress = 'merge';
   syncConflictStatusRows();
+  resolveDemoConflict(DEMO_RESOLVED_CONFLICT_PATH);
 }
 
 export function demoConflicts(path?: string): string[] {

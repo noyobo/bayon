@@ -2068,7 +2068,10 @@ fn merge_message_available_during_conflicted_merge_only() {
 
     let message = core::merge_message(repo.path()).unwrap().unwrap();
     assert!(message.starts_with("Merge branch 'other'"));
-    assert!(!message.contains('#'));
+    // Comments survive: the frontend needs `# Conflicts:` to tell a resolved file apart from
+    // one git merged cleanly, and strips the block before prefilling the commit box.
+    assert!(message.contains("# Conflicts:"));
+    assert!(message.contains("#\ta.txt"));
 
     core::conflict_resolve(repo.path(), "a.txt", "resolved\n").unwrap();
     core::commit(repo.path(), &message, false).unwrap();

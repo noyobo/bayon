@@ -10,6 +10,8 @@ import {
   gitignoreFileMenu,
   hashText,
   joinCommitMessage,
+  mergeCommitMessage,
+  mergeConflictPaths,
   PROJECT_REVIEW_FILE,
   sortFilesByPath,
   splitCommitMessage,
@@ -39,6 +41,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,
   Ban,
+  CheckCheck,
   CircleCheck,
   Eraser,
   FileText,
@@ -108,10 +111,13 @@ function FileRow({
   onContextMenu,
   indent,
   treeMode,
+  resolved,
 }: {
   file: FileStatus;
   checked: boolean | 'indeterminate';
   selected: boolean;
+  /** Conflicted earlier in the in-progress operation; the resolution is staged. */
+  resolved?: boolean;
   onClick: (file: FileStatus, event: React.MouseEvent) => void;
   onPrimary: (file: FileStatus) => void;
   onContextMenu?: (event: React.MouseEvent, file: FileStatus) => void;
@@ -131,27 +137,37 @@ function FileRow({
       onClick={(e) => onClick(file, e)}
       onContextMenu={onContextMenu ? (e) => onContextMenu(e, file) : undefined}
       extra={
-        file.isSubmodule ? (
-          <Hint
-            label={
-              file.submodulePointerChanged && file.submoduleHasChanges
-                ? 'Submodule: commit pointer changed and has uncommitted changes inside'
-                : file.submodulePointerChanged
-                  ? 'Submodule: commit pointer changed'
-                  : file.submoduleHasChanges
-                    ? 'Submodule: has uncommitted changes inside'
-                    : 'Submodule'
-            }
-            side="top"
-          >
-            <FolderGit2
-              className={cn(
-                'size-3.5 shrink-0',
-                file.submoduleHasChanges ? 'text-warning' : 'text-info',
-              )}
-            />
-          </Hint>
-        ) : null
+        <>
+          {resolved ? (
+            <Hint label="Conflict resolved — the merged result is staged" side="top">
+              <CheckCheck
+                aria-label="Resolved conflict"
+                className="size-3.5 shrink-0 text-success"
+              />
+            </Hint>
+          ) : null}
+          {file.isSubmodule ? (
+            <Hint
+              label={
+                file.submodulePointerChanged && file.submoduleHasChanges
+                  ? 'Submodule: commit pointer changed and has uncommitted changes inside'
+                  : file.submodulePointerChanged
+                    ? 'Submodule: commit pointer changed'
+                    : file.submoduleHasChanges
+                      ? 'Submodule: has uncommitted changes inside'
+                      : 'Submodule'
+              }
+              side="top"
+            >
+              <FolderGit2
+                className={cn(
+                  'size-3.5 shrink-0',
+                  file.submoduleHasChanges ? 'text-warning' : 'text-info',
+                )}
+              />
+            </Hint>
+          ) : null}
+        </>
       }
       leading={
         <Checkbox
@@ -342,15 +358,20 @@ export function WorkingCopyPanel() {
     if (el) applyBoxHeight(el, commitBoxHeight);
   }, [body, commitBoxHeight]);
 
+  // MERGE_MSG carries both the commit draft and the list of files that conflicted, so it is
+  // read even when a draft already exists — resolved files stay badged until the merge ends.
+  const [mergedPaths, setMergedPaths] = useState<string[]>([]);
   useEffect(() => {
-    if (!path || useCommitDraft.getState().drafts[path]) return;
+    if (!path) return;
     let cancelled = false;
     void ipc
       .mergeMessage(path)
       .then((mergeMsg) => {
-        if (cancelled || !mergeMsg) return;
-        if (useCommitDraft.getState().drafts[path]) return;
-        useCommitDraft.getState().setDraft(path, mergeMsg);
+        if (cancelled) return;
+        setMergedPaths(mergeMsg ? mergeConflictPaths(mergeMsg) : []);
+        if (!mergeMsg || useCommitDraft.getState().drafts[path]) return;
+        const message = mergeCommitMessage(mergeMsg);
+        if (message) useCommitDraft.getState().setDraft(path, message);
       })
       .catch(() => undefined);
     return () => {
@@ -360,6 +381,9 @@ export function WorkingCopyPanel() {
 
   const files = status?.files ?? [];
   const conflictedPaths = new Set(conflicts);
+  // Conflicted earlier in this operation, not any more: git staged the resolution, which
+  // otherwise looks exactly like a file it merged cleanly.
+  const resolvedPaths = new Set(mergedPaths.filter((p) => !conflictedPaths.has(p)));
   const [fileQuery, setFileQuery] = useState('');
   const fileFilterOpen = useUi((s) => s.fileFilterOpen);
   const fileFilterFocusSeq = useUi((s) => s.fileFilterFocusSeq);
@@ -786,6 +810,7 @@ export function WorkingCopyPanel() {
       <FileRow
         key={file.path}
         file={file}
+        resolved={resolvedPaths.has(file.path)}
         checked={inclusionState(file)}
         selected={selectedFile?.path === file.path}
         treeMode={fileTree}

@@ -155,6 +155,37 @@ export function takeAllConflictSide(
   );
 }
 
+/**
+ * git writes MERGE_MSG as the prefilled commit message followed by a `# Conflicts:` block
+ * naming every path that conflicted. Comment lines never reach the commit, and once a file is
+ * resolved and staged nothing else in the repo remembers it conflicted — that block is the
+ * only record. So the backend hands MERGE_MSG over raw and the split happens here.
+ *
+ * ponytail: assumes git's default `#` comment char; `core.commentChar` would need reading.
+ */
+
+/** The commit message inside MERGE_MSG, with git's comment lines stripped. */
+export function mergeCommitMessage(raw: string): string {
+  return raw
+    .split('\n')
+    .filter((line) => !line.startsWith('#'))
+    .join('\n')
+    .trim();
+}
+
+/** Every path listed under `# Conflicts:`, whether or not it is still unresolved. */
+export function mergeConflictPaths(raw: string): string[] {
+  const lines = raw.split('\n');
+  const start = lines.findIndex((line) => line.startsWith('# Conflicts:'));
+  if (start < 0) return [];
+  const paths: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.startsWith('#\t')) break;
+    paths.push(line.slice(2));
+  }
+  return paths;
+}
+
 /** First conflict's side labels, if any. */
 export function firstConflictLabels(
   blocks: readonly Block[],
