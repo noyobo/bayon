@@ -4,7 +4,7 @@ import { type WordSegment, wordDiff } from '@bayon/core';
 export type { LinePair } from '@bayon/core';
 export { pairHunkLines } from '@bayon/core';
 
-import { cn } from '@bayon/design-system';
+import { cn, Kbd } from '@bayon/design-system';
 import {
   displayLineContent,
   highlightLineState,
@@ -13,6 +13,31 @@ import {
 } from '@/shared/highlight';
 
 const WRAP_LINE_LIMIT = 3000;
+
+/**
+ * Hints for a `Stepper` walking the files of a diff — the `[` / `]` shortcut, or why the button
+ * is dead at either end. Shared by the single-file and multi-file toolbars.
+ */
+export function fileStepHints(index: number, count: number) {
+  return {
+    prevHint:
+      index <= 0 ? (
+        'At the first file'
+      ) : (
+        <span className="flex items-center gap-1">
+          Previous file <Kbd>[</Kbd>
+        </span>
+      ),
+    nextHint:
+      index >= count - 1 ? (
+        'At the last file'
+      ) : (
+        <span className="flex items-center gap-1">
+          Next file <Kbd>]</Kbd>
+        </span>
+      ),
+  };
+}
 
 export function wrapUnavailable(diff: FileDiff): boolean {
   let total = 0;

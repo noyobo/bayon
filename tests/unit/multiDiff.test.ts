@@ -55,8 +55,9 @@ describe('MultiDiff', () => {
     expect(panel).toContain('couldExpandDiff(diff)');
     expect(panel).toContain('lines ?? (await loadLines())');
     expect(panel).toContain('expand={paint?.expand ?? null}');
-    expect(panel).toContain('Previous file');
-    expect(panel).toContain('Next file');
+    // File stepping is the shared Stepper now; it derives both button labels from the noun.
+    expect(panel).toContain('<Stepper');
+    expect(panel).toContain('noun="File"');
     expect(panel).toContain("combo: '['");
     expect(panel).toContain("combo: ']'");
     expect(panel).toContain('animate-locate');

@@ -1,5 +1,4 @@
 import {
-  Button,
   cn,
   DropdownMenu,
   DropdownMenuContent,
@@ -10,8 +9,9 @@ import {
   Input,
   InputClearButton,
   Spinner,
+  Stepper,
 } from '@bayon/design-system';
-import { Check, ChevronDown, ChevronUp, Search, User } from 'lucide-react';
+import { Check, ChevronDown, Search, User } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
@@ -439,37 +439,18 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
         ) : find.matches.length === 0 ? (
           <span className="text-xs text-danger">No matches</span>
         ) : (
-          <span
-            className="flex h-7 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1"
-            aria-label={`Match ${find.active + 1} of ${find.matches.length}${find.truncated ? ' or more' : ''}`}
-          >
-            <Hint label="Previous match (Shift+Enter)">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="size-5"
-                aria-label="Previous match"
-                onClick={() => onStep(-1)}
-              >
-                <ChevronUp className="size-3.5" />
-              </Button>
-            </Hint>
-            <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
-              {find.active + 1} of {find.matches.length}
-              {find.truncated ? '+' : ''}
-            </span>
-            <Hint label="Next match (Enter)">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="size-5"
-                aria-label="Next match"
-                onClick={() => onStep(1)}
-              >
-                <ChevronDown className="size-3.5" />
-              </Button>
-            </Hint>
-          </span>
+          <Stepper
+            noun="Match"
+            axis="y"
+            className="h-7"
+            index={find.active}
+            count={find.matches.length}
+            truncated={find.truncated}
+            wrap
+            prevHint="Previous match (Shift+Enter)"
+            nextHint="Next match (Enter)"
+            onStep={onStep}
+          />
         ))}
     </div>
   );

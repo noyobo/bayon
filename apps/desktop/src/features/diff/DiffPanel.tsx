@@ -10,12 +10,11 @@ import {
   PaneEmpty,
   PaneHeader,
   Separator,
+  Stepper,
   ToggleButton,
 } from '@bayon/design-system';
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   CircleCheck,
   Columns2,
@@ -53,7 +52,7 @@ import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
 import { useDiffFind } from './diffSearch';
 import { diffSelectionText } from './diffSelection';
-import { wrapUnavailable } from './diffShared';
+import { fileStepHints, wrapUnavailable } from './diffShared';
 import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from './flatDiff';
 import type { LineMenuInfo } from './VirtualDiff';
 
@@ -480,51 +479,13 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         {siblings.length > 1 && fileIndex >= 0 && (
           <Fragment>
             <Separator orientation="vertical" className="mx-1 h-4" />
-            <Hint
-              label={
-                fileIndex <= 0 ? (
-                  'At the first file'
-                ) : (
-                  <span className="flex items-center gap-1">
-                    Previous file <Kbd>[</Kbd>
-                  </span>
-                )
-              }
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Previous file"
-                disabled={fileIndex <= 0}
-                onClick={() => goFile(-1)}
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-            </Hint>
-            <span className="text-[10px] tabular-nums text-faint">
-              {fileIndex + 1} of {siblings.length}
-            </span>
-            <Hint
-              label={
-                fileIndex >= siblings.length - 1 ? (
-                  'At the last file'
-                ) : (
-                  <span className="flex items-center gap-1">
-                    Next file <Kbd>]</Kbd>
-                  </span>
-                )
-              }
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Next file"
-                disabled={fileIndex >= siblings.length - 1}
-                onClick={() => goFile(1)}
-              >
-                <ChevronRight className="size-4" />
-              </Button>
-            </Hint>
+            <Stepper
+              noun="File"
+              index={fileIndex}
+              count={siblings.length}
+              onStep={goFile}
+              {...fileStepHints(fileIndex, siblings.length)}
+            />
           </Fragment>
         )}
         <div className="ml-auto flex items-center gap-2">

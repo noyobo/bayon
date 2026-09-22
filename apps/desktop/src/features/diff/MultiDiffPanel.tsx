@@ -8,10 +8,10 @@ import {
   PaneHeader,
   Separator,
   Spinner,
+  Stepper,
   ToggleButton,
 } from '@bayon/design-system';
 import {
-  ChevronLeft,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -29,7 +29,7 @@ import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffViewer } from './DiffViewer';
 import { DiffIgnoreWhitespaceToggle, DiffViewToggle } from './DiffViewToggle';
 import { assembleCommitPaint } from './diffPaint';
-import { wrapUnavailable } from './diffShared';
+import { fileStepHints, wrapUnavailable } from './diffShared';
 import {
   stackedEndPad,
   stackedGap,
@@ -348,51 +348,13 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
               </Button>
             </Hint>
             <Separator orientation="vertical" className="mx-1 h-4" />
-            <Hint
-              label={
-                fileIndex <= 0 ? (
-                  'At the first file'
-                ) : (
-                  <span className="flex items-center gap-1">
-                    Previous file <Kbd>[</Kbd>
-                  </span>
-                )
-              }
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Previous file"
-                disabled={fileIndex <= 0}
-                onClick={() => goFile(-1)}
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-            </Hint>
-            <span className="shrink-0 text-[10px] tabular-nums text-faint">
-              {fileIndex + 1} of {fileCount}
-            </span>
-            <Hint
-              label={
-                fileIndex >= fileCount - 1 ? (
-                  'At the last file'
-                ) : (
-                  <span className="flex items-center gap-1">
-                    Next file <Kbd>]</Kbd>
-                  </span>
-                )
-              }
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Next file"
-                disabled={fileIndex >= fileCount - 1}
-                onClick={() => goFile(1)}
-              >
-                <ChevronRight className="size-4" />
-              </Button>
-            </Hint>
+            <Stepper
+              noun="File"
+              index={fileIndex}
+              count={fileCount}
+              onStep={goFile}
+              {...fileStepHints(fileIndex, fileCount)}
+            />
           </Fragment>
         )}
         <div className="ml-auto flex items-center">
