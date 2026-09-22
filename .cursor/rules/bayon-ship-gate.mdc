@@ -11,4 +11,12 @@ Judge before coding. Do not file an issue to satisfy a template. Skills `/bayon-
 
 **Issue first** — new product capability → `/bayon-feat`. Defect that **originated in upstream** (`cheat2001/angkorgit`) → `/bayon-fix`. Search, then create. Commits `(#N)`.
 
+## Ask before you file
+
+`gh issue create` needs the user's go-ahead **this turn**, every time. Searching found no duplicate is not the go-ahead.
+
+Show the draft first — title, labels, one-line body — and wait. If they say no, code without a ticket and leave the commit without `(#N)`.
+
+`gh issue comment` on an existing issue does not need the ask.
+
 Fork-only unpushed mistakes are never `/bayon-fix`. Rest of ship path: `angkorgit-workflow`.

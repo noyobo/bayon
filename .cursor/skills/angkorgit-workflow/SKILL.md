@@ -106,7 +106,11 @@ New column top chrome → import `PaneHeader`. Misaligned edges → someone over
 
 ## Demo fixtures (`bun run dev`)
 
-Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). New chrome that depends on repo shape needs a fixture here — do not only verify on `tauri:dev`.
+Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). **Every `feat` and `fix` ships the fixture that shows it** — `bun run dev` has to be able to reach the new behavior. Do not only verify on `tauri:dev`.
+
+A fixture that the change cannot distinguish itself from is not coverage. Before calling it done, ask: with this fixture, does the old code render something visibly different? If no, the fixture proves nothing — reshape it. (Conflict side pairing shipped against four demo conflict blocks that all degenerated to the old index zip, because no block had a line that appeared on both sides.)
+
+Leave a unit test pinning the fixture's shape, not just its presence, so it cannot drift back into proving nothing.
 
 | Need to see | Fixture |
 | --- | --- |
@@ -158,9 +162,11 @@ Open issues with `unpushed` are **local ship records** until push — do **not**
 - Pure follow-up inside an existing open issue's scope
 - Duplicate of an existing issue (comment instead)
 
-### Create (only on a real miss)
+### Create (only on a real miss, and only after they say yes)
 
-`gh issue create`. English title/body. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent.
+**`gh issue create` needs the user's go-ahead this turn, every time** (`bayon-ship-gate`). Finding no duplicate is not the go-ahead. Show the draft — title, labels, one-line body — and wait. Declined → code without a ticket and leave the commit without `(#N)`. `gh issue comment` on an existing issue does not need the ask.
+
+On the go-ahead: `gh issue create`. English title/body. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent.
 
 **Labels** (pick one primary + domain + ownership):
 
@@ -196,14 +202,16 @@ Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgi
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Column top strip? Use **`PaneHeader`** (`p-1.5`, content-sized) — see vocabulary above. Do not invent a fixed header height or another inset.
 5. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.
-6. User-facing? `CHANGELOG.md`.
+6. **Demo fixture** in `demo.ts` so `bun run dev` reaches it — and one that the old code would render differently (see Demo fixtures above).
+7. User-facing? `CHANGELOG.md`.
 
 ## Bug
 
 0. Originated in upstream → **`/bayon-fix`**, issue first. Unpushed fork leftover → **not a bug**, `/bayon-hotfix`, no ticket.
 1. Root cause, not timeout/retry. E2E "not found" → missing `role` 99% of the time. Screenshot, then fix the attribute.
 2. Failing unit test first. Patch the shared function, not one caller.
-3. Recurring pattern → add a line to `docs/Quality-Checklist.md`.
+3. **Demo fixture that reproduces it.** If `bun run dev` could not hit the bug, the fixture was missing the shape that triggers it — add it, so the next regression shows up in demo mode.
+4. Recurring pattern → add a line to `docs/Quality-Checklist.md`.
 
 ## Test pyramid
 
@@ -237,6 +245,8 @@ English. `<type>: <description> (#N)` when there is a ticket (`feat` `fix` `refa
 - Native `title` on a node that already has `Hint` for the same string (double tip; `title` is not an a11y substitute)
 - Truncated UI text with no full-string path for AT (`sr-only` / `aria-label`)
 - New E2E for non-critical paths
+- Shipping a `feat` / `fix` with no demo fixture, or one the old code renders identically
+- `gh issue create` without the user's go-ahead this turn
 - Inventing docs that are not in `docs/README.md`
 - Chinese in source (code, comments, UI copy). This-repo issues, PRs, and comments are English only.
 - `git push` or a new branch without an explicit ask this turn. Issue comments and issue image uploads are fine.

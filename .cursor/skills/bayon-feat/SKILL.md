@@ -13,7 +13,7 @@ Issue first. Then code. Commits `(#N)`.
 ## Issue
 
 1. Search open+closed: `gh issue list --state all --search "KEYWORDS"`. Hit → comment, do not open a second ticket.
-2. Miss → `gh issue create` on `noyobo/bayon`. English `feat:` title. Labels: `enhancement` + domain + `upstream`|`fork` + `unpushed`.
+2. Miss → draft the ticket and **ask the user before running `gh issue create`** (`bayon-ship-gate`). On the go-ahead: `noyobo/bayon`, English `feat:` title, labels `enhancement` + domain + `upstream`|`fork` + `unpushed`. Declined → code without a ticket, commit without `(#N)`.
 3. Body ends with:
 
 ```

@@ -12,6 +12,8 @@ alwaysApply: true
 
 **Allowed without extra ask:** `gh issue comment`, and uploading screenshots onto the issue (GitHub issue attachments).
 
+`gh issue create` is its own gate — show the draft and wait (`bayon-ship-gate`).
+
 **Not** a substitute: putting PNGs in git (`create_or_update_file`, `push_files`, a shots branch) to host them.
 
 `unpushed` stays until they push.

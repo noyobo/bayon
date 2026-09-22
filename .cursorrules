@@ -122,7 +122,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Before Starting (Design Phase)
 
-- [ ] This-repo issue exists (`feat` / `fix`). Search first; English title/body
+- [ ] This-repo issue exists (`feat` / `fix`). Search first; English title/body. Opening a new one needs the user's go-ahead this turn — show the draft and wait
 - [ ] Interactive elements need `role`, `tabIndex`, `aria-label`, `onKeyDown`
 - [ ] Grep codebase to avoid duplicating existing logic
 - [ ] Plan unit tests first (TDD approach)
@@ -133,6 +133,7 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 - [ ] Run `cargo fmt --check && cargo clippy && cargo test` (if Rust changed)
 - [ ] Pre-commit hook auto-formats and organizes imports
 - [ ] Unit tests cover new logic, E2E tests cover critical flows
+- [ ] `demo.ts` fixture reaches the new behavior in `bun run dev`, and the old code would render it differently
 
 ### Before PR
 
@@ -145,21 +146,23 @@ export async function fileBlame(file: string, rev: string | null): Promise<FileB
 
 ### Adding a New Feature
 
-1. **`/bayon-feat`** — search this repo (no duplicates; fold unpushed follow-ups into the same ticket/commit). Miss → open one (English), label `upstream` or `fork`. Then code. Commits `(#N)`. Do not close `unpushed` just because the code landed
+1. **`/bayon-feat`** — search this repo (no duplicates; fold unpushed follow-ups into the same ticket/commit). Miss → **show the draft and ask before `gh issue create`**, then open it (English), label `upstream` or `fork`. Then code. Commits `(#N)`. Do not close `unpushed` just because the code landed
 2. **Check Quality-Checklist.md lessons + matching skill** — Has this been tried before?
 3. **Design with accessibility** — role/aria/keyboard from day 1
 4. **Write unit tests first** — Fast feedback, precise errors
 5. **Implement in small commits** — One logical change per commit
-6. **Add E2E test if critical path** — User flow, not implementation
-7. **Update docs** — CHANGELOG + matching skill if architectural. Docs stay bilingual
+6. **Add the demo fixture** — `demo.ts`, so `bun run dev` reaches the new behavior. It must be a shape the old code renders differently, or it proves nothing
+7. **Add E2E test if critical path** — User flow, not implementation
+8. **Update docs** — CHANGELOG + matching skill if architectural. Docs stay bilingual
 
 ### Fixing a Bug
 
-1. Unpushed leftover we introduced → **not a bug**, `/bayon-hotfix`, rewrite the local commit, no ticket. Defect **originated in upstream** → **`/bayon-fix`** — search; duplicate → comment. Label `upstream`. Commits `(#N)`
+1. Unpushed leftover we introduced → **not a bug**, `/bayon-hotfix`, rewrite the local commit, no ticket. Defect **originated in upstream** → **`/bayon-fix`** — search; duplicate → comment; miss → **ask before `gh issue create`**. Label `upstream`. Commits `(#N)`
 2. **Check Quality-Checklist.md lessons** — Is this a known gotcha?
 3. **Write failing test** — Unit test preferred over E2E
 4. **Fix the bug** — Minimal change
-5. **Add to Quality-Checklist.md** — If it's a recurring pattern
+5. **Add the demo fixture that reproduces it** — if `bun run dev` could not hit the bug, the fixture was missing the shape that triggers it
+6. **Add to Quality-Checklist.md** — If it's a recurring pattern
 
 ### Debugging E2E Failures
 
@@ -254,6 +257,8 @@ Stages:
 - Pre-commit hook out of sync with CI
 - Duplicate menu items (consolidate into shared components)
 - Chinese in source (code, comments, UI copy). This-repo issues, PRs, and comments are English only
+- Shipping a `feat` / `fix` with no demo fixture, or one the old code renders identically
+- `gh issue create` without the user's go-ahead this turn. Issue comments do not need it
 - `git push` or a new branch unless the user explicitly asked this turn. Issue comments and uploading images onto the issue are allowed.
 
 ## When in Doubt
