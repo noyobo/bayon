@@ -163,7 +163,7 @@ export function CodeLine({
       return segmentsToHtml(
         segs,
         language,
-        side === 'old' ? 'bg-diff-del/40 rounded-sm' : 'bg-diff-add/40 rounded-sm',
+        side === 'old' ? 'bg-diff-word-del rounded-sm' : 'bg-diff-word-add rounded-sm',
         inComment,
       );
     }
@@ -190,39 +190,68 @@ export interface SearchRange {
 export type SearchRanges = Map<DiffLine, SearchRange[]>;
 
 export function lineBg(kind: DiffLine['kind']): string {
-  if (kind === 'addition') return 'bg-diff-add/15';
-  if (kind === 'deletion') return 'bg-diff-del/15';
+  if (kind === 'addition') return 'bg-diff-line-add';
+  if (kind === 'deletion') return 'bg-diff-line-del';
   return '';
-}
-
-/** Changed-line number plate. Context stays bare. */
-export function gutterBg(kind: DiffLine['kind']): string {
-  if (kind === 'addition' || kind === 'deletion') {
-    return 'bg-diff-number hover:bg-diff-number-hover group-hover:bg-diff-number-hover';
-  }
-  return '';
-}
-
-/** Split changed-line number. Deletion keeps a red left edge; addition a green right edge. */
-export function splitGutterEdge(side: 'old' | 'new'): string {
-  return side === 'old'
-    ? 'border-l-[length:var(--diff-border-size)] border-danger'
-    : 'border-r-[length:var(--diff-border-size)] border-success';
 }
 
 /**
- * Hover mark for a changed-line number plate. No fill. Host must be positioned.
- * Split already paints one edge, so hover only adds the other side.
+ * Changed-line number plate. Context stays bare. A hovered hunk lifts the plate to the hover
+ * tint (`--diff-gutter-changed-hover-a`) instead of drawing an edge.
  */
-export function gutterHoverEdges(on: boolean, side?: 'old' | 'new'): string {
-  if (!on) return '';
-  const edge =
+export function gutterBg(kind: DiffLine['kind'], hovered = false): string {
+  if (kind !== 'addition' && kind !== 'deletion') return '';
+  return hovered
+    ? 'bg-diff-gutter-changed-hover'
+    : 'bg-diff-gutter-changed hover:bg-diff-gutter-changed-hover group-hover:bg-diff-gutter-changed-hover';
+}
+
+/**
+ * Split gutter edge facing the code. One width for every row so the rule stays vertically
+ * aligned — changed lines take the side color (deletion red / addition green), the rest the
+ * subtle gutter border.
+ */
+export function splitGutterEdge(side: 'old' | 'new', changed = true): string {
+  const width =
     side === 'old'
-      ? 'before:border-r-[length:var(--diff-border-size)]'
-      : side === 'new'
-        ? 'before:border-l-[length:var(--diff-border-size)]'
-        : 'before:border-x-[length:var(--diff-border-size)]';
-  return `before:pointer-events-none before:absolute before:inset-0 ${edge} before:border-primary before:content-['']`;
+      ? 'border-l-[length:var(--diff-border-size)]'
+      : 'border-r-[length:var(--diff-border-size)]';
+  const color = changed
+    ? side === 'old'
+      ? 'border-diff-del-ink'
+      : 'border-diff-add-ink'
+    : 'border-diff-gutter-border';
+  return `${width} ${color}`;
+}
+
+/**
+ * Inline (single-column) gutter edge facing the code. Same width for every row so the rule
+ * stays aligned — deletion red, addition green, context the subtle gutter border.
+ */
+export function inlineGutterEdge(kind: DiffLine['kind']): string {
+  const color =
+    kind === 'deletion'
+      ? 'border-diff-del-ink'
+      : kind === 'addition'
+        ? 'border-diff-add-ink'
+        : 'border-diff-gutter-border';
+  return `border-r-[length:var(--diff-border-size)] ${color}`;
+}
+
+/** Marker column reserved in the code's left padding, so `markerBefore` has room to draw. */
+export const MARKER_PAD = 'pl-5';
+
+const MARKER_BASE =
+  'before:pointer-events-none before:absolute before:left-0 before:top-0 before:w-5 before:select-none before:text-center before:font-mono before:text-xs before:leading-5';
+
+/**
+ * `+` / `−` change marker painted as a ::before glyph in the code's left padding. The row
+ * already carries the change background, so no extra column is needed — context draws nothing.
+ */
+export function markerBefore(kind: DiffLine['kind']): string {
+  if (kind === 'addition') return `${MARKER_BASE} before:text-diff-add-ink before:content-['+']`;
+  if (kind === 'deletion') return `${MARKER_BASE} before:text-diff-del-ink before:content-['−']`;
+  return '';
 }
 
 export function gutter(no: number | null): string {

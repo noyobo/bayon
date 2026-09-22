@@ -10,8 +10,9 @@ import { expandFromSide } from '../../apps/desktop/src/features/diff/diffPaint';
 import { gutterClass } from '../../apps/desktop/src/features/diff/diffRow';
 import {
   gutterBg,
-  gutterHoverEdges,
+  inlineGutterEdge,
   lineBg,
+  markerBefore,
   splitGutterEdge,
 } from '../../apps/desktop/src/features/diff/diffShared';
 import {
@@ -284,27 +285,48 @@ describe('split diff rows', () => {
     await waitFor(() => expect(view.queryByText('marker-line-200')).not.toBeNull());
   });
 
-  it('replaces add/del wash on line numbers with diff-number', () => {
-    expect(gutterBg('deletion')).toContain('bg-diff-number');
+  it('replaces add/del wash on line numbers with the changed-gutter plate', () => {
+    expect(gutterBg('deletion')).toContain('bg-diff-gutter-changed');
     expect(gutterBg('deletion')).not.toContain('text-diff-gutter-text');
-    expect(gutterBg('deletion')).toContain('hover:bg-diff-number-hover');
-    expect(gutterBg('addition')).toContain('bg-diff-number');
+    expect(gutterBg('deletion')).toContain('hover:bg-diff-gutter-changed-hover');
+    expect(gutterBg('addition')).toContain('bg-diff-gutter-changed');
     expect(gutterBg('context')).toBe('');
-    expect(gutterHoverEdges(false)).toBe('');
-    expect(gutterHoverEdges(true)).toContain('before:border-x-[length:var(--diff-border-size)]');
-    expect(gutterHoverEdges(true, 'old')).toContain(
-      'before:border-r-[length:var(--diff-border-size)]',
+    // A hovered hunk lifts the plate to the hover tint instead of drawing an edge.
+    expect(gutterBg('deletion', true)).toBe('bg-diff-gutter-changed-hover');
+    expect(gutterBg('addition', true)).toBe('bg-diff-gutter-changed-hover');
+    expect(gutterBg('context', true)).toBe('');
+    expect(splitGutterEdge('old')).toBe(
+      'border-l-[length:var(--diff-border-size)] border-diff-del-ink',
     );
-    expect(gutterHoverEdges(true, 'old')).not.toContain('before:border-x-');
-    expect(gutterHoverEdges(true, 'new')).toContain(
-      'before:border-l-[length:var(--diff-border-size)]',
+    expect(splitGutterEdge('new')).toBe(
+      'border-r-[length:var(--diff-border-size)] border-diff-add-ink',
     );
-    expect(gutterHoverEdges(true)).not.toContain('bg-primary');
-    expect(splitGutterEdge('old')).toBe('border-l-[length:var(--diff-border-size)] border-danger');
-    expect(splitGutterEdge('new')).toBe('border-r-[length:var(--diff-border-size)] border-success');
+    // Context rows keep the same edge width so the gutter rule stays vertically aligned.
+    expect(splitGutterEdge('old', false)).toBe(
+      'border-l-[length:var(--diff-border-size)] border-diff-gutter-border',
+    );
+    expect(splitGutterEdge('new', false)).toBe(
+      'border-r-[length:var(--diff-border-size)] border-diff-gutter-border',
+    );
+    // Inline gutter edge is the same width for every kind so the single-column rule aligns.
+    expect(inlineGutterEdge('deletion')).toBe(
+      'border-r-[length:var(--diff-border-size)] border-diff-del-ink',
+    );
+    expect(inlineGutterEdge('addition')).toBe(
+      'border-r-[length:var(--diff-border-size)] border-diff-add-ink',
+    );
+    expect(inlineGutterEdge('context')).toBe(
+      'border-r-[length:var(--diff-border-size)] border-diff-gutter-border',
+    );
+    // Change marker is a ::before glyph in the code's left padding — no extra column.
+    expect(markerBefore('addition')).toContain("before:content-['+']");
+    expect(markerBefore('addition')).toContain('before:text-diff-add-ink');
+    expect(markerBefore('deletion')).toContain("before:content-['−']");
+    expect(markerBefore('deletion')).toContain('before:text-diff-del-ink');
+    expect(markerBefore('context')).toBe('');
     expect(gutterClass).toContain('text-diff-gutter-text');
-    expect(lineBg('deletion')).toBe('bg-diff-del/15');
-    expect(lineBg('addition')).toBe('bg-diff-add/15');
+    expect(lineBg('deletion')).toBe('bg-diff-line-del');
+    expect(lineBg('addition')).toBe('bg-diff-line-add');
     expect(lineBg('context')).toBe('');
   });
 

@@ -232,9 +232,18 @@ export function ExpandBar({
 
 export function DiffSpanLabel({ children }: { children: string }) {
   return (
-    <div className="flex h-full min-w-0 flex-1 items-center px-3 font-mono text-[10px] leading-5 text-faint">
+    <div className="flex h-full min-w-0 flex-1 items-center px-3 font-mono text-[10px] leading-5 text-diff-chrome-label">
       {children}
     </div>
+  );
+}
+
+/** Inline EOF sits in the line-number plate, right-aligned like the numbers. */
+export function EofGutterLabel() {
+  return (
+    <span className="flex h-full w-full items-center justify-end pr-1.5 font-mono text-[10px] leading-5 text-diff-chrome-label">
+      EOF
+    </span>
   );
 }
 

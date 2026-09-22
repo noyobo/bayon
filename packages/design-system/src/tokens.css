@@ -64,29 +64,68 @@
   --tab-gutter-a: 0.65;
 
   /*
-   * Change bar slab (20px). Hue follows accent (--primary).
-   * Tune --diff-change-bar-a; set --diff-change-bar to an HSL triplet
-   * only if the slab should leave the accent.
-   * Staged hunks use --diff-change-bar-checked-a.
+   * ── Diff layout plates ──────────────────────────────────────────────────
+   *
+   * Inline (single column):
+   *
+   *   ┌──────┬────────────────┬────────────────────────────────────────────┐
+   *   │  CB  │     GUTTER     │  CODE                                      │
+   *   │ 20px │  old │ new no. │  [+/− pad]  line wash                      │
+   *   │ slab │      │ edge───►│                                            │
+   *   └──────┴────────────────┴────────────────────────────────────────────┘
+   *      │            │                    │
+   *      │            │                    ├─ --diff-line-*  (line wash; hue in themes)
+   *      │            │                    ├─ --diff-word-*  (intra-line highlight)
+   *      │            │                    └─ --diff-*-ink   (+/− marker + gutter edge)
+   *      │            ├─ --diff-gutter-bg / -text / -border
+   *      │            └─ --diff-gutter-changed*  (changed-number plate)
+   *      ├─ --diff-change-bg   (column fill)
+   *      └─ --diff-change-bar* (slab + check)
+   *
+   * Split (two columns):
+   *
+   *   ┌────────────┬────────┬──────┬────────┬────────────┐
+   *   │ CODE (old) │ GUTTER │  CB  │ GUTTER │ CODE (new) │
+   *   │            │ edge──►│      │◄──edge │            │
+   *   └────────────┴────────┴──────┴────────┴────────────┘
+   *
+   * Full-bleed chrome row (@@ header / EOF / expand) paints --diff-chrome
+   * across every column. Seam hairlines use --diff-seam. Empty split half
+   * (no line on that side) uses --diff-blank.
+   *
+   * Hue tokens are HSL triplets (Tailwind: hsl(var(--x) / alpha)).
+   * Opaque mixes (--diff-change-bg, --diff-chrome) are consumed as var().
+   * Line / word wash alphas live here so components never invent /15 /40.
    */
+  /* Change-bar column + slab. Hue follows accent; checked = staged. */
+  --diff-change-bg: color-mix(in srgb, hsl(var(--surface-raised)) 90%, #000);
   --diff-change-bar: var(--primary);
   --diff-change-bar-a: 0.35;
   --diff-change-bar-checked-a: 0.55;
-  /* Line-number plate. Hover is a second alpha on the same hue. */
-  --diff-number: var(--primary);
-  --diff-number-a: 0.15;
-  --diff-number-hover-a: 0.1;
-  /* Line-number ink — every gutter, both themes. */
-  --diff-gutter-text: var(--foreground);
-  /* Changed-line number edges and the change-bar hover hairline. */
-  --diff-border-size: 2px;
-  /*
-   * Change-bar stage check. One white.
-   * Hover: --diff-change-bar-check-a. Staged: --diff-change-bar-check-on-a, stays visible.
-   */
   --diff-change-bar-check: 0 0% 100%;
   --diff-change-bar-check-a: 0.75;
   --diff-change-bar-check-on-a: 1;
+  /* Line-number plate. */
+  --diff-gutter-bg: var(--surface-raised);
+  --diff-gutter-border: var(--border-subtle);
+  --diff-gutter-text: var(--foreground);
+  --diff-gutter-changed: var(--primary);
+  --diff-gutter-changed-a: 0.15;
+  --diff-gutter-changed-hover-a: 0.1;
+  --diff-border-size: 2px;
+  /* Gutter → code edge + marker ink (addition / deletion). */
+  --diff-add-ink: var(--success);
+  --diff-del-ink: var(--danger);
+  /* Code line wash + word-diff highlight. Hue from themes (--diff-add-bg / --diff-del-bg). */
+  --diff-line-a: 0.15;
+  --diff-word-a: 0.4;
+  /* Empty split half (no line on that side). */
+  --diff-blank: var(--surface-raised);
+  /* Full-bleed @@ / EOF / expand plate + labels + seam hairline. */
+  --diff-chrome: color-mix(in srgb, hsl(var(--primary)) 5%, hsl(var(--surface-raised)));
+  --diff-chrome-text: var(--info);
+  --diff-chrome-label: var(--faint-foreground);
+  --diff-seam: var(--border-subtle);
 
   /* Graph lane colors (10-step wheel tuned for both themes) */
   --graph-0: 32 93% 54%;

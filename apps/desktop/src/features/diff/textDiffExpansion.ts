@@ -347,5 +347,5 @@ export function useExpandedDiff(
     if (next) setLive(next);
   };
 
-  return { shown, expand, expandable, lineCount: lines?.length ?? null };
+  return { shown, expand, expandable, lineCount: lines?.length ?? null, lines };
 }

@@ -1,6 +1,6 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import { cn, overlayTint } from '@bayon/design-system';
-import { Fragment, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { windowedLineContent } from '@/shared/highlight';
 import { changeBarBlocks } from './changeBar';
 import {
@@ -9,6 +9,7 @@ import {
   DiffChromeBar,
   DiffHunkHeaderText,
   DiffSpanLabel,
+  EofGutterLabel,
   ExpandBar,
   gutterExpandButtons,
   type HunkStage,
@@ -16,13 +17,15 @@ import {
 } from './diffChrome';
 import { LineContent } from './diffMarks';
 import { contentWidth } from './diffMeasure';
-import { DiffGutter, eofRule, frameStyle, HEADER_H, placedRow } from './diffRow';
+import { CHROME_BG, DiffGutter, eofRule, frameStyle, HEADER_H, placedRow } from './diffRow';
 import { useStableSelection } from './diffSelection';
 import {
   CodeLine,
   gutterBg,
-  gutterHoverEdges,
+  inlineGutterEdge,
   lineBg,
+  MARKER_PAD,
+  markerBefore,
   type SearchRanges,
   splitGutterEdge,
 } from './diffShared';
@@ -99,7 +102,7 @@ export function lastExpandChromeIndex(
 
 /** Expand chrome has no hunkRule; only the last bar in the file keeps a bottom edge. */
 export function expandChromeClass(last: boolean): string {
-  return cn('bg-surface-raised', last && 'border-b border-border-subtle');
+  return cn(CHROME_BG, last && 'border-b border-diff-seam');
 }
 
 export function SplitGapFill({
@@ -114,7 +117,7 @@ export function SplitGapFill({
 }) {
   if (isExpandChrome(row))
     return <div className={cn('h-full w-full', expandChromeClass(lastExpand))} />;
-  if (row.kind === 'header') return <div className="h-full w-full bg-surface-raised" />;
+  if (row.kind === 'header') return <div className={cn('h-full w-full', CHROME_BG)} />;
   if (row.kind === 'eof') return <div className={cn('h-full w-full', eofRule(flushBottom))} />;
   return <div className="h-full w-full" />;
 }
@@ -137,12 +140,6 @@ function* rowContents(rows: FlatRow[]): Iterable<string> {
 }
 
 const ROW_W: React.CSSProperties = { width: '100%', overflow: 'hidden' };
-
-function marker(kind: DiffLine['kind']): { char: string; cls: string } {
-  if (kind === 'addition') return { char: '+', cls: 'text-success' };
-  if (kind === 'deletion') return { char: '−', cls: 'text-danger' };
-  return { char: '', cls: '' };
-}
 
 export interface LineMenuInfo {
   line: DiffLine;
@@ -182,13 +179,14 @@ function rowShell(
   flushBottom = false,
   lastExpand = false,
   gutter = false,
+  gutterHovered = false,
 ): string {
   const tint = overlayTint(!!rowFlashed(row, flashLines));
   if (isExpandChrome(row)) return cn(expandChromeClass(lastExpand), tint);
-  if (row.kind === 'header') return 'bg-surface-raised';
+  if (row.kind === 'header') return CHROME_BG;
   if (row.kind === 'eof') return eofRule(flushBottom);
   if (row.kind === 'line')
-    return cn(gutter ? gutterBg(row.line.kind) : lineBg(row.line.kind), tint);
+    return cn(gutter ? gutterBg(row.line.kind, gutterHovered) : lineBg(row.line.kind), tint);
   return tint;
 }
 
@@ -204,7 +202,11 @@ function InlineChangeBar({
   onHoverHunk?: (hunkIndex: number | null) => void;
 }) {
   return (
-    <div className="relative w-5 shrink-0" style={{ height: total }} aria-hidden={!hunkStage}>
+    <div
+      className="relative w-5 shrink-0 bg-diff-change-bg"
+      style={{ height: total }}
+      aria-hidden={!hunkStage}
+    >
       <ChangeBarBlocks
         blocks={changeBarBlocks(rows, 'inline')}
         hunkStage={hunkStage}
@@ -243,6 +245,9 @@ export function VirtualInlineDiffView({
 
   const lastExpandAt = lastExpandChromeIndex(rows);
   const width = contentWidth(rowContents(rows));
+  // A changed gutter lifts to the hover tint while its hunk is hovered or staged.
+  const gutterActive = (hunkIndex?: number) =>
+    hunkIndex != null && (hunkIndex === hoverHunk || !!hunkStage?.isStaged(hunkIndex));
 
   const paneRef = useRef<HTMLDivElement>(null!);
   const layerRef = useRef<HTMLDivElement>(null!);
@@ -260,7 +265,7 @@ export function VirtualInlineDiffView({
       data-diff-content-h={total}
     >
       <InlineChangeBar rows={rows} total={total} hunkStage={hunkStage} onHoverHunk={onHoverHunk} />
-      <div className="relative w-[104px] shrink-0 bg-surface" style={{ height: total }}>
+      <div className="relative w-[82px] shrink-0 bg-diff-gutter-bg" style={{ height: total }}>
         {items.map((item) => {
           const row = rows[item.index];
           if (!row) return null;
@@ -270,6 +275,7 @@ export function VirtualInlineDiffView({
               key={item.key}
               className={cn(
                 'absolute left-0 flex w-full',
+                inlineGutterEdge(row.kind === 'line' ? row.line.kind : 'context'),
                 rowShell(
                   row,
                   flashLines,
@@ -277,37 +283,27 @@ export function VirtualInlineDiffView({
                   closeBottom && item.index === rows.length - 1,
                   item.index === lastExpandAt,
                   true,
+                  row.kind === 'line' && gutterActive(row.hunkIndex),
                 ),
               )}
               style={placedRow(item.start, item.size)}
             >
               {row.kind === 'line' && (
-                <Fragment>
-                  <div
+                <div className="relative flex h-full">
+                  <DiffGutter
+                    text={row.line.oldLineNo?.toString() ?? ''}
                     className={cn(
-                      'relative flex h-full',
-                      gutterHoverEdges(row.line.kind !== 'context' && row.hunkIndex === hoverHunk),
+                      gutterBg(row.line.kind, gutterActive(row.hunkIndex)),
+                      inlineGutterEdge(row.line.kind),
                     )}
-                  >
-                    <DiffGutter
-                      text={row.line.oldLineNo?.toString() ?? ''}
-                      className={gutterBg(row.line.kind)}
-                    />
-                    <DiffGutter
-                      text={row.line.newLineNo?.toString() ?? ''}
-                      className={gutterBg(row.line.kind)}
-                    />
-                  </div>
-                  <span
-                    className={cn(
-                      'w-6 text-center font-mono text-xs leading-5',
-                      marker(row.line.kind).cls,
-                    )}
-                  >
-                    {marker(row.line.kind).char}
-                  </span>
-                </Fragment>
+                  />
+                  <DiffGutter
+                    text={row.line.newLineNo?.toString() ?? ''}
+                    className={gutterBg(row.line.kind, gutterActive(row.hunkIndex))}
+                  />
+                </div>
               )}
+              {row.kind === 'eof' && <EofGutterLabel />}
               {gutterButtons && onExpand && (row.kind === 'header' || row.kind === 'expand') && (
                 <ExpandBar
                   hunkIndex={
@@ -364,7 +360,7 @@ export function VirtualInlineDiffView({
               <div
                 key={item.key}
                 data-diff-row={item.index}
-                className="absolute left-0"
+                className={cn('absolute left-0', MARKER_PAD, markerBefore(row.line.kind))}
                 style={{
                   ...placedRow(item.start, item.size),
                   ...ROW_W,
@@ -417,21 +413,6 @@ export function VirtualInlineDiffView({
               </DiffChromeBar>
             );
           }
-          if (row.kind === 'eof') {
-            return (
-              <DiffChromeBar
-                key={item.key}
-                split={false}
-                className={cn(
-                  'absolute left-0 w-full',
-                  eofRule(closeBottom && item.index === rows.length - 1),
-                )}
-                style={placedRow(item.start, item.size)}
-              >
-                <DiffSpanLabel>EOF</DiffSpanLabel>
-              </DiffChromeBar>
-            );
-          }
           return null;
         })}
       </div>
@@ -450,6 +431,7 @@ function SplitHalf({
   paneRef,
   layerRef,
   search,
+  hunkStage,
   hoverHunk = null,
   flashLines = null,
   commentEpoch,
@@ -464,6 +446,9 @@ function SplitHalf({
   paintOf: (content: string) => string;
 }) {
   const lastExpandAt = lastExpandChromeIndex(rows);
+  // A changed gutter lifts to the hover tint while its hunk is hovered or staged.
+  const gutterActive = (hunkIndex?: number) =>
+    hunkIndex != null && (hunkIndex === hoverHunk || !!hunkStage?.isStaged(hunkIndex));
   const bgOf = (
     row: FlatRow,
     _flushTop = false,
@@ -476,12 +461,13 @@ function SplitHalf({
     const changed = !!line && line.kind === (side === 'old' ? 'deletion' : 'addition');
     const tint = overlayTint(!!(flashed && changed));
     if (isExpandChrome(row)) return cn(expandChromeClass(lastExpand), tint);
-    if (row.kind === 'header') return 'bg-surface-raised';
+    if (row.kind === 'header') return CHROME_BG;
     if (row.kind === 'eof') return eofRule(flushBottom);
     if (row.kind !== 'pair') return tint;
-    if (!line) return 'bg-surface-raised';
+    if (!line) return 'bg-diff-blank';
     const kind = line.kind === 'context' ? 'context' : side === 'old' ? 'deletion' : 'addition';
-    return cn(gutter ? gutterBg(kind) : lineBg(kind), tint);
+    const hovered = gutter && kind !== 'context' && gutterActive(row.hunkIndex);
+    return cn(gutter ? gutterBg(kind, hovered) : lineBg(kind), tint);
   };
   const ruled = (row: FlatRow, index: number, gutter = false) =>
     bgOf(
@@ -499,7 +485,7 @@ function SplitHalf({
         side === 'old' && 'flex-row-reverse',
       )}
     >
-      <div className="relative w-10 shrink-0 bg-surface" style={{ height: total }}>
+      <div className="relative w-10 shrink-0 bg-diff-gutter-bg" style={{ height: total }}>
         {items.map((item) => {
           const row = rows[item.index];
           if (!row) return null;
@@ -510,9 +496,8 @@ function SplitHalf({
               key={item.key}
               className={cn(
                 'absolute left-0 w-full',
-                changed && splitGutterEdge(side),
+                splitGutterEdge(side, changed),
                 ruled(row, item.index, true),
-                gutterHoverEdges(changed && row.hunkIndex === hoverHunk, side),
               )}
               style={placedRow(item.start, item.size)}
             >
@@ -521,6 +506,7 @@ function SplitHalf({
                   text={(side === 'old' ? line.oldLineNo : line.newLineNo)?.toString() ?? ''}
                   className={gutterBg(
                     line.kind === 'context' ? 'context' : side === 'old' ? 'deletion' : 'addition',
+                    changed && gutterActive(row.hunkIndex),
                   )}
                 />
               )}
@@ -612,7 +598,11 @@ function SplitGapColumn({
   const lastExpandAt = lastExpandChromeIndex(rows);
   const blocks = changeBarBlocks(rows, 'split');
   return (
-    <div className="relative w-5 shrink-0" style={{ height: total }} aria-hidden={!hunkStage}>
+    <div
+      className="relative w-5 shrink-0 bg-diff-change-bg"
+      style={{ height: total }}
+      aria-hidden={!hunkStage}
+    >
       <ChangeBarBlocks blocks={blocks} hunkStage={hunkStage} onHoverHunk={onHoverHunk} />
       {items.map((item) => {
         const row = rows[item.index];
@@ -709,7 +699,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
             onExpand={props.onExpand && bindExpand(props.onExpand, expandStaged)}
             className={cn(
               'absolute inset-x-0 z-20',
-              row.kind === 'header' && 'bg-surface-raised',
+              row.kind === 'header' && CHROME_BG,
               row.kind === 'expand' && expandChromeClass(lastExpand),
               row.kind === 'eof' && eofRule(flushBottom),
             )}

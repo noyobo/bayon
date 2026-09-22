@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
+import { changeBarBlocks } from '../../apps/desktop/src/features/diff/changeBar';
 import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/diffDocument';
+import {
+  assembleWorkingCopyPaint,
+  expandFromSide,
+} from '../../apps/desktop/src/features/diff/diffPaint';
 import {
   contentReachesBottom,
   eofRule,
   hunkRule,
 } from '../../apps/desktop/src/features/diff/diffRow';
+import {
+  applyOriginalHunkIndex,
+  originalHunkIndexes,
+} from '../../apps/desktop/src/features/diff/flatDiff';
 import {
   combinedExpansionRows,
   DEFAULT_EXPAND_STEP,
@@ -231,7 +240,7 @@ describe('lastExpandChromeIndex', () => {
   });
 
   it('puts border-b only on the last expand chrome', () => {
-    expect(expandChromeClass(false)).toContain('bg-surface-raised');
+    expect(expandChromeClass(false)).toContain('bg-diff-chrome');
     expect(expandChromeClass(false)).not.toContain('border-b');
     expect(expandChromeClass(true)).toContain('border-b');
     expect(expandChromeClass(true)).not.toContain('border-t');
@@ -380,6 +389,7 @@ describe('isDiffFullyExpanded', () => {
     expect(hunkRule(false, true)).not.toContain('inset_0_-1px_0');
     expect(hunkRule(false)).toContain('inset_0_1px_0');
     expect(hunkRule(false)).toContain('inset_0_-1px_0');
+    expect(eofRule()).toContain('bg-diff-chrome');
     expect(eofRule()).toContain('inset_0_1px_0');
     expect(eofRule()).toContain('inset_0_-1px_0');
     expect(eofRule(true)).toContain('inset_0_1px_0');
@@ -409,6 +419,67 @@ describe('expandWholeTextDiff', () => {
     expect(whole.hunks[0].lines).toHaveLength(80);
     expect(whole.hunks[0].lines[0].content).toBe('L1');
     expect(whole.hunks[0].lines[79].content).toBe('L80');
+  });
+
+  it('marks EOF when the expanded file reaches the end, and keeps git hunk indexes', () => {
+    const first = line(21, 21, 'L21');
+    const second = line(50, 50, 'L50');
+    first.kind = 'addition';
+    second.kind = 'addition';
+    const original = file([hunk(21, 1, 21, 1, [first]), hunk(50, 1, 50, 1, [second])]);
+    const whole = expandWholeTextDiff(original, numbered);
+    const chrome = expandFromSide(whole, numbered.length, true, true, () => {});
+    expect(chrome).toMatchObject({ gaps: [], eof: true });
+    expect(flattenInlineDiff(whole, chrome).at(-1)?.kind).toBe('eof');
+    expect(whole.hunks).toHaveLength(1);
+
+    const rows = flattenInlineDiff(whole, chrome);
+    applyOriginalHunkIndex(rows, originalHunkIndexes(original));
+    const changed = rows.flatMap((row) =>
+      row.kind === 'line' && row.line.kind !== 'context' ? [row.hunkIndex] : [],
+    );
+    expect(changed).toEqual([0, 1]);
+    expect(changeBarBlocks(rows, 'inline').map((block) => block.hunkIndex)).toEqual([0, 1]);
+  });
+
+  it('keeps the whole file painted after a mixed stage (combine then expand once)', () => {
+    const unstagedLine = line(21, 21, 'L21');
+    unstagedLine.kind = 'addition';
+    const stagedLine = line(50, 50, 'L50');
+    stagedLine.kind = 'addition';
+    const unstaged = file([hunk(21, 1, 21, 1, [unstagedLine])]);
+    const staged = file([hunk(50, 1, 50, 1, [stagedLine])]);
+    const side = (original: FileDiff) => ({
+      original,
+      shown: original,
+      expand: () => {},
+      expandable: true,
+      lineCount: numbered.length,
+      lines: numbered,
+    });
+    const paint = assembleWorkingCopyPaint({
+      shown: unstaged,
+      sides: { unstaged: side(unstaged), staged: side(staged) },
+      expand: () => {},
+      expandable: true,
+      lineCount: numbered.length,
+      wholeFile: true,
+    });
+    expect(paint?.diff.hunks).toHaveLength(1);
+    expect(paint?.diff.hunks[0].newLines).toBe(80);
+    expect(paint?.expand?.eof).toBe(true);
+    expect(paint?.origin).toEqual([
+      { staged: false, index: 0 },
+      { staged: true, index: 0 },
+    ]);
+    expect(paint?.stageSource?.hunks).toHaveLength(2);
+
+    const rows = flattenInlineDiff(paint!.diff, {
+      gaps: paint!.expand!.gaps,
+      eof: paint!.expand!.eof,
+    });
+    applyOriginalHunkIndex(rows, originalHunkIndexes(paint!.stageSource!));
+    expect(changeBarBlocks(rows, 'inline').map((block) => block.hunkIndex)).toEqual([0, 1]);
   });
 });
 

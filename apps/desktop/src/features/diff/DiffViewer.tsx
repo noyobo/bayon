@@ -4,24 +4,27 @@ import { FileText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { languageOf } from '@/shared/highlight';
-import { changeBarBlocks, changeBarMark } from './changeBar';
+import { changeBarBlocks, changeBarHunkAt, changeBarMark } from './changeBar';
 import {
   bindExpand,
   ChangeBarCell,
   DiffChromeBar,
   DiffHunkHeaderText,
   DiffSpanLabel,
+  EofGutterLabel,
   type HunkStage,
   UnmodifiedCaption,
 } from './diffChrome';
 import type { DiffExpand } from './diffPaint';
-import { DiffGutter, eofRule, HEADER_H, LINE_H, rowStyle } from './diffRow';
+import { CHROME_BG, DiffGutter, eofRule, HEADER_H, LINE_H, rowStyle } from './diffRow';
 import {
   CodeLine,
   gutter,
   gutterBg,
-  gutterHoverEdges,
+  inlineGutterEdge,
   lineBg,
+  MARKER_PAD,
+  markerBefore,
   pairHunkLines,
   prepareCommentStates,
   type SearchRanges,
@@ -33,6 +36,7 @@ import {
   changeRegionLinesFromRows,
   type ExpandChrome,
   type FlatRow,
+  mappedHunkIndex,
 } from './flatDiff';
 import {
   type ExpandButton,
@@ -57,6 +61,8 @@ interface HunkProps {
   useWordDiff: boolean;
   hunkStage?: HunkStage;
   hunkIndex?: number;
+  /** Pre-expand hunk of each changed line. Whole-file view merges hunks; checks still use this. */
+  hunkOfLine?: ReadonlyMap<DiffLine, number> | null;
   onHoverHunk?: (hunkIndex: number | null) => void;
   search?: SearchRanges;
   expandButtons?: ExpandButton[];
@@ -98,7 +104,7 @@ function HunkHeader({
       onExpand={onExpand}
       className={cn(
         'sticky left-0 items-stretch',
-        expandButtons ? expandChromeClass(!!lastExpand) : 'bg-surface-raised',
+        expandButtons ? expandChromeClass(!!lastExpand) : CHROME_BG,
       )}
       style={rowStyle(expandHeight != null ? Math.max(HEADER_H, expandHeight) : HEADER_H)}
     >
@@ -108,9 +114,24 @@ function HunkHeader({
 }
 
 function WrappedEofRow({ closeBottom, split }: { closeBottom?: boolean; split: boolean }) {
+  if (split) {
+    return (
+      <DiffChromeBar split lead={false} className={eofRule(closeBottom)} style={rowStyle()}>
+        <DiffSpanLabel>EOF</DiffSpanLabel>
+      </DiffChromeBar>
+    );
+  }
   return (
-    <DiffChromeBar split={split} lead={!split} className={eofRule(closeBottom)} style={rowStyle()}>
-      <DiffSpanLabel>EOF</DiffSpanLabel>
+    <DiffChromeBar split={false} lead className={eofRule(closeBottom)} style={rowStyle()}>
+      <div
+        className={cn(
+          'flex h-full w-[82px] shrink-0',
+          'border-r-[length:var(--diff-border-size)] border-diff-gutter-border',
+        )}
+      >
+        <EofGutterLabel />
+      </div>
+      <div className="min-w-0 flex-1" aria-hidden />
     </DiffChromeBar>
   );
 }
@@ -132,6 +153,7 @@ function WrappedInlineHunk({
   useWordDiff,
   hunkStage,
   hunkIndex = 0,
+  hunkOfLine,
   onHoverHunk,
   search,
   expandButtons,
@@ -157,10 +179,16 @@ function WrappedInlineHunk({
   })();
 
   const bars = changeBarBlocks(
-    hunk.lines.map((line) => ({ kind: 'line' as const, line, hunkIndex })),
+    hunk.lines.map((line) => ({
+      kind: 'line' as const,
+      line,
+      hunkIndex: mappedHunkIndex([line], hunkIndex, hunkOfLine),
+    })),
     'inline',
     () => 1,
   );
+  // A staged hunk keeps its changed gutters lifted to the hover tint.
+  const staged = hunkStage?.isStaged(hunkIndex) ?? false;
   return (
     <div>
       <HunkHeader
@@ -175,6 +203,7 @@ function WrappedInlineHunk({
       />
       {hunk.lines.map((line, i) => {
         const bar = changeBarMark(bars, i);
+        const barHunk = changeBarHunkAt(bars, i) ?? hunkIndex;
         return (
           <div
             key={i}
@@ -190,29 +219,26 @@ function WrappedInlineHunk({
               active={bar.active}
               showCheck={bar.check}
               hunkStage={hunkStage}
-              hunkIndex={hunkIndex}
+              hunkIndex={barHunk}
               onHoverHunk={onHoverHunk}
               tabIndex={bar.check ? 0 : -1}
             />
-            <div
-              className={cn(
-                'relative flex',
-                gutterHoverEdges(!!hovered && line.kind !== 'context'),
-              )}
-            >
-              <DiffGutter text={gutter(line.oldLineNo)} className={gutterBg(line.kind)} />
-              <DiffGutter text={gutter(line.newLineNo)} className={gutterBg(line.kind)} />
+            <div className={cn('relative flex bg-diff-gutter-bg', inlineGutterEdge(line.kind))}>
+              <DiffGutter
+                text={gutter(line.oldLineNo)}
+                className={cn(
+                  gutterBg(line.kind, !!hovered || staged),
+                  inlineGutterEdge(line.kind),
+                )}
+              />
+              <DiffGutter
+                text={gutter(line.newLineNo)}
+                className={gutterBg(line.kind, !!hovered || staged)}
+              />
             </div>
-            <span
-              className={cn(
-                'w-5 shrink-0 select-none text-center font-mono text-xs leading-5',
-                line.kind === 'addition' && 'text-success',
-                line.kind === 'deletion' && 'text-danger',
-              )}
+            <div
+              className={cn('relative min-w-0 flex-1 pr-1', MARKER_PAD, markerBefore(line.kind))}
             >
-              {line.kind === 'addition' ? '+' : line.kind === 'deletion' ? '−' : ''}
-            </span>
-            <div className="min-w-0 flex-1 px-1">
               <CodeLine
                 line={line}
                 pair={counterpart.get(line)}
@@ -236,6 +262,7 @@ function WrappedSplitHunk({
   useWordDiff,
   hunkStage,
   hunkIndex = 0,
+  hunkOfLine,
   onHoverHunk,
   search,
   expandButtons,
@@ -250,10 +277,17 @@ function WrappedSplitHunk({
 }: HunkProps) {
   const pairs = pairHunkLines(hunk);
   const bars = changeBarBlocks(
-    pairs.map((pair) => ({ kind: 'pair' as const, left: pair.left, right: pair.right, hunkIndex })),
+    pairs.map((pair) => ({
+      kind: 'pair' as const,
+      left: pair.left,
+      right: pair.right,
+      hunkIndex: mappedHunkIndex([pair.left, pair.right], hunkIndex, hunkOfLine),
+    })),
     'split',
     () => 1,
   );
+  // A staged hunk keeps its changed gutters lifted to the hover tint.
+  const staged = hunkStage?.isStaged(hunkIndex) ?? false;
   return (
     <div>
       <HunkHeader
@@ -268,6 +302,7 @@ function WrappedSplitHunk({
       />
       {pairs.map((pair, i) => {
         const bar = changeBarMark(bars, i);
+        const barHunk = changeBarHunkAt(bars, i) ?? hunkIndex;
         return (
           <div key={i} className="flex">
             <div
@@ -275,7 +310,7 @@ function WrappedSplitHunk({
                 'relative flex min-w-0 flex-1 flex-row-reverse group',
                 pair.left
                   ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
-                  : 'bg-surface-raised',
+                  : 'bg-diff-blank',
                 overlayTint(
                   !!(pair.left && flashLines?.has(pair.left) && pair.left.kind === 'deletion'),
                 ),
@@ -285,16 +320,18 @@ function WrappedSplitHunk({
             >
               <div
                 className={cn(
-                  'relative h-full',
-                  pair.left?.kind === 'deletion' && splitGutterEdge('old'),
-                  gutterHoverEdges(!!hovered && pair.left?.kind === 'deletion', 'old'),
+                  'relative h-full bg-diff-gutter-bg',
+                  splitGutterEdge('old', pair.left?.kind === 'deletion'),
                 )}
               >
                 <DiffGutter
                   text={pair.left ? gutter(pair.left.oldLineNo) : ''}
                   className={
                     pair.left
-                      ? gutterBg(pair.left.kind === 'context' ? 'context' : 'deletion')
+                      ? gutterBg(
+                          pair.left.kind === 'context' ? 'context' : 'deletion',
+                          !!hovered || staged,
+                        )
                       : undefined
                   }
                 />
@@ -319,7 +356,7 @@ function WrappedSplitHunk({
                 overlay
                 showCheck={bar.check}
                 hunkStage={hunkStage}
-                hunkIndex={hunkIndex}
+                hunkIndex={barHunk}
                 onHoverHunk={onHoverHunk}
                 tabIndex={bar.check ? 0 : -1}
               />
@@ -329,7 +366,7 @@ function WrappedSplitHunk({
                 'relative flex min-w-0 flex-1 group',
                 pair.right
                   ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
-                  : 'bg-surface-raised',
+                  : 'bg-diff-blank',
                 overlayTint(
                   !!(pair.right && flashLines?.has(pair.right) && pair.right.kind === 'addition'),
                 ),
@@ -339,16 +376,18 @@ function WrappedSplitHunk({
             >
               <div
                 className={cn(
-                  'relative h-full',
-                  pair.right?.kind === 'addition' && splitGutterEdge('new'),
-                  gutterHoverEdges(!!hovered && pair.right?.kind === 'addition', 'new'),
+                  'relative h-full bg-diff-gutter-bg',
+                  splitGutterEdge('new', pair.right?.kind === 'addition'),
                 )}
               >
                 <DiffGutter
                   text={pair.right ? gutter(pair.right.newLineNo) : ''}
                   className={
                     pair.right
-                      ? gutterBg(pair.right.kind === 'context' ? 'context' : 'addition')
+                      ? gutterBg(
+                          pair.right.kind === 'context' ? 'context' : 'addition',
+                          !!hovered || staged,
+                        )
                       : undefined
                   }
                 />
@@ -419,6 +458,7 @@ export function DiffViewer({
   search,
   expand = null,
   rows: rowsProp,
+  hunkOfLine = null,
   flashChangeIndex = null,
   closeBottom = false,
 }: {
@@ -431,6 +471,8 @@ export function DiffViewer({
   expand?: DiffExpand | null;
   /** Prebuilt FlatDiff from the paint seam (virtual path). */
   rows?: FlatRow[];
+  /** Pre-expand hunk of each changed line, for whole-file checks. */
+  hunkOfLine?: ReadonlyMap<DiffLine, number> | null;
   flashChangeIndex?: number | null;
   /** Neighbor below draws a top rule — last chrome omits its bottom when flush. */
   closeBottom?: boolean;
@@ -530,6 +572,7 @@ export function DiffViewer({
             useWordDiff: useWord,
             hunkStage,
             hunkIndex: i,
+            hunkOfLine,
             onHoverHunk: setHoverHunk,
             search,
             hovered: hoverHunk === i,

@@ -33,24 +33,29 @@ export function placedRow(
   };
 }
 
+/**
+ * Full-bleed chrome plate — @@ header, EOF, expand.
+ * Opaque accent tint (--diff-chrome); covers gutters and code as one bar.
+ */
+export const CHROME_BG = 'bg-diff-chrome';
+
 /** Hairline drawn inside the row so it cannot change the 20px stride. */
-export function seam(edge: 'top' | 'bottom' | 'both', bg = 'bg-surface-raised'): string {
-  const top = 'shadow-[inset_0_1px_0_hsl(var(--border-subtle))]';
-  const bottom = 'shadow-[inset_0_-1px_0_hsl(var(--border-subtle))]';
-  const both =
-    'shadow-[inset_0_1px_0_hsl(var(--border-subtle)),inset_0_-1px_0_hsl(var(--border-subtle))]';
+export function seam(edge: 'top' | 'bottom' | 'both', bg = CHROME_BG): string {
+  const top = 'shadow-[inset_0_1px_0_hsl(var(--diff-seam))]';
+  const bottom = 'shadow-[inset_0_-1px_0_hsl(var(--diff-seam))]';
+  const both = 'shadow-[inset_0_1px_0_hsl(var(--diff-seam)),inset_0_-1px_0_hsl(var(--diff-seam))]';
   return cn(bg, edge === 'top' ? top : edge === 'bottom' ? bottom : both);
 }
 
 /** Skip an edge that already has a neighbor's rule, so two hairlines don't read as 2px. */
 export function hunkRule(flushTop: boolean, flushBottom = false): string {
-  if (flushTop && flushBottom) return 'bg-surface-raised';
+  if (flushTop && flushBottom) return CHROME_BG;
   if (flushBottom) return seam('top');
   return seam(flushTop ? 'bottom' : 'both');
 }
 
 export function eofRule(flushBottom = false): string {
-  return seam(flushBottom ? 'top' : 'both', 'bg-surface');
+  return seam(flushBottom ? 'top' : 'both', CHROME_BG);
 }
 
 /**
@@ -75,7 +80,7 @@ export const gutterClass = [
 ].join(' ');
 
 export const hunkHeaderTextClass =
-  'min-w-0 flex-1 truncate font-mono text-[10px] leading-5 text-info';
+  'min-w-0 flex-1 truncate font-mono text-[10px] leading-5 text-diff-chrome-text';
 
 export function DiffGutter({ text, className }: { text: string; className?: string }) {
   return <span className={cn(gutterClass, className)}>{text}</span>;

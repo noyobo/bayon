@@ -29,6 +29,13 @@ export function changeBarBlocks(
   return view === 'inline' ? inlineBlocks(rows, heightOf) : splitBlocks(rows, heightOf);
 }
 
+export function changeBarHunkAt(blocks: readonly ChangeBarBlock[], index: number): number | null {
+  for (const block of blocks) {
+    if (index >= block.start && index < block.end) return block.hunkIndex;
+  }
+  return null;
+}
+
 /** Wrap passes unit height, then asks which row starts a block. */
 export function changeBarMark(
   blocks: readonly ChangeBarBlock[],

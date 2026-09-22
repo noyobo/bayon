@@ -52,7 +52,13 @@ import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
 import { useDiffFind } from './diffSearch';
 import { diffSelectionText } from './diffSelection';
 import { fileStepHints, wrapUnavailable } from './diffShared';
-import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from './flatDiff';
+import {
+  applyOriginalHunkIndex,
+  buildFlatDiff,
+  changeBlocksFromRows,
+  type ExpandChrome,
+  originalHunkIndexes,
+} from './flatDiff';
 import type { LineMenuInfo } from './VirtualDiff';
 
 function DiffSideBadge({
@@ -123,6 +129,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   });
   const {
     shown,
+    original,
     expand,
     expandable,
     lineCount,
@@ -150,6 +157,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     : null;
   const flatRows =
     paint && !paint.isBinary && !paint.isImage ? buildFlatDiff(paint, diffView, paintChrome) : null;
+  // Whole-file merge collapses hunks; map changed lines back to the pre-expand list.
+  const stageSource = paintSession?.stageSource ?? (fullFileDiff ? original : null);
+  const hunkOfLine = stageSource ? originalHunkIndexes(stageSource) : null;
+  if (flatRows && hunkOfLine) applyOriginalHunkIndex(flatRows, hunkOfLine);
   const textDiff = paint && !paint.isBinary && !paint.isImage ? paint : null;
   const { findBar, search } = useDiffFind(textDiff, scrollRef, flatRows);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
@@ -309,7 +320,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   };
 
   const hunkStage: HunkStage | undefined = (() => {
-    if (!isWorkingCopy || fullFileDiff || ignoreWhitespace) return undefined;
+    if (!isWorkingCopy || ignoreWhitespace) return undefined;
     if (paintOrigin) {
       return {
         isStaged: (hunkIndex) => paintOrigin[hunkIndex]?.staged ?? false,
@@ -547,6 +558,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               rows={flatRows ?? undefined}
               onLineContextMenu={(e, info) => openLineMenu(e, info, lineIsStaged(info))}
               hunkStage={hunkStage}
+              hunkOfLine={hunkOfLine}
               flashChangeIndex={flashChangeIndex}
             />
           ) : loading ? (

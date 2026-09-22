@@ -46,6 +46,8 @@ export interface DiffDocumentSide {
   expand: (hunkIndex: number, kind: ExpansionKind) => void;
   expandable: boolean;
   lineCount: number | null;
+  /** Split file text used for Expand / whole-file fill. */
+  lines: string[] | null;
 }
 
 export interface DiffDocument {
@@ -271,6 +273,11 @@ export function useDiffDocument({
 
   const textForPaint = texts && painted && texts.key === painted.key ? texts : null;
 
+  // Both sides present: whole-file fill happens after combine, not per side
+  // (each side expanded alone would paint the file twice).
+  const bothWorkingSides = !!(painted?.workingCopy && painted.unstaged && painted.staged);
+  const sideWhole = wholeFile && !bothWorkingSides;
+
   const commitExp = useExpandedDiff(
     painted && !painted.workingCopy ? painted.commit : null,
     textForPaint?.commit ?? null,
@@ -279,12 +286,12 @@ export function useDiffDocument({
   const unstagedExp = useExpandedDiff(
     painted?.workingCopy ? painted.unstaged : null,
     textForPaint?.unstaged ?? null,
-    wholeFile,
+    sideWhole,
   );
   const stagedExp = useExpandedDiff(
     painted?.workingCopy ? painted.staged : null,
     textForPaint?.staged ?? null,
-    wholeFile,
+    sideWhole,
   );
 
   const mixed = !!painted?.workingCopy && !!unstagedExp.shown && !!stagedExp.shown;
@@ -314,6 +321,7 @@ export function useDiffDocument({
           expand: unstagedExp.expand,
           expandable: unstagedExp.expandable,
           lineCount: unstagedExp.lineCount,
+          lines: unstagedExp.lines,
         },
         staged: {
           original: painted.staged,
@@ -321,6 +329,7 @@ export function useDiffDocument({
           expand: stagedExp.expand,
           expandable: stagedExp.expandable,
           lineCount: stagedExp.lineCount,
+          lines: stagedExp.lines,
         },
       }
     : null;

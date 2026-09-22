@@ -17,11 +17,15 @@ describe('overlayTint', () => {
     expect(on).not.toContain('9999px');
   });
 
-  it('marks changed-line gutters on hunk hover and leaves the hunk header alone', () => {
+  it('tints changed-line gutters on hunk hover and leaves the hunk header alone', () => {
     const virtual = src('../../apps/desktop/src/features/diff/VirtualDiff.tsx');
     const viewer = src('../../apps/desktop/src/features/diff/DiffViewer.tsx');
-    expect(virtual).toContain('gutterHoverEdges');
-    expect(viewer).toContain('gutterHoverEdges');
+    // Hunk hover or a staged hunk lifts the gutter plate to the hover tint via gutterBg,
+    // not a border or a row wash.
+    expect(virtual).toContain('hunkStage?.isStaged(hunkIndex)');
+    expect(viewer).toContain('!!hovered || staged');
+    expect(virtual).not.toContain('gutterHoverEdges');
+    expect(viewer).not.toContain('gutterHoverEdges');
     expect(virtual).not.toContain('overlayTint(row.hunkIndex === props.hoverHunk)');
     expect(virtual).not.toContain('overlayTint(row.hunkIndex === hoverHunk)');
     expect(viewer).not.toContain('overlayTint(!!hovered)');

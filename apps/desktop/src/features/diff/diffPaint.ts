@@ -9,6 +9,7 @@ import {
   combinedExpansionRows,
   type ExpansionKind,
   type ExpansionRow,
+  expandWholeTextDiff,
   expansionRows,
 } from './textDiffExpansion';
 
@@ -27,6 +28,11 @@ export type DiffPaint = {
   expand: DiffExpand | null;
   /** Mixed working-copy hunk origins for the change-bar. */
   origin: WorkingCopyHunkOrigin[] | null;
+  /**
+   * Pre-expand hunk list used to map change-bar indexes after whole-file merge.
+   * Same as `diff` when nothing was merged away.
+   */
+  stageSource: FileDiff | null;
 };
 
 /** Expand chrome from a single-side Diff document. */
@@ -37,7 +43,10 @@ export function expandFromSide(
   wholeFile: boolean,
   onExpand: (hunkIndex: number, kind: ExpansionKind) => void,
 ): DiffExpand | null {
-  if (wholeFile || !expandable) {
+  if (wholeFile) {
+    return { gaps: [], eof: isDiffFullyExpanded(diff, lineCount), onExpand };
+  }
+  if (!expandable) {
     return isDiffFullyExpanded(diff, null) ? { gaps: [], eof: true, onExpand } : null;
   }
   return {
@@ -50,6 +59,9 @@ export function expandFromSide(
 /**
  * Working-copy Diff paint: mixed sides become one scroll; Expand stays on the
  * side that owns each Hunk. Consumes Diff document `sides` — does not load.
+ *
+ * Whole file means fill every gap with file text. Mixed sides combine first,
+ * then expand once — expanding each side alone would paint the file twice.
  */
 export function assembleWorkingCopyPaint({
   shown,
@@ -72,15 +84,15 @@ export function assembleWorkingCopyPaint({
       diff: shown,
       expand: expandFromSide(shown, lineCount, expandable, wholeFile, expand),
       origin: null,
+      stageSource: null,
     };
   }
 
-  const unstagedBody = wholeFile ? sides.unstaged.original : sides.unstaged.shown;
-  const stagedBody = wholeFile ? sides.staged.original : sides.staged.shown;
-  const combined =
-    unstagedBody && stagedBody ? combineWorkingCopyDiffs(unstagedBody, stagedBody) : null;
+  const unstagedOriginal = sides.unstaged.original;
+  const stagedOriginal = sides.staged.original;
 
-  if (combined && unstagedBody && stagedBody) {
+  if (unstagedOriginal && stagedOriginal) {
+    const combined = combineWorkingCopyDiffs(unstagedOriginal, stagedOriginal)!;
     const onExpand = (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => {
       if (staged == null) {
         expand(hunkIndex, kind);
@@ -88,32 +100,59 @@ export function assembleWorkingCopyPaint({
       }
       (staged ? sides.staged : sides.unstaged).expand(hunkIndex, kind);
     };
-    const gaps = wholeFile
-      ? []
-      : combinedExpansionRows(
-          unstagedBody,
-          stagedBody,
-          sides.unstaged.lineCount,
-          sides.staged.lineCount,
-          combined.origin,
-        );
+
+    if (wholeFile) {
+      // Prefer workdir text; index text is the fallback when only staged remains mid-load.
+      const lines = sides.unstaged.lines ?? sides.staged.lines;
+      const count = lines?.length ?? sides.unstaged.lineCount ?? sides.staged.lineCount;
+      const canFill = expandable && !!lines;
+      const diff = canFill ? expandWholeTextDiff(combined.diff, lines!) : combined.diff;
+      return {
+        diff,
+        expand: { gaps: [], eof: isDiffFullyExpanded(diff, count), onExpand },
+        origin: combined.origin,
+        stageSource: combined.diff,
+      };
+    }
+
+    const unstagedBody = sides.unstaged.shown;
+    const stagedBody = sides.staged.shown;
+    if (!unstagedBody || !stagedBody) {
+      const paint = unstagedBody ?? stagedBody ?? shown;
+      if (!paint) return null;
+      return {
+        diff: paint,
+        expand: expandFromSide(paint, lineCount, expandable, false, expand),
+        origin: combined.origin,
+        stageSource: null,
+      };
+    }
+    const shownCombined = combineWorkingCopyDiffs(unstagedBody, stagedBody)!;
+    const gaps = combinedExpansionRows(
+      unstagedBody,
+      stagedBody,
+      sides.unstaged.lineCount,
+      sides.staged.lineCount,
+      shownCombined.origin,
+    );
     return {
-      diff: combined.diff,
-      expand: wholeFile
-        ? isDiffFullyExpanded(combined.diff, null)
-          ? { gaps: [], eof: true, onExpand }
-          : null
-        : { gaps, eof: false, onExpand },
-      origin: combined.origin,
+      diff: shownCombined.diff,
+      expand: { gaps, eof: false, onExpand },
+      origin: shownCombined.origin,
+      stageSource: null,
     };
   }
 
-  const paint = combined?.diff ?? shown;
+  const paint =
+    (unstagedOriginal ? sides.unstaged.shown : null) ??
+    (stagedOriginal ? sides.staged.shown : null) ??
+    shown;
   if (!paint) return null;
   return {
     diff: paint,
     expand: expandFromSide(paint, lineCount, expandable, wholeFile, expand),
-    origin: combined?.origin ?? null,
+    origin: null,
+    stageSource: null,
   };
 }
 
@@ -130,5 +169,6 @@ export function assembleCommitPaint(
     diff: shown,
     expand: expandFromSide(shown, lineCount, expandable, wholeFile, onExpand),
     origin: null,
+    stageSource: null,
   };
 }

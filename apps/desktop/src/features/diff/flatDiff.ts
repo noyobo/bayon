@@ -69,6 +69,53 @@ export function flatRowsHeight(rows: readonly FlatRow[]): number {
   return n;
 }
 
+/** Changed lines keep their identity through whole-file expansion. Index is the pre-expand hunk. */
+export function originalHunkIndexes(diff: FileDiff): Map<DiffLine, number> {
+  const indexOf = new Map<DiffLine, number>();
+  diff.hunks.forEach((hunk, index) => {
+    for (const line of hunk.lines) {
+      if (line.kind !== 'context') indexOf.set(line, index);
+    }
+  });
+  return indexOf;
+}
+
+export function mappedHunkIndex(
+  lines: readonly (DiffLine | null | undefined)[],
+  fallback: number,
+  indexOf?: ReadonlyMap<DiffLine, number> | null,
+): number {
+  if (indexOf) {
+    for (const line of lines) {
+      const index = line && indexOf.get(line);
+      if (index != null) return index;
+    }
+  }
+  return fallback;
+}
+
+/** Point changed rows back at the git hunk whole-file expansion merged away. */
+export function applyOriginalHunkIndex(
+  rows: {
+    kind: string;
+    hunkIndex: number;
+    line?: DiffLine;
+    left?: DiffLine | null;
+    right?: DiffLine | null;
+  }[],
+  indexOf: ReadonlyMap<DiffLine, number>,
+): void {
+  for (const row of rows) {
+    if (row.kind === 'line' && row.line) {
+      const index = indexOf.get(row.line);
+      if (index != null) row.hunkIndex = index;
+    } else if (row.kind === 'pair') {
+      const index = mappedHunkIndex([row.left, row.right], -1, indexOf);
+      if (index >= 0) row.hunkIndex = index;
+    }
+  }
+}
+
 export function isDiffFullyExpanded(diff: FileDiff, newLineCount?: number | null): boolean {
   if (diff.isBinary || diff.isImage || diff.hunks.length === 0) return false;
   if (diff.status === 'new' || diff.status === 'deleted') return true;
