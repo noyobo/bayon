@@ -341,6 +341,7 @@ fn fast_forward_and_checkout(
 ) -> AppResult<()> {
     let refname = format!("refs/heads/{local_name}");
     let previous = head_oid(repo);
+    super::checkout::neutralize_filtered(repo)?;
     let mut builder = CheckoutBuilder::new();
     builder.safe();
     repo.checkout_tree(target.as_object(), Some(&mut builder))?;
@@ -361,6 +362,7 @@ fn head_oid(repo: &Repository) -> Option<git2::Oid> {
 fn do_checkout(repo: &Repository, refname: &str) -> AppResult<()> {
     let previous = head_oid(repo);
     let obj = repo.revparse_single(refname)?;
+    super::checkout::neutralize_filtered(repo)?;
     let mut builder = CheckoutBuilder::new();
     builder.safe();
     repo.checkout_tree(&obj, Some(&mut builder))?;
@@ -373,6 +375,7 @@ pub fn checkout_detached(path: &str, rev: &str) -> AppResult<()> {
     let previous = head_oid(&repo);
     let obj = repo.revparse_single(rev)?;
     let commit = obj.peel(git2::ObjectType::Commit)?;
+    super::checkout::neutralize_filtered(&repo)?;
     let mut builder = CheckoutBuilder::new();
     builder.safe();
     repo.checkout_tree(&commit, Some(&mut builder))?;
@@ -396,6 +399,7 @@ pub fn merge(path: &str, branch: &str, no_ff: bool, no_verify: bool) -> AppResul
     if analysis.is_fast_forward() && !no_ff {
         let target = annotated.id();
         let target_commit = repo.find_commit(target)?;
+        super::checkout::neutralize_filtered(&repo)?;
         let mut builder = CheckoutBuilder::new();
         builder.safe();
         repo.checkout_tree(target_commit.as_object(), Some(&mut builder))?;

@@ -212,6 +212,76 @@ fn stale_paths(
     Ok(stale)
 }
 
+/// The oid the working copy at `path` would clean to, or `None` when git can't
+/// hash it. `hash-object --path` runs the same clean filter git would, so the
+/// result equals the index blob exactly when the file is clean — content, not
+/// stat, which is the whole point below.
+fn cleaned_oid(workdir: &Path, path: &str) -> Option<Oid> {
+    let output = crate::proc::git()
+        .args(["hash-object", &format!("--path={path}"), path])
+        .current_dir(workdir)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    Oid::from_str(String::from_utf8(output.stdout).ok()?.trim()).ok()
+}
+
+/// Before a SAFE libgit2 checkout in a filtered repo: put the raw blob back into
+/// every clean filter-owned working file.
+///
+/// libgit2 runs no external clean filter, so it compares the *smudged* working
+/// copy against the pointer blob byte-for-byte. When the index stat cache can't
+/// be trusted — a racy same-second checkout, or the stale stat a preceding
+/// `checkout-index` leaves — libgit2 re-reads the file, the smudged bytes never
+/// match the pointer, and it calls a clean file modified and refuses the SAFE
+/// checkout with "N conflicts prevent checkout". Writing the pointer back makes
+/// libgit2 agree the file matches the baseline; [`restore_filtered`] re-smudges
+/// the target content afterwards.
+///
+/// Cleanliness is decided by `hash-object`, not `git status`/`diff-files`: those
+/// trust the same racy stat cache and, right after `checkout-index`, report a
+/// content-clean file as modified. Only a file whose cleaned content is
+/// byte-identical to the blob is replaced, so a genuine local edit is left for
+/// the checkout to guard exactly as it would without a filter.
+///
+/// ponytail: one `hash-object` spawn per filter-owned file, O(owned files) per
+/// checkout. Fine at the rate checkouts happen; if a huge LFS repo ever feels it,
+/// scope to paths that actually differ between HEAD and the checkout target.
+pub fn neutralize_filtered(repo: &Repository) -> AppResult<()> {
+    const STAGE_MASK: u16 = 0x3000;
+    let drivers = smudge_drivers(repo);
+    if drivers.is_empty() {
+        return Ok(());
+    }
+    let Some(workdir) = repo.workdir() else {
+        return Ok(());
+    };
+    for entry in repo.index()?.iter() {
+        if entry.flags & STAGE_MASK != 0 {
+            continue;
+        }
+        let Ok(path) = String::from_utf8(entry.path.clone()) else {
+            continue;
+        };
+        if !owned_by_driver(repo, &path, &drivers) {
+            continue;
+        }
+        let full = workdir.join(&path);
+        if !full.is_file() {
+            continue;
+        }
+        if cleaned_oid(workdir, &path) != Some(entry.id) {
+            continue; // a genuine local edit, or unreadable — leave it be
+        }
+        if let Ok(blob) = repo.find_blob(entry.id) {
+            let _ = std::fs::write(&full, blob.content());
+        }
+    }
+    Ok(())
+}
+
 /// Rewrite every path libgit2 wrote raw through git's filter chain. Safe to
 /// call after anything that touches the working copy.
 pub fn restore_filtered(repo: &Repository) -> AppResult<()> {
