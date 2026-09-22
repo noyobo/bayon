@@ -744,6 +744,7 @@ export function WorkingCopyPanel() {
       subjectOwns: useGraph.getState().selectedOid === null,
       dockEmpty: !useUi.getState().fileView,
       repoSettled: !useRepo.getState().provisional,
+      emptyKeepsWaiting: true,
     });
     if (decision === 'wait') return;
     wantFirstFile.current = false;

@@ -22,6 +22,30 @@ describe('firstFileOpenDecision', () => {
     expect(firstFileOpenDecision({ ...base, listingCount: 0 })).toBe('disarm');
   });
 
+  it('working copy keeps the one-shot armed while the tree is clean', () => {
+    // Empty is "working tree clean", not terminal: wait so the first change auto-opens.
+    expect(firstFileOpenDecision({ ...base, listingCount: 0, emptyKeepsWaiting: true })).toBe(
+      'wait',
+    );
+    // Another owner or a filled dock still disarms, even when clean.
+    expect(
+      firstFileOpenDecision({
+        ...base,
+        listingCount: 0,
+        emptyKeepsWaiting: true,
+        subjectOwns: false,
+      }),
+    ).toBe('disarm');
+    expect(
+      firstFileOpenDecision({
+        ...base,
+        listingCount: 0,
+        emptyKeepsWaiting: true,
+        dockEmpty: false,
+      }),
+    ).toBe('disarm');
+  });
+
   it('opens once the tip settled and the first path is ready', () => {
     expect(firstFileOpenDecision(base)).toBe('open');
   });
