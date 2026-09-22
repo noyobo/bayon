@@ -1,7 +1,11 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
+#[cfg(not(target_os = "windows"))]
+use std::process::{Command as ProcessCommand, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+#[cfg(not(target_os = "windows"))]
+use std::time::{Duration, Instant};
 
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
@@ -79,6 +83,160 @@ fn shell_path() -> String {
     }
 }
 
+const SHELL_ENV_SKIP: &[&str] = &["_", "SHLVL", "PWD", "OLDPWD", "COLUMNS", "LINES", "TERM"];
+
+/// `$SHELL -ilc` once, same idea as VS Code's shell-env resolver: a Dock-launched
+/// app never sees `.zprofile`, and `-l` on every tab re-runs the profile.
+/// ponytail: cached for the process, 5s cap. A profile that waits on stdin is
+/// killed and the tab keeps the GUI env. Upgrade: refresh from a command.
+fn user_shell_env() -> &'static HashMap<String, String> {
+    static ENV: OnceLock<HashMap<String, String>> = OnceLock::new();
+    ENV.get_or_init(|| {
+        #[cfg(target_os = "windows")]
+        {
+            HashMap::new()
+        }
+        #[cfg(not(target_os = "windows"))]
+        capture_user_shell_env().unwrap_or_default()
+    })
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_fish(shell: &str) -> bool {
+    std::path::Path::new(shell)
+        .file_name()
+        .and_then(|n| n.to_str())
+        == Some("fish")
+}
+
+fn is_utf8_lang(lang: &str) -> bool {
+    let lower = lang.to_ascii_lowercase();
+    lower.ends_with(".utf-8") || lower.ends_with(".utf8")
+}
+
+/// `None` when `lang` is already UTF-8 and should be left alone.
+/// xterm only decodes UTF-8; zsh turns MULTIBYTE off if startup locale is not.
+fn normalize_lang(lang: Option<&str>) -> Option<String> {
+    let Some(lang) = lang.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Some("en_US.UTF-8".into());
+    };
+    if is_utf8_lang(lang) {
+        return None;
+    }
+    let base = lang.split(['.', '@']).next().unwrap_or(lang);
+    if base.is_empty() || base.eq_ignore_ascii_case("C") || base.eq_ignore_ascii_case("POSIX") {
+        Some("en_US.UTF-8".into())
+    } else {
+        Some(format!("{base}.UTF-8"))
+    }
+}
+
+fn parse_marked_env(text: &str, mark: &str) -> HashMap<String, String> {
+    let Some(start) = text.find(mark) else {
+        return HashMap::new();
+    };
+    let rest = &text[start + mark.len()..];
+    let end = rest.rfind(mark).unwrap_or(rest.len());
+    let mut map = HashMap::new();
+    for line in rest[..end].split('\n') {
+        let Some((key, value)) = line.trim_end_matches('\r').split_once('=') else {
+            continue;
+        };
+        if key.is_empty() || SHELL_ENV_SKIP.contains(&key) {
+            continue;
+        }
+        map.insert(key.to_string(), value.to_string());
+    }
+    map
+}
+
+#[cfg(not(target_os = "windows"))]
+fn capture_user_shell_env() -> Option<HashMap<String, String>> {
+    let shell = shell_path();
+    let mark = format!("__BAYON_ENV_{:x}__", std::process::id());
+    let script = if is_fish(&shell) {
+        format!("echo -n '{mark}'; env; echo -n '{mark}'; exit")
+    } else {
+        format!("echo -n '{mark}'; command env; echo -n '{mark}'; exit")
+    };
+    let mut command = ProcessCommand::new(&shell);
+    if is_fish(&shell) {
+        command.args(["-l", "-c", &script]);
+    } else {
+        command.args(["-ilc", &script]);
+    }
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let started = Instant::now();
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(err) => {
+            logger::error(
+                "rust",
+                "term",
+                "shell env dump failed to spawn",
+                Some(json!({ "error": err.to_string() })),
+            );
+            return None;
+        }
+    };
+    let Some(mut stdout) = child.stdout.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return None;
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        let _ = stdout.read_to_end(&mut buf);
+        let _ = tx.send(buf);
+    });
+    let bytes = loop {
+        match rx.recv_timeout(Duration::from_millis(50)) {
+            Ok(buf) => break buf,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                if started.elapsed() > Duration::from_secs(5) =>
+            {
+                let _ = child.kill();
+                let _ = child.wait();
+                logger::error("rust", "term", "shell env dump timed out", None);
+                return None;
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    let _ = child.wait();
+    let env = parse_marked_env(&String::from_utf8_lossy(&bytes), &mark);
+    if env.is_empty() {
+        logger::error("rust", "term", "shell env dump was empty", None);
+        return None;
+    }
+    Some(env)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_user_env(cmd: &mut CommandBuilder) {
+    let env = user_shell_env();
+    for (key, value) in env {
+        cmd.env(key, value);
+    }
+    // LC_ALL beats LANG. Drop a non-UTF-8 lock so the shell starts multibyte.
+    if !env.get("LC_ALL").is_some_and(|v| is_utf8_lang(v)) {
+        cmd.env_remove("LC_ALL");
+        let source = env.get("LC_ALL").or(env.get("LANG")).map(String::as_str);
+        if let Some(lang) = normalize_lang(source) {
+            cmd.env("LANG", lang);
+        }
+    }
+}
+
 fn default_shell(dark: bool) -> CommandBuilder {
     let color_fg_bg = if dark { "15;0" } else { "0;15" };
     #[cfg(target_os = "windows")]
@@ -91,9 +249,10 @@ fn default_shell(dark: bool) -> CommandBuilder {
     {
         let shell = shell_path();
         let mut cmd = CommandBuilder::new(&shell);
-        // Interactive non-login (VS Code / Cursor). `-l` re-runs profile on every tab.
+        apply_user_env(&mut cmd);
         cmd.env("TERM", "xterm-256color");
         cmd.env("COLORFGBG", color_fg_bg);
+        cmd.env("COLORTERM", "truecolor");
         cmd
     }
 }
@@ -159,6 +318,7 @@ pub fn create(
         "rows": rows,
         "dark": dark,
         "cwd_len": cwd.len(),
+        "env_keys": user_shell_env().len(),
     }));
 
     let app_handle = app.clone();
@@ -263,5 +423,30 @@ mod tests {
         let mut carry = Vec::new();
         assert_eq!(decode_pty_chunk(&mut carry, b"a\xffb"), "a\u{FFFD}b");
         assert!(carry.is_empty());
+    }
+
+    #[test]
+    fn marked_env_ignores_profile_noise_and_keeps_equals_in_values() {
+        let raw = "welcome to zsh\nMARK\nPATH=/opt/homebrew/bin:/usr/bin\nLANG=zh_CN.UTF-8\nFOO=bar=baz\nTERM=dumb\n_=/usr/bin/env\nMARK\n";
+        let env = super::parse_marked_env(raw, "MARK");
+        assert_eq!(
+            env.get("PATH").map(String::as_str),
+            Some("/opt/homebrew/bin:/usr/bin")
+        );
+        assert_eq!(env.get("LANG").map(String::as_str), Some("zh_CN.UTF-8"));
+        assert_eq!(env.get("FOO").map(String::as_str), Some("bar=baz"));
+        assert!(env.get("TERM").is_none());
+        assert!(env.get("welcome").is_none());
+    }
+
+    #[test]
+    fn lang_stays_when_already_utf8_and_gains_a_suffix_otherwise() {
+        assert_eq!(super::normalize_lang(Some("zh_CN.UTF-8")), None);
+        assert_eq!(
+            super::normalize_lang(Some("zh_CN")),
+            Some("zh_CN.UTF-8".into())
+        );
+        assert_eq!(super::normalize_lang(Some("C")), Some("en_US.UTF-8".into()));
+        assert_eq!(super::normalize_lang(None), Some("en_US.UTF-8".into()));
     }
 }
