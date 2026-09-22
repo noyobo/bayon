@@ -222,22 +222,37 @@ describe('demo fixture coverage', () => {
 
   it('mutates Working Copy on stage / unstage / discard', () => {
     const path = 'lynx-miniapp/pages/home/index.js';
-    demoStageFile(path);
+    demoStageFile(BAYON, path);
     expect(demoStatus.files.find((f) => f.path === path)).toMatchObject({
       staged: 'modified',
       unstaged: null,
     });
-    demoUnstageFile(path);
+    demoUnstageFile(BAYON, path);
     expect(demoStatus.files.find((f) => f.path === path)).toMatchObject({
       staged: null,
       unstaged: 'modified',
     });
-    expect(demoDiscardFile(path)).toBe(true);
+    expect(demoDiscardFile(BAYON, path)).toBe(true);
     expect(demoStatus.files.find((f) => f.path === path)).toBeUndefined();
   });
 
+  it('stages a hunk in every demo repo, not just the one the writers used to hardcode', () => {
+    // syntax-lab used to rebuild its rows from a const seed per status() call, so
+    // stage landed on bayon's list and the change-bar check never moved.
+    const before = demoStatusAt(DEMO_SYNTAX_REPO_PATH).files.find((f) => f.path === DEMO_LESS_PATH);
+    expect(before).toMatchObject({ staged: null, unstaged: 'modified' });
+
+    demoStageFile(DEMO_SYNTAX_REPO_PATH, DEMO_LESS_PATH);
+
+    expect(
+      demoStatusAt(DEMO_SYNTAX_REPO_PATH).files.find((f) => f.path === DEMO_LESS_PATH),
+    ).toMatchObject({ staged: 'modified', unstaged: null });
+    // The bayon world must not have grown a row for another repo's file.
+    expect(demoStatus.files.some((f) => f.path === DEMO_LESS_PATH)).toBe(false);
+  });
+
   it('stageAll skips conflicted rows', () => {
-    demoStageAll();
+    demoStageAll(BAYON);
     expect(demoStatus.files.filter((f) => f.unstaged === 'conflicted')).toHaveLength(2);
     expect(demoStatus.files.every((f) => f.unstaged === 'conflicted' || f.unstaged == null)).toBe(
       true,

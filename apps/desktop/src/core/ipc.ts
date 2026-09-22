@@ -281,58 +281,58 @@ export const ipc = {
 
   async stageFile(path: string, file: string): Promise<void> {
     if (!isTauri()) {
-      demo.demoStageFile(file);
+      demo.demoStageFile(path, file);
       return;
     }
     return invoke('stage_file', { path, file });
   },
   async unstageFile(path: string, file: string): Promise<void> {
     if (!isTauri()) {
-      demo.demoUnstageFile(file);
+      demo.demoUnstageFile(path, file);
       return;
     }
     return invoke('unstage_file', { path, file });
   },
   async stageAll(path: string): Promise<void> {
     if (!isTauri()) {
-      demo.demoStageAll();
+      demo.demoStageAll(path);
       return;
     }
     return invoke('stage_all', { path });
   },
   async unstageAll(path: string): Promise<void> {
     if (!isTauri()) {
-      demo.demoUnstageAll();
+      demo.demoUnstageAll(path);
       return;
     }
     return invoke('unstage_all', { path });
   },
   async discardFile(path: string, file: string): Promise<boolean> {
-    if (!isTauri()) return demo.demoDiscardFile(file);
+    if (!isTauri()) return demo.demoDiscardFile(path, file);
     return invoke('discard_file', { path, file });
   },
   async discardAll(path: string): Promise<string[]> {
-    if (!isTauri()) return demo.demoDiscardAll();
+    if (!isTauri()) return demo.demoDiscardAll(path);
     return invoke('discard_all', { path });
   },
   async discardStagedFile(path: string, file: string): Promise<boolean> {
-    if (!isTauri()) return demo.demoDiscardStagedFile(file);
+    if (!isTauri()) return demo.demoDiscardStagedFile(path, file);
     return invoke('discard_staged_file', { path, file });
   },
   async discardStagedAll(path: string): Promise<string[]> {
-    if (!isTauri()) return demo.demoDiscardStagedAll();
+    if (!isTauri()) return demo.demoDiscardStagedAll(path);
     return invoke('discard_staged_all', { path });
   },
   async stageHunk(path: string, file: string, hunkIndex: number): Promise<void> {
     if (!isTauri()) {
-      demo.demoStageHunk(file, hunkIndex);
+      demo.demoStageHunk(path, file, hunkIndex);
       return;
     }
     return invoke('stage_hunk', { path, file, hunkIndex });
   },
   async unstageHunk(path: string, file: string, hunkIndex: number): Promise<void> {
     if (!isTauri()) {
-      demo.demoUnstageHunk(file, hunkIndex);
+      demo.demoUnstageHunk(path, file, hunkIndex);
       return;
     }
     return invoke('unstage_hunk', { path, file, hunkIndex });
@@ -359,7 +359,7 @@ export const ipc = {
   },
   async appendGitignore(path: string, pattern: string): Promise<void> {
     if (!isTauri()) {
-      demo.demoAppendGitignore(pattern);
+      demo.demoAppendGitignore(path, pattern);
       return;
     }
     let current = '';
@@ -867,7 +867,7 @@ export const ipc = {
     ignoreWhitespace?: boolean,
   ): Promise<FileDiff> {
     if (!isTauri()) {
-      const diff = demo.demoFileDiffFor(file, staged);
+      const diff = demo.demoFileDiffFor(file, staged, undefined, demo.demoWorld(path));
       return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
     }
     return invoke('diff_file', {
@@ -950,7 +950,7 @@ export const ipc = {
   ): Promise<string | null> {
     if (!isTauri()) {
       await delay(50);
-      return demo.demoFileText(file, staged ?? false);
+      return demo.demoFileText(file, staged ?? false, demo.demoWorld(path));
     }
     return invoke('diff_file_text', { path, file, rev: rev ?? null, staged: staged ?? false });
   },

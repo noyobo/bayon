@@ -115,7 +115,7 @@ Synthetic repo: `apps/desktop/src/core/demo.ts` (also what Playwright hits). New
 | `#N` issue links / chips in the graph, inspector, file history | HEAD `DEMO_ISSUE_SUMMARY` (`#68`); some `SUBJECTS`; a body with `Closes #67` / `Fixes #12 and #13` |
 | Large Diff / Show Diff | `demoLargeFileDiff` / the Yarn delete commit |
 | Conflict resolver + Continue/Abort merge | `demoRepo.state: 'merge'` + conflicted rows in `demoStatus` + `demoConflicts()` (Abort / resolve-all → clean). Re-seed via Merge `feature/lanes`. |
-| Stage / Unstage / Discard in Working Copy | `demoStageFile` / `demoUnstageFile` / `demoDiscard*` mutate `demoStatus.files` (hunk path still `demoStageHunk`) |
+| Stage / Unstage / Discard in Working Copy | Every writer takes the **repo path first**: `demoStageFile(repo, file)` / `demoUnstageFile` / `demoDiscard*` / `demoStageHunk(repo, file, hunkIndex)`. They mutate `demoWorld(repo)`, the live Working Copy for that repo. `demoStatus` is a view of the bayon world. Never rebuild a repo's rows from a seed per read — that swallows the write. |
 | Status kind matrix | conflicted, typechange, staged `new`, submodule (`vendor/libfoo`), image (`assets/logo.png`), binary (`vendor/tool.bin`) |
 | Image / binary Diff gates | `demoImageDiff` / `demoBinaryDiff` via `demoFileDiffFor` |
 | Multi-file commit / range / PR preview Diff | `demoCommitDiff()` returns text + image + binary. **Do not** spread one `demoFileDiff` and only rewrite `path` / counts — that paints the same hunk on every file. |

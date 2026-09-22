@@ -1,5 +1,5 @@
-import { commitInclusionState } from '@bayon/core';
 import { afterEach, describe, expect, it } from 'bun:test';
+import { commitInclusionState } from '@bayon/core';
 import {
   DEMO_PAIR_PATH,
   DEMO_PARTIAL_HUNK_PATH,
@@ -12,6 +12,8 @@ import {
   resetDemoHunkStages,
   resetDemoPartialHunks,
 } from '../../apps/desktop/src/core/demo';
+
+const BAYON = '/Users/demo/projects/bayon';
 
 afterEach(() => {
   resetDemoPartialHunks();
@@ -38,7 +40,7 @@ describe('demo partial hunk fixture', () => {
   });
 
   it('stages a later remaining hunk without hiding the already-staged one', () => {
-    demoStageHunk(DEMO_PARTIAL_HUNK_PATH, 1);
+    demoStageHunk(BAYON, DEMO_PARTIAL_HUNK_PATH, 1);
     const staged = demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, true);
     const unstaged = demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, false);
     expect(staged.hunks).toHaveLength(2);
@@ -56,7 +58,7 @@ describe('demo partial hunk fixture', () => {
   });
 
   it('unstages the later hunk and leaves the file mixed', () => {
-    demoUnstageHunk(DEMO_PARTIAL_HUNK_PATH, 0);
+    demoUnstageHunk(BAYON, DEMO_PARTIAL_HUNK_PATH, 0);
     const staged = demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, true);
     const unstaged = demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, false);
     expect(staged.hunks).toHaveLength(0);
@@ -69,17 +71,17 @@ describe('demo partial hunk fixture', () => {
   it('stages one hunk and leaves the file checkbox half-checked', () => {
     const file = demoStatus.files.find((f) => f.path === DEMO_PAIR_PATH);
     expect(commitInclusionState(file ? [file] : [])).toBe(false);
-    demoStageHunk(DEMO_PAIR_PATH, 0);
+    demoStageHunk(BAYON, DEMO_PAIR_PATH, 0);
     expect(commitInclusionState(file ? [file] : [])).toBe('indeterminate');
     expect(demoFileDiffFor(DEMO_PAIR_PATH, true).hunks).toHaveLength(1);
     expect(demoFileDiffFor(DEMO_PAIR_PATH, false).hunks).toHaveLength(1);
-    demoStageHunk(DEMO_PAIR_PATH, 0);
+    demoStageHunk(BAYON, DEMO_PAIR_PATH, 0);
     expect(commitInclusionState(file ? [file] : [])).toBe(true);
     expect(demoFileDiffFor(DEMO_PAIR_PATH, false).hunks).toHaveLength(0);
-    demoUnstageFile(DEMO_PAIR_PATH);
+    demoUnstageFile(BAYON, DEMO_PAIR_PATH);
     expect(commitInclusionState(file ? [file] : [])).toBe(false);
     expect(demoFileDiffFor(DEMO_PAIR_PATH, true).hunks).toHaveLength(0);
-    demoStageFile(DEMO_PAIR_PATH);
+    demoStageFile(BAYON, DEMO_PAIR_PATH);
     expect(commitInclusionState(file ? [file] : [])).toBe(true);
     expect(demoFileDiffFor(DEMO_PAIR_PATH, true).hunks).toHaveLength(2);
   });

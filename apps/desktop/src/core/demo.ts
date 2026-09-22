@@ -479,6 +479,11 @@ function demoProfile(path: string): DemoProfile | undefined {
   return DEMO_PROFILES[path];
 }
 
+/** Which Working Copy seed a repo starts from. Unknown paths look like temple-ui. */
+function demoStatusKind(path: string): DemoProfile['status'] {
+  return demoProfile(path)?.status ?? (path === demoRepo.path ? 'conflicted' : 'dirty');
+}
+
 function isDemoForceSynced(path: string): boolean {
   return demoProfile(path)?.forceSynced === true;
 }
@@ -632,21 +637,10 @@ export function demoStatusAt(path: string): StatusSummary {
   }
   const head = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === head);
-  const kind = demoProfile(path)?.status ?? (path === demoRepo.path ? 'conflicted' : 'dirty');
-  const files =
-    kind === 'clean'
-      ? []
-      : kind === 'light'
-        ? DEMO_LIGHT_STATUS_SEED.map((f) => ({ ...f }))
-        : kind === 'syntax'
-          ? DEMO_SYNTAX_STATUS_SEED.map((f) => ({ ...f }))
-          : kind === 'conflicted'
-            ? demoStatus.files
-            : demoStatus.files.filter((f) => f.unstaged !== 'conflicted');
   const synced = isDemoForceSynced(path);
   return {
     ...demoStatus,
-    files,
+    files: demoWorld(path).files,
     branch: head,
     ahead: synced ? 0 : (branch?.ahead ?? 0),
     behind: synced ? 0 : (branch?.behind ?? 0),
@@ -1162,29 +1156,81 @@ const DEMO_STATUS_SEED: FileStatus[] = [
   },
 ];
 
+/**
+ * One demo repository's mutable Working Copy. Every read and write for a repo must
+ * land on the same instance — a repo that rebuilds its rows from a seed per call
+ * silently swallows stage / discard.
+ */
+export interface DemoWorld {
+  files: FileStatus[];
+  /** Canonical hunk indexes included in the commit, per file. Absent = whole file. */
+  stagedHunks: Map<string, Set<number>>;
+  /** Hunk indexes staged on the three-hunk mixed fixture. */
+  partialStaged: Set<number>;
+  gitignore: string;
+}
+
+const demoWorlds = new Map<string, DemoWorld>();
+
+function worldSeed(path: string): FileStatus[] {
+  switch (demoStatusKind(path)) {
+    case 'clean':
+      return [];
+    case 'light':
+      return DEMO_LIGHT_STATUS_SEED.map((f) => ({ ...f }));
+    case 'syntax':
+      return DEMO_SYNTAX_STATUS_SEED.map((f) => ({ ...f }));
+    case 'dirty':
+      return DEMO_STATUS_SEED.filter((f) => f.unstaged !== 'conflicted').map((f) => ({ ...f }));
+    default:
+      return DEMO_STATUS_SEED.map((f) => ({ ...f }));
+  }
+}
+
+/** The live Working Copy for one repo path. Seeded on first touch. */
+export function demoWorld(path: string): DemoWorld {
+  let world = demoWorlds.get(path);
+  if (!world) {
+    world = {
+      files: worldSeed(path),
+      stagedHunks: new Map(),
+      partialStaged: new Set(DEMO_PARTIAL_STAGED_START),
+      gitignore: '',
+    };
+    demoWorlds.set(path, world);
+    syncPartialHunkStatus(world);
+  }
+  return world;
+}
+
+/** Live view of the bayon repo — the fixture most of the app and the tests mean. */
 export const demoStatus: StatusSummary = {
-  files: DEMO_STATUS_SEED.map((f) => ({ ...f })),
+  get files() {
+    return demoWorld(demoRepo.path).files;
+  },
+  set files(next: FileStatus[]) {
+    demoWorld(demoRepo.path).files = next;
+  },
   branch: 'main',
   ahead: 3,
   behind: 2,
 };
 
-let demoGitignore = '';
-
 /** Demo: append one rule and drop untracked files it covers. Tracked files stay. */
-export function demoAppendGitignore(pattern: string): void {
-  const next = appendGitignoreRule(demoGitignore, pattern);
-  if (next === demoGitignore) return;
-  demoGitignore = next;
-  demoStatus.files = demoStatus.files.filter(
+export function demoAppendGitignore(repo: string, pattern: string): void {
+  const world = demoWorld(repo);
+  const next = appendGitignoreRule(world.gitignore, pattern);
+  if (next === world.gitignore) return;
+  world.gitignore = next;
+  world.files = world.files.filter(
     (file) =>
       file.unstaged !== 'untracked' ||
       file.staged != null ||
       !pathMatchesGitignorePattern(file.path, pattern),
   );
-  const row = demoStatus.files.find((file) => file.path === '.gitignore');
+  const row = world.files.find((file) => file.path === '.gitignore');
   if (!row) {
-    demoStatus.files.push({
+    world.files.push({
       path: '.gitignore',
       origPath: null,
       staged: null,
@@ -1195,26 +1241,25 @@ export function demoAppendGitignore(pattern: string): void {
   }
 }
 
-/** Canonical hunk indexes included in the commit. Absent = whole file follows staged/unstaged. */
-const demoStagedHunks = new Map<string, Set<number>>();
-
-export function resetDemoHunkStages(): void {
-  demoStagedHunks.clear();
+export function resetDemoHunkStages(repo: string = demoRepo.path): void {
+  demoWorld(repo).stagedHunks.clear();
 }
 
-export function demoStageFile(file: string): void {
-  const row = demoStatus.files.find((f) => f.path === file);
+export function demoStageFile(repo: string, file: string): void {
+  const world = demoWorld(repo);
+  const row = world.files.find((f) => f.path === file);
   if (!row || row.unstaged === 'conflicted') return;
   if (!row.unstaged) return;
-  demoStagedHunks.delete(file);
+  world.stagedHunks.delete(file);
   row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
   row.unstaged = null;
 }
 
-export function demoUnstageFile(file: string): void {
-  const row = demoStatus.files.find((f) => f.path === file);
+export function demoUnstageFile(repo: string, file: string): void {
+  const world = demoWorld(repo);
+  const row = world.files.find((f) => f.path === file);
   if (!row || !row.staged) return;
-  demoStagedHunks.delete(file);
+  world.stagedHunks.delete(file);
   if (row.staged === 'new' && !row.unstaged) {
     row.unstaged = 'untracked';
     row.staged = null;
@@ -1224,9 +1269,10 @@ export function demoUnstageFile(file: string): void {
   row.staged = null;
 }
 
-export function demoStageAll(): void {
-  demoStagedHunks.clear();
-  for (const row of demoStatus.files) {
+export function demoStageAll(repo: string): void {
+  const world = demoWorld(repo);
+  world.stagedHunks.clear();
+  for (const row of world.files) {
     if (row.unstaged && row.unstaged !== 'conflicted') {
       row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
       row.unstaged = null;
@@ -1234,60 +1280,63 @@ export function demoStageAll(): void {
   }
 }
 
-export function demoUnstageAll(): void {
-  demoStagedHunks.clear();
-  for (const row of [...demoStatus.files]) {
-    if (row.staged) demoUnstageFile(row.path);
+export function demoUnstageAll(repo: string): void {
+  const world = demoWorld(repo);
+  world.stagedHunks.clear();
+  for (const row of [...world.files]) {
+    if (row.staged) demoUnstageFile(repo, row.path);
   }
 }
 
-export function demoDiscardFile(file: string): boolean {
-  const index = demoStatus.files.findIndex((f) => f.path === file);
+export function demoDiscardFile(repo: string, file: string): boolean {
+  const world = demoWorld(repo);
+  const index = world.files.findIndex((f) => f.path === file);
   if (index < 0) return false;
-  const row = demoStatus.files[index];
+  const row = world.files[index];
   if (!row.unstaged || row.unstaged === 'conflicted') return false;
   if (row.staged) {
     row.unstaged = null;
     return true;
   }
-  demoStatus.files.splice(index, 1);
+  world.files.splice(index, 1);
   return true;
 }
 
-export function demoDiscardAll(): string[] {
+export function demoDiscardAll(repo: string): string[] {
   const discarded: string[] = [];
-  for (const row of [...demoStatus.files]) {
-    if (row.unstaged && row.unstaged !== 'conflicted' && demoDiscardFile(row.path)) {
+  for (const row of [...demoWorld(repo).files]) {
+    if (row.unstaged && row.unstaged !== 'conflicted' && demoDiscardFile(repo, row.path)) {
       discarded.push(row.path);
     }
   }
   return discarded;
 }
 
-export function demoDiscardStagedFile(file: string): boolean {
-  const index = demoStatus.files.findIndex((f) => f.path === file);
+export function demoDiscardStagedFile(repo: string, file: string): boolean {
+  const world = demoWorld(repo);
+  const index = world.files.findIndex((f) => f.path === file);
   if (index < 0) return false;
-  const row = demoStatus.files[index];
+  const row = world.files[index];
   if (!row.staged) return false;
   if (row.unstaged) {
     row.staged = null;
     return true;
   }
-  demoStatus.files.splice(index, 1);
+  world.files.splice(index, 1);
   return true;
 }
 
-export function demoDiscardStagedAll(): string[] {
+export function demoDiscardStagedAll(repo: string): string[] {
   const discarded: string[] = [];
-  for (const row of [...demoStatus.files]) {
-    if (row.staged && demoDiscardStagedFile(row.path)) discarded.push(row.path);
+  for (const row of [...demoWorld(repo).files]) {
+    if (row.staged && demoDiscardStagedFile(repo, row.path)) discarded.push(row.path);
   }
   return discarded;
 }
 
+/** Drop every repo's Working Copy back to its seed. */
 export function resetDemoStatus(): void {
-  demoGitignore = '';
-  demoStatus.files = DEMO_STATUS_SEED.map((f) => ({ ...f }));
+  demoWorlds.clear();
   seedDemoConflicts();
 }
 
@@ -2303,8 +2352,13 @@ function hunkLineCounts(hunks: FileDiff['hunks']): { additions: number; deletion
 }
 
 /** One hunk, one status. `new` is additions only; `deleted` is deletions only. */
-function demoPresentSide(path: string, staged: boolean, diff: FileDiff): FileDiff {
-  const row = demoStatus.files.find((f) => f.path === path);
+function demoPresentSide(
+  world: DemoWorld,
+  path: string,
+  staged: boolean,
+  diff: FileDiff,
+): FileDiff {
+  const row = world.files.find((f) => f.path === path);
   const present = staged ? row?.staged != null : row?.unstaged != null;
   if (!present) return { ...diff, additions: 0, deletions: 0, hunks: [] };
   return diff;
@@ -2500,57 +2554,59 @@ const DEMO_PARTIAL_HUNKS: FileDiff['hunks'] = [
 ];
 
 const DEMO_PARTIAL_STAGED_START = [1];
-let demoPartialStaged = new Set(DEMO_PARTIAL_STAGED_START);
 
-function syncPartialHunkStatus(): void {
-  const file = demoStatus.files.find((f) => f.path === DEMO_PARTIAL_HUNK_PATH);
+function syncPartialHunkStatus(world: DemoWorld): void {
+  const file = world.files.find((f) => f.path === DEMO_PARTIAL_HUNK_PATH);
   if (!file) return;
-  file.staged = demoPartialStaged.size > 0 ? 'modified' : null;
-  file.unstaged = demoPartialStaged.size < DEMO_PARTIAL_HUNKS.length ? 'modified' : null;
+  file.staged = world.partialStaged.size > 0 ? 'modified' : null;
+  file.unstaged = world.partialStaged.size < DEMO_PARTIAL_HUNKS.length ? 'modified' : null;
 }
 
-export function resetDemoPartialHunks(): void {
-  demoPartialStaged = new Set(DEMO_PARTIAL_STAGED_START);
-  syncPartialHunkStatus();
+export function resetDemoPartialHunks(repo: string = demoRepo.path): void {
+  const world = demoWorld(repo);
+  world.partialStaged = new Set(DEMO_PARTIAL_STAGED_START);
+  syncPartialHunkStatus(world);
 }
 
-export function demoStageHunk(file: string, hunkIndex: number): void {
+export function demoStageHunk(repo: string, file: string, hunkIndex: number): void {
+  const world = demoWorld(repo);
   if (file === DEMO_PARTIAL_HUNK_PATH) {
-    const unstaged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => !demoPartialStaged.has(i));
-    const original = unstaged[hunkIndex];
+    const open = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => !world.partialStaged.has(i));
+    const original = open[hunkIndex];
     if (original === undefined) return;
-    demoPartialStaged.add(original);
-    syncPartialHunkStatus();
+    world.partialStaged.add(original);
+    syncPartialHunkStatus(world);
     return;
   }
-  toggleDemoHunk(file, hunkIndex, true);
+  toggleDemoHunk(world, file, hunkIndex, true);
 }
 
-export function demoUnstageHunk(file: string, hunkIndex: number): void {
+export function demoUnstageHunk(repo: string, file: string, hunkIndex: number): void {
+  const world = demoWorld(repo);
   if (file === DEMO_PARTIAL_HUNK_PATH) {
-    const staged = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => demoPartialStaged.has(i));
-    const original = staged[hunkIndex];
+    const held = DEMO_PARTIAL_HUNKS.map((_, i) => i).filter((i) => world.partialStaged.has(i));
+    const original = held[hunkIndex];
     if (original === undefined) return;
-    demoPartialStaged.delete(original);
-    syncPartialHunkStatus();
+    world.partialStaged.delete(original);
+    syncPartialHunkStatus(world);
     return;
   }
-  toggleDemoHunk(file, hunkIndex, false);
+  toggleDemoHunk(world, file, hunkIndex, false);
 }
 
-function demoCanonicalDiff(path: string): FileDiff {
-  const row = demoStatus.files.find((f) => f.path === path);
+function demoCanonicalDiff(world: DemoWorld, path: string): FileDiff {
+  const row = world.files.find((f) => f.path === path);
   const snap = row ? { staged: row.staged, unstaged: row.unstaged } : null;
-  const picked = demoStagedHunks.get(path);
-  demoStagedHunks.delete(path);
+  const picked = world.stagedHunks.get(path);
+  world.stagedHunks.delete(path);
   if (row) {
     row.staged = null;
     row.unstaged = row.unstaged ?? 'modified';
   }
   try {
-    return demoFileDiffFor(path, false);
+    return demoFileDiffFor(path, false, undefined, world);
   } finally {
-    if (picked) demoStagedHunks.set(path, picked);
+    if (picked) world.stagedHunks.set(path, picked);
     if (row && snap) {
       row.staged = snap.staged;
       row.unstaged = snap.unstaged;
@@ -2559,10 +2615,11 @@ function demoCanonicalDiff(path: string): FileDiff {
 }
 
 function demoHunkSet(
+  world: DemoWorld,
   row: { path: string; staged: string | null; unstaged: string | null },
   total: number,
 ): Set<number> {
-  const picked = demoStagedHunks.get(row.path);
+  const picked = world.stagedHunks.get(row.path);
   if (picked) return new Set(picked);
   const set = new Set<number>();
   if (row.staged && !row.unstaged) {
@@ -2572,12 +2629,13 @@ function demoHunkSet(
 }
 
 function applyDemoHunkSet(
+  world: DemoWorld,
   row: { path: string; staged: string | null; unstaged: string | null },
   set: Set<number>,
   total: number,
 ): void {
   if (set.size === 0 || set.size >= total) {
-    demoStagedHunks.delete(row.path);
+    world.stagedHunks.delete(row.path);
     if (set.size === 0) {
       row.staged = null;
       row.unstaged = row.unstaged ?? 'modified';
@@ -2588,18 +2646,18 @@ function applyDemoHunkSet(
     }
     return;
   }
-  demoStagedHunks.set(row.path, set);
+  world.stagedHunks.set(row.path, set);
   row.staged = 'modified';
   row.unstaged = 'modified';
 }
 
 /** `hunkIndex` is the index inside the unstaged (stage) or staged (unstage) diff, not the file. */
-function toggleDemoHunk(file: string, hunkIndex: number, stage: boolean): void {
-  const row = demoStatus.files.find((f) => f.path === file);
+function toggleDemoHunk(world: DemoWorld, file: string, hunkIndex: number, stage: boolean): void {
+  const row = world.files.find((f) => f.path === file);
   if (!row || row.unstaged === 'conflicted') return;
-  const total = demoCanonicalDiff(file).hunks.length;
+  const total = demoCanonicalDiff(world, file).hunks.length;
   if (total === 0) return;
-  const set = demoHunkSet(row, total);
+  const set = demoHunkSet(world, row, total);
   const side: number[] = [];
   for (let i = 0; i < total; i++) {
     if (set.has(i) !== stage) side.push(i);
@@ -2608,12 +2666,12 @@ function toggleDemoHunk(file: string, hunkIndex: number, stage: boolean): void {
   if (canonical === undefined) return;
   if (stage) set.add(canonical);
   else set.delete(canonical);
-  applyDemoHunkSet(row, set, total);
+  applyDemoHunkSet(world, row, set, total);
 }
 
-function demoPartialFileDiff(staged: boolean): FileDiff {
+function demoPartialFileDiff(world: DemoWorld, staged: boolean): FileDiff {
   const hunks = DEMO_PARTIAL_HUNKS.filter((_, i) =>
-    staged ? demoPartialStaged.has(i) : !demoPartialStaged.has(i),
+    staged ? world.partialStaged.has(i) : !world.partialStaged.has(i),
   );
   return {
     path: DEMO_PARTIAL_HUNK_PATH,
@@ -2636,8 +2694,8 @@ export function shortNote() {
 }
 `;
 
-function demoShortFileDiff(staged: boolean): FileDiff {
-  const row = demoStatus.files.find((f) => f.path === DEMO_SHORT_PATH);
+function demoShortFileDiff(world: DemoWorld, staged: boolean): FileDiff {
+  const row = world.files.find((f) => f.path === DEMO_SHORT_PATH);
   const present = staged ? row?.staged != null : row?.unstaged != null;
   const diff = demoStatusDiff(
     DEMO_SHORT_PATH,
@@ -2650,7 +2708,13 @@ function demoShortFileDiff(staged: boolean): FileDiff {
   return diff;
 }
 
-export function demoFileDiffFor(path: string, staged = false, oid?: string): FileDiff {
+/** `world` defaults to the bayon Working Copy — pass the viewing repo's world for the rest. */
+export function demoFileDiffFor(
+  path: string,
+  staged = false,
+  oid?: string,
+  world: DemoWorld = demoWorld(demoRepo.path),
+): FileDiff {
   if (path === DEMO_LARGE_DELETE_PATH) {
     return (
       yarnDeletion ?? {
@@ -2670,9 +2734,9 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
     );
   }
   if (oid) return generatedHistoryDiff(path, oid);
-  if (demoStagedHunks.has(path)) {
-    const full = demoCanonicalDiff(path);
-    const picked = demoStagedHunks.get(path) ?? new Set<number>();
+  if (world.stagedHunks.has(path)) {
+    const full = demoCanonicalDiff(world, path);
+    const picked = world.stagedHunks.get(path) ?? new Set<number>();
     const hunks = full.hunks.filter((_, i) => (staged ? picked.has(i) : !picked.has(i)));
     const { additions, deletions } = hunkLineCounts(hunks);
     return { ...full, hunks, additions, deletions };
@@ -2681,7 +2745,7 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
   if (path === DEMO_SPLIT_DIFF_PATH) {
     return staged ? { ...DEMO_SPLIT_DIFF, additions: 0, deletions: 0, hunks: [] } : DEMO_SPLIT_DIFF;
   }
-  if (path === DEMO_PAIR_PATH) return demoPresentSide(path, staged, demoPairDiff());
+  if (path === DEMO_PAIR_PATH) return demoPresentSide(world, path, staged, demoPairDiff());
   if (path === DEMO_CONNECTOR_STRESS_PATH) {
     return staged
       ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
@@ -2704,8 +2768,8 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
           [' ', '}'],
         ]);
   }
-  if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(staged);
-  if (path === DEMO_SHORT_PATH) return demoShortFileDiff(staged);
+  if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(world, staged);
+  if (path === DEMO_SHORT_PATH) return demoShortFileDiff(world, staged);
   if (path === DEMO_IMAGE_PATH) return demoImageDiff;
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
   if (path === DEMO_RENAME_PATH) {
@@ -2930,15 +2994,19 @@ export function demoFileDiffFor(path: string, staged = false, oid?: string): Fil
   return { ...demoFileDiff, path };
 }
 
-export function demoFileText(path: string, staged = false): string | null {
+export function demoFileText(
+  path: string,
+  staged = false,
+  world: DemoWorld = demoWorld(demoRepo.path),
+): string | null {
   if (path === DEMO_LARGE_DELETE_PATH) return null;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   if (path === DEMO_SHORT_PATH) {
-    const row = demoStatus.files.find((f) => f.path === path);
+    const row = world.files.find((f) => f.path === path);
     const present = staged ? row?.staged != null : row?.unstaged != null;
     return present ? DEMO_SHORT_TEXT : null;
   }
-  const diff = demoFileDiffFor(path, staged);
+  const diff = demoFileDiffFor(path, staged, undefined, world);
   let max = 0;
   for (const hunk of diff.hunks) max = Math.max(max, hunk.newStart + hunk.newLines - 1);
   max += 40;
