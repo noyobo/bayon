@@ -69,6 +69,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Push no longer reports success when the server rejects a ref.** libgit2 can return Ok while refusing a tag or branch (already exists, non-fast-forward). Push / push tag / delete remote ref now collect per-ref status and surface a git-style `! [rejected] …` error instead of toasting "Pushed … to …" (#155).
+
 - **Diff drag selection past the scroller edge.** Dragging below (or above) a diff while it
   autoscrolled used to collapse the stable selection onto a random row once the pointer left the
   scroller — copy returned one line and the highlight jumped on scroll. The focus now clamps to the

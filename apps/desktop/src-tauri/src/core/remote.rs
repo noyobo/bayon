@@ -381,6 +381,39 @@ pub(crate) fn make_callbacks<'a>() -> RemoteCallbacks<'a> {
     callbacks
 }
 
+/// Credentials plus a `push_update_reference` collector. libgit2 can return `Ok`
+/// from `Remote::push` even when the server rejected one or more refs — without
+/// this callback those rejections look like a successful push.
+fn make_push_callbacks<'a>() -> (RemoteCallbacks<'a>, Arc<Mutex<Vec<(String, String)>>>) {
+    let rejections = Arc::new(Mutex::new(Vec::new()));
+    let mut callbacks = make_callbacks();
+    let store = Arc::clone(&rejections);
+    callbacks.push_update_reference(move |refname, status| {
+        if let Some(msg) = status {
+            if let Ok(mut guard) = store.lock() {
+                guard.push((refname.to_string(), msg.to_string()));
+            }
+        }
+        Ok(())
+    });
+    (callbacks, rejections)
+}
+
+fn check_push_rejections(rejections: &Mutex<Vec<(String, String)>>) -> AppResult<()> {
+    let list = rejections
+        .lock()
+        .map_err(|_| AppError::other("push rejection lock poisoned"))?;
+    if list.is_empty() {
+        return Ok(());
+    }
+    let detail = list
+        .iter()
+        .map(|(refname, msg)| format!("! [rejected] {refname} ({msg})"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    Err(AppError::other(detail))
+}
+
 pub fn list(path: &str) -> AppResult<Vec<RemoteInfo>> {
     let repo = super::repo::open(path)?;
     let names = repo.remotes()?;
@@ -796,9 +829,11 @@ pub fn push_delete(path: &str, remote_name: &str, git_ref: &str) -> AppResult<Op
 
     let mut remote = repo.find_remote(remote_name)?;
     let mut opts = PushOptions::new();
-    opts.remote_callbacks(make_callbacks());
+    let (callbacks, rejections) = make_push_callbacks();
+    opts.remote_callbacks(callbacks);
     let spec = delete_push_refspec(git_ref);
     remote.push(&[&spec], Some(&mut opts))?;
+    check_push_rejections(&rejections)?;
     Ok(OpOutcome {
         status: "ok".into(),
         message: format!("Deleted {git_ref} from {remote_name}"),
@@ -885,9 +920,11 @@ pub fn push(
 
     let mut remote = repo.find_remote(remote_name)?;
     let mut opts = PushOptions::new();
-    opts.remote_callbacks(make_callbacks());
+    let (callbacks, rejections) = make_push_callbacks();
+    opts.remote_callbacks(callbacks);
     let specs: Vec<&str> = refspecs.iter().map(String::as_str).collect();
     remote.push(&specs, Some(&mut opts))?;
+    check_push_rejections(&rejections)?;
 
     if set_upstream {
         ensure_upstream(&repo, remote_name, &branch_name, local_oid)?;
@@ -1112,11 +1149,13 @@ pub fn push_tag(path: &str, remote_name: &str, tag: &str) -> AppResult<OpOutcome
 
     let mut remote = repo.find_remote(remote_name)?;
     let mut opts = PushOptions::new();
-    opts.remote_callbacks(make_callbacks());
+    let (callbacks, rejections) = make_push_callbacks();
+    opts.remote_callbacks(callbacks);
     remote.push(
         &[&format!("refs/tags/{tag}:refs/tags/{tag}")],
         Some(&mut opts),
     )?;
+    check_push_rejections(&rejections)?;
     Ok(OpOutcome {
         status: "ok".into(),
         message: format!("Pushed tag {tag} to {remote_name}"),
@@ -1384,5 +1423,28 @@ mod tests {
             ":refs/heads/feature/x"
         );
         assert_eq!(delete_push_refspec("refs/tags/v1.2.3"), ":refs/tags/v1.2.3");
+    }
+
+    #[test]
+    fn check_push_rejections_formats_git_style_lines() {
+        let store = Mutex::new(vec![
+            (
+                "refs/tags/v1.0.0".to_string(),
+                "already exists".to_string(),
+            ),
+            (
+                "refs/heads/main".to_string(),
+                "non-fast-forward".to_string(),
+            ),
+        ]);
+        let err = check_push_rejections(&store).unwrap_err().to_string();
+        assert!(err.contains("! [rejected] refs/tags/v1.0.0 (already exists)"));
+        assert!(err.contains("! [rejected] refs/heads/main (non-fast-forward)"));
+    }
+
+    #[test]
+    fn check_push_rejections_ok_when_empty() {
+        let store = Mutex::new(Vec::new());
+        assert!(check_push_rejections(&store).is_ok());
     }
 }

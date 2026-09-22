@@ -3211,6 +3211,48 @@ fn push_with_tags_sends_named_tag_refs() {
 }
 
 #[test]
+fn push_fails_when_remote_rejects_a_ref_update() {
+    // libgit2's file transport force-updates existing tags (unlike git receive-pack),
+    // so "tag already exists" never appears locally. Make refs/tags read-only so the
+    // update fails, push still returns Ok, and push_update_reference carries the status.
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+    core::tag_create(local.path(), "v1.0.0", None, None).unwrap();
+
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+
+    // Tag tip lives in packed-refs after clone; an update writes a loose ref under
+    // refs/tags/. Make that directory read-only so the write fails and the push
+    // status callback records the rejection while Remote::push still returns Ok.
+    let tags_dir = std::path::Path::new(remote.path()).join("refs/tags");
+    std::fs::create_dir_all(&tags_dir).unwrap();
+    let mut perms = std::fs::metadata(&tags_dir).unwrap().permissions();
+    perms.set_readonly(true);
+    std::fs::set_permissions(&tags_dir, perms).unwrap();
+
+    local.write("a.txt", "changed\n");
+    commit_all(&local, "move tip");
+    core::tag_delete(local.path(), "v1.0.0").unwrap();
+    core::tag_create(local.path(), "v1.0.0", None, None).unwrap();
+
+    let err = core::push_tag(local.path(), "origin", "v1.0.0").unwrap_err();
+    let msg = err.to_string();
+    assert!(
+        msg.contains("rejected") && msg.contains("v1.0.0"),
+        "expected rejected tag in error, got: {msg}"
+    );
+
+    let err2 = core::push(local.path(), "origin", None, false, true, true, false).unwrap_err();
+    let msg2 = err2.to_string();
+    assert!(
+        msg2.contains("rejected") && msg2.contains("v1.0.0"),
+        "expected rejected tag in push-with-tags error, got: {msg2}"
+    );
+}
+
+#[test]
 fn branch_delete_refuses_unmerged_branch_without_force() {
     let repo = TempRepo::new();
     repo.write("a.txt", "main\n");
