@@ -109,8 +109,11 @@ describe('Preview layout mode', () => {
     );
     expect(graph).toContain('graphHasWipRow');
     expect(graph).toContain('{hasWip ? (');
-    const store = readFileSync(join(root, 'apps/desktop/src/features/graph/store.ts'), 'utf8');
-    expect(store).toContain('graphHasWipRow');
+    const follow = readFileSync(
+      join(root, 'apps/desktop/src/features/graph/subjectFollow.ts'),
+      'utf8',
+    );
+    expect(follow).toContain('graphHasWipRow');
   });
 
   it('menu and WIP route Preview surfaces', () => {

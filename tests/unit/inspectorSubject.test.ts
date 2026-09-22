@@ -77,7 +77,9 @@ describe('the subject is stored, and the layout composes panes by name (#135)', 
     const store = read('apps/desktop/src/features/graph/store.ts');
     expect(store).toContain('inspectorSubject: InspectorSubject');
     expect(store).not.toContain('inspectorOid');
-    expect(store).toContain('subjectForSelection(oid, subjectPlace(), isStashOid)');
+    expect(read('apps/desktop/src/features/graph/subjectFollow.ts')).toContain(
+      'subjectForSelection(oid, subjectPlace(), isStashOid)',
+    );
   });
 
   it('gives the boot path no selection rule of its own', () => {

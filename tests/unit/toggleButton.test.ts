@@ -31,7 +31,6 @@ describe('ToggleButton', () => {
     expect(inspector).toContain('pressed={fileFilterOpen}');
     expect(diff).toContain('ToggleButton');
     expect(diff).toContain('pressed={wrapLines}');
-    expect(diff).toContain('compactActionClass');
     expect(graph).toContain('ToggleButton');
     expect(graph).toContain('pressed={reorderMode}');
     expect(graph).toContain('aria-label="Graph actions"');

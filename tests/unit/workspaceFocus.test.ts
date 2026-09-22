@@ -80,7 +80,7 @@ describe('workspace focus ownership', () => {
     expect(conflict).toContain('bg-transparent px-1 py-0');
     expect(details).toContain('break-words rounded-md px-2.5 py-2');
     expect(terminal).toContain('terminal-host h-full min-h-0 p-1.5');
-    expect(dialog).toContain('rounded-sm p-1 text-muted');
+    expect(dialog).toContain('rounded-md bg-surface-raised p-dialog-close text-muted');
     expect(misc).toContain('focus-visible:ring-1 focus-visible:ring-inset');
     expect(tabs).toContain('items-center gap-1.5 rounded-md px-1 focus-visible:outline-none');
   });

@@ -19,6 +19,14 @@ const menuHandler = readFileSync(
   join(import.meta.dir, '../../apps/desktop/src/features/menu/menuHandler.ts'),
   'utf8',
 );
+const subjectFollow = readFileSync(
+  join(import.meta.dir, '../../apps/desktop/src/features/graph/subjectFollow.ts'),
+  'utf8',
+);
+const repoSession = readFileSync(
+  join(import.meta.dir, '../../apps/desktop/src/features/repository/repoSession.ts'),
+  'utf8',
+);
 
 describe('graph initial selection', () => {
   it('selects HEAD only when no working copy stands in for an empty selection', () => {
@@ -31,8 +39,8 @@ describe('graph initial selection', () => {
   });
 
   it('selectHome prefers WIP when dirty, otherwise the first commit', () => {
-    expect(graphStore).toContain('get().select(hasWip ? null : (get().commits[0]?.oid ?? null));');
-    expect(graphStore).toContain('set({ pendingScrollIndex: 0 });');
+    expect(subjectFollow).toContain('select(hasWip ? null : (get().commits[0]?.oid ?? null));');
+    expect(subjectFollow).toContain('set({ pendingScrollIndex: 0 });');
   });
 
   it('explicit refresh returns selection to home', () => {
@@ -43,10 +51,11 @@ describe('graph initial selection', () => {
   it('cold-start tip re-homes to selectHome when first status clears provisional', () => {
     expect(repositoryStore).toContain('const wasProvisional = get().provisional;');
     expect(repositoryStore).toContain('if (wasProvisional) {');
-    expect(repositoryStore).toContain(
-      'if (selectedOid !== null && selectedOid !== info.headOid) return;',
+    expect(repositoryStore).toContain('rehomeAfterProvisional(info, useGraph.getState());');
+    expect(repoSession).toContain(
+      'if (graph.selectedOid !== null && graph.selectedOid !== info.headOid) return;',
     );
-    expect(repositoryStore).toContain('useGraph.getState().selectHome();');
+    expect(repoSession).toContain('graph.selectHome();');
     // Watcher status must not steal mid-session selection. Scope to the action body:
     // `refreshStatus:` also names the interface field, hundreds of lines earlier.
     const refreshStatus = sliceBetween(

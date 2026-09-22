@@ -42,9 +42,12 @@ describe('SearchInput / InputClearButton', () => {
     expect(search).toContain('aria-label="Clear search"');
     expect(search).toContain('border-border bg-surface');
     expect(search).toContain('shadow-sm');
-    expect(search).toContain('spellcheck="false"');
-    expect(search).toContain('autocorrect="off"');
-    expect(search).toContain('autocomplete="off"');
+    // The renderer keeps the React prop casing; HTML attribute names are not
+    // case-sensitive, so compare lowercased.
+    const searchAttrs = search.toLowerCase();
+    expect(searchAttrs).toContain('spellcheck="false"');
+    expect(searchAttrs).toContain('autocorrect="off"');
+    expect(searchAttrs).toContain('autocomplete="off"');
     expect(find).toContain('InputClearButton');
     expect(palette).toContain('InputClearButton');
     expect(palette).toContain("'pr-7' : 'pr-3'");

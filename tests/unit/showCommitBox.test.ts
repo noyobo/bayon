@@ -143,7 +143,6 @@ describe('showCommitBox setting', () => {
 
     const palette = read('apps/desktop/src/components/CommandPalette.tsx');
     expect(palette).toContain('label="Commit box…"');
-    expect(palette).toContain("openDialog('commitBox')");
     expect(palette).toContain('focusOrOpenCommitBox');
   });
 

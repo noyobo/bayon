@@ -303,7 +303,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{shown\.deletions\}[\s\S]*\+\{shown\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
+      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*−\{paint\.deletions\}[\s\S]*\+\{paint\.additions\}[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
     // One toolbar order, left to right.
     expectOrder(
@@ -381,7 +381,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(chrome).toContain("aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}");
     expect(chrome).toContain('onHoverHunk?.(hunkIndex)');
-    expect(viewer).toContain('onHoverHunk={setHoverHunk}');
+    expect(viewer).toContain('onHoverHunk: setHoverHunk');
     expect(viewer).toContain('hoverHunk');
   });
 
@@ -426,7 +426,7 @@ describe('Accessibility - Diff hunk expand bars', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/VirtualDiff.tsx'),
+      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
       'utf8',
     );
     expect(src).toContain('type="button"');
@@ -824,9 +824,10 @@ describe('Accessibility - destructive actions name the object', () => {
     expect(stashes).toContain('<ArchiveX');
     expect(stashes).not.toContain('Trash2');
 
-    const branches = read('features/repository/deleteBranches.ts');
+    const branches = read('components/deleteBranchesDialog.tsx');
     expect(branches).toContain('Delete branch');
-    expect(branches).toContain("confirmLabel: names.length === 1 ? 'Force delete'");
+    const force = read('features/repository/deleteBranches.ts');
+    expect(force).toContain("confirmLabel: names.length === 1 ? 'Force delete'");
   });
 
   it('working copy confirm names the file action', () => {
