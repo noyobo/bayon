@@ -55,7 +55,8 @@ export function Stepper({
       role="group"
       aria-label={truncated ? `${readout.slice(0, -1)} or more` : readout}
       className={cn(
-        'flex shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1',
+        // h-7 matches the icon-sm toolbar buttons it sits beside, so the pill lines up.
+        'flex h-7 shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1',
         className,
       )}
     >
@@ -71,8 +72,16 @@ export function Stepper({
           <Prev className="size-3.5" />
         </Button>
       </Hint>
-      <span className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted">
-        {readout}
+      <span
+        aria-hidden
+        className="whitespace-nowrap px-1 text-[10px] font-medium tabular-nums text-muted"
+      >
+        {noun} {/* Reserve the widest index width so neither chevron shifts on repeat clicks. */}
+        <span className="inline-block text-right" style={{ minWidth: `${String(count).length}ch` }}>
+          {index + 1}
+        </span>{' '}
+        of {count}
+        {truncated ? '+' : ''}
       </span>
       <Hint label={nextHint}>
         <Button

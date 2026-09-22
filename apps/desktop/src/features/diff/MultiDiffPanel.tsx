@@ -300,17 +300,22 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
                 )}
               </Button>
             </Hint>
-            <Separator orientation="vertical" className="mx-1 h-4" />
-            <Stepper
-              noun="File"
-              index={fileIndex}
-              count={fileCount}
-              onStep={goFile}
-              {...fileStepHints(fileIndex, fileCount)}
-            />
           </Fragment>
         )}
-        <div className="ml-auto flex items-center">
+        {/* File stepper pins to the right, next to Close — a fixed edge for repeat clicks. */}
+        <div className="ml-auto flex items-center gap-2">
+          {!loading && !error && fileCount > 0 && (
+            <Fragment>
+              <Stepper
+                noun="File"
+                index={fileIndex}
+                count={fileCount}
+                onStep={goFile}
+                {...fileStepHints(fileIndex, fileCount)}
+              />
+              <Separator orientation="vertical" className="mx-1 h-4" />
+            </Fragment>
+          )}
           <PaneCloseButton onClose={closeMultiDiff} label="Close multi-diff" />
         </div>
       </PaneHeader>

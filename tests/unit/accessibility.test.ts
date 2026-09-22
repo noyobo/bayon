@@ -309,16 +309,20 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(src).toMatch(
       /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
-    // One toolbar order, left to right. The reading options now ride in a shared
-    // strip, so DiffPanel shows that block then its own file-scoped controls.
+    // One toolbar order, left to right. Reading options ride the shared strip first,
+    // then this view's tools; file/change navigation pins to the right next to Close —
+    // a fixed edge, so a repeat click never loses the step button when a hunk-less file
+    // drops the change-nav or the file name changes length.
     expectOrder(
       src,
       '<DiffOptionsToolbar',
-      '<Separator',
       'aria-label="Toggle whole file view"',
       'aria-label="File history"',
       'aria-label="Blame"',
-      'aria-label="Close diff"',
+      'aria-label="Previous change"',
+      'aria-label="Next change"',
+      '<Stepper',
+      'label="Close diff"',
       '<FileLabel',
       '<DiffSideBadge',
       '<DiffFileSize',

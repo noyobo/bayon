@@ -348,6 +348,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     return target.staged ?? false;
   };
 
+  const hasFileStep = siblings.length > 1 && fileIndex >= 0;
+  const hasChangeNav = blocks.length > 0;
+
   return (
     <section className="flex h-full flex-col bg-transparent" aria-label={`Diff for ${target.path}`}>
       <PaneHeader>
@@ -396,56 +399,57 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             <UserRoundSearch className="size-3.5" />
           </Button>
         </Hint>
-        {blocks.length > 0 && (
-          <Fragment>
-            <Separator orientation="vertical" className="mx-1 h-4" />
-            <Hint
-              label={
-                !canPrevChange ? (
-                  'At the first change'
-                ) : (
-                  <span className="flex items-center gap-1">
-                    Previous change <Kbd>P</Kbd>
-                  </span>
-                )
-              }
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Previous change"
-                disabled={!canPrevChange}
-                onClick={() => jumpChange(-1)}
+        {/* Navigation pins to the right, next to Close: a fixed edge so repeat clicks
+            never lose the button. Change-nav sits left of the file stepper, so a file
+            with no hunks only trims the left of this cluster, never the anchored steps. */}
+        <div className="ml-auto flex items-center gap-2">
+          {hasChangeNav && (
+            <Fragment>
+              <Hint
+                label={
+                  !canPrevChange ? (
+                    'At the first change'
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      Previous change <Kbd>P</Kbd>
+                    </span>
+                  )
+                }
               >
-                <ChevronUp className="size-4" />
-              </Button>
-            </Hint>
-            <Hint
-              label={
-                !canNextChange ? (
-                  'At the last change'
-                ) : (
-                  <span className="flex items-center gap-1">
-                    Next change <Kbd>N</Kbd>
-                  </span>
-                )
-              }
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Next change"
-                disabled={!canNextChange}
-                onClick={() => jumpChange(1)}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Previous change"
+                  disabled={!canPrevChange}
+                  onClick={() => jumpChange(-1)}
+                >
+                  <ChevronUp className="size-4" />
+                </Button>
+              </Hint>
+              <Hint
+                label={
+                  !canNextChange ? (
+                    'At the last change'
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      Next change <Kbd>N</Kbd>
+                    </span>
+                  )
+                }
               >
-                <ChevronDown className="size-4" />
-              </Button>
-            </Hint>
-          </Fragment>
-        )}
-        {siblings.length > 1 && fileIndex >= 0 && (
-          <Fragment>
-            <Separator orientation="vertical" className="mx-1 h-4" />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Next change"
+                  disabled={!canNextChange}
+                  onClick={() => jumpChange(1)}
+                >
+                  <ChevronDown className="size-4" />
+                </Button>
+              </Hint>
+            </Fragment>
+          )}
+          {hasFileStep && (
             <Stepper
               noun="File"
               index={fileIndex}
@@ -453,9 +457,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               onStep={goFile}
               {...fileStepHints(fileIndex, siblings.length)}
             />
-          </Fragment>
-        )}
-        <div className="ml-auto flex items-center gap-2">
+          )}
+          {(hasChangeNav || hasFileStep) && (
+            <Separator orientation="vertical" className="mx-1 h-4" />
+          )}
           <PaneCloseButton
             onClose={closeCenterDiff}
             label="Close diff"

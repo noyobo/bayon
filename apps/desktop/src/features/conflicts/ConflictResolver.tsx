@@ -19,6 +19,7 @@ import {
   Hint,
   Kbd,
   Logo,
+  Separator,
   Spinner,
   Stepper,
 } from '@bayon/design-system';
@@ -1430,17 +1431,6 @@ export function ConflictResolver({
             </PathTip>
           </p>
         </div>
-        {conflicts.length > 1 && fileIndex >= 0 && (
-          <Stepper
-            noun="File"
-            index={fileIndex}
-            count={conflicts.length}
-            wrap
-            prevHint="Previous conflicted file"
-            nextHint="Next conflicted file"
-            onStep={(delta: 1 | -1) => void switchFile(delta)}
-          />
-        )}
         {total > 0 && (
           <div
             className="flex shrink-0 items-center gap-2"
@@ -1465,7 +1455,23 @@ export function ConflictResolver({
             </span>
           </div>
         )}
+        {/* File stepper pins to the right, next to Mark resolved — a fixed edge, so the
+            file-name length in the title never shifts the steps under a repeat click. */}
         <div className="ml-auto flex items-center gap-2">
+          {conflicts.length > 1 && fileIndex >= 0 && (
+            <>
+              <Stepper
+                noun="File"
+                index={fileIndex}
+                count={conflicts.length}
+                wrap
+                prevHint="Previous conflicted file"
+                nextHint="Next conflicted file"
+                onStep={(delta: 1 | -1) => void switchFile(delta)}
+              />
+              <Separator orientation="vertical" className="mx-1 h-4" />
+            </>
+          )}
           <Hint
             label={
               manualHasMarkers || (manualText === null && blockEditsHaveMarkers) ? (
