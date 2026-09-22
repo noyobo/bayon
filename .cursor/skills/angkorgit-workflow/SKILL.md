@@ -221,9 +221,18 @@ E2E must hit a **production** build on `:1420` (`docs/E2E-TESTING.md`). Rspack l
 
 ## Commits
 
-English. `<type>: <description> (#N)` when there is a ticket (`feat` `fix` `refactor` `style` `test` `docs` `chore`). Ticketed `feat` / `fix` without `(#N)` means the ticket is missing. Unpushed corrections omit `(#N)` and rewrite the local commit.
+**Do not read `git log` to re-derive the style — it is here.**
 
-`UPSTREAM_CHECKOUT` commits: **no** `Co-authored-by:` / `Generated with` / `🤖` (upstream CI rejects them). See [docs/Upstream.md](../../../docs/Upstream.md).
+English. `<type>: <description> (#N)` when there is a ticket (`feat` `fix` `refactor` `style` `test` `docs` `chore`; scope optional, e.g. `feat(design-system):`). Ticketed `feat` / `fix` without `(#N)` means the ticket is missing. Unpushed corrections omit `(#N)` and rewrite the local commit.
+
+Style (matches the repo log; no need to check):
+
+- Subject lowercase after the colon, ≤ ~72 chars, no trailing period. Descriptive, not just "add X" — say what it does (`refactor: one Stepper for every previous / next control`).
+- Body optional; add it for non-trivial changes. Wrap ~72, say **why** + what collapsed; bullets for multi-part diffs.
+- **No trailers in the commit message** — no `Co-authored-by:`, `Generated with`, or `🤖`. (Co-authored-by belongs only in a new issue's body, not commits.)
+- The pre-commit hook (husky → lint-staged → biome) auto-formats and re-stages, so the commit already holds the formatted bytes. `-F -` heredoc is fine.
+
+`UPSTREAM_CHECKOUT` commits: same trailer ban, enforced by upstream CI. See [docs/Upstream.md](../../../docs/Upstream.md).
 
 ## Git remote (hard)
 
