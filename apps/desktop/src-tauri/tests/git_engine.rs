@@ -1833,6 +1833,121 @@ fn rebase_linearizes_history() {
     assert!(repo.dir.join("feature.txt").exists());
 }
 
+// Outcome matrices: enumerate the whole OpOutcome.status space of each pausable
+// op so no state goes unhandled or mislabeled. Behavior detail stays in the
+// focused tests above; a new status, or a real merge/rebase reported as the wrong
+// one, turns these red before a user meets it.
+
+#[test]
+fn merge_outcome_matrix_covers_every_status() {
+    let cases: &[(&str, fn(&TempRepo))] = &[
+        // feature has nothing master lacks.
+        ("up_to_date", |repo| {
+            core::branch_create(repo.path(), "feature", None, false).unwrap();
+        }),
+        // feature is linearly ahead; master has not moved.
+        ("fast_forward", |repo| {
+            core::branch_create(repo.path(), "feature", None, true).unwrap();
+            repo.write("b.txt", "feature\n");
+            commit_all(repo, "feature work");
+            core::checkout_branch(repo.path(), "master").unwrap();
+        }),
+        // both sides advanced on different files -> a real merge.
+        ("ok", |repo| {
+            core::branch_create(repo.path(), "feature", None, true).unwrap();
+            repo.write("b.txt", "feature\n");
+            commit_all(repo, "feature work");
+            core::checkout_branch(repo.path(), "master").unwrap();
+            repo.write("c.txt", "master\n");
+            commit_all(repo, "master work");
+        }),
+        // both sides changed the same file.
+        ("conflicts", |repo| {
+            core::branch_create(repo.path(), "feature", None, true).unwrap();
+            repo.write("a.txt", "feature change\n");
+            commit_all(repo, "feature");
+            core::checkout_branch(repo.path(), "master").unwrap();
+            repo.write("a.txt", "master change\n");
+            commit_all(repo, "master");
+        }),
+    ];
+    for (expected, setup) in cases {
+        let repo = TempRepo::new();
+        repo.write("a.txt", "base\n");
+        commit_all(&repo, "base");
+        setup(&repo);
+        let outcome = core::merge(repo.path(), "feature", false, false).unwrap();
+        assert_eq!(&outcome.status, expected, "merge feature into master ({expected})");
+    }
+}
+
+#[test]
+fn rebase_outcome_matrix_covers_every_status() {
+    // rebase() has no `up_to_date` branch — a no-op rebase still reports `ok`
+    // ("Rebased onto …"), unlike merge. Its whole space is {ok, conflicts}.
+    let cases: &[(&str, fn(&TempRepo))] = &[
+        // master advanced on a different file -> replay cleanly.
+        ("ok", |repo| {
+            core::branch_create(repo.path(), "feature", None, true).unwrap();
+            repo.write("f.txt", "feature\n");
+            commit_all(repo, "feature work");
+            core::checkout_branch(repo.path(), "master").unwrap();
+            repo.write("m.txt", "master\n");
+            commit_all(repo, "master work");
+            core::checkout_branch(repo.path(), "feature").unwrap();
+        }),
+        // both changed the same file -> replay conflicts.
+        ("conflicts", |repo| {
+            core::branch_create(repo.path(), "feature", None, true).unwrap();
+            repo.write("a.txt", "feature\n");
+            commit_all(repo, "feature");
+            core::checkout_branch(repo.path(), "master").unwrap();
+            repo.write("a.txt", "master\n");
+            commit_all(repo, "master");
+            core::checkout_branch(repo.path(), "feature").unwrap();
+        }),
+    ];
+    for (expected, setup) in cases {
+        let repo = TempRepo::new();
+        repo.write("a.txt", "base\n");
+        commit_all(&repo, "base");
+        setup(&repo);
+        let outcome = core::rebase(repo.path(), "master").unwrap();
+        assert_eq!(&outcome.status, expected, "rebase feature onto master ({expected})");
+    }
+}
+
+#[test]
+fn cherry_pick_outcome_matrix_covers_every_status() {
+    // ok: the picked commit applies cleanly onto master.
+    let clean = TempRepo::new();
+    clean.write("a.txt", "base\n");
+    commit_all(&clean, "base");
+    core::branch_create(clean.path(), "source", None, true).unwrap();
+    clean.write("picked.txt", "cherry\n");
+    let picked = commit_all(&clean, "add picked file");
+    core::checkout_branch(clean.path(), "master").unwrap();
+    assert_eq!(
+        core::cherry_pick(clean.path(), &picked, false).unwrap().status,
+        "ok"
+    );
+
+    // conflicts: the picked commit touches a line master also changed.
+    let clash = TempRepo::new();
+    clash.write("a.txt", "base\n");
+    commit_all(&clash, "base");
+    core::branch_create(clash.path(), "source", None, true).unwrap();
+    clash.write("a.txt", "source change\n");
+    let picked = commit_all(&clash, "source change");
+    core::checkout_branch(clash.path(), "master").unwrap();
+    clash.write("a.txt", "master change\n");
+    commit_all(&clash, "master change");
+    assert_eq!(
+        core::cherry_pick(clash.path(), &picked, false).unwrap().status,
+        "conflicts"
+    );
+}
+
 #[test]
 fn interoperates_with_git_cli() {
     let repo = TempRepo::new();
@@ -3350,6 +3465,98 @@ fn pull_respects_pull_ff_only_config() {
 
     let err = core::pull(local.path(), "origin", false).unwrap_err();
     assert!(err.to_string().contains("Cannot fast-forward"));
+}
+
+// Build a local repo pushed to a fresh bare origin, upstream tracking set.
+fn local_with_origin() -> (TempRepo, TempRepo) {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+    let remote = TempRepo::bare_clone(&local);
+    git()
+        .args(["remote", "add", "origin", remote.path()])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+    git()
+        .args(["push", "-u", "origin", "master"])
+        .current_dir(&local.dir)
+        .output()
+        .unwrap();
+    (local, remote)
+}
+
+// Advance origin by committing `content` to `file` from a throwaway clone.
+fn advance_origin(remote: &TempRepo, file: &str, content: &str, msg: &str) {
+    let other = TempRepo::new();
+    std::fs::remove_dir_all(&other.dir).unwrap();
+    git()
+        .args(["clone", remote.path(), other.path()])
+        .output()
+        .unwrap();
+    other.write(file, content);
+    git().args(["-C", other.path(), "add", "."]).output().unwrap();
+    git()
+        .args(["-C", other.path(), "commit", "-m", msg])
+        .output()
+        .unwrap();
+    git().args(["-C", other.path(), "push"]).output().unwrap();
+}
+
+#[test]
+fn fetch_outcome_matrix_covers_every_status() {
+    // Nothing new on origin -> up_to_date.
+    let (local, _remote) = local_with_origin();
+    assert_eq!(
+        core::fetch(local.path(), "origin", false, false).unwrap().status,
+        "up_to_date"
+    );
+
+    // Origin advanced -> ok (fast-forwarded the tracking branch).
+    let (local, remote) = local_with_origin();
+    advance_origin(&remote, "remote.txt", "remote\n", "remote work");
+    assert_eq!(
+        core::fetch(local.path(), "origin", false, false).unwrap().status,
+        "ok"
+    );
+}
+
+#[test]
+fn pull_outcome_matrix_covers_every_status() {
+    // up_to_date: nothing new to integrate.
+    let (local, _remote) = local_with_origin();
+    assert_eq!(
+        core::pull(local.path(), "origin", false).unwrap().status,
+        "up_to_date"
+    );
+
+    // fast_forward: origin ahead, local unchanged.
+    let (local, remote) = local_with_origin();
+    advance_origin(&remote, "remote.txt", "remote\n", "remote work");
+    assert_eq!(
+        core::pull(local.path(), "origin", false).unwrap().status,
+        "fast_forward"
+    );
+
+    // ok: both advanced on different files -> a real merge integrates cleanly.
+    let (local, remote) = local_with_origin();
+    advance_origin(&remote, "remote.txt", "remote\n", "remote work");
+    local.write("local.txt", "local\n");
+    commit_all(&local, "local");
+    assert_eq!(
+        core::pull(local.path(), "origin", false).unwrap().status,
+        "ok"
+    );
+
+    // conflicts: both changed the same file.
+    let (local, remote) = local_with_origin();
+    advance_origin(&remote, "a.txt", "remote change\n", "remote edit");
+    local.write("a.txt", "local change\n");
+    commit_all(&local, "local edit");
+    assert_eq!(
+        core::pull(local.path(), "origin", false).unwrap().status,
+        "conflicts"
+    );
 }
 
 #[test]

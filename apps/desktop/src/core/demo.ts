@@ -635,6 +635,11 @@ const DEMO_SYNTAX_STATUS_SEED: FileStatus[] = [
 export function demoRefState(path: string, name: string): { ahead: number; behind: number } {
   const override = demoWorld(path).divergence.get(name);
   if (override) return override;
+  // A force-synced repo is fully in sync with origin. Honor that here — the shared
+  // source of truth — so Push / Pull / rewrite-detection agree with demoStatusAt
+  // instead of falling back to a branch seed that reads as diverged (a "clean"
+  // repo must not reject a push).
+  if (isDemoForceSynced(path)) return { ahead: 0, behind: 0 };
   const b = demoBranches.find((x) => !x.isRemote && x.name === name);
   return { ahead: b?.ahead ?? 0, behind: b?.behind ?? 0 };
 }

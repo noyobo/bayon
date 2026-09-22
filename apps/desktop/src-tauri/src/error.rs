@@ -170,16 +170,41 @@ mod tests {
     }
 
     #[test]
-    fn non_fast_forward_pushes_explain_force_vs_pull() {
-        let error = AppError::Git(git2::Error::new(
-            git2::ErrorCode::NotFastForward,
-            git2::ErrorClass::Reference,
-            "cannot push non-fastforwardable reference",
-        ));
-        assert_eq!(error.code(), "non_fast_forward");
-        assert!(error.message().contains("Force push"));
-        assert!(error.message().contains("Pull (rebase)"));
-        assert!(!error.message().contains("non-fastforwardable"));
+    fn recovery_worthy_git_codes_get_actionable_messages_not_raw_libgit2() {
+        // Enumerate every git failure the UI must *guide*, not dump. A new recovery
+        // path adds a row; a code that falls through message() to the raw libgit2
+        // string turns this red before a user ever sees `class=… (n); code=… (m)`.
+        // This is the guard the NotFastForward leak was missing.
+        struct Case {
+            code: git2::ErrorCode,
+            class: git2::ErrorClass,
+            expected_code: &'static str,
+            must_say: &'static [&'static str],
+        }
+        let raw = "cannot push non-fastforwardable reference";
+        let cases = [Case {
+            code: git2::ErrorCode::NotFastForward,
+            class: git2::ErrorClass::Reference,
+            expected_code: "non_fast_forward",
+            must_say: &["Force push", "Pull (rebase)"],
+        }];
+        for case in cases {
+            let error = AppError::Git(git2::Error::new(case.code, case.class, raw));
+            assert_eq!(error.code(), case.expected_code, "code() for {:?}", case.code);
+            let message = error.message();
+            for phrase in case.must_say {
+                assert!(
+                    message.contains(phrase),
+                    "{:?} message must guide the user with {phrase:?}, got: {message}",
+                    case.code
+                );
+            }
+            assert!(
+                !message.contains(raw),
+                "{:?} leaked the raw libgit2 message: {message}",
+                case.code
+            );
+        }
     }
 
     #[test]
