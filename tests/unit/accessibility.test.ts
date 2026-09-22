@@ -582,7 +582,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       'utf8',
     );
     expect(working).toContain('StickyListHeader');
-    expect(working).toContain('stickyListScrollPt()');
+    expect(working).toContain('stickyListScrollPt(grouped)');
     expect(working).toContain('Changes {countLabel(changedFiles.length, files.length)}');
     expect(working).not.toContain('Staged {countLabel');
   });

@@ -61,9 +61,16 @@ describe('MultiDiff', () => {
     expect(panel).toContain("combo: '['");
     expect(panel).toContain("combo: ']'");
     expect(panel).toContain('animate-locate');
-    expect(panel).toContain('DiffViewToggle');
-    expect(panel).toContain('Toggle word diff');
-    expect(panel).toContain('Toggle line wrapping');
+    // The view/word/wrap controls live in the shared DiffOptionsToolbar now, so
+    // the single-file and multi-file toolbars cannot drift apart.
+    expect(panel).toContain('<DiffOptionsToolbar');
+    const optionsToolbar = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/DiffOptionsToolbar.tsx'),
+      'utf8',
+    );
+    expect(optionsToolbar).toContain('DiffViewToggle');
+    expect(optionsToolbar).toContain('Toggle word diff');
+    expect(optionsToolbar).toContain('Toggle line wrapping');
     expect(panel).toContain('Collapse all');
     expect(panel).toContain('Expand all');
     expect(panel).toContain('flex min-h-0 flex-1 flex-col gap-island overflow-y-auto');

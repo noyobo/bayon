@@ -37,7 +37,12 @@ describe('resize Separators (#84)', () => {
     for (const file of files) {
       const src = read(file);
       expect(src).toContain('ResizeSeparator');
-      expect(src).not.toMatch(/from 'react-resizable-panels'[\s\S]*\bSeparator\b/);
+      // Only the panel-library Separator is banned here; the design-system
+      // Separator (a visual divider) is fine, so match Separator inside the
+      // react-resizable-panels import braces, not anywhere after them.
+      expect(src).not.toMatch(
+        /import\s*\{[^}]*\bSeparator\b[^}]*\}\s*from 'react-resizable-panels'/,
+      );
       const tags = [...src.matchAll(/<ResizeSeparator\b[^>]*>/g)].map((m) => m[0]);
       expect(tags.length).toBeGreaterThan(0);
       for (const tag of tags) {
