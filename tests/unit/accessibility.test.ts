@@ -206,7 +206,17 @@ describe('Accessibility - workspace layouts', () => {
     expect(toolbar).not.toContain('flex h-12');
     expect(layout).toContain('id="graph" label="Commit graph"');
     expect(layout).toContain('id="inspector" label="Inspector"');
-    expect(layout).toContain("dockEmpty ? 'bg-transparent shadow-none'");
+    expect(layout).toContain('has-[[data-dock-ready]]:bg-island');
+    expect(layout).toContain('has-[[data-dock-ready]]:shadow-island');
+    expect(layout).not.toContain("dockEmpty ? 'bg-transparent shadow-none'");
+    const diffPanel = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
+      'utf8',
+    );
+    expect(diffPanel).toContain(
+      'if (loading && !paint && !loadError) return <div className="h-full" />',
+    );
+    expect(diffPanel).toContain('data-dock-ready');
     expect(layout).toContain('id="terminal" label="Terminal"');
     expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');

@@ -385,8 +385,16 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const hasFileStep = siblings.length > 1 && fileIndex >= 0;
   const hasChangeNav = blocks.length > 0;
 
+  // Hold the island transparent until this commit has a diff, an error, or a
+  // settled empty. Switching files keeps the previous paint, so the plate stays.
+  if (loading && !paint && !loadError) return <div className="h-full" />;
+
   return (
-    <section className="flex h-full flex-col bg-transparent" aria-label={`Diff for ${target.path}`}>
+    <section
+      data-dock-ready
+      className="flex h-full flex-col bg-transparent"
+      aria-label={`Diff for ${target.path}`}
+    >
       <PaneHeader>
         <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
         <Separator orientation="vertical" className="mx-1 h-4" />

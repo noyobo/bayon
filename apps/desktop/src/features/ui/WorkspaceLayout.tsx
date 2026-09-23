@@ -113,6 +113,15 @@ function Island({
   );
 }
 
+/** Plate marker. The island fill turns on only once this is in the tree. */
+function DockReady({ children }: { children: ReactNode }) {
+  return (
+    <div data-dock-ready className="h-full min-h-0">
+      {children}
+    </div>
+  );
+}
+
 function FileViewHost({
   fileView,
   browserView,
@@ -131,30 +140,39 @@ function FileViewHost({
   if (browserView)
     return (
       <Suspense fallback={<PaneFallback />}>
-        <BrowserView target={browserView} />
+        <DockReady>
+          <BrowserView target={browserView} />
+        </DockReady>
       </Suspense>
     );
   if (multiDiff)
     return (
       <Suspense fallback={<PaneFallback />}>
-        <MultiDiffPanel oid={multiDiff.oid} />
+        <DockReady>
+          <MultiDiffPanel oid={multiDiff.oid} />
+        </DockReady>
       </Suspense>
     );
   if (fileView?.kind === 'history')
     return (
       <Suspense fallback={<PaneFallback />}>
-        <FileHistoryPanel file={fileView.target.path} />
+        <DockReady>
+          <FileHistoryPanel file={fileView.target.path} />
+        </DockReady>
       </Suspense>
     );
   if (fileView?.kind === 'blame')
     return (
       <Suspense fallback={<PaneFallback />}>
-        <BlamePanel target={fileView.target} />
+        <DockReady>
+          <BlamePanel target={fileView.target} />
+        </DockReady>
       </Suspense>
     );
   if (fileView)
     // The dock stays full height while the chunk arrives. A null fallback
     // collapsed the empty state, then the diff grew in afterwards.
+    // DiffPanel sets data-dock-ready once it has something to paint.
     return (
       <Suspense fallback={<div className="h-full" />}>
         <DiffPanel target={fileView.target} />
@@ -303,12 +321,16 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     />
   );
 
-  const dockEmpty = !browserView && !multiDiff && !fileView;
   const fileDock = (
     <Island
       id="file-view"
       label="File view"
-      className={dockEmpty ? 'bg-transparent shadow-none' : undefined}
+      // Fill arrives with the content. A plate on an empty suspense fallback
+      // was a solid block, then the diff.
+      className={cn(
+        'bg-transparent shadow-none',
+        'has-[[data-dock-ready]]:bg-island has-[[data-dock-ready]]:shadow-island',
+      )}
     >
       <FileViewHost
         fileView={fileView}
