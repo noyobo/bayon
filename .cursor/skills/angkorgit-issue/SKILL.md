@@ -9,9 +9,11 @@ description: >-
 
 # Bayon issue
 
-Upstream is always [cheat2001/angkorgit](https://github.com/cheat2001/angkorgit) (`--repo cheat2001/angkorgit`). `noyobo/angkorgit` is still the GitHub fork. This repo is the renamed product (`noyobo/bayon`). The fork checkout path is `UPSTREAM_CHECKOUT` in `.env.local` — not this repo's `upstream-main`.
+Upstream is always `cheat2001/angkorgit` (`--repo cheat2001/angkorgit`). `noyobo/angkorgit` is still the GitHub fork. This repo is the renamed product (`noyobo/bayon`). The fork checkout path is `UPSTREAM_CHECKOUT` in `.env.local` — not this repo's `upstream-main`.
 
-On **this** fork ([noyobo/bayon](https://github.com/noyobo/bayon)), tracker issues that should eventually sync or be filed upstream carry the **`upstream`** label (see `angkorgit-workflow`). Intentional fork-only work uses **`fork`**. This skill only files the **upstream** discussion.
+On **this** fork (`noyobo/bayon`), tracker issues that should eventually sync or be filed upstream carry the **`upstream`** label (see `angkorgit-workflow`). Intentional fork-only work uses **`fork`**. This skill only files the **upstream** discussion.
+
+The this-repo record (if any) still follows `no-upstream-links`: no foreign URLs in `noyobo/bayon` issues / PRs / comments.
 
 File a **discussion**, not a feature demand. We already did the homework.
 The owner should be able to reply with a direction, not decode our fork.

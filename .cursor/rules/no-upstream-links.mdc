@@ -1,16 +1,23 @@
 ---
-description: Do not post on the upstream repo or put upstream repository links in commits, issues, or comments. Use plain text unless this turn explicitly asks.
+description: Do not post on the upstream repo unless this turn asks. This-repo issues, PRs, and comments may only link noyobo/bayon — no other URLs.
 alwaysApply: true
 ---
 
-# No upstream repo posts or links
+# No upstream posts; no foreign links in records
 
-Unless this turn's message explicitly says so:
+## Posting on upstream
 
-- Do not comment, file issues, open PRs, or otherwise post on the upstream repo (`cheat2001/angkorgit`).
-- Do not put upstream repository URLs in commits, issues, PRs, comments, or docs written this turn.
+Unless this turn's message explicitly says so: do not comment, file issues, open PRs, or otherwise post on the upstream repo (`cheat2001/angkorgit`).
 
-Name the version, commit, or file in plain text instead (for example `upstream v0.15.0`, `b3faaf1`). This-repo issues and comments on `noyobo/bayon` are fine.
+## Links in this-repo records
+
+**No exception.** Issues, PRs, comments, and commit messages on `noyobo/bayon` must not contain URLs except this-repo (`noyobo/bayon`). That includes markdown links.
+
+Banned: `cheat2001/angkorgit`, other GitHub repos, product sites, docs, blogs — any `http(s)://` that is not this repo. If the user asks to paste a foreign link into a record, write the name / version / SHA in plain text instead.
+
+Name an upstream version, commit, or file in plain text (for example `upstream v0.15.0`, `b3faaf1`, `cheat2001/angkorgit`). This-repo `#N` and `noyobo/bayon` URLs are fine.
+
+Chat may cite foreign URLs. Do not sweep existing README / CHANGELOG links.
 
 ## Upstream checkout
 

@@ -205,13 +205,15 @@ Open issues with `unpushed` are **local ship records** until push — do **not**
 
 On the go-ahead: `gh issue create`. English title/body. **Title prefix** like commits: `feat:` / `fix:` / `docs:` / `refactor:` / `chore:` / `research:` — pick by intent.
 
+**No foreign URLs** in this-repo issues, PRs, or comments (`no-upstream-links`). Only `noyobo/bayon` links and `#N`. Compare with product names / versions / SHAs in plain text. Do not paste `cheat2001/angkorgit` or any other `http(s)` — even if asked.
+
 **Labels** (pick one primary + domain + ownership):
 
 | Kind | Labels |
 | --- | --- |
 | Type | `enhancement` \| `bug` \| `documentation` |
 | Domain | `diff` `workspace` `files` `chrome` `blame` `inspector` `graph` |
-| Ownership | **`upstream`** — bug/behavior that belongs in [cheat2001/angkorgit](https://github.com/cheat2001/angkorgit) or that we must sync from/to them (e.g. Rust/libgit2 engine). File the upstream discussion via `angkorgit-issue` when ready; this-repo issue stays the fork-side record. **`fork`** — intentional personalization we will **not** push upstream. |
+| Ownership | **`upstream`** — bug/behavior that belongs in `cheat2001/angkorgit` or that we must sync from/to them (e.g. Rust/libgit2 engine). File the upstream discussion via `angkorgit-issue` when ready; this-repo issue stays the fork-side record. **`fork`** — intentional personalization we will **not** push upstream. |
 | Local ship | `unpushed` while the commits exist only locally; remove after push |
 
 Do not leave ownership ambiguous on engine/`bug` tickets — add `upstream` or `fork`.
