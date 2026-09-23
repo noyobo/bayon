@@ -24,6 +24,8 @@ const getGitHash = () => {
 
 const isDev = process.env.NODE_ENV !== 'production';
 const isCi = Boolean(process.env.CI);
+/** `make start` sets RSPACK_HOT=0 — keep liveReload, drop Fast Refresh. */
+const hmr = isDev && !isCi && process.env.RSPACK_HOT !== '0';
 
 export default defineConfig({
   // `[contenthash]` is undefined on lazy-compilation proxy chunks
@@ -92,7 +94,7 @@ export default defineConfig({
                   react: {
                     runtime: 'automatic',
                     development: isDev,
-                    refresh: isDev && !isCi,
+                    refresh: hmr,
                   },
                   // Auto-memoize components/hooks — prefer plain functions over
                   // hand-rolled useCallback / useMemo / React.memo in app code.
@@ -121,7 +123,7 @@ export default defineConfig({
       ],
     }),
     !isDev && new rspack.CssExtractRspackPlugin({ filename: '[name].[contenthash].css' }),
-    isDev && !isCi && new ReactRefreshRspackPlugin(),
+    hmr && new ReactRefreshRspackPlugin(),
     new rspack.DefinePlugin({
       __GIT_HASH__: JSON.stringify(getGitHash()),
       'process.env.VITE_DEV': JSON.stringify(isDev ? 'true' : 'false'),
@@ -133,7 +135,7 @@ export default defineConfig({
   ].filter(Boolean),
   devServer: {
     port: Number(process.env.PORT) || 1420,
-    hot: isDev && !isCi,
+    hot: hmr,
     liveReload: isDev && !isCi,
     historyApiFallback: true,
     client: {
