@@ -93,6 +93,14 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Dialogs open in the center.** Tailwind 4's `translate` utilities no longer share a property with the entrance keyframe, so Settings and other dialogs no longer appear at the top-left and then jump.
+
+- **Dialogs close with the same fade.** Settings and other dialogs scale out and the scrim fades; the node stays until that animation ends.
+
+- **Right-click menus scale open and closed from the pointer.** They use the same dialog motion; the node stays until the close animation ends.
+
+- **Command palette and the other Alfred panels animate in and out.** ⌘K, branch switch, Go to Panel, and the manage panels share the dialog scale and scrim fade. The node stays until the close animation ends.
+
 - **Push no longer reports success when the server rejects a ref.** libgit2 can return Ok while refusing a tag or branch (already exists, non-fast-forward). Push / push tag / delete remote ref now collect per-ref status and surface a git-style `! [rejected] …` error instead of toasting "Pushed … to …" (#155).
 
 - **Diff drag selection past the scroller edge.** Dragging below (or above) a diff while it

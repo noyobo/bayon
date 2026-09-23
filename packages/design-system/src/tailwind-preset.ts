@@ -36,7 +36,18 @@ const preset: Partial<Config> = {
         faint: 'hsl(var(--faint-foreground) / <alpha-value>)',
         primary: {
           DEFAULT: 'hsl(var(--primary) / <alpha-value>)',
-          foreground: 'hsl(var(--primary-foreground) / <alpha-value>)',
+          foreground: {
+            DEFAULT: 'hsl(var(--primary-foreground) / <alpha-value>)',
+            90: 'hsl(var(--primary-foreground-90) / <alpha-value>)',
+            80: 'hsl(var(--primary-foreground-80) / <alpha-value>)',
+            70: 'hsl(var(--primary-foreground-70) / <alpha-value>)',
+            60: 'hsl(var(--primary-foreground-60) / <alpha-value>)',
+            50: 'hsl(var(--primary-foreground-50) / <alpha-value>)',
+            40: 'hsl(var(--primary-foreground-40) / <alpha-value>)',
+            30: 'hsl(var(--primary-foreground-30) / <alpha-value>)',
+            20: 'hsl(var(--primary-foreground-20) / <alpha-value>)',
+            10: 'hsl(var(--primary-foreground-10) / <alpha-value>)',
+          },
         },
         danger: {
           DEFAULT: 'hsl(var(--danger) / <alpha-value>)',
@@ -103,6 +114,7 @@ const preset: Partial<Config> = {
       },
       backdropBlur: {
         dialog: 'var(--dialog-blur)',
+        popup: 'var(--popup-blur)',
       },
       zIndex: {
         dialog: 'var(--dialog-z)',
@@ -139,9 +151,20 @@ const preset: Partial<Config> = {
           from: { opacity: '0', transform: 'translateY(4px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        // `translate-*` is the CSS `translate` property in Tailwind 4. A keyframe
+        // `transform: translate()` stacks on it, so a centered dialog paints at the
+        // top-left until the animation ends. Scale only; centering stays on the class.
         'dialog-in': {
-          from: { opacity: '0', transform: 'translate(-50%, -49%) scale(0.97)' },
-          to: { opacity: '1', transform: 'translate(-50%, -50%) scale(1)' },
+          from: { opacity: '0', scale: '0.97' },
+          to: { opacity: '1', scale: '1' },
+        },
+        'dialog-out': {
+          from: { opacity: '1', scale: '1' },
+          to: { opacity: '0', scale: '0.97' },
+        },
+        'fade-out': {
+          from: { opacity: '1' },
+          to: { opacity: '0' },
         },
       },
       animation: {
@@ -150,6 +173,8 @@ const preset: Partial<Config> = {
         'fade-in': 'fade-in 150ms ease-out',
         'slide-up': 'slide-up 180ms cubic-bezier(0.16, 1, 0.3, 1)',
         'dialog-in': 'dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'dialog-out': 'dialog-out 150ms cubic-bezier(0.4, 0, 1, 1) forwards',
+        'fade-out': 'fade-out 150ms ease-in forwards',
       },
     },
   },

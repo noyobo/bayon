@@ -109,6 +109,24 @@ describe('dialog form contract', () => {
     }
   });
 
+  it('dialog-in scales in place and does not restack translate', () => {
+    const preset = read('packages/design-system/src/tailwind-preset.ts');
+    const dialog = preset.slice(
+      preset.indexOf("'dialog-in': {"),
+      preset.indexOf("'dialog-in': {") + 280,
+    );
+    expect(dialog).toContain("scale: '0.97'");
+    expect(dialog).not.toContain('transform:');
+    const shell = read('packages/design-system/src/components/Dialog.tsx');
+    expect(shell).toContain('-translate-x-1/2 -translate-y-1/2');
+    expect(shell).toContain('export const dialogMotionClass');
+    expect(shell).toContain('data-[state=closed]:animate-dialog-out');
+    expect(shell).toContain('export const dialogScrimClass');
+    expect(shell).toContain('data-[state=closed]:animate-fade-out');
+    expect(shell).toContain('className={dialogScrimClass}');
+    expect(preset).toContain("'dialog-out':");
+  });
+
   it('Settings uses chrome=custom; CreatePr Cancel is ghost', () => {
     expect(read('apps/desktop/src/features/settings/SettingsDialog.tsx')).toContain(
       'chrome="custom"',

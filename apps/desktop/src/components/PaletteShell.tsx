@@ -1,4 +1,10 @@
-import { cn, InputClearButton, Kbd } from '@bayon/design-system';
+import {
+  cn,
+  dialogMotionClass,
+  dialogScrimClass,
+  InputClearButton,
+  Kbd,
+} from '@bayon/design-system';
 import { Command } from 'cmdk';
 import { Search } from 'lucide-react';
 import {
@@ -10,9 +16,15 @@ import {
   useState,
 } from 'react';
 
-/** Floating Alfred-style panel. Shared by ⌘K, ⌘B, ⌘O, Go to Panel. */
+/** Alfred position. Motion is `dialogMotionClass` — same as centered dialogs. */
+const paletteMotionClass = cn(
+  'fixed left-1/2 top-[18%] z-dialog w-full max-w-xl -translate-x-1/2',
+  dialogMotionClass,
+);
+
+/** Glass plate. Shared by ⌘K, ⌘B, ⌘O, Go to Panel. */
 export const paletteDialogClass =
-  'fixed left-1/2 top-[18%] z-50 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-glass/95 shadow-soft backdrop-blur-md';
+  'overflow-hidden rounded-xl border border-border bg-glass/95 shadow-soft backdrop-blur-md';
 
 /**
  * Shared cmdk list chrome.
@@ -89,6 +101,8 @@ export function PaletteShell({
         label={label}
         shouldFilter={shouldFilter}
         className={paletteDialogClass}
+        overlayClassName={dialogScrimClass}
+        contentClassName={paletteMotionClass}
         {...dataAttrs}
       >
         <div className="flex items-center gap-3 px-3.5 pb-3 pt-3.5">

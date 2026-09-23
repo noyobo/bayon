@@ -7,6 +7,7 @@ export * from './components/Icon';
 export * from './components/Input';
 export * from './components/IslandPanel';
 export * from './components/Logo';
+export { menuItemHighlightClass } from './components/menuChrome';
 export * from './components/misc';
 export * from './components/PaneEmpty';
 export * from './components/PaneHeader';
@@ -25,6 +26,7 @@ export { applyAccent, applyTheme } from './themeDom';
 export {
   ACCENTS,
   type AccentId,
+  accentPrimary,
   customAccentTokens,
   DEFAULT_CUSTOM_ACCENT,
   effectiveThemePalette,
@@ -34,6 +36,8 @@ export {
   normalizeCustomAccent,
   normalizeTheme,
   oppositeTheme,
+  PRIMARY_FOREGROUND_STEPS,
+  primaryForegroundScale,
   resolveCustomAccent,
   type SemanticThemeOverrides,
   type SemanticThemeToken,

@@ -381,6 +381,11 @@ const accentPalettes = {
 } as const;
 
 export type AccentId = keyof typeof accentPalettes | 'custom';
+
+export function accentPrimary(id: string, base: ThemeBase): string | null {
+  if (!(id in accentPalettes) || id === 'custom') return null;
+  return accentPalettes[id as keyof typeof accentPalettes][base].primary;
+}
 /** Starting hue for the empty custom picker. Not stored until the user picks. */
 export const DEFAULT_CUSTOM_ACCENT = '#f97316';
 
@@ -485,6 +490,64 @@ function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
   const h =
     max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return { h: (h / 6) * 360, s: s * 100, l: l * 100 };
+}
+
+export const PRIMARY_FOREGROUND_STEPS = [90, 80, 70, 60, 50, 40, 30, 20, 10] as const;
+
+const INK_ON_DARK = '0 0% 100%';
+const INK_ON_LIGHT = '0 0% 8%';
+/** White and black contrast are equal here. Below it, white ink wins. */
+const INK_LUMINANCE = 0.179;
+
+function tripletToRgb(value: string): [number, number, number] | null {
+  const match = value.match(/^([\d.]+) ([\d.]+)% ([\d.]+)%$/);
+  if (!match) return null;
+  const h = Number(match[1]) / 360;
+  const s = Number(match[2]) / 100;
+  const l = Number(match[3]) / 100;
+  const hue = (p: number, q: number, tRaw: number) => {
+    const t = (tRaw + 1) % 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const channels = s === 0 ? [l, l, l] : [hue(p, q, h + 1 / 3), hue(p, q, h), hue(p, q, h - 1 / 3)];
+  return channels as [number, number, number];
+}
+
+function relativeLuminance(rgb: [number, number, number]): number {
+  const lin = (channel: number) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  const [r, g, b] = rgb.map(lin);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Ink for `hsl(primary / step%)` painted on `surface`.
+ * Each step is mixed in sRGB, then chosen by relative luminance.
+ * ponytail: backdrop is the flat theme surface, not whatever sits under a glass menu.
+ */
+export function primaryForegroundScale(
+  primary: string,
+  surface: string,
+): Record<(typeof PRIMARY_FOREGROUND_STEPS)[number], string> | null {
+  const fg = tripletToRgb(primary);
+  const bg = tripletToRgb(surface);
+  if (!fg || !bg) return null;
+  const scale = {} as Record<(typeof PRIMARY_FOREGROUND_STEPS)[number], string>;
+  for (const step of PRIMARY_FOREGROUND_STEPS) {
+    const alpha = step / 100;
+    const mixed = fg.map((channel, i) => alpha * channel + (1 - alpha) * bg[i]) as [
+      number,
+      number,
+      number,
+    ];
+    scale[step] = relativeLuminance(mixed) < INK_LUMINANCE ? INK_ON_DARK : INK_ON_LIGHT;
+  }
+  return scale;
 }
 
 /**

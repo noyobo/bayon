@@ -2,6 +2,8 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
+import { dialogMotionClass } from './Dialog';
+import { menuItemHighlightClass } from './menuChrome';
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
@@ -12,26 +14,37 @@ export const DropdownMenuSub = Menu.Sub;
 const compactMenuClass =
   '[&_[role=menuitem]]:gap-1.5 [&_[role=menuitem]]:py-1 [&_[role=menuitem]]:text-xs [&_[role=menuitem]>:first-child]:size-3.5 [&_[role=menuitem]_svg]:size-3.5 [&_[role=menuitem]_img]:size-3.5 [&_[role=menuitemcheckbox]]:py-1 [&_[role=menuitemcheckbox]]:text-xs [&_[role=separator]]:my-0.5';
 
+/** Right-click only. Frosted plate; highlight follows the app accent. */
+const ContextMenuGlass = React.createContext(false);
+
+const glassMenuClass =
+  'origin-[var(--radix-popper-transform-origin)] rounded-xl border-foreground/10 bg-glass/72 shadow-soft backdrop-blur-popup backdrop-saturate-150';
+
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof Menu.Content>,
   React.ComponentPropsWithoutRef<typeof Menu.Content> & {
     compact?: boolean;
     onOpenAutoFocus?: (event: Event) => void;
   }
->(({ className, compact, sideOffset = 4, ...props }, ref) => (
-  <Menu.Portal>
-    <Menu.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      className={cn(
-        'z-50 min-w-[10rem] max-h-[min(70vh,32rem)] overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft animate-slide-up',
-        compact && compactMenuClass,
-        className,
-      )}
-      {...props}
-    />
-  </Menu.Portal>
-));
+>(({ className, compact, sideOffset = 4, ...props }, ref) => {
+  const glass = React.useContext(ContextMenuGlass);
+  return (
+    <Menu.Portal>
+      <Menu.Content
+        ref={ref}
+        sideOffset={sideOffset}
+        className={cn(
+          'z-50 min-w-[10rem] max-h-[min(70vh,32rem)] overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft',
+          glass ? dialogMotionClass : 'animate-slide-up',
+          compact && compactMenuClass,
+          glass && glassMenuClass,
+          className,
+        )}
+        {...props}
+      />
+    </Menu.Portal>
+  );
+});
 DropdownMenuContent.displayName = 'DropdownMenuContent';
 
 export const DropdownMenuItem = React.forwardRef<
@@ -42,8 +55,9 @@ export const DropdownMenuItem = React.forwardRef<
     ref={ref}
     className={cn(
       'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors',
-      'focus:bg-surface-raised data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted',
-      destructive ? 'text-danger focus:text-danger [&_svg]:text-danger' : 'text-foreground',
+      'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted',
+      menuItemHighlightClass,
+      destructive ? 'text-danger [&_svg]:text-danger' : 'text-foreground',
       className,
     )}
     {...props}
@@ -58,7 +72,8 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   <Menu.CheckboxItem
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2 text-sm text-foreground outline-none focus:bg-surface-raised',
+      'relative flex cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2 text-sm text-foreground outline-none',
+      menuItemHighlightClass,
       className,
     )}
     {...props}
@@ -104,7 +119,8 @@ export const DropdownMenuSubTrigger = React.forwardRef<
   <Menu.SubTrigger
     ref={ref}
     className={cn(
-      'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground outline-none focus:bg-surface-raised data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[state=open]:bg-surface-raised [&_svg]:size-4 [&_svg]:text-muted',
+      'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted',
+      menuItemHighlightClass,
       className,
     )}
     {...props}
@@ -118,19 +134,24 @@ DropdownMenuSubTrigger.displayName = 'DropdownMenuSubTrigger';
 export const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof Menu.SubContent>,
   React.ComponentPropsWithoutRef<typeof Menu.SubContent> & { compact?: boolean }
->(({ className, compact, ...props }, ref) => (
-  <Menu.Portal>
-    <Menu.SubContent
-      ref={ref}
-      className={cn(
-        'z-50 min-w-[10rem] overflow-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft animate-slide-up',
-        compact && compactMenuClass,
-        className,
-      )}
-      {...props}
-    />
-  </Menu.Portal>
-));
+>(({ className, compact, ...props }, ref) => {
+  const glass = React.useContext(ContextMenuGlass);
+  return (
+    <Menu.Portal>
+      <Menu.SubContent
+        ref={ref}
+        className={cn(
+          'z-50 min-w-[10rem] overflow-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft',
+          glass ? dialogMotionClass : 'animate-slide-up',
+          compact && compactMenuClass,
+          glass && glassMenuClass,
+          className,
+        )}
+        {...props}
+      />
+    </Menu.Portal>
+  );
+});
 DropdownMenuSubContent.displayName = 'DropdownMenuSubContent';
 
 export function DropdownMenuShortcut({
@@ -176,13 +197,20 @@ export function ContextMenu({
   onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
-    <DropdownMenu open onOpenChange={(open) => !open && onClose()}>
-      <DropdownMenuTrigger asChild>
-        <span style={{ position: 'fixed', left: x, top: y }} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="bottom" compact onCloseAutoFocus={onCloseAutoFocus}>
-        {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ContextMenuGlass.Provider value={true}>
+      <DropdownMenu open onOpenChange={(open) => !open && onClose()}>
+        <DropdownMenuTrigger asChild>
+          <span style={{ position: 'fixed', left: x, top: y }} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          side="bottom"
+          compact
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
+          {children}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </ContextMenuGlass.Provider>
   );
 }

@@ -71,6 +71,9 @@ describe('PaletteItem', () => {
     expect(shell).toContain('data-[selected=true]:bg-primary/10');
     expect(shell).toContain('palette-icon');
     expect(shell).toContain('paletteDialogClass');
+    expect(shell).toContain('contentClassName={paletteMotionClass}');
+    expect(shell).toContain('overlayClassName={dialogScrimClass}');
+    expect(shell).toContain('dialogMotionClass');
   });
 });
 

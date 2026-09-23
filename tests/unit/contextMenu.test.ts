@@ -14,6 +14,20 @@ describe('Context menus share compact chrome', () => {
     expect(menu).toContain('[&_[role=menuitem]]:text-xs');
     expect(menu).toContain('export function ContextMenu');
     expect(menu).toContain('export function DropdownMenuSubject');
+    expect(menu).toContain('bg-glass/72');
+    expect(menu).toContain('backdrop-blur-popup');
+    expect(menu).toContain('glass ? dialogMotionClass');
+    expect(menu).not.toContain('animate-fade-in');
+    expect(menu).not.toContain('backdrop-blur-xl');
+    expect(read(ds, 'tokens.css')).toContain('--popup-blur:');
+    expect(read(ds, 'tailwind-preset.ts')).toContain("popup: 'var(--popup-blur)'");
+    expect(menu).toContain('ContextMenuGlass.Provider');
+    expect(menu).toContain('menuItemHighlightClass');
+    expect(read(ds, 'components/Select.tsx')).toContain('menuItemHighlightClass');
+    expect(read(ds, 'components/menuChrome.ts')).toContain('bg-primary/50');
+    expect(read(ds, 'components/menuChrome.ts')).toContain('text-primary-foreground-50');
+    expect(read(ds, 'tokens.css')).not.toContain('--menu-highlight');
+    expect(read(ds, 'tailwind-preset.ts')).toContain('primary-foreground-50');
     expect(menu.indexOf('compact')).toBeLessThan(
       menu.indexOf('onCloseAutoFocus={onCloseAutoFocus}'),
     );

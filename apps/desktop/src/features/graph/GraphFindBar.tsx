@@ -403,7 +403,9 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
                       aria-selected={i === authorIndex}
                       className={cn(
                         'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none',
-                        i === authorIndex ? 'bg-primary/10' : 'hover:bg-surface-raised',
+                        i === authorIndex
+                          ? 'bg-primary/50 text-primary-foreground-50 [&_span]:text-primary-foreground-50 [&_svg]:text-primary-foreground-50'
+                          : 'hover:bg-primary/50 hover:text-primary-foreground-50 hover:[&_span]:text-primary-foreground-50 hover:[&_svg]:text-primary-foreground-50',
                       )}
                       onMouseEnter={() => setAuthorIndex(i)}
                       onClick={() => pickAuthor(author)}

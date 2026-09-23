@@ -13,6 +13,7 @@ import {
   normalizeCustomAccent,
   normalizeTheme,
   oppositeTheme,
+  primaryForegroundScale,
   resolveCustomAccent,
   THEME_DEFINITIONS,
   THEME_PAIRS,
@@ -200,11 +201,22 @@ describe('theme registry', () => {
     expect(customAccentTokens('nope', 'dark')).toBeNull();
   });
 
+  it('picks ink from the mixed primary plate, not the solid accent', () => {
+    const onWhite = primaryForegroundScale('0 0% 0%', '0 0% 100%');
+    const onBlack = primaryForegroundScale('0 0% 100%', '0 0% 0%');
+    expect(onWhite?.[10]).toBe('0 0% 8%');
+    expect(onWhite?.[90]).toBe('0 0% 100%');
+    expect(onBlack?.[10]).toBe('0 0% 100%');
+    expect(onBlack?.[90]).toBe('0 0% 8%');
+    expect(primaryForegroundScale('nope', '0 0% 100%')).toBeNull();
+  });
+
   it('paints a custom accent inline and clears it for a preset', () => {
     const root = document.createElement('html');
     root.className = 'light';
     applyAccent(root, 'custom', '#ff0000');
     expect(root.style.getPropertyValue('--primary')).toBe('0 100% 48%');
+    expect(root.style.getPropertyValue('--primary-foreground-50')).toBe('0 0% 8%');
     expect(root.className).toBe('light');
 
     applyAccent(root, 'turquoise');

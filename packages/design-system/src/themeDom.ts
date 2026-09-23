@@ -1,7 +1,11 @@
 import {
   ACCENTS,
+  accentPrimary,
   customAccentTokens,
+  effectiveThemePalette,
   normalizeAccent,
+  PRIMARY_FOREGROUND_STEPS,
+  primaryForegroundScale,
   resolveCustomAccent,
   THEME_DEFINITIONS,
   type Theme,
@@ -19,6 +23,7 @@ export function applyTheme(root: HTMLElement, theme: Theme): void {
   root.classList.toggle('light', base === 'light');
   root.classList.remove(...themeClasses);
   if (theme !== 'dark' && theme !== 'light') root.classList.add(`theme-${theme}`);
+  paintPrimaryForeground(root);
 }
 
 export function applyAccent(
@@ -35,10 +40,39 @@ export function applyAccent(
       resolveCustomAccent(customHex),
       root.classList.contains('light') ? 'light' : 'dark',
     );
-    if (!tokens) return;
-    root.style.setProperty('--primary', tokens.primary);
-    root.style.setProperty('--primary-foreground', tokens['primary-foreground']);
+    if (tokens) {
+      root.style.setProperty('--primary', tokens.primary);
+      root.style.setProperty('--primary-foreground', tokens['primary-foreground']);
+    }
+    paintPrimaryForeground(root);
     return;
   }
   if (id !== 'gold') root.classList.add(`accent-${id}`);
+  paintPrimaryForeground(root);
+}
+
+function activeThemeId(root: HTMLElement): Theme {
+  const themed = [...root.classList].find((name) => name.startsWith('theme-'));
+  if (themed) return themed.slice('theme-'.length) as Theme;
+  return root.classList.contains('light') ? 'light' : 'dark';
+}
+
+function activePrimary(root: HTMLElement): string | null {
+  const inline = root.style.getPropertyValue('--primary').trim();
+  if (inline) return inline;
+  const base = root.classList.contains('light') ? 'light' : 'dark';
+  const accented = [...root.classList].find((name) => name.startsWith('accent-'));
+  if (accented) return accentPrimary(accented.slice('accent-'.length), base);
+  return effectiveThemePalette(activeThemeId(root)).primary ?? null;
+}
+
+function paintPrimaryForeground(root: HTMLElement): void {
+  const primary = activePrimary(root);
+  const surface = effectiveThemePalette(activeThemeId(root)).surface ?? null;
+  const scale = primary && surface ? primaryForegroundScale(primary, surface) : null;
+  for (const step of PRIMARY_FOREGROUND_STEPS) {
+    const name = `--primary-foreground-${step}`;
+    if (scale) root.style.setProperty(name, scale[step]);
+    else root.style.removeProperty(name);
+  }
 }

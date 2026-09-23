@@ -7,6 +7,20 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+/**
+ * Dialog-type motion. Scale + fade only — do not put `translate()` in the
+ * keyframe or it stacks on Tailwind 4's `translate` and the panel jumps.
+ * Both classes must sit on the Radix Presence node (Content / Overlay), or
+ * close unmounts before the exit animation runs.
+ */
+export const dialogMotionClass =
+  'data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out';
+
+export const dialogScrimClass = cn(
+  'fixed inset-0 z-dialog bg-dialog-scrim backdrop-blur-dialog',
+  'data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out',
+);
+
 /** Header / absolute dismiss — raised plate so the X is findable. */
 const dialogCloseClass =
   'shrink-0 rounded-md bg-surface-raised p-dialog-close text-muted transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60';
@@ -31,12 +45,13 @@ export const DialogContent = React.forwardRef<
   DialogContentProps
 >(({ className, children, chrome = 'form', showClose = false, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-dialog bg-dialog-scrim backdrop-blur-dialog data-[state=open]:animate-fade-in" />
+    <DialogPrimitive.Overlay className={dialogScrimClass} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
         'fixed left-1/2 top-1/2 z-dialog flex w-full max-w-dialog -translate-x-1/2 -translate-y-1/2 flex-col',
-        'rounded-dialog border border-border bg-surface-overlay shadow-soft data-[state=open]:animate-dialog-in',
+        'rounded-dialog border border-border bg-surface-overlay shadow-soft',
+        dialogMotionClass,
         chrome === 'form' && 'gap-dialog-gap p-dialog-inset',
         chrome === 'custom' && 'gap-0 p-0',
         className,

@@ -56,6 +56,9 @@
   --control-hover-a: 0.05;
   --control-active-a: 0.12;
 
+  /* Right-click plate only. Higher is more frosted. Dropdown and select stay opaque. */
+  --popup-blur: 12px;
+
   /*
    * Gutter behind connected tabs (Terminal, Changes / History) — canvas washed over the
    * island. 1 is full canvas, which reads as a hole punched through the island; 0 hides
