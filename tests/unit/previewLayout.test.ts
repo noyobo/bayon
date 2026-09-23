@@ -49,6 +49,8 @@ describe('Preview layout mode', () => {
     expect(tabs).toContain("'HISTORY'");
     expect(tabs).toContain('changeCount');
     expect(tabs).toContain('flex-1');
+    expect(tabs).toContain('onDoubleClick');
+    expect(tabs).toContain('selectHome');
     expect(tabs).not.toContain('InspectorFileListTools');
   });
 

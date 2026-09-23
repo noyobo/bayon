@@ -1,4 +1,5 @@
 import { cn, TabShoulder } from '@bayon/design-system';
+import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type PreviewSurface } from './store';
 import { showChanges, showHistory } from './workspaceNavigation';
@@ -43,7 +44,14 @@ export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
                   )
                 : 'font-medium text-muted hover:text-foreground',
             )}
-            onClick={() => (tab.id === 'changes' ? showChanges() : showHistory())}
+            title={tab.id === 'history' ? 'Double-click to jump to the top' : undefined}
+            onClick={() => {
+              if (tab.id === 'changes') showChanges();
+              else if (surface !== 'history') showHistory();
+            }}
+            onDoubleClick={() => {
+              if (tab.id === 'history') useGraph.getState().selectHome();
+            }}
             onKeyDown={(e) => {
               if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
               e.preventDefault();
