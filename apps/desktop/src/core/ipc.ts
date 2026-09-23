@@ -65,6 +65,13 @@ export interface CliToolStatus {
   path: string;
 }
 
+/** The git that runs repository hooks. `message` is set when it is missing or older than 2.36. */
+export interface GitInstall {
+  path: string | null;
+  version: string | null;
+  message: string | null;
+}
+
 export interface EditorInfo {
   id: string;
   label: string;
@@ -1192,6 +1199,10 @@ export const ipc = {
   async cliStatus(): Promise<CliToolStatus | null> {
     if (!isTauri()) return demoCli;
     return invoke('cli_status');
+  },
+  async gitInstall(): Promise<GitInstall> {
+    if (!isTauri()) return demo.demoGitInstall();
+    return invoke('git_install');
   },
   async cliInstall(): Promise<CliToolStatus> {
     if (!isTauri()) {

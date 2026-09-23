@@ -248,6 +248,7 @@ pub fn run() {
             commands::ai_cli_run,
             commands::cli_pending_open,
             commands::cli_status,
+            commands::git_install,
             commands::cli_install,
             commands::cli_uninstall,
             commands::log_write,

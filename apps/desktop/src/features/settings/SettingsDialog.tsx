@@ -73,7 +73,14 @@ import { GithubIcon } from '@/components/BrandIcons';
 import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
 import { TerminalIcon } from '@/components/TerminalIcon';
-import { type CliToolStatus, type HostingAccount, ipc, pickDirectory, pickFile } from '@/core/ipc';
+import {
+  type CliToolStatus,
+  type GitInstall,
+  type HostingAccount,
+  ipc,
+  pickDirectory,
+  pickFile,
+} from '@/core/ipc';
 import { getAiProvider } from '@/features/ai/client';
 import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
@@ -678,6 +685,37 @@ function CloneFolderCard() {
       >
         {cloneRoot ? shorten(cloneRoot) : 'Not set — the dialog asks for a folder each time'}
       </p>
+    </SettingCard>
+  );
+}
+
+function GitInstallCard() {
+  const [install, setInstall] = useState<GitInstall | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    void ipc
+      .gitInstall()
+      .then(setInstall)
+      .catch(() => setInstall(null))
+      .finally(() => setReady(true));
+  }, []);
+
+  return (
+    <SettingCard
+      settingId="git-install"
+      title="Git"
+      description="Repository hooks run with this git. Bayon needs 2.36 or newer for git hook run."
+    >
+      {install ? (
+        <div className="select-text font-mono text-[11px] leading-relaxed">
+          {install.path && <p className="text-muted">{install.path}</p>}
+          {install.version && <p className="text-muted">{install.version}</p>}
+          {install.message && <p className="text-foreground">{install.message}</p>}
+        </div>
+      ) : ready ? null : (
+        <p className="text-[11px] text-faint">Checking…</p>
+      )}
     </SettingCard>
   );
 }
@@ -1474,6 +1512,8 @@ export function SettingsDialog() {
                     />
 
                     <CloneFolderCard />
+
+                    <GitInstallCard />
 
                     <CliToolCard />
 

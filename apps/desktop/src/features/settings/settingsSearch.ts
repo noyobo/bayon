@@ -88,6 +88,12 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     title: 'Forge hosts',
     keywords: 'gitlab github bitbucket self-hosted hostname map ssh',
   },
+  {
+    id: 'git-install',
+    section: 'git',
+    title: 'Git',
+    keywords: 'path version hook 2.36',
+  },
   { id: 'cli-tool', section: 'git', title: 'Command line tool', keywords: 'bayon terminal' },
   { id: 'audit-log', section: 'git', title: 'Audit log', keywords: 'diagnostic file' },
   {

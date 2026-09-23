@@ -1188,6 +1188,11 @@ pub fn cli_status() -> Option<crate::cli::CliToolStatus> {
 }
 
 #[tauri::command]
+pub async fn git_install() -> AppResult<crate::core::hooks::GitInstall> {
+    blocking(|| Ok(crate::core::hooks::git_install())).await
+}
+
+#[tauri::command]
 pub fn cli_install() -> AppResult<crate::cli::CliToolStatus> {
     crate::cli::install()
 }

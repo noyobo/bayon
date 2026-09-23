@@ -3983,3 +3983,16 @@ export function demoFileBlame(file: string, rev?: string | null): FileBlame {
     hunks: paintBlameHunks(lines, sizes, seed, uncommittedLast),
   };
 }
+
+/** Satisfied probe so Settings → Git paints a usable install in `bun run dev`. */
+export function demoGitInstall(): {
+  path: string | null;
+  version: string | null;
+  message: string | null;
+} {
+  return {
+    path: '/usr/bin/git',
+    version: 'git version 2.39.5',
+    message: null,
+  };
+}

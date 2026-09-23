@@ -166,14 +166,32 @@ fn failed(name: &str, stderr: &[u8]) -> AppError {
     }
 }
 
-/// Only ever consulted after something already went wrong, so the probe costs
-/// nothing on the path that matters.
+/// The git that `git hook run` actually resolves, cached for the process.
+///
+/// Version checks used to call `proc::git()`, which sees the app's PATH. On
+/// macOS a Dock launch does not have Homebrew there, so the check said git
+/// was missing while the login-shell hook launcher would have found it.
+/// Settings and this check share one probe so they cannot disagree.
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitInstall {
+    pub path: Option<String>,
+    /// The `git version …` line, when one was parsed.
+    pub version: Option<String>,
+    /// Set when git is missing or older than 2.36. `None` means hooks can run.
+    pub message: Option<String>,
+}
+
+pub fn git_install() -> GitInstall {
+    static CACHE: OnceLock<GitInstall> = OnceLock::new();
+    CACHE.get_or_init(probe_git).clone()
+}
+
 fn unusable_git() -> Option<String> {
-    static VERSION: OnceLock<Option<(u32, u32)>> = OnceLock::new();
-    let version = *VERSION.get_or_init(|| {
-        let output = crate::proc::git().arg("--version").output().ok()?;
-        parse_version(&String::from_utf8_lossy(&output.stdout))
-    });
+    git_install().message
+}
+
+fn usability(version: Option<(u32, u32)>) -> Option<String> {
     match version {
         None => Some("git was not found. Bayon needs git 2.36 or newer on PATH to run repository hooks.".into()),
         Some((major, minor)) if (major, minor) < (2, 36) => Some(format!(
@@ -181,6 +199,93 @@ fn unusable_git() -> Option<String> {
         )),
         Some(_) => None,
     }
+}
+
+/// One login-shell spawn on Unix, so the path and `git --version` see the same
+/// PATH the hook launcher does. Windows uses the process PATH `where` and
+/// `git` already share.
+fn probe_git() -> GitInstall {
+    let (path, reported) = probe_output();
+    let version = reported
+        .as_deref()
+        .and_then(version_line)
+        .map(str::to_string);
+    let parsed = version.as_deref().and_then(parse_version);
+    GitInstall {
+        path,
+        version,
+        message: usability(parsed),
+    }
+}
+
+#[cfg(unix)]
+fn probe_output() -> (Option<String>, Option<String>) {
+    let shell = std::env::var_os("SHELL").unwrap_or_else(|| OsString::from("/bin/sh"));
+    let name = Path::new(&shell)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
+    // fish command substitution is `(…)`, not `$(…)`.
+    let script = if name == "fish" {
+        "echo BAYON_GIT:(command -v git)\nexec git --version"
+    } else {
+        "echo BAYON_GIT:$(command -v git)\nexec git --version"
+    };
+    let output = crate::proc::hidden(shell)
+        .arg("-ilc")
+        .arg(script)
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output();
+    let Ok(output) = output else {
+        return (None, None);
+    };
+    let text = String::from_utf8_lossy(&output.stdout).to_string();
+    (pick_marked_path(&text), Some(text))
+}
+
+#[cfg(not(unix))]
+fn probe_output() -> (Option<String>, Option<String>) {
+    let path = crate::proc::hidden("where")
+        .arg("git")
+        .output()
+        .ok()
+        .and_then(|output| {
+            String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .map(str::trim)
+                .find(|line| !line.is_empty())
+                .map(str::to_string)
+        });
+    let reported = launcher(&[OsStr::new("git"), OsStr::new("--version")])
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output()
+        .ok()
+        .map(|output| String::from_utf8_lossy(&output.stdout).to_string());
+    (path, reported)
+}
+
+fn pick_marked_path(stdout: &str) -> Option<String> {
+    let line = stdout
+        .lines()
+        .map(str::trim)
+        .find(|line| line.starts_with("BAYON_GIT:"))?;
+    let path = line.trim_start_matches("BAYON_GIT:").trim();
+    if path.is_empty() {
+        None
+    } else {
+        Some(path.to_string())
+    }
+}
+
+fn version_line(stdout: &str) -> Option<&str> {
+    stdout
+        .lines()
+        .map(str::trim)
+        .find(|line| line.starts_with("git version "))
 }
 
 fn parse_version(reported: &str) -> Option<(u32, u32)> {
@@ -345,5 +450,43 @@ mod tests {
         );
         assert_eq!(parse_version("git version 2.36.0.windows.1"), Some((2, 36)));
         assert_eq!(parse_version("not git at all"), None);
+    }
+
+    #[test]
+    fn missing_and_old_git_keep_their_sentences() {
+        assert_eq!(
+            usability(None).as_deref(),
+            Some(
+                "git was not found. Bayon needs git 2.36 or newer on PATH to run repository hooks."
+            )
+        );
+        assert_eq!(
+            usability(Some((2, 30))).as_deref(),
+            Some(
+                "git 2.30 cannot run repository hooks. Bayon needs 2.36 or newer, which is where `git hook run` was added."
+            )
+        );
+        assert_eq!(usability(Some((2, 36))), None);
+        assert_eq!(usability(Some((2, 39))), None);
+    }
+
+    #[test]
+    fn marked_path_ignores_shell_chatter() {
+        assert_eq!(
+            pick_marked_path("welcome\nBAYON_GIT:/opt/homebrew/bin/git\n").as_deref(),
+            Some("/opt/homebrew/bin/git")
+        );
+        assert_eq!(pick_marked_path("BAYON_GIT:\n"), None);
+        assert_eq!(pick_marked_path("no marker\n"), None);
+    }
+
+    #[test]
+    fn version_line_skips_shell_chatter() {
+        let stdout = "welcome back\ngit version 2.39.5 (Apple Git-154)\n";
+        assert_eq!(
+            version_line(stdout),
+            Some("git version 2.39.5 (Apple Git-154)")
+        );
+        assert_eq!(parse_version(version_line(stdout).unwrap()), Some((2, 39)));
     }
 }
