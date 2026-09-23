@@ -43,6 +43,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Change groups collapse.** With Group by change on, each status section in Working Copy and Commit details folds from its header. Arrow keys move through the sections that are still open. A folded section that still holds the selected file keeps the selection color and shows that file's path. Tree view is unchanged.
+
 - **Open the diff file in your editor.** The file-name row puts the same editor split button as the title bar at the far right, behind a divider. The main click opens that file; the menu picks the editor.
 
 - **Chrome-style repository tabs.** Open repos share the title-bar strip: equal widths that shrink together, a color mark before the name, and a hover freeze so the close button stays put for a burst of clicks. Right-click Pin keeps only the mark, slides the tab to the left, and blocks a free tab from dragging past it. The same menu shows the path, Reveal / Copy path, Close other tabs, and Close tabs to the right; pins stay. Terminal and in-app browser tabs pick up the equal-width strip only.

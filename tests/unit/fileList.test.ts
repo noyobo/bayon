@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { groupFilesByStatus, listFilesByPath, sortFilesByPath } from '@bayon/core';
+import {
+  filesInOpenGroups,
+  groupFilesByStatus,
+  listFilesByPath,
+  sortFilesByPath,
+} from '@bayon/core';
 
 const desktop = join(import.meta.dir, '../../apps/desktop/src');
 
@@ -42,6 +47,16 @@ describe('file list', () => {
       { status: 'deleted', files: [{ path: 'src/a.ts', status: 'deleted' }] },
       { status: 'renamed', files: [{ path: 'src/b.ts', status: 'renamed' }] },
     ]);
+  });
+
+  it('drops a collapsed change group and leaves the others in order', () => {
+    // Arrow keys walk this list, so a folded section cannot select a hidden row.
+    expect(filesInOpenGroups(files, statusOf, new Set(['modified'])).map(pathOf)).toEqual([
+      'src/a.ts',
+      'docs/readme.md',
+      'src/b.ts',
+    ]);
+    expect(filesInOpenGroups(files, statusOf, new Set())).toBe(files);
   });
 
   it('lists path order, or status then path when grouped', () => {

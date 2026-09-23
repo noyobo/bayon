@@ -6,6 +6,7 @@ import {
   canBlameWorkingCopy,
   commitButtonHint,
   commitInclusionState,
+  filesInOpenGroups,
   filterFiles,
   gitignoreFileMenu,
   groupFilesByStatus,
@@ -65,6 +66,7 @@ import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTip, PathTipLabel } from '@/components/FilePathLabel';
+import { FileStatusGroups, useChangeGroupCollapse } from '@/components/FileStatusGroups';
 import {
   FileTree,
   type FileTreeFold,
@@ -75,7 +77,6 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
-import { FILE_STATUS_META } from '@/components/fileStatus';
 import { ScrollView } from '@/components/ScrollView';
 import { StageIcon } from '@/components/StageButton';
 import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
@@ -323,6 +324,7 @@ export function WorkingCopyPanel() {
   const setBody = (text: string) => setMessage(joinCommitMessage(summary, text));
   const summaryRef = useRef<HTMLInputElement>(null);
   const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
+  const { collapsed, toggleGroup } = useChangeGroupCollapse();
   const [foldState, setFoldState] = useState<FileTreeFoldState | null>(null);
   const commitBoxHeight = useUi((s) => s.commitBoxHeight);
   const commitSummaryFocusSeq = useUi((s) => s.commitSummaryFocusSeq);
@@ -450,6 +452,9 @@ export function WorkingCopyPanel() {
     grouped,
   );
   const fileGroups = grouped ? groupFilesByStatus(changedSides, sideBucket) : null;
+  // Same bucket as the headers, so ↑/↓ skips a folded section. Enter/Space still
+  // acts on the selected row, including a conflicted file folded into modified.
+  const navSides = grouped ? filesInOpenGroups(changedSides, sideBucket, collapsed) : changedSides;
   const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
   const allChecked = commitInclusionState(selectableFiles);
   const allIncluded = allChecked === true;
@@ -725,16 +730,15 @@ export function WorkingCopyPanel() {
 
   const moveFileSelection = (direction: 1 | -1) => {
     dismissHints();
-    if (changedSides.length === 0) return false;
+    if (navSides.length === 0) return false;
     const current = useUi.getState().selectedFile;
     const index = current
-      ? changedSides.findIndex(
+      ? navSides.findIndex(
           (side) => side.file.path === current.path && side.staged === !!current.staged,
         )
       : -1;
-    const nextIndex =
-      index < 0 ? (direction === 1 ? 0 : changedSides.length - 1) : index + direction;
-    const next = changedSides[nextIndex];
+    const nextIndex = index < 0 ? (direction === 1 ? 0 : navSides.length - 1) : index + direction;
+    const next = navSides[nextIndex];
     if (!next) return false;
     if (conflictedPaths.has(next.file.path)) {
       selectFile({ path: next.file.path, staged: false });
@@ -742,7 +746,7 @@ export function WorkingCopyPanel() {
       showDiff(
         next.file,
         next.staged,
-        fileViewFollowMode(Boolean(changedSides[nextIndex + direction])),
+        fileViewFollowMode(Boolean(navSides[nextIndex + direction])),
       );
     }
     requestAnimationFrame(() => {
@@ -1040,17 +1044,14 @@ export function WorkingCopyPanel() {
             ) : fileGroups ? (
               // ponytail: grouped lists skip the virtualizer, matching Commit details.
               // Flatten header + rows into one virtualizer if a huge working tree drags.
-              fileGroups.map((group, index) => (
-                <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
-                  <StickyListHeader level="group">
-                    {FILE_STATUS_META[group.status].label}
-                    <span className="ml-1 font-normal normal-case tracking-normal text-faint">
-                      {group.files.length}
-                    </span>
-                  </StickyListHeader>
-                  {group.files.map((side) => renderFile(side))}
-                </div>
-              ))
+              <FileStatusGroups
+                groups={fileGroups}
+                collapsed={collapsed}
+                onToggle={toggleGroup}
+                renderFile={renderFile}
+                pathOf={sidePath}
+                matchesSelection={(side) => sameWorkingCopySide(selectedFile, side)}
+              />
             ) : (
               <VirtualFileList
                 files={changedSides}

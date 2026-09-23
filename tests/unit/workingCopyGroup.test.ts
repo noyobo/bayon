@@ -21,9 +21,20 @@ describe('Working Copy — group by change', () => {
   });
 
   it('renders grouped sections off the shared status source', () => {
-    expect(wc).toContain('groupFilesByStatus(changedFiles, fileBucket)');
-    expect(wc).toContain('<StickyListHeader level="group">');
-    expect(wc).toContain('FILE_STATUS_META[group.status].label');
+    expect(wc).toContain('groupFilesByStatus(changedSides, sideBucket)');
+    expect(wc).toContain('<FileStatusGroups');
+    expect(wc).toContain('filesInOpenGroups(changedSides, sideBucket, collapsed)');
+    const groups = read('components/FileStatusGroups.tsx');
+    expect(groups).toContain('<StickyListHeader level="group"');
+    expect(groups).toContain('FILE_STATUS_META[group.status].label');
+    expect(groups).toContain('aria-expanded={!closed}');
+    expect(groups).toContain("if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();");
+    // A folded section keeps the row's selection plate and the selected path.
+    expect(groups).toContain('bg-primary/10');
+    expect(groups).toContain('<FilePathLabel');
+    expect(wc).toContain('matchesSelection={(side) => sameWorkingCopySide(selectedFile, side)}');
+    const details = read('features/inspector/CommitDetails.tsx');
+    expect(details).toContain('matchesSelection={(diff) =>');
     // Only when the flat list is showing — the tree owns its own ordering.
     expect(wc).toContain('const grouped = fileGroup && !fileTree;');
   });

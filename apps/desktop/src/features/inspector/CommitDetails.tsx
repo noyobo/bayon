@@ -1,6 +1,7 @@
 import type { CommitFileInfo, CommitInfo, FileDiff } from '@bayon/core';
 import {
   aiCapabilities,
+  filesInOpenGroups,
   filterFiles,
   groupFilesByStatus,
   issueNumbers,
@@ -47,6 +48,7 @@ import { CommitBody } from '@/components/CommitBody';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
+import { FileStatusGroups, useChangeGroupCollapse } from '@/components/FileStatusGroups';
 import {
   FileTree,
   type FileTreeFold,
@@ -56,12 +58,11 @@ import {
   nextFold,
   treeIndent,
 } from '@/components/FileTree';
-import { ChangeSummary, FILE_STATUS_META } from '@/components/fileStatus';
+import { ChangeSummary } from '@/components/fileStatus';
 import { IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ScrollView } from '@/components/ScrollView';
-import { StickyListHeader } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
@@ -195,6 +196,7 @@ export function CommitDetails({
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const aiReady = useAiReady();
   const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
+  const { collapsed, toggleGroup } = useChangeGroupCollapse();
   const [foldState, setFoldState] = useState<FileTreeFoldState | null>(null);
   const [fileQuery, setFileQuery] = useState('');
   const fileFilterOpen = useUi((s) => s.fileFilterOpen);
@@ -207,6 +209,9 @@ export function CommitDetails({
   const grouped = fileGroup && !fileTree;
   const listedDiffs = listFilesByPath(shownDiffs, diffPath, (d) => d.status, grouped);
   const fileGroups = grouped ? groupFilesByStatus(listedDiffs, (d) => d.status) : null;
+  const visibleDiffs = grouped
+    ? filesInOpenGroups(listedDiffs, (d) => d.status, collapsed)
+    : listedDiffs;
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const pickAnchor = useRef<string | null>(null);
   useEffect(() => {
@@ -308,9 +313,16 @@ export function CommitDetails({
       e.stopPropagation();
       dismissHints();
       const step = e.key === 'ArrowDown' ? 1 : -1;
-      const next = activeIndex < 0 ? (step === 1 ? 0 : listedDiffs.length - 1) : activeIndex + step;
-      if (next < 0 || next >= listedDiffs.length) return;
-      openFileAt(next, fileViewFollowMode(next + step >= 0 && next + step < listedDiffs.length));
+      const index = visibleDiffs.findIndex(
+        (d) => cursorPath === d.path && cursorOid === (d.sourceOid ?? commit.oid),
+      );
+      const nextIndex = index < 0 ? (step === 1 ? 0 : visibleDiffs.length - 1) : index + step;
+      const next = visibleDiffs[nextIndex];
+      if (!next) return;
+      openFileAt(
+        listedDiffs.indexOf(next),
+        fileViewFollowMode(nextIndex + step >= 0 && nextIndex + step < visibleDiffs.length),
+      );
       return;
     }
     if (e.key === 'Enter' && listedDiffs.length > 0) {
@@ -633,18 +645,18 @@ export function CommitDetails({
             ) : fileGroups ? (
               // ponytail: grouped lists skip the 200-row virtualizer. Flatten header+file
               // rows into one virtualizer if a grouped commit ever feels slow.
-              fileGroups.map((group, index) => (
-                <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
-                  {/* top-0: no in-scroll pane header above these any more. */}
-                  <StickyListHeader level="group" className="top-0">
-                    {FILE_STATUS_META[group.status].label}
-                    <span className="ml-1 font-normal normal-case tracking-normal text-faint">
-                      {group.files.length}
-                    </span>
-                  </StickyListHeader>
-                  {group.files.map((diff) => renderDiffRow(diff))}
-                </div>
-              ))
+              // top-0: no in-scroll pane header above these any more.
+              <FileStatusGroups
+                groups={fileGroups}
+                collapsed={collapsed}
+                onToggle={toggleGroup}
+                renderFile={renderDiffRow}
+                pathOf={diffPath}
+                matchesSelection={(diff) =>
+                  cursorPath === diff.path && cursorOid === (diff.sourceOid ?? commit.oid)
+                }
+                headerClassName="top-0"
+              />
             ) : listedDiffs.length > VIRTUAL_FILE_THRESHOLD ? (
               <VirtualFileRows diffs={listedDiffs} scrollRef={filesRef} renderRow={renderDiffRow} />
             ) : (

@@ -19,6 +19,16 @@ export function groupFilesByStatus<T>(
   });
 }
 
+/** Files still shown once collapsed change groups are hidden. Same objects, same order. */
+export function filesInOpenGroups<T>(
+  items: readonly T[],
+  statusOf: (item: T) => FileChangeStatus,
+  collapsed: ReadonlySet<FileChangeStatus>,
+): T[] {
+  if (collapsed.size === 0) return items as T[];
+  return items.filter((item) => !collapsed.has(statusOf(item)));
+}
+
 export function listFilesByPath<T>(
   items: readonly T[],
   pathOf: (item: T) => string,

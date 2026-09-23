@@ -545,15 +545,15 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('setCursor(null)');
     expect(src).toContain('openFileAt(');
     expect(src).toContain(
-      'fileViewFollowMode(next + step >= 0 && next + step < listedDiffs.length)',
+      'fileViewFollowMode(nextIndex + step >= 0 && nextIndex + step < visibleDiffs.length)',
     );
     expect(src).toContain('useFileViewFollow');
     expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');
     // The one merged bar is a pane-level PaneHeader; group headers stick at top-0.
     expect(src).toContain('<PaneHeader');
-    expect(src).toContain('StickyListHeader');
-    expect(src).toContain('level="group" className="top-0"');
+    expect(src).toContain('<FileStatusGroups');
+    expect(src).toContain('headerClassName="top-0"');
     expect(src).toContain('data-focus-ring');
     expect(src).toContain('focus-visible:ring-primary/60');
     expect(src).not.toContain('peer-focus-visible');
