@@ -22,7 +22,7 @@
 | --- | --- |
 | `bun install` | 装依赖 |
 | `make logo` | 生成 App / Dock 图标（PNG + icns + ico） |
-| `make start` | 完整桌面应用（前端 + Rust 热更新）。启动前清 coverage / 旧 crate，incremental 超过 1GB 才丢掉 |
+| `make start` | 完整桌面应用，端口 `:1421`（前端 + Rust 热更新）。`make dev` 仍占 `:1420`。启动前清 coverage / 旧 crate，incremental 超过 1GB 才丢掉 |
 | `make dev` | 只跑前端，浏览器里用 **demo 假数据** |
 | `make docs` | Rspress 文档站（`website/`） |
 | `bun typecheck` | 全仓库 TypeScript |

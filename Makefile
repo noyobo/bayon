@@ -16,9 +16,12 @@ help: ## Show this help message with grouped commands
 dev: ## Start frontend development server (Rspack HMR)
 	bun run --cwd apps/desktop dev
 
+# Alongside `make dev` / `bun run dev` on :1420.
+TAURI_DEV_PORT ?= 1421
+
 .PHONY: start
-start: prune-target ## Full Tauri dev (prunes target junk first)
-	bun run --cwd apps/desktop tauri dev
+start: prune-target ## Full Tauri dev on :1421 (prunes target junk first)
+	PORT=$(TAURI_DEV_PORT) bun run --cwd apps/desktop tauri dev --config '{"build":{"devUrl":"http://localhost:$(TAURI_DEV_PORT)","beforeDevCommand":"PORT=$(TAURI_DEV_PORT) bun dev:rspack"}}'
 
 .PHONY: docs
 docs: ## Start Rspress documentation site (website/)

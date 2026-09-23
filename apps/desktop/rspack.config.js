@@ -132,7 +132,7 @@ export default defineConfig({
     }),
   ].filter(Boolean),
   devServer: {
-    port: 1420,
+    port: Number(process.env.PORT) || 1420,
     hot: isDev && !isCi,
     liveReload: isDev && !isCi,
     historyApiFallback: true,
