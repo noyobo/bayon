@@ -21,7 +21,6 @@ export * from './components/Tooltip';
 export { useArrowFocusGroup } from './lib/arrowGroup';
 export { cn } from './lib/cn';
 export { overlayTint } from './lib/overlayTint';
-export { default as tailwindPreset } from './tailwind-preset';
 export { applyAccent, applyTheme } from './themeDom';
 export {
   ACCENTS,

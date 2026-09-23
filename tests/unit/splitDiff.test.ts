@@ -355,7 +355,7 @@ describe('split diff rows', () => {
       'utf8',
     );
     const preset = readFileSync(
-      new URL('../../packages/design-system/src/tailwind-preset.ts', import.meta.url),
+      new URL('../../packages/design-system/src/theme.css', import.meta.url),
       'utf8',
     );
     expect(tokens).toContain('--diff-change-bar: var(--primary)');
@@ -367,14 +367,14 @@ describe('split diff rows', () => {
     expect(tokens).toContain('--diff-change-bar-check-on-a:');
     expect(chrome).toContain('bg-diff-change-bar-checked');
     expect(preset).toContain(
-      "'diff-change-bar': 'hsl(var(--diff-change-bar) / var(--diff-change-bar-a))'",
+      '--color-diff-change-bar: hsl(var(--diff-change-bar) / var(--diff-change-bar-a))',
     );
     expect(preset).toContain(
-      "'diff-change-bar-checked': 'hsl(var(--diff-change-bar) / var(--diff-change-bar-checked-a))'",
+      '--color-diff-change-bar-checked: hsl(var(--diff-change-bar) / var(--diff-change-bar-checked-a))',
     );
-    expect(preset).toContain("'diff-gutter-text': 'hsl(var(--diff-gutter-text) / <alpha-value>)'");
-    expect(preset).toContain("'diff-change-bar-check'");
-    expect(preset).toContain("'diff-change-bar-check-on'");
+    expect(preset).toContain('--color-diff-gutter-text: hsl(var(--diff-gutter-text))');
+    expect(preset).toContain('--color-diff-change-bar-check:');
+    expect(preset).toContain('--color-diff-change-bar-check-on:');
   });
 
   it('opts virtual diff painters out of the React Compiler', () => {

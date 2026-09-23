@@ -20,7 +20,7 @@ describe('Context menus share compact chrome', () => {
     expect(menu).not.toContain('animate-fade-in');
     expect(menu).not.toContain('backdrop-blur-xl');
     expect(read(ds, 'tokens/menu.css')).toContain('--popup-blur:');
-    expect(read(ds, 'tailwind-preset.ts')).toContain("popup: 'var(--popup-blur)'");
+    expect(read(ds, 'theme.css')).toContain('--backdrop-blur-popup: var(--popup-blur)');
     expect(menu).toContain('ContextMenuGlass.Provider');
     expect(menu).toContain('menuItemHighlightClass');
     expect(read(ds, 'components/Select.tsx')).toContain('menuItemHighlightClass');
@@ -29,7 +29,7 @@ describe('Context menus share compact chrome', () => {
     expect(read(ds, 'tokens/menu.css')).toContain('--menu-item-bg-hover:');
     expect(read(ds, 'tokens/menu.css')).toContain('--menu-radius:');
     expect(read(ds, 'tokens/menu.css')).not.toContain('--menu-highlight');
-    expect(read(ds, 'tailwind-preset.ts')).toContain('primary-foreground-50');
+    expect(read(ds, 'theme.css')).toContain('--color-primary-foreground-50:');
     expect(menu.indexOf('compact')).toBeLessThan(
       menu.indexOf('onCloseAutoFocus={onCloseAutoFocus}'),
     );

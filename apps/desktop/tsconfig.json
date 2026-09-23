@@ -11,5 +11,5 @@
       "@bayon/design-system/*": ["../../packages/design-system/src/*"]
     }
   },
-  "include": ["src", "rspack.config.js", "tailwind.config.ts"]
+  "include": ["src", "rspack.config.js"]
 }

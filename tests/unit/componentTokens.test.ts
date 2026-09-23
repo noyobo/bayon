@@ -44,7 +44,7 @@ describe('component role tokens', () => {
       expect(entry).toContain(`@import "./tokens/${file}"`);
     }
     expect(entry).not.toContain('--button-primary-bg:');
-    const preset = read('packages/design-system/src/tailwind-preset.ts');
+    const preset = read('packages/design-system/src/theme.css');
     for (const name of [
       '--button-radius',
       '--button-border-width',
@@ -93,13 +93,13 @@ describe('component role tokens', () => {
     expect(lineChrome).toContain('--shadow-island: none');
     expect(lineChrome).not.toMatch(/\d+%/);
     for (const utility of [
-      "'button-primary'",
-      "'list-selected'",
-      "'list-hover'",
-      "'menu-item'",
-      "'field-bg'",
-      "'tab-active'",
-      'plate:',
+      '--color-button-primary:',
+      '--color-list-selected:',
+      '--color-list-hover:',
+      '--color-menu-item:',
+      '--color-field-bg:',
+      '--color-tab-active:',
+      '--color-plate:',
     ]) {
       expect(preset).toContain(utility);
     }

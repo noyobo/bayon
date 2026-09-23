@@ -37,16 +37,13 @@ describe('menu flash', () => {
       join(root, 'apps/desktop/src/features/repository/RepositoryPage.tsx'),
       'utf8',
     );
-    const preset = readFileSync(
-      join(root, 'packages/design-system/src/tailwind-preset.ts'),
-      'utf8',
-    );
+    const preset = readFileSync(join(root, 'packages/design-system/src/theme.css'), 'utf8');
     const globals = readFileSync(join(root, 'apps/desktop/src/app/globals.css'), 'utf8');
 
     expect(helper).toContain('animate-menu-flash');
     // Quoted, so the doc comment naming what this is *not* does not trip the check.
     expect(helper).not.toContain("'animate-locate'");
-    expect(preset).toContain("'menu-flash'");
+    expect(preset).toContain('--animate-menu-flash:');
     expect(preset).toContain('var(--button-ghost-bg-active)');
     expect(globals).toContain('.reduce-motion .animate-menu-flash');
 

@@ -1,7 +1,10 @@
-/* source(none) keeps the watch set to tailwind.config.ts content.
-   Auto-detect also watches src-tauri, and cargo writes retrigger serve. */
+/* source(none) plus explicit @source. Auto-detect also watches src-tauri,
+   and cargo writes retrigger serve. */
 @import "tailwindcss" source(none);
-@config "../../tailwind.config.ts";
+@source "../../index.html";
+@source "../**/*.{ts,tsx}";
+@source "../../../../packages/design-system/src/**/*.{ts,tsx}";
+@import "../../../../packages/design-system/src/theme.css";
 @import "../../../../packages/design-system/src/tokens.css";
 @import "../../../../packages/design-system/src/themes.css";
 

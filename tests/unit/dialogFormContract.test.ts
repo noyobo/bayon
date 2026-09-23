@@ -77,8 +77,8 @@ describe('dialog form contract', () => {
 
   it('field-gap token exists for label stacks', () => {
     expect(read('packages/design-system/src/tokens/layout.css')).toContain('--field-gap:');
-    expect(read('packages/design-system/src/tailwind-preset.ts')).toContain(
-      "field: 'var(--field-gap)'",
+    expect(read('packages/design-system/src/theme.css')).toContain(
+      '--spacing-field: var(--field-gap)',
     );
   });
 
@@ -110,12 +110,12 @@ describe('dialog form contract', () => {
   });
 
   it('dialog-in scales in place and does not restack translate', () => {
-    const preset = read('packages/design-system/src/tailwind-preset.ts');
+    const preset = read('packages/design-system/src/theme.css');
     const dialog = preset.slice(
-      preset.indexOf("'dialog-in': {"),
-      preset.indexOf("'dialog-in': {") + 280,
+      preset.indexOf('@keyframes dialog-in'),
+      preset.indexOf('@keyframes dialog-out'),
     );
-    expect(dialog).toContain("scale: '0.97'");
+    expect(dialog).toContain('scale: 0.97');
     expect(dialog).not.toContain('transform:');
     const shell = read('packages/design-system/src/components/Dialog.tsx');
     expect(shell).toContain('-translate-x-1/2 -translate-y-1/2');
@@ -124,7 +124,7 @@ describe('dialog form contract', () => {
     expect(shell).toContain('export const dialogScrimClass');
     expect(shell).toContain('data-[state=closed]:animate-fade-out');
     expect(shell).toContain('className={dialogScrimClass}');
-    expect(preset).toContain("'dialog-out':");
+    expect(preset).toContain('--animate-dialog-out:');
   });
 
   it('Settings uses chrome=custom; CreatePr Cancel is ghost', () => {

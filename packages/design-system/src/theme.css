@@ -1,0 +1,388 @@
+/*
+ * Tailwind utility names → tokens already defined in tokens/ and themes.css.
+ * Values stay in those files. This file only names the utilities.
+ *
+ * Fonts, shadows, and opacity-quiet/dim/soft already use those CSS variable
+ * names. @theme would emit `--shadow-soft: var(--shadow-soft)` and cycle.
+ * Those utilities are @utility instead. HSL triplets drop <alpha-value>;
+ * bg-primary/10 uses color-mix.
+ */
+
+@theme {
+  --color-background: hsl(var(--background));
+  --color-canvas: hsl(var(--canvas));
+  --color-island: hsl(var(--island));
+  --color-island-border: hsl(var(--island-border));
+  --color-seam: var(--seam-color);
+  --color-tab-gutter: hsl(var(--canvas) / var(--tab-gutter-a));
+  --color-surface: hsl(var(--surface));
+  --color-surface-raised: hsl(var(--surface-raised));
+  --color-surface-overlay: hsl(var(--surface-overlay));
+  --color-glass: hsl(var(--glass));
+  --color-scrim: hsl(var(--scrim));
+  --color-dialog-scrim: hsl(var(--scrim) / var(--dialog-scrim-a));
+  --color-control-hover: var(--button-ghost-bg-hover);
+  --color-control-active: var(--button-ghost-bg-active);
+
+  --color-button-primary: hsl(var(--button-primary-bg));
+  --color-button-primary-fg: hsl(var(--button-primary-fg));
+  --color-button-primary-hover: var(--button-primary-bg-hover);
+  --color-button-secondary: hsl(var(--button-secondary-bg));
+  --color-button-secondary-fg: hsl(var(--button-secondary-fg));
+  --color-button-secondary-border: hsl(var(--button-secondary-border));
+  --color-button-secondary-hover: hsl(var(--button-secondary-bg-hover));
+  --color-button-ghost: hsl(var(--button-ghost-fg));
+  --color-button-ghost-hover: var(--button-ghost-bg-hover);
+  --color-button-ghost-active: var(--button-ghost-bg-active);
+  --color-button-ghost-peer: var(--button-ghost-bg-peer);
+  --color-button-ghost-fg-hover: hsl(var(--button-ghost-fg-hover));
+  --color-button-danger: hsl(var(--button-danger-bg));
+  --color-button-danger-fg: hsl(var(--button-danger-fg));
+  --color-button-danger-hover: var(--button-danger-bg-hover);
+  --color-button-compact: hsl(var(--button-compact-bg-hover));
+  --color-button-compact-fg: hsl(var(--button-compact-fg-hover));
+  --color-button-compact-danger: var(--button-compact-danger-bg-hover);
+  --color-button-toggle: hsl(var(--button-toggle-fg-checked));
+  --color-button-toggle-checked: var(--button-toggle-bg-checked);
+
+  --color-list-hover: hsl(var(--list-bg-hover));
+  --color-list-selected: var(--list-bg-selected);
+  --color-list-press: var(--list-bg-press);
+  --color-list-danger: var(--list-bg-danger);
+  --color-list-solid: hsl(var(--list-bg-solid));
+
+  --color-menu-plate: hsl(var(--menu-bg));
+  --color-menu-line: hsl(var(--menu-border));
+  --color-menu-item: var(--menu-item-bg-hover);
+  --color-menu-item-fg: hsl(var(--menu-item-fg-hover));
+  --color-menu-item-checked: var(--menu-item-bg-checked);
+  --color-menu-separator: hsl(var(--menu-separator));
+  --color-menu-label: hsl(var(--menu-label));
+  --color-menu-glass: var(--menu-glass);
+
+  --color-field-bg: hsl(var(--field-bg));
+  --color-field-fg: hsl(var(--field-fg));
+  --color-field-border: hsl(var(--field-border));
+  --color-field-placeholder: hsl(var(--field-placeholder));
+  --color-field-focus: var(--field-ring);
+  --color-field-focus-border: var(--field-border-active);
+
+  --color-tab-active: var(--tab-bg-checked);
+  --color-tab-active-fg: hsl(var(--tab-fg-checked));
+  --color-tab-hover: hsl(var(--tab-bg-hover));
+  --color-plate: var(--plate-bg);
+
+  --color-switch-off: var(--switch-bg);
+  --color-switch-on: hsl(var(--switch-bg-checked));
+  --color-switch-thumb: hsl(var(--switch-thumb));
+  --color-switch-thumb-on: hsl(var(--switch-thumb-checked));
+  --color-checkbox-checked: hsl(var(--checkbox-fg-checked));
+
+  --color-line: hsl(var(--line));
+  --color-line-subtle: hsl(var(--line-subtle));
+  --color-focus-ring: var(--focus-ring);
+  --color-border: hsl(var(--border));
+  --color-border-subtle: hsl(var(--border-subtle));
+  --color-foreground: hsl(var(--foreground));
+  --color-muted: hsl(var(--muted-foreground));
+  --color-faint: hsl(var(--faint-foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-foreground-90: hsl(var(--primary-foreground-90));
+  --color-primary-foreground-80: hsl(var(--primary-foreground-80));
+  --color-primary-foreground-70: hsl(var(--primary-foreground-70));
+  --color-primary-foreground-60: hsl(var(--primary-foreground-60));
+  --color-primary-foreground-50: hsl(var(--primary-foreground-50));
+  --color-primary-foreground-40: hsl(var(--primary-foreground-40));
+  --color-primary-foreground-30: hsl(var(--primary-foreground-30));
+  --color-primary-foreground-20: hsl(var(--primary-foreground-20));
+  --color-primary-foreground-10: hsl(var(--primary-foreground-10));
+
+  --color-danger: hsl(var(--status-error));
+  --color-danger-foreground: hsl(var(--status-error-fg));
+  --color-danger-hover: hsl(var(--status-error-hover));
+  --color-danger-active: hsl(var(--status-error-active));
+  --color-danger-disabled: hsl(var(--status-error-disabled));
+  --color-danger-wash: var(--status-error-wash);
+  --color-danger-5: var(--status-error-5);
+  --color-danger-10: var(--status-error-10);
+  --color-danger-20: var(--status-error-20);
+  --color-danger-40: var(--status-error-40);
+  --color-danger-60: var(--status-error-60);
+  --color-danger-80: var(--status-error-80);
+
+  --color-success: hsl(var(--status-success));
+  --color-success-wash: var(--status-success-wash);
+  --color-success-5: var(--status-success-5);
+  --color-success-10: var(--status-success-10);
+  --color-success-20: var(--status-success-20);
+  --color-success-30: var(--status-success-30);
+  --color-success-40: var(--status-success-40);
+  --color-success-60: var(--status-success-60);
+
+  --color-info: hsl(var(--status-info));
+  --color-info-wash: var(--status-info-wash);
+  --color-info-5: var(--status-info-5);
+  --color-info-10: var(--status-info-10);
+  --color-info-20: var(--status-info-20);
+  --color-info-30: var(--status-info-30);
+  --color-info-60: var(--status-info-60);
+
+  --color-warning: hsl(var(--status-warning));
+  --color-warning-wash: var(--status-warning-wash);
+  --color-warning-10: var(--status-warning-10);
+  --color-warning-50: var(--status-warning-50);
+  --color-failed: hsl(var(--status-failed));
+
+  --color-accent-0: var(--accent-0);
+  --color-accent-4: var(--accent-4);
+  --color-accent-5: var(--accent-5);
+  --color-accent-10: var(--accent-10);
+  --color-accent-16: var(--accent-16);
+  --color-accent-20: var(--accent-20);
+  --color-accent-25: var(--accent-25);
+  --color-accent-30: var(--accent-30);
+  --color-accent-40: var(--accent-40);
+  --color-accent-42: var(--accent-42);
+  --color-accent-50: var(--accent-50);
+  --color-accent-60: var(--accent-60);
+  --color-accent-70: var(--accent-70);
+  --color-accent-80: var(--accent-80);
+  --color-focus-soft: var(--focus-ring-soft);
+
+  --color-chrome-surface-40: var(--chrome-surface-40);
+  --color-chrome-surface-80: var(--chrome-surface-80);
+  --color-chrome-surface-raised-80: var(--chrome-surface-raised-80);
+  --color-chrome-surface-overlay-90: var(--chrome-surface-overlay-90);
+  --color-chrome-glass-95: var(--chrome-glass-95);
+  --color-chrome-background-95: var(--chrome-background-95);
+  --color-chrome-foreground-5: var(--chrome-foreground-5);
+  --color-chrome-foreground-15: var(--chrome-foreground-15);
+  --color-chrome-foreground-28: var(--chrome-foreground-28);
+  --color-chrome-foreground-70: var(--chrome-foreground-70);
+  --color-chrome-foreground-90: var(--chrome-foreground-90);
+  --color-chrome-muted-55: var(--chrome-muted-55);
+  --color-chrome-faint-40: var(--chrome-faint-40);
+  --color-chrome-black-20: var(--chrome-black-20);
+
+  --color-diff-minimap-add: var(--diff-minimap-add);
+  --color-diff-minimap-del: var(--diff-minimap-del);
+  --color-diff-add: hsl(var(--diff-add-bg));
+  --color-diff-del: hsl(var(--diff-del-bg));
+  --color-diff-line-add: hsl(var(--diff-add-bg) / var(--diff-line-a));
+  --color-diff-line-del: hsl(var(--diff-del-bg) / var(--diff-line-a));
+  --color-diff-word-add: hsl(var(--diff-add-bg) / var(--diff-word-a));
+  --color-diff-word-del: hsl(var(--diff-del-bg) / var(--diff-word-a));
+  --color-diff-add-ink: hsl(var(--diff-add-ink));
+  --color-diff-del-ink: hsl(var(--diff-del-ink));
+  --color-diff-change-bg: var(--diff-change-bg);
+  --color-diff-change-bar: hsl(var(--diff-change-bar) / var(--diff-change-bar-a));
+  --color-diff-change-bar-checked: hsl(var(--diff-change-bar) / var(--diff-change-bar-checked-a));
+  --color-diff-gutter-changed: hsl(var(--diff-gutter-changed) / var(--diff-gutter-changed-a));
+  --color-diff-gutter-changed-hover: hsl(
+    var(--diff-gutter-changed) /
+    var(--diff-gutter-changed-hover-a)
+  );
+  --color-diff-gutter-text: hsl(var(--diff-gutter-text));
+  --color-diff-gutter-bg: hsl(var(--diff-gutter-bg));
+  --color-diff-gutter-border: hsl(var(--diff-gutter-border));
+  --color-diff-blank: hsl(var(--diff-blank));
+  --color-diff-chrome: var(--diff-chrome);
+  --color-diff-chrome-text: hsl(var(--diff-chrome-text));
+  --color-diff-chrome-label: hsl(var(--diff-chrome-label));
+  --color-diff-seam: hsl(var(--diff-seam));
+  --color-diff-change-bar-check: hsl(var(--diff-change-bar-check) / var(--diff-change-bar-check-a));
+  --color-diff-change-bar-check-on: hsl(
+    var(--diff-change-bar-check) /
+    var(--diff-change-bar-check-on-a)
+  );
+
+  --spacing-island: var(--island-gap);
+  --spacing-header: var(--header-inset);
+  --spacing-panel: var(--panel-pad);
+  --spacing-panel-gap: var(--panel-gap);
+  --spacing-dialog-gap: var(--dialog-gap);
+  --spacing-dialog-inset: var(--dialog-inset);
+  --spacing-dialog-close: var(--dialog-close-pad);
+  --spacing-field: var(--field-gap);
+
+  --width-seam: var(--seam-size);
+  --height-seam: var(--seam-size);
+
+  --max-width-dialog-sm: var(--dialog-w-sm);
+  --max-width-dialog: var(--dialog-w-md);
+  --max-width-dialog-lg: var(--dialog-w-lg);
+  --max-width-dialog-xl: var(--dialog-w-xl);
+  --max-width-dialog-2xl: var(--dialog-w-2xl);
+  --max-width-dialog-3xl: var(--dialog-w-3xl);
+
+  --radius-sm: var(--shape-sm);
+  --radius-md: var(--shape-md);
+  --radius-lg: var(--shape-lg);
+  --radius-xl: var(--shape-xl);
+  --radius-full: var(--shape-pill);
+  --radius-shape-sm: var(--shape-sm);
+  --radius-shape: var(--shape-md);
+  --radius-shape-lg: var(--shape-lg);
+  --radius-shape-xl: var(--shape-xl);
+  --radius-pill: var(--shape-pill);
+  --radius-island: var(--island-radius);
+  --radius-dialog: var(--dialog-radius);
+  --radius-button: var(--button-radius);
+  --radius-list: var(--list-radius);
+  --radius-menu: var(--menu-radius);
+  --radius-menu-item: var(--menu-item-radius);
+  --radius-field: var(--field-radius);
+  --radius-tab: var(--tab-radius);
+  --radius-switch: var(--switch-radius);
+
+  --border-width-button: var(--button-border-width);
+  --border-width-field: var(--field-border-width);
+  --border-width-switch: var(--switch-border-width);
+
+  --backdrop-blur-dialog: var(--dialog-blur);
+  --backdrop-blur-popup: var(--popup-blur);
+  --backdrop-blur-sticky: var(--blur-sticky);
+  --backdrop-blur-veil: var(--blur-veil);
+
+  --z-index-dialog: var(--dialog-z);
+
+  --animate-locate: locate 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-menu-flash: menu-flash 180ms ease-out;
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-slide-up: slide-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialog-in: dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialog-out: dialog-out 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-fade-out: fade-out 150ms ease-in forwards;
+}
+
+@keyframes locate {
+  0% {
+    background-color: var(--accent-42);
+    box-shadow:
+      var(--shadow-locate),
+      0 0 0 6px var(--accent-25);
+  }
+  60% {
+    background-color: var(--accent-16);
+    box-shadow:
+      var(--shadow-locate),
+      0 0 0 2px var(--accent-0);
+  }
+  100% {
+    background-color: var(--accent-10);
+    box-shadow:
+      var(--shadow-locate),
+      0 0 0 0 var(--accent-0);
+  }
+}
+
+@keyframes menu-flash {
+  0%,
+  35% {
+    background-color: var(--button-ghost-bg-active);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* translate-* is the CSS translate property. A keyframe transform: translate()
+   stacks on it, so a centered dialog paints at the top-left until the
+   animation ends. Scale only; centering stays on the class. */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Tokens already occupy these names. Keep the shadow stack Tailwind composes. */
+@utility shadow-soft {
+  --tw-shadow: var(--shadow-soft);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-island {
+  --tw-shadow: var(--shadow-island);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-raised {
+  --tw-shadow: var(--shadow-raised);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-locate {
+  --tw-shadow: var(--shadow-locate);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-locate-quiet {
+  --tw-shadow: var(--shadow-locate-quiet);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+@utility opacity-disabled {
+  opacity: var(--control-disabled-opacity);
+}
+@utility opacity-quiet {
+  opacity: var(--opacity-quiet);
+}
+@utility opacity-dim {
+  opacity: var(--opacity-dim);
+}
+@utility opacity-soft {
+  opacity: var(--opacity-soft);
+}

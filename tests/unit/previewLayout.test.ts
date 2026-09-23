@@ -64,9 +64,9 @@ describe('Preview layout mode', () => {
     expect(readFileSync(join(root, 'packages/design-system/src/tokens/tab.css'), 'utf8')).toContain(
       '--tab-gutter-a',
     );
-    expect(
-      readFileSync(join(root, 'packages/design-system/src/tailwind-preset.ts'), 'utf8'),
-    ).toContain("'tab-gutter': 'hsl(var(--canvas) / var(--tab-gutter-a))'");
+    expect(readFileSync(join(root, 'packages/design-system/src/theme.css'), 'utf8')).toContain(
+      '--color-tab-gutter: hsl(var(--canvas) / var(--tab-gutter-a))',
+    );
     expect(tabs).toContain('rounded-t-island bg-island');
     expect(tabs).toContain("first && 'rounded-tl-none'");
     expect(tabs).toContain("last && 'rounded-tr-none'");

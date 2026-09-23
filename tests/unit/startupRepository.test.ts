@@ -166,6 +166,9 @@ describe('boot canvas stylesheet', () => {
 
   it('watches Tailwind content only, not src-tauri', () => {
     expect(css).toContain('@import "tailwindcss" source(none);');
+    const sources = css.match(/@source .*/g) ?? [];
+    expect(sources).toContain('@source "../**/*.{ts,tsx}"');
+    expect(sources.join('\n')).not.toContain('src-tauri');
     const rspack = readFileSync(
       join(import.meta.dir, '../../apps/desktop/rspack.config.js'),
       'utf8',
