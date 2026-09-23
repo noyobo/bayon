@@ -36,6 +36,29 @@ function Harness() {
 }
 
 describe('FileTree fold', () => {
+  it('reports fold state once, not on every parent render', () => {
+    function Box() {
+      const [state, setState] = useState<{ hasFolders: boolean; allCollapsed: boolean } | null>(
+        null,
+      );
+      return createElement(
+        'div',
+        null,
+        createElement('span', null, state?.hasFolders ? 'reported' : 'pending'),
+        createElement(FileTree, {
+          items: files,
+          pathOf: (file: { path: string }) => file.path,
+          onFoldState: setState,
+          renderFile: (item: { path: string }) =>
+            createElement('div', { key: item.path }, item.path),
+        }),
+      );
+    }
+    const view = render(createElement(Box));
+    expect(view.getByText('reported')).toBeVisible();
+    expect(view.getByText('src/a.ts')).toBeVisible();
+  });
+
   it('keeps a single folder open after Collapse all', () => {
     const view = render(createElement(Harness));
     fireEvent.click(view.getByRole('button', { name: 'Collapse all folders' }));

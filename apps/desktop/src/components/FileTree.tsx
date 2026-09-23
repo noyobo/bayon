@@ -206,12 +206,16 @@ export function FileTree<T>({
   }, [fold?.epoch, fold?.mode]);
   const report = useRef(onFoldState);
   report.current = onFoldState;
+  // `paths` is a new array every render. Depending on it re-reports, the parent
+  // setStates, and the loop starves the file dock's first paint.
+  const pathKey = paths.join('\0');
   useEffect(() => {
+    const current = pathsRef.current;
     report.current?.({
-      hasFolders: paths.length > 0,
-      allCollapsed: paths.length > 0 && paths.every((p) => collapsed.has(p)),
+      hasFolders: current.length > 0,
+      allCollapsed: current.length > 0 && current.every((p) => collapsed.has(p)),
     });
-  }, [paths, collapsed]);
+  }, [pathKey, collapsed]);
   useEffect(() => () => report.current?.({ hasFolders: false, allCollapsed: false }), []);
   const onToggle = (path: string) =>
     setCollapsed((prev) => {
