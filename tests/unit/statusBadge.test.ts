@@ -28,8 +28,7 @@ describe('StatusBadge', () => {
 
   it('colors marks by status, never with the accent (text-primary)', () => {
     // A / M / D / R / T / ! are state, not brand — swapping the accent must
-    // not repaint them. Only --primary follows the accent picker; the fixed
-    // status tokens (success / danger / info / warning) do not.
+    // not repaint them. Status tokens stay fixed; they do not follow --accent.
     const kinds = ['new', 'modified', 'deleted', 'renamed', 'typechange', 'conflicted'];
     for (const kind of kinds) {
       expect(renderToStaticMarkup(createElement(StatusBadge, { kind }))).not.toContain(

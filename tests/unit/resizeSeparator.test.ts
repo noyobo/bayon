@@ -24,7 +24,7 @@ describe('resize Separators (#84)', () => {
   it('routes every panel Group through ResizeSeparator with the tip', () => {
     const shared = read('apps/desktop/src/components/ResizeSeparator.tsx');
     expect(shared).toContain('Drag to resize · double-click to reset');
-    expect(shared).toContain('bg-transparent');
+    expect(shared).toContain('bg-seam');
     expect(shared).toContain('outline-none');
     expect(shared).not.toContain('bg-border-subtle');
 
@@ -46,8 +46,8 @@ describe('resize Separators (#84)', () => {
       const tags = [...src.matchAll(/<ResizeSeparator\b[^>]*>/g)].map((m) => m[0]);
       expect(tags.length).toBeGreaterThan(0);
       for (const tag of tags) {
-        // Workspace gutters use a wider invisible strip; nested panels keep w/h-px.
-        expect(tag).toMatch(/\b[wh]-(?:px|1\.5)\b/);
+        // Workspace gutters use the seam token; nested panels keep w/h-px.
+        expect(tag).toMatch(/\b[wh]-(?:px|seam)\b/);
       }
     }
   });
@@ -56,7 +56,7 @@ describe('resize Separators (#84)', () => {
     const workspace = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
     expect(workspace).toContain("'relative isolate h-full min-h-0 w-full px-island pt-island'");
     expect(workspace).toContain("!terminalOpen && 'pb-island'");
-    expect(workspace).toContain('<ResizeSeparator className="h-1.5" />');
+    expect(workspace).toContain('<ResizeSeparator className="h-seam" />');
     expect(workspace).not.toContain('w-full p-island');
   });
 });

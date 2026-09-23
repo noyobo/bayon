@@ -1,0 +1,28 @@
+/*
+ * Line chrome. Geometry only — no hue.
+ * Add class chrome-line on the document element. No class keeps the island look.
+ * :root.chrome-line beats .dark and .theme-* so --shadow-island from themes.css stays off.
+ * The switch stays a pill. Pane header inset (--header-inset) stays put.
+ */
+
+:root.chrome-line {
+  --radius: 0;
+  --island-radius: 0;
+  --island-gap: 0;
+  --shadow-island: none;
+  --dialog-radius: 0;
+  --button-radius: 0;
+  --button-radius-lg: 0;
+  --list-radius: 0;
+  --menu-radius: 0;
+  --menu-item-radius: 0;
+  --field-radius: 0;
+  --tab-radius: 0;
+  --checkbox-radius: 0;
+  --shape-sm: 0;
+  --shape-md: 0;
+  --shape-lg: 0;
+  --shape-xl: 0;
+  --seam-size: var(--line-width);
+  --seam-color: hsl(var(--line));
+}

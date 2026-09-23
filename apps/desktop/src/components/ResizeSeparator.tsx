@@ -3,9 +3,7 @@ import { Separator, type SeparatorProps } from 'react-resizable-panels';
 
 const TIP = 'Drag to resize · double-click to reset';
 
-/** Invisible hit strip between islands; hover shows a short centered primary pill. */
+/** Hit strip between panels. Rest color is --seam-color (transparent until a line chrome). */
 export function ResizeSeparator({ className, title = TIP, ...props }: SeparatorProps) {
-  return (
-    <Separator title={title} className={cn('bg-transparent outline-none', className)} {...props} />
-  );
+  return <Separator title={title} className={cn('bg-seam outline-none', className)} {...props} />;
 }

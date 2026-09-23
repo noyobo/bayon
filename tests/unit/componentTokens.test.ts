@@ -39,6 +39,7 @@ describe('component role tokens', () => {
       'chrome.css',
       'diff.css',
       'graph.css',
+      'themes/line.css',
     ]) {
       expect(entry).toContain(`@import "./tokens/${file}"`);
     }
@@ -82,6 +83,15 @@ describe('component role tokens', () => {
     }
     expect(tokens).not.toContain('--menu-highlight');
     expect(tokens).toContain('--graph-35: 350 72% 52%');
+    expect(tokens).toContain('--accent: 32 93% 50%');
+    expect(tokens).toContain('--button-primary-bg: var(--accent)');
+    expect(tokens).toContain('--seam-size: 0.375rem');
+    expect(tokens).toContain('--header-inset: 0.375rem');
+    expect(tokens).toContain(':root.chrome-line');
+    expect(tokens).toContain('--status-warning: 32 93% 50%');
+    const lineChrome = read('packages/design-system/src/tokens/themes/line.css');
+    expect(lineChrome).toContain('--shadow-island: none');
+    expect(lineChrome).not.toMatch(/\d+%/);
     for (const utility of [
       "'button-primary'",
       "'list-selected'",

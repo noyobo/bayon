@@ -12,8 +12,8 @@
   --menu-bg: 220 26% 16%;
   --menu-border: 218 20% 22%;
   --menu-item-bg: transparent;
-  --menu-item-bg-hover: hsl(32 93% 50% / 0.5);
-  --menu-item-bg-active: hsl(32 93% 50% / 0.5);
+  --menu-item-bg-hover: hsl(var(--accent) / 0.5);
+  --menu-item-bg-active: hsl(var(--accent) / 0.5);
   --menu-item-bg-checked: transparent;
   --menu-item-bg-disabled: transparent;
   --menu-item-fg: 216 20% 92%;
@@ -33,8 +33,6 @@
 .light {
   --menu-bg: 0 0% 100%;
   --menu-border: 218 18% 86%;
-  --menu-item-bg-hover: hsl(32 93% 44% / 0.5);
-  --menu-item-bg-active: hsl(32 93% 44% / 0.5);
   --menu-item-fg: 221 39% 14%;
   --menu-item-fg-hover: 0 0% 100%;
   --menu-item-fg-active: 0 0% 100%;

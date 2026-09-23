@@ -34,6 +34,7 @@ export function applyAccent(
   root.classList.remove(...accentClasses);
   root.style.removeProperty('--primary');
   root.style.removeProperty('--primary-foreground');
+  root.style.removeProperty('--accent');
   const id = normalizeAccent(accent);
   if (id === 'custom') {
     const tokens = customAccentTokens(
@@ -43,6 +44,7 @@ export function applyAccent(
     if (tokens) {
       root.style.setProperty('--primary', tokens.primary);
       root.style.setProperty('--primary-foreground', tokens['primary-foreground']);
+      root.style.setProperty('--accent', tokens.primary);
     }
     paintPrimaryForeground(root);
     return;

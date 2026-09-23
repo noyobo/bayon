@@ -664,7 +664,7 @@ export function CommitDetails({
             )}
           </ScrollView>
         </Panel>
-        <ResizeSeparator className="h-px bg-border-subtle" aria-label="Resize commit message" />
+        <ResizeSeparator className="h-px !bg-border-subtle" aria-label="Resize commit message" />
         <Panel
           id="message"
           defaultSize={messageCollapsed ? '32px' : '28%'}

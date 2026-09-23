@@ -5,13 +5,12 @@
 
   --checkbox-fg: 218 12% 62%;
   --checkbox-fg-hover: 216 20% 92%;
-  --checkbox-fg-checked: 32 93% 50%;
+  --checkbox-fg-checked: var(--accent);
   --checkbox-fg-disabled: 219 10% 44%;
 }
 
 .light {
   --checkbox-fg: 218 12% 40%;
   --checkbox-fg-hover: 221 39% 14%;
-  --checkbox-fg-checked: 32 93% 44%;
   --checkbox-fg-disabled: 219 10% 58%;
 }

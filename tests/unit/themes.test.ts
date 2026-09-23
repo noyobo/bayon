@@ -216,14 +216,17 @@ describe('theme registry', () => {
     root.className = 'light';
     applyAccent(root, 'custom', '#ff0000');
     expect(root.style.getPropertyValue('--primary')).toBe('0 100% 48%');
+    expect(root.style.getPropertyValue('--accent')).toBe('0 100% 48%');
     expect(root.style.getPropertyValue('--primary-foreground-50')).toBe('0 0% 8%');
     expect(root.className).toBe('light');
 
     applyAccent(root, 'turquoise');
     expect(root.style.getPropertyValue('--primary')).toBe('');
+    expect(root.style.getPropertyValue('--accent')).toBe('');
     expect(root.classList.contains('accent-turquoise')).toBe(true);
 
     applyAccent(root, 'gold');
     expect(root.classList.contains('accent-turquoise')).toBe(false);
+    expect(root.style.getPropertyValue('--accent')).toBe('');
   });
 });

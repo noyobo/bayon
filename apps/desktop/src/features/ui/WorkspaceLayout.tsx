@@ -356,7 +356,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
           </div>
         </Island>
       </Panel>
-      <ResizeSeparator className="w-1.5" />
+      <ResizeSeparator className="w-seam" />
       <Panel id="right" minSize={historySplit ? PREVIEW_RIGHT_HISTORY_MIN_PX : undefined}>
         {historySplit ? (
           <Group
@@ -379,7 +379,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
                 <Inspector />
               </Island>
             </Panel>
-            <ResizeSeparator className="w-1.5" />
+            <ResizeSeparator className="w-seam" />
             <Panel id="diff">{fileDock}</Panel>
           </Group>
         ) : (
@@ -418,7 +418,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         </Panel>
         {terminalOpen && (
           <>
-            <ResizeSeparator className="h-1.5" />
+            <ResizeSeparator className="h-seam" />
             <Panel id="terminal" defaultSize="30%" minSize="12%" maxSize="60%">
               <div className="h-full px-island pb-island">
                 <Island id="terminal" label="Terminal">

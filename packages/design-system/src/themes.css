@@ -37,36 +37,43 @@
 .accent-crimson {
   --primary: 0 84% 62%;
   --primary-foreground: 0 90% 10%;
+  --accent: 0 84% 62%;
 }
 
 .accent-jade {
   --primary: 160 84% 42%;
   --primary-foreground: 160 90% 8%;
+  --accent: 160 84% 42%;
 }
 
 .accent-turquoise {
   --primary: 174 72% 42%;
   --primary-foreground: 174 90% 8%;
+  --accent: 174 72% 42%;
 }
 
 .accent-sapphire {
   --primary: 217 91% 63%;
   --primary-foreground: 220 90% 10%;
+  --accent: 217 91% 63%;
 }
 
 .accent-indigo {
   --primary: 239 84% 67%;
   --primary-foreground: 239 90% 10%;
+  --accent: 239 84% 67%;
 }
 
 .accent-amethyst {
   --primary: 271 81% 66%;
   --primary-foreground: 271 90% 10%;
+  --accent: 271 81% 66%;
 }
 
 .accent-lotus {
   --primary: 330 81% 62%;
   --primary-foreground: 330 90% 10%;
+  --accent: 330 81% 62%;
 }
 
 .light {
@@ -106,36 +113,43 @@
 .light.accent-crimson {
   --primary: 0 72% 45%;
   --primary-foreground: 0 0% 100%;
+  --accent: 0 72% 45%;
 }
 
 .light.accent-jade {
   --primary: 161 94% 30%;
   --primary-foreground: 0 0% 100%;
+  --accent: 161 94% 30%;
 }
 
 .light.accent-turquoise {
   --primary: 175 84% 28%;
   --primary-foreground: 0 0% 100%;
+  --accent: 175 84% 28%;
 }
 
 .light.accent-sapphire {
   --primary: 221 83% 45%;
   --primary-foreground: 0 0% 100%;
+  --accent: 221 83% 45%;
 }
 
 .light.accent-indigo {
   --primary: 239 68% 48%;
   --primary-foreground: 0 0% 100%;
+  --accent: 239 68% 48%;
 }
 
 .light.accent-amethyst {
   --primary: 271 70% 46%;
   --primary-foreground: 0 0% 100%;
+  --accent: 271 70% 46%;
 }
 
 .light.accent-lotus {
   --primary: 330 81% 43%;
   --primary-foreground: 0 0% 100%;
+  --accent: 330 81% 43%;
 }
 
 .theme-angkor-dusk {

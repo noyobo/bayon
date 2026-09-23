@@ -33,7 +33,7 @@ const byId = (id: string) => panels.filter((tag) => tag.includes(`id="${id}"`));
 
 /** `px-island` is `--island-gap` (0.375rem) on both sides of the workspace. */
 const ISLAND_PADDING_PX = 12;
-/** `<ResizeSeparator className="w-1.5" />`, one between each pair of columns. */
+/** `<ResizeSeparator className="w-seam" />` (`--seam-size`, 6px), one between each pair of columns. */
 const SEPARATOR_PX = 6;
 
 describe('window config and workspace columns (#133)', () => {

@@ -11,6 +11,7 @@ const preset: Partial<Config> = {
           DEFAULT: 'hsl(var(--island) / <alpha-value>)',
           border: 'hsl(var(--island-border) / <alpha-value>)',
         },
+        seam: 'var(--seam-color)',
         // Connected-tab gutter — alpha lives in tokens.css
         'tab-gutter': 'hsl(var(--canvas) / var(--tab-gutter-a))',
         surface: {
@@ -206,12 +207,19 @@ const preset: Partial<Config> = {
       },
       spacing: {
         island: 'var(--island-gap)',
+        header: 'var(--header-inset)',
         panel: 'var(--panel-pad)',
         'panel-gap': 'var(--panel-gap)',
         'dialog-gap': 'var(--dialog-gap)',
         'dialog-inset': 'var(--dialog-inset)',
         'dialog-close': 'var(--dialog-close-pad)',
         field: 'var(--field-gap)',
+      },
+      width: {
+        seam: 'var(--seam-size)',
+      },
+      height: {
+        seam: 'var(--seam-size)',
       },
       maxWidth: {
         'dialog-sm': 'var(--dialog-w-sm)',

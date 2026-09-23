@@ -4,24 +4,17 @@
   --switch-radius: 9999px;
   --switch-border-width: 2px;
 
-  --switch-bg: hsl(32 93% 50% / 0.2);
-  --switch-bg-hover: hsl(32 93% 50% / 0.28);
-  --switch-bg-active: hsl(32 93% 50% / 0.34);
-  --switch-bg-checked: 32 93% 50%;
-  --switch-bg-checked-hover: hsl(32 93% 50% / 0.9);
-  --switch-bg-disabled: hsl(32 93% 50% / 0.2);
+  --switch-bg: hsl(var(--accent) / 0.2);
+  --switch-bg-hover: hsl(var(--accent) / 0.28);
+  --switch-bg-active: hsl(var(--accent) / 0.34);
+  --switch-bg-checked: var(--accent);
+  --switch-bg-checked-hover: hsl(var(--accent) / 0.9);
+  --switch-bg-disabled: hsl(var(--accent) / 0.2);
   --switch-thumb: 216 20% 92%;
-  --switch-thumb-checked: 30 90% 8%;
+  --switch-thumb-checked: var(--primary-foreground, 30 90% 8%);
   --switch-border: transparent;
 }
 
 .light {
-  --switch-bg: hsl(32 93% 44% / 0.2);
-  --switch-bg-hover: hsl(32 93% 44% / 0.28);
-  --switch-bg-active: hsl(32 93% 44% / 0.34);
-  --switch-bg-checked: 32 93% 44%;
-  --switch-bg-checked-hover: hsl(32 93% 44% / 0.9);
-  --switch-bg-disabled: hsl(32 93% 44% / 0.2);
   --switch-thumb: 221 39% 14%;
-  --switch-thumb-checked: 0 0% 100%;
 }

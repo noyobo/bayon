@@ -620,11 +620,15 @@ export function generateThemesCss(): string {
     cssRule('.dark', { ...dark, ...semanticAliases }, 'dark'),
     ...Object.entries(accentPalettes)
       .filter(([id]) => id !== 'gold')
-      .map(([id, accent]) => cssRule(`.accent-${id}`, accent.dark)),
+      .map(([id, accent]) =>
+        cssRule(`.accent-${id}`, { ...accent.dark, accent: accent.dark.primary }),
+      ),
     cssRule('.light', { ...light, ...semanticAliases }, 'light'),
     ...Object.entries(accentPalettes)
       .filter(([id]) => id !== 'gold')
-      .map(([id, accent]) => cssRule(`.light.accent-${id}`, accent.light)),
+      .map(([id, accent]) =>
+        cssRule(`.light.accent-${id}`, { ...accent.light, accent: accent.light.primary }),
+      ),
     ...THEME_DEFINITIONS.filter(({ id }) => id !== 'dark' && id !== 'light').map((theme) => {
       const overrides = 'semanticOverrides' in theme ? theme.semanticOverrides : undefined;
       return cssRule(`.theme-${theme.id}`, { ...theme.palette, ...overrides }, theme.base);

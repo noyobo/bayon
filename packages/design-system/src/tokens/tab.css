@@ -6,11 +6,11 @@
   --tab-bg: transparent;
   --tab-bg-hover: 220 28% 14%;
   --tab-bg-active: transparent;
-  --tab-bg-checked: hsl(32 93% 50% / 0.15);
+  --tab-bg-checked: hsl(var(--accent) / 0.15);
   --tab-bg-disabled: transparent;
   --tab-fg: 218 12% 62%;
   --tab-fg-hover: 216 20% 92%;
-  --tab-fg-checked: 32 93% 50%;
+  --tab-fg-checked: var(--accent);
   --tab-fg-disabled: 219 10% 44%;
 
   /*
@@ -23,9 +23,7 @@
 
 .light {
   --tab-bg-hover: 220 20% 99%;
-  --tab-bg-checked: hsl(32 93% 44% / 0.15);
   --tab-fg: 218 12% 40%;
   --tab-fg-hover: 221 39% 14%;
-  --tab-fg-checked: 32 93% 44%;
   --tab-fg-disabled: 219 10% 58%;
 }

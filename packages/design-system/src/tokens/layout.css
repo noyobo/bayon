@@ -1,17 +1,24 @@
 /*
  * Workspace and dialog lengths.
- * Structural workspace gaps use --island-gap; dense pane chrome uses
- * --panel-pad / --panel-gap. Component density stays in each family file.
+ * Structural workspace gaps use --island-gap. The strip between islands is
+ * --seam-size / --seam-color. Pane titles use --header-inset so a flush seam
+ * does not stick them to the edge. Dense pane chrome uses --panel-pad / --panel-gap.
+ * Component density stays in each family file.
  */
 
 :root {
   --radius: 0.5rem;
   --island-radius: 0.625rem;
   --island-gap: 0.375rem;
+  /* Pane title inset. Separate from the seam so a flush seam does not stick titles to the edge. */
+  --header-inset: 0.375rem;
+  /* Strip between islands. Default is the old 6px transparent gutter. */
+  --seam-size: 0.375rem;
+  --seam-color: transparent;
   /*
    * Dense pane chrome (commit box, compact tool footers).
    * Outer inset + stack gap between sections — not control height or field padding.
-   * Workspace seams between islands still use --island-gap (p-island / gap-island).
+   * Workspace seams read --seam-size / --seam-color. Canvas edge padding stays --island-gap.
    */
   --panel-pad: 0.75rem;
   --panel-gap: 0.375rem;

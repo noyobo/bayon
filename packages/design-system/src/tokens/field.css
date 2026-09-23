@@ -15,10 +15,10 @@
   --field-fg-disabled: 219 10% 44%;
   --field-border: 218 20% 22%;
   --field-border-hover: 218 20% 22%;
-  --field-border-active: hsl(32 93% 50% / 0.8);
+  --field-border-active: hsl(var(--accent) / 0.8);
   --field-border-disabled: 218 20% 22%;
   --field-placeholder: 219 10% 44%;
-  --field-ring: hsl(32 93% 50% / 0.15);
+  --field-ring: hsl(var(--accent) / 0.15);
 }
 
 .light {
@@ -30,8 +30,6 @@
   --field-fg-disabled: 219 10% 58%;
   --field-border: 218 18% 86%;
   --field-border-hover: 218 18% 86%;
-  --field-border-active: hsl(32 93% 44% / 0.8);
   --field-border-disabled: 218 18% 86%;
   --field-placeholder: 219 10% 58%;
-  --field-ring: hsl(32 93% 44% / 0.15);
 }

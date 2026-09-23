@@ -14,14 +14,14 @@
   --button-font: 0.875rem;
   --button-font-sm: 0.75rem;
 
-  --button-primary-bg: 32 93% 50%;
-  --button-primary-bg-hover: hsl(32 93% 50% / 0.9);
-  --button-primary-bg-active: hsl(32 93% 50% / 0.9);
-  --button-primary-bg-disabled: 32 93% 50%;
-  --button-primary-fg: 30 90% 8%;
-  --button-primary-fg-hover: 30 90% 8%;
-  --button-primary-fg-active: 30 90% 8%;
-  --button-primary-fg-disabled: 30 90% 8%;
+  --button-primary-bg: var(--accent);
+  --button-primary-bg-hover: hsl(var(--accent) / 0.9);
+  --button-primary-bg-active: hsl(var(--accent) / 0.9);
+  --button-primary-bg-disabled: var(--accent);
+  --button-primary-fg: var(--primary-foreground, 30 90% 8%);
+  --button-primary-fg-hover: var(--primary-foreground, 30 90% 8%);
+  --button-primary-fg-active: var(--primary-foreground, 30 90% 8%);
+  --button-primary-fg-disabled: var(--primary-foreground, 30 90% 8%);
   --button-primary-border: transparent;
   --button-primary-border-hover: transparent;
   --button-primary-border-active: transparent;
@@ -74,20 +74,11 @@
   --button-compact-danger-bg-active: hsl(0 84% 60% / 0.22);
 
   --button-toggle-bg-checked: transparent;
-  --button-toggle-fg-checked: 32 93% 50%;
-  --button-toggle-fg-checked-hover: 32 93% 50%;
+  --button-toggle-fg-checked: var(--accent);
+  --button-toggle-fg-checked-hover: var(--accent);
 }
 
 .light {
-  --button-primary-bg: 32 93% 44%;
-  --button-primary-bg-hover: hsl(32 93% 44% / 0.9);
-  --button-primary-bg-active: hsl(32 93% 44% / 0.9);
-  --button-primary-bg-disabled: 32 93% 44%;
-  --button-primary-fg: 0 0% 100%;
-  --button-primary-fg-hover: 0 0% 100%;
-  --button-primary-fg-active: 0 0% 100%;
-  --button-primary-fg-disabled: 0 0% 100%;
-
   --button-secondary-bg: 220 20% 99%;
   --button-secondary-bg-hover: 0 0% 100%;
   --button-secondary-bg-active: 0 0% 100%;
@@ -119,7 +110,4 @@
   --button-compact-fg-hover: 221 39% 14%;
   --button-compact-danger-bg-hover: hsl(0 74% 50% / 0.15);
   --button-compact-danger-bg-active: hsl(0 74% 50% / 0.22);
-
-  --button-toggle-fg-checked: 32 93% 44%;
-  --button-toggle-fg-checked-hover: 32 93% 44%;
 }
