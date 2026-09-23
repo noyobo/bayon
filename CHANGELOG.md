@@ -31,6 +31,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Chrome-style repository tabs.** Open repos share the title-bar strip: equal widths that shrink together, a color mark before the name, and a hover freeze so the close button stays put for a burst of clicks. Right-click Pin keeps only the mark, slides the tab to the left, and blocks a free tab from dragging past it. The same menu shows the path, Reveal / Copy path, Close other tabs, and Close tabs to the right; pins stay. Terminal and in-app browser tabs pick up the equal-width strip only.
+
 - **History list height locks once the current graph total is known.** Opening stays paged; after idle the header shows the exact count and the scrollbar stops growing as older pages arrive. The number matches the current graph scope, not the whole object store (#156).
 
 - **Guided recovery when a push is rejected as non-fast-forward.** A plain push that the remote refuses (you amended or rebased commits you had already pushed, or a teammate pushed new work) used to surface libgit2's raw `cannot push non-fastforwardable reference` error with no way forward. It now explains the situation and opens a dialog: when the divergence looks like your own rewrite (every upstream-only commit is yours), Force push leads (force-with-lease, so it is refused if the remote moved unexpectedly) with Pull (rebase) as the alternative; when the remote has someone else's work, Pull (rebase) leads and Force push is the guarded fallback. A standing Pull (rebase) entry is also available in the Pull menu and command palette. Demo mode's diverged repo (landing) reaches the whole flow (#151).

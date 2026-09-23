@@ -1,7 +1,8 @@
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useArrowFocusGroup } from '../lib/arrowGroup';
 import { cn } from '../lib/cn';
+import { computeUnpinnedWidth, TAB_SIZE } from '../lib/tabWidth';
 import { TabShoulder } from './TabShoulder';
 
 export interface TabStripItem<T = string> {
@@ -9,6 +10,7 @@ export interface TabStripItem<T = string> {
   label: string;
   icon?: ReactNode;
   title?: string;
+  pinned?: boolean;
 }
 
 export interface TabStripProps<T = string> {
@@ -26,6 +28,8 @@ export interface TabStripProps<T = string> {
   onWheel?: (e: React.WheelEvent<HTMLDivElement>) => void;
   renderExtraContent?: (item: TabStripItem<T>, index: number) => ReactNode;
   maxTabWidth?: string;
+  /** Pixel budget for equal-width tabs. When omitted, the strip measures itself. */
+  availableWidth?: number;
   draggable?: boolean;
   onDragStart?: (id: T, e: React.DragEvent) => void;
   onDragEnd?: () => void;
@@ -33,6 +37,7 @@ export interface TabStripProps<T = string> {
   onDragLeave?: (id: T) => void;
   onDrop?: (targetId: T, e: React.DragEvent) => void;
   onAuxClick?: (id: T, e: React.MouseEvent) => void;
+  onContextMenu?: (id: T, e: React.MouseEvent) => void;
   draggingId?: T | null;
   dropTargetId?: T | null;
 }
@@ -50,7 +55,7 @@ export function TabStrip<T extends string>({
   className,
   onWheel,
   renderExtraContent,
-  maxTabWidth = size === 'sm' ? 'max-w-32' : 'max-w-44',
+  availableWidth,
   draggable = false,
   onDragStart,
   onDragEnd,
@@ -58,6 +63,7 @@ export function TabStrip<T extends string>({
   onDragLeave,
   onDrop,
   onAuxClick,
+  onContextMenu,
   draggingId,
   dropTargetId,
 }: TabStripProps<T>) {
@@ -66,6 +72,22 @@ export function TabStrip<T extends string>({
     circular: true,
     memorizeCurrent: true,
   });
+  const listRef = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState(0);
+  const [frozenWidth, setFrozenWidth] = useState<number | null>(null);
+  const metrics = TAB_SIZE[size];
+  const pinnedCount = items.reduce((count, item) => count + (item.pinned ? 1 : 0), 0);
+  const unpinnedCount = items.length - pinnedCount;
+  const available = availableWidth ?? measured;
+  const liveWidth = computeUnpinnedWidth(
+    available,
+    unpinnedCount,
+    pinnedCount,
+    metrics.min,
+    metrics.max,
+    metrics.pinned,
+  );
+  const tabWidth = frozenWidth ?? liveWidth;
   const textSize = size === 'sm' ? 'text-[10px]' : 'text-xs';
   const hintSize = size === 'sm' ? 'text-[10px]' : 'text-[11px]';
   const iconSize = size === 'sm' ? 'size-2.5' : 'size-3';
@@ -74,9 +96,29 @@ export function TabStrip<T extends string>({
   const hintPadding = size === 'sm' ? 'pl-1.5 pr-6' : 'pl-2 pr-7';
   const defaultHintContent = (index: number) => `⌘ ${index + 1}`;
 
+  useEffect(() => {
+    if (availableWidth != null) return;
+    const el = listRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setMeasured(el.clientWidth));
+    ro.observe(el);
+    setMeasured(el.clientWidth);
+    return () => ro.disconnect();
+  }, [availableWidth]);
+
+  useEffect(() => {
+    if (frozenWidth == null) return;
+    // Resize still recomputes; a close while the pointer is in the strip does not.
+    setFrozenWidth(liveWidth);
+    // ponytail: freeze the whole strip, not per-tab close physics. Upgrade: lock
+    // each tab's box on pointerdown so a resize mid-click does not shift the ×.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- count must not unlock
+  }, [available]);
+
   return (
     <div
       {...focusGroup}
+      ref={listRef}
       role="tablist"
       className={cn(
         'scrollbar-none flex h-full min-w-0 items-stretch gap-0.5 overflow-x-auto',
@@ -85,11 +127,14 @@ export function TabStrip<T extends string>({
       )}
       data-tab-hints={showHints || undefined}
       onWheel={onWheel}
+      onPointerEnter={() => setFrozenWidth((held) => held ?? liveWidth)}
+      onPointerLeave={() => setFrozenWidth(null)}
     >
       {items.map((item, index) => {
         const active = item.id === activeId;
         const connected = active && variant === 'connected';
         const flushLeft = flushStart && index === 0;
+        const pinned = Boolean(item.pinned);
         return (
           <div
             key={item.id}
@@ -99,11 +144,20 @@ export function TabStrip<T extends string>({
             onDragOver={(e) => onDragOver?.(item.id, e)}
             onDragLeave={() => onDragLeave?.(item.id)}
             onDrop={(e) => onDrop?.(item.id, e)}
+            onContextMenu={
+              onContextMenu
+                ? (e) => {
+                    e.preventDefault();
+                    onContextMenu(item.id, e);
+                  }
+                : undefined
+            }
+            style={{ width: pinned ? metrics.pinned : tabWidth }}
             className={cn(
-              'no-drag group relative flex h-full min-w-0 shrink-0 cursor-default items-center gap-1.5 overflow-hidden rounded-md',
+              'no-drag group relative flex h-full min-w-0 shrink-0 cursor-default items-center gap-1.5 overflow-hidden rounded-md motion-safe:transition-[width] motion-safe:duration-150',
               textSize,
-              padding,
-              maxTabWidth,
+              !pinned && padding,
+              pinned && 'justify-center px-1',
               active
                 ? variant === 'connected'
                   ? cn(
@@ -122,19 +176,33 @@ export function TabStrip<T extends string>({
               type="button"
               role="tab"
               aria-selected={active}
+              aria-label={item.label}
               tabIndex={active ? 0 : -1}
               data-tab-id={item.id}
+              data-pinned={pinned || undefined}
               title={item.title}
               className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
               onClick={() => onSelect(item.id)}
               onFocus={() => onSelect(item.id)}
+              onContextMenu={
+                onContextMenu
+                  ? (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onContextMenu(item.id, e);
+                    }
+                  : undefined
+              }
               onKeyDown={(e) => {
                 if (e.key === 'Delete') {
                   e.preventDefault();
                   onClose(item.id);
                 }
               }}
-              onAuxClick={(e) => onAuxClick?.(item.id, e)}
+              onAuxClick={(e) => {
+                if (pinned) return;
+                onAuxClick?.(item.id, e);
+              }}
             >
               {index < 9 && (
                 <span
@@ -155,24 +223,30 @@ export function TabStrip<T extends string>({
                   {item.icon}
                 </div>
               )}
-              <span className="min-w-0 select-none truncate">{item.label}</span>
-              {renderExtraContent?.(item, index)}
-            </button>
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={`Close ${item.label}`}
-              className={cn(
-                'relative z-[2] shrink-0 rounded-sm p-0.5 hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60',
-                active ? 'text-muted' : 'text-transparent group-hover:text-muted',
+              {!pinned && (
+                <span className="min-w-0 select-none truncate" aria-hidden>
+                  {item.label}
+                </span>
               )}
-              onClick={(e) => {
-                e.stopPropagation();
-                onClose(item.id);
-              }}
-            >
-              <X className={iconSize} />
+              {!pinned && renderExtraContent?.(item, index)}
             </button>
+            {!pinned && (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={`Close ${item.label}`}
+                className={cn(
+                  'relative z-[2] shrink-0 rounded-sm p-0.5 hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60',
+                  active ? 'text-muted' : 'text-transparent group-hover:text-muted',
+                )}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClose(item.id);
+                }}
+              >
+                <X className={iconSize} />
+              </button>
+            )}
             {connected && <TabShoulder side="right" />}
           </div>
         );

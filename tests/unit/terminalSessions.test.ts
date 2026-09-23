@@ -248,6 +248,9 @@ describe('terminal sessions', () => {
       expect(src).not.toContain('size="icon-sm"');
       expect(src).toContain('variant="connected"');
       expect(src).toContain('flushStart');
+      expect(src).toContain('availableWidth={availableWidth}');
+      expect(src).toContain('data-new-terminal-tab');
+      expect(src).not.toContain('className="min-w-0 flex-1"');
       // The body keeps the plain island tone; only the gutter is tinted.
       expect(src).toContain('flex h-full flex-col bg-transparent');
     });

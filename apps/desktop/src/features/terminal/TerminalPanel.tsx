@@ -192,6 +192,8 @@ function TerminalPanelBody() {
   const customAccent = useSettings((s) => s.customAccent);
   const hostRef = useRef<HTMLDivElement>(null!);
   const panelRef = useRef<HTMLDivElement>(null!);
+  const tabRowRef = useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [tabs, setTabs] = useState<TerminalTab[]>([]);
   const [showHints, setShowHints] = useState(false);
@@ -465,6 +467,20 @@ function TerminalPanelBody() {
     };
   }, [tabs, activeTabId]);
 
+  useEffect(() => {
+    const row = tabRowRef.current;
+    if (!row) return;
+    const measure = () => {
+      const plus = row.querySelector<HTMLElement>('[data-new-terminal-tab]');
+      const gap = 4;
+      setAvailableWidth(Math.max(0, row.clientWidth - (plus?.offsetWidth ?? 0) - gap));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+
   const tabItems = tabs.map((tab) => ({
     id: tab.id,
     label: tab.title,
@@ -478,28 +494,33 @@ function TerminalPanelBody() {
     >
       {/* Gutter tone is --tab-gutter-a; h-9 is the 24px control row plus the 6px header inset. */}
       <div className="flex h-9 shrink-0 items-stretch overflow-hidden bg-tab-gutter">
-        <TabStrip
-          items={tabItems}
-          activeId={activeTabId}
-          onSelect={setActiveTabId}
-          onClose={closeTab}
-          showHints={showHints}
-          hintContent={(index) => `⌘ ${index + 1}`}
-          size="sm"
-          variant="connected"
-          flushStart
-        />
-        <Hint label="New terminal tab">
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="self-center"
-            aria-label="New terminal tab"
-            onClick={createNewTab}
-          >
-            <Plus className="size-3" />
-          </Button>
-        </Hint>
+        <div ref={tabRowRef} className="flex h-full min-w-0 flex-1 items-stretch gap-1">
+          <TabStrip
+            items={tabItems}
+            activeId={activeTabId}
+            onSelect={setActiveTabId}
+            onClose={closeTab}
+            showHints={showHints}
+            hintContent={(index) => `⌘ ${index + 1}`}
+            size="sm"
+            variant="connected"
+            flushStart
+            availableWidth={availableWidth}
+            className="min-w-0"
+          />
+          <Hint label="New terminal tab">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              data-new-terminal-tab
+              className="self-center"
+              aria-label="New terminal tab"
+              onClick={createNewTab}
+            >
+              <Plus className="size-3" />
+            </Button>
+          </Hint>
+        </div>
         <div className="ml-auto flex h-full min-w-0 items-center gap-1 pr-1">
           <span className="ml-2 min-w-0 truncate font-mono text-[10px] text-faint">{repoPath}</span>
           <Hint label="Select all">

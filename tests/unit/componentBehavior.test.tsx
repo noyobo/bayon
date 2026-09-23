@@ -201,4 +201,28 @@ describe('TabStrip behavior', () => {
     fireEvent.keyDown(view.getByRole('tab', { name: 'Graph' }), { key: 'Delete' });
     expect(close).toHaveBeenCalledWith('graph');
   });
+
+  it('hides the close control and label on a pinned tab', () => {
+    const menu = mock(() => undefined);
+    const view = render(
+      <TabStrip
+        items={[
+          { id: 'graph', label: 'Graph', icon: <span data-testid="pin-icon" />, pinned: true },
+          { id: 'working-copy', label: 'Working copy' },
+        ]}
+        activeId="graph"
+        onSelect={() => undefined}
+        onClose={() => undefined}
+        onContextMenu={menu}
+      />,
+    );
+
+    expect(view.queryByRole('button', { name: 'Close Graph' })).toBeNull();
+    expect(view.getByRole('tab', { name: 'Graph' })).toHaveAttribute('data-pinned');
+    expect(view.getByTestId('pin-icon')).toBeVisible();
+    expect(view.queryByText('Graph')).toBeNull();
+
+    fireEvent.contextMenu(view.getByRole('tab', { name: 'Graph' }));
+    expect(menu).toHaveBeenCalled();
+  });
 });

@@ -1,15 +1,31 @@
-import { Button, cn, Hint, TabStrip } from '@bayon/design-system';
-import { FolderTree, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import {
+  Button,
+  ContextMenu,
+  cn,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSubject,
+  Hint,
+  TabStrip,
+} from '@bayon/design-system';
+import { Copy, FolderOpen, FolderTree, Pin, PinOff, Plus, X } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { OpenInTerminalButton } from '@/components/OpenInTerminalButton';
-import { pickDirectory, startWindowDrag } from '@/core/ipc';
+import { RepoMark } from '@/components/RepoMark';
+import { ipc, pickDirectory, startWindowDrag } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
+import { unpinnedAfter } from '@/features/ui/repoTabs';
 import { useUi } from '@/features/ui/store';
+import { copyToClipboard } from '@/shared/opFeedback';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { isMac } from '@/shared/utils';
+
+function shortenHome(path: string): string {
+  return path.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Z]:\\Users\\[^\\]+)(?=[/\\]|$)/, '~');
+}
 
 const TAB_HINT_DELAY_MS = 200;
 const TRAFFIC_LIGHT_INSET = 78;
@@ -40,10 +56,14 @@ export function TitleBarOverlay() {
   const repo = useRepo((s) => s.repo);
   const tabs = useUi((s) => s.repoTabs);
   const worktreeTabs = useUi((s) => s.worktreeTabs);
+  const pinnedTabs = useUi((s) => s.pinnedTabs);
   const [draggingTab, setDraggingTab] = useState<string | null>(null);
   const [dropTab, setDropTab] = useState<string | null>(null);
   const [showHints, setShowHints] = useState(false);
+  const [tabMenu, setTabMenu] = useState<{ x: number; y: number; path: string } | null>(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
   const stripRef = useRef<HTMLDivElement>(null!);
+  const rowRef = useRef<HTMLDivElement>(null);
 
   const activePath = repo?.path ?? null;
   useEffect(() => {
@@ -53,6 +73,20 @@ export function TitleBarOverlay() {
       .querySelector(`[data-tab-id="${CSS.escape(activePath)}"]`)
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [activePath, tabs]);
+
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const measure = () => {
+      const plus = row.querySelector<HTMLElement>('[data-open-repo]');
+      const gap = 8;
+      setAvailableWidth(Math.max(0, row.clientWidth - (plus?.offsetWidth ?? 0) - gap));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    measure();
+    return () => ro.disconnect();
+  }, [repo?.path]);
 
   useShortcuts(
     Array.from({ length: 9 }, (_, i) => ({
@@ -113,6 +147,22 @@ export function TitleBarOverlay() {
     else useRepo.getState().close();
   };
 
+  const closeOthers = (keep: string) => {
+    const doomed = tabs.filter((path) => path !== keep && !pinnedTabs.includes(path));
+    if (doomed.length === 0) return;
+    useUi.getState().closeOtherTabs(keep);
+    for (const path of doomed) killTerminalSession(path);
+    if (repo?.path && doomed.includes(repo.path)) activate(keep);
+  };
+
+  const closeRight = (from: string) => {
+    const doomed = unpinnedAfter(tabs, pinnedTabs, from);
+    if (doomed.length === 0) return;
+    useUi.getState().closeTabsToTheRight(from);
+    for (const path of doomed) killTerminalSession(path);
+    if (repo?.path && doomed.includes(repo.path)) activate(from);
+  };
+
   const addNew = () => {
     void (async () => {
       const dir = await pickDirectory('Open a repository');
@@ -132,96 +182,172 @@ export function TitleBarOverlay() {
   if (!repo) return null;
 
   return (
-    <div
-      className="flex h-[38px] shrink-0 items-stretch bg-canvas px-island pt-[3px]"
-      onPointerDown={startWindowDrag}
-    >
-      {/* Top of the Toolbar island: tabs sit in its gutter, so the two read as one plate.
-          The traffic-light space is gutter too, so the first tab keeps both shoulders. */}
+    <Fragment>
       <div
-        className={cn(
-          'relative isolate flex min-w-0 flex-1 items-stretch gap-2 rounded-t-island bg-island pr-2',
-          !isMac && 'pl-2',
-        )}
+        className="flex h-[38px] shrink-0 items-stretch bg-canvas px-island pt-[3px]"
+        onPointerDown={startWindowDrag}
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 rounded-t-island bg-tab-gutter"
-        />
-        {isMac && (
+        {/* Top of the Toolbar island: tabs sit in its gutter, so the two read as one plate.
+            The traffic-light space is gutter too, so the first tab keeps both shoulders. */}
+        <div
+          className={cn(
+            'relative isolate flex min-w-0 flex-1 items-stretch gap-2 rounded-t-island bg-island pr-2',
+            !isMac && 'pl-2',
+          )}
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 rounded-t-island bg-tab-gutter"
+          />
+          {isMac && (
+            <div
+              data-tauri-drag-region
+              className="h-full shrink-0"
+              style={{ width: TRAFFIC_LIGHT_INSET }}
+            />
+          )}
           <div
+            ref={rowRef}
             data-tauri-drag-region
-            className="h-full shrink-0"
-            style={{ width: TRAFFIC_LIGHT_INSET }}
-          />
-        )}
-        <div ref={stripRef} className="h-full min-w-0">
-          <TabStrip
-            items={tabs.map((path) => ({
-              id: path,
-              label: label(path),
-              title: worktreeTabs.includes(path) ? `${path} (worktree)` : path,
-              icon: worktreeTabs.includes(path) ? <FolderTree className="size-3" /> : undefined,
-            }))}
-            activeId={repo?.path ?? null}
-            onSelect={activate}
-            onClose={close}
-            showHints={showHints}
-            hintContent={(index) => `${isMac ? '⌘' : 'Ctrl+'} ${index + 1}`}
-            size="md"
-            variant="connected"
-            draggable
-            onDragStart={(path, e) => {
-              setDraggingTab(path);
-              e.dataTransfer.setData('text/bayon-repo-tab', path);
-              e.dataTransfer.effectAllowed = 'move';
-            }}
-            onDragEnd={() => {
-              setDraggingTab(null);
-              setDropTab(null);
-            }}
-            onDragOver={(path, e) => {
-              if (draggingTab && draggingTab !== path) {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
-                setDropTab(path);
-              }
-            }}
-            onDragLeave={(path) => setDropTab((t) => (t === path ? null : t))}
-            onDrop={(path, e) => {
-              e.preventDefault();
-              const source = e.dataTransfer.getData('text/bayon-repo-tab');
-              setDraggingTab(null);
-              setDropTab(null);
-              if (source && source !== path) useUi.getState().moveRepoTab(source, path);
-            }}
-            onAuxClick={(path, e) => {
-              if (e.button === 1) close(path);
-            }}
-            onWheel={(e) => {
-              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                e.currentTarget.scrollLeft += e.deltaY;
-              }
-            }}
-            draggingId={draggingTab}
-            dropTargetId={dropTab}
-          />
-        </div>
-        <Hint label="Open another repository">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="no-drag shrink-0 self-center"
-            aria-label="Open another repository"
-            onClick={addNew}
+            className="flex h-full min-w-0 flex-1 items-stretch gap-2"
           >
-            <Plus className="size-4" />
-          </Button>
-        </Hint>
-        <div data-tauri-drag-region className="min-w-4 h-full flex-1" />
-        <OpenInTerminalButton />
-        <OpenInEditorButton />
+            <div ref={stripRef} className="h-full min-w-0">
+              <TabStrip
+                items={tabs.map((path) => {
+                  const name = label(path);
+                  const pinned = pinnedTabs.includes(path);
+                  const worktree = worktreeTabs.includes(path);
+                  return {
+                    id: path,
+                    label: name,
+                    pinned,
+                    title: worktree ? `${path} (worktree)` : path,
+                    icon: worktree ? (
+                      <FolderTree className="size-3" />
+                    ) : (
+                      <RepoMark name={name} size={pinned ? 16 : 14} />
+                    ),
+                  };
+                })}
+                availableWidth={availableWidth}
+                activeId={repo?.path ?? null}
+                onSelect={activate}
+                onClose={close}
+                showHints={showHints}
+                hintContent={(index) => `${isMac ? '⌘' : 'Ctrl+'} ${index + 1}`}
+                size="md"
+                variant="connected"
+                draggable
+                onDragStart={(path, e) => {
+                  setDraggingTab(path);
+                  e.dataTransfer.setData('text/bayon-repo-tab', path);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnd={() => {
+                  setDraggingTab(null);
+                  setDropTab(null);
+                }}
+                onDragOver={(path, e) => {
+                  if (draggingTab && draggingTab !== path) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    setDropTab(path);
+                  }
+                }}
+                onDragLeave={(path) => setDropTab((t) => (t === path ? null : t))}
+                onDrop={(path, e) => {
+                  e.preventDefault();
+                  const source = e.dataTransfer.getData('text/bayon-repo-tab');
+                  setDraggingTab(null);
+                  setDropTab(null);
+                  if (source && source !== path) useUi.getState().moveRepoTab(source, path);
+                }}
+                onContextMenu={(path, e) => {
+                  setTabMenu({ x: e.clientX, y: e.clientY, path });
+                }}
+                onAuxClick={(path, e) => {
+                  if (e.button === 1) close(path);
+                }}
+                onWheel={(e) => {
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.currentTarget.scrollLeft += e.deltaY;
+                  }
+                }}
+                draggingId={draggingTab}
+                dropTargetId={dropTab}
+              />
+            </div>
+            <Hint label="Open another repository">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                data-open-repo
+                className="no-drag shrink-0 self-center"
+                aria-label="Open another repository"
+                onClick={addNew}
+              >
+                <Plus className="size-4" />
+              </Button>
+            </Hint>
+          </div>
+          <OpenInTerminalButton />
+          <OpenInEditorButton />
+        </div>
       </div>
-    </div>
+      {tabMenu && (
+        <ContextMenu x={tabMenu.x} y={tabMenu.y} onClose={() => setTabMenu(null)}>
+          <DropdownMenuSubject className="max-w-72 font-mono">
+            {shortenHome(tabMenu.path)}
+          </DropdownMenuSubject>
+          {pinnedTabs.includes(tabMenu.path) ? (
+            <DropdownMenuItem onClick={() => useUi.getState().unpinTab(tabMenu.path)}>
+              <PinOff /> Unpin tab
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={() => useUi.getState().pinTab(tabMenu.path)}>
+              <Pin /> Pin tab
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => {
+              void ipc.revealPath(tabMenu.path).catch((error) => {
+                toast.error(
+                  `Could not reveal the folder: ${(error as { message?: string }).message ?? error}`,
+                );
+              });
+            }}
+          >
+            <FolderOpen /> {isMac ? 'Reveal in Finder' : 'Show in file manager'}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              void copyToClipboard(tabMenu.path, 'Path copied');
+            }}
+          >
+            <Copy /> Copy path
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => close(tabMenu.path)}>
+            <X /> Close tab
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={
+              tabs.filter((path) => path !== tabMenu.path && !pinnedTabs.includes(path)).length ===
+              0
+            }
+            onClick={() => closeOthers(tabMenu.path)}
+          >
+            <X /> Close other tabs
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={unpinnedAfter(tabs, pinnedTabs, tabMenu.path).length === 0}
+            onClick={() => closeRight(tabMenu.path)}
+          >
+            <X /> Close tabs to the right
+          </DropdownMenuItem>
+        </ContextMenu>
+      )}
+    </Fragment>
   );
 }

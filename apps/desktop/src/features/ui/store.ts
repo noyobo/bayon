@@ -3,7 +3,16 @@ import { persist } from 'zustand/middleware';
 import { saveBootTabs } from '@/core/ipc';
 import { whenIdle } from '@/shared/idle';
 import { closeFileDock, openDiffInDock, openFollowViewInDock } from './fileDock';
-import { replaceRepoTabPaths } from './repoTabs';
+import {
+  clampMove,
+  closeOtherRepoTabs,
+  closeTabsToTheRight,
+  dropRepoTab,
+  orderRepoTabs,
+  pinPath,
+  replaceRepoTabPaths,
+  unpinPath,
+} from './repoTabs';
 import { type FileView, type FileViewTarget } from './workspace';
 
 export type { FileView, FileViewTarget };
@@ -153,6 +162,7 @@ interface UiState {
   conflictFile: string | null;
   repoTabs: string[];
   worktreeTabs: string[];
+  pinnedTabs: string[];
   fileTree: boolean;
   fileGroup: boolean;
   fileFilterOpen: boolean;
@@ -213,7 +223,11 @@ interface UiState {
   replaceRepoTab: (currentPath: string, nextPath: string) => void;
   closeRepoTab: (path: string) => void;
   closeAllTabs: () => void;
+  closeOtherTabs: (keep: string) => void;
+  closeTabsToTheRight: (from: string) => void;
   moveRepoTab: (from: string, to: string) => void;
+  pinTab: (path: string) => void;
+  unpinTab: (path: string) => void;
   markWorktreeTab: (path: string, isWorktree: boolean) => void;
   setCommitBoxHeight: (height: number | null) => void;
   resetWorkspaceLayout: () => void;
@@ -268,6 +282,7 @@ export const useUi = create<UiState>()(
       conflictFile: null,
       repoTabs: [],
       worktreeTabs: [],
+      pinnedTabs: [],
       fileTree: false,
       fileGroup: false,
       fileFilterOpen: false,
@@ -339,34 +354,48 @@ export const useUi = create<UiState>()(
       addRepoTab: (path) =>
         set((s) => (s.repoTabs.includes(path) ? s : { repoTabs: [...s.repoTabs, path] })),
       replaceRepoTab: (currentPath, nextPath) =>
-        set((s) =>
-          currentPath === nextPath
-            ? s
-            : {
-                repoTabs: replaceRepoTabPaths(s.repoTabs, currentPath, nextPath),
-                worktreeTabs: s.worktreeTabs.filter((path) => path !== currentPath),
-              },
-        ),
+        set((s) => {
+          if (currentPath === nextPath) return s;
+          const pinnedTabs = s.pinnedTabs.map((path) => (path === currentPath ? nextPath : path));
+          return {
+            ...orderRepoTabs(replaceRepoTabPaths(s.repoTabs, currentPath, nextPath), pinnedTabs),
+            worktreeTabs: s.worktreeTabs.filter((path) => path !== currentPath),
+          };
+        }),
       closeRepoTab: (path) =>
         set((s) => ({
-          repoTabs: s.repoTabs.filter((t) => t !== path),
+          ...dropRepoTab(s.repoTabs, s.pinnedTabs, path),
           worktreeTabs: s.worktreeTabs.filter((t) => t !== path),
         })),
       closeAllTabs: () =>
         set({
           repoTabs: [],
           worktreeTabs: [],
+          pinnedTabs: [],
+        }),
+      closeOtherTabs: (keep) =>
+        set((s) => {
+          const next = closeOtherRepoTabs(s.repoTabs, s.pinnedTabs, keep);
+          return {
+            ...next,
+            worktreeTabs: s.worktreeTabs.filter((path) => next.repoTabs.includes(path)),
+          };
+        }),
+      closeTabsToTheRight: (from) =>
+        set((s) => {
+          const next = closeTabsToTheRight(s.repoTabs, s.pinnedTabs, from);
+          return {
+            ...next,
+            worktreeTabs: s.worktreeTabs.filter((path) => next.repoTabs.includes(path)),
+          };
         }),
       moveRepoTab: (from, to) =>
         set((s) => {
-          const fromIdx = s.repoTabs.indexOf(from);
-          const toIdx = s.repoTabs.indexOf(to);
-          if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return s;
-          const repoTabs = [...s.repoTabs];
-          repoTabs.splice(fromIdx, 1);
-          repoTabs.splice(toIdx, 0, from);
-          return { repoTabs };
+          const repoTabs = clampMove(s.repoTabs, s.pinnedTabs, from, to);
+          return repoTabs === s.repoTabs ? s : { repoTabs };
         }),
+      pinTab: (path) => set((s) => pinPath(s.repoTabs, s.pinnedTabs, path)),
+      unpinTab: (path) => set((s) => unpinPath(s.repoTabs, s.pinnedTabs, path)),
       markWorktreeTab: (path, isWorktree) =>
         set((s) => {
           const has = s.worktreeTabs.includes(path);
@@ -414,6 +443,7 @@ export const useUi = create<UiState>()(
         wrapLines: state.wrapLines,
         repoTabs: state.repoTabs,
         worktreeTabs: state.worktreeTabs,
+        pinnedTabs: state.pinnedTabs,
         fileTree: state.fileTree,
         fileGroup: state.fileGroup,
         commitBoxHeight: state.commitBoxHeight,
