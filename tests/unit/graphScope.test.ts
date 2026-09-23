@@ -3,6 +3,7 @@ import type { BranchInfo } from '@bayon/core';
 import { autoGraphRefs, graphScopeRefs } from '@bayon/core';
 import {
   demoHistory,
+  demoHistoryCount,
   demoHistoryPosition,
   resetDemoHistory,
 } from '../../apps/desktop/src/core/demo';
@@ -116,5 +117,15 @@ describe('demo history honours the scope', () => {
 
     expect(demoHistoryPosition(third.oid, BETA)).toEqual({ index: 2, oid: third.oid });
     expect(demoHistoryPosition(third.oid, [])?.index).toBeGreaterThan(2);
+  });
+
+  it('counts the same walk demoHistory pages', () => {
+    resetDemoHistory();
+    expect(demoHistoryCount(BETA)).toBe(
+      demoHistory({ skip: 0, limit: 5000, refs: BETA }).commits.length,
+    );
+    expect(demoHistoryCount([])).toBe(
+      demoHistory({ skip: 0, limit: 5000, refs: [] }).commits.length,
+    );
   });
 });

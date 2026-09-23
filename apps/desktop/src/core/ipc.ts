@@ -440,6 +440,10 @@ export const ipc = {
     }
     return invoke('history_list', { path, query });
   },
+  async historyCount(path: string, refs: string[]): Promise<number> {
+    if (!isTauri()) return demo.demoHistoryCount(refs, path);
+    return invoke('history_count', { path, refs });
+  },
   /** SHAs ahead of upstream — GitHub Desktop `localCommitSHAs` (`upstream..HEAD`). */
   async unpushedOids(path: string): Promise<string[]> {
     if (!isTauri()) return demo.demoUnpushedOids(path);

@@ -410,6 +410,11 @@ pub async fn history_list(path: String, query: HistoryQuery) -> AppResult<Histor
 }
 
 #[tauri::command]
+pub async fn history_count(path: String, refs: Vec<String>) -> AppResult<usize> {
+    blocking(move || history::count(&path, &refs)).await
+}
+
+#[tauri::command]
 pub async fn history_unpushed(path: String) -> AppResult<Vec<String>> {
     blocking(move || history::unpushed_oids(&path)).await
 }

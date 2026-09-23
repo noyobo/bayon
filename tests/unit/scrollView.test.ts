@@ -73,6 +73,7 @@ describe('scroll lists route through ScrollView', () => {
     expect(src).toContain('<ScrollView');
     expect(src).toContain('topFlush');
     expect(src).toContain('scroll-pt-9 outline-none');
+    expect(src).toContain('graph-scroll');
     expect(src).not.toContain('relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none');
   });
 });

@@ -129,6 +129,8 @@ const PREVIEW_COLUMNS = {
 } as const;
 
 export function CommitGraph() {
+  // Compiler caches getVirtualItems() on the stable virtualizer — first window never scrolls.
+  'use no memo';
   const repo = useRepo((s) => s.repo);
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
@@ -505,7 +507,7 @@ export function CommitGraph() {
   })();
 
   const virtualizer = useVirtualizer({
-    count: listRows.length,
+    count: historyTotal ?? listRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 20,
@@ -958,7 +960,7 @@ export function CommitGraph() {
           ref={scrollRef}
           // The Date/Move column-header bar sits directly above, filling the top edge.
           topFlush
-          className="relative min-h-0 flex-1 scroll-pt-9 outline-none"
+          className="graph-scroll relative min-h-0 flex-1 scroll-pt-9 outline-none"
         >
           {commits.length === 0 && !loading ? (
             error ? (

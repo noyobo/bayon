@@ -34,8 +34,8 @@ pub mod test_api {
         commit_file_diff, commit_files, file_diff, file_diff_with, file_text,
     };
     pub use crate::core::history::{
-        file_history, list as history, position as history_position, search as history_search,
-        unpushed_oids,
+        count as history_count, file_history, list as history, position as history_position,
+        search as history_search, unpushed_oids,
     };
     pub use crate::core::misc::{
         stash_create, stash_files, stash_list, stash_pop, stash_pop_oid, stash_restore_files,
@@ -155,6 +155,7 @@ pub fn run() {
             commands::branch_diverged_is_local_rewrite,
             commands::commit_revert,
             commands::history_list,
+            commands::history_count,
             commands::history_unpushed,
             commands::history_position,
             commands::history_search,

@@ -58,8 +58,13 @@ describe('graph gutter sizing', () => {
     );
     expect(store).toContain('scope: AUTO_SCOPE');
     expect(store).toContain('refs: historyRefs(scope)');
+    expect(store).toContain('requestHistoryCount');
+    expect(store).toContain('countSeq');
+    expect(store).not.toContain('total: page.total');
     expect(graph).toContain('useGraph((s) => s.rows)');
     expect(graph).toContain('useGraph((s) => s.maxLane)');
+    expect(graph).toContain('historyTotal ?? listRows.length');
+    expect(graph).toContain("'use no memo'");
     expect(graph).toContain('contentInsetFor');
     expect(graph).not.toContain('flatGraphRows');
   });

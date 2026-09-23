@@ -539,6 +539,7 @@ fn history_shows_stashes_as_single_parent_commits_and_hides_their_helpers() {
         .unwrap()
         .expect("position");
     assert_eq!(position.index, 0);
+    assert_eq!(core::history_count(repo.path(), &[]).unwrap(), 2);
 
     let branch_only = core::history(
         repo.path(),
@@ -2601,6 +2602,27 @@ fn history_refs_scope_the_walk() {
     assert!(union.contains(&"feature work".to_string()));
     assert!(union.contains(&"unrelated work".to_string()));
     assert_eq!(summaries(Vec::new()).len(), 3);
+}
+
+#[test]
+fn history_count_matches_the_scoped_walk() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "feature", None, true).unwrap();
+    repo.write("feature.txt", "feature\n");
+    commit_all(&repo, "feature work");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    core::branch_create(repo.path(), "unrelated", None, true).unwrap();
+    repo.write("unrelated.txt", "unrelated\n");
+    commit_all(&repo, "unrelated work");
+
+    let count = |refs: Vec<String>| core::history_count(repo.path(), &refs).unwrap();
+    assert_eq!(count(vec!["feature".into()]), 2);
+    assert_eq!(count(vec!["feature".into(), "unrelated".into()]), 3);
+    assert_eq!(count(Vec::new()), 3);
 }
 
 /// A stale ref in the list is skipped, but a list where nothing resolves errors

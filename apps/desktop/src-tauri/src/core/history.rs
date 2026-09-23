@@ -131,8 +131,18 @@ fn open_walk<'r>(
     repo: &'r Repository,
     refs: &[String],
 ) -> AppResult<(git2::Revwalk<'r>, StashWalk)> {
+    open_walk_sorted(repo, refs, true)
+}
+
+fn open_walk_sorted<'r>(
+    repo: &'r Repository,
+    refs: &[String],
+    sorted: bool,
+) -> AppResult<(git2::Revwalk<'r>, StashWalk)> {
     let mut walk = repo.revwalk()?;
-    walk.set_sorting(Sort::TOPOLOGICAL | Sort::TIME)?;
+    if sorted {
+        walk.set_sorting(Sort::TOPOLOGICAL | Sort::TIME)?;
+    }
     if refs.is_empty() {
         let _ = walk.push_glob("refs/heads/*");
         let _ = walk.push_glob("refs/remotes/*");
@@ -262,6 +272,16 @@ pub fn list(path: &str, query: HistoryQuery) -> AppResult<HistoryPage> {
         has_more,
         total: None,
     })
+}
+
+/// How many commits the same walk as `list` would yield (no sort — count only).
+pub fn count(path: &str, refs: &[String]) -> AppResult<usize> {
+    let repo = super::repo::open(path)?;
+    let (walk, stashes) = open_walk_sorted(&repo, refs, false)?;
+    Ok(walk
+        .flatten()
+        .filter(|oid| !stashes.skipped.contains(oid))
+        .count())
 }
 
 /// Row index of `rev` in the same walk `list` builds — pass the scope's refs or

@@ -80,6 +80,7 @@ interface GraphState {
 }
 
 let requestSeq = 0;
+let countSeq = 0;
 let findSeq = 0;
 /** Refs the loaded rows came from, so a refresh keeps its pages but a new scope resets them. */
 let loadedRefsKey: string | null = null;
@@ -109,10 +110,21 @@ export const useGraph = create<GraphState>((set, get) => {
       rows: [...layout.getRows()],
       maxLane: layout.maxLane,
       hasMore: page.hasMore,
-      total: page.total,
       loading: false,
       error: null,
     });
+  };
+
+  const requestHistoryCount = (path: string, refs: string[], seq: number) => {
+    // Own seq — `fetchMore` bumps `requestSeq` on every page and must not drop this.
+    void ipc.historyCount(path, refs).then(
+      (total) => {
+        if (seq !== countSeq || get().lastPath !== path) return;
+        if (refsKey(historyRefs(get().scope)) !== refsKey(refs)) return;
+        set({ total });
+      },
+      () => undefined,
+    );
   };
 
   const fetchMore = async (path: string, limit: number): Promise<boolean> => {
@@ -206,6 +218,7 @@ export const useGraph = create<GraphState>((set, get) => {
       const keepLoaded = samePath && loadedRefsKey === refsKey(refs);
       const loadedCount = keepLoaded ? get().commits.length : 0;
       const seq = ++requestSeq;
+      const thisCount = ++countSeq;
       set({ loading: true });
       try {
         const page = await ipc.history(path, {
@@ -224,11 +237,11 @@ export const useGraph = create<GraphState>((set, get) => {
           rows: layout.getRows(),
           maxLane: layout.maxLane,
           hasMore: page.hasMore,
-          total: page.total,
           layout,
           loading: false,
           error: null,
         });
+        requestHistoryCount(path, refs, thisCount);
         // Parked Preview History oid may have been rewritten away (amend / rebase).
         const known = [
           ...page.commits.map((c) => c.oid),

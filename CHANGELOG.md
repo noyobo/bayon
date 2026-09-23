@@ -31,6 +31,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **History list height locks once the current graph total is known.** Opening stays paged; after idle the header shows the exact count and the scrollbar stops growing as older pages arrive. The number matches the current graph scope, not the whole object store (#156).
+
 - **Guided recovery when a push is rejected as non-fast-forward.** A plain push that the remote refuses (you amended or rebased commits you had already pushed, or a teammate pushed new work) used to surface libgit2's raw `cannot push non-fastforwardable reference` error with no way forward. It now explains the situation and opens a dialog: when the divergence looks like your own rewrite (every upstream-only commit is yours), Force push leads (force-with-lease, so it is refused if the remote moved unexpectedly) with Pull (rebase) as the alternative; when the remote has someone else's work, Pull (rebase) leads and Force push is the guarded fallback. A standing Pull (rebase) entry is also available in the Pull menu and command palette. Demo mode's diverged repo (landing) reaches the whole flow (#151).
 
 - **Resolved conflicts stay visible in Working Copy.** Resolving a conflict stages the result, which

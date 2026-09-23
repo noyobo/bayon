@@ -126,6 +126,10 @@ pre,
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+/* Graph reserves the full history height — keep the thumb grabable. Firefox cannot. */
+.graph-scroll::-webkit-scrollbar-thumb {
+  min-height: 40px;
+}
 .scrollbar-none {
   scrollbar-width: none;
 }

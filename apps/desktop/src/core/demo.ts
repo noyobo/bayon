@@ -1063,6 +1063,11 @@ export function demoHistorySearch(query: HistorySearchQuery, path?: string): His
   return { matches, truncated: false };
 }
 
+export function demoHistoryCount(refs: readonly string[] = [], path?: string): number {
+  if (path && isDemoMissing(path)) return 0;
+  return historySource(path, refs).length;
+}
+
 export function demoHistoryPosition(
   rev: string,
   refs: readonly string[] = [],
