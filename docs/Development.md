@@ -27,7 +27,7 @@
 | --- | --- |
 | `pnpm install` | install all workspace deps |
 | `make logo` | generate app / Dock icons (PNG + icns + ico) |
-| `make start` | full desktop app on `:1421` (Rspack liveReload, no Fast Refresh). `make dev` stays on `:1420` with HMR. Prunes coverage / old crate names; drops incremental over 1GB |
+| `make start` | full desktop app on `:1421` (Rspack + Rust, hot reload). `make dev` stays on `:1420`. Prunes coverage / old crate names; drops incremental over 1GB |
 | `make dev` | frontend only, in the browser, on the built-in **demo dataset** |
 | `make docs` | Rspress documentation site (`website/`) |
 | `pnpm typecheck` | TypeScript across all packages |

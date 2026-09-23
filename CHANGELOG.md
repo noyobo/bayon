@@ -14,7 +14,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
-- **Only the file dock sits on the canvas.** Changes, History, and the Inspector keep the island plate. Empty states no longer paint the canvas over those columns. History with no commit keeps the Inspector header: the Commit title and Back to working copy. Column blanks share the column's vertical center, ignore clicks, and paint no plate. The caption block keeps one height, so a longer line does not lift the icon. The temple texture is part of the window body, so every island sits on it.
+- **Only an empty file dock sits on the canvas.** A diff, blame, or file history keeps the island plate. Changes, History, and the Inspector keep theirs too. Empty states no longer paint the canvas over those columns. History with no commit keeps the Inspector header: the Commit title and Back to working copy. Column blanks share the column's vertical center, ignore clicks, and paint no plate. The caption block keeps one height, so a longer line does not lift the icon. The temple texture is part of the window body, so every island sits on it.
 
 - **Stage on the diff file row is icon-only.** Hover and the button name still say Stage file or Unstage file.
 

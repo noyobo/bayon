@@ -24,8 +24,6 @@ const getGitHash = () => {
 
 const isDev = process.env.NODE_ENV !== 'production';
 const isCi = Boolean(process.env.CI);
-/** `make start` sets RSPACK_HOT=0 — keep liveReload, drop Fast Refresh. */
-const hmr = isDev && !isCi && process.env.RSPACK_HOT !== '0';
 
 export default defineConfig({
   // `[contenthash]` is undefined on lazy-compilation proxy chunks
@@ -37,6 +35,18 @@ export default defineConfig({
   // CI e2e: a mid-run rebuild with HMR/liveReload off leaves a blank page
   // ("Waiting for process restart…"). Compile once and serve that.
   watch: isDev && !isCi,
+  // Context deps from Tailwind still watch a directory, not the glob.
+  // Drop build output so dist / cargo target writes do not retrigger serve.
+  watchOptions: {
+    ignored: [
+      '**/.git/**',
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/target/**',
+      '**/src-tauri/**',
+      '**/coverage/**',
+    ],
+  },
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: '[name].[contenthash].js',
@@ -71,7 +81,7 @@ export default defineConfig({
             loader: 'postcss-loader',
             options: {
               postcssOptions: {
-                plugins: ['tailwindcss', 'autoprefixer'],
+                plugins: ['@tailwindcss/postcss'],
               },
             },
           },
@@ -94,7 +104,7 @@ export default defineConfig({
                   react: {
                     runtime: 'automatic',
                     development: isDev,
-                    refresh: hmr,
+                    refresh: isDev && !isCi,
                   },
                   // Auto-memoize components/hooks — prefer plain functions over
                   // hand-rolled useCallback / useMemo / React.memo in app code.
@@ -123,7 +133,7 @@ export default defineConfig({
       ],
     }),
     !isDev && new rspack.CssExtractRspackPlugin({ filename: '[name].[contenthash].css' }),
-    hmr && new ReactRefreshRspackPlugin(),
+    isDev && !isCi && new ReactRefreshRspackPlugin(),
     new rspack.DefinePlugin({
       __GIT_HASH__: JSON.stringify(getGitHash()),
       'process.env.VITE_DEV': JSON.stringify(isDev ? 'true' : 'false'),
@@ -135,7 +145,7 @@ export default defineConfig({
   ].filter(Boolean),
   devServer: {
     port: Number(process.env.PORT) || 1420,
-    hot: hmr,
+    hot: isDev && !isCi,
     liveReload: isDev && !isCi,
     historyApiFallback: true,
     client: {

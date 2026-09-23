@@ -21,7 +21,7 @@ TAURI_DEV_PORT ?= 1421
 
 .PHONY: start
 start: prune-target ## Full Tauri dev on :1421 (prunes target junk first)
-	PORT=$(TAURI_DEV_PORT) RSPACK_HOT=0 bun run --cwd apps/desktop tauri dev --config '{"build":{"devUrl":"http://localhost:$(TAURI_DEV_PORT)","beforeDevCommand":"PORT=$(TAURI_DEV_PORT) RSPACK_HOT=0 bun dev:rspack"}}'
+	PORT=$(TAURI_DEV_PORT) bun run --cwd apps/desktop tauri dev --config '{"build":{"devUrl":"http://localhost:$(TAURI_DEV_PORT)","beforeDevCommand":"PORT=$(TAURI_DEV_PORT) bun dev:rspack"}}'
 
 .PHONY: docs
 docs: ## Start Rspress documentation site (website/)

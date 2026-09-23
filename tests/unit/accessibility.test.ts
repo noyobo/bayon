@@ -206,9 +206,7 @@ describe('Accessibility - workspace layouts', () => {
     expect(toolbar).not.toContain('flex h-12');
     expect(layout).toContain('id="graph" label="Commit graph"');
     expect(layout).toContain('id="inspector" label="Inspector"');
-    expect(layout).toContain(
-      'id="file-view" label="File view" className="bg-transparent shadow-none"',
-    );
+    expect(layout).toContain("dockEmpty ? 'bg-transparent shadow-none'");
     expect(layout).toContain('id="terminal" label="Terminal"');
     expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');

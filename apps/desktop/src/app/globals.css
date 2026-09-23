@@ -1,9 +1,9 @@
+/* source(none) keeps the watch set to tailwind.config.ts content.
+   Auto-detect also watches src-tauri, and cargo writes retrigger serve. */
+@import "tailwindcss" source(none);
+@config "../../tailwind.config.ts";
 @import "../../../../packages/design-system/src/tokens.css";
 @import "../../../../packages/design-system/src/themes.css";
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 
 /* Full InterVariable — fontsource latin subset strips ss02 (#73) */
 @font-face {

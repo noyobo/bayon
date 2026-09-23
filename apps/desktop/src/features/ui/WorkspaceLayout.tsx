@@ -303,8 +303,13 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     />
   );
 
+  const dockEmpty = !browserView && !multiDiff && !fileView;
   const fileDock = (
-    <Island id="file-view" label="File view" className="bg-transparent shadow-none">
+    <Island
+      id="file-view"
+      label="File view"
+      className={dockEmpty ? 'bg-transparent shadow-none' : undefined}
+    >
       <FileViewHost
         fileView={fileView}
         browserView={browserView}

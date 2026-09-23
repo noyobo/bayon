@@ -163,4 +163,15 @@ describe('boot canvas stylesheet', () => {
     expect(declarations).not.toMatch(/body\s*\{[^}]*@apply[^}]*bg-canvas/);
     expect(css).toContain('var(--boot-canvas, #0e0b08)');
   });
+
+  it('watches Tailwind content only, not src-tauri', () => {
+    expect(css).toContain('@import "tailwindcss" source(none);');
+    const rspack = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/rspack.config.js'),
+      'utf8',
+    );
+    expect(rspack).toContain("'**/src-tauri/**'");
+    expect(rspack).toContain("'**/target/**'");
+    expect(rspack).toContain("'**/dist/**'");
+  });
 });
