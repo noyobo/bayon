@@ -165,26 +165,25 @@ describe('Accessibility - workspace layouts', () => {
     );
     expect(settings).not.toContain('aria-label="Standard layout"');
     expect(settings).not.toContain('aria-label="Preview layout"');
-    expect(statusBar).toContain('aria-label="Standard layout"');
-    expect(statusBar).toContain('aria-label="Preview layout"');
-    expect(statusBar).toContain("aria-pressed={workspaceLayout === 'standard'}");
-    expect(statusBar).toContain("aria-pressed={workspaceLayout === 'preview'}");
-    expect(statusBar).toContain('Columns3');
+    expect(statusBar).toContain('aria-label="Reset layout"');
+    expect(statusBar).not.toContain('aria-label="Standard layout"');
+    expect(statusBar).not.toContain('aria-label="Preview layout"');
+    expect(statusBar).not.toContain('aria-pressed');
+    expect(statusBar).not.toContain('Columns3');
     expect(statusBar).toContain('PanelLeft');
     expect(statusBar).not.toContain('PanelsRightBottom');
     expect(
       statusBar.match(/flex size-5(?: shrink-0)? select-none items-center justify-center/g),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     expect(palette).not.toContain('Standard layout');
     expect(palette).not.toContain('Preview layout');
-    expect(store).toContain("workspaceLayout: 'standard'");
-    expect(store).toContain('setWorkspaceLayout');
+    expect(store).not.toContain("workspaceLayout: 'standard'");
+    expect(store).toContain('resetWorkspaceLayout');
     expect(store).toContain('workspaceLayoutResetRequest');
-    expect(store).toContain('s.workspaceLayout === workspaceLayout');
-    expect(store).toContain('workspaceLayout: state.workspaceLayout');
+    expect(store).not.toContain('workspaceLayout: state.workspaceLayout');
   });
 
-  it('Standard is three columns; Preview has Changes / History', () => {
+  it('the workspace is Changes / History', () => {
     const fs = require('fs');
     const path = require('path');
     const layout = fs.readFileSync(
@@ -216,10 +215,9 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).toContain('useDefaultLayout');
     expect(layout).toContain('useGroupRef');
     expect(layout).toContain('onlySaveAfterUserInteractions');
-    expect(layout).toContain('groupRef={standardColsRef}');
+    expect(layout).not.toContain('standardColsRef');
     expect(layout).toContain('groupRef={previewColsRef}');
     expect(layout).toContain('groupRef={previewHistoryRightRef}');
-    expect(layout).toContain('standardColsRef.current?.setLayout(STANDARD_DEFAULT_LAYOUT)');
     expect(layout).toContain('previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT)');
     expect(layout).toContain(
       'previewHistoryRightRef.current?.setLayout(PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT)',
@@ -227,13 +225,13 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).toContain('onLayoutChanged={onMainLayoutChanged}');
     expect(layout).toContain('COLUMN_MIN_PX = 300');
     expect(layout).toContain('minSize={COLUMN_MIN_PX}');
-    expect(layout).toContain('angkorgit-standard-cols-v1');
+    expect(layout).not.toContain('angkorgit-standard-cols-v1');
     expect(layout).toContain('angkorgit-preview-cols-v2');
     expect(layout).toContain('angkorgit-preview-history-right-v1');
     expect(layout).toContain('defaultSize="32%"');
     expect(layout).toContain('defaultSize="68%"');
-    expect(layout).toContain('data-workspace-layout={workspaceLayout}');
-    expect(layout).toContain("workspaceLayout === 'preview'");
+    expect(layout).not.toContain('data-workspace-layout');
+    expect(layout).toContain('data-preview-surface={previewSurface}');
   });
 
   it('vertical composites keep arrows local and never close adjacent surfaces', () => {

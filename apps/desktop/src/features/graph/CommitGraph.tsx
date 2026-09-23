@@ -74,10 +74,9 @@ import { ipc } from '@/core/ipc';
 import { openRewordCommitBox } from '@/features/commit/openCommitBox';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
 import type { OperationContext } from '@/features/repository/operations';
-import { showsWip, useRepo } from '@/features/repository/store';
+import { useRepo } from '@/features/repository/store';
 import { fileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
-import { graphHasWipRow } from '@/features/ui/workspaceNavigation';
 import { whenIdle } from '@/shared/idle';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { toastOutcome } from '@/shared/toastOutcome';
@@ -95,7 +94,6 @@ import {
 } from './GraphRow';
 import { nextGraphCursor } from './graphCursor';
 import { AUTO_SCOPE, useGraph } from './store';
-import { WipRow } from './WipRow';
 
 const GraphFindBar = lazy(() =>
   import('./GraphFindBar').then((m) => ({ default: m.GraphFindBar })),
@@ -132,9 +130,6 @@ const PREVIEW_COLUMNS = {
 
 export function CommitGraph() {
   const repo = useRepo((s) => s.repo);
-  const workspaceLayout = useUi((s) => s.workspaceLayout);
-  /** Preview layout parks WIP on the Changes tab — Graph has no WIP row. */
-  const hasWip = graphHasWipRow(workspaceLayout, useRepo(showsWip));
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const worktrees = useRepo((s) => s.worktrees);
@@ -564,10 +559,6 @@ export function CommitGraph() {
       : scope.kind === 'ref'
         ? scope.name
         : (repo?.headBranch ?? 'HEAD');
-  const headLane =
-    listRows.find((r) => r.node.oid === headOid)?.node.lane ??
-    listRows.find((_, i) => commits[i]?.isHead)?.node.lane ??
-    0;
   const headerInset = contentInsetFor(0, laneWidth);
 
   const moveSelection = (step: 1 | -1 | 'home' | 'end') => {
@@ -577,16 +568,13 @@ export function CommitGraph() {
     const find = g.find;
     const findRestricts = Boolean(find && (find.text || find.author));
     const oids = g.commits.map((c) => c.oid);
-    const hasWip = graphHasWipRow(useUi.getState().workspaceLayout, showsWip(useRepo.getState()));
     const selectable = findRestricts ? new Set(find!.matches.map((m) => m.oid)) : null;
-    const next = nextGraphCursor(g.selectedOid, oids, step, hasWip, selectable);
+    const next = nextGraphCursor(g.selectedOid, oids, step, selectable);
     if (!next) return false;
     const further =
-      step === 'home' || step === 'end'
-        ? null
-        : nextGraphCursor(next.oid, oids, step, hasWip, selectable);
+      step === 'home' || step === 'end' ? null : nextGraphCursor(next.oid, oids, step, selectable);
     g.select(next.oid, fileViewFollowMode(further != null));
-    if (next.index != null) virtualizer.scrollToIndex(next.index, { align: 'auto' });
+    virtualizer.scrollToIndex(next.index, { align: 'auto' });
     return true;
   };
 
@@ -972,16 +960,6 @@ export function CommitGraph() {
           topFlush
           className="relative min-h-0 flex-1 scroll-pt-9 outline-none"
         >
-          {hasWip ? (
-            <WipRow
-              gutterWidth={gutterWidth}
-              headLane={headLane}
-              laneWidth={laneWidth}
-              trailingWidth={
-                displayColumns.date ? (reorderMode ? REORDER_HANDLE_WIDTH : undefined) : undefined
-              }
-            />
-          ) : null}
           {commits.length === 0 && !loading ? (
             error ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-danger">
@@ -1049,7 +1027,6 @@ export function CommitGraph() {
                       laneWidth={laneWidth}
                       columns={displayColumns}
                       showTail={false}
-                      linkWip={hasWip && commit.oid === headOid}
                       unpushed={unpushedOids.has(commit.oid)}
                       worktrees={worktreeBranches}
                       onSelect={onRowSelect}

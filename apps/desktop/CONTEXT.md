@@ -107,7 +107,7 @@ A seq bump asking a pane to take DOM focus once (ADR-0015). Consume advances the
 _Avoid_: storing which element is focused in a store
 
 **Inspector subject**:
-What the Inspector column shows, named rather than inferred: working copy, a commit, a stash, or nothing (ADR-0025). `showsWorkingCopy(layout, surface, dirty)` is the only place a layout decides what an empty selection means; `graphHasWipRow` separately decides whether the Graph paints a WIP row. Preview Changes mounts `WorkingCopyPane` by name, so no subject reaches that column.
+What the Inspector column shows, named rather than inferred: working copy, a commit, a stash, or nothing (ADR-0025). `showsWorkingCopy(surface)` is the only place a surface decides what an empty selection means: Changes is the working copy, History is not. Changes mounts `WorkingCopyPane` by name, so no subject reaches that column. The Graph has no WIP row (ADR-0026).
 _Avoid_: `inspectorOid == null` as "the working copy", a layout check at each reader, one `Inspector` routing all three slots
 
 **Blame**:

@@ -1,5 +1,7 @@
 # Preview 布局模式（Changes / History）
 
+**部分被 [0026](./0026-changes-history-is-the-only-layout-zh.md) 取代。** 这个形态现在是唯一工作区，不再是 StatusBar 上的第二种模式，冷启动就是 Changes。下面是当初怎么选定这个形态的。
+
 **取代** [0012](./0012-standard-and-preview-layouts.md) 里 Inspector 叠 Graph 的旧 Preview。Preview 现在是第二种 StatusBar 布局：对齐 GitHub Desktop 侧栏标签（`repository.tsx` 的 `RepositorySectionTab`），落到 Bayon 的 island 上。
 
 | 标签 | 形态 |

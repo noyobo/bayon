@@ -8,36 +8,23 @@ describe('bootShellContent', () => {
     expect(bootShellContent(null)).toEqual({
       repoLabel: null,
       branchLabel: null,
-      tipOid: null,
-      tipSummary: null,
-      tipAuthor: null,
     });
     expect(bootShellContent({ path: '/r', tip: null })).toEqual({
       repoLabel: null,
       branchLabel: null,
-      tipOid: null,
-      tipSummary: null,
-      tipAuthor: null,
     });
   });
 
-  it('fills repo, branch, and tip from the stamp', () => {
+  it('fills repo and branch from the stamp', () => {
     expect(
       bootShellContent({
         path: '/repos/bayon',
         info: { name: 'bayon', headBranch: 'main', isDetached: false },
-        tip: {
-          shortOid: 'abcdef12',
-          summary: 'Tip Frame trusts boot stamp',
-          author: { name: 'Ada' },
-        },
+        tip: {},
       }),
     ).toEqual({
       repoLabel: 'bayon',
       branchLabel: 'main',
-      tipOid: 'abcdef1',
-      tipSummary: 'Tip Frame trusts boot stamp',
-      tipAuthor: 'Ada',
     });
   });
 
@@ -46,46 +33,30 @@ describe('bootShellContent', () => {
       bootShellContent({
         path: '/Users/me/code/my-repo',
         info: { name: '', headBranch: null, isDetached: true },
-        tip: { shortOid: 'deadbeef', summary: '', author: { name: '' } },
+        tip: {},
       }),
     ).toEqual({
       repoLabel: 'my-repo',
       branchLabel: 'Detached',
-      tipOid: 'deadbee',
-      tipSummary: 'deadbee',
-      tipAuthor: null,
     });
   });
 
-  it('truncates long summaries', () => {
-    const long = 'x'.repeat(100);
-    const labels = bootShellContent({
-      path: '/r',
-      info: { name: 'r', headBranch: 'main' },
-      tip: { shortOid: 'abc', summary: long, author: { name: 'A' } },
-    });
-    expect(labels.tipSummary?.length).toBe(80);
-    expect(labels.tipSummary?.endsWith('…')).toBe(true);
-  });
-
-  it('index.html paints tip above a transparent #root and reveals after shell', () => {
+  it('index.html paints Changes plates above a transparent #root and reveals after shell', () => {
     const html = readFileSync(join(import.meta.dir, '../../apps/desktop/index.html'), 'utf8');
     expect(html).toContain('__BAYON_BOOT__');
-    expect(html).toContain('boot-tip-row');
-    expect(html).toContain('shortOid');
+    expect(html).not.toContain('boot-tip-row');
     expect(html).toContain('headBranch');
     expect(html).toContain('boot-toolbar-label');
     expect(html).toContain('reveal_main_window');
     expect(html).toContain('__TAURI_INTERNALS__');
     // Retry if internals are late — do not wait only on React showMainWindow.
     expect(html).toContain('setTimeout(attempt, 25)');
-    // Shell above root; root must not cover tip with an opaque boot canvas.
+    // Shell above root; root must not cover the shell with an opaque boot canvas.
     expect(html).toMatch(/#boot-shell\s*\{[^}]*z-index:\s*2/s);
     expect(html).toMatch(/#root\s*\{[^}]*background:\s*transparent/s);
-    expect(html).toContain('standard: { graph: 28, inspector: 24, diff: 48 }');
-    expect(html).toContain("layout.mode === 'preview'");
+    expect(html).toContain("mode: 'preview', preview: { left: 32, right: 68 }");
+    expect(html).not.toContain('graph: 28');
     expect(html).toContain('p.left');
-    // Still stamp tip only — no invented WIP / FileStatus.
     expect(html).not.toContain('FileStatus');
     expect(html).not.toContain('Working Copy');
     // 直出: no brand splash on the boot path.

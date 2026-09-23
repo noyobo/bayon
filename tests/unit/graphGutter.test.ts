@@ -104,13 +104,9 @@ describe('contentInsetFor (Cursor wrap)', () => {
     }
   });
 
-  it('CommitRow and WipRow use absolute gutter + per-lane wrap inset', () => {
+  it('CommitRow uses an absolute gutter + per-lane wrap inset', () => {
     const row = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
-      'utf8',
-    );
-    const wip = readFileSync(
-      join(import.meta.dir, '../../apps/desktop/src/features/graph/WipRow.tsx'),
       'utf8',
     );
     expect(row).toContain('data-graph-wrap');
@@ -123,13 +119,6 @@ describe('contentInsetFor (Cursor wrap)', () => {
     expect(row).toContain("graphAuthorMode) === 'avatar'");
     expect(row).toContain("'bg-primary/10'");
     expect(row).toContain('hover:bg-surface-raised');
-    expect(wip).toContain('data-graph-wrap');
-    expect(wip).toContain('y1={-1}');
-    expect(wip).toContain('y2={ROW_HEIGHT + 8}');
-    expect(wip).toContain('overflow-visible');
-    expect(wip).toContain('marginLeft: wrapInset');
-    expect(row).toContain('linkWip');
-    expect(row).toContain('data-graph-wip-link');
   });
 
   it('paints end-of-row ref chips in their lane color', () => {

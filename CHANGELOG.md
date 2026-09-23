@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Removed
 
+- **Standard workspace layout.** Graph | Inspector | Diff is gone. The workspace is Changes / History. StatusBar keeps a single Reset layout control. A saved Standard preference and an old boot stamp open on Changes. The Graph no longer paints a WIP row.
+
 - **Git operation undo/redo.** Toolbar Undo/Redo, ⌘Z / ⌘⇧Z, command-palette entries, and the in-memory undo stack are gone. Recover with commit context menus (reset/revert/checkout). Native Edit-menu undo for text fields is unchanged (#146).
 
 ### Changed

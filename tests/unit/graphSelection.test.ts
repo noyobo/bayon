@@ -38,8 +38,8 @@ describe('graph initial selection', () => {
     );
   });
 
-  it('selectHome prefers WIP when dirty, otherwise the first commit', () => {
-    expect(subjectFollow).toContain('select(hasWip ? null : (get().commits[0]?.oid ?? null));');
+  it('selectHome lands on the first commit', () => {
+    expect(subjectFollow).toContain('select(get().commits[0]?.oid ?? null);');
     expect(subjectFollow).toContain('set({ pendingScrollIndex: 0 });');
   });
 

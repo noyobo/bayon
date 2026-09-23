@@ -45,11 +45,9 @@ describe('PaneHeader', () => {
       'utf8',
     );
     const row = readFileSync(join(root, 'apps/desktop/src/features/graph/GraphRow.tsx'), 'utf8');
-    const wip = readFileSync(join(root, 'apps/desktop/src/features/graph/WipRow.tsx'), 'utf8');
 
     expect(row).toContain("GRAPH_ROW_INSET_CLASS = 'px-1.5'");
     expect(graph).toContain('GRAPH_ROW_INSET_CLASS');
     expect(row).toContain('GRAPH_ROW_INSET_CLASS');
-    expect(wip).toContain('GRAPH_ROW_INSET_CLASS');
   });
 });

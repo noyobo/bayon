@@ -1,5 +1,7 @@
 # Inspector 主体是显式状态，不再从 null oid 推断
 
+**部分被 [0026](./0026-changes-history-is-the-only-layout-zh.md) 取代。** Graph 不再画 WIP 行。`showsWorkingCopy` 只看表面：Changes 是 working copy，History 不是。
+
 `useGraph.inspectorOid: string | null` 改为 `inspectorSubject: InspectorSubject`：
 
 ```ts

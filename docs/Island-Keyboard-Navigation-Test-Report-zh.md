@@ -92,8 +92,8 @@ bun test tests/unit/islandNavigation.test.ts tests/unit/accessibility.test.ts te
 ## 人工复测步骤
 
 1. 运行 `bun run dev`，使用 Demo 数据测试稳定的文件和提交列表。
-2. 在 Standard layout 从 Graph 开始，连续按 `→`，确认依次进入 Inspector、File view；打开 Terminal 后从 Inspector 按 `↓` 进入 Terminal。
-3. 在 Preview layout 的 Inspector Files 选中文件并按 `→`，确认 File view 的首个入口控件获得 active 状态。
+2. 在 History 从 Graph 开始，连续按 `→`，确认依次进入 Inspector、File view；打开 Terminal 后从 Inspector 按 `↓` 进入 Terminal。
+3. 在 History 的 Inspector Files 选中文件并按 `→`，确认 File view 的首个入口控件获得 active 状态。
 4. 在 Inspector Files 和 Graph 列表持续按 `↓` 到末项，确认继续按键会离开当前岛，并最终环回已访问过的岛。
 5. 打开 SearchInput、Editor、Terminal 和任一 Dialog，分别确认 Enter/Escape 模式切换及 Overlay 阻断。
 

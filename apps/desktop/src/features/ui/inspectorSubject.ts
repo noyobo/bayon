@@ -1,10 +1,9 @@
-import type { PreviewSurface, WorkspaceLayoutMode } from './store';
+import type { PreviewSurface } from './store';
 
 /**
  * What the Inspector shows. Explicit because the older `inspectorOid: string | null`
  * made `null` mean both "nothing is selected" and "the subject is the working copy".
- * Those were one fact until Preview moved WIP off the Graph onto Changes (ADR-0024),
- * after which every reader had to re-derive the layout rule for itself.
+ * Changes is the working copy; History's empty selection is nothing (ADR-0025, ADR-0026).
  */
 export type InspectorSubject =
   | { kind: 'none' }
@@ -12,19 +11,14 @@ export type InspectorSubject =
   | { kind: 'commit'; oid: string }
   | { kind: 'stash'; oid: string };
 
-/** Where an empty selection is read. `dirty` is `showsWip` — status files or provisional. */
+/** Where an empty selection is read. */
 export interface SubjectPlace {
-  layout: WorkspaceLayoutMode;
   surface: PreviewSurface;
-  dirty: boolean;
 }
 
-/** The one place a layout decides what an empty selection means. */
+/** The one place a surface decides what an empty selection means. */
 export function showsWorkingCopy(where: SubjectPlace): boolean {
-  // Changes *is* the working copy surface, clean or not.
-  if (where.layout === 'preview') return where.surface === 'changes';
-  // Standard shows the working copy as a Graph row, which only exists when dirty.
-  return where.dirty;
+  return where.surface === 'changes';
 }
 
 export function subjectForSelection(

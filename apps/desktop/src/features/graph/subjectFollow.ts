@@ -1,6 +1,6 @@
 import type { CommitInfo, GraphRow } from '@bayon/core';
 import { GraphLayout, isSideLaneOid } from '@bayon/core';
-import { showsWip, useRepo } from '@/features/repository/store';
+import { useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import {
   type InspectorSubject,
@@ -8,16 +8,10 @@ import {
   subjectForSelection,
 } from '@/features/ui/inspectorSubject';
 import { useUi } from '@/features/ui/store';
-import { graphHasWipRow } from '@/features/ui/workspaceNavigation';
 
-/** Layout and dirt — inputs that decide what an empty selection means. */
+/** Surface that decides what an empty selection means. */
 export function subjectPlace() {
-  const ui = useUi.getState();
-  return {
-    layout: ui.workspaceLayout,
-    surface: ui.previewSurface,
-    dirty: showsWip(useRepo.getState()),
-  };
+  return { surface: useUi.getState().previewSurface };
 }
 
 export const isStashOid = (oid: string) => useRepo.getState().stashes.some((s) => s.oid === oid);
@@ -133,8 +127,7 @@ export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
     setSelection,
     select,
     selectHome: () => {
-      const hasWip = graphHasWipRow(useUi.getState().workspaceLayout, showsWip(useRepo.getState()));
-      select(hasWip ? null : (get().commits[0]?.oid ?? null));
+      select(get().commits[0]?.oid ?? null);
       set({ pendingScrollIndex: 0 });
     },
     flushInspector: () => {

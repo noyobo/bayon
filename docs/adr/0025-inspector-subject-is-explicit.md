@@ -1,5 +1,7 @@
 # The Inspector subject is explicit, not inferred from a null oid
 
+**Superseded in part by [0026](./0026-changes-history-is-the-only-layout.md).** The Graph no longer paints a WIP row. `showsWorkingCopy` keys off the surface only: Changes is the working copy, History is not.
+
 `useGraph.inspectorOid: string | null` is now `inspectorSubject: InspectorSubject`:
 
 ```ts

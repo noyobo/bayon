@@ -1,19 +1,16 @@
-/** Next commit-list cursor. `oid: null` is WIP. `null` return is a no-op. */
+/** Next commit-list cursor. `null` return is a no-op. */
 export function nextGraphCursor(
   selectedOid: string | null,
   oids: string[],
   step: 1 | -1 | 'home' | 'end',
-  hasWip: boolean,
-  /** When set, only these oids are visited (WIP is skipped). */
+  /** When set, only these oids are visited. */
   selectable: ReadonlySet<string> | null = null,
-): { oid: string | null; index: number | null } | null {
+): { oid: string; index: number } | null {
   const ok = (oid: string) => !selectable || selectable.has(oid);
-  const wipOk = hasWip && !selectable;
 
-  if (oids.length === 0 && !wipOk) return null;
+  if (oids.length === 0) return null;
 
   if (step === 'home') {
-    if (wipOk) return { oid: null, index: null };
     const index = oids.findIndex(ok);
     return index >= 0 ? { oid: oids[index]!, index } : null;
   }
@@ -46,6 +43,5 @@ export function nextGraphCursor(
   for (let i = current - 1; i >= 0; i--) {
     if (ok(oids[i]!)) return { oid: oids[i]!, index: i };
   }
-  if (wipOk) return { oid: null, index: null };
   return null;
 }

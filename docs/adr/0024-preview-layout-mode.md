@@ -1,5 +1,7 @@
 # Preview layout mode (Changes / History)
 
+**Superseded in part by [0026](./0026-changes-history-is-the-only-layout.md).** This shape is the only workspace; it is no longer a second StatusBar mode, and cold start is Changes. The note below is how that shape was chosen.
+
 **Replaces** the Inspector-over-Graph Preview in [0012](./0012-standard-and-preview-layouts.md). Preview is now the second StatusBar layout: GitHub Desktop’s sidebar tabs (`repository.tsx` `RepositorySectionTab`), adapted to Bayon islands.
 
 | Tab | Shape |

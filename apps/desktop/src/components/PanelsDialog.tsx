@@ -74,10 +74,9 @@ function PanelsDialogBody() {
     }
   }, [panelsOpen]);
 
-  const workspaceLayout = useUi((s) => s.workspaceLayout);
   const previewSurface = useUi((s) => s.previewSurface);
   const multiDiffOpen = useUi((s) => s.multiDiff != null);
-  const regions = focusableRegions(workspaceLayout, previewSurface, multiDiffOpen);
+  const regions = focusableRegions(previewSurface, multiDiffOpen);
   const hideGraphFocus = !regions.includes('graph');
   const hideInspectorFocus = !regions.includes('inspector');
   const prNoun = forgeNoun(useForge((s) => s.remote?.kind ?? null));

@@ -12,9 +12,7 @@ export { consumeFocusRequest, focusRequests } from './focusRequest';
 
 export type DiffViewMode = 'inline' | 'split';
 
-export type WorkspaceLayoutMode = 'standard' | 'preview';
-
-/** Changes / History tab inside Preview layout — session-only; always starts on Changes. */
+/** Changes / History tab — session-only; always starts on Changes. */
 export type PreviewSurface = 'changes' | 'history';
 
 /** Graph commit author: muted name after the message, or Gravatar on the left. */
@@ -163,11 +161,9 @@ interface UiState {
   graphFocusSeq: number;
   commitSummaryFocusSeq: number;
   commitBoxHeight: number | null;
-  /** Standard = Graph|Inspector|Diff; Preview = Changes / History tabs. */
-  workspaceLayout: WorkspaceLayoutMode;
-  /** Session-only: clicking the active layout requests its default panel proportions. */
-  workspaceLayoutResetRequest: { mode: WorkspaceLayoutMode } | null;
-  /** Session-only Preview tab; not persisted — reload / enter Preview always Changes. */
+  /** Session-only: StatusBar Reset layout bumps this to restore default panel proportions. */
+  workspaceLayoutResetRequest: number | null;
+  /** Session-only tab; not persisted — reload always starts on Changes. */
   previewSurface: PreviewSurface;
   /** Session-only: last History commit so Changes → History can restore selection. */
   previewHistoryOid: string | null;
@@ -220,7 +216,7 @@ interface UiState {
   moveRepoTab: (from: string, to: string) => void;
   markWorktreeTab: (path: string, isWorktree: boolean) => void;
   setCommitBoxHeight: (height: number | null) => void;
-  setWorkspaceLayout: (mode: WorkspaceLayoutMode) => void;
+  resetWorkspaceLayout: () => void;
   setFileTree: (on: boolean) => void;
   setFileGroup: (on: boolean) => void;
   setFileFilterOpen: (on: boolean) => void;
@@ -280,7 +276,6 @@ export const useUi = create<UiState>()(
       graphFocusSeq: 0,
       commitSummaryFocusSeq: 0,
       commitBoxHeight: null,
-      workspaceLayout: 'standard',
       workspaceLayoutResetRequest: null,
       previewSurface: 'changes',
       previewHistoryOid: null,
@@ -383,14 +378,10 @@ export const useUi = create<UiState>()(
           };
         }),
       setCommitBoxHeight: (commitBoxHeight) => set({ commitBoxHeight }),
-      setWorkspaceLayout: (workspaceLayout) =>
-        set((s) =>
-          s.workspaceLayout === workspaceLayout
-            ? { workspaceLayoutResetRequest: { mode: workspaceLayout } }
-            : workspaceLayout === 'preview'
-              ? { workspaceLayout, previewSurface: 'changes' as const }
-              : { workspaceLayout },
-        ),
+      resetWorkspaceLayout: () =>
+        set((s) => ({
+          workspaceLayoutResetRequest: (s.workspaceLayoutResetRequest ?? 0) + 1,
+        })),
       setFileTree: (fileTree) => set({ fileTree }),
       setFileGroup: (fileGroup) => set({ fileGroup }),
       setFileFilterOpen: (on) =>
@@ -406,7 +397,10 @@ export const useUi = create<UiState>()(
     {
       name: 'angkorgit-ui',
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<UiState>;
+        const saved = {
+          ...((persisted ?? {}) as Partial<UiState> & { workspaceLayout?: unknown }),
+        };
+        delete saved.workspaceLayout;
         return {
           ...current,
           ...saved,
@@ -423,7 +417,6 @@ export const useUi = create<UiState>()(
         fileTree: state.fileTree,
         fileGroup: state.fileGroup,
         commitBoxHeight: state.commitBoxHeight,
-        workspaceLayout: state.workspaceLayout,
         graphAuthorMode: state.graphAuthorMode,
       }),
     },

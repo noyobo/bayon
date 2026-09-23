@@ -4,16 +4,12 @@ import { whenIdle } from '@/shared/idle';
 export const BOOT_LAYOUT_KEY = 'bayon-boot-layout';
 export const LEGACY_BOOT_LAYOUT_KEY = 'angkorgit-boot-layout';
 
-const STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-standard-cols-v1';
 const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v2';
 const PREVIEW_HISTORY_RIGHT_KEY = 'react-resizable-panels:angkorgit-preview-history-right-v1';
 const MAIN_KEY = 'react-resizable-panels:angkorgit-preview-v3';
 
-export type BootLayoutMode = 'standard' | 'preview';
-
 export type BootLayoutStamp = {
-  mode: BootLayoutMode;
-  standard?: { graph: number; inspector: number; diff: number };
+  mode: 'preview';
   /** Shared left|right shell; cold start always paints Changes two plates. */
   preview?: {
     left: number;
@@ -51,13 +47,8 @@ function pick(
   return out;
 }
 
-/** Build a boot stamp from the live panel localStorage + UI mode. */
-export function collectBootLayout(mode: BootLayoutMode, terminalOpen: boolean): BootLayoutStamp {
-  const standard = pick(readPanelMap(STANDARD_COLS_KEY), ['graph', 'inspector', 'diff'], {
-    graph: 28,
-    inspector: 24,
-    diff: 48,
-  }) as BootLayoutStamp['standard'];
+/** Build a boot stamp from the live panel localStorage. */
+export function collectBootLayout(terminalOpen: boolean): BootLayoutStamp {
   const previewCols = pick(readPanelMap(PREVIEW_COLS_KEY), ['left', 'right'], {
     left: 32,
     right: 68,
@@ -68,8 +59,7 @@ export function collectBootLayout(mode: BootLayoutMode, terminalOpen: boolean): 
   });
   const main = pick(readPanelMap(MAIN_KEY), ['main', 'terminal'], { main: 70, terminal: 30 });
   return {
-    mode,
-    standard,
+    mode: 'preview',
     preview: {
       left: previewCols.left,
       right: previewCols.right,
@@ -92,13 +82,13 @@ export function rememberBootLayout(stamp: BootLayoutStamp): void {
 }
 
 /** Idle write of the current workspace geometry for the next cold start. */
-export function scheduleBootLayout(mode: BootLayoutMode, terminalOpen: boolean): void {
-  whenIdle(() => rememberBootLayout(collectBootLayout(mode, terminalOpen)));
+export function scheduleBootLayout(terminalOpen: boolean): void {
+  whenIdle(() => rememberBootLayout(collectBootLayout(terminalOpen)));
 }
 
 /** Synchronous flush (hide / pagehide). */
-export function flushBootLayout(mode: BootLayoutMode, terminalOpen: boolean): void {
-  rememberBootLayout(collectBootLayout(mode, terminalOpen));
+export function flushBootLayout(terminalOpen: boolean): void {
+  rememberBootLayout(collectBootLayout(terminalOpen));
 }
 
 export function readBootLayout(): BootLayoutStamp | null {
@@ -115,9 +105,10 @@ export function readBootLayout(): BootLayoutStamp | null {
       }
     }
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as BootLayoutStamp;
+    const parsed = JSON.parse(raw) as BootLayoutStamp & { mode?: string };
+    // Older stamps used mode 'standard'. Geometry we still want is `preview`.
     if (parsed?.mode !== 'standard' && parsed?.mode !== 'preview') return null;
-    return parsed;
+    return { ...parsed, mode: 'preview' };
   } catch {
     return null;
   }

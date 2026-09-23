@@ -16,41 +16,29 @@ const never = () => false;
 const always = () => true;
 
 describe('what an empty selection means (#135)', () => {
-  /** layout x surface x dirty — all eight, so no reader has to guess a ninth. */
   const cases: [Parameters<typeof showsWorkingCopy>[0], boolean][] = [
-    [{ layout: 'standard', surface: 'changes', dirty: true }, true],
-    [{ layout: 'standard', surface: 'changes', dirty: false }, false],
-    [{ layout: 'standard', surface: 'history', dirty: true }, true],
-    [{ layout: 'standard', surface: 'history', dirty: false }, false],
-    [{ layout: 'preview', surface: 'changes', dirty: true }, true],
-    [{ layout: 'preview', surface: 'changes', dirty: false }, true],
-    [{ layout: 'preview', surface: 'history', dirty: true }, false],
-    [{ layout: 'preview', surface: 'history', dirty: false }, false],
+    [{ surface: 'changes' }, true],
+    [{ surface: 'history' }, false],
   ];
 
   for (const [where, expected] of cases) {
-    it(`${where.layout}/${where.surface}/${where.dirty ? 'dirty' : 'clean'} -> ${expected}`, () => {
+    it(`${where.surface} -> ${expected}`, () => {
       expect(showsWorkingCopy(where)).toBe(expected);
     });
   }
 
-  it('Preview Changes is the working copy even when clean — the boot-path bug', () => {
-    const where = { layout: 'preview', surface: 'changes', dirty: false } as const;
+  it('Changes is the working copy even when the tree is clean', () => {
+    const where = { surface: 'changes' } as const;
     expect(subjectForSelection(null, where, never)).toEqual({ kind: 'workingCopy' });
   });
 
-  it('Preview History has no WIP row, so an empty selection is nothing', () => {
-    const where = { layout: 'preview', surface: 'history', dirty: true } as const;
-    expect(subjectForSelection(null, where, never)).toEqual({ kind: 'none' });
-  });
-
-  it('Standard on a clean tree is nothing — the caller lands on HEAD', () => {
-    const where = { layout: 'standard', surface: 'changes', dirty: false } as const;
+  it('History has no working-copy stand-in, so an empty selection is nothing', () => {
+    const where = { surface: 'history' } as const;
     expect(subjectForSelection(null, where, never)).toEqual({ kind: 'none' });
   });
 
   it('a selected oid is a commit, or a stash when the store knows it as one', () => {
-    const where = { layout: 'standard', surface: 'changes', dirty: true } as const;
+    const where = { surface: 'history' } as const;
     expect(subjectForSelection('abc', where, never)).toEqual({ kind: 'commit', oid: 'abc' });
     expect(subjectForSelection('abc', where, always)).toEqual({ kind: 'stash', oid: 'abc' });
   });
@@ -99,8 +87,8 @@ describe('the subject is stored, and the layout composes panes by name (#135)', 
   it('mounts the working copy by name in Preview Changes', () => {
     const layout = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
     expect(layout).toContain('<WorkingCopyPane showHeader={false} />');
-    // Only History and Standard route through the subject; Changes cannot show a commit.
-    expect(layout.match(/<Inspector \/>/g) ?? []).toHaveLength(2);
+    // Only History routes through the subject; Changes mounts the working copy by name.
+    expect(layout.match(/<Inspector \/>/g) ?? []).toHaveLength(1);
   });
 
   it('leaves Inspector a router with no fetching of its own', () => {

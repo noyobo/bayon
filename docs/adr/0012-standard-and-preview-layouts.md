@@ -1,5 +1,7 @@
 # Standard and Preview workspace layouts
 
+**Superseded by [0026](./0026-changes-history-is-the-only-layout.md).** Changes / History is the only workspace. The note below is the decision it replaced.
+
 **Supersedes** the “Preview is the only layout” claim in [0011](./0011-preview-is-the-only-layout.md). Refs still live in PaletteShell panels (0011’s other half stays).
 
 The workspace has two modes, switched from the StatusBar (not Settings):

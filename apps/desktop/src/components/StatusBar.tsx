@@ -12,7 +12,6 @@ import {
 } from '@bayon/design-system';
 import {
   Check,
-  Columns3,
   GitBranch,
   GitPullRequest,
   PanelLeft,
@@ -30,7 +29,6 @@ import { fetchOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { enterPreview, enterStandard } from '@/features/ui/workspaceNavigation';
 import {
   autoFetchPeriodLabel,
   capCount,
@@ -92,8 +90,7 @@ export function StatusBar() {
   const forgeRemote = useForge((s) => s.remote);
   const forgeAccount = useForge((s) => s.hasAccount);
   const openDialog = useUi((s) => s.openDialog);
-  const workspaceLayout = useUi((s) => s.workspaceLayout);
-  const setWorkspaceLayout = useUi((s) => s.setWorkspaceLayout);
+  const resetWorkspaceLayout = useUi((s) => s.resetWorkspaceLayout);
   const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
   const createInApp = forgeCurrent && !!forgeRemote && forgeAccount;
   const prNoun = forgeNoun(forgeCurrent ? forgeRemote?.kind : null);
@@ -247,42 +244,12 @@ export function StatusBar() {
 
       <span className="flex-1" />
 
-      <Hint
-        triggerClassName="shrink-0"
-        label={workspaceLayout === 'standard' ? 'Reset layout' : 'Standard layout'}
-      >
+      <Hint triggerClassName="shrink-0" label="Reset layout">
         <button
           type="button"
-          className={cn(
-            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
-            workspaceLayout === 'standard' && 'text-primary',
-          )}
-          aria-label="Standard layout"
-          aria-pressed={workspaceLayout === 'standard'}
-          onClick={() => {
-            if (useUi.getState().workspaceLayout === 'standard') setWorkspaceLayout('standard');
-            else enterStandard();
-          }}
-        >
-          <Columns3 className="size-3" />
-        </button>
-      </Hint>
-      <Hint
-        triggerClassName="shrink-0"
-        label={workspaceLayout === 'preview' ? 'Reset layout' : 'Preview layout'}
-      >
-        <button
-          type="button"
-          className={cn(
-            'flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground',
-            workspaceLayout === 'preview' && 'text-primary',
-          )}
-          aria-label="Preview layout"
-          aria-pressed={workspaceLayout === 'preview'}
-          onClick={() => {
-            if (useUi.getState().workspaceLayout === 'preview') setWorkspaceLayout('preview');
-            else enterPreview();
-          }}
+          className="flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground"
+          aria-label="Reset layout"
+          onClick={() => resetWorkspaceLayout()}
         >
           <PanelLeft className="size-3" />
         </button>

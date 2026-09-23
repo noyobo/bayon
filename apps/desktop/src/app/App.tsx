@@ -251,7 +251,7 @@ export function App() {
   useEffect(() => {
     const flush = () => {
       const ui = useUi.getState();
-      flushBootLayout(ui.workspaceLayout, ui.terminalOpen);
+      flushBootLayout(ui.terminalOpen);
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flush();

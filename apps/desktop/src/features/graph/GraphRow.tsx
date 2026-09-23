@@ -134,8 +134,6 @@ function GraphGutter({
   laneWidth,
   isStash,
   showTail,
-  /** Draw a dashed stub up to the sticky WIP row (HEAD tip has no hasIncoming). */
-  linkWip = false,
   unpushed = false,
 }: {
   row: GraphRowData;
@@ -143,7 +141,6 @@ function GraphGutter({
   laneWidth: number;
   isStash: boolean;
   showTail: boolean;
-  linkWip?: boolean;
   unpushed?: boolean;
 }) {
   const { node, passing } = row;
@@ -152,8 +149,6 @@ function GraphGutter({
   const stroke = laneColor(node.color);
   const nodeColor = laneColorIndex(node.color);
   const nodeOrigin = { transformOrigin: `${nx}px ${CY}px` } as const;
-  const drawIncoming = node.hasIncoming || linkWip;
-  const wipStub = linkWip && !node.hasIncoming;
   const nodeR = unpushed && !isStash ? 6 : node.isMerge ? NODE_RADIUS : NODE_RADIUS;
   const unpushedNode = unpushed && !isStash;
   return (
@@ -219,17 +214,15 @@ function GraphGutter({
             fill="none"
           />
         ))}
-        {drawIncoming && (
+        {node.hasIncoming && (
           <line
-            data-graph-wip-link={wipStub ? 'true' : undefined}
-            data-lane-color={wipStub ? undefined : nodeColor}
+            data-lane-color={nodeColor}
             x1={nx}
-            y1={linkWip ? -8 : Y0}
+            y1={Y0}
             x2={nx}
             y2={CY}
-            stroke={wipStub ? 'hsl(var(--primary))' : stroke}
+            stroke={stroke}
             strokeWidth={1.5}
-            strokeDasharray={wipStub ? '3 3' : undefined}
           />
         )}
         {node.continues && (
@@ -599,8 +592,6 @@ interface Props {
   findDisabled?: boolean;
   /** When false, date cells size to content instead of a shared sample width. */
   equalDateWidth?: boolean;
-  /** Connect this row up to the sticky WIP rail (HEAD tip). */
-  linkWip?: boolean;
   onReorderPointerDown?: (event: ReactPointerEvent, oid: string) => void;
 }
 
@@ -627,7 +618,6 @@ export function CommitRow({
   reorderSquashTarget = false,
   findDisabled = false,
   equalDateWidth = true,
-  linkWip = false,
   onReorderPointerDown,
 }: Props) {
   const authorAsAvatar = useUi((s) => s.graphAuthorMode) === 'avatar';
@@ -691,7 +681,6 @@ export function CommitRow({
             laneWidth={laneWidth}
             isStash={isStash}
             showTail={showTail}
-            linkWip={linkWip}
             unpushed={unpushed}
           />
         )}

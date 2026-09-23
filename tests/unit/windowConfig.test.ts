@@ -66,15 +66,15 @@ describe('window config and workspace columns (#133)', () => {
   it('leaves the dock room at the narrowest window', () => {
     const min = Number(layout.match(/COLUMN_MIN_PX = (\d+)/)?.[1]);
     expect(min).toBe(300);
-    // Standard and Preview/History both lay out graph | inspector | dock.
+    // History lays out left | inspector | dock. Two columns keep a pixel floor.
     const floors = min * 2 + SEPARATOR_PX * 2 + ISLAND_PADDING_PX;
     expect(mainWindow.minWidth).toBeGreaterThan(floors);
   });
 
   it('pins every column but the dock to its pixel width', () => {
-    const columns = [...byId('graph'), ...byId('left'), ...byId('inspector')];
-    // graph, preview left, standard inspector, history inspector.
-    expect(columns).toHaveLength(4);
+    const columns = [...byId('left'), ...byId('inspector')];
+    // Changes/History left sidebar, and History inspector.
+    expect(columns).toHaveLength(2);
     for (const tag of columns) {
       expect(tag).toContain('groupResizeBehavior="preserve-pixel-size"');
       expect(tag).toContain('minSize={COLUMN_MIN_PX}');
@@ -85,7 +85,7 @@ describe('window config and workspace columns (#133)', () => {
 
   it('lets the dock absorb the window with no floor of its own', () => {
     const docks = byId('diff');
-    expect(docks).toHaveLength(2);
+    expect(docks).toHaveLength(1);
     for (const tag of docks) {
       // preserve-relative-size is the default; every Group needs one panel with it.
       expect(tag).not.toContain('groupResizeBehavior');

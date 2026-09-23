@@ -45,7 +45,7 @@ description: 2026-09-21 体验 review 的迭代跟进 — 待产品确认后交�
 
 | # | 现在 | 决定 | 动作 |
 | --- | --- | --- | --- |
-| 1 | 底栏仍可切到 Standard layout | **去掉** Standard。只留 Preview | 删布局开关和 Standard 界面。Working Copy 与 History 仍用现有两个页 |
+| 1 | 已去掉。底栏只留 Reset layout | **去掉** Standard。只留 Preview | 工作区是 Changes / History。Working Copy 与 History 仍是这两个页 |
 | 2 | 顶栏在 Fetch / Pull / Push 旁边是一排图标：创建分支、打 tag、Stash、Pop、终端 | Core 三个同步留文字。创建分支可留在顶栏。其余低频收起 | Stash、Tag、Pop、终端进溢出菜单，不删能力 |
 | 3 | 没配 AI 时，底栏一直挂着 Not tested | 未配置 AI 不得占主路径 | 没配置、也没打开提交框时，底栏不显示这条。配置入口留在设置里 |
 | 4 | `spike`（无 upstream）、`shop-api`（只落后、工作区干净）仍有 Create pull request | PR 是可选旁路，不是同步的下一步 | 没有 upstream、或没有可推送的提交时，不显示 Create pull request。有可推送提交时可以留 |

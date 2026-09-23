@@ -172,9 +172,6 @@ describe('showCommitBox setting', () => {
     expect(helper).toContain('setDraft');
     expect(helper).not.toContain('show || amend');
 
-    const wip = read('apps/desktop/src/features/graph/WipRow.tsx');
-    expect(wip).toContain('focusOrOpenCommitBox');
-
     const page = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
     expect(page).toContain('focusOrOpenCommitBox()');
   });

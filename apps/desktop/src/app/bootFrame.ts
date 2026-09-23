@@ -40,8 +40,7 @@ export function hydrateTipFrame(): 'tip' | 'empty' {
   const tip: CommitInfo = { ...boot.tip, isHead: true };
   // Stamp dirty is usually null (full status would delay show), so stay provisionally
   // dirty until the first real status. `seedGraphTip` reads that to pick its subject —
-  // the layout rule lives there, not here (ADR-0025). No FileStatus invented; WipRow
-  // still waits on ipc.status.
+  // the surface rule lives there, not here (ADR-0025). No FileStatus invented.
   const knownClean = boot.dirty === false;
   useRepo.setState({
     repo: boot.info,

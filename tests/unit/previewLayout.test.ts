@@ -5,14 +5,14 @@ import { join } from 'node:path';
 const root = join(import.meta.dir, '../..');
 
 describe('Preview layout mode', () => {
-  it('store has two layouts and the session surface defaults to Changes', () => {
+  it('store keeps the session surface and drops the layout mode', () => {
     const store = readFileSync(join(root, 'apps/desktop/src/features/ui/store.ts'), 'utf8');
-    expect(store).toContain("export type WorkspaceLayoutMode = 'standard' | 'preview'");
+    expect(store).not.toContain('WorkspaceLayoutMode');
+    expect(store).toContain('delete saved.workspaceLayout');
     expect(store).toContain("export type PreviewSurface = 'changes' | 'history'");
     expect(store).toContain("previewSurface: 'changes'");
     expect(store).toContain('previewHistoryOid: null');
-    expect(store).toContain("workspaceLayout === 'preview'");
-    expect(store).toContain("previewSurface: 'changes' as const");
+    expect(store).toContain('resetWorkspaceLayout');
     expect(store).not.toContain('previewSurface: state.previewSurface');
   });
 
@@ -27,12 +27,11 @@ describe('Preview layout mode', () => {
     expect(layout).toContain('previewHistorySplit');
     expect(layout).toContain("previewSurface === 'history' && !multiDiff");
     expect(layout).toContain('PreviewSurfaceTabs');
-    expect(layout).toContain("workspaceLayout === 'preview'");
+    expect(layout).not.toContain('angkorgit-standard-cols-v1');
     expect(layout).toContain("mode={previewSurface === 'history' ? 'visible' : 'hidden'}");
     expect(layout).toContain('COLUMN_MIN_PX = 300');
     expect(layout).toContain('data-preview-surface=');
     expect(layout).toContain('<PreviewSurfaceTabs surface={previewSurface} />');
-    // The Inspector-over-Graph Preview is gone; Standard is the only other shape.
     expect(layout).not.toContain('angkorgit-preview-left-v1');
     expect(layout).not.toContain('previewLeftRef');
   });
@@ -102,29 +101,25 @@ describe('Preview layout mode', () => {
     expect(layout).toContain('<WorkingCopyPane showHeader={false} />');
   });
 
-  it('Preview Graph has no WIP row', () => {
+  it('Graph has no WIP row', () => {
     const graph = readFileSync(
       join(root, 'apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
     );
-    expect(graph).toContain('graphHasWipRow');
-    expect(graph).toContain('{hasWip ? (');
+    expect(graph).not.toContain('WipRow');
+    expect(graph).not.toContain('graphHasWipRow');
     const follow = readFileSync(
       join(root, 'apps/desktop/src/features/graph/subjectFollow.ts'),
       'utf8',
     );
-    expect(follow).toContain('graphHasWipRow');
+    expect(follow).not.toContain('graphHasWipRow');
   });
 
-  it('menu and WIP route Preview surfaces', () => {
+  it('menu routes Changes and History', () => {
     const menu = readFileSync(join(root, 'apps/desktop/src/features/menu/menuHandler.ts'), 'utf8');
     expect(menu).toContain('showChanges()');
     expect(menu).toContain('showHistory()');
     expect(menu).not.toContain("workspaceLayout === 'preview'");
-    // Only Standard paints the WIP row, so it carries no Preview branch of its own (#135).
-    const wip = readFileSync(join(root, 'apps/desktop/src/features/graph/WipRow.tsx'), 'utf8');
-    expect(wip).not.toContain("previewSurface === 'history'");
-    expect(wip).toContain('select(null)');
   });
 
   it('History restore drops parked oids that left the graph', () => {

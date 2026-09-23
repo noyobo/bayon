@@ -96,37 +96,6 @@
         background: var(--boot-island, #1e1813);
         overflow: hidden;
       }
-      #boot-shell .boot-tip-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        height: 32px;
-        padding: 0 10px;
-        box-sizing: border-box;
-        font: 500 13px system-ui, -apple-system, sans-serif;
-        color: CanvasText;
-      }
-      #boot-shell .boot-tip-oid {
-        flex-shrink: 0;
-        font: 400 11px ui-monospace, SFMono-Regular, Menlo, monospace;
-        opacity: 0.55;
-      }
-      #boot-shell .boot-tip-summary {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-      }
-      #boot-shell .boot-tip-author {
-        flex-shrink: 0;
-        margin-left: auto;
-        opacity: 0.55;
-        font-weight: 400;
-        max-width: 30%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
       #boot-shell .boot-status {
         height: 24px;
         flex-shrink: 0;
@@ -203,7 +172,7 @@
           }
         }
         if (!layout || (layout.mode !== 'standard' && layout.mode !== 'preview')) {
-          layout = { mode: 'standard', standard: { graph: 28, inspector: 24, diff: 48 } };
+          layout = { mode: 'preview', preview: { left: 32, right: 68 } };
         }
 
         // Demo / preview: ?holdBootShell=1 keeps the shell after React and seeds a tip
@@ -245,7 +214,6 @@
         // Mirrors apps/desktop/src/app/bootShellContent.ts
         function bootShellLabels(boot) {
           if (!boot || !boot.tip) return null;
-          var tip = boot.tip;
           var info = boot.info || {};
           var path = boot.path || '';
           var repo = (info.name && String(info.name).trim()) || '';
@@ -256,18 +224,9 @@
           var branch = info.isDetached
             ? 'Detached'
             : (info.headBranch && String(info.headBranch).trim()) || '';
-          var oid = tip.shortOid ? String(tip.shortOid).slice(0, 7) : '';
-          var summary = tip.summary ? String(tip.summary).trim() : '';
-          if (!summary) summary = oid;
-          if (summary.length > 80) summary = summary.slice(0, 79) + '\u2026';
-          var author =
-            tip.author && tip.author.name ? String(tip.author.name).trim() : '';
           return {
             repoLabel: repo || null,
             branchLabel: branch || null,
-            tipOid: oid || null,
-            tipSummary: summary || null,
-            tipAuthor: author || null,
           };
         }
 
@@ -283,29 +242,6 @@
             branch.textContent = labels.branchLabel;
             toolbar.appendChild(branch);
           }
-        }
-
-        function fillTip(graphPlate, labels) {
-          if (!labels || !labels.tipSummary) return;
-          var row = document.createElement('div');
-          row.setAttribute('class', 'boot-tip-row');
-          if (labels.tipOid) {
-            var oid = document.createElement('span');
-            oid.setAttribute('class', 'boot-tip-oid');
-            oid.textContent = labels.tipOid;
-            row.appendChild(oid);
-          }
-          var summary = document.createElement('span');
-          summary.setAttribute('class', 'boot-tip-summary');
-          summary.textContent = labels.tipSummary;
-          row.appendChild(summary);
-          if (labels.tipAuthor) {
-            var author = document.createElement('span');
-            author.setAttribute('class', 'boot-tip-author');
-            author.textContent = labels.tipAuthor;
-            row.appendChild(author);
-          }
-          graphPlate.appendChild(row);
         }
 
         function revealBootWindow() {
@@ -361,21 +297,11 @@
               cols.style.flex = String(layout.terminal.main || 70);
             }
 
-            var graphPlate;
-            if (layout.mode === 'preview') {
-              // Preview cold start always paints Changes (Working copy | Diff), not History.
-              // No Graph tip row — Changes plates stay empty until React (ADR-0024).
-              var p = layout.preview || { left: 32, right: 68 };
-              cols.appendChild(plate(String(p.left)));
-              cols.appendChild(plate(String(p.right)));
-              graphPlate = null;
-            } else {
-              var s = layout.standard || { graph: 28, inspector: 24, diff: 48 };
-              graphPlate = plate(String(s.graph));
-              cols.appendChild(graphPlate);
-              cols.appendChild(plate(String(s.inspector)));
-              cols.appendChild(plate(String(s.diff)));
-            }
+            // Cold start always paints Changes (Working copy | Diff), not History.
+            // No Graph tip row — Changes plates stay empty until React (ADR-0024).
+            var p = layout.preview || { left: 32, right: 68 };
+            cols.appendChild(plate(String(p.left)));
+            cols.appendChild(plate(String(p.right)));
             main.appendChild(cols);
 
             if (term) {
@@ -392,7 +318,6 @@
 
             var labels = bootShellLabels(window.__BAYON_BOOT__);
             fillToolbar(toolbar, labels);
-            if (graphPlate) fillTip(graphPlate, labels);
 
             document.body.insertBefore(shell, document.body.firstChild);
           }

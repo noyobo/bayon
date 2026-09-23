@@ -46,7 +46,6 @@ function PaneFallback() {
   );
 }
 
-const STANDARD_DIFF_DEFAULT = '48%';
 /**
  * Floor for every column except the File view dock (#133). The dock has no floor:
  * the window has `minWidth`, the columns have this, the dock takes the remainder.
@@ -54,14 +53,12 @@ const STANDARD_DIFF_DEFAULT = '48%';
 const COLUMN_MIN_PX = 300;
 /** Pixel cap, not a percentage — a % cap re-compresses a pinned width at narrow windows. */
 const COLUMN_MAX_PX = 560;
-/** Preview `right` under History wraps the Inspector column; inner groups do not lift its floor. */
+/** History `right` wraps the Inspector column; inner groups do not lift its floor. */
 const PREVIEW_RIGHT_HISTORY_MIN_PX = COLUMN_MIN_PX + 6;
-const STANDARD_DEFAULT_LAYOUT = { graph: 28, inspector: 24, diff: 48 };
 /** Shared left|right shell so Changes ↔ History keeps the same left width. */
 const PREVIEW_DEFAULT_LAYOUT = { left: 32, right: 68 };
 const PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT = { inspector: 32, diff: 68 };
 
-const STANDARD_COLS_KEY = 'react-resizable-panels:angkorgit-standard-cols-v1';
 const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v2';
 const PREVIEW_HISTORY_RIGHT_KEY = 'react-resizable-panels:angkorgit-preview-history-right-v1';
 
@@ -195,7 +192,6 @@ function TerminalSlot() {
 
 export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const terminalOpen = useUi((s) => s.terminalOpen);
-  const workspaceLayout = useUi((s) => s.workspaceLayout);
   const previewSurface = useUi((s) => s.previewSurface);
   const workspaceLayoutResetRequest = useUi((s) => s.workspaceLayoutResetRequest);
   const fileView = useUi((s) => s.fileView);
@@ -207,8 +203,8 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
 
   // Persist island geometry for the next cold-start shell (idle; hide flushes too).
   useEffect(() => {
-    scheduleBootLayout(workspaceLayout, terminalOpen);
-  }, [workspaceLayout, terminalOpen]);
+    scheduleBootLayout(terminalOpen);
+  }, [terminalOpen]);
 
   // Warm the xterm chunk while the workspace is idle; first open still spawns the PTY.
   useEffect(() => whenIdle(() => void loadTerminalPanel(), 2000), [repoPath]);
@@ -218,54 +214,34 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     'angkorgit-preview-v3',
     terminalOpen ? ['main', 'terminal'] : ['main'],
   );
-  const standardColsLayout = useSavedLayout(
-    'angkorgit-standard-cols-v1',
-    multiDiff ? ['graph', 'diff'] : ['graph', 'inspector', 'diff'],
-  );
   const previewColsLayout = useSavedLayout('angkorgit-preview-cols-v2');
   const previewHistoryRightLayout = useSavedLayout('angkorgit-preview-history-right-v1');
-  const standardColsRef = useGroupRef();
   const previewColsRef = useGroupRef();
   const previewHistoryRightRef = useGroupRef();
 
   const onMainLayoutChanged: typeof mainLayout.onLayoutChanged = (layout, meta) => {
     mainLayout.onLayoutChanged(layout, meta);
-    scheduleBootLayout(workspaceLayout, terminalOpen);
-  };
-  const onStandardLayoutChanged: typeof standardColsLayout.onLayoutChanged = (layout, meta) => {
-    standardColsLayout.onLayoutChanged(layout, meta);
-    scheduleBootLayout(workspaceLayout, terminalOpen);
+    scheduleBootLayout(terminalOpen);
   };
   const onPreviewColsChanged: typeof previewColsLayout.onLayoutChanged = (layout, meta) => {
     previewColsLayout.onLayoutChanged(layout, meta);
-    scheduleBootLayout(workspaceLayout, terminalOpen);
+    scheduleBootLayout(terminalOpen);
   };
   const onPreviewHistoryRightChanged: typeof previewHistoryRightLayout.onLayoutChanged = (
     layout,
     meta,
   ) => {
     previewHistoryRightLayout.onLayoutChanged(layout, meta);
-    scheduleBootLayout(workspaceLayout, terminalOpen);
+    scheduleBootLayout(terminalOpen);
   };
 
   useLayoutEffect(() => {
-    if (workspaceLayoutResetRequest?.mode === 'standard') {
-      clearSavedLayouts(STANDARD_COLS_KEY);
-      standardColsRef.current?.setLayout(STANDARD_DEFAULT_LAYOUT);
-      scheduleBootLayout('standard', terminalOpen);
-    } else if (workspaceLayoutResetRequest?.mode === 'preview') {
-      clearSavedLayouts(PREVIEW_COLS_KEY, PREVIEW_HISTORY_RIGHT_KEY);
-      previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT);
-      previewHistoryRightRef.current?.setLayout(PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT);
-      scheduleBootLayout('preview', terminalOpen);
-    }
-  }, [
-    workspaceLayoutResetRequest,
-    standardColsRef,
-    previewColsRef,
-    previewHistoryRightRef,
-    terminalOpen,
-  ]);
+    if (workspaceLayoutResetRequest == null) return;
+    clearSavedLayouts(PREVIEW_COLS_KEY, PREVIEW_HISTORY_RIGHT_KEY);
+    previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT);
+    previewHistoryRightRef.current?.setLayout(PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT);
+    scheduleBootLayout(terminalOpen);
+  }, [workspaceLayoutResetRequest, previewColsRef, previewHistoryRightRef, terminalOpen]);
 
   const graph = (
     <GraphPane
@@ -357,49 +333,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   );
 
   const columns = view.showDiffDock ? (
-    workspaceLayout === 'preview' ? (
-      previewColumns
-    ) : (
-      <Group
-        orientation="horizontal"
-        id="angkorgit-standard-cols-v1"
-        groupRef={standardColsRef}
-        defaultLayout={standardColsLayout.defaultLayout}
-        onLayoutChanged={onStandardLayoutChanged}
-        className="h-full"
-      >
-        <Panel
-          id="graph"
-          defaultSize="28%"
-          minSize={COLUMN_MIN_PX}
-          groupResizeBehavior="preserve-pixel-size"
-        >
-          <Island id="graph" label="Commit graph">
-            {graph}
-          </Island>
-        </Panel>
-        <ResizeSeparator className="w-1.5" />
-        {!multiDiff && (
-          <>
-            <Panel
-              id="inspector"
-              defaultSize="24%"
-              minSize={COLUMN_MIN_PX}
-              maxSize={COLUMN_MAX_PX}
-              groupResizeBehavior="preserve-pixel-size"
-            >
-              <Island id="inspector" label="Inspector">
-                <Inspector />
-              </Island>
-            </Panel>
-            <ResizeSeparator className="w-1.5" />
-          </>
-        )}
-        <Panel id="diff" defaultSize={STANDARD_DIFF_DEFAULT}>
-          {fileDock}
-        </Panel>
-      </Group>
-    )
+    previewColumns
   ) : (
     <Island id="graph" label="Commit graph">
       {graph}
@@ -407,11 +341,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   );
 
   return (
-    <div
-      className="h-full bg-canvas"
-      data-workspace-layout={workspaceLayout}
-      data-preview-surface={workspaceLayout === 'preview' ? previewSurface : undefined}
-    >
+    <div className="h-full bg-canvas" data-preview-surface={previewSurface}>
       <Group
         orientation="vertical"
         id="angkorgit-preview-v3"

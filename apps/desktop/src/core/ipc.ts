@@ -125,8 +125,7 @@ export async function saveWindowChrome(chrome: {
 
 /** Persist workspace island geometry for the next cold-start shell. */
 export async function saveWindowLayout(layout: {
-  mode: 'standard' | 'preview';
-  standard?: { graph: number; inspector: number; diff: number };
+  mode: 'preview';
   preview?: { left: number; right: number; historyInspector: number; historyDiff: number };
   terminal?: { open: boolean; main: number; terminal: number };
 }): Promise<void> {
