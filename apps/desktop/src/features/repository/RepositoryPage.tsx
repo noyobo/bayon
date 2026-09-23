@@ -95,8 +95,8 @@ export function RepositoryPage() {
   useEffect(() => {
     if (!repoPath) return;
     // Tip Frame already selected HEAD (or WIP). Clearing on every mount left the
-    // File dock on "Select a file to preview" until a manual click. Only reset
-    // selection when switching to a different repository.
+    // File dock empty until a manual click. Only reset selection when switching
+    // to a different repository.
     const switched = lastRepoPath.current !== null && lastRepoPath.current !== repoPath;
     lastRepoPath.current = repoPath;
     const ui = useUi.getState();
@@ -375,11 +375,10 @@ export function RepositoryPage() {
         if (ui.terminalOpen) ui.toggleTerminal();
         else if (ui.centerEditor) editorCloseShortcut.current?.();
         else if (ui.rangeDiff) closeRangeDiff();
-        else if (ui.multiDiff) ui.closeMultiDiff();
         else if (ui.browserView) ui.closeBrowserView();
+        else if (ui.multiDiff) return;
         else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
         else if (ui.fileView?.kind === 'blame') ui.closeBlame();
-        else if (ui.fileView) closeCenterDiff();
       },
     },
   ]);

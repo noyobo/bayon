@@ -70,6 +70,7 @@ export function assembleWorkingCopyPaint({
   expandable,
   lineCount,
   wholeFile,
+  onlySide,
 }: {
   shown: FileDiff | null;
   sides: { unstaged: DiffDocumentSide; staged: DiffDocumentSide } | null;
@@ -77,6 +78,8 @@ export function assembleWorkingCopyPaint({
   expandable: boolean;
   lineCount: number | null;
   wholeFile: boolean;
+  /** When a file has both sides, the list row picks one. That side is the scroll. */
+  onlySide?: 'staged' | 'unstaged';
 }): DiffPaint | null {
   if (!sides) {
     if (!shown) return null;
@@ -92,6 +95,23 @@ export function assembleWorkingCopyPaint({
   const stagedOriginal = sides.staged.original;
 
   if (unstagedOriginal && stagedOriginal) {
+    if (onlySide) {
+      const picked = onlySide === 'staged' ? sides.staged : sides.unstaged;
+      if (picked.shown) {
+        return {
+          diff: picked.shown,
+          expand: expandFromSide(
+            picked.shown,
+            picked.lineCount,
+            picked.expandable,
+            wholeFile,
+            picked.expand,
+          ),
+          origin: null,
+          stageSource: null,
+        };
+      }
+    }
     const combined = combineWorkingCopyDiffs(unstagedOriginal, stagedOriginal)!;
     const onExpand = (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => {
       if (staged == null) {

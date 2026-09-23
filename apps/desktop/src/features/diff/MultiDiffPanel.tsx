@@ -1,5 +1,5 @@
 import type { FileDiff } from '@bayon/core';
-import { Button, cn, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/design-system';
+import { Button, cn, Hint, PaneEmpty, PaneHeader, Stepper } from '@bayon/design-system';
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DiffStat } from '@/components/DiffStat';
@@ -9,7 +9,7 @@ import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
-import { DiffLoadError, DiffLoading, PaneCloseButton } from './DiffViewChrome';
+import { DiffLoadError, DiffLoading } from './DiffViewChrome';
 import { DiffViewer } from './DiffViewer';
 import { assembleCommitPaint } from './diffPaint';
 import { fileStepHints, wrapUnavailable } from './diffShared';
@@ -145,7 +145,6 @@ function StackedFile({
  */
 export function MultiDiffPanel({ oid }: { oid: string }) {
   const path = useRepo((s) => s.repo?.path) ?? '';
-  const closeMultiDiff = useUi((s) => s.closeMultiDiff);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -302,22 +301,17 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
             </Hint>
           </Fragment>
         )}
-        {/* File stepper pins to the right, next to Close — a fixed edge for repeat clicks. */}
-        <div className="ml-auto flex items-center gap-2">
-          {!loading && !error && fileCount > 0 && (
-            <Fragment>
-              <Stepper
-                noun="File"
-                index={fileIndex}
-                count={fileCount}
-                onStep={goFile}
-                {...fileStepHints(fileIndex, fileCount)}
-              />
-              <Separator orientation="vertical" className="mx-1 h-4" />
-            </Fragment>
-          )}
-          <PaneCloseButton onClose={closeMultiDiff} label="Close multi-diff" />
-        </div>
+        {!loading && !error && fileCount > 0 && (
+          <div className="ml-auto flex items-center gap-2">
+            <Stepper
+              noun="File"
+              index={fileIndex}
+              count={fileCount}
+              onStep={goFile}
+              {...fileStepHints(fileIndex, fileCount)}
+            />
+          </div>
+        )}
       </PaneHeader>
 
       {loading ? (

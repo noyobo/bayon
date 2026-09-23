@@ -1,7 +1,7 @@
 import { logger } from '@/core/logger';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
-import { fileViewFollowsSubject } from '@/features/ui/workspace';
+import { workingCopyPreviewTarget } from '@/features/ui/workspace';
 import { type PreviewSurface, useUi } from './store';
 
 export type FocusRegion = 'graph' | 'inspector' | 'file-view' | 'terminal';
@@ -55,17 +55,28 @@ export function parkHistoryOidIfStale(knownOids: readonly string[]): void {
   }
 }
 
-function landOnChanges(): void {
+/** Dock follows a working-copy row. Empty list is the only time the dock clears. */
+function showWorkingCopyFile(): void {
   const ui = useUi.getState();
+  const target = workingCopyPreviewTarget(
+    useRepo.getState().status?.files ?? [],
+    ui.selectedFile?.path ?? ui.fileView?.target.path ?? null,
+  );
+  if (!target) {
+    ui.closeCenterDiff();
+    return;
+  }
+  ui.openCenterDiff(target);
+}
+
+function landOnChanges(): void {
   const graph = useGraph.getState();
   if (graph.selectedOid) {
     useUi.setState({ previewHistoryOid: graph.selectedOid });
   }
   useUi.setState({ previewSurface: 'changes' });
   graph.select(null);
-  if (!fileViewFollowsSubject(ui.fileView)) {
-    useUi.getState().closeCenterDiff();
-  }
+  showWorkingCopyFile();
   useUi.getState().focusInspector();
 }
 

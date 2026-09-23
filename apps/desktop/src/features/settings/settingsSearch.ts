@@ -31,7 +31,7 @@ export const SETTINGS_SHORTCUTS: Array<[string, string[]]> = [
   ['Zoom in / out / reset', ['mod', '+ / − / 0']],
   ['Previous / next change (diff)', ['P / N']],
   ['Previous / next file (diff)', ['[ / ]']],
-  ['Close diff view', ['Esc']],
+  ['Back to diff (Blame / File history)', ['Esc']],
 ];
 
 export type SettingSearchItem = {

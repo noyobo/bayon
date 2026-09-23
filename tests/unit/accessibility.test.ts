@@ -206,7 +206,9 @@ describe('Accessibility - workspace layouts', () => {
     expect(toolbar).not.toContain('flex h-12');
     expect(layout).toContain('id="graph" label="Commit graph"');
     expect(layout).toContain('id="inspector" label="Inspector"');
-    expect(layout).toContain('id="file-view" label="File view"');
+    expect(layout).toContain(
+      'id="file-view" label="File view" className="bg-transparent shadow-none"',
+    );
     expect(layout).toContain('id="terminal" label="Terminal"');
     expect(layout).not.toContain('present && !open');
     expect(layout).not.toContain('ViewTransition');
@@ -310,9 +312,8 @@ describe('Accessibility - Diff panel file identity row', () => {
       /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
     );
     // One toolbar order, left to right. Reading options ride the shared strip first,
-    // then this view's tools; file/change navigation pins to the right next to Close —
-    // a fixed edge, so a repeat click never loses the step button when a hunk-less file
-    // drops the change-nav or the file name changes length.
+    // then this view's tools; file/change navigation pins to the right. Diff has no
+    // close — a file stays selected while the list has one.
     expectOrder(
       src,
       '<DiffOptionsToolbar',
@@ -322,11 +323,12 @@ describe('Accessibility - Diff panel file identity row', () => {
       'aria-label="Previous change"',
       'aria-label="Next change"',
       '<Stepper',
-      'label="Close diff"',
       '<FileLabel',
       '<DiffSideBadge',
       '<DiffFileSize',
       '<StageButton',
+      '<OpenInEditorButton',
+      'filePath={target.path}',
     );
     // The shared strip keeps the same left-to-right options every diff view gets.
     expectOrder(
@@ -344,9 +346,11 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(viewToggle).toContain('pressed={split}');
     expect(viewToggle).toContain("'Show inline diff'");
     expect(viewToggle).toContain("'Show side-by-side diff'");
+    expect(src).not.toContain('label="Close diff"');
+    expect(src).toContain('f.path !== target.path && (f.staged || f.unstaged)');
   });
 
-  it('Blame and File history keep Close on the identity row', () => {
+  it('Blame and File history pin Back to diff on the tools row', () => {
     const fs = require('fs');
     const path = require('path');
     const blame = fs.readFileSync(
@@ -359,16 +363,18 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(blame.split('<PaneHeader').length - 1).toBe(2);
     expect(history.split('<PaneHeader').length - 1).toBe(2);
-    expectOrder(blame, 'aria-label="File history"', 'aria-label="Close blame"');
-    // FileLabel carries the file type icon — asserting on FileTypeIcon here went
-    // stale the moment it moved inside FileLabel, and nothing noticed.
-    expectOrder(blame, '<FileLabel', 'aria-label="Close blame"');
-    // History shares DiffOptionsToolbar with Diff / MultiDiff (mode axes).
-    expectOrder(history, '<DiffOptionsToolbar', 'aria-label="Close file history"');
-    expectOrder(history, '<FileLabel', 'aria-label="Close file history"');
+    expectOrder(blame, 'aria-label="File history"', '<BackToDiffButton', '<FileLabel');
+    expectOrder(history, '<DiffOptionsToolbar', '<BackToDiffButton', '<FileLabel');
+    const chrome = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewChrome.tsx'),
+      'utf8',
+    );
+    expect(chrome).toContain('aria-label="Back to diff"');
+    expect(blame).toContain('className="ml-auto flex items-center"');
+    expect(history).toContain('className="ml-auto flex items-center"');
   });
 
-  it('paints mixed working-copy hunks in one scroll; check marks staged', () => {
+  it('paints the selected working-copy side; both sides are not one scroll', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
@@ -379,8 +385,9 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/diffPaint.ts'),
       'utf8',
     );
-    expect(paint).toContain('combineWorkingCopyDiffs');
-    expect(src).toContain('assembleWorkingCopyPaint');
+    expect(paint).toContain('onlySide');
+    expect(src).toContain("onlySide: target.staged ? 'staged' : 'unstaged'");
+    expect(src).toContain('aria-pressed={pressed}');
     expect(src).not.toContain('label="Unstaged"');
     expect(src).not.toContain('label="Staged"');
   });
@@ -470,7 +477,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       path.join(__dirname, '../../apps/desktop/src/features/graph/CommitGraph.tsx'),
       'utf8',
     );
-    expect(inspector).toContain('followFileSubject(fileView, null)');
+    expect(inspector).toContain('if (oid !== null) return;');
+    expect(inspector).toContain('useUi.getState().closeCenterDiff()');
     expect(inspector).not.toContain('followFileSubject(fileView, selectedOid)');
     expect(inspector).toContain('const subject = useGraph((s) => s.inspectorSubject)');
     expect(graph).toContain(
@@ -764,6 +772,10 @@ describe('Accessibility - SplitButton', () => {
     expect(source).toContain('menuLabel ??');
     expect(source).toContain('rounded-r-none');
     expect(source).toContain('rounded-l-none');
+    expect(source).toContain('group/split');
+    expect(source).toContain(
+      'group-hover/split:[&:not(:hover)]:bg-[hsl(var(--foreground)/calc(var(--control-hover-a)*0.6))]',
+    );
   });
 });
 
@@ -789,7 +801,16 @@ describe('Accessibility - Pane empty states', () => {
     const panel = read('features/diff/DiffPanel.tsx');
     expect(panel).toContain('title="No diff to show"');
     expect(panel).toContain('The change may already be staged or resolved.');
-    expect(read('features/ui/WorkspaceLayout.tsx')).toContain('Select a file to preview');
+    const layout = read('features/ui/WorkspaceLayout.tsx');
+    const workspace = read('features/ui/workspace.ts');
+    expect(layout).toContain('dockEmptyCopy(surface, subjectKind)');
+    expect(workspace).toContain("title: 'No files'");
+    expect(workspace).toContain("title: 'No changes'");
+    expect(workspace).toContain("title: 'No commit selected'");
+    expect(workspace).toContain('The working copy is clean.');
+    expect(workspace).toContain('This commit did not change any files.');
+    expect(workspace).toContain('Pick a commit in the graph to see its files.');
+    expect(layout).not.toContain('Select a file to preview');
   });
 });
 
@@ -801,7 +822,8 @@ describe('Accessibility - Open in editor title-bar control', () => {
       path.join(__dirname, '../../apps/desktop/src/components/OpenInEditorButton.tsx'),
       'utf8',
     );
-    expect(source).toContain('aria-label={`Open repository in ${label}`}');
+    expect(source).toContain('`Open repository in ${label}`');
+    expect(source).toContain('filePath ? `Open in ${label}`');
     expect(source).toContain('menuLabel="Choose editor"');
     expect(source).toContain('no-drag');
   });

@@ -124,6 +124,9 @@ export const DEMO_RELEASE_BODY = `- /core@0.12.0
 export const DEMO_EMPTY_INDEX = 4;
 export const DEMO_EMPTY_SUMMARY = 'chore: commit with no description';
 export const DEMO_SHORT_INDEX = 5;
+/** Main-line commit with no file changes, a few rows under HEAD. */
+export const DEMO_NO_FILES_INDEX = 6;
+export const DEMO_NO_FILES_SUMMARY = 'chore: empty commit';
 export const DEMO_SHORT_SUMMARY = 'docs: one-line commit note';
 export const DEMO_SHORT_BODY = 'Inspector hugs this single line instead of a tall empty well.';
 
@@ -170,7 +173,7 @@ type DemoRef = CommitInfo['refs'][number];
  * 3  glyph check                →4
  * 4                             →5     refs: upstream/main
  * 5  stash                      →6     refs: stash
- * 6                             →11
+ * 6  empty commit (no files)    →11
  * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer          ↑ side (All branches → MultiDiff)
  * 8  feature/lanes tip          →10    (merge side parent)                ↑ side ● MultiDiff under auto
  * 9  beta tip (ahead)           →12    refs: beta                         ↑
@@ -301,6 +304,7 @@ function tipSummary(i: number, isMerge: boolean): string {
   if (i === DEMO_RELEASE_INDEX) return DEMO_RELEASE_SUMMARY;
   if (i === DEMO_EMPTY_INDEX) return DEMO_EMPTY_SUMMARY;
   if (i === DEMO_SHORT_INDEX) return DEMO_SHORT_SUMMARY;
+  if (i === DEMO_NO_FILES_INDEX) return DEMO_NO_FILES_SUMMARY;
   if (i === DEMO_GLYPH_INDEX) return DEMO_GLYPH_SUMMARY;
   if (i === 8) return 'feat(lanes): side-branch tip for graph dots';
   if (i === 9) return 'feat(beta): local tip ahead of origin/beta';
@@ -398,9 +402,20 @@ export const DEMO_NO_UPSTREAM_PATH = '/Users/demo/projects/spike';
 export const DEMO_SYNTAX_REPO_PATH = '/Users/demo/projects/syntax-lab';
 /** Clean WC. History is the specimen: each subject names the case. */
 export const DEMO_COMMIT_LAB_PATH = '/Users/demo/projects/commit-lab';
+/** Openable git repo with no commits, files, branches, remotes, or stashes. */
+export const DEMO_EMPTY_REPO_PATH = '/Users/demo/projects/empty';
 
 function isDemoMissing(path: string): boolean {
   return path === DEMO_MISSING_REPO_PATH;
+}
+
+function isDemoBlank(path: string): boolean {
+  return path === DEMO_EMPTY_REPO_PATH;
+}
+
+/** No git snapshot to show. Missing is a gone folder; blank is an empty repo. */
+function isDemoWithoutGit(path: string): boolean {
+  return isDemoMissing(path) || isDemoBlank(path);
 }
 
 type DemoStatusKind = 'conflicted' | 'dirty' | 'light' | 'syntax' | 'clean';
@@ -489,7 +504,7 @@ function isDemoForceSynced(path: string): boolean {
 }
 
 export function demoCheckout(path: string, name: string): void {
-  if (isDemoMissing(path)) return;
+  if (isDemoWithoutGit(path)) return;
   demoHeadByPath[path] = name;
   if (path === demoRepo.path) {
     demoRepo.isDetached = false;
@@ -512,7 +527,7 @@ export function demoRecentBranches(): string[] {
 }
 
 export function demoRepoAt(path: string): RepositoryInfo {
-  if (isDemoMissing(path)) {
+  if (isDemoWithoutGit(path)) {
     return {
       path,
       name: demoName(path),
@@ -561,7 +576,7 @@ export function demoReword(oid: string, message: string): string {
 
 /** Match engine `history_unpushed`: `upstream..HEAD` (or `HEAD --not --remotes`). HEAD first. */
 export function demoUnpushedOids(path: string): string[] {
-  if (isDemoMissing(path) || isDemoForceSynced(path)) return [];
+  if (isDemoWithoutGit(path) || isDemoForceSynced(path)) return [];
   const branches = demoBranchesAt(path);
   const head = branches.find((b) => !b.isRemote && b.isHead);
   if (!head) return [];
@@ -607,7 +622,7 @@ export function demoUnpushedOids(path: string): string[] {
 
 /** Demo: long RC tag is local-only; v0.3/v0.4 are treated as already on origin. */
 export function demoUnpushedTags(path: string): string[] {
-  if (isDemoMissing(path) || isDemoForceSynced(path)) return [];
+  if (isDemoWithoutGit(path) || isDemoForceSynced(path)) return [];
   return demoTags.filter((t) => t.name.startsWith('release-candidate')).map((t) => t.name);
 }
 
@@ -645,7 +660,7 @@ export function demoRefState(path: string, name: string): { ahead: number; behin
 }
 
 export function demoStatusAt(path: string): StatusSummary {
-  if (isDemoMissing(path)) {
+  if (isDemoWithoutGit(path)) {
     return { files: [], branch: null, ahead: 0, behind: 0 };
   }
   const head = demoHead(path);
@@ -661,7 +676,7 @@ export function demoStatusAt(path: string): StatusSummary {
 }
 
 export function demoBranchesAt(path: string): BranchInfo[] {
-  if (isDemoMissing(path)) return [];
+  if (isDemoWithoutGit(path)) return [];
   const head = demoHead(path);
   return demoBranches.map((branch) => {
     const ref = !branch.isRemote ? demoWorld(path).divergence.get(branch.name) : undefined;
@@ -735,7 +750,8 @@ export function demoDivergedIsLocalRewrite(path: string, branch?: string): boole
   return ref.ahead > 0 && ref.behind > 0;
 }
 
-export function demoFetchedAt(path: string): number {
+export function demoFetchedAt(path: string): number | null {
+  if (isDemoBlank(path)) return null;
   if (isDemoMissing(path)) return 0;
   const ago = demoProfile(path)?.fetchedAgoSec ?? 10 * 60;
   return Date.now() / 1000 - ago;
@@ -748,6 +764,7 @@ export const demoRecents: RecentRepository[] = [
   { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: DEMO_NOW - 2 * DAY },
   { path: DEMO_BEHIND_REPO_PATH, name: 'shop-api', lastOpenedAt: DEMO_NOW - 3 * DAY },
   { path: DEMO_DIVERGED_CLEAN_PATH, name: 'landing', lastOpenedAt: DEMO_NOW - 4 * DAY },
+  { path: DEMO_EMPTY_REPO_PATH, name: 'empty', lastOpenedAt: DEMO_NOW - 1 * DAY },
   { path: DEMO_CLEAN_REPO_PATH, name: 'notes', lastOpenedAt: DEMO_NOW - 5 * DAY },
   { path: DEMO_LIGHT_DIRTY_PATH, name: 'handbook', lastOpenedAt: DEMO_NOW - 8 * DAY },
   { path: DEMO_SYNTAX_REPO_PATH, name: 'syntax-lab', lastOpenedAt: DEMO_NOW - 9 * DAY },
@@ -867,7 +884,7 @@ function historySource(path: string | undefined, refs: readonly string[]): Commi
 }
 
 export function demoHistory(query: HistoryQuery, path?: string): HistoryPage {
-  if (path && isDemoMissing(path)) {
+  if (path && isDemoWithoutGit(path)) {
     return { commits: [], hasMore: false, total: 0 };
   }
   let commits = historySource(path, query.refs);
@@ -1046,7 +1063,7 @@ export function demoRebaseInteractive(baseOid: string, todo: RebaseTodoEntry[]):
 }
 
 export function demoHistorySearch(query: HistorySearchQuery, path?: string): HistorySearch {
-  if (path && isDemoMissing(path)) return { matches: [], truncated: false };
+  if (path && isDemoWithoutGit(path)) return { matches: [], truncated: false };
   const q = query.search.trim().toLowerCase();
   const author = query.author?.trim().toLowerCase() ?? '';
   const matches: HistoryPosition[] = [];
@@ -1064,7 +1081,7 @@ export function demoHistorySearch(query: HistorySearchQuery, path?: string): His
 }
 
 export function demoHistoryCount(refs: readonly string[] = [], path?: string): number {
-  if (path && isDemoMissing(path)) return 0;
+  if (path && isDemoWithoutGit(path)) return 0;
   return historySource(path, refs).length;
 }
 
@@ -1073,7 +1090,7 @@ export function demoHistoryPosition(
   refs: readonly string[] = [],
   path?: string,
 ): { index: number; oid: string } | null {
-  if (path && isDemoMissing(path)) return null;
+  if (path && isDemoWithoutGit(path)) return null;
   const needle = rev.trim().toLowerCase();
   const commits = historySource(path, refs);
   const index = commits.findIndex((c) => c.oid.startsWith(needle));
@@ -1656,8 +1673,14 @@ export const demoRemotes: RemoteInfo[] = [
   { name: 'upstream', url: 'git@github.com:cheat2001/angkorgit.git' },
 ];
 
-export function demoRemoteList(): RemoteInfo[] {
+export function demoRemoteList(path?: string): RemoteInfo[] {
+  if (path && isDemoWithoutGit(path)) return [];
   return demoRemotes.map((remote) => ({ ...remote }));
+}
+
+export function demoStashesAt(path: string): StashInfo[] {
+  if (isDemoWithoutGit(path)) return [];
+  return demoStashes;
 }
 
 export function demoRemoteEdit(name: string, newName: string, url: string): void {
@@ -1759,6 +1782,7 @@ export const COMMIT_LAB_TAGS: TagInfo[] = COMMIT_LAB_SPECS.flatMap((spec, i) =>
 );
 
 export function demoTagsAt(path: string): TagInfo[] {
+  if (isDemoWithoutGit(path)) return [];
   if (path === DEMO_COMMIT_LAB_PATH) return COMMIT_LAB_TAGS;
   return demoTags;
 }
@@ -3134,7 +3158,13 @@ export function demoFileText(
   return `${lines.join('\n')}\n`;
 }
 
+function isDemoEmptyCommit(oid: string): boolean {
+  const commit = ALL_COMMITS[DEMO_NO_FILES_INDEX];
+  return oid === commit.oid || oid === commit.shortOid;
+}
+
 export function demoCommitDiff(oid?: string): FileDiff[] {
+  if (oid && isDemoEmptyCommit(oid)) return [];
   if (oid) {
     const lab = commitLabDiff(oid);
     if (lab) return lab;
@@ -3253,6 +3283,7 @@ const DEMO_COMMIT_FILE_PATHS = [
 ];
 
 export function demoCommitFiles(oid?: string): CommitFileInfo[] {
+  if (oid && isDemoEmptyCommit(oid)) return [];
   const statuses = ['modified', 'new', 'deleted', 'modified'] as const;
   const extra = DEMO_COMMIT_FILE_PATHS.map((path, i) => ({
     path,

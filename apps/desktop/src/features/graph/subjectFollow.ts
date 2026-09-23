@@ -17,8 +17,10 @@ export function subjectPlace() {
 export const isStashOid = (oid: string) => useRepo.getState().stashes.some((s) => s.oid === oid);
 
 /**
- * Side-lane commits (not on HEAD's line) open MultiDiff; the current branch
- * keeps the existing Inspector → single-file Diff flow.
+ * Side-lane commits (not on HEAD's line) open MultiDiff and keep it. That is
+ * their dock, the way Diff is the dock for the current branch. It clears only
+ * when the selection leaves the side lane. The current branch keeps
+ * Inspector → single-file Diff.
  */
 export function syncMultiDiffForSelection(
   get: () => {

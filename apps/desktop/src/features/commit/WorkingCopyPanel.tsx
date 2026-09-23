@@ -105,6 +105,12 @@ import { HeadCommitStrip } from './HeadCommitStrip';
 import { openCommitBox, undoLastLocalCommit } from './openCommitBox';
 import { useCommitDraft } from './store';
 import { WorkingCopyOpBanner } from './WorkingCopyOpBanner';
+import {
+  sameWorkingCopySide,
+  type WorkingCopySide,
+  workingCopySides,
+  workingCopySideView,
+} from './workingCopySides';
 
 export { commitShortcut };
 
@@ -136,7 +142,13 @@ function FileRow({
       kind={file.unstaged ?? file.staged}
       showDir={!treeMode}
       role="button"
-      aria-label={file.path}
+      aria-label={
+        file.staged && !file.unstaged
+          ? `${file.path}, staged`
+          : file.unstaged && !file.staged
+            ? `${file.path}, unstaged`
+            : file.path
+      }
       data-selected-file-row={selected || undefined}
       className={cn('group', selected ? 'bg-primary/10' : 'hover:bg-surface-raised')}
       style={indent !== undefined ? { paddingLeft: indent } : undefined}
@@ -225,14 +237,16 @@ const REVIEW_WAIT_MESSAGES = [
   'Polishing the feedback…',
 ];
 
-function VirtualFileList({
+function VirtualFileList<T>({
   files,
   scrollRef,
   renderRow,
+  itemKey,
 }: {
-  files: FileStatus[];
+  files: T[];
   scrollRef: React.RefObject<HTMLDivElement>;
-  renderRow: (file: FileStatus) => React.ReactNode;
+  renderRow: (file: T) => React.ReactNode;
+  itemKey: (file: T) => string;
 }) {
   const listRef = useRef<HTMLDivElement>(null!);
   const [scrollMargin, setScrollMargin] = useState(0);
@@ -247,7 +261,7 @@ function VirtualFileList({
     count: files.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => FILE_ROW_STRIDE,
-    getItemKey: (index) => files[index].path,
+    getItemKey: (index) => itemKey(files[index]),
     overscan: 12,
     scrollMargin,
   });
@@ -425,7 +439,17 @@ export function WorkingCopyPanel() {
     fileBucket,
     grouped,
   );
-  const fileGroups = grouped ? groupFilesByStatus(changedFiles, fileBucket) : null;
+  const sidePath = (side: { file: FileStatus }) => side.file.path;
+  const sideBucket = (side: { file: FileStatus; staged: boolean }): FileChangeStatus =>
+    CHANGE_BUCKET[(side.staged ? side.file.staged : side.file.unstaged) ?? 'modified'] ??
+    'modified';
+  const changedSides = listFilesByPath(
+    workingCopySides(changedFiles),
+    sidePath,
+    sideBucket,
+    grouped,
+  );
+  const fileGroups = grouped ? groupFilesByStatus(changedSides, sideBucket) : null;
   const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
   const allChecked = commitInclusionState(selectableFiles);
   const allIncluded = allChecked === true;
@@ -512,7 +536,6 @@ export function WorkingCopyPanel() {
   };
 
   const isFullyIncluded = (file: FileStatus) => commitInclusionState([file]) === true;
-  const inclusionState = (file: FileStatus) => commitInclusionState([file]);
   const diffSide = (file: FileStatus) => isFullyIncluded(file);
   const ignoreMenu = fileMenu ? gitignoreFileMenu(fileMenu.file.path) : null;
 
@@ -695,27 +718,31 @@ export function WorkingCopyPanel() {
     };
   });
 
-  const onRowClick = (file: FileStatus) => {
+  const onRowClick = (file: FileStatus, staged = diffSide(file)) => {
     if (conflictedPaths.has(file.path)) openConflict(file.path);
-    else showDiff(file, diffSide(file));
+    else showDiff(file, staged);
   };
 
   const moveFileSelection = (direction: 1 | -1) => {
     dismissHints();
-    if (changedFiles.length === 0) return false;
+    if (changedSides.length === 0) return false;
     const current = useUi.getState().selectedFile;
-    const index = current ? changedFiles.findIndex((file) => file.path === current.path) : -1;
+    const index = current
+      ? changedSides.findIndex(
+          (side) => side.file.path === current.path && side.staged === !!current.staged,
+        )
+      : -1;
     const nextIndex =
-      index < 0 ? (direction === 1 ? 0 : changedFiles.length - 1) : index + direction;
-    const next = changedFiles[nextIndex];
+      index < 0 ? (direction === 1 ? 0 : changedSides.length - 1) : index + direction;
+    const next = changedSides[nextIndex];
     if (!next) return false;
-    if (conflictedPaths.has(next.path)) {
-      selectFile({ path: next.path, staged: false });
+    if (conflictedPaths.has(next.file.path)) {
+      selectFile({ path: next.file.path, staged: false });
     } else {
       showDiff(
-        next,
-        diffSide(next),
-        fileViewFollowMode(Boolean(changedFiles[nextIndex + direction])),
+        next.file,
+        next.staged,
+        fileViewFollowMode(Boolean(changedSides[nextIndex + direction])),
       );
     }
     requestAnimationFrame(() => {
@@ -730,8 +757,10 @@ export function WorkingCopyPanel() {
   useEffect(() => {
     if (!consumeFocusRequest('inspector', inspectorFocusSeq)) return;
     listScrollRef.current?.focus();
-    if (!useUi.getState().selectedFile && changedFiles[0]) onRowClick(changedFiles[0]);
-  }, [inspectorFocusSeq, changedFiles, onRowClick]);
+    if (!useUi.getState().selectedFile && changedSides[0]) {
+      onRowClick(changedSides[0].file, changedSides[0].staged);
+    }
+  }, [inspectorFocusSeq, changedSides, onRowClick]);
 
   // Same contract as Commit details: firstFileOpenDecision owns the tip→dock handoff.
   const wantFirstFile = useRef(true);
@@ -741,7 +770,7 @@ export function WorkingCopyPanel() {
   useEffect(() => {
     const decision = firstFileOpenDecision({
       armed: wantFirstFile.current,
-      listingCount: status === null ? null : changedFiles.length,
+      listingCount: status === null ? null : changedSides.length,
       subjectOwns: useGraph.getState().selectedOid === null,
       dockEmpty: !useUi.getState().fileView,
       repoSettled: !useRepo.getState().provisional,
@@ -750,11 +779,11 @@ export function WorkingCopyPanel() {
     if (decision === 'wait') return;
     wantFirstFile.current = false;
     if (decision !== 'open') return;
-    const first = changedFiles[0];
-    if (first) showDiff(first, diffSide(first));
-    // showDiff / diffSide are stable enough for this one-shot; listing them re-fires every render.
+    const first = changedSides[0];
+    if (first) showDiff(first.file, first.staged);
+    // showDiff is stable enough for this one-shot; listing it re-fires every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, changedFiles]);
+  }, [status, changedSides]);
 
   useEffect(() => {
     if (!consumeFocusRequest('commitSummary', commitSummaryFocusSeq)) return;
@@ -777,15 +806,17 @@ export function WorkingCopyPanel() {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const current = useUi.getState().selectedFile;
     if (!current) return;
-    const entry = changedFiles.find((file) => file.path === current.path);
+    const entry = changedSides.find(
+      (side) => side.file.path === current.path && side.staged === !!current.staged,
+    );
     if (!entry) return;
     e.preventDefault();
-    if (conflictedPaths.has(entry.path)) openConflict(entry.path);
-    else if (e.key === 'Enter') showDiff(entry, diffSide(entry));
-    else toggleStage(entry);
+    if (conflictedPaths.has(entry.file.path)) openConflict(entry.file.path);
+    else if (e.key === 'Enter') showDiff(entry.file, entry.staged);
+    else toggleStage(entry.file);
   };
 
-  const renderFolderLeading = (folder: FileTreeFolder<FileStatus>) => {
+  const renderFolderLeading = (folder: FileTreeFolder<WorkingCopySide>) => {
     const selectable = selectableFiles.filter((file) => file.path.startsWith(`${folder.path}/`));
     const checked = commitInclusionState(selectable);
     const included = checked === true;
@@ -812,18 +843,17 @@ export function WorkingCopyPanel() {
     );
   };
 
-  const renderFile = (file: FileStatus, depth?: number) =>
-    conflictedPaths.has(file.path) ? (
+  const renderFile = (side: WorkingCopySide, depth?: number) => {
+    const file = side.file;
+    const selected = sameWorkingCopySide(selectedFile, side);
+    return conflictedPaths.has(file.path) ? (
       <FileListRow
         key={file.path}
         as="button"
         path={file.path}
         kind="conflicted"
-        data-selected-file-row={selectedFile?.path === file.path || undefined}
-        className={cn(
-          'group w-full text-left',
-          selectedFile?.path === file.path ? 'bg-primary/10' : 'hover:bg-danger/10',
-        )}
+        data-selected-file-row={selected || undefined}
+        className={cn('group w-full text-left', selected ? 'bg-primary/10' : 'hover:bg-danger/10')}
         style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
         onClick={() => openConflict(file.path)}
         action={<span className={fileRowActionClass}>Resolve</span>}
@@ -836,18 +866,24 @@ export function WorkingCopyPanel() {
       />
     ) : (
       <FileRow
-        key={file.path}
-        file={file}
+        key={`${file.path}:${side.staged ? 'staged' : 'unstaged'}`}
+        file={workingCopySideView(side)}
         resolved={resolvedPaths.has(file.path)}
-        checked={inclusionState(file)}
-        selected={selectedFile?.path === file.path}
+        checked={side.staged}
+        selected={selected}
         treeMode={fileTree}
         indent={fileTree && depth !== undefined ? treeIndent(depth) : undefined}
-        onClick={onRowClick}
-        onPrimary={toggleStage}
-        onContextMenu={openFileMenu}
+        onClick={() => onRowClick(file, side.staged)}
+        onPrimary={() =>
+          void run(
+            () => (side.staged ? ipc.unstageFile(path, file.path) : ipc.stageFile(path, file.path)),
+            side.staged ? 'Exclude failed' : 'Include failed',
+          )
+        }
+        onContextMenu={(event) => openFileMenu(event, file)}
       />
     );
+  };
 
   const countLabel = (shown: number, total: number) =>
     filtering ? (
@@ -883,7 +919,10 @@ export function WorkingCopyPanel() {
           if (event.target !== event.currentTarget) return;
           const current = useUi.getState().selectedFile;
           const currentIsVisible =
-            current && changedFiles.some((file) => file.path === current.path);
+            current &&
+            changedSides.some(
+              (side) => side.file.path === current.path && side.staged === !!current.staged,
+            );
           if (!currentIsVisible) moveFileSelection(1);
         }}
         onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
@@ -963,7 +1002,7 @@ export function WorkingCopyPanel() {
                   )
                 }
               />
-              Changes {countLabel(changedFiles.length, files.length)}
+              Changes {countLabel(changedSides.length, workingCopySides(files).length)}
               {!showCommitBox && (
                 <Hint
                   label={
@@ -984,7 +1023,7 @@ export function WorkingCopyPanel() {
               )}
             </StickyListHeader>
             <WorkingCopyOpBanner path={path} />
-            {changedFiles.length === 0 ? (
+            {changedSides.length === 0 ? (
               <p className="px-2 pb-2 text-xs text-faint">
                 {filtering && files.length > 0
                   ? 'No changes match the filter.'
@@ -992,8 +1031,8 @@ export function WorkingCopyPanel() {
               </p>
             ) : fileTree ? (
               <FileTree
-                items={changedFiles}
-                pathOf={fileStatusPath}
+                items={changedSides}
+                pathOf={sidePath}
                 renderFile={renderFile}
                 renderFolderLeading={renderFolderLeading}
                 fold={fold}
@@ -1010,13 +1049,14 @@ export function WorkingCopyPanel() {
                       {group.files.length}
                     </span>
                   </StickyListHeader>
-                  {group.files.map((file) => renderFile(file))}
+                  {group.files.map((side) => renderFile(side))}
                 </div>
               ))
             ) : (
               <VirtualFileList
-                files={changedFiles}
+                files={changedSides}
                 scrollRef={listScrollRef}
+                itemKey={(side) => `${side.file.path}:${side.staged ? 'staged' : 'unstaged'}`}
                 renderRow={renderFile}
               />
             )}

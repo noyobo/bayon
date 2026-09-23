@@ -5,6 +5,10 @@ import { Button, type ButtonProps } from './Button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './DropdownMenu';
 import { Hint } from './Tooltip';
 
+/** Other half of a ghost split: same ink as control-hover, a step lighter. */
+const peerPlate =
+  'group-hover/split:[&:not(:hover)]:bg-[hsl(var(--foreground)/calc(var(--control-hover-a)*0.6))]';
+
 export function SplitButton({
   children,
   hint,
@@ -18,6 +22,7 @@ export function SplitButton({
   menuLabel,
   menuAlign = 'start',
   menuFlashId,
+  hintSide = 'top',
 }: {
   children: ReactNode;
   hint?: ReactNode;
@@ -32,12 +37,14 @@ export function SplitButton({
   menuAlign?: 'start' | 'end' | 'center';
   /** Marks the action for shortcut menu flash (`data-menu-flash`). */
   menuFlashId?: string;
+  hintSide?: 'top' | 'bottom' | 'left' | 'right';
 }) {
+  const ghost = variant === 'ghost' || variant === 'tertiary';
   const action = (
     <Button
       variant={variant}
       size={size}
-      className={menu ? 'rounded-r-none' : undefined}
+      className={menu ? cn('rounded-r-none', ghost && peerPlate) : undefined}
       disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel}
@@ -48,15 +55,21 @@ export function SplitButton({
   );
 
   return (
-    <div className={cn('inline-flex items-center', className)}>
-      {hint ? <Hint label={hint}>{action}</Hint> : action}
+    <div className={cn('group/split inline-flex items-center', className)}>
+      {hint ? (
+        <Hint label={hint} side={hintSide}>
+          {action}
+        </Hint>
+      ) : (
+        action
+      )}
       {menu && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant={variant}
               size="icon-sm"
-              className="w-5 rounded-l-none"
+              className={cn('w-5 rounded-l-none', ghost && peerPlate)}
               aria-label={menuLabel ?? 'More options'}
               disabled={disabled}
             >

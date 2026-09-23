@@ -14,6 +14,18 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Only the file dock sits on the canvas.** Changes, History, and the Inspector keep the island plate. Empty states no longer paint the canvas over those columns. History with no commit keeps the Inspector header: the Commit title and Back to working copy.
+
+- **Stage on the diff file row is icon-only.** Hover and the button name still say Stage file or Unstage file.
+
+- **Split buttons tint the other half on hover.** The half under the pointer keeps the normal control plate. The other half takes the same ink at a lighter alpha, so it no longer stays blank.
+
+- **The dock stays on the selected row.** Switching to Changes, or Back to working copy, selects a working-copy file when the list has one. Clearing the History selection clears the dock with it. A side-lane commit keeps Multi-diff until the selection leaves it: no close button, and Esc does not dismiss it. A blame or file-history line that jumps to its commit shows that commit on the graph and keeps the file when the commit still has it. An empty commit clears the dock, and its file list says No files. History with no commit says No commit selected, not No files. A working-copy file with both staged and unstaged changes is two rows, and the diff shows the selected side.
+
+- **A commit with files selects one in the Inspector.** Opening a commit no longer leaves its file list without a row while the dock shows something else. The first file opens in the diff.
+
+- **Blame and File history go back to Diff.** The tools-row control is Back to diff, not Close. Esc does the same, then stops. Diff has no close button. While the list still has a file, one stays selected; the dock is empty only when the working copy is clean or the commit changed no files. Those empty states say No changes and No files.
+
 - **One stepper everywhere.** Previous / position / next had drifted into two shapes with their own
   chevron sizes: a bare row in the diff and multi-diff file toolbars, a bordered pill in the
   conflict resolver and graph find. All five are now the same `Stepper`, the pill, and all five
@@ -30,6 +42,8 @@ All notable changes to Bayon are documented here. The format follows
   right-click menu.
 
 ### Added
+
+- **Open the diff file in your editor.** The file-name row puts the same editor split button as the title bar at the far right, behind a divider. The main click opens that file; the menu picks the editor.
 
 - **Chrome-style repository tabs.** Open repos share the title-bar strip: equal widths that shrink together, a color mark before the name, and a hover freeze so the close button stays put for a burst of clicks. Right-click Pin keeps only the mark, slides the tab to the left, and blocks a free tab from dragging past it. The same menu shows the path, Reveal / Copy path, Close other tabs, and Close tabs to the right; pins stay. Terminal and in-app browser tabs pick up the equal-width strip only.
 

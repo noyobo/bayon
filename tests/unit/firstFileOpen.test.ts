@@ -65,5 +65,9 @@ describe('firstFileOpenDecision', () => {
     expect(wc).toContain('emptyKeepsWaiting: true');
     expect(details).toContain('firstFileOpenDecision');
     expect(details).not.toContain('emptyKeepsWaiting');
+    expect(details).toContain('diffs.length === 0');
+    expect(details).toContain('closeCenterDiff()');
+    expect(details).toContain('This commit did not change any files.');
+    expect(details).toContain('listedDiffs.findIndex((diff) => diff.path === prefer)');
   });
 });

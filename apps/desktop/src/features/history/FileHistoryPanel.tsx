@@ -6,7 +6,6 @@ import {
   cn,
   DropdownMenuItem,
   Hint,
-  Kbd,
   PaneEmpty,
   PaneHeader,
   Separator,
@@ -14,7 +13,7 @@ import {
   ToggleButton,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Copy, FileText, GitCommitHorizontal, History, TextSelect, X } from 'lucide-react';
+import { Copy, FileText, GitCommitHorizontal, History, TextSelect } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
@@ -28,6 +27,7 @@ import { ipc } from '@/core/ipc';
 import { DiffFileSize } from '@/features/diff/DiffFileSize';
 import { DiffMinimap } from '@/features/diff/DiffMinimap';
 import { DiffOptionsToolbar } from '@/features/diff/DiffOptionsToolbar';
+import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
 import { DiffViewer } from '@/features/diff/DiffViewer';
 import { useDiffSelectAll } from '@/features/diff/diffCopy';
 import { useDiffDocument } from '@/features/diff/diffDocument';
@@ -130,7 +130,11 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       .getState()
       .revealCommit(path, commit.oid)
       .then((found) => {
-        if (!found) toast.error(`${commit.shortOid} is not in the current graph`);
+        if (!found) {
+          toast.error(`${commit.shortOid} is not in the current graph`);
+          return;
+        }
+        useUi.setState({ previewSurface: 'history' });
       });
   };
   const [lineMenu, setLineMenu] = useState<{
@@ -225,6 +229,9 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
             <FileText className="size-3.5" />
           </ToggleButton>
         </Hint>
+        <div className="ml-auto flex items-center">
+          <BackToDiffButton onBack={closeFileHistory} />
+        </div>
       </PaneHeader>
       <PaneHeader>
         {file ? (
@@ -244,22 +251,6 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
             className="shrink-0 text-xs"
           />
         )}
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Back to diff <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close file history"
-            onClick={closeFileHistory}
-          >
-            <X className="size-4" />
-          </Button>
-        </Hint>
       </PaneHeader>
 
       {!file ? (

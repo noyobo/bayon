@@ -19,7 +19,7 @@ export function PaneEmpty({
   return (
     <div
       className={cn(
-        'relative flex h-full min-h-64 items-center justify-center overflow-hidden bg-background px-6',
+        'relative flex h-full min-h-64 items-center justify-center overflow-hidden px-6',
         className,
       )}
     >

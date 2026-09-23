@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   ContextMenu,
+  cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
   Hint,
@@ -34,6 +35,7 @@ import { confirmDialog } from '@/components/confirm';
 import { DiffStat } from '@/components/DiffStat';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
+import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { StageButton } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -44,7 +46,7 @@ import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffFileSize } from './DiffFileSize';
 import { DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
-import { DiffLoadError, PaneCloseButton } from './DiffViewChrome';
+import { DiffLoadError } from './DiffViewChrome';
 import { DiffViewer, type HunkStage } from './DiffViewer';
 import { useDiffSelectAll } from './diffCopy';
 import { useDiffDocument } from './diffDocument';
@@ -65,16 +67,32 @@ function DiffSideBadge({
   tone,
   label,
   icon,
+  pressed,
+  onSelect,
 }: {
   tone: 'success' | 'info';
   label: string;
   icon: ReactNode;
+  pressed?: boolean;
+  onSelect?: () => void;
 }) {
+  const badge = (
+    <Badge
+      tone={tone}
+      aria-label={onSelect ? undefined : label}
+      className={cn('gap-0.5 px-1.5', pressed === false && 'opacity-50')}
+    >
+      {icon}
+    </Badge>
+  );
+  if (!onSelect) {
+    return <Hint label={label}>{badge}</Hint>;
+  }
   return (
     <Hint label={label}>
-      <Badge tone={tone} aria-label={label} className="gap-0.5 px-1.5">
-        {icon}
-      </Badge>
+      <button type="button" aria-label={label} aria-pressed={pressed} onClick={onSelect}>
+        {badge}
+      </button>
     </Hint>
   );
 }
@@ -133,7 +151,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     expand,
     expandable,
     lineCount,
-    mixed,
     sides,
     loading,
     error: loadError,
@@ -147,6 +164,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         expandable,
         lineCount,
         wholeFile: fullFileDiff,
+        onlySide: target.staged ? 'staged' : 'unstaged',
       })
     : assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
   const paint = paintSession?.diff ?? null;
@@ -253,7 +271,12 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     const stillHasThisSide = target.staged ? !!entry?.staged : !!entry?.unstaged;
     if (stillHasThisSide) return;
     const hasOtherSide = target.staged ? !!entry?.unstaged : !!entry?.staged;
-    if (hasOtherSide) openCenterDiff({ path: target.path, staged: !target.staged });
+    if (hasOtherSide) {
+      openCenterDiff({ path: target.path, staged: !target.staged });
+      return;
+    }
+    const next = status.files.find((f) => f.path !== target.path && (f.staged || f.unstaged));
+    if (next) openCenterDiff({ path: next.path, staged: !next.unstaged && !!next.staged });
     else closeCenterDiff();
   }, [status, isWorkingCopy, target.path, target.staged, openCenterDiff, closeCenterDiff]);
 
@@ -410,9 +433,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             <UserRoundSearch className="size-3.5" />
           </Button>
         </Hint>
-        {/* Navigation pins to the right, next to Close: a fixed edge so repeat clicks
-            never lose the button. Change-nav sits left of the file stepper, so a file
-            with no hunks only trims the left of this cluster, never the anchored steps. */}
+        {/* Navigation pins to the right: a fixed edge so repeat clicks never lose the
+            button. Change-nav sits left of the file stepper, so a file with no hunks
+            only trims the left of this cluster, never the anchored steps. */}
         <div className="ml-auto flex items-center gap-2">
           {hasChangeNav && (
             <Fragment>
@@ -469,18 +492,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               {...fileStepHints(fileIndex, siblings.length)}
             />
           )}
-          {(hasChangeNav || hasFileStep) && (
-            <Separator orientation="vertical" className="mx-1 h-4" />
-          )}
-          <PaneCloseButton
-            onClose={closeCenterDiff}
-            label="Close diff"
-            hint={
-              <span className="flex items-center gap-1">
-                Back to graph <Kbd>Esc</Kbd>
-              </span>
-            }
-          />
         </div>
       </PaneHeader>
       <PaneHeader>
@@ -488,16 +499,20 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           <FileLabel path={target.path} className="select-none" />
         </PathTip>
         {isWorkingCopy &&
-          (mixed ? (
+          (statusFile?.staged && statusFile.unstaged ? (
             <Fragment>
               <DiffSideBadge
                 tone="success"
                 label="staged"
+                pressed={!!target.staged}
+                onSelect={() => openCenterDiff({ path: target.path, staged: true })}
                 icon={<CircleCheck className="size-3" aria-hidden />}
               />
               <DiffSideBadge
                 tone="info"
                 label="modified"
+                pressed={!target.staged}
+                onSelect={() => openCenterDiff({ path: target.path, staged: false })}
                 icon={<FileDiffIcon className="size-3" aria-hidden />}
               />
             </Fragment>
@@ -541,6 +556,11 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
             }
           />
         )}
+        <OpenInEditorButton
+          filePath={target.path}
+          source="diff-panel"
+          leading={<Separator orientation="vertical" className="mx-1 h-4" />}
+        />
       </PaneHeader>
 
       <div className="relative flex min-h-0 flex-1">

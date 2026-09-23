@@ -6,7 +6,7 @@ Blame used to occupy the center like File history: it covered the Graph, collaps
 
 The global Esc handler peels one overlay, then returns. File views always sit in the right dock.
 
-`closeBlame` / `closeFileHistory` set `fileView.kind` to `diff` and keep the same path (and the list highlight). `closeCenterDiff` clears both `fileView` and `selectedFile`, so a highlighted row never sits next to “Select a file to preview”. The Blame / History **X** is the same first peel as Esc.
+`closeBlame` / `closeFileHistory` set `fileView.kind` to `diff` and keep the same path (and the list highlight). That is Back, not Close: Blame and File history are a layer on the current file's diff. Diff has no close button. Esc peels Blame / File history back to that diff and does nothing once Diff is showing. A side-lane commit's dock is MultiDiff, the same kind of floor: no close button, and Esc does not dismiss it. It stays until the selection leaves that commit. The dock is empty only when the working copy has no files, or the current commit changed none.
 
 ```mermaid
 flowchart TD
@@ -21,21 +21,21 @@ flowchart TD
   editor -->|yes| closeEd[Close editor]
   editor -->|no| range{Range diff?}
   range -->|yes| closeRange[Close range diff]
-  range -->|no| kind{fileView.kind}
+  range -->|no| multi{Side-lane MultiDiff?}
+  multi -->|yes| nop[No-op]
+  multi -->|no| kind{fileView.kind}
   kind -->|history or blame| toDiff["kind = diff, same path, highlight stays"]
-  kind -->|diff| dismiss["fileView = null, selectedFile = null"]
-  kind -->|none| nop[No-op]
+  kind -->|diff or none| nop[No-op]
 ```
 
 Where you land after the peel:
 
 ```mermaid
 flowchart LR
-  P1[Blame / History in the right dock] -->|Esc or X| P2[Diff in the right dock]
-  P2 -->|Esc or Close| P3[Empty dock, no file highlight]
+  P1[Blame / History in the right dock] -->|Esc or Back| P2[Diff in the right dock]
 ```
 
-⌘B / ⌘K palettes browse refs. Esc peels Blame / History / Diff as above.
+⌘B / ⌘K palettes browse refs. Esc peels Blame / History back to Diff, then stops.
 
 ## Considered options
 

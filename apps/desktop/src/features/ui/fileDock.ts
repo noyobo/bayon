@@ -18,7 +18,6 @@ export function openDiffInDock(
   selectedFile: FileListCursor;
   browserView: null;
   rangeDiff: null;
-  multiDiff: null;
   fullFileDiff: boolean;
 } {
   return {
@@ -26,7 +25,6 @@ export function openDiffInDock(
     selectedFile: { path: target.path, staged: target.staged ?? false },
     browserView: null,
     rangeDiff: null,
-    multiDiff: null,
     fullFileDiff: keepWholeFile(current?.target, target, fullFileDiff),
   };
 }

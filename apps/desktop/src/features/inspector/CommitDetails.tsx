@@ -20,6 +20,7 @@ import {
   dismissHints,
   Hint,
   Logo,
+  PaneEmpty,
   PaneHeader,
   SearchInput,
   ToggleButton,
@@ -32,6 +33,7 @@ import {
   ChevronRight,
   Cloud,
   Copy,
+  FileText,
   MessageCircleDashedCheck,
   Monitor,
   Sparkles,
@@ -287,6 +289,19 @@ export function CommitDetails({
     wantFirstFile.current = false;
     if (decision === 'open') openFileAt(0);
   }, [loading, listedDiffs, openFileAt]);
+  // The file list is a selection, not a menu. A commit with files always has a
+  // row active here, even when the dock was already showing some other file.
+  useEffect(() => {
+    if (loading || error) return;
+    if (diffs.length === 0) {
+      useUi.getState().closeCenterDiff();
+      return;
+    }
+    if (listedDiffs.length === 0 || activeIndex >= 0) return;
+    const prefer = useUi.getState().fileView?.target.path;
+    const index = listedDiffs.findIndex((diff) => diff.path === prefer);
+    openFileAt(index >= 0 ? index : 0);
+  }, [loading, error, diffs.length, listedDiffs, activeIndex, openFileAt]);
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -600,6 +615,13 @@ export function CommitDetails({
               </div>
             ) : listedDiffs.length === 0 && filtering ? (
               <p className="px-2 py-1.5 text-xs text-faint">No files match the filter.</p>
+            ) : listedDiffs.length === 0 ? (
+              <PaneEmpty
+                icon={<FileText />}
+                title="No files"
+                description="This commit did not change any files."
+                className="min-h-full"
+              />
             ) : fileTree ? (
               <FileTree
                 items={listedDiffs}

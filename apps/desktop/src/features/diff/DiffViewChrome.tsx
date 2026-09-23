@@ -1,5 +1,5 @@
 import { Button, Hint, Kbd, Spinner } from '@bayon/design-system';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /**
@@ -27,6 +27,24 @@ export function PaneCloseButton({
     >
       <Button variant="ghost" size="icon-sm" aria-label={label} onClick={onClose}>
         <X className="size-4" />
+      </Button>
+    </Hint>
+  );
+}
+
+/** Leave Blame or File history for the same file's diff. Diff itself has no close. */
+export function BackToDiffButton({ onBack }: { onBack: () => void }) {
+  return (
+    <Hint
+      side="left"
+      label={
+        <span className="flex items-center gap-1">
+          Back to diff <Kbd>Esc</Kbd>
+        </span>
+      }
+    >
+      <Button variant="ghost" size="icon-sm" aria-label="Back to diff" onClick={onBack}>
+        <ArrowLeft className="size-4" />
       </Button>
     </Hint>
   );

@@ -189,7 +189,9 @@ function seedDemoFetched(path: string) {
   void import('@/features/repository/store').then(({ useRepo }) => {
     const repo = useRepo.getState();
     if (repo.lastFetchedAt[path] != null) return;
-    repo.markFetched(path, demo.demoFetchedAt(path));
+    const at = demo.demoFetchedAt(path);
+    if (at == null) return;
+    repo.markFetched(path, at);
   });
 }
 
@@ -644,7 +646,7 @@ export const ipc = {
   },
 
   async remotes(path: string): Promise<RemoteInfo[]> {
-    if (!isTauri()) return demo.demoRemoteList();
+    if (!isTauri()) return demo.demoRemoteList(path);
     return invoke('remote_list', { path });
   },
   async remoteEdit(path: string, name: string, newName: string, url: string): Promise<void> {
@@ -760,7 +762,7 @@ export const ipc = {
   },
 
   async stashes(path: string): Promise<StashInfo[]> {
-    if (!isTauri()) return demo.demoStashes;
+    if (!isTauri()) return demo.demoStashesAt(path);
     return invoke('stash_list', { path });
   },
   async stashCreate(

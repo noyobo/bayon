@@ -144,7 +144,7 @@ export async function handleMenuEvent(
       case 'go-summary':
         // Focus commit summary box
         if (repo) {
-          useGraph.getState().select(null); // Show working copy
+          showChanges();
           // The commitShortcut ref will be triggered
           // TODO: Could emit a focus event
         }

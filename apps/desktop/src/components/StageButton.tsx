@@ -1,4 +1,4 @@
-import { Button, Icon, stageIconName } from '@bayon/design-system';
+import { Button, Hint, Icon, stageIconName } from '@bayon/design-system';
 
 export function StageIcon({
   staged,
@@ -21,9 +21,12 @@ export function StageButton({
   scope?: 'file' | 'all';
   onClick: () => void;
 }) {
+  const label = `${staged ? 'Unstage' : 'Stage'} ${scope}`;
   return (
-    <Button variant="ghost" size="sm" onClick={onClick}>
-      <StageIcon staged={staged} scope={scope} /> {staged ? 'Unstage' : 'Stage'} {scope}
-    </Button>
+    <Hint label={label} side="left">
+      <Button variant="ghost" size="icon-sm" aria-label={label} onClick={onClick}>
+        <StageIcon staged={staged} scope={scope} className="size-3.5" />
+      </Button>
+    </Hint>
   );
 }

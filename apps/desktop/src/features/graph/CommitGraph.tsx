@@ -912,7 +912,16 @@ export function CommitGraph() {
             'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface text-[10px] font-semibold uppercase tracking-wide text-faint',
             GRAPH_ROW_INSET_CLASS,
           )}
-          aria-hidden
+          role="button"
+          tabIndex={0}
+          aria-label="Clear commit selection"
+          onClick={() => useGraph.getState().select(null)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            event.stopPropagation();
+            useGraph.getState().select(null);
+          }}
         >
           <span className="shrink-0 truncate" style={{ width: headerInset }} />
           {graphColumns.message && (

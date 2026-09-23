@@ -8,8 +8,7 @@ import { logger } from '@/core/logger';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
-import { fileViewFollowsSubject } from '@/features/ui/workspace';
-import { clearParkedHistoryOid } from '@/features/ui/workspaceNavigation';
+import { clearParkedHistoryOid, showChanges } from '@/features/ui/workspaceNavigation';
 import { InspectorShell, InspectorTitle } from './InspectorShell';
 
 const CommitDetails = lazy(() =>
@@ -101,11 +100,7 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
         variant="ghost"
         size="icon-sm"
         aria-label="Back to working copy"
-        onClick={() => {
-          const ui = useUi.getState();
-          useGraph.getState().select(null);
-          if (!fileViewFollowsSubject(ui.fileView)) ui.closeCenterDiff();
-        }}
+        onClick={showChanges}
       >
         <X className="size-3.5" />
       </Button>

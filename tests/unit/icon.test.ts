@@ -36,4 +36,11 @@ describe('StageIcon', () => {
   it('picks the design-system glyph by staged/all, not a local map', () => {
     expect(stageButtonSrc).toMatch(/stageIconName\(\{\s*staged,\s*all:/);
   });
+
+  it('keeps Stage as an icon; the name stays on the button and the tip', () => {
+    expect(stageButtonSrc).toContain('size="icon-sm"');
+    expect(stageButtonSrc).toContain('aria-label={label}');
+    expect(stageButtonSrc).toContain('<Hint label={label} side="left">');
+    expect(stageButtonSrc).not.toContain('> {label}');
+  });
 });

@@ -36,6 +36,8 @@ describe('Inspector routes on the named subject', () => {
     const view = show({ kind: 'none' });
 
     expect(view.getByText('No commit selected')).toBeVisible();
+    expect(view.getByText('Commit')).toBeVisible();
+    expect(view.getByRole('button', { name: 'Back to working copy' })).toBeVisible();
     expect(view.queryByTestId('working-copy-pane')).toBeNull();
     expect(view.queryByTestId('commit-pane')).toBeNull();
   });

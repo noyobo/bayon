@@ -1,4 +1,4 @@
-import { cn, IslandPanel, Kbd, PaneEmpty, Spinner } from '@bayon/design-system';
+import { cn, IslandPanel, PaneEmpty, Spinner } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import {
   Activity,
@@ -14,13 +14,20 @@ import { Group, Panel, useDefaultLayout, useGroupRef, usePanelRef } from 'react-
 import { scheduleBootLayout } from '@/app/bootLayout';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { CommitGraph } from '@/features/graph/CommitGraph';
+import { useGraph } from '@/features/graph/store';
 import { Inspector } from '@/features/inspector/Inspector';
 import { WorkingCopyPane } from '@/features/inspector/WorkingCopyPane';
 import { loadTerminalPanel } from '@/features/terminal/preload';
 import { whenIdle } from '@/shared/idle';
 import { PreviewSurfaceTabs } from './PreviewSurfaceTabs';
-import { type BrowserViewTarget, type MultiDiffTarget, type RangeDiffTarget, useUi } from './store';
-import { type FileView, workspaceView } from './workspace';
+import {
+  type BrowserViewTarget,
+  type MultiDiffTarget,
+  type PreviewSurface,
+  type RangeDiffTarget,
+  useUi,
+} from './store';
+import { dockEmptyCopy, type FileView, workspaceView } from './workspace';
 
 function loadDiffPanel() {
   return import('@/features/diff/DiffPanel').then((m) => ({ default: m.DiffPanel }));
@@ -88,9 +95,19 @@ function useSavedLayout(id: string, panelIds?: string[]) {
   });
 }
 
-function Island({ children, id, label }: { children: ReactNode; id: string; label: string }) {
+function Island({
+  children,
+  id,
+  label,
+  className,
+}: {
+  children: ReactNode;
+  id: string;
+  label: string;
+  className?: string;
+}) {
   return (
-    <IslandPanel islandId={id} label={label}>
+    <IslandPanel islandId={id} label={label} className={className}>
       {children}
     </IslandPanel>
   );
@@ -101,11 +118,15 @@ function FileViewHost({
   browserView,
   multiDiff,
   empty,
+  surface,
+  subjectKind,
 }: {
   fileView: FileView | null;
   browserView: BrowserViewTarget | null;
   multiDiff: MultiDiffTarget | null;
   empty: boolean;
+  surface: PreviewSurface;
+  subjectKind: 'none' | 'workingCopy' | 'commit' | 'stash';
 }) {
   if (browserView)
     return (
@@ -140,19 +161,8 @@ function FileViewHost({
       </Suspense>
     );
   if (empty) {
-    return (
-      <PaneEmpty
-        icon={<FileText />}
-        title="Select a file to preview"
-        description="Diff, Blame, and History open in this dock."
-      >
-        <p className="flex items-center gap-1.5 text-[11px] text-faint">
-          <Kbd className="h-5 min-w-5 text-[10px]">↑</Kbd>
-          <Kbd className="h-5 min-w-5 text-[10px]">↓</Kbd>
-          <span>in Files</span>
-        </p>
-      </PaneEmpty>
-    );
+    const copy = dockEmptyCopy(surface, subjectKind);
+    return <PaneEmpty icon={<FileText />} title={copy.title} description={copy.description} />;
   }
   return null;
 }
@@ -208,6 +218,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const rangeDiff = useUi((s) => s.rangeDiff);
   const multiDiff = useUi((s) => s.multiDiff);
   const centerEditor = useUi((s) => s.centerEditor);
+  const inspectorSubject = useGraph((s) => s.inspectorSubject);
   const view = workspaceView({ centerEditor });
 
   // Persist island geometry for the next cold-start shell (idle; hide flushes too).
@@ -291,8 +302,15 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   );
 
   const fileDock = (
-    <Island id="file-view" label="File view">
-      <FileViewHost fileView={fileView} browserView={browserView} multiDiff={multiDiff} empty />
+    <Island id="file-view" label="File view" className="bg-transparent shadow-none">
+      <FileViewHost
+        fileView={fileView}
+        browserView={browserView}
+        multiDiff={multiDiff}
+        empty
+        surface={previewSurface}
+        subjectKind={inspectorSubject.kind}
+      />
     </Island>
   );
   // History's third column is Inspector | dock. MultiDiff already owns the

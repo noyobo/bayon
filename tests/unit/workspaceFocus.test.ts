@@ -122,7 +122,7 @@ describe('workspace focus ownership', () => {
     expect(source).toContain('const wantFirstFile = useRef(true)');
     expect(source).toContain('firstFileOpenDecision');
     expect(source).toContain('subjectOwns: useGraph.getState().selectedOid === null');
-    expect(source).toContain('showDiff(first, diffSide(first))');
+    expect(source).toContain('showDiff(first.file, first.staged)');
   });
 
   it('keeps the file dock full height while Diff loads', () => {

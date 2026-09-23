@@ -103,16 +103,24 @@ describe('MultiDiff', () => {
     );
   });
 
-  it('closes MultiDiff on Esc before single-file Diff', () => {
+  it('does not dismiss MultiDiff; a side-lane commit owns that dock', () => {
     const page = readFileSync(
       join(root, 'apps/desktop/src/features/repository/RepositoryPage.tsx'),
       'utf8',
     );
+    const panel = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
+      'utf8',
+    );
     const esc = page.indexOf("combo: 'escape'");
-    const multi = page.indexOf('closeMultiDiff', esc);
-    const fileView = page.indexOf('closeCenterDiff', esc);
-    expect(multi).toBeGreaterThan(esc);
-    expect(fileView).toBeGreaterThan(multi);
+    const handler = page.slice(esc, page.indexOf(']);', esc));
+    expect(handler).not.toContain('closeMultiDiff');
+    expect(handler).toContain('else if (ui.multiDiff) return;');
+    expect(handler.indexOf('closeFileHistory')).toBeGreaterThan(0);
+    expect(handler.indexOf('closeBlame')).toBeGreaterThan(handler.indexOf('closeFileHistory'));
+    expect(handler).not.toContain('closeCenterDiff');
+    expect(panel).not.toContain('Close multi-diff');
+    expect(panel).not.toContain('PaneCloseButton');
   });
 
   it('demo auto walk seeds a side-lane tip that opens MultiDiff', () => {

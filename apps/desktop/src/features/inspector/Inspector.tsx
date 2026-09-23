@@ -1,12 +1,12 @@
-import { PaneEmpty } from '@bayon/design-system';
-import { GitCommitHorizontal } from 'lucide-react';
+import { Button, Hint, PaneEmpty } from '@bayon/design-system';
+import { GitCommitHorizontal, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { useGraph } from '@/features/graph/store';
 import { subjectOid } from '@/features/ui/inspectorSubject';
 import { useUi } from '@/features/ui/store';
-import { followFileSubject } from '@/features/ui/workspace';
+import { showChanges } from '@/features/ui/workspaceNavigation';
 import { CommitPane } from './CommitPane';
-import { InspectorShell } from './InspectorShell';
+import { InspectorShell, InspectorTitle } from './InspectorShell';
 import { WorkingCopyPane } from './WorkingCopyPane';
 
 /**
@@ -18,12 +18,9 @@ export function Inspector() {
   const oid = subjectOid(subject);
 
   useEffect(() => {
-    // Left a commit: Blame / File history keep the path, a Diff closes (ADR-0008).
+    // History with no commit has no file row. The dock clears with the selection.
     if (oid !== null) return;
-    const { fileView, closeCenterDiff, openCenterDiff } = useUi.getState();
-    const follow = followFileSubject(fileView, null);
-    if (follow.action === 'close') closeCenterDiff();
-    else if (follow.action === 'update') openCenterDiff({ path: follow.path, oid: follow.oid });
+    useUi.getState().closeCenterDiff();
   }, [oid]);
 
   switch (subject.kind) {
@@ -34,7 +31,25 @@ export function Inspector() {
       return <CommitPane key={subject.oid} subject={subject} />;
     case 'none':
       return (
-        <InspectorShell>
+        <InspectorShell
+          header={
+            <>
+              <InspectorTitle>Commit</InspectorTitle>
+              <div className="ml-auto flex items-center gap-0.5">
+                <Hint label="Back to working copy">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Back to working copy"
+                    onClick={showChanges}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </Hint>
+              </div>
+            </>
+          }
+        >
           <PaneEmpty
             icon={<GitCommitHorizontal />}
             title="No commit selected"

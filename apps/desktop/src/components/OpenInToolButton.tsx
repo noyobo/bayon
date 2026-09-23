@@ -13,9 +13,10 @@ export function runOpenInTool(opts: {
   stale: boolean;
   noneMessage: string;
   staleKind: string;
+  source?: string;
   onOpen: () => void;
 }) {
-  void logger.click(opts.clickEvent, 'title-bar');
+  void logger.click(opts.clickEvent, opts.source ?? 'title-bar');
   if (opts.selectedId === 'none') {
     toast.error(opts.noneMessage);
     return;
@@ -35,6 +36,7 @@ export function openInToolMenu(
   switchEvent: string,
   onSelect: (id: string) => void,
   renderIcon: (id: string) => ReactNode,
+  source = 'title-bar',
 ) {
   if (tools.length === 0) return undefined;
   return tools.map((tool) => (
@@ -42,7 +44,7 @@ export function openInToolMenu(
       key={tool.id}
       className={tool.id === selectedId ? 'bg-primary/10' : undefined}
       onClick={() => {
-        void logger.click(switchEvent, 'title-bar');
+        void logger.click(switchEvent, source);
         onSelect(tool.id);
       }}
     >

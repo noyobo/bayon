@@ -6,20 +6,12 @@ import {
   cn,
   DropdownMenuItem,
   Hint,
-  Kbd,
   PaneEmpty,
   PaneHeader,
   Spinner,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import {
-  AlertTriangle,
-  Copy,
-  GitCommitHorizontal,
-  History,
-  UserRoundSearch,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, Copy, GitCommitHorizontal, History, UserRoundSearch } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
@@ -30,6 +22,7 @@ import { PathTip } from '@/components/FilePathLabel';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
+import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
@@ -50,7 +43,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     target ? (s.status?.files.find((f) => f.path === target.path) ?? undefined) : undefined,
   );
   const closeBlame = useUi((s) => s.closeBlame);
-  const closeCenterDiff = useUi((s) => s.closeCenterDiff);
   const openFileHistory = useUi((s) => s.openFileHistory);
   const [blame, setBlame] = useState<FileBlame | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -147,13 +139,16 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
       .getState()
       .revealCommit(path, rev)
       .then((found) => {
-        if (!found) toast.error(`${label} is not in the current graph`);
+        if (!found) {
+          toast.error(`${label} is not in the current graph`);
+          return;
+        }
+        useUi.setState({ previewSurface: 'history' });
       });
   };
   const openCommit = (hunk: BlameHunk) => {
     if (!hunk.committed) return;
     closeBlame();
-    closeCenterDiff();
     reveal(hunk.oid, hunk.shortOid);
   };
   const rev = blame?.rev ?? target?.oid ?? null;
@@ -163,9 +158,9 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
       className="relative flex h-full flex-col bg-transparent"
       aria-label={target ? `Blame of ${target.path}` : 'Blame'}
     >
-      {target && (
-        <PaneHeader>
-          {rev ? (
+      <PaneHeader>
+        {target &&
+          (rev ? (
             <Hint
               label={
                 target.oid && blame?.rev && target.oid !== blame.rev
@@ -181,7 +176,8 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             </Hint>
           ) : (
             <Badge>Working copy</Badge>
-          )}
+          ))}
+        {target && (
           <Hint label="File history">
             <Button
               variant="ghost"
@@ -192,8 +188,11 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
               <History className="size-3.5" />
             </Button>
           </Hint>
-        </PaneHeader>
-      )}
+        )}
+        <div className="ml-auto flex items-center">
+          <BackToDiffButton onBack={closeBlame} />
+        </div>
+      </PaneHeader>
       <PaneHeader>
         <UserRoundSearch className="size-4 shrink-0 text-muted" />
         <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
@@ -206,17 +205,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             <span className="text-muted">no file selected</span>
           )}
         </span>
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Back to diff <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button variant="ghost" size="icon-sm" aria-label="Close blame" onClick={closeBlame}>
-            <X className="size-4" />
-          </Button>
-        </Hint>
       </PaneHeader>
       {empty ? (
         <PaneEmpty

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  dockEmptyCopy,
   type FileView,
   fileViewOpen,
   followFileSubject,
   keepWholeFile,
   type WorkspaceInput,
+  workingCopyPreviewTarget,
   workspaceView,
 } from '../../apps/desktop/src/features/ui/workspace';
 
@@ -27,6 +29,42 @@ describe('workspace view', () => {
       graphCovered: true,
       showDiffDock: false,
     });
+  });
+});
+
+describe('dockEmptyCopy', () => {
+  it('uses the subject, not just the History surface', () => {
+    expect(dockEmptyCopy('history', 'none')).toEqual({
+      title: 'No commit selected',
+      description: 'Pick a commit in the graph to see its files.',
+    });
+    expect(dockEmptyCopy('history', 'commit').title).toBe('No files');
+    expect(dockEmptyCopy('changes', 'workingCopy').title).toBe('No changes');
+  });
+});
+
+describe('workingCopyPreviewTarget', () => {
+  const files = [
+    { path: 'keep.ts', staged: 'M', unstaged: null },
+    { path: 'other.ts', staged: null, unstaged: 'M' },
+  ];
+
+  it('keeps the path already on screen, otherwise the first change', () => {
+    expect(workingCopyPreviewTarget(files, 'other.ts')).toEqual({
+      path: 'other.ts',
+      staged: false,
+    });
+    expect(workingCopyPreviewTarget(files, 'missing.ts')).toEqual({
+      path: 'keep.ts',
+      staged: true,
+    });
+  });
+
+  it('clears the dock only when the working copy has no files', () => {
+    expect(workingCopyPreviewTarget([], 'keep.ts')).toBeNull();
+    expect(
+      workingCopyPreviewTarget([{ path: 'clean.ts', staged: null, unstaged: null }], null),
+    ).toBeNull();
   });
 });
 

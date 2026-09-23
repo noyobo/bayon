@@ -327,14 +327,11 @@ export const useUi = create<UiState>()(
       selectFile: (selectedFile) => set({ selectedFile }),
       openCenterDiff: (target) => set((s) => openDiffInDock(target, s.fileView, s.fullFileDiff)),
       closeCenterDiff: () => set(closeFileDock()),
-      openBrowserView: (browserView) =>
-        set({ browserView, rangeDiff: null, multiDiff: null, centerEditor: null }),
+      openBrowserView: (browserView) => set({ browserView, rangeDiff: null, centerEditor: null }),
       closeBrowserView: () => set({ browserView: null }),
-      openRangeDiff: (rangeDiff) =>
-        set({ rangeDiff, multiDiff: null, fileView: null, browserView: null, selectedFile: null }),
+      openRangeDiff: (rangeDiff) => set({ rangeDiff, browserView: null }),
       closeRangeDiff: () => set({ rangeDiff: null }),
-      openMultiDiff: (multiDiff) =>
-        set({ multiDiff, rangeDiff: null, fileView: null, browserView: null, selectedFile: null }),
+      openMultiDiff: (multiDiff) => set({ multiDiff, rangeDiff: null, browserView: null }),
       closeMultiDiff: () => set({ multiDiff: null }),
       openEditor: (centerEditor) => set({ centerEditor, browserView: null }),
       closeEditor: () => set({ centerEditor: null }),
