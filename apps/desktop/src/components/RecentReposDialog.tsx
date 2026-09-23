@@ -206,10 +206,10 @@ export function RecentReposDialog() {
                   disabled={gone}
                   onSelect={() => void openRepository(repo.path)}
                   className={cn(
-                    'flex cursor-default select-none items-center gap-3 rounded-md px-2.5 py-2.5 text-sm',
+                    'flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm',
                     gone
-                      ? 'cursor-not-allowed text-muted data-[selected=true]:bg-surface-raised'
-                      : 'text-foreground data-[selected=true]:bg-surface-raised',
+                      ? 'cursor-not-allowed text-muted data-[selected=true]:bg-list-solid'
+                      : 'text-foreground data-[selected=true]:bg-list-solid',
                   )}
                 >
                   <RepoMark name={repo.name} size={32} faded={gone} />
@@ -260,9 +260,9 @@ export function RecentReposDialog() {
           <Command.Group heading="Add repository">
             <Command.Item
               onSelect={browse}
-              className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-surface-raised"
+              className="flex cursor-default select-none items-center gap-2.5 rounded-shape px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-list-solid"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-shape bg-plate text-primary">
                 <FolderOpen className="size-4" />
               </span>
               <span className="flex-1">
@@ -272,9 +272,9 @@ export function RecentReposDialog() {
             </Command.Item>
             <Command.Item
               onSelect={openClone}
-              className="flex cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-surface-raised"
+              className="flex cursor-default select-none items-center gap-2.5 rounded-shape px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-list-solid"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-info/15 text-info">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-shape bg-info-wash text-info">
                 <FolderGit2 className="size-4" />
               </span>
               <span className="flex-1">

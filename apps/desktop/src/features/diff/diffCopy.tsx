@@ -137,7 +137,7 @@ export function useDiffSelectAll(
   const selectAllOverlay = (
     <>
       {selectedSide && (
-        <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-surface-overlay px-2.5 py-1 text-[11px] text-muted shadow-soft">
+        <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 whitespace-nowrap rounded-shape border border-border bg-surface-overlay px-2.5 py-1 text-[11px] text-muted shadow-soft">
           {selectedSide === 'old' ? 'Old' : 'New'} text selected — ⌘C to copy · Esc to clear
         </div>
       )}

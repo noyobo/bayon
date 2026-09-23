@@ -151,7 +151,7 @@ function FileRow({
             : file.path
       }
       data-selected-file-row={selected || undefined}
-      className={cn('group', selected ? 'bg-primary/10' : 'hover:bg-surface-raised')}
+      className={cn('group', selected ? 'bg-list-selected' : 'hover:bg-list-hover')}
       style={indent !== undefined ? { paddingLeft: indent } : undefined}
       onClick={(e) => onClick(file, e)}
       onContextMenu={onContextMenu ? (e) => onContextMenu(e, file) : undefined}
@@ -857,7 +857,10 @@ export function WorkingCopyPanel() {
         path={file.path}
         kind="conflicted"
         data-selected-file-row={selected || undefined}
-        className={cn('group w-full text-left', selected ? 'bg-primary/10' : 'hover:bg-danger/10')}
+        className={cn(
+          'group w-full text-left',
+          selected ? 'bg-list-selected' : 'hover:bg-list-danger',
+        )}
         style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
         onClick={() => openConflict(file.path)}
         action={<span className={fileRowActionClass}>Resolve</span>}
@@ -1207,14 +1210,14 @@ export function WorkingCopyPanel() {
           >
             <span
               className={cn(
-                'h-0.5 w-10 rounded-full transition-colors',
-                resizing ? 'bg-primary' : 'bg-transparent group-hover/handle:bg-primary/60',
+                'h-0.5 w-10 rounded-pill transition-colors',
+                resizing ? 'bg-primary' : 'bg-transparent group-hover/handle:bg-accent-60',
               )}
             />
           </div>
           <div className="flex flex-col gap-panel-gap p-panel">
             {reviewBusy && (
-              <div className="rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
+              <div className="rounded-shape border border-accent-30 bg-accent-5 text-xs leading-relaxed">
                 <div className="flex items-center justify-between py-panel-gap pl-panel pr-1">
                   <span className="flex items-center gap-1.5 font-medium text-primary">
                     <SearchCheck className="size-3.5" /> AI review
@@ -1239,7 +1242,7 @@ export function WorkingCopyPanel() {
               </div>
             )}
             {!reviewBusy && review && reviewCurrent && (
-              <div className="rounded-md border border-primary/30 bg-primary/5 text-xs leading-relaxed">
+              <div className="rounded-shape border border-accent-30 bg-accent-5 text-xs leading-relaxed">
                 <div className="flex items-center justify-between py-panel-gap pl-panel pr-1">
                   <span className="flex items-center gap-1.5 font-medium text-primary">
                     <SearchCheck className="size-3.5" /> AI review

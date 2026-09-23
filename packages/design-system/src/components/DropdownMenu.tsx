@@ -3,7 +3,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 import { dialogMotionClass } from './Dialog';
-import { menuItemHighlightClass } from './menuChrome';
+import { menuItemHighlightClass, menuPlateClass } from './menuChrome';
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
@@ -18,7 +18,7 @@ const compactMenuClass =
 const ContextMenuGlass = React.createContext(false);
 
 const glassMenuClass =
-  'origin-[var(--radix-popper-transform-origin)] rounded-xl border-foreground/10 bg-glass/72 shadow-soft backdrop-blur-popup backdrop-saturate-150';
+  'origin-[var(--radix-popper-transform-origin)] rounded-menu border-[color:var(--menu-glass-border)] bg-menu-glass shadow-soft backdrop-blur-popup backdrop-saturate-150';
 
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof Menu.Content>,
@@ -34,7 +34,8 @@ export const DropdownMenuContent = React.forwardRef<
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-[10rem] max-h-[min(70vh,32rem)] overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft',
+          'z-50 min-w-[10rem] max-h-[min(70vh,32rem)] overflow-y-auto overflow-x-hidden shadow-soft',
+          menuPlateClass,
           glass ? dialogMotionClass : 'animate-slide-up',
           compact && compactMenuClass,
           glass && glassMenuClass,
@@ -54,10 +55,10 @@ export const DropdownMenuItem = React.forwardRef<
   <Menu.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors',
-      'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted',
+      'relative flex cursor-pointer select-none items-center gap-[var(--menu-item-gap)] rounded-menu-item px-[var(--menu-item-pad-x)] py-[var(--menu-item-pad-y)] text-[length:var(--menu-font)] outline-none transition-colors',
+      'data-[disabled]:pointer-events-none data-[disabled]:opacity-disabled [&_svg]:size-4 [&_svg]:text-muted',
       menuItemHighlightClass,
-      destructive ? 'text-danger [&_svg]:text-danger' : 'text-foreground',
+      destructive ? 'text-danger [&_svg]:text-danger' : 'text-[hsl(var(--menu-item-fg))]',
       className,
     )}
     {...props}
@@ -72,7 +73,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   <Menu.CheckboxItem
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2 text-sm text-foreground outline-none',
+      'relative flex cursor-pointer select-none items-center rounded-menu-item py-[var(--menu-item-pad-y)] pl-7 pr-[var(--menu-item-pad-x)] text-[length:var(--menu-font)] text-[hsl(var(--menu-item-fg))] outline-none data-[state=checked]:bg-menu-item-checked',
       menuItemHighlightClass,
       className,
     )}
@@ -94,7 +95,7 @@ export const DropdownMenuLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <Menu.Label
     ref={ref}
-    className={cn('px-2 py-1.5 text-xs font-medium text-faint', className)}
+    className={cn('px-2 py-1.5 text-xs font-medium text-menu-label', className)}
     {...props}
   />
 ));
@@ -106,7 +107,7 @@ export const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <Menu.Separator
     ref={ref}
-    className={cn('-mx-1 my-1 h-px bg-border-subtle', className)}
+    className={cn('-mx-1 my-1 h-[var(--line-width)] bg-menu-separator', className)}
     {...props}
   />
 ));
@@ -119,7 +120,7 @@ export const DropdownMenuSubTrigger = React.forwardRef<
   <Menu.SubTrigger
     ref={ref}
     className={cn(
-      'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted',
+      'flex cursor-pointer select-none items-center gap-2 rounded-menu-item px-2 py-1.5 text-sm text-foreground outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-disabled [&_svg]:size-4 [&_svg]:text-muted',
       menuItemHighlightClass,
       className,
     )}
@@ -141,7 +142,8 @@ export const DropdownMenuSubContent = React.forwardRef<
       <Menu.SubContent
         ref={ref}
         className={cn(
-          'z-50 min-w-[10rem] overflow-hidden rounded-lg border border-border bg-surface-overlay p-1 shadow-soft',
+          'z-50 min-w-[10rem] overflow-hidden shadow-soft',
+          menuPlateClass,
           glass ? dialogMotionClass : 'animate-slide-up',
           compact && compactMenuClass,
           glass && glassMenuClass,

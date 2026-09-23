@@ -34,7 +34,7 @@ describe('focus indicators inside clipped controls', () => {
     const source = read('apps/desktop/src/features/graph/GraphFindBar.tsx');
 
     expect(source).toContain('aria-label="Find mode"');
-    expect(source).toContain('focus-visible:bg-primary/15');
+    expect(source).toContain('focus-visible:bg-plate');
     expect(source).toContain('focus-visible:outline-none');
     expect(source).toContain('focus-visible:ring-inset');
   });
@@ -52,8 +52,8 @@ describe('focus indicators inside clipped controls', () => {
     for (const source of [palette, editor, conflict, details]) {
       expect(source).toContain('focus-visible:ring-inset');
     }
-    expect(diffSearch).toContain('focus-within:ring-primary/15');
-    expect(remotes).toContain('focus-within:ring-primary/15');
+    expect(diffSearch).toContain('focus-within:ring-field-focus');
+    expect(remotes).toContain('focus-within:ring-field-focus');
     expect(terminal).not.toContain('focus-within:ring-inset');
     // The inset lives on the host element, not in .terminal-host, whatever else it sizes with.
     const host = sliceBetween(terminal, 'className="terminal-host', '"');

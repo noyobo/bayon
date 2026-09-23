@@ -432,12 +432,12 @@ export function AccountsTab() {
             {[0, 1].map((row) => (
               <div
                 key={row}
-                className="flex items-center gap-3 rounded-lg border border-border-subtle p-3"
+                className="flex items-center gap-3 rounded-shape-lg border border-border-subtle p-3"
               >
-                <div className="size-8 animate-pulse rounded-md bg-surface-raised" />
+                <div className="size-8 animate-pulse rounded-shape bg-surface-raised" />
                 <div className="flex flex-1 flex-col gap-1.5">
-                  <div className="h-3.5 w-36 animate-pulse rounded bg-surface-raised" />
-                  <div className="h-3 w-52 animate-pulse rounded bg-surface-raised" />
+                  <div className="h-3.5 w-36 animate-pulse rounded-shape-sm bg-surface-raised" />
+                  <div className="h-3 w-52 animate-pulse rounded-shape-sm bg-surface-raised" />
                 </div>
               </div>
             ))}
@@ -452,9 +452,9 @@ export function AccountsTab() {
             return (
               <div
                 key={key}
-                className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface-raised p-3"
+                className="flex items-center gap-3 rounded-shape-lg border border-border-subtle bg-surface-raised p-3"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface text-muted">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-shape bg-surface text-muted">
                   {providerIcon(account.provider)}
                 </span>
                 <div className="min-w-0 flex-1 leading-tight">
@@ -521,7 +521,7 @@ export function AccountsTab() {
           })}
 
         {showForm && (
-          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+          <div className="rounded-shape-lg border border-accent-30 bg-accent-5 p-3">
             <p className="mb-3 flex items-center gap-2 text-xs font-medium text-foreground">
               <KeyRound className="size-3.5 text-primary" />
               {accounts.length === 0 ? 'Connect your first account' : 'Add account'}

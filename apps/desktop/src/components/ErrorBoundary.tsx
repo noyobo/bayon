@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           interface. Restarting usually fixes it; if it keeps happening, please report the details
           below.
         </p>
-        <pre className="max-h-40 max-w-lg overflow-auto rounded-lg border border-border bg-surface p-3 text-left font-mono text-xs text-danger">
+        <pre className="max-h-40 max-w-lg overflow-auto rounded-shape-lg border border-border bg-surface p-3 text-left font-mono text-xs text-danger">
           {error.name}: {error.message}
         </pre>
         <div className="flex gap-2">

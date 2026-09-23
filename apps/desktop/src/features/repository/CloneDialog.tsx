@@ -170,9 +170,9 @@ export function CloneDialog({ onCloned }: { onCloned: (path: string) => void }) 
           </div>
           {progress !== null && (
             <div className="flex flex-col gap-1">
-              <div className="h-1.5 overflow-hidden rounded-full bg-surface-raised">
+              <div className="h-1.5 overflow-hidden rounded-pill bg-surface-raised">
                 <div
-                  className={`h-full rounded-full bg-primary transition-[width] duration-300 ${progress === 0 ? 'animate-pulse' : ''}`}
+                  className={`h-full rounded-pill bg-primary transition-[width] duration-300 ${progress === 0 ? 'animate-pulse' : ''}`}
                   style={{ width: `${Math.max(4, progress)}%` }}
                 />
               </div>

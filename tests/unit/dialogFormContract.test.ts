@@ -76,7 +76,7 @@ describe('dialog form contract', () => {
   });
 
   it('field-gap token exists for label stacks', () => {
-    expect(read('packages/design-system/src/tokens.css')).toContain('--field-gap:');
+    expect(read('packages/design-system/src/tokens/layout.css')).toContain('--field-gap:');
     expect(read('packages/design-system/src/tailwind-preset.ts')).toContain(
       "field: 'var(--field-gap)'",
     );

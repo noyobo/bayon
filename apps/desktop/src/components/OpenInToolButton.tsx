@@ -42,7 +42,7 @@ export function openInToolMenu(
   return tools.map((tool) => (
     <DropdownMenuItem
       key={tool.id}
-      className={tool.id === selectedId ? 'bg-primary/10' : undefined}
+      className={tool.id === selectedId ? 'bg-list-selected' : undefined}
       onClick={() => {
         void logger.click(switchEvent, source);
         onSelect(tool.id);

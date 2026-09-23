@@ -19,13 +19,13 @@ describe('repo mark', () => {
     expect(repoMark('--').letters).toBe('?');
   });
 
-  it('hashes the name onto graph lane 0–9 and stays stable', () => {
+  it('hashes the name onto graph lane 0–35 and stays stable', () => {
     const a = repoMark('bayon');
     const b = repoMark('bayon');
     const c = repoMark('temple-ui');
     expect(a.color).toBe(b.color);
     expect(a.color).toBeGreaterThanOrEqual(0);
-    expect(a.color).toBeLessThan(10);
+    expect(a.color).toBeLessThan(36);
     expect(c.color).not.toBe(a.color);
   });
 

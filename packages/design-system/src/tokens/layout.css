@@ -1,0 +1,41 @@
+/*
+ * Workspace and dialog lengths.
+ * Structural workspace gaps use --island-gap; dense pane chrome uses
+ * --panel-pad / --panel-gap. Component density stays in each family file.
+ */
+
+:root {
+  --radius: 0.5rem;
+  --island-radius: 0.625rem;
+  --island-gap: 0.375rem;
+  /*
+   * Dense pane chrome (commit box, compact tool footers).
+   * Outer inset + stack gap between sections — not control height or field padding.
+   * Workspace seams between islands still use --island-gap (p-island / gap-island).
+   */
+  --panel-pad: 0.75rem;
+  --panel-gap: 0.375rem;
+  /*
+   * Dialog chrome — form modals share this beat. Tailwind keys: dialog-inset,
+   * dialog-gap, dialog-sm|md|lg|xl|2xl|3xl, rounded-dialog, bg-dialog-scrim,
+   * backdrop-blur-dialog. Settings / custom shells: chrome="custom" (gap-0 p-0).
+   */
+  --dialog-inset: 0.75rem; /* outer padding */
+  --dialog-gap: 0.375rem; /* Header → Body → Footer + inner stacks */
+  --dialog-radius: 0.5rem;
+  --dialog-close-pad: 0.25rem;
+  --dialog-blur: 2px;
+  --dialog-scrim-a: 0.6;
+  --dialog-z: 50;
+  /* Width steps (match former max-w-sm … max-w-3xl) */
+  --dialog-w-sm: 24rem;
+  --dialog-w-md: 28rem;
+  --dialog-w-lg: 32rem;
+  --dialog-w-xl: 36rem;
+  --dialog-w-2xl: 42rem;
+  --dialog-w-3xl: 48rem;
+  /* Label → control stack inside forms (dialogs, SettingCard fields). */
+  --field-gap: 0.375rem; /* 6px — same beat as dialog-gap */
+  /* Modal / sheet dimmer — always near-black; alpha is --dialog-scrim-a */
+  --scrim: 0 0% 0%;
+}

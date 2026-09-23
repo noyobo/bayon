@@ -1,0 +1,19 @@
+/* Shared hairline, focus ring, and disabled opacity. .light replaces colors. */
+
+:root {
+  --line-width: 1px;
+  --focus-ring-width: 2px;
+  --control-disabled-opacity: 0.5;
+
+  --line: 218 20% 22%;
+  --line-subtle: 219 24% 17%;
+  --focus-ring: hsl(32 93% 50% / 0.6);
+  --focus-ring-soft: hsl(32 93% 50% / 0.4);
+}
+
+.light {
+  --line: 218 18% 86%;
+  --line-subtle: 219 20% 91%;
+  --focus-ring: hsl(32 93% 44% / 0.6);
+  --focus-ring-soft: hsl(32 93% 44% / 0.4);
+}

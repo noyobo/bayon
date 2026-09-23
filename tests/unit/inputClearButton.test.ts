@@ -37,11 +37,11 @@ describe('SearchInput / InputClearButton', () => {
 
     expect(clear).toContain('aria-label="Clear search"');
     expect(clear).toContain('size-4');
-    expect(clear).toContain('rounded-full bg-surface-raised');
+    expect(clear).toContain('rounded-pill bg-surface-raised');
     expect(clear).toContain('focus-visible:ring-inset');
     expect(search).toContain('aria-label="Clear search"');
-    expect(search).toContain('border-border bg-surface');
-    expect(search).toContain('shadow-sm');
+    expect(search).toContain('border-field-border bg-field-bg');
+    expect(search).toContain('shadow-raised');
     // The renderer keeps the React prop casing; HTML attribute names are not
     // case-sensitive, so compare lowercased.
     const searchAttrs = search.toLowerCase();
@@ -63,7 +63,7 @@ describe('SearchInput / InputClearButton', () => {
     );
 
     expect(find).toContain('aria-label="Find mode"');
-    expect(find).toContain('focus-visible:bg-primary/15');
+    expect(find).toContain('focus-visible:bg-plate');
     expect(find).toContain('focus-visible:ring-inset');
     expect(find).toContain('focus-visible:outline-none');
   });

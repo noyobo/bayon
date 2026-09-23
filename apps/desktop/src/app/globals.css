@@ -365,7 +365,7 @@ pre,
 
 /*
  * Graph ref-chip hover → thicken the matching lane across visible rows.
- * Attribute equality needs one selector per palette slot (--graph-0…9).
+ * Attribute equality needs one selector per palette slot (--graph-0…35).
  */
 [data-graph-lanes] :is(line, path, circle)[data-lane-color] {
   transition: stroke-width 120ms ease-out;
@@ -379,6 +379,32 @@ pre,
 [data-graph-lanes][data-emphasize="6"] :is(line, path, circle)[data-lane-color="6"],
 [data-graph-lanes][data-emphasize="7"] :is(line, path, circle)[data-lane-color="7"],
 [data-graph-lanes][data-emphasize="8"] :is(line, path, circle)[data-lane-color="8"],
-[data-graph-lanes][data-emphasize="9"] :is(line, path, circle)[data-lane-color="9"] {
+[data-graph-lanes][data-emphasize="9"] :is(line, path, circle)[data-lane-color="9"],
+[data-graph-lanes][data-emphasize="10"] :is(line, path, circle)[data-lane-color="10"],
+[data-graph-lanes][data-emphasize="11"] :is(line, path, circle)[data-lane-color="11"],
+[data-graph-lanes][data-emphasize="12"] :is(line, path, circle)[data-lane-color="12"],
+[data-graph-lanes][data-emphasize="13"] :is(line, path, circle)[data-lane-color="13"],
+[data-graph-lanes][data-emphasize="14"] :is(line, path, circle)[data-lane-color="14"],
+[data-graph-lanes][data-emphasize="15"] :is(line, path, circle)[data-lane-color="15"],
+[data-graph-lanes][data-emphasize="16"] :is(line, path, circle)[data-lane-color="16"],
+[data-graph-lanes][data-emphasize="17"] :is(line, path, circle)[data-lane-color="17"],
+[data-graph-lanes][data-emphasize="18"] :is(line, path, circle)[data-lane-color="18"],
+[data-graph-lanes][data-emphasize="19"] :is(line, path, circle)[data-lane-color="19"],
+[data-graph-lanes][data-emphasize="20"] :is(line, path, circle)[data-lane-color="20"],
+[data-graph-lanes][data-emphasize="21"] :is(line, path, circle)[data-lane-color="21"],
+[data-graph-lanes][data-emphasize="22"] :is(line, path, circle)[data-lane-color="22"],
+[data-graph-lanes][data-emphasize="23"] :is(line, path, circle)[data-lane-color="23"],
+[data-graph-lanes][data-emphasize="24"] :is(line, path, circle)[data-lane-color="24"],
+[data-graph-lanes][data-emphasize="25"] :is(line, path, circle)[data-lane-color="25"],
+[data-graph-lanes][data-emphasize="26"] :is(line, path, circle)[data-lane-color="26"],
+[data-graph-lanes][data-emphasize="27"] :is(line, path, circle)[data-lane-color="27"],
+[data-graph-lanes][data-emphasize="28"] :is(line, path, circle)[data-lane-color="28"],
+[data-graph-lanes][data-emphasize="29"] :is(line, path, circle)[data-lane-color="29"],
+[data-graph-lanes][data-emphasize="30"] :is(line, path, circle)[data-lane-color="30"],
+[data-graph-lanes][data-emphasize="31"] :is(line, path, circle)[data-lane-color="31"],
+[data-graph-lanes][data-emphasize="32"] :is(line, path, circle)[data-lane-color="32"],
+[data-graph-lanes][data-emphasize="33"] :is(line, path, circle)[data-lane-color="33"],
+[data-graph-lanes][data-emphasize="34"] :is(line, path, circle)[data-lane-color="34"],
+[data-graph-lanes][data-emphasize="35"] :is(line, path, circle)[data-lane-color="35"] {
   stroke-width: 2.75;
 }

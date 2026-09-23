@@ -203,9 +203,9 @@ describe('conflict view wiring', () => {
   it('lifts each conflict off the context and marks the one you are on', () => {
     // Context stays on the flat page; conflict blocks get their own surface and a gap.
     expect(src).toContain(
-      "active ? 'border-t-primary bg-primary/10' : 'border-t-border bg-surface-raised'",
+      "active ? 'border-t-primary bg-list-selected' : 'border-t-border bg-surface-raised'",
     );
-    expect(src).toContain("active ? 'bg-primary/[0.04]' : 'bg-surface'");
+    expect(src).toContain("active ? 'bg-accent-4' : 'bg-surface'");
     // The result pane echoes the same block, so both halves agree on "you are here".
     expect(src).toContain('const activeOutputRow = (row: OutputRow)');
   });

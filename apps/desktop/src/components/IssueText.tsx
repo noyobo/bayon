@@ -55,7 +55,7 @@ export function IssueText({ text, issues }: { text: string; issues?: number[] })
           <a
             key={index}
             href={href}
-            className="text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+            className="text-primary underline decoration-accent-40 underline-offset-2 hover:decoration-primary"
             onClick={(event) => openIssue(href, issue, relatedIssues, remoteUrl, event)}
           >
             {part.text}
@@ -89,7 +89,7 @@ export function IssueChips({ summary, body }: { summary: string; body?: string |
             key={issue}
             href={href}
             aria-label={`Issue ${issue}`}
-            className="text-[11px] text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+            className="text-[11px] text-primary underline decoration-accent-40 underline-offset-2 hover:decoration-primary"
             onClick={(event) => openIssue(href, issue, numbers, remoteUrl, event)}
           >
             {label}

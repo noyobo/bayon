@@ -160,7 +160,7 @@ function StartingVeil({ visible }: { visible: boolean }) {
     <div
       className={cn(
         'pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3',
-        'bg-surface/80 backdrop-blur-[1px] animate-fade-in',
+        'bg-chrome-surface-80 backdrop-blur-veil animate-fade-in',
       )}
       role="status"
       aria-live="polite"
@@ -168,8 +168,8 @@ function StartingVeil({ visible }: { visible: boolean }) {
     >
       <Spinner className="size-5 text-primary" />
       <p className="text-xs text-muted">Starting shell…</p>
-      <div className="relative h-0.5 w-36 overflow-hidden rounded-full bg-border" aria-hidden>
-        <div className="terminal-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-primary" />
+      <div className="relative h-0.5 w-36 overflow-hidden rounded-pill bg-border" aria-hidden>
+        <div className="terminal-indeterminate absolute inset-y-0 w-1/3 rounded-pill bg-primary" />
       </div>
     </div>
   );

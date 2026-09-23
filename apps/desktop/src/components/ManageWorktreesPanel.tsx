@@ -29,7 +29,7 @@ import { PaletteItem, PaletteShell } from './PaletteShell';
 type PanelMode = { kind: 'list' } | { kind: 'worktree'; worktree: WorktreeInfo };
 
 const itemClass =
-  'flex cursor-default select-none items-center gap-3 rounded-md px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-surface-raised';
+  'flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid';
 
 export function ManageWorktreesPanel() {
   const repo = useRepo((s) => s.repo);
@@ -241,7 +241,7 @@ export function ManageWorktreesPanel() {
                         {wt.isMissing ? (
                           <AlertTriangle className="size-3 shrink-0 text-danger" />
                         ) : dirty ? (
-                          <span className="size-1.5 shrink-0 rounded-full bg-primary" />
+                          <span className="size-1.5 shrink-0 rounded-pill bg-primary" />
                         ) : null}
                       </span>
                       <span className="truncate font-mono text-[10px] text-faint">{subtitle}</span>

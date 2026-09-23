@@ -119,7 +119,7 @@ describe('Hint tooltip precision', () => {
       join(root, 'apps/desktop/src/features/graph/CommitHoverCard.tsx'),
       'utf8',
     );
-    expect(hover).toContain('overflow-hidden rounded-lg');
+    expect(hover).toContain('overflow-hidden rounded-shape-lg');
     expect(hover).not.toMatch(/TooltipContent[\s\S]*?overflow-hidden rounded-lg p-0/);
     expect(hover).toContain('<TooltipArrow />');
   });

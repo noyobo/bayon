@@ -35,7 +35,7 @@ export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
             tabIndex={selected ? 0 : -1}
             className={cn(
               'relative flex flex-1 items-center justify-center gap-1.5 text-xs tracking-wide transition-colors',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
               selected
                 ? cn(
                     'z-[1] rounded-t-island bg-island font-semibold text-foreground',
@@ -70,7 +70,7 @@ export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
             {selected && !first && <TabShoulder side="left" />}
             {tab.label}
             {badge != null ? (
-              <span className="rounded bg-surface-raised px-1 font-mono text-[10px] tabular-nums text-muted">
+              <span className="rounded-shape-sm bg-surface-raised px-1 font-mono text-[10px] tabular-nums text-muted">
                 {badge}
               </span>
             ) : null}

@@ -1,3 +1,5 @@
+export const GRAPH_LANE_COUNT = 36;
+
 export function repoMark(name: string): { letters: string; color: number } {
   const parts = name.trim().split(/[-_]+/).filter(Boolean);
   let letters = '?';
@@ -14,5 +16,5 @@ export function repoMark(name: string): { letters: string; color: number } {
     hash = (hash * 31 + name.charCodeAt(i)) | 0;
   }
   hash ^= hash >>> 16;
-  return { letters, color: Math.abs(hash) % 10 };
+  return { letters, color: Math.abs(hash) % GRAPH_LANE_COUNT };
 }

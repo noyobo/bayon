@@ -163,7 +163,7 @@ export function WorkingCopyOpBanner({ path }: { path: string }) {
 
   return (
     <div
-      className="mb-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-2"
+      className="mb-2 rounded-shape border border-accent-30 bg-accent-5 px-2.5 py-2"
       role="status"
     >
       <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">

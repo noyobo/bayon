@@ -82,8 +82,8 @@ export function RepositoryChip() {
           <button
             type="button"
             className={cn(
-              'no-drag mx-1 flex h-8 items-center gap-2 rounded-md px-1.5 text-left transition-colors hover:bg-surface-raised',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+              'no-drag mx-1 flex h-8 items-center gap-2 rounded-shape px-1.5 text-left transition-colors hover:bg-surface-raised',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
               open && 'bg-surface-raised',
             )}
             disabled={!!busy || opening !== null}

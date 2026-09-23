@@ -85,8 +85,8 @@ export function LineContent({
           key={i}
           data-search-mark={m.current ? 'current' : 'match'}
           className={cn(
-            'pointer-events-none absolute rounded-sm',
-            m.current ? 'bg-primary/50 ring-1 ring-primary' : 'bg-primary/25',
+            'pointer-events-none absolute rounded-shape-sm',
+            m.current ? 'bg-accent-50 ring-1 ring-primary' : 'bg-accent-25',
           )}
           style={{ left: m.left, width: Math.max(3, m.width), top: m.top, height: m.height }}
         />

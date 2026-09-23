@@ -23,7 +23,7 @@ export const dialogScrimClass = cn(
 
 /** Header / absolute dismiss — raised plate so the X is findable. */
 const dialogCloseClass =
-  'shrink-0 rounded-md bg-surface-raised p-dialog-close text-muted transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60';
+  'shrink-0 rounded-shape bg-surface-raised p-dialog-close text-muted transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring';
 
 type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   /**

@@ -78,11 +78,11 @@ describe('workspace focus ownership', () => {
 
     expect(palette).toContain('bg-transparent pl-3');
     expect(conflict).toContain('bg-transparent px-1 py-0');
-    expect(details).toContain('break-words rounded-md px-2.5 py-2');
+    expect(details).toContain('break-words rounded-shape px-2.5 py-2');
     expect(terminal).toContain('terminal-host h-full min-h-0 p-1.5');
-    expect(dialog).toContain('rounded-md bg-surface-raised p-dialog-close text-muted');
+    expect(dialog).toContain('rounded-shape bg-surface-raised p-dialog-close text-muted');
     expect(misc).toContain('focus-visible:ring-1 focus-visible:ring-inset');
-    expect(tabs).toContain('items-center gap-1.5 rounded-md px-1 focus-visible:outline-none');
+    expect(tabs).toContain('items-center gap-1.5 rounded-shape px-1 focus-visible:outline-none');
   });
 
   it('does not draw inset frames over inline link text', () => {

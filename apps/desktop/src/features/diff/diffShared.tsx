@@ -163,7 +163,7 @@ export function CodeLine({
       return segmentsToHtml(
         segs,
         language,
-        side === 'old' ? 'bg-diff-word-del rounded-sm' : 'bg-diff-word-add rounded-sm',
+        side === 'old' ? 'bg-diff-word-del rounded-shape-sm' : 'bg-diff-word-add rounded-shape-sm',
         inComment,
       );
     }

@@ -1,0 +1,47 @@
+/* Menu plate and item. Lengths stay on :root. .light replaces colors. */
+
+:root {
+  --menu-radius: 0.5rem;
+  --menu-item-radius: 0.375rem;
+  --menu-pad: 0.25rem;
+  --menu-item-pad-x: 0.5rem;
+  --menu-item-pad-y: 0.375rem;
+  --menu-item-gap: 0.5rem;
+  --menu-font: 0.875rem;
+
+  --menu-bg: 220 26% 16%;
+  --menu-border: 218 20% 22%;
+  --menu-item-bg: transparent;
+  --menu-item-bg-hover: hsl(32 93% 50% / 0.5);
+  --menu-item-bg-active: hsl(32 93% 50% / 0.5);
+  --menu-item-bg-checked: transparent;
+  --menu-item-bg-disabled: transparent;
+  --menu-item-fg: 216 20% 92%;
+  --menu-item-fg-hover: 0 0% 8%;
+  --menu-item-fg-active: 0 0% 8%;
+  --menu-item-fg-checked: 216 20% 92%;
+  --menu-item-fg-disabled: 218 12% 62%;
+  --menu-separator: 219 24% 17%;
+  --menu-label: 219 10% 44%;
+  --menu-glass: hsl(221 39% 11% / 0.72);
+  --menu-glass-border: hsl(216 20% 92% / 0.1);
+
+  /* Right-click plate only. Higher is more frosted. Dropdown and select stay opaque. */
+  --popup-blur: 12px;
+}
+
+.light {
+  --menu-bg: 0 0% 100%;
+  --menu-border: 218 18% 86%;
+  --menu-item-bg-hover: hsl(32 93% 44% / 0.5);
+  --menu-item-bg-active: hsl(32 93% 44% / 0.5);
+  --menu-item-fg: 221 39% 14%;
+  --menu-item-fg-hover: 0 0% 100%;
+  --menu-item-fg-active: 0 0% 100%;
+  --menu-item-fg-checked: 221 39% 14%;
+  --menu-item-fg-disabled: 218 12% 40%;
+  --menu-separator: 219 20% 91%;
+  --menu-label: 219 10% 58%;
+  --menu-glass: hsl(0 0% 100% / 0.72);
+  --menu-glass-border: hsl(221 39% 14% / 0.1);
+}

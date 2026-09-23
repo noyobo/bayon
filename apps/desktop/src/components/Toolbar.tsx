@@ -251,9 +251,9 @@ function StateActions({ onRefresh }: { onRefresh: () => Promise<void> }) {
           <button
             type="button"
             className={cn(
-              'flex items-center gap-1 rounded-md border border-danger/40 bg-danger/10 px-2 py-1',
-              'font-mono text-[11px] text-danger hover:bg-danger/20',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger/60',
+              'flex items-center gap-1 rounded-shape border border-danger-40 bg-danger-10 px-2 py-1',
+              'font-mono text-[11px] text-danger hover:bg-danger-20',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger-60',
             )}
             aria-label={`${state} in progress — actions`}
           >

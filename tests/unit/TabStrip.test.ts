@@ -171,7 +171,7 @@ describe('TabStrip types', () => {
 
 describe('TabStrip layout contract', () => {
   it('active tab uses the theme color as background and bolder ink', () => {
-    expect(tabStripSrc).toContain('bg-primary/15 text-primary');
+    expect(tabStripSrc).toContain('bg-tab-active text-tab-active-fg');
     expect(tabStripSrc).toContain("active && 'font-semibold'");
   });
 

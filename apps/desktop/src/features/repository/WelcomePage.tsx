@@ -151,9 +151,9 @@ export function WelcomePage() {
         <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             onClick={browse}
-            className="group flex items-center gap-4 rounded-lg border border-border bg-surface p-4 text-left shadow-soft transition-colors hover:border-primary/50 hover:bg-surface-raised"
+            className="group flex items-center gap-4 rounded-shape-lg border border-border bg-surface p-4 text-left shadow-soft transition-colors hover:border-accent-50 hover:bg-surface-raised"
           >
-            <span className="rounded-lg bg-primary/15 p-2.5 text-primary">
+            <span className="rounded-shape-lg bg-plate p-2.5 text-primary">
               <FolderOpen className="size-5" />
             </span>
             <span>
@@ -163,9 +163,9 @@ export function WelcomePage() {
           </button>
           <button
             onClick={() => openDialog('clone')}
-            className="group flex items-center gap-4 rounded-lg border border-border bg-surface p-4 text-left shadow-soft transition-colors hover:border-primary/50 hover:bg-surface-raised"
+            className="group flex items-center gap-4 rounded-shape-lg border border-border bg-surface p-4 text-left shadow-soft transition-colors hover:border-accent-50 hover:bg-surface-raised"
           >
-            <span className="rounded-lg bg-info/15 p-2.5 text-info">
+            <span className="rounded-shape-lg bg-info-wash p-2.5 text-info">
               <FolderGit2 className="size-5" />
             </span>
             <span>
@@ -175,7 +175,7 @@ export function WelcomePage() {
           </button>
         </div>
 
-        <div className="rounded-lg border border-border bg-surface shadow-soft">
+        <div className="rounded-shape-lg border border-border bg-surface shadow-soft">
           <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-3">
             <Clock className="size-4 text-muted" />
             <span className="text-sm font-medium">Recent repositories</span>
@@ -226,9 +226,9 @@ export function WelcomePage() {
                     data-path={repo.path}
                     aria-current={active || undefined}
                     className={cn(
-                      'group flex items-center gap-3 rounded-md px-2.5 py-2 transition-colors',
-                      gone ? 'cursor-default' : 'cursor-pointer hover:bg-surface-raised',
-                      active && 'bg-surface-raised ring-1 ring-inset ring-primary/40',
+                      'group flex items-center gap-3 rounded-shape px-2.5 py-2 transition-colors',
+                      gone ? 'cursor-default' : 'cursor-pointer hover:bg-list-hover',
+                      active && 'bg-surface-raised ring-1 ring-inset ring-focus-soft',
                     )}
                     {...itemProps}
                     onClick={() => void openRepository(repo.path)}
@@ -268,7 +268,7 @@ export function WelcomePage() {
                     )}
                     <button
                       type="button"
-                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted opacity-0 hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 group-hover:opacity-100"
+                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-shape text-muted opacity-0 hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-soft group-hover:opacity-100"
                       aria-label={`${repo.name} actions`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -291,7 +291,7 @@ export function WelcomePage() {
           <span aria-hidden>·</span>
           <button
             type="button"
-            className="rounded px-1 py-0.5 hover:text-foreground hover:underline"
+            className="rounded-shape-sm px-1 py-0.5 hover:text-foreground hover:underline"
             onClick={() =>
               void import('@/features/updater/check').then(({ checkForUpdates }) =>
                 checkForUpdates({ silent: false }),

@@ -122,13 +122,13 @@ describe('contentInsetFor (Cursor wrap)', () => {
     expect(row).toContain('Y0 = -1');
     expect(row).toContain('<Avatar');
     expect(row).toContain("graphAuthorMode) === 'avatar'");
-    expect(row).toContain("'bg-primary/10'");
-    expect(row).toContain('hover:bg-surface-raised');
+    expect(row).toContain("'bg-list-selected'");
+    expect(row).toContain('hover:bg-list-hover');
   });
 
   it('paints end-of-row ref chips in their lane color', () => {
     expect(laneColor(3)).toBe('hsl(var(--graph-3))');
-    expect(laneColor(13, 0.15)).toBe('hsl(var(--graph-3) / 0.15)');
+    expect(laneColor(39, 0.15)).toBe('hsl(var(--graph-3) / 0.15)');
     const row = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
       'utf8',

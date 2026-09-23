@@ -10,7 +10,7 @@ export const FILE_ROW_STRIDE = FILE_ROW_HEIGHT;
 
 export const fileRowAdjacentClass = 'file-list-row';
 
-export const fileRowClass = `${fileRowAdjacentClass} group relative flex h-7 w-full min-w-0 shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs outline-none`;
+export const fileRowClass = `${fileRowAdjacentClass} group relative flex h-[var(--list-height)] w-full min-w-0 shrink-0 cursor-pointer items-center gap-[var(--list-gap)] overflow-hidden rounded-list px-[var(--list-pad-x)] text-[length:var(--list-font)] outline-none`;
 
 /** Label inside the overlay — Delete / Resolve. Uses compactDangerActionClass hover plate. */
 export const fileRowActionClass = cn(
@@ -67,7 +67,7 @@ export function FileListRow({
           />
           <span
             aria-hidden
-            className="absolute inset-y-0 -left-12 right-0 bg-gradient-to-l from-primary/10 from-[40%] to-transparent opacity-0 group-data-[selected-file-row]:opacity-100"
+            className="absolute inset-y-0 -left-12 right-0 bg-gradient-to-l from-list-selected from-[40%] to-transparent opacity-0 group-data-[selected-file-row]:opacity-100"
           />
           <span className="relative">
             {actionHint ? <Hint label={actionHint}>{action}</Hint> : action}

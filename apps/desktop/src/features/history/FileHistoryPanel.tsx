@@ -291,8 +291,8 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                       className={cn(
                         'group flex w-full cursor-pointer items-start gap-2.5 border-b border-border-subtle px-3 py-2.5 text-left',
                         selected === commit.oid
-                          ? 'border-l-2 border-l-primary bg-surface-raised'
-                          : 'border-l-2 border-l-transparent hover:bg-surface-raised',
+                          ? 'border-l-2 border-l-primary bg-list-solid'
+                          : 'border-l-2 border-l-transparent hover:bg-list-hover',
                       )}
                       onClick={() => setSelected(commit.oid)}
                       onDoubleClick={() => openCommit(commit)}

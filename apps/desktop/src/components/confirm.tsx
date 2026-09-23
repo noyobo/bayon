@@ -35,7 +35,7 @@ function PathBlock({ path }: { path: string }) {
   const segments = path.split('/');
   const name = segments.pop() ?? path;
   return (
-    <p className="mt-1 max-h-32 select-text overflow-y-auto rounded-md border border-border-subtle bg-surface-raised px-2 py-1.5 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">
+    <p className="mt-1 max-h-32 select-text overflow-y-auto rounded-shape border border-border-subtle bg-surface-raised px-2 py-1.5 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">
       {segments.map((segment, index) => (
         <span key={index} className="text-muted">
           {segment}/<wbr />
@@ -56,7 +56,7 @@ function listItemMeta(item: ConfirmListItem): string | undefined {
 
 function ConfirmList({ items }: { items: ConfirmListItem[] }) {
   return (
-    <ul className="mt-2 max-h-48 select-text overflow-y-auto rounded-md border border-border-subtle bg-surface-raised py-1">
+    <ul className="mt-2 max-h-48 select-text overflow-y-auto rounded-shape border border-border-subtle bg-surface-raised py-1">
       {items.map((item) => {
         const name = listItemName(item);
         const meta = listItemMeta(item);

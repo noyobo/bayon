@@ -1,0 +1,7 @@
+/* Opacities that are not the disabled control. Disabled stays --control-disabled-opacity. */
+
+:root {
+  --opacity-quiet: 0.4;
+  --opacity-dim: 0.5;
+  --opacity-soft: 0.8;
+}

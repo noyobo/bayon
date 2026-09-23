@@ -16,8 +16,8 @@ export function RepoMark({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center rounded-md font-semibold leading-none tracking-tight text-white',
-        faded && 'opacity-40',
+        'inline-flex shrink-0 select-none items-center justify-center rounded-shape font-semibold leading-none tracking-tight text-white',
+        faded && 'opacity-quiet',
         className,
       )}
       style={{

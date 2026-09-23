@@ -519,10 +519,10 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).toContain('rangeSelectOnChain');
     expect(graph).toContain('reorderSelectionSnapshot');
     expect(row).toContain('reorderLocked');
-    expect(row).toContain('cursor-default opacity-40');
+    expect(row).toContain('cursor-default opacity-quiet');
     expect(row).toContain('aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}');
     expect(row).toContain('onReorderPointerDown');
-    expect(row).toContain('hover:bg-surface-raised');
+    expect(row).toContain('hover:bg-list-hover');
     expect(row).toContain('SeparatorHorizontal');
     expect(graph).toContain("addEventListener('contextmenu', onCancel, true)");
     expect(graph).toContain('if (ev.button !== 2) return');
@@ -555,7 +555,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('<FileStatusGroups');
     expect(src).toContain('headerClassName="top-0"');
     expect(src).toContain('data-focus-ring');
-    expect(src).toContain('focus-visible:ring-primary/60');
+    expect(src).toContain('focus-visible:ring-focus-ring');
     expect(src).not.toContain('peer-focus-visible');
     expect(src).not.toContain('Show full message');
     expect(src).toContain(
@@ -581,7 +581,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     );
     expect(header).toContain("pane: 'sticky top-0 z-20");
     expect(header).toContain("group: 'sticky top-9 z-10");
-    expect(header).toContain("stickyGlassClass = 'bg-glass/95 backdrop-blur-sm'");
+    expect(header).toContain("stickyGlassClass = 'bg-chrome-glass-95 backdrop-blur-sticky'");
     expect(header).toContain("return hasGroups ? 'scroll-pt-16' : 'scroll-pt-9'");
 
     const working = fs.readFileSync(
@@ -772,9 +772,7 @@ describe('Accessibility - SplitButton', () => {
     expect(source).toContain('rounded-r-none');
     expect(source).toContain('rounded-l-none');
     expect(source).toContain('group/split');
-    expect(source).toContain(
-      'group-hover/split:[&:not(:hover)]:bg-[hsl(var(--foreground)/calc(var(--control-hover-a)*0.6))]',
-    );
+    expect(source).toContain('group-hover/split:[&:not(:hover)]:bg-button-ghost-peer');
   });
 });
 

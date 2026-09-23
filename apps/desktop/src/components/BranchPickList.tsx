@@ -22,7 +22,7 @@ export function BranchPickList({
         item.disabled ? (
           <label
             key={item.name}
-            className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-muted"
+            className="flex items-center gap-2 rounded-shape px-1.5 py-1 text-sm text-muted"
           >
             <Checkbox checked={false} disabled aria-label={`${item.name} kept`} />
             <span className="min-w-0 flex-1 truncate font-mono text-xs">{item.name}</span>
@@ -31,7 +31,7 @@ export function BranchPickList({
         ) : (
           <label
             key={item.name}
-            className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-surface-raised"
+            className="flex cursor-pointer items-center gap-2 rounded-shape px-1.5 py-1 text-sm hover:bg-surface-raised"
           >
             <Checkbox
               checked={picked.has(item.name)}

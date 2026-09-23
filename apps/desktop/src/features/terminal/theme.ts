@@ -72,12 +72,12 @@ export function terminalThemeFromTokens(): ITheme {
   const muted = token('--muted-foreground') ?? foreground;
   const faint = token('--faint-foreground') ?? muted;
   const raised = token('--surface-raised') ?? surface;
-  const danger = token('--danger') ?? { h: 0, s: 84, l: 60 };
-  const success = token('--success') ?? { h: 142, s: 71, l: 45 };
-  const info = token('--info') ?? { h: 199, s: 89, l: 48 };
-  const yellow = token('--graph-6') ?? { h: 43, s: 96, l: 56 };
-  const magenta = token('--graph-7') ?? { h: 292, s: 84, l: 61 };
-  const cyan = token('--graph-5') ?? { h: 174, s: 62, l: 47 };
+  const danger = token('--status-error') ?? { h: 0, s: 84, l: 60 };
+  const success = token('--status-success') ?? { h: 142, s: 71, l: 45 };
+  const info = token('--status-info') ?? { h: 199, s: 89, l: 48 };
+  const yellow = token('--graph-5') ?? { h: 50, s: 72, l: 52 };
+  const magenta = token('--graph-30') ?? { h: 300, s: 72, l: 52 };
+  const cyan = token('--graph-18') ?? { h: 180, s: 72, l: 52 };
   const brightStep = dark ? 10 : -8;
 
   return {

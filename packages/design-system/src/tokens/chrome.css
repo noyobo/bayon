@@ -1,0 +1,42 @@
+/*
+ * Chrome washes and the small control shadow. Full colors, so components
+ * never write bg-surface/40 or bg-glass/95. .light replaces the paints.
+ */
+
+:root {
+  --shadow-raised: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --blur-sticky: 4px;
+  --blur-veil: 1px;
+
+  --chrome-surface-40: hsl(221 39% 11% / 0.4);
+  --chrome-surface-80: hsl(221 39% 11% / 0.8);
+  --chrome-surface-raised-80: hsl(220 28% 14% / 0.8);
+  --chrome-surface-overlay-90: hsl(220 26% 16% / 0.9);
+  --chrome-glass-95: hsl(221 39% 11% / 0.95);
+  --chrome-background-95: hsl(221 39% 6% / 0.95);
+  --chrome-foreground-5: hsl(216 20% 92% / 0.05);
+  --chrome-foreground-15: hsl(216 20% 92% / 0.15);
+  --chrome-foreground-28: hsl(216 20% 92% / 0.28);
+  --chrome-foreground-70: hsl(216 20% 92% / 0.7);
+  --chrome-foreground-90: hsl(216 20% 92% / 0.9);
+  --chrome-muted-55: hsl(218 12% 62% / 0.55);
+  --chrome-faint-40: hsl(219 10% 44% / 0.4);
+  --chrome-black-20: hsl(0 0% 0% / 0.2);
+}
+
+.light {
+  --chrome-surface-40: hsl(0 0% 100% / 0.4);
+  --chrome-surface-80: hsl(0 0% 100% / 0.8);
+  --chrome-surface-raised-80: hsl(220 20% 99% / 0.8);
+  --chrome-surface-overlay-90: hsl(0 0% 100% / 0.9);
+  --chrome-glass-95: hsl(0 0% 100% / 0.95);
+  --chrome-background-95: hsl(220 22% 94% / 0.95);
+  --chrome-foreground-5: hsl(221 39% 14% / 0.05);
+  --chrome-foreground-15: hsl(221 39% 14% / 0.15);
+  --chrome-foreground-28: hsl(221 39% 14% / 0.28);
+  --chrome-foreground-70: hsl(221 39% 14% / 0.7);
+  --chrome-foreground-90: hsl(221 39% 14% / 0.9);
+  --chrome-muted-55: hsl(218 12% 40% / 0.55);
+  --chrome-faint-40: hsl(219 10% 58% / 0.4);
+  --chrome-black-20: hsl(0 0% 0% / 0.2);
+}

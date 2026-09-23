@@ -366,8 +366,8 @@ export function CommitDetails({
           data-selected-file-row={active || undefined}
           className={cn(
             'group text-left',
-            active ? 'bg-primary/10 text-foreground' : 'hover:bg-surface-raised',
-            stash && picked.has(diff.path) && !active && 'bg-primary/5',
+            active ? 'bg-list-selected text-foreground' : 'hover:bg-list-hover',
+            stash && picked.has(diff.path) && !active && 'bg-accent-5',
           )}
           style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
           onContextMenu={(e) => {
@@ -563,14 +563,14 @@ export function CommitDetails({
             onKeyDown={onFilesKeyDown}
             onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
             className={cn(
-              'h-full rounded-md px-2 outline-none',
+              'h-full rounded-shape px-2 outline-none',
               // Group headers sit at the scroll top now (no in-scroll pane header);
               // clear them when ↑/↓ scrolls a row into view.
               grouped && 'scroll-pt-7',
             )}
           >
             {stash && !loading && !error && diffs.length > 0 && (
-              <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-md border border-border-subtle bg-surface-raised px-2 py-1 text-[11px]">
+              <div className="mb-1.5 flex min-h-7 items-center gap-2 rounded-shape border border-border-subtle bg-surface-raised px-2 py-1 text-[11px]">
                 {picked.size === 0 ? (
                   <Fragment>
                     <span className="min-w-0 flex-1 text-faint">
@@ -613,7 +613,7 @@ export function CommitDetails({
             {loading ? (
               <div className="space-y-1">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-7 animate-pulse rounded-md bg-surface-raised" />
+                  <div key={i} className="h-7 animate-pulse rounded-shape bg-surface-raised" />
                 ))}
               </div>
             ) : error ? (
@@ -701,7 +701,7 @@ export function CommitDetails({
             <Hint label="Copy full hash" triggerClassName="shrink-0">
               <button
                 type="button"
-                className="flex h-5 items-center gap-1 rounded border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
+                className="flex h-5 items-center gap-1 rounded-shape-sm border border-border bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
                 aria-label="Copy commit hash"
                 onClick={() => {
                   void copyToClipboard(commit.oid, 'Commit hash copied');
@@ -714,7 +714,7 @@ export function CommitDetails({
               <button
                 key={parent}
                 type="button"
-                className="flex h-5 shrink-0 items-center rounded border border-border-subtle bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
+                className="flex h-5 shrink-0 items-center rounded-shape-sm border border-border-subtle bg-surface px-1.5 font-mono text-[10px] text-muted hover:text-foreground"
                 onClick={() => select(parent)}
                 title="Show this commit"
               >
@@ -783,7 +783,7 @@ export function CommitDetails({
                   title={canReword ? 'Edit the commit message' : undefined}
                   onDoubleClick={openReword}
                   className={cn(
-                    'min-h-0 overflow-y-auto break-words rounded-md px-2.5 py-2 font-sans text-xs leading-5 text-muted outline-none',
+                    'min-h-0 overflow-y-auto break-words rounded-shape px-2.5 py-2 font-sans text-xs leading-5 text-muted outline-none',
                     commit.body.trim().split('\n').length > 6 ? 'flex-1' : 'shrink-0',
                     canReword && 'cursor-text',
                   )}
@@ -812,7 +812,7 @@ export function CommitDetails({
                           <Badge
                             key={tag.name}
                             tone="primary"
-                            className="max-w-full rounded px-1.5 py-0 text-[10px] font-normal leading-4"
+                            className="max-w-full rounded-shape-sm px-1.5 py-0 text-[10px] font-normal leading-4"
                           >
                             {packageTag ? (
                               <span className="break-all font-mono">
@@ -829,7 +829,7 @@ export function CommitDetails({
                     {tags.length > 3 && (
                       <button
                         type="button"
-                        className="mt-0.5 rounded text-[10px] text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                        className="mt-0.5 rounded-shape-sm text-[10px] text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                         aria-expanded={tagsExpanded}
                         onClick={() => setTagsExpanded((expanded) => !expanded)}
                       >

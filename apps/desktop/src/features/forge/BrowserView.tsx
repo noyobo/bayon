@@ -212,7 +212,7 @@ export function BrowserView({ target }: { target: BrowserViewTarget }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6">
           <AlertTriangle className="size-5 text-danger" aria-hidden />
           <p className="text-sm font-medium text-foreground">Could not open Browser view</p>
-          <div className="flex w-full max-w-lg items-start gap-2 rounded-md border border-border-subtle bg-surface-raised px-3 py-2">
+          <div className="flex w-full max-w-lg items-start gap-2 rounded-shape border border-border-subtle bg-surface-raised px-3 py-2">
             <pre className="min-w-0 flex-1 select-text whitespace-pre-wrap font-mono text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
               {error}
             </pre>

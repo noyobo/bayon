@@ -85,7 +85,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             onKeyDown?.(e);
           }}
           className={cn(
-            'h-7 border-border bg-surface pl-8 text-xs shadow-sm',
+            'h-7 border-field-border bg-field-bg pl-8 text-xs shadow-raised',
             value && 'pr-7',
             inputClassName,
           )}

@@ -6,21 +6,22 @@ import { cn } from '../lib/cn';
  * Ghost icon toolbar selected/on — primary ink only (no fill plate).
  * Prefer `ToggleButton` over applying this by hand.
  */
-export const iconToggleOnClass = 'text-primary hover:text-primary';
+export const iconToggleOnClass =
+  'bg-button-toggle-checked text-button-toggle hover:text-button-toggle';
 
 /**
  * Compact inline text action (hunk header, dense chrome).
  * Always a hover plate — never ink-only.
  */
 export const compactActionClass =
-  'inline-flex shrink-0 items-center rounded px-1 transition-colors hover:bg-surface-raised hover:text-foreground';
+  'inline-flex shrink-0 items-center rounded-shape-sm px-1 transition-colors hover:bg-button-compact hover:text-button-compact-fg active:bg-button-compact';
 
 /**
  * Destructive compact text action (file-row Delete / Resolve overlay).
  * Always a hover plate — never ink-only.
  */
 export const compactDangerActionClass =
-  'rounded px-1 text-[11px] text-danger transition-colors hover:bg-danger/15';
+  'rounded-shape-sm px-1 text-[11px] text-danger transition-colors hover:bg-button-compact-danger active:bg-button-compact-danger';
 
 /**
  * Equal-weight option cards inside DialogBody (branch switch, etc.).
@@ -40,30 +41,35 @@ export const choiceCardClass = 'h-auto justify-start whitespace-normal p-3 text-
  * destructive path (e.g. “also delete remote”) beside a solid danger confirm.
  */
 const buttonVariants = cva(
-  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex select-none items-center justify-center gap-[var(--button-gap)] whitespace-nowrap rounded-button text-[length:var(--button-font)] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-disabled [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         // primary
-        default: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
-        primary: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
+        default:
+          'border-0 bg-button-primary text-button-primary-fg shadow-raised hover:bg-button-primary-hover active:bg-button-primary-hover disabled:bg-button-primary',
+        primary:
+          'border-0 bg-button-primary text-button-primary-fg shadow-raised hover:bg-button-primary-hover active:bg-button-primary-hover disabled:bg-button-primary',
         // secondary (辅)
         secondary:
-          'bg-surface-raised text-foreground border border-border hover:bg-surface-overlay',
+          'border-button border-button-secondary-border bg-button-secondary text-button-secondary-fg hover:border-[hsl(var(--button-secondary-border-hover))] hover:bg-button-secondary-hover active:bg-button-secondary-hover disabled:bg-button-secondary',
         // tertiary (次)
-        ghost: 'text-muted hover:bg-control-hover hover:text-foreground active:bg-control-active',
+        ghost:
+          'border-0 text-button-ghost hover:bg-button-ghost-hover hover:text-button-ghost-fg-hover active:bg-button-ghost-active disabled:bg-transparent',
         tertiary:
-          'text-muted hover:bg-control-hover hover:text-foreground active:bg-control-active',
+          'border-0 text-button-ghost hover:bg-button-ghost-hover hover:text-button-ghost-fg-hover active:bg-button-ghost-active disabled:bg-transparent',
         // destructive
-        danger: 'bg-danger text-danger-foreground hover:bg-danger/90',
-        destructive: 'bg-danger text-danger-foreground hover:bg-danger/90',
+        danger:
+          'border-0 bg-button-danger text-button-danger-fg hover:bg-button-danger-hover active:bg-button-danger-hover disabled:bg-button-danger',
+        destructive:
+          'border-0 bg-button-danger text-button-danger-fg hover:bg-button-danger-hover active:bg-button-danger-hover disabled:bg-button-danger',
       },
       size: {
-        default: 'h-8 px-3',
-        sm: 'h-7 rounded-md px-2 text-xs',
-        lg: 'h-10 rounded-lg px-4',
-        icon: 'h-8 w-8',
-        'icon-sm': 'h-7 w-7',
+        default: 'h-[var(--button-height)] px-[var(--button-pad-x)]',
+        sm: 'h-[var(--button-height-sm)] px-[var(--button-pad-x-sm)] text-[length:var(--button-font-sm)]',
+        lg: 'h-[var(--button-height-lg)] rounded-[var(--button-radius-lg)] px-[var(--button-pad-x-lg)]',
+        icon: 'h-[var(--button-height)] w-[var(--button-height)]',
+        'icon-sm': 'h-[var(--button-height-sm)] w-[var(--button-height-sm)]',
         'icon-xs': 'h-6 w-6',
       },
     },

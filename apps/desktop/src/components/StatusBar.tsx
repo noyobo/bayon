@@ -106,7 +106,7 @@ export function StatusBar() {
       <span className="flex min-w-0 items-center overflow-hidden">
         <button
           type="button"
-          className="flex min-w-0 max-w-56 items-center gap-1.5 rounded px-1 hover:bg-surface-raised hover:text-foreground"
+          className="flex min-w-0 max-w-56 items-center gap-1.5 rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
           aria-label="Switch branch"
           data-testid="status-bar-branch"
           onClick={() => useUi.getState().setBranchSwitcherOpen(true)}
@@ -129,10 +129,10 @@ export function StatusBar() {
             <button
               type="button"
               className={cn(
-                'flex shrink-0 items-center gap-0.5 rounded px-1',
+                'flex shrink-0 items-center gap-0.5 rounded-shape-sm px-1',
                 unpublished
                   ? 'text-primary disabled:opacity-100'
-                  : 'hover:bg-surface-raised hover:text-foreground disabled:opacity-50',
+                  : 'hover:bg-surface-raised hover:text-foreground disabled:opacity-disabled',
               )}
               disabled={unpublished || !remotes.length || !!busy}
               aria-label={
@@ -174,7 +174,7 @@ export function StatusBar() {
           >
             <button
               type="button"
-              className="flex shrink-0 select-none items-center rounded px-1 hover:bg-surface-raised hover:text-foreground"
+              className="flex shrink-0 select-none items-center rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
               aria-label={
                 fetchPeriod
                   ? `Fetched ${timeAgo(lastFetchedAt)}. ${fetchPeriod}`
@@ -231,7 +231,7 @@ export function StatusBar() {
         >
           <button
             type="button"
-            className="flex select-none items-center gap-1 rounded px-1 hover:bg-surface-raised hover:text-foreground"
+            className="flex select-none items-center gap-1 rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
             onClick={() =>
               createInApp ? openDialog('createPullRequest') : void openExternal(prUrl)
             }
@@ -247,7 +247,7 @@ export function StatusBar() {
       <Hint triggerClassName="shrink-0" label="Reset layout">
         <button
           type="button"
-          className="flex size-5 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground"
+          className="flex size-5 select-none items-center justify-center rounded-shape-sm hover:bg-surface-raised hover:text-foreground"
           aria-label="Reset layout"
           onClick={() => resetWorkspaceLayout()}
         >
@@ -262,7 +262,7 @@ export function StatusBar() {
         >
           <button
             type="button"
-            className="flex select-none items-center gap-1.5 rounded px-1 hover:bg-surface-raised hover:text-foreground"
+            className="flex select-none items-center gap-1.5 rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
             aria-label={
               aiReachable === 'ok'
                 ? `AI reachable${aiLastUsedAt ? `, last used ${timeAgo(aiLastUsedAt)}` : ''}`
@@ -274,7 +274,7 @@ export function StatusBar() {
           >
             <span
               className={cn(
-                'size-1.5 shrink-0 rounded-full',
+                'size-1.5 shrink-0 rounded-pill',
                 aiReachable === 'ok' && 'bg-success',
                 aiReachable === 'fail' && 'bg-danger',
                 aiReachable === 'unknown' && 'bg-border',
@@ -294,7 +294,7 @@ export function StatusBar() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex shrink-0 select-none items-center gap-1 rounded px-1 hover:bg-surface-raised hover:text-foreground"
+            className="flex shrink-0 select-none items-center gap-1 rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
             aria-label="UI zoom"
           >
             <ZoomIn className="size-3" />
@@ -313,7 +313,7 @@ export function StatusBar() {
       <Hint label="Check for updates" triggerClassName="shrink-0 max-[720px]:hidden">
         <button
           type="button"
-          className="select-none rounded px-1 hover:bg-surface-raised hover:text-foreground"
+          className="select-none rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
           onClick={() => {
             toast.loading('Checking for updates…', { id: 'updater' });
             void import('@/features/updater/check')
@@ -334,7 +334,7 @@ export function StatusBar() {
       >
         <button
           type="button"
-          className="flex size-5 shrink-0 select-none items-center justify-center rounded hover:bg-surface-raised hover:text-foreground"
+          className="flex size-5 shrink-0 select-none items-center justify-center rounded-shape-sm hover:bg-surface-raised hover:text-foreground"
           aria-label="Settings"
           onClick={() => openDialog('settings')}
         >

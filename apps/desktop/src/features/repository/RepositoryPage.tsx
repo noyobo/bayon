@@ -63,7 +63,7 @@ function RepoLoadingOverlay() {
   if (!visible) return null;
   const name = opening ? basename(opening) : repoName;
   return (
-    <div className="animate-fade-in absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-background/95 backdrop-blur-sm">
+    <div className="animate-fade-in absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-chrome-background-95 backdrop-blur-sticky">
       <Spinner className="size-5" />
       {name && <span className="max-w-md truncate text-sm text-muted">Opening {name}…</span>}
     </div>

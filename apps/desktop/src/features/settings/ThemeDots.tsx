@@ -36,21 +36,22 @@ export function ThemeDots() {
               aria-label={`Theme: ${pair.label}`}
               onClick={() => setThemePair(pair.id)}
               className={cn(
-                'group flex flex-col items-center gap-1.5 rounded-md outline-none',
-                'focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                'group flex flex-col items-center gap-1.5 rounded-shape outline-none',
+                'focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               )}
             >
               <span
                 className={cn(
-                  'relative flex size-9 items-center justify-center rounded-full transition-transform group-hover:scale-110',
-                  selected && 'ring-2 ring-foreground/70 ring-offset-2 ring-offset-background',
+                  'relative flex size-9 items-center justify-center rounded-pill transition-transform group-hover:scale-110',
+                  selected &&
+                    'ring-2 ring-chrome-foreground-70 ring-offset-2 ring-offset-background',
                 )}
                 style={{
                   background: `linear-gradient(135deg, ${light.swatch.bg} 50%, ${dark.swatch.bg} 50%)`,
                 }}
               >
                 <span
-                  className="absolute inset-[5px] rounded-full"
+                  className="absolute inset-[5px] rounded-pill"
                   style={{
                     background: `linear-gradient(135deg, ${light.swatch.island} 50%, ${dark.swatch.island} 50%)`,
                   }}
@@ -59,7 +60,7 @@ export function ThemeDots() {
                   {dark.swatch.dots.map((dot) => (
                     <span
                       key={dot}
-                      className="size-1 rounded-full ring-1 ring-black/20"
+                      className="size-1 rounded-pill ring-1 ring-chrome-black-20"
                       style={{ backgroundColor: dot }}
                     />
                   ))}
@@ -85,8 +86,8 @@ export function ThemeDots() {
           aria-label="Light or dark"
           aria-disabled={followSystem || undefined}
           className={cn(
-            'inline-flex rounded-md border border-border bg-surface-raised p-0.5',
-            followSystem && 'pointer-events-none opacity-50',
+            'inline-flex rounded-shape border border-border bg-surface-raised p-0.5',
+            followSystem && 'pointer-events-none opacity-dim',
           )}
         >
           <button
@@ -96,9 +97,9 @@ export function ThemeDots() {
             aria-label="Light"
             onClick={() => activePair && setTheme(activePair.light)}
             className={cn(
-              'inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors',
+              'inline-flex items-center gap-1 rounded-shape-sm px-2 py-1 text-[11px] transition-colors',
               activeMeta?.base === 'light'
-                ? 'bg-surface text-foreground shadow-sm'
+                ? 'bg-surface text-foreground shadow-raised'
                 : 'text-muted hover:text-foreground',
             )}
           >
@@ -112,9 +113,9 @@ export function ThemeDots() {
             aria-label="Dark"
             onClick={() => activePair && setTheme(activePair.dark)}
             className={cn(
-              'inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors',
+              'inline-flex items-center gap-1 rounded-shape-sm px-2 py-1 text-[11px] transition-colors',
               activeMeta?.base === 'dark'
-                ? 'bg-surface text-foreground shadow-sm'
+                ? 'bg-surface text-foreground shadow-raised'
                 : 'text-muted hover:text-foreground',
             )}
           >

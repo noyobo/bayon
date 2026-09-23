@@ -11,7 +11,7 @@ describe('overlayTint', () => {
     const on = overlayTint(true);
     expect(on).toContain('before:absolute');
     expect(on).toContain('before:inset-0');
-    expect(on).toContain('before:bg-primary/10');
+    expect(on).toContain('before:bg-list-selected');
     expect(on).toContain('before:border-primary');
     expect(on).not.toContain('relative');
     expect(on).not.toContain('9999px');

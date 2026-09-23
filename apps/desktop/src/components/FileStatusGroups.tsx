@@ -48,12 +48,12 @@ export function FileStatusGroups<T>({
       <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
         <StickyListHeader
           level="group"
-          className={cn(headerClassName, selectedPath && 'bg-primary/10')}
+          className={cn(headerClassName, selectedPath && 'bg-list-selected')}
         >
           <button
             type="button"
             aria-expanded={!closed}
-            className="flex w-full min-w-0 items-center gap-1 bg-transparent p-0 text-left font-[inherit] text-[inherit] uppercase tracking-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-primary/60"
+            className="flex w-full min-w-0 items-center gap-1 bg-transparent p-0 text-left font-[inherit] text-[inherit] uppercase tracking-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-focus-ring"
             onClick={() => onToggle(group.status)}
             onKeyDown={(e) => {
               // The file list treats Enter/Space as open or stage. Don't let that

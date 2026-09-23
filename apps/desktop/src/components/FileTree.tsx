@@ -81,14 +81,14 @@ function TreeLevel<T>({
       {folder.folders.map((child) => (
         <div key={child.path} className={fileRowAdjacentClass}>
           <div
-            className={cn(fileRowClass, 'w-full text-muted hover:bg-surface-raised')}
+            className={cn(fileRowClass, 'w-full text-muted hover:bg-list-hover')}
             style={{ paddingLeft: 8 + depth * 14 }}
           >
             {renderFolderLeading?.(child)}
             <button
               type="button"
               aria-label={`${collapsed.has(child.path) ? 'Expand' : 'Collapse'} ${child.path}`}
-              className="flex min-w-0 flex-1 items-center gap-1.5 rounded outline-none focus-visible:bg-primary/15 focus-visible:ring-0"
+              className="flex min-w-0 flex-1 items-center gap-1.5 rounded-shape-sm outline-none focus-visible:bg-plate focus-visible:ring-0"
               onClick={() => onToggle(child.path)}
             >
               <ChevronRight

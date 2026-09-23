@@ -15,18 +15,18 @@ describe('editable focus interface', () => {
     );
 
     expect(html).not.toContain('data-island');
-    expect(html).toContain('focus-within:border-primary/80');
-    expect(html).toContain('focus-within:ring-primary/15');
+    expect(html).toContain('focus-within:border-field-focus-border');
+    expect(html).toContain('focus-within:ring-field-focus');
   });
 
   it('draws focus frames on standalone fields', () => {
     const input = renderToStaticMarkup(createElement(Input, { 'aria-label': 'Name' }));
     const textarea = renderToStaticMarkup(createElement(Textarea, { 'aria-label': 'Description' }));
 
-    expect(input).toContain('focus-visible:border-primary/80');
-    expect(textarea).toContain('focus-visible:border-primary/80');
-    expect(input).toContain('focus-visible:ring-4');
-    expect(input).toContain('focus-visible:ring-primary/15');
+    expect(input).toContain('focus-visible:border-field-focus-border');
+    expect(textarea).toContain('focus-visible:border-field-focus-border');
+    expect(input).toContain('focus-visible:ring-[length:var(--focus-ring-width)]');
+    expect(input).toContain('focus-visible:ring-field-focus');
   });
 
   it('keeps SearchInput as one native field focus target', () => {
@@ -38,6 +38,6 @@ describe('editable focus interface', () => {
     );
 
     expect(html).not.toContain('data-island');
-    expect(html).toContain('focus-visible:ring-primary/15');
+    expect(html).toContain('focus-visible:ring-field-focus');
   });
 });

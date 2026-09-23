@@ -890,8 +890,8 @@ export function ConflictResolver({
   const renderDeletedRow = (index: number, side: Side | null) => (
     <div
       className={cn(
-        'group relative flex cursor-text items-start gap-2 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-primary/40',
-        side === 'current' ? 'bg-info/5' : side === 'incoming' ? 'bg-success/5' : 'bg-primary/5',
+        'group relative flex cursor-text items-start gap-2 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-focus-soft',
+        side === 'current' ? 'bg-info-5' : side === 'incoming' ? 'bg-success-5' : 'bg-accent-5',
       )}
       onMouseDown={(e) => {
         e.preventDefault();
@@ -907,7 +907,7 @@ export function ConflictResolver({
         <span className="flex w-4 shrink-0 justify-center pt-1.5">
           <span
             className={cn(
-              'h-2.5 w-0.5 rounded-full',
+              'h-2.5 w-0.5 rounded-pill',
               side === 'current' ? 'bg-info' : 'bg-success',
             )}
           />
@@ -930,7 +930,7 @@ export function ConflictResolver({
             <div key={li} className="flex items-start gap-2">
               <LineNo n={start + li} />
               <span className="flex w-4 shrink-0 justify-center pt-1.5">
-                <span className="h-2.5 w-0.5 rounded-full bg-primary" />
+                <span className="h-2.5 w-0.5 rounded-pill bg-primary" />
               </span>
             </div>
           ))}
@@ -971,7 +971,7 @@ export function ConflictResolver({
           aria-label="Hand-edited result for this conflict"
           className={cn(
             'ml-2 min-w-0 flex-1 resize-none overflow-hidden bg-transparent px-1 py-0 font-mono text-xs leading-5 text-foreground',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+            'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
           )}
         />
       </div>
@@ -987,7 +987,7 @@ export function ConflictResolver({
   ) => (
     <div
       data-line={lineNo - (outputStarts.get(index) ?? 1)}
-      className="flex cursor-text items-start gap-2 border-l-[length:var(--diff-border-size)] border-danger bg-danger/5 px-2 transition-colors hover:bg-danger/10"
+      className="flex cursor-text items-start gap-2 border-l-[length:var(--diff-border-size)] border-danger bg-danger-5 px-2 transition-colors hover:bg-danger-10"
       title="Unresolved conflict — click to edit the result, or pick lines above"
       onMouseDown={(e) => {
         e.preventDefault();
@@ -1001,7 +1001,7 @@ export function ConflictResolver({
         className="italic opacity-60"
       />
       {first && (
-        <span className="shrink-0 select-none whitespace-nowrap pl-3 text-[10px] font-medium leading-5 text-danger/80">
+        <span className="shrink-0 select-none whitespace-nowrap pl-3 text-[10px] font-medium leading-5 text-danger-80">
           Conflict {conflictIndices.indexOf(index) + 1} · unresolved
         </span>
       )}
@@ -1033,7 +1033,7 @@ export function ConflictResolver({
           <div className="flex items-start px-2">
             <LineNo n={row.lineNo} />
             <span className="w-4 shrink-0" />
-            <CodeText html={html} className="opacity-80" />
+            <CodeText html={html} className="opacity-soft" />
           </div>
         );
       case 'editor':
@@ -1046,7 +1046,7 @@ export function ConflictResolver({
         return (
           <div
             data-line={row.lineNo - (outputStarts.get(row.block) ?? 1)}
-            className="group relative flex cursor-text items-start gap-2 bg-primary/5 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-primary/40"
+            className="group relative flex cursor-text items-start gap-2 bg-accent-5 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-focus-soft"
             onMouseDown={(e) => {
               e.preventDefault();
               startEdit(row.block, lineFromEvent(e));
@@ -1065,8 +1065,8 @@ export function ConflictResolver({
           <div
             data-line={row.lineNo - (outputStarts.get(row.block) ?? 1)}
             className={cn(
-              'flex cursor-text items-start gap-2 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-primary/40',
-              row.side === 'current' ? 'bg-info/5' : 'bg-success/5',
+              'flex cursor-text items-start gap-2 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-focus-soft',
+              row.side === 'current' ? 'bg-info-5' : 'bg-success-5',
             )}
             onMouseDown={(e) => {
               e.preventDefault();
@@ -1077,7 +1077,7 @@ export function ConflictResolver({
             <span className="flex w-4 shrink-0 justify-center pt-1.5">
               <span
                 className={cn(
-                  'h-2.5 w-0.5 rounded-full',
+                  'h-2.5 w-0.5 rounded-pill',
                   row.side === 'current' ? 'bg-info' : 'bg-success',
                 )}
               />
@@ -1099,7 +1099,7 @@ export function ConflictResolver({
       <button
         type="button"
         className={cn(
-          'mt-1 flex size-4 shrink-0 items-center justify-center rounded transition-opacity focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-0',
+          'mt-1 flex size-4 shrink-0 items-center justify-center rounded-shape-sm transition-opacity focus-visible:bg-accent-20 focus-visible:outline-none focus-visible:ring-0',
           picked
             ? side === 'current'
               ? 'text-info'
@@ -1129,19 +1129,19 @@ export function ConflictResolver({
         aria-pressed={full}
         aria-label={`${full ? 'Remove' : 'Accept'} ${name} for this conflict`}
         className={cn(
-          'flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 text-[10px] font-medium leading-4 transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
+          'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-shape-sm border px-1.5 text-[10px] font-medium leading-4 transition-colors',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
           full
             ? blue
-              ? 'border-info bg-info/20 text-info'
-              : 'border-success bg-success/20 text-success'
+              ? 'border-info bg-info-20 text-info'
+              : 'border-success bg-success-20 text-success'
             : partial
               ? blue
-                ? 'border-info/60 text-info'
-                : 'border-success/60 text-success'
+                ? 'border-info-60 text-info'
+                : 'border-success-60 text-success'
               : blue
-                ? 'border-border-subtle text-muted hover:border-info/60 hover:text-info'
-                : 'border-border-subtle text-muted hover:border-success/60 hover:text-success',
+                ? 'border-border-subtle text-muted hover:border-info-60 hover:text-info'
+                : 'border-border-subtle text-muted hover:border-success-60 hover:text-success',
         )}
         onClick={() => void toggleBlockSide(index, side)}
       >
@@ -1175,8 +1175,8 @@ export function ConflictResolver({
     }
     const diff = wordDiff(a, b);
     return side === 'current'
-      ? segmentsToHtml(diff.old, language, 'rounded-sm bg-info/30', inComment)
-      : segmentsToHtml(diff.new, language, 'rounded-sm bg-success/30', inComment);
+      ? segmentsToHtml(diff.old, language, 'rounded-shape-sm bg-info-30', inComment)
+      : segmentsToHtml(diff.new, language, 'rounded-shape-sm bg-success-30', inComment);
   };
 
   const renderSideLine = (
@@ -1189,8 +1189,8 @@ export function ConflictResolver({
     const li = side === 'current' ? row.a : row.b;
     const paneCls =
       side === 'current'
-        ? 'border-l-[length:var(--diff-border-size)] border-r border-border-subtle border-l-info/60'
-        : 'border-l-[length:var(--diff-border-size)] border-l-success/60';
+        ? 'border-l-[length:var(--diff-border-size)] border-r border-border-subtle border-l-info-60'
+        : 'border-l-[length:var(--diff-border-size)] border-l-success-60';
     const start = paneModel.lineStart.get(index);
     const first = start ? (side === 'current' ? start.a : start.b) : null;
     if (lines.length === 0) {
@@ -1221,8 +1221,8 @@ export function ConflictResolver({
             'group/line flex cursor-pointer items-start gap-2 px-3 py-0.5 transition-colors',
             isPicked(index, side, li)
               ? side === 'current'
-                ? 'bg-info/10'
-                : 'bg-success/10'
+                ? 'bg-info-10'
+                : 'bg-success-10'
               : 'hover:bg-surface-raised',
           )}
           onClick={() => void toggleLine(index, side, li)}
@@ -1272,7 +1272,7 @@ export function ConflictResolver({
           <div
             className={cn(
               'relative border-t',
-              active ? 'border-t-primary bg-primary/10' : 'border-t-border bg-surface-raised',
+              active ? 'border-t-primary bg-list-selected' : 'border-t-border bg-surface-raised',
             )}
           >
             <div className="flex items-center gap-2 px-3 py-1.5 pr-8">
@@ -1329,7 +1329,7 @@ export function ConflictResolver({
         <div
           className={cn(
             'relative',
-            active ? 'bg-primary/[0.04]' : 'bg-surface',
+            active ? 'bg-accent-4' : 'bg-surface',
             row.last && cn('border-b', active ? 'border-b-primary' : 'border-b-border'),
           )}
         >
@@ -1366,7 +1366,7 @@ export function ConflictResolver({
               aria-current={i === activeConflict ? 'true' : undefined}
               style={{ top: `${((paneModel.blockStart.get(blockIndex) ?? 0) / rowCount) * 100}%` }}
               className={cn(
-                'absolute left-0 w-2 rounded-sm transition-all',
+                'absolute left-0 w-2 rounded-shape-sm transition-all',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 state === 'unresolved'
                   ? 'bg-danger'
@@ -1375,7 +1375,7 @@ export function ConflictResolver({
                     : 'bg-success',
                 // The one you are on grows into a bar; the rest stay quiet ticks. Height
                 // carries the state so the tick colour never has to fight a ring colour.
-                i === activeConflict ? 'h-4' : 'h-1.5 opacity-50 hover:opacity-100',
+                i === activeConflict ? 'h-4' : 'h-1.5 opacity-dim hover:opacity-100',
               )}
               onClick={() => {
                 setActiveConflict(i);
@@ -1418,7 +1418,7 @@ export function ConflictResolver({
       onKeyDown={onKeyDown}
     >
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface px-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-danger/15 text-danger">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-shape bg-danger-wash text-danger">
           <GitMerge className="size-4" />
         </span>
         <div className="min-w-0 leading-tight">
@@ -1436,10 +1436,10 @@ export function ConflictResolver({
             className="flex shrink-0 items-center gap-2"
             aria-label={`${resolvedCount} of ${total} conflicts resolved`}
           >
-            <span className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-raised">
+            <span className="h-1.5 w-28 overflow-hidden rounded-pill bg-surface-raised">
               <span
                 className={cn(
-                  'block h-full rounded-full transition-[width] duration-300',
+                  'block h-full rounded-pill transition-[width] duration-300',
                   resolvedCount === total ? 'bg-success' : 'bg-primary',
                 )}
                 style={{ width: `${Math.round((resolvedCount / total) * 100)}%` }}
@@ -1511,7 +1511,7 @@ export function ConflictResolver({
           <Panel id="sides" defaultSize="60%" minSize="25%" className="relative">
             <div ref={topScrollRef} className="relative h-full overflow-y-auto pb-6">
               <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-border-subtle bg-surface">
-                <label className="flex cursor-pointer items-center gap-2 border-r border-t-[length:var(--diff-border-size)] border-border-subtle border-t-info/60 px-3 py-1.5">
+                <label className="flex cursor-pointer items-center gap-2 border-r border-t-[length:var(--diff-border-size)] border-border-subtle border-t-info-60 px-3 py-1.5">
                   <Hint label="Accept all current changes in this file">
                     <Checkbox
                       checked={allOfSidePicked('current')}
@@ -1528,7 +1528,7 @@ export function ConflictResolver({
                     {currentLabel}
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 border-t-[length:var(--diff-border-size)] border-t-success/60 px-3 py-1.5">
+                <label className="flex cursor-pointer items-center gap-2 border-t-[length:var(--diff-border-size)] border-t-success-60 px-3 py-1.5">
                   <Hint label="Accept all incoming changes in this file">
                     <Checkbox
                       checked={allOfSidePicked('incoming')}
@@ -1579,7 +1579,7 @@ export function ConflictResolver({
             </div>
             {renderConflictRail()}
             {(aiBusy || aiText) && (
-              <div className="absolute bottom-3 right-3 z-20 flex max-h-[60%] w-[min(480px,90%)] flex-col overflow-hidden rounded-md border border-primary/30 bg-surface-overlay shadow-soft">
+              <div className="absolute bottom-3 right-3 z-20 flex max-h-[60%] w-[min(480px,90%)] flex-col overflow-hidden rounded-shape border border-accent-30 bg-surface-overlay shadow-soft">
                 <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1.5">
                   <Sparkles className="size-3.5 text-primary" />
                   <span className="text-xs font-semibold">
@@ -1688,7 +1688,7 @@ export function ConflictResolver({
                 aria-label="Resolved file content (editable)"
                 className={cn(
                   'min-h-0 flex-1 resize-none bg-transparent px-4 py-2 font-mono text-xs leading-5 text-foreground',
-                  'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary/40',
+                  'focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus-soft',
                 )}
               />
             ) : (
@@ -1706,7 +1706,7 @@ export function ConflictResolver({
                         data-index={item.index}
                         className={cn(
                           'absolute left-0 w-full',
-                          activeOutputRow(outputModel.rows[item.index]) && 'bg-primary/[0.04]',
+                          activeOutputRow(outputModel.rows[item.index]) && 'bg-accent-4',
                         )}
                         style={{ transform: `translateY(${item.start - outputMargin}px)` }}
                       >
@@ -1719,7 +1719,7 @@ export function ConflictResolver({
                     {outputModel.rows.map((row, i) => (
                       <div
                         key={row.key}
-                        className={cn(activeOutputRow(row) && 'bg-primary/[0.04]')}
+                        className={cn(activeOutputRow(row) && 'bg-accent-4')}
                         ref={
                           row.kind !== 'text' && outputModel.blockRow.get(row.block) === i
                             ? registerOutputBlock(row.block)

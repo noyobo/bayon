@@ -13,15 +13,15 @@ export function Badge({
 }) {
   const tones = {
     neutral: 'bg-surface-raised text-muted border-border',
-    primary: 'bg-primary/15 text-primary border-primary/30',
-    success: 'bg-success/15 text-success border-success/30',
-    danger: 'bg-danger/15 text-danger border-danger/30',
-    info: 'bg-info/15 text-info border-info/30',
+    primary: 'bg-plate text-primary border-accent-30',
+    success: 'bg-success-wash text-success border-success-30',
+    danger: 'bg-danger-wash text-danger border-danger-30',
+    info: 'bg-info-wash text-info border-info-30',
   } as const;
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4',
+        'inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 text-[11px] font-medium leading-4',
         tones[tone],
         className,
       )}
@@ -39,8 +39,10 @@ export function Separator({
     <div
       role="separator"
       className={cn(
-        'shrink-0 bg-border-subtle',
-        orientation === 'horizontal' ? 'h-px w-full' : 'h-full w-px',
+        'shrink-0 bg-line-subtle',
+        orientation === 'horizontal'
+          ? 'h-[var(--line-width)] w-full'
+          : 'h-full w-[var(--line-width)]',
         className,
       )}
       {...props}
@@ -52,7 +54,7 @@ export function Kbd({ className, ...props }: React.HTMLAttributes<HTMLElement>) 
   return (
     <kbd
       className={cn(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-surface-raised px-1 pb-px font-sans text-[11px] font-medium tracking-tight text-foreground',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-shape-sm border border-border bg-surface-raised px-1 pb-px font-sans text-[11px] font-medium tracking-tight text-foreground',
         // Keycap: a lit top face over a solid bottom wall. Both sides read off themed
         // tokens, so every theme gets its own depth without a new shadow variable.
         'shadow-[inset_0_1px_0_hsl(var(--surface-overlay)),0_2px_0_hsl(var(--border))]',
@@ -74,9 +76,9 @@ export const Switch = React.forwardRef<
   <SwitchPrimitive.Root
     ref={ref}
     className={cn(
-      'peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors',
-      'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-50',
-      'data-[state=checked]:bg-primary data-[state=unchecked]:bg-primary/20',
+      'peer inline-flex shrink-0 cursor-pointer items-center rounded-switch border-switch border-[color:var(--switch-border)] transition-colors',
+      'focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-disabled',
+      'data-[state=unchecked]:bg-switch-off data-[state=checked]:bg-switch-on',
       size === 'sm' ? 'h-4 w-7' : 'h-5 w-9',
       className,
     )}
@@ -84,7 +86,7 @@ export const Switch = React.forwardRef<
   >
     <SwitchPrimitive.Thumb
       className={cn(
-        'pointer-events-none block rounded-full bg-foreground shadow-sm transition-transform data-[state=unchecked]:translate-x-0 data-[state=checked]:bg-primary-foreground',
+        'pointer-events-none block rounded-switch bg-switch-thumb shadow-raised transition-transform data-[state=unchecked]:translate-x-0 data-[state=checked]:bg-switch-thumb-on',
         size === 'sm'
           ? 'size-3 data-[state=checked]:translate-x-3'
           : 'size-4 data-[state=checked]:translate-x-4',
@@ -101,9 +103,9 @@ export const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'group peer inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted transition-colors',
-      'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-50',
-      'data-[state=checked]:text-primary data-[state=indeterminate]:text-primary',
+      'group peer inline-flex size-4 shrink-0 items-center justify-center rounded-[var(--checkbox-radius)] text-[hsl(var(--checkbox-fg))] transition-colors',
+      'hover:text-[hsl(var(--checkbox-fg-hover))] focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-disabled',
+      'data-[state=checked]:text-checkbox-checked data-[state=indeterminate]:text-checkbox-checked',
       className,
     )}
     {...props}

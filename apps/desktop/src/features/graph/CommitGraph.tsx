@@ -787,13 +787,13 @@ export function CommitGraph() {
         </Suspense>
         {/* Default scope is the current branch — the title bar already names it. */}
         {scope.kind === 'ref' && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary">
+          <span className="flex shrink-0 items-center gap-1 rounded-pill border border-accent-40 bg-accent-10 px-2 py-0.5 text-xs text-primary">
             <Filter className="size-3" />
             <span className="max-w-[10rem] truncate">{scopeLabel}</span>
             <button
               type="button"
               aria-label="Show the current branch on the graph"
-              className="rounded p-0.5 focus-visible:bg-primary/20 focus-visible:outline-none focus-visible:ring-0"
+              className="rounded-shape-sm p-0.5 focus-visible:bg-accent-20 focus-visible:outline-none focus-visible:ring-0"
               onClick={() => setScope(path, AUTO_SCOPE)}
             >
               <X className="size-3" />
@@ -903,7 +903,7 @@ export function CommitGraph() {
         role="table"
         aria-label="Commits"
         data-focus-ring
-        className="flex min-h-0 flex-1 flex-col rounded-md outline-none"
+        className="flex min-h-0 flex-1 flex-col rounded-shape outline-none"
         onKeyDown={onGraphKeyDown}
         onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
       >
@@ -1011,9 +1011,8 @@ export function CommitGraph() {
                     className={cn(
                       'overflow-visible',
                       locatedOid === commit.oid
-                        ? 'animate-locate rounded-md bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]'
-                        : matchOids.has(commit.oid) &&
-                            'shadow-[inset_2px_0_0_hsl(var(--primary)/0.45)]',
+                        ? 'animate-locate rounded-shape bg-accent-10 shadow-locate'
+                        : matchOids.has(commit.oid) && 'shadow-locate-quiet',
                     )}
                     data-search-match={
                       matchOids.has(commit.oid)
@@ -1094,7 +1093,7 @@ export function CommitGraph() {
               <span className="[overflow-wrap:anywhere]">Could not load more commits: {error}</span>
               <button
                 type="button"
-                className="shrink-0 rounded px-1 underline underline-offset-2"
+                className="shrink-0 rounded-shape-sm px-1 underline underline-offset-2"
                 onClick={() => void reload(path)}
               >
                 Retry

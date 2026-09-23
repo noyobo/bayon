@@ -14,6 +14,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Component role tokens.** Button, list, menu, field, tab, switch, and checkbox expose their own radius, border width, padding, and rest / hover / active / disabled / checked colors. Each family is a file under `packages/design-system/src/tokens/`, imported by `tokens.css`. Shared corners are `--shape-*`, opacities are `--opacity-quiet` / `--opacity-dim` / `--opacity-soft`, and washes that used to be Tailwind `/10` `/30` `/60` are full colors in `accent.css`, `chrome.css`, and `status.css`. Status colors are `--status-success`, `--status-warning`, `--status-error`, `--status-failed`, and `--status-info`. Graph lanes are an HSL wheel, hue every 10° (`--graph-0` … `--graph-35`). Values are written out for dark (`:root`) and light (`.light`); they do not alias `--primary` or `--surface`.
+
 - **Status bar build id is the compile time.** The bottom-right label is `v{version} · MMDDHHmm` from the local clock, not the git hash.
 
 - **Only an empty file dock sits on the canvas.** A diff, blame, or file history keeps the island plate. Changes, History, and the Inspector keep theirs too. Empty states no longer paint the canvas over those columns. History with no commit keeps the Inspector header: the Commit title and Back to working copy. Column blanks share the column's vertical center, ignore clicks, and paint no plate. The caption block keeps one height, so a longer line does not lift the icon. The temple texture is part of the window body, so every island sits on it.

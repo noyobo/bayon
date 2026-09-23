@@ -1,0 +1,8 @@
+/* Brand. Not wired to component chrome. */
+
+:root {
+  --brand-gold: 32 93% 44%; /* #D97706 Temple Gold */
+  --brand-slate: 217 19% 27%; /* #374151 */
+  --brand-accent: 0 84% 60%; /* #EF4444 */
+  --brand-success: 142 71% 45%; /* #22C55E */
+}

@@ -154,7 +154,7 @@ export function TabStrip<T extends string>({
             }
             style={{ width: pinned ? metrics.pinned : tabWidth }}
             className={cn(
-              'no-drag group relative flex h-full min-w-0 shrink-0 cursor-default items-center gap-1.5 overflow-hidden rounded-md motion-safe:transition-[width] motion-safe:duration-150',
+              'no-drag group relative flex h-full min-w-0 shrink-0 cursor-default items-center gap-1.5 overflow-hidden rounded-tab motion-safe:transition-[width] motion-safe:duration-150',
               textSize,
               !pinned && padding,
               pinned && 'justify-center px-1',
@@ -164,11 +164,11 @@ export function TabStrip<T extends string>({
                       'z-[1] overflow-visible rounded-t-island rounded-b-none bg-island text-foreground',
                       flushLeft && 'rounded-tl-none',
                     )
-                  : 'bg-primary/15 text-primary'
-                : 'text-muted hover:bg-surface-raised hover:text-foreground',
+                  : 'bg-tab-active text-tab-active-fg'
+                : 'text-muted hover:bg-tab-hover hover:text-foreground',
               active && 'font-semibold',
-              draggingId === item.id && 'opacity-40',
-              dropTargetId === item.id && 'ring-1 ring-inset ring-primary/60',
+              draggingId === item.id && 'opacity-quiet',
+              dropTargetId === item.id && 'ring-1 ring-inset ring-focus-ring',
             )}
           >
             {connected && !flushLeft && <TabShoulder side="left" />}
@@ -181,7 +181,7 @@ export function TabStrip<T extends string>({
               data-tab-id={item.id}
               data-pinned={pinned || undefined}
               title={item.title}
-              className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+              className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-shape px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
               onClick={() => onSelect(item.id)}
               onFocus={() => onSelect(item.id)}
               onContextMenu={
@@ -208,7 +208,7 @@ export function TabStrip<T extends string>({
                 <span
                   aria-hidden
                   className={cn(
-                    'pointer-events-none absolute inset-y-0 z-[1] flex items-center whitespace-nowrap rounded-md bg-gradient-to-r from-surface from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
+                    'pointer-events-none absolute inset-y-0 z-[1] flex items-center whitespace-nowrap rounded-shape bg-gradient-to-r from-surface from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
                     hintOffset,
                     showHints ? 'opacity-100' : 'opacity-0',
                     hintSize,
@@ -236,7 +236,7 @@ export function TabStrip<T extends string>({
                 tabIndex={-1}
                 aria-label={`Close ${item.label}`}
                 className={cn(
-                  'relative z-[2] shrink-0 rounded-sm p-0.5 hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60',
+                  'relative z-[2] shrink-0 rounded-shape-sm p-0.5 hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus-ring',
                   active ? 'text-muted' : 'text-transparent group-hover:text-muted',
                 )}
                 onClick={(e) => {

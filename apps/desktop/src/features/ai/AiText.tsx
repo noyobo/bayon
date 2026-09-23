@@ -22,7 +22,7 @@ export function AiText({ text, className }: { text: string; className?: string }
           return (
             <code
               key={index}
-              className="rounded bg-surface-raised px-1 py-px font-mono text-[0.9em]"
+              className="rounded-shape-sm bg-surface-raised px-1 py-px font-mono text-[0.9em]"
             >
               {segment.text}
             </code>

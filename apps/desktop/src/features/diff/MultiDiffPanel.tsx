@@ -106,7 +106,7 @@ function StackedFile({
           aria-label={`${closed ? 'Expand' : 'Collapse'} ${diff.path}`}
           className={cn(
             'flex w-full items-center gap-2 px-3 py-1.5 text-left',
-            selected ? 'bg-primary/10' : 'hover:bg-surface-raised',
+            selected ? 'bg-list-selected' : 'hover:bg-list-hover',
             !closed && 'border-b border-border-subtle',
           )}
           onClick={onToggle}

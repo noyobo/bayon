@@ -252,15 +252,15 @@ export function InteractiveRebaseDialog() {
                     if (source && source !== row.commit.oid) move(source, row.commit.oid);
                   }}
                   className={cn(
-                    'flex flex-col gap-2 rounded-md border border-border-subtle bg-surface px-2 py-1.5',
-                    row.action === 'drop' && 'opacity-40',
-                    draggingOid === row.commit.oid && 'opacity-40',
-                    dropOid === row.commit.oid && 'ring-1 ring-inset ring-primary/60',
+                    'flex flex-col gap-2 rounded-shape border border-border-subtle bg-surface px-2 py-1.5',
+                    row.action === 'drop' && 'opacity-quiet',
+                    draggingOid === row.commit.oid && 'opacity-quiet',
+                    dropOid === row.commit.oid && 'ring-1 ring-inset ring-focus-ring',
                   )}
                 >
                   <div className="flex items-center gap-2">
                     <Hint label="Drag to reorder">
-                      <span className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing">
+                      <span className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded-shape-sm text-faint hover:bg-surface-raised hover:text-foreground active:cursor-grabbing">
                         <SeparatorHorizontal className="size-4" />
                       </span>
                     </Hint>

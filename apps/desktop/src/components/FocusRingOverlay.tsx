@@ -104,7 +104,7 @@ export function FocusRingOverlay() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed z-[9999] rounded-md ring-2 ring-inset ring-primary/60"
+      className="pointer-events-none fixed z-[9999] rounded-shape ring-2 ring-inset ring-focus-ring"
       style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
     />
   );

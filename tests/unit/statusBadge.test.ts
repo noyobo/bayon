@@ -14,7 +14,7 @@ describe('StatusBadge', () => {
       true,
     );
     // Desktop / GitLab / Cursor all draw the letter alone — no pill plate behind it.
-    expect(badges.some((badge) => badge.includes('rounded-full') || badge.includes('border'))).toBe(
+    expect(badges.some((badge) => badge.includes('rounded-pill') || badge.includes('border'))).toBe(
       false,
     );
     expect(badges.map((badge) => badge.match(/>([^<>])<\//)?.[1])).toEqual([

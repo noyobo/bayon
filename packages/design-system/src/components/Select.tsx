@@ -2,7 +2,7 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
-import { menuItemHighlightClass } from './menuChrome';
+import { menuItemHighlightClass, menuPlateClass } from './menuChrome';
 
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
@@ -14,8 +14,8 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-8 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 text-sm text-foreground shadow-sm',
-      'focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
+      'flex h-[var(--field-height)] w-full items-center justify-between gap-[var(--button-gap)] rounded-field border-field border-field-border bg-field-bg px-[var(--field-pad-x)] text-[length:var(--field-font)] text-field-fg shadow-raised',
+      'focus:outline-none focus:ring-[length:var(--focus-ring-width)] focus:ring-inset focus:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-disabled [&>span]:truncate',
       className,
     )}
     {...props}
@@ -37,7 +37,8 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        'z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-surface-overlay shadow-soft animate-slide-up',
+        'z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden shadow-soft animate-slide-up',
+        menuPlateClass,
         className,
       )}
       {...props}
@@ -55,7 +56,7 @@ export const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex w-full cursor-default select-none items-center gap-2 rounded-md py-1.5 pr-2 text-sm text-foreground outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex w-full cursor-default select-none items-center gap-[var(--menu-item-gap)] rounded-menu-item py-[var(--menu-item-pad-y)] pr-[var(--menu-item-pad-x)] text-[length:var(--menu-font)] text-[hsl(var(--menu-item-fg))] outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-disabled',
       menuItemHighlightClass,
       indicator ? 'pl-7' : 'pl-2',
       className,

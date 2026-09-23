@@ -13,7 +13,7 @@ import { PaletteItem, PaletteShell } from './PaletteShell';
 type PanelMode = { kind: 'list' } | { kind: 'stash'; stash: StashInfo };
 
 const itemClass =
-  'flex cursor-default select-none items-center gap-3 rounded-md px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-surface-raised';
+  'flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid';
 
 export function ManageStashesPanel() {
   const repo = useRepo((s) => s.repo);

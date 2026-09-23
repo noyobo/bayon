@@ -22,7 +22,7 @@ export function SettingsHighlight({ text }: { text: string }) {
     <Fragment>
       {highlightSettingsQuery(text, terms).map((part, index) =>
         part.hit ? (
-          <mark key={index} className="rounded-sm bg-primary/25 text-inherit">
+          <mark key={index} className="rounded-shape-sm bg-accent-25 text-inherit">
             {part.text}
           </mark>
         ) : (
@@ -73,7 +73,7 @@ export function SettingCard({
   return (
     <section
       data-setting-id={settingId}
-      className={cn('rounded-lg border border-border bg-surface p-4', className)}
+      className={cn('rounded-shape-lg border border-border bg-surface p-4', className)}
     >
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
@@ -123,8 +123,8 @@ export function SettingEmpty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-border-subtle bg-surface-raised p-4 sm:flex-row sm:items-center">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+    <div className="flex flex-col items-start gap-3 rounded-shape-lg border border-dashed border-border-subtle bg-surface-raised p-4 sm:flex-row sm:items-center">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-shape bg-plate text-primary">
         {icon}
       </span>
       <div className="min-w-0 flex-1">

@@ -68,7 +68,7 @@ describe('PaletteItem', () => {
     expect(shell).toContain('data-[disabled=true]:cursor-not-allowed');
     expect(shell).not.toContain('data-[disabled]:cursor-not-allowed');
     expect(shell).toContain('value={value ?? label}');
-    expect(shell).toContain('data-[selected=true]:bg-primary/10');
+    expect(shell).toContain('data-[selected=true]:bg-list-selected');
     expect(shell).toContain('palette-icon');
     expect(shell).toContain('paletteDialogClass');
     expect(shell).toContain('contentClassName={paletteMotionClass}');

@@ -1,0 +1,46 @@
+/*
+ * Accent washes. Full colors, so components never write /10 /30 /60.
+ * .light replaces the hue. Not var(--primary).
+ */
+
+:root {
+  --accent-0: hsl(32 93% 50% / 0);
+  --accent-4: hsl(32 93% 50% / 0.04);
+  --accent-5: hsl(32 93% 50% / 0.05);
+  --accent-10: hsl(32 93% 50% / 0.1);
+  --accent-16: hsl(32 93% 50% / 0.16);
+  --accent-20: hsl(32 93% 50% / 0.2);
+  --accent-25: hsl(32 93% 50% / 0.25);
+  --accent-30: hsl(32 93% 50% / 0.3);
+  --accent-40: hsl(32 93% 50% / 0.4);
+  --accent-42: hsl(32 93% 50% / 0.42);
+  --accent-45: hsl(32 93% 50% / 0.45);
+  --accent-50: hsl(32 93% 50% / 0.5);
+  --accent-60: hsl(32 93% 50% / 0.6);
+  --accent-70: hsl(32 93% 50% / 0.7);
+  --accent-80: hsl(32 93% 50% / 0.8);
+
+  --shadow-locate: inset 3px 0 0 hsl(32 93% 50%);
+  --shadow-locate-quiet: inset 2px 0 0 hsl(32 93% 50% / 0.45);
+}
+
+.light {
+  --accent-0: hsl(32 93% 44% / 0);
+  --accent-4: hsl(32 93% 44% / 0.04);
+  --accent-5: hsl(32 93% 44% / 0.05);
+  --accent-10: hsl(32 93% 44% / 0.1);
+  --accent-16: hsl(32 93% 44% / 0.16);
+  --accent-20: hsl(32 93% 44% / 0.2);
+  --accent-25: hsl(32 93% 44% / 0.25);
+  --accent-30: hsl(32 93% 44% / 0.3);
+  --accent-40: hsl(32 93% 44% / 0.4);
+  --accent-42: hsl(32 93% 44% / 0.42);
+  --accent-45: hsl(32 93% 44% / 0.45);
+  --accent-50: hsl(32 93% 44% / 0.5);
+  --accent-60: hsl(32 93% 44% / 0.6);
+  --accent-70: hsl(32 93% 44% / 0.7);
+  --accent-80: hsl(32 93% 44% / 0.8);
+
+  --shadow-locate: inset 3px 0 0 hsl(32 93% 44%);
+  --shadow-locate-quiet: inset 2px 0 0 hsl(32 93% 44% / 0.45);
+}

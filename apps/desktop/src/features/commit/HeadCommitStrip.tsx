@@ -19,8 +19,9 @@ type HeadCommitStripProps = {
 };
 
 const appearanceClass: Record<HeadCommitStripAppearance, string> = {
-  strip: 'border-t border-border-subtle bg-surface/40',
-  flush: '-mx-panel -mb-panel rounded-b-lg border-t border-border-subtle bg-surface/40 px-panel',
+  strip: 'border-t border-border-subtle bg-chrome-surface-40',
+  flush:
+    '-mx-panel -mb-panel rounded-b-shape-lg border-t border-border-subtle bg-chrome-surface-40 px-panel',
 };
 
 /** Last commit (Working Copy) / Amending (commit box when Amend is on). */
@@ -44,7 +45,7 @@ export function HeadCommitStrip({
       )}
     >
       <div
-        className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+        className="flex size-6 shrink-0 items-center justify-center rounded-shape bg-accent-10 text-primary"
         aria-hidden
       >
         <GitCommitHorizontal className="size-3" />

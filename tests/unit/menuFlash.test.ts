@@ -47,19 +47,18 @@ describe('menu flash', () => {
     // Quoted, so the doc comment naming what this is *not* does not trip the check.
     expect(helper).not.toContain("'animate-locate'");
     expect(preset).toContain("'menu-flash'");
-    expect(preset).toContain('control-active-a');
-    expect(preset).toContain("active: 'hsl(var(--foreground) / var(--control-active-a))'");
+    expect(preset).toContain('var(--button-ghost-bg-active)');
     expect(globals).toContain('.reduce-motion .animate-menu-flash');
 
-    const tokens = readFileSync(join(root, 'packages/design-system/src/tokens.css'), 'utf8');
-    expect(tokens).toContain('--control-hover-a');
-    expect(tokens).toContain('--control-active-a');
+    const tokens = readFileSync(join(root, 'packages/design-system/src/tokens/button.css'), 'utf8');
+    expect(tokens).toContain('--button-ghost-bg-hover');
+    expect(tokens).toContain('--button-ghost-bg-active');
     const button = readFileSync(
       join(root, 'packages/design-system/src/components/Button.tsx'),
       'utf8',
     );
-    expect(button).toContain('hover:bg-control-hover');
-    expect(button).toContain('active:bg-control-active');
+    expect(button).toContain('hover:bg-button-ghost-hover');
+    expect(button).toContain('active:bg-button-ghost-active');
 
     for (const id of ['terminal', 'refresh'] as const) {
       expect(toolbar).toContain(`data-menu-flash="${id}"`);

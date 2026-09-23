@@ -56,7 +56,7 @@ export function Stepper({
       aria-label={truncated ? `${readout.slice(0, -1)} or more` : readout}
       className={cn(
         // h-7 matches the icon-sm toolbar buttons it sits beside, so the pill lines up.
-        'flex h-7 shrink-0 items-center gap-0.5 rounded-md border border-border-subtle bg-surface-raised px-1',
+        'flex h-7 shrink-0 items-center gap-0.5 rounded-shape border border-border-subtle bg-surface-raised px-1',
         className,
       )}
     >

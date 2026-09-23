@@ -310,7 +310,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
           </DialogHeader>
           <DialogBody>
             {stashPaths.length > 0 && (
-              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised p-2 text-xs">
+              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-shape border border-border-subtle bg-surface-raised p-2 text-xs">
                 {stashPaths.map((file) => (
                   <li key={file} className="min-w-0">
                     <PathTip path={file} side="left" triggerClassName="min-w-0">
@@ -422,16 +422,16 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
                   />
                   <div
                     className={cn(
-                      'flex h-8 min-w-0 items-center rounded-md border bg-surface shadow-sm focus-within:ring-4',
+                      'flex h-8 min-w-0 items-center rounded-shape border bg-surface shadow-raised focus-within:ring-4',
                       invalid
-                        ? 'border-danger/60 focus-within:ring-danger/15'
-                        : 'border-border focus-within:border-primary/80 focus-within:ring-primary/15',
+                        ? 'border-danger-60 focus-within:ring-danger-wash'
+                        : 'border-border focus-within:border-accent-80 focus-within:ring-field-focus',
                     )}
                   >
                     <span
                       className={cn(
                         'flex h-full w-12 shrink-0 items-center justify-center border-r text-[10px] font-medium uppercase',
-                        invalid ? 'border-danger/40 text-danger' : 'border-border text-muted',
+                        invalid ? 'border-danger-40 text-danger' : 'border-border text-muted',
                       )}
                     >
                       {protocol ?? 'url'}
@@ -516,7 +516,7 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border-subtle bg-surface-raised px-2.5 py-2 text-xs">
+            <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-shape border border-border-subtle bg-surface-raised px-2.5 py-2 text-xs">
               {pickCommits.map((commit) => (
                 <div key={commit.oid} className="flex items-baseline gap-2">
                   <span className="shrink-0 font-mono text-muted">{commit.oid.slice(0, 8)}</span>

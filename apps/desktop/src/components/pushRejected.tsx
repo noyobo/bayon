@@ -73,7 +73,7 @@ export function PushRejectedHost() {
     <Button
       variant="secondary"
       ref={rewrite ? undefined : primaryRef}
-      className="border-warning/50 text-warning hover:bg-warning/10 hover:text-warning"
+      className="border-warning-50 text-warning hover:bg-warning-10 hover:text-warning"
       disabled={busy}
       onClick={() => request && void run('rebase', request.onRebase)}
     >

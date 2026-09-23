@@ -24,7 +24,7 @@ const paletteMotionClass = cn(
 
 /** Glass plate. Shared by ⌘K, ⌘B, ⌘O, Go to Panel. */
 export const paletteDialogClass =
-  'overflow-hidden rounded-xl border border-border bg-glass/95 shadow-soft backdrop-blur-md';
+  'overflow-hidden rounded-shape-xl border border-border bg-chrome-glass-95 shadow-soft backdrop-blur-popup';
 
 /**
  * Shared cmdk list chrome.
@@ -38,13 +38,13 @@ export const paletteListClass =
 
 /** Selected row plate. Use on cmdk items that are not PaletteItem. */
 export const paletteRowClass =
-  'flex cursor-default select-none items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-foreground outline-none ' +
+  'flex cursor-default select-none items-center gap-3 rounded-shape-lg px-2 py-1.5 text-sm text-foreground outline-none ' +
   'data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-muted ' +
-  'data-[selected=true]:bg-primary/10 ' +
-  'data-[selected=true]:[&_.palette-icon]:bg-primary/15 data-[selected=true]:[&_.palette-icon]:text-primary';
+  'data-[selected=true]:bg-list-selected ' +
+  'data-[selected=true]:[&_.palette-icon]:bg-plate data-[selected=true]:[&_.palette-icon]:text-primary';
 
 export const paletteIconWellClass =
-  'palette-icon flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-raised text-muted [&_svg]:size-3.5';
+  'palette-icon flex size-8 shrink-0 items-center justify-center rounded-shape bg-surface-raised text-muted [&_svg]:size-3.5';
 
 /** Visible, enabled cmdk rows. Same set ⌘1–9 clicks and numbers. */
 export const paletteVisibleItemSelector = '[cmdk-item]:not([hidden]):not([data-disabled="true"])';
@@ -106,7 +106,7 @@ export function PaletteShell({
         {...dataAttrs}
       >
         <div className="flex items-center gap-3 px-3.5 pb-3 pt-3.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&>svg]:size-5">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-shape-lg bg-plate text-primary [&>svg]:size-5">
             {headerIcon ?? <Search />}
           </div>
           <div className="relative min-w-0 flex-1">
@@ -116,7 +116,7 @@ export function PaletteShell({
               placeholder={searchPlaceholder}
               onKeyDown={onSearchKeyDown}
               className={cn(
-                'h-9 w-full rounded-md bg-transparent pl-3 text-[15px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+                'h-9 w-full rounded-shape bg-transparent pl-3 text-[15px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
                 search ? 'pr-7' : 'pr-3',
               )}
             />

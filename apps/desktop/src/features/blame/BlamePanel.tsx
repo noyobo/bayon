@@ -224,7 +224,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6">
           <AlertTriangle className="size-5 text-danger" aria-hidden />
           <p className="text-sm font-medium text-foreground">Could not load blame</p>
-          <div className="flex w-full max-w-lg items-start gap-2 rounded-md border border-border-subtle bg-surface-raised px-3 py-2">
+          <div className="flex w-full max-w-lg items-start gap-2 rounded-shape border border-border-subtle bg-surface-raised px-3 py-2">
             <pre className="min-w-0 flex-1 select-text whitespace-pre-wrap font-mono text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
               {error}
             </pre>
@@ -269,7 +269,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                       className={cn(
                         'absolute left-0 flex w-full items-stretch',
                         first && item.index > 0 && 'border-t border-border-subtle',
-                        active && 'bg-primary/5',
+                        active && 'bg-accent-5',
                       )}
                       style={{ top: item.start, height: ROW_HEIGHT }}
                       onMouseEnter={() => setHovered(hunk?.oid ?? null)}
@@ -295,7 +295,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                           {hunk.committed ? (
                             <Avatar name={hunk.authorName} email={hunk.authorEmail} size={16} />
                           ) : (
-                            <span className="size-4 shrink-0 rounded-full bg-primary/30" />
+                            <span className="size-4 shrink-0 rounded-pill bg-accent-30" />
                           )}
                           <span
                             data-testid="author-name"
@@ -344,7 +344,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                       className={cn(
                         'absolute left-0 flex w-full items-stretch whitespace-pre',
                         first && item.index > 0 && 'border-t border-border-subtle',
-                        active && 'bg-primary/5',
+                        active && 'bg-accent-5',
                       )}
                       style={{ top: item.start, height: ROW_HEIGHT }}
                       onMouseEnter={() => setHovered(hunk?.oid ?? null)}

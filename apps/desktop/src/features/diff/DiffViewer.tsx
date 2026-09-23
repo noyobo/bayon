@@ -427,7 +427,7 @@ function ImageDiff({ diff }: { diff: FileDiff }) {
   return (
     <div className="flex gap-4 p-4">
       {diff.oldImage && (
-        <figure className="flex-1 rounded-lg border border-danger/40 bg-surface p-3 text-center">
+        <figure className="flex-1 rounded-shape-lg border border-danger-40 bg-surface p-3 text-center">
           <img
             src={`data:${mime};base64,${diff.oldImage}`}
             alt="Previous version"
@@ -437,7 +437,7 @@ function ImageDiff({ diff }: { diff: FileDiff }) {
         </figure>
       )}
       {diff.newImage && (
-        <figure className="flex-1 rounded-lg border border-success/40 bg-surface p-3 text-center">
+        <figure className="flex-1 rounded-shape-lg border border-success-40 bg-surface p-3 text-center">
           <img
             src={`data:${mime};base64,${diff.newImage}`}
             alt="New version"

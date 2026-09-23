@@ -37,7 +37,7 @@ export function AiResultDialog({
           </DialogTitle>
         </DialogHeader>
         <DialogBody className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <AiText text={text} className="text-sm leading-relaxed text-foreground/90" />
+          <AiText text={text} className="text-sm leading-relaxed text-chrome-foreground-90" />
         </DialogBody>
         <DialogFooter>
           <Button

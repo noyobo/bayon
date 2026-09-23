@@ -5,9 +5,8 @@ import { Button, type ButtonProps } from './Button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './DropdownMenu';
 import { Hint } from './Tooltip';
 
-/** Other half of a ghost split: same ink as control-hover, a step lighter. */
-const peerPlate =
-  'group-hover/split:[&:not(:hover)]:bg-[hsl(var(--foreground)/calc(var(--control-hover-a)*0.6))]';
+/** Other half of a ghost split: --button-ghost-bg-peer, a step lighter than hover. */
+const peerPlate = 'group-hover/split:[&:not(:hover)]:bg-button-ghost-peer';
 
 export function SplitButton({
   children,

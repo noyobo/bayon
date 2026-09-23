@@ -110,7 +110,7 @@ describe('Commit Details tags', () => {
     expect(source).toContain("'max-h-10 overflow-hidden'");
     expectOrder(source, 'aria-label="Commit message"', 'aria-label="Commit tags"');
     // The plate moved to the enclosing Panel; the body keeps its own radius and inset.
-    expect(source).toContain('rounded-md px-2.5 py-2');
+    expect(source).toContain('rounded-shape px-2.5 py-2');
   });
 
   it('uses commit metadata as the internal section header, not another island', () => {

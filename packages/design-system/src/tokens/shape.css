@@ -1,0 +1,13 @@
+/*
+ * Shared corner sizes. Families that own a radius (button, list, menu, field,
+ * tab, dialog, island) keep theirs. Everything else uses this scale.
+ * sm 4px, md 6px, lg 8px match the old rounded / rounded-md / rounded-lg.
+ */
+
+:root {
+  --shape-sm: 0.25rem;
+  --shape-md: 0.375rem;
+  --shape-lg: 0.5rem;
+  --shape-xl: 0.75rem;
+  --shape-pill: 9999px;
+}

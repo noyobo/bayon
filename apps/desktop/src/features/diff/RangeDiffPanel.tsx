@@ -138,7 +138,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           as="button"
           path={diff.path}
           kind={diff.status}
-          className="border-b border-border-subtle text-left hover:bg-surface-raised"
+          className="border-b border-border-subtle text-left hover:bg-list-hover"
           onClick={() => {
             openCenterDiff({
               path: diff.path,
@@ -169,7 +169,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           path={diff.path}
           kind={diff.status}
           showDir={false}
-          className="w-full border-b border-border-subtle text-left hover:bg-surface-raised"
+          className="w-full border-b border-border-subtle text-left hover:bg-list-hover"
           style={{ paddingLeft: treeIndent(depth) }}
           onClick={() => {
             openCenterDiff({

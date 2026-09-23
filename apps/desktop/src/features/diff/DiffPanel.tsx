@@ -80,7 +80,7 @@ function DiffSideBadge({
     <Badge
       tone={tone}
       aria-label={onSelect ? undefined : label}
-      className={cn('gap-0.5 px-1.5', pressed === false && 'opacity-50')}
+      className={cn('gap-0.5 px-1.5', pressed === false && 'opacity-dim')}
     >
       {icon}
     </Badge>

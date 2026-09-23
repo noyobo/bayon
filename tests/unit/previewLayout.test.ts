@@ -61,7 +61,7 @@ describe('Preview layout mode', () => {
     );
     expect(tabs).toContain('flex h-10 w-full shrink-0 items-stretch bg-tab-gutter');
     // One alpha drives the gutter in both tab strips.
-    expect(readFileSync(join(root, 'packages/design-system/src/tokens.css'), 'utf8')).toContain(
+    expect(readFileSync(join(root, 'packages/design-system/src/tokens/tab.css'), 'utf8')).toContain(
       '--tab-gutter-a',
     );
     expect(

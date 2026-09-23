@@ -27,7 +27,7 @@ export function BranchChip() {
           <button
             type="button"
             className={cn(
-              'no-drag group flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs transition-colors hover:bg-surface-raised',
+              'no-drag group flex h-8 shrink-0 items-center gap-1.5 rounded-shape px-2 text-xs transition-colors hover:bg-surface-raised',
               open && 'bg-surface-raised',
             )}
             aria-label="Switch branch"

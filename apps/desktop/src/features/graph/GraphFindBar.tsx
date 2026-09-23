@@ -260,7 +260,7 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
               <button
                 type="button"
                 aria-label="Find mode"
-                className="inline-flex h-full items-center gap-0.5 border-r border-border-subtle px-1.5 text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-primary/15 focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                className="inline-flex h-full items-center gap-0.5 border-r border-border-subtle px-1.5 text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-plate focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
               >
                 {mode === 'search' ? (
                   <Search className="size-3.5" aria-hidden />
@@ -359,7 +359,7 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
             aria-label={authorOpen ? 'Close author list' : 'Open author list'}
             aria-expanded={authorOpen}
             aria-controls={listId}
-            className="inline-flex h-full w-7 shrink-0 items-center justify-center border-l border-border-subtle text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-primary/15 focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+            className="inline-flex h-full w-7 shrink-0 items-center justify-center border-l border-border-subtle text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-plate focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
             onClick={() => {
               if (authorOpen) {
                 setAuthorOpen(false);
@@ -385,11 +385,11 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
               id={listId}
               role="listbox"
               aria-label="Authors"
-              className="fixed z-[200] max-h-56 overflow-y-auto rounded-lg border border-border bg-surface-overlay p-1 shadow-soft"
+              className="fixed z-[200] max-h-56 overflow-y-auto rounded-shape-lg border border-menu-line bg-menu-plate p-1 shadow-soft"
               style={{ top: listBox.top, left: listBox.left, width: listBox.width }}
             >
               {filteredAuthors.length === 0 ? (
-                <li className="px-2 py-1.5 text-xs text-faint">No authors</li>
+                <li className="px-2 py-1.5 text-xs text-menu-label">No authors</li>
               ) : (
                 filteredAuthors.map((author, i) => (
                   <li key={`${author.email}\0${author.name}`} role="none">
@@ -402,10 +402,10 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
                       role="option"
                       aria-selected={i === authorIndex}
                       className={cn(
-                        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none',
+                        'flex w-full items-center gap-2 rounded-shape px-2 py-1.5 text-left text-xs outline-none',
                         i === authorIndex
-                          ? 'bg-primary/50 text-primary-foreground-50 [&_span]:text-primary-foreground-50 [&_svg]:text-primary-foreground-50'
-                          : 'hover:bg-primary/50 hover:text-primary-foreground-50 hover:[&_span]:text-primary-foreground-50 hover:[&_svg]:text-primary-foreground-50',
+                          ? 'bg-menu-item text-menu-item-fg [&_span]:text-menu-item-fg [&_svg]:text-menu-item-fg'
+                          : 'hover:bg-menu-item hover:text-menu-item-fg hover:[&_span]:text-menu-item-fg hover:[&_svg]:text-menu-item-fg',
                       )}
                       onMouseEnter={() => setAuthorIndex(i)}
                       onClick={() => pickAuthor(author)}

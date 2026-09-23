@@ -1,12 +1,17 @@
 /**
- * Hover / keyboard plate for popup menus (context, dropdown, select).
- * One step of the primary scale: 50% accent on the theme surface, ink from
- * --primary-foreground-50.
+ * Hover / keyboard / press plate for popup menus (context, dropdown, select).
+ * Wash is --menu-item-bg-hover. Ink is --menu-item-fg-hover.
  */
 export const menuItemHighlightClass = [
-  'focus:bg-primary/50 focus:text-primary-foreground-50',
-  'data-[highlighted]:bg-primary/50 data-[highlighted]:text-primary-foreground-50',
-  'data-[state=open]:bg-primary/50 data-[state=open]:text-primary-foreground-50',
-  'focus:[&_svg]:text-primary-foreground-50 data-[highlighted]:[&_svg]:text-primary-foreground-50 data-[state=open]:[&_svg]:text-primary-foreground-50',
-  'focus:[&_span]:text-primary-foreground-50 data-[highlighted]:[&_span]:text-primary-foreground-50 data-[state=open]:[&_span]:text-primary-foreground-50',
+  'hover:bg-menu-item hover:text-menu-item-fg',
+  'focus:bg-menu-item focus:text-menu-item-fg',
+  'data-[highlighted]:bg-menu-item data-[highlighted]:text-menu-item-fg',
+  'data-[state=open]:bg-menu-item data-[state=open]:text-menu-item-fg',
+  'active:bg-menu-item active:text-menu-item-fg',
+  'focus:[&_svg]:text-menu-item-fg data-[highlighted]:[&_svg]:text-menu-item-fg data-[state=open]:[&_svg]:text-menu-item-fg',
+  'focus:[&_span]:text-menu-item-fg data-[highlighted]:[&_span]:text-menu-item-fg data-[state=open]:[&_span]:text-menu-item-fg',
 ].join(' ');
+
+/** Opaque popup plate. Context menus replace this with the glass plate. */
+export const menuPlateClass =
+  'rounded-menu border-[length:var(--line-width)] border-menu-line bg-menu-plate p-[var(--menu-pad)]';

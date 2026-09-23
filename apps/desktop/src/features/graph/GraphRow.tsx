@@ -1,5 +1,12 @@
-import type { CommitInfo, GraphRow as GraphRowData, RefInfo } from '@bayon/core';
-import { issueNumbers, sortCommitTags, stripTrailingIssueParens } from '@bayon/core';
+import {
+  type CommitInfo,
+  GRAPH_LANE_COUNT,
+  type GraphRow as GraphRowData,
+  issueNumbers,
+  type RefInfo,
+  sortCommitTags,
+  stripTrailingIssueParens,
+} from '@bayon/core';
 import { Badge, cn, Hint } from '@bayon/design-system';
 import {
   Archive,
@@ -49,7 +56,8 @@ export const NODE_RING = 1.5;
 export const NODE_HALO = 1;
 
 export function laneColorIndex(color: number): number {
-  return color % 10;
+  const n = GRAPH_LANE_COUNT;
+  return ((color % n) + n) % n;
 }
 
 export function laneColor(color: number, alpha?: number): string {
@@ -64,14 +72,14 @@ export function GraphTailDefs() {
   return (
     <svg width={0} height={0} className="absolute" aria-hidden>
       <defs>
-        {Array.from({ length: 10 }, (_, i) => (
+        {Array.from({ length: GRAPH_LANE_COUNT }, (_, i) => (
           <linearGradient key={i} id={`graph-tail-${i}`} x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor={laneColor(i)} stopOpacity={0.18} />
             <stop offset="0.55" stopColor={laneColor(i)} stopOpacity={0.07} />
             <stop offset="1" stopColor={laneColor(i)} stopOpacity={0.03} />
           </linearGradient>
         ))}
-        {Array.from({ length: 10 }, (_, i) => (
+        {Array.from({ length: GRAPH_LANE_COUNT }, (_, i) => (
           <linearGradient key={`edge-${i}`} id={`graph-tail-edge-${i}`} x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor={laneColor(i)} stopOpacity={0} />
             <stop offset="0.6" stopColor={laneColor(i)} stopOpacity={0} />
@@ -546,13 +554,13 @@ function CommitTags({
       {extra >= 2 && (
         <span
           aria-hidden
-          className="absolute inset-0 translate-x-1 translate-y-0.5 rounded-full border border-primary/30 bg-primary/10"
+          className="absolute inset-0 translate-x-1 translate-y-0.5 rounded-pill border border-accent-30 bg-accent-10"
         />
       )}
       {extra >= 1 && (
         <span
           aria-hidden
-          className="absolute inset-0 translate-x-0.5 translate-y-px rounded-full border border-primary/30 bg-primary/10"
+          className="absolute inset-0 translate-x-0.5 translate-y-px rounded-pill border border-accent-30 bg-accent-10"
         />
       )}
       <Badge tone="primary" className="relative">
@@ -639,14 +647,14 @@ export function CommitRow({
       className={cn(
         'group/graph relative flex h-8 select-none items-center gap-1.5 overflow-visible text-sm',
         GRAPH_ROW_INSET_CLASS,
-        rowInactive ? 'cursor-default opacity-40' : 'cursor-pointer',
+        rowInactive ? 'cursor-default opacity-quiet' : 'cursor-pointer',
         commit.isHead && 'font-medium',
-        reorderDragging && 'opacity-40',
+        reorderDragging && 'opacity-quiet',
         reorderSquashTarget
-          ? 'bg-primary/20'
+          ? 'bg-list-press'
           : selected
-            ? 'bg-primary/10'
-            : !rowInactive && 'hover:bg-surface-raised',
+            ? 'bg-list-selected'
+            : !rowInactive && 'hover:bg-list-hover',
       )}
       onClick={(e) => {
         if (findDisabled) return;
@@ -664,13 +672,13 @@ export function CommitRow({
       {reorderInsertBefore && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-2 top-0 z-10 h-0.5 -translate-y-1/2 rounded-full bg-primary"
+          className="pointer-events-none absolute inset-x-2 top-0 z-10 h-0.5 -translate-y-1/2 rounded-pill bg-primary"
         />
       )}
       {reorderInsertAfter && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 translate-y-1/2 rounded-full bg-primary"
+          className="pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 translate-y-1/2 rounded-pill bg-primary"
         />
       )}
       <div className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-visible self-stretch">
@@ -754,7 +762,7 @@ export function CommitRow({
               <button
                 type="button"
                 className={cn(
-                  'w-14 shrink-0 rounded px-1 font-mono text-[11px] text-faint hover:bg-surface-overlay hover:text-foreground active:bg-primary/15',
+                  'w-14 shrink-0 rounded-shape-sm px-1 font-mono text-[11px] text-faint hover:bg-surface-overlay hover:text-foreground active:bg-plate',
                   columns.message ? 'text-right' : 'text-left',
                 )}
                 title="Copy full hash"
@@ -777,7 +785,7 @@ export function CommitRow({
                       <button
                         type="button"
                         aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
-                        className="inline-flex size-7 cursor-grab items-center justify-center rounded text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-primary/15"
+                        className="inline-flex size-7 cursor-grab items-center justify-center rounded-shape-sm text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-plate"
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => {
                           e.stopPropagation();
@@ -789,7 +797,7 @@ export function CommitRow({
                     </Hint>
                   ) : (
                     <span
-                      className="inline-flex size-7 items-center justify-center text-faint/40"
+                      className="inline-flex size-7 items-center justify-center text-chrome-faint-40"
                       aria-hidden
                     >
                       <BookKey className="size-3.5" />

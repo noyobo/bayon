@@ -1,0 +1,108 @@
+/* Status. error = recoverable problem, failed = the operation did not finish. */
+
+:root {
+  --status-success: 142 71% 45%;
+  --status-success-hover: 142 71% 40%;
+  --status-success-active: 142 71% 36%;
+  --status-success-disabled: 142 16% 40%;
+  --status-success-fg: 0 0% 100%;
+  --status-success-wash: hsl(142 71% 45% / 0.15);
+  --status-success-5: hsl(142 71% 45% / 0.05);
+  --status-success-10: hsl(142 71% 45% / 0.1);
+  --status-success-20: hsl(142 71% 45% / 0.2);
+  --status-success-30: hsl(142 71% 45% / 0.3);
+  --status-success-40: hsl(142 71% 45% / 0.4);
+  --status-success-60: hsl(142 71% 45% / 0.6);
+
+  --status-warning: 32 93% 50%;
+  --status-warning-hover: 32 93% 45%;
+  --status-warning-active: 32 93% 40%;
+  --status-warning-disabled: 32 16% 42%;
+  --status-warning-fg: 30 90% 8%;
+  --status-warning-wash: hsl(32 93% 50% / 0.15);
+  --status-warning-10: hsl(32 93% 50% / 0.1);
+  --status-warning-50: hsl(32 93% 50% / 0.5);
+
+  --status-error: 0 84% 60%;
+  --status-error-hover: 0 84% 54%;
+  --status-error-active: 0 84% 48%;
+  --status-error-disabled: 0 16% 46%;
+  --status-error-fg: 0 0% 100%;
+  --status-error-wash: hsl(0 84% 60% / 0.15);
+  --status-error-5: hsl(0 84% 60% / 0.05);
+  --status-error-10: hsl(0 84% 60% / 0.1);
+  --status-error-20: hsl(0 84% 60% / 0.2);
+  --status-error-40: hsl(0 84% 60% / 0.4);
+  --status-error-60: hsl(0 84% 60% / 0.6);
+  --status-error-80: hsl(0 84% 60% / 0.8);
+
+  --status-failed: 350 72% 46%;
+  --status-failed-hover: 350 72% 40%;
+  --status-failed-active: 350 72% 34%;
+  --status-failed-disabled: 350 14% 40%;
+  --status-failed-fg: 0 0% 100%;
+  --status-failed-wash: hsl(350 72% 46% / 0.15);
+
+  --status-info: 199 89% 48%;
+  --status-info-hover: 199 89% 42%;
+  --status-info-active: 199 89% 36%;
+  --status-info-disabled: 199 16% 42%;
+  --status-info-fg: 0 0% 100%;
+  --status-info-wash: hsl(199 89% 48% / 0.15);
+  --status-info-5: hsl(199 89% 48% / 0.05);
+  --status-info-10: hsl(199 89% 48% / 0.1);
+  --status-info-20: hsl(199 89% 48% / 0.2);
+  --status-info-30: hsl(199 89% 48% / 0.3);
+  --status-info-60: hsl(199 89% 48% / 0.6);
+}
+
+.light {
+  --status-success: 142 71% 35%;
+  --status-success-hover: 142 71% 30%;
+  --status-success-active: 142 71% 26%;
+  --status-success-disabled: 142 14% 42%;
+  --status-success-wash: hsl(142 71% 35% / 0.15);
+  --status-success-5: hsl(142 71% 35% / 0.05);
+  --status-success-10: hsl(142 71% 35% / 0.1);
+  --status-success-20: hsl(142 71% 35% / 0.2);
+  --status-success-30: hsl(142 71% 35% / 0.3);
+  --status-success-40: hsl(142 71% 35% / 0.4);
+  --status-success-60: hsl(142 71% 35% / 0.6);
+
+  --status-warning: 32 93% 44%;
+  --status-warning-hover: 32 93% 38%;
+  --status-warning-active: 32 93% 34%;
+  --status-warning-disabled: 32 14% 42%;
+  --status-warning-wash: hsl(32 93% 44% / 0.15);
+  --status-warning-10: hsl(32 93% 44% / 0.1);
+  --status-warning-50: hsl(32 93% 44% / 0.5);
+
+  --status-error: 0 74% 50%;
+  --status-error-hover: 0 74% 44%;
+  --status-error-active: 0 74% 38%;
+  --status-error-disabled: 0 14% 46%;
+  --status-error-wash: hsl(0 74% 50% / 0.15);
+  --status-error-5: hsl(0 74% 50% / 0.05);
+  --status-error-10: hsl(0 74% 50% / 0.1);
+  --status-error-20: hsl(0 74% 50% / 0.2);
+  --status-error-40: hsl(0 74% 50% / 0.4);
+  --status-error-60: hsl(0 74% 50% / 0.6);
+  --status-error-80: hsl(0 74% 50% / 0.8);
+
+  --status-failed: 350 70% 42%;
+  --status-failed-hover: 350 70% 36%;
+  --status-failed-active: 350 70% 30%;
+  --status-failed-disabled: 350 12% 42%;
+  --status-failed-wash: hsl(350 70% 42% / 0.15);
+
+  --status-info: 200 90% 40%;
+  --status-info-hover: 200 90% 34%;
+  --status-info-active: 200 90% 28%;
+  --status-info-disabled: 200 14% 42%;
+  --status-info-wash: hsl(200 90% 40% / 0.15);
+  --status-info-5: hsl(200 90% 40% / 0.05);
+  --status-info-10: hsl(200 90% 40% / 0.1);
+  --status-info-20: hsl(200 90% 40% / 0.2);
+  --status-info-30: hsl(200 90% 40% / 0.3);
+  --status-info-60: hsl(200 90% 40% / 0.6);
+}

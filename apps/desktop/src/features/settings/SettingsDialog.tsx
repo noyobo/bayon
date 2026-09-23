@@ -255,7 +255,7 @@ function SshCard() {
         </div>
 
         {publicKey && (
-          <div className="flex flex-col gap-2 rounded-md border border-border-subtle bg-surface-raised p-2.5">
+          <div className="flex flex-col gap-2 rounded-shape border border-border-subtle bg-surface-raised p-2.5">
             <p className="select-text break-all font-mono text-xs text-muted">{publicKey}</p>
             <Button
               variant="ghost"
@@ -375,7 +375,7 @@ function ModelField() {
         placeholder={preset.defaultModel}
       />
       {open && (
-        <div className="max-h-44 overflow-y-auto rounded-md border border-border-subtle">
+        <div className="max-h-44 overflow-y-auto rounded-shape border border-border-subtle">
           {models.map((model) => {
             const isActive = ai.model === model;
             return (
@@ -387,7 +387,7 @@ function ModelField() {
                 }}
                 className={cn(
                   'flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors',
-                  isActive ? 'bg-primary/10 text-foreground' : 'hover:bg-surface-raised',
+                  isActive ? 'bg-list-selected text-foreground' : 'hover:bg-list-hover',
                 )}
               >
                 <span className="min-w-0 flex-1 truncate font-mono text-xs">{model}</span>
@@ -447,16 +447,16 @@ function CliAgentPicker() {
               useSettings.getState().setAi({ cliAgent: agent.id, cliPath: agent.path })
             }
             className={cn(
-              'flex items-center gap-3 rounded-lg border p-3 text-left transition-colors',
+              'flex items-center gap-3 rounded-shape-lg border p-3 text-left transition-colors',
               isActive
-                ? 'border-primary/40 bg-primary/5'
+                ? 'border-accent-40 bg-accent-5'
                 : 'border-border-subtle bg-surface-raised hover:border-border',
             )}
           >
             <span
               className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-md',
-                isActive ? 'bg-primary/15 text-primary' : 'bg-surface text-muted',
+                'flex size-8 shrink-0 items-center justify-center rounded-shape',
+                isActive ? 'bg-plate text-primary' : 'bg-surface text-muted',
               )}
             >
               <SquareTerminal className="size-4" />
@@ -481,11 +481,11 @@ function CliAgentPicker() {
         );
       })}
       {scanning && agents.length === 0 && (
-        <div className="flex items-center gap-2.5 rounded-md border border-border-subtle p-2.5">
-          <div className="size-8 animate-pulse rounded-md bg-surface-raised" />
+        <div className="flex items-center gap-2.5 rounded-shape border border-border-subtle p-2.5">
+          <div className="size-8 animate-pulse rounded-shape bg-surface-raised" />
           <div className="flex flex-1 flex-col gap-1.5">
-            <div className="h-3.5 w-32 animate-pulse rounded bg-surface-raised" />
-            <div className="h-3 w-56 animate-pulse rounded bg-surface-raised" />
+            <div className="h-3.5 w-32 animate-pulse rounded-shape-sm bg-surface-raised" />
+            <div className="h-3 w-56 animate-pulse rounded-shape-sm bg-surface-raised" />
           </div>
         </div>
       )}
@@ -585,7 +585,7 @@ function CommitStyleCard() {
             </Button>
           </div>
           {commit.prefixRules.length > 0 ? (
-            <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface-raised">
+            <div className="flex flex-col divide-y divide-border-subtle rounded-shape-lg border border-border-subtle bg-surface-raised">
               <div className="grid grid-cols-[1fr_auto_1fr_28px] items-center gap-2 px-2.5 pt-2 text-[10px] font-semibold uppercase tracking-wide text-faint">
                 <span>Branch matches</span>
                 <span />
@@ -622,7 +622,7 @@ function CommitStyleCard() {
               ))}
             </div>
           ) : (
-            <p className="rounded-lg border border-dashed border-border-subtle px-3 py-2.5 text-xs text-faint">
+            <p className="rounded-shape-lg border border-dashed border-border-subtle px-3 py-2.5 text-xs text-faint">
               No rules. Add one to prefix messages by branch, for example{' '}
               <span className="font-mono">feature/*</span> →{' '}
               <span className="font-mono">[{'{suffix}'}]</span>.
@@ -635,7 +635,7 @@ function CommitStyleCard() {
             <span className="font-mono">{'{ticket}'}</span>.
           </p>
           {branch && commit.prefixRules.length > 0 && (
-            <p className="flex flex-wrap items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs text-muted">
+            <p className="flex flex-wrap items-center gap-1.5 rounded-shape border border-accent-30 bg-accent-5 px-2.5 py-1.5 text-xs text-muted">
               On <span className="font-mono text-foreground">{branch}</span>
               {preview ? (
                 <>
@@ -962,7 +962,7 @@ function ReviewStyleCard() {
         />
         <p className="text-[11px] leading-relaxed text-faint">
           Per-project rules: commit{' '}
-          <span className="rounded bg-surface-raised px-1 py-0.5 font-mono">
+          <span className="rounded-shape-sm bg-surface-raised px-1 py-0.5 font-mono">
             {PROJECT_REVIEW_FILE}
           </span>{' '}
           to a repository and its content joins these conventions for that repository, so the whole
@@ -1211,10 +1211,10 @@ export function SettingsDialog() {
                       key={id}
                       onClick={() => setSection(id)}
                       className={cn(
-                        'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+                        'flex w-full items-center gap-2.5 rounded-shape px-2.5 py-2 text-left text-sm transition-colors',
                         visibleSection === id
-                          ? 'bg-primary/10 font-medium text-primary'
-                          : 'text-muted hover:bg-surface-raised hover:text-foreground',
+                          ? 'bg-list-selected font-medium text-primary'
+                          : 'text-muted hover:bg-list-hover hover:text-foreground',
                       )}
                     >
                       <Icon className="size-4 shrink-0" />
@@ -1289,9 +1289,9 @@ export function SettingsDialog() {
                               aria-label={`Accent: ${accent.label}`}
                               onClick={() => settings.setAccent(accent.id)}
                               className={cn(
-                                'flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110',
+                                'flex size-8 items-center justify-center rounded-pill transition-transform hover:scale-110',
                                 settings.accent === accent.id &&
-                                  'ring-2 ring-foreground/70 ring-offset-2 ring-offset-background',
+                                  'ring-2 ring-chrome-foreground-70 ring-offset-2 ring-offset-background',
                               )}
                               style={{ background: accent.color }}
                             >
@@ -1310,10 +1310,10 @@ export function SettingsDialog() {
                                 aria-pressed={settings.accent === 'custom'}
                                 onClick={() => settings.setAccent('custom')}
                                 className={cn(
-                                  'size-8 rounded-full transition-transform hover:scale-110',
+                                  'size-8 rounded-pill transition-transform hover:scale-110',
                                   'flex items-center justify-center',
                                   settings.accent === 'custom' &&
-                                    'ring-2 ring-foreground/70 ring-offset-2 ring-offset-background',
+                                    'ring-2 ring-chrome-foreground-70 ring-offset-2 ring-offset-background',
                                 )}
                                 style={{ background: settings.customAccent }}
                               >
@@ -1324,7 +1324,7 @@ export function SettingsDialog() {
                               <label
                                 className={cn(
                                   'absolute -bottom-0.5 -right-0.5 z-10 flex size-3 cursor-pointer',
-                                  'items-center justify-center rounded-full',
+                                  'items-center justify-center rounded-pill',
                                   'bg-foreground text-background ring-2 ring-background',
                                 )}
                               >
@@ -1347,8 +1347,8 @@ export function SettingsDialog() {
                           <Hint label="Custom — pick a color">
                             <label
                               className={cn(
-                                'relative flex size-8 cursor-pointer items-center justify-center rounded-full',
-                                'border-2 border-dashed border-muted-foreground/55 bg-surface-raised',
+                                'relative flex size-8 cursor-pointer items-center justify-center rounded-pill',
+                                'border-2 border-dashed border-chrome-muted-55 bg-surface-raised',
                                 'transition-transform hover:scale-110',
                               )}
                             >
@@ -1412,7 +1412,7 @@ export function SettingsDialog() {
                           </Hint>
                           <button
                             type="button"
-                            className="w-14 rounded px-1 py-0.5 text-center font-mono text-xs text-muted hover:text-foreground"
+                            className="w-14 rounded-shape-sm px-1 py-0.5 text-center font-mono text-xs text-muted hover:text-foreground"
                             title="Reset zoom"
                             onClick={settings.zoomReset}
                           >
@@ -1596,9 +1596,9 @@ export function SettingsDialog() {
                             <div
                               key={profile.id}
                               className={cn(
-                                'rounded-lg border p-3 transition-colors',
+                                'rounded-shape-lg border p-3 transition-colors',
                                 isActive
-                                  ? 'border-primary/40 bg-primary/5'
+                                  ? 'border-accent-40 bg-accent-5'
                                   : 'border-border-subtle bg-surface-raised',
                               )}
                             >
@@ -1674,7 +1674,7 @@ export function SettingsDialog() {
                                       Tried first for their host
                                     </span>
                                   </div>
-                                  <div className="flex flex-col divide-y divide-border-subtle rounded-md border border-border-subtle bg-surface">
+                                  <div className="flex flex-col divide-y divide-border-subtle rounded-shape border border-border-subtle bg-surface">
                                     {sortedAccounts.map((account) => {
                                       const linked =
                                         profile.accounts?.[account.host] === account.username;
@@ -1685,9 +1685,9 @@ export function SettingsDialog() {
                                         >
                                           <span
                                             className={cn(
-                                              'flex size-6 shrink-0 items-center justify-center rounded [&_svg]:size-3.5',
+                                              'flex size-6 shrink-0 items-center justify-center rounded-shape-sm [&_svg]:size-3.5',
                                               linked
-                                                ? 'bg-primary/15 text-primary'
+                                                ? 'bg-plate text-primary'
                                                 : 'bg-surface-raised text-muted',
                                             )}
                                           >
@@ -1741,7 +1741,7 @@ export function SettingsDialog() {
                         )}
 
                         {addingProfile && (
-                          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                          <div className="rounded-shape-lg border border-accent-30 bg-accent-5 p-3">
                             <p className="mb-3 text-xs font-medium text-foreground">New profile</p>
                             <div className="grid grid-cols-3 gap-3">
                               <Field label="Label">
@@ -1969,13 +1969,13 @@ export function SettingsDialog() {
                           <span className="flex items-center gap-1.5 text-xs">
                             {settings.aiReachable === 'ok' && (
                               <>
-                                <span className="size-1.5 rounded-full bg-success" />
+                                <span className="size-1.5 rounded-pill bg-success" />
                                 <span className="text-success">Reachable</span>
                               </>
                             )}
                             {settings.aiReachable === 'fail' && (
                               <>
-                                <span className="size-1.5 rounded-full bg-danger" />
+                                <span className="size-1.5 rounded-pill bg-danger" />
                                 <span className="text-danger">
                                   Not reachable. Check the key, URL or that the local server is
                                   running.

@@ -39,7 +39,7 @@ export function PaneEmpty({
           column && 'pointer-events-auto min-h-40',
         )}
       >
-        <span aria-hidden className="rounded-lg bg-primary/15 p-2.5 text-primary [&_svg]:size-5">
+        <span aria-hidden className="rounded-shape-lg bg-plate p-2.5 text-primary [&_svg]:size-5">
           {icon}
         </span>
         <div>

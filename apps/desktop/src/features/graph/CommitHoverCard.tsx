@@ -103,7 +103,7 @@ function CommitHoverCard({
           )}
         </p>
       </div>
-      <div className="flex items-center gap-3 border-t border-border-subtle bg-surface-raised/80 px-3 py-2">
+      <div className="flex items-center gap-3 border-t border-border-subtle bg-chrome-surface-raised-80 px-3 py-2">
         <button
           type="button"
           className="inline-flex min-w-0 items-center gap-1.5 text-primary hover:underline"
@@ -190,7 +190,7 @@ export function CommitHoverTip({
       <TooltipContent
         side={side}
         sideOffset={8}
-        className="pointer-events-auto max-w-none rounded-lg p-0"
+        className="pointer-events-auto max-w-none rounded-shape-lg p-0"
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -198,7 +198,7 @@ export function CommitHoverTip({
         }}
       >
         {/* overflow on an inner shell — Content stays overflow-visible for the arrow */}
-        <div className="overflow-hidden rounded-lg">
+        <div className="overflow-hidden rounded-shape-lg">
           <CommitHoverCard commit={commit} stats={stats} remoteUrl={remoteUrl} />
         </div>
         <TooltipArrow />

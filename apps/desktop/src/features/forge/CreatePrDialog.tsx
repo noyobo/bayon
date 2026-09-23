@@ -366,7 +366,7 @@ export function CreatePrDialog() {
               </Hint>
             )}
             {generating && (
-              <span className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded bg-surface-overlay/90 px-1.5 py-0.5 text-[11px] text-muted">
+              <span className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded-shape-sm bg-chrome-surface-overlay-90 px-1.5 py-0.5 text-[11px] text-muted">
                 <Logo size={14} animated="loop" className="logo-draw-loop shrink-0" />
                 Writing…
               </span>
@@ -417,7 +417,7 @@ export function CreatePrDialog() {
                         <img
                           src={user.avatarUrl}
                           alt=""
-                          className="mr-1.5 size-4 shrink-0 rounded-full"
+                          className="mr-1.5 size-4 shrink-0 rounded-pill"
                         />
                       )}
                       <span className="min-w-0 flex-1 truncate">{user.name}</span>

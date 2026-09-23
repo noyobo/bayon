@@ -6,6 +6,6 @@
  */
 export function overlayTint(on: boolean): string {
   return on
-    ? "before:pointer-events-none before:absolute before:inset-0 before:border-l-2 before:border-primary before:bg-primary/10 before:content-['']"
+    ? "before:pointer-events-none before:absolute before:inset-0 before:border-l-2 before:border-primary before:bg-list-selected before:content-['']"
     : '';
 }

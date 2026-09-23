@@ -1,0 +1,37 @@
+/* Field (input, textarea, select trigger). Lengths stay on :root. .light replaces colors. */
+
+:root {
+  --field-radius: 0.375rem;
+  --field-border-width: 1px;
+  --field-height: 2rem;
+  --field-pad-x: 0.75rem;
+  --field-font: 0.875rem;
+
+  --field-bg: 221 39% 11%;
+  --field-bg-hover: 221 39% 11%;
+  --field-bg-active: 221 39% 11%;
+  --field-bg-disabled: 221 39% 11%;
+  --field-fg: 216 20% 92%;
+  --field-fg-disabled: 219 10% 44%;
+  --field-border: 218 20% 22%;
+  --field-border-hover: 218 20% 22%;
+  --field-border-active: hsl(32 93% 50% / 0.8);
+  --field-border-disabled: 218 20% 22%;
+  --field-placeholder: 219 10% 44%;
+  --field-ring: hsl(32 93% 50% / 0.15);
+}
+
+.light {
+  --field-bg: 0 0% 100%;
+  --field-bg-hover: 0 0% 100%;
+  --field-bg-active: 0 0% 100%;
+  --field-bg-disabled: 0 0% 100%;
+  --field-fg: 221 39% 14%;
+  --field-fg-disabled: 219 10% 58%;
+  --field-border: 218 18% 86%;
+  --field-border-hover: 218 18% 86%;
+  --field-border-active: hsl(32 93% 44% / 0.8);
+  --field-border-disabled: 218 18% 86%;
+  --field-placeholder: 219 10% 58%;
+  --field-ring: hsl(32 93% 44% / 0.15);
+}

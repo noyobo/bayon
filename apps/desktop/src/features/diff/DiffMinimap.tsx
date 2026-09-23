@@ -33,9 +33,9 @@ export function scrollToFraction(
 type ChangeKind = 'addition' | 'deletion' | 'mixed';
 
 const MARKER_CLASS: Record<ChangeKind, string> = {
-  addition: 'bg-diff-add/80',
-  deletion: 'bg-diff-del/80',
-  mixed: 'bg-primary/70',
+  addition: 'bg-diff-minimap-add',
+  deletion: 'bg-diff-minimap-del',
+  mixed: 'bg-accent-70',
 };
 
 const MAX_MARKERS = 200;
@@ -154,7 +154,7 @@ export function DiffMinimap({
   return (
     <div
       ref={railRef}
-      className="group absolute bottom-3 right-1.5 top-3 z-10 w-1.5 cursor-pointer rounded-full bg-transparent transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="group absolute bottom-3 right-1.5 top-3 z-10 w-1.5 cursor-pointer rounded-pill bg-transparent transition-colors hover:bg-chrome-foreground-5 focus-visible:bg-chrome-foreground-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-soft"
       onMouseDown={scrub}
       role="scrollbar"
       aria-orientation="vertical"
@@ -186,7 +186,7 @@ export function DiffMinimap({
           key={`m:${startPx}:${endPx}`}
           aria-hidden
           className={cn(
-            'pointer-events-none absolute inset-x-0 min-h-0.5 rounded-full opacity-80',
+            'pointer-events-none absolute inset-x-0 min-h-0.5 rounded-pill opacity-soft',
             MARKER_CLASS[kind],
           )}
           style={{
@@ -200,7 +200,7 @@ export function DiffMinimap({
           key={`active:${activeIndex}:${pulseKey}`}
           aria-hidden
           className={cn(
-            'pointer-events-none absolute z-[1] min-h-0.5 rounded-full opacity-100',
+            'pointer-events-none absolute z-[1] min-h-0.5 rounded-pill opacity-100',
             MARKER_CLASS[activeRegion.kind],
             'left-[-2px] right-[-2px] brightness-125',
             !reduceMotion && pulseKey > 0 && 'animate-minimap-tick',
@@ -214,7 +214,7 @@ export function DiffMinimap({
       <span
         ref={indicatorRef}
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 rounded-full bg-foreground/15 group-hover:bg-foreground/28 group-focus-visible:bg-foreground/28"
+        className="pointer-events-none absolute inset-x-0 rounded-pill bg-chrome-foreground-15 group-hover:bg-chrome-foreground-28 group-focus-visible:bg-chrome-foreground-28"
       />
     </div>
   );

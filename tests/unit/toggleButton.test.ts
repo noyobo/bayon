@@ -25,11 +25,13 @@ describe('ToggleButton', () => {
     );
 
     expect(button).toContain('export const ToggleButton');
-    expect(button).toContain("iconToggleOnClass = 'text-primary hover:text-primary'");
+    expect(button).toContain(
+      "iconToggleOnClass =\n  'bg-button-toggle-checked text-button-toggle hover:text-button-toggle'",
+    );
     expect(button).toContain('compactActionClass');
     expect(button).toContain('compactDangerActionClass');
-    expect(button).toContain('hover:bg-surface-raised');
-    expect(button).toContain('hover:bg-danger/15');
+    expect(button).toContain('hover:bg-button-compact');
+    expect(button).toContain('hover:bg-button-compact-danger');
     expect(button).toContain('aria-pressed={pressed}');
     expect(inspector).toContain('ToggleButton');
     expect(inspector).toContain('pressed={fileFilterOpen}');

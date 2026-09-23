@@ -111,7 +111,7 @@ export const TooltipContent = React.forwardRef<
         avoidCollisions
         collisionPadding={collisionPadding}
         className={cn(
-          'pointer-events-none max-w-[min(20rem,calc(100vw-16px))] rounded-md px-2.5 py-1.5 text-xs text-foreground animate-fade-in [overflow-wrap:anywhere]',
+          'pointer-events-none max-w-[min(20rem,calc(100vw-16px))] rounded-shape px-2.5 py-1.5 text-xs text-foreground animate-fade-in [overflow-wrap:anywhere]',
           TIP_Z,
           tipSurfaceClass,
           className,
@@ -491,7 +491,7 @@ function HintOverlay({
       role="tooltip"
       aria-hidden={!active}
       className={cn(
-        'pointer-events-none fixed max-w-[min(20rem,calc(100vw-16px))] rounded-md px-2.5 py-1.5 text-xs text-foreground [overflow-wrap:anywhere]',
+        'pointer-events-none fixed max-w-[min(20rem,calc(100vw-16px))] rounded-shape px-2.5 py-1.5 text-xs text-foreground [overflow-wrap:anywhere]',
         TIP_Z,
         tipSurfaceClass,
         shown && active ? 'opacity-100' : 'opacity-0',

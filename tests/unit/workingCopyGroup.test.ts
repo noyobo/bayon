@@ -30,7 +30,7 @@ describe('Working Copy — group by change', () => {
     expect(groups).toContain('aria-expanded={!closed}');
     expect(groups).toContain("if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();");
     // A folded section keeps the row's selection plate and the selected path.
-    expect(groups).toContain('bg-primary/10');
+    expect(groups).toContain('bg-list-selected');
     expect(groups).toContain('<FilePathLabel');
     expect(wc).toContain('matchesSelection={(side) => sameWorkingCopySide(selectedFile, side)}');
     const details = read('features/inspector/CommitDetails.tsx');

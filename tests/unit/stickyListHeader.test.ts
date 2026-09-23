@@ -14,6 +14,6 @@ describe('stickyListScrollPt', () => {
 
 describe('stickyGlassClass', () => {
   it('matches the Graph WIP frosted plate', () => {
-    expect(stickyGlassClass).toBe('bg-glass/95 backdrop-blur-sm');
+    expect(stickyGlassClass).toBe('bg-chrome-glass-95 backdrop-blur-sticky');
   });
 });

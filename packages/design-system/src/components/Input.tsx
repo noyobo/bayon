@@ -9,9 +9,9 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'flex h-8 w-full rounded-md border border-border bg-surface px-3 py-1 text-sm text-foreground shadow-sm transition-colors',
-      'placeholder:text-faint focus-visible:outline-none focus-visible:border-primary/80 focus-visible:ring-4 focus-visible:ring-primary/15',
-      'disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-[var(--field-height)] w-full rounded-field border-field border-field-border bg-field-bg px-[var(--field-pad-x)] py-1 text-[length:var(--field-font)] text-field-fg shadow-raised transition-colors',
+      'placeholder:text-field-placeholder focus-visible:outline-none focus-visible:border-field-focus-border focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-field-focus',
+      'disabled:cursor-not-allowed disabled:opacity-disabled',
       className,
     )}
     {...props}
@@ -34,7 +34,7 @@ export function InputClearButton({
       type="button"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-surface-raised text-muted hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
+        'inline-flex size-4 shrink-0 items-center justify-center rounded-pill bg-surface-raised text-muted hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
         className,
       )}
       {...props}
@@ -51,9 +51,9 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'flex min-h-[64px] w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground shadow-sm transition-colors',
-      'placeholder:text-faint focus-visible:outline-none focus-visible:border-primary/80 focus-visible:ring-4 focus-visible:ring-primary/15',
-      'disabled:cursor-not-allowed disabled:opacity-50',
+      'flex min-h-[64px] w-full rounded-field border-field border-field-border bg-field-bg px-[var(--field-pad-x)] py-2 text-[length:var(--field-font)] text-field-fg shadow-raised transition-colors',
+      'placeholder:text-field-placeholder focus-visible:outline-none focus-visible:border-field-focus-border focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-field-focus',
+      'disabled:cursor-not-allowed disabled:opacity-disabled',
       className,
     )}
     {...props}

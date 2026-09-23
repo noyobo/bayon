@@ -351,7 +351,7 @@ describe('split diff rows', () => {
     expect(viewer).toContain('ChangeBarCell');
     expect(viewer).toContain('flex min-w-0 flex-1 flex-row-reverse');
     const tokens = readFileSync(
-      new URL('../../packages/design-system/src/tokens.css', import.meta.url),
+      new URL('../../packages/design-system/src/tokens/diff.css', import.meta.url),
       'utf8',
     );
     const preset = readFileSync(
