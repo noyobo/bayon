@@ -321,7 +321,7 @@ export function StatusBar() {
               .finally(() => toast.dismiss('updater'));
           }}
         >
-          {version ? `v${version} · ${__GIT_HASH__}` : 'Bayon'}
+          {version ? `v${version} · ${__BUILD_STAMP__}` : 'Bayon'}
         </button>
       </Hint>
       <Hint

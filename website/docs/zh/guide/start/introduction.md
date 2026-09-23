@@ -12,9 +12,9 @@ Bayon 是面向 macOS、Windows 与 Linux 的现代 Git 客户端。
 
 ## 技术栈
 
-- **前端**：React 19 + TypeScript + Rspack + TailwindCSS
+- **前端**：React 19.3 + TypeScript 7 + Rspack 2 + Tailwind CSS 4
 - **后端**：Tauri v2 + Rust + libgit2
-- **文档站**：Rspress（本包）
+- **文档站**：Rspress 2（本包）
 
 ```mermaid
 flowchart LR

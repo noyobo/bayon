@@ -26,7 +26,7 @@ Relative time is derived chrome, not an identifier. It stays on Inter. Tabular a
 Still to sweep under the same closed set (not blocking this ADR):
 
 - Profile / settings **email** rows
-- Status bar `__GIT_HASH__`
+- Status bar `__BUILD_STAMP__`
 - Blame path bar basename / dirname
 
 ## Considered options

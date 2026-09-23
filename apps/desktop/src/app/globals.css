@@ -38,6 +38,15 @@ body {
     "ss02" 1;
 }
 
+/* Tailwind 4 dropped the v3 Preflight pointer on buttons. Stay in base so a
+   cursor-* utility (palette rows, inactive graph rows) still wins. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 /* Raw controls use an inset fallback so rounded/overflow shells cannot clip focus. */
 :where(button, [role="button"][tabindex="0"]):focus-visible {
   outline: none;

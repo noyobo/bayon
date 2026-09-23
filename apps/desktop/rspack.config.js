@@ -1,4 +1,3 @@
-import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,13 +12,11 @@ const materialIconsDir = path.join(
   'icons',
 );
 
-// Get git commit hash at build time
-const getGitHash = () => {
-  try {
-    return execSync('git rev-parse --short HEAD').toString().trim();
-  } catch {
-    return 'unknown';
-  }
+// Compile time on the local clock: MMDDHHmm.
+const buildStamp = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`;
 };
 
 const isDev = process.env.NODE_ENV !== 'production';
@@ -135,7 +132,7 @@ export default defineConfig({
     !isDev && new rspack.CssExtractRspackPlugin({ filename: '[name].[contenthash].css' }),
     isDev && !isCi && new ReactRefreshRspackPlugin(),
     new rspack.DefinePlugin({
-      __GIT_HASH__: JSON.stringify(getGitHash()),
+      __BUILD_STAMP__: JSON.stringify(buildStamp()),
       'process.env.VITE_DEV': JSON.stringify(isDev ? 'true' : 'false'),
       'process.env.TAURI_ENV_PLATFORM': JSON.stringify(process.env.TAURI_ENV_PLATFORM || ''),
       'process.env.TAURI_ENV_ARCH': JSON.stringify(process.env.TAURI_ENV_ARCH || ''),

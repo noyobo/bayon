@@ -713,6 +713,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src.lastIndexOf('aria-label="Settings"')).toBeGreaterThan(
       src.lastIndexOf('Check for updates'),
     );
+    expect(src).toContain('__BUILD_STAMP__');
   });
 
   it('status bar stays on one line and hides low-priority items as width shrinks', () => {

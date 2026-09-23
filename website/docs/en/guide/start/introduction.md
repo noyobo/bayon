@@ -12,9 +12,9 @@ If other clients chase a hundred features, Bayon ships the best twenty-five — 
 
 ## Stack
 
-- **Frontend**: React 19 + TypeScript + Rspack + TailwindCSS
+- **Frontend**: React 19.3 + TypeScript 7 + Rspack 2 + Tailwind CSS 4
 - **Backend**: Tauri v2 + Rust + libgit2
-- **Docs site**: Rspress (this package)
+- **Docs site**: Rspress 2 (this package)
 
 ```mermaid
 flowchart LR

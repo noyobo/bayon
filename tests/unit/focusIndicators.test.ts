@@ -10,6 +10,9 @@ describe('focus indicators inside clipped controls', () => {
   it('gives raw controls an inset fallback instead of browser outlines', () => {
     const globals = read('apps/desktop/src/app/globals.css');
 
+    expect(globals).toContain('button:not(:disabled)');
+    expect(globals).toContain('[role="button"]:not(:disabled)');
+    expect(globals).toContain('cursor: pointer');
     expect(globals).toContain(':where(button, [role="button"][tabindex="0"]):focus-visible');
     expect(globals).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
     // Links are their own rule: an inset frame would cover inline link glyphs.

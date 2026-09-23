@@ -26,7 +26,7 @@ Repo 文本按**形态**分字脸，不按页面：
 闭集内仍待扫（不挡本 ADR）：
 
 - 设置 / 工具栏 **email**
-- 状态栏 `__GIT_HASH__`
+- 状态栏 `__BUILD_STAMP__`
 - Blame 顶栏 basename / dirname
 
 ## 曾考虑的选项
