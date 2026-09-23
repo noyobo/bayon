@@ -9,7 +9,7 @@ Standard（Graph | Inspector | Diff）删掉。工作区就是 0024 的 Preview�
 | **Changes** | 左侧（Changes \| History 标签 + Working copy）\| File view。WIP 在这里。 |
 | **History** | 左侧（标签 + CommitGraph，无 WIP 行）\| Inspector \| File view。MultiDiff 打开时去掉 Inspector。 |
 
-`previewSurface` 仍只在会话内有效，重新加载后落在 **Changes**。不再有 `workspaceLayout` 偏好。StatusBar 只留一个 Reset layout（左右 `32% / 68%`，以及 History 里 Inspector \| Diff 的默认比例）。已存的 `workspaceLayout` 在下次保存 UI 状态时丢掉。旧的 `mode: 'standard'` 冷启动戳按这个布局读，画出 Changes 的两块板。
+`previewSurface` 仍只在会话内有效，重新加载后落在 **Changes**。不再有 `workspaceLayout` 偏好。StatusBar 只留一个 Reset layout。它把文件列表钉在 400px、Inspector 钉在 360px，剩下的宽度给 File view。已存的 `workspaceLayout` 在下次保存 UI 状态时丢掉。旧的 `mode: 'standard'` 冷启动戳按这个布局读，画出 Changes 的两块板。
 
 Graph 不画 WIP 行。`showsWorkingCopy` 只看表面（[0025](./0025-inspector-subject-is-explicit-zh.md)）。
 

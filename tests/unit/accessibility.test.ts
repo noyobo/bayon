@@ -218,18 +218,20 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).not.toContain('standardColsRef');
     expect(layout).toContain('groupRef={previewColsRef}');
     expect(layout).toContain('groupRef={previewHistoryRightRef}');
-    expect(layout).toContain('previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT)');
-    expect(layout).toContain(
-      'previewHistoryRightRef.current?.setLayout(PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT)',
-    );
+    expect(layout).toContain('fileListRef.current.resize(FILE_LIST_PX)');
+    expect(layout).toContain('inspectorRef.current.resize(INSPECTOR_PX)');
+    expect(layout).toContain('FILE_LIST_PX = 400');
+    expect(layout).toContain('INSPECTOR_PX = 360');
     expect(layout).toContain('onLayoutChanged={onMainLayoutChanged}');
     expect(layout).toContain('COLUMN_MIN_PX = 300');
     expect(layout).toContain('minSize={COLUMN_MIN_PX}');
     expect(layout).not.toContain('angkorgit-standard-cols-v1');
     expect(layout).toContain('angkorgit-preview-cols-v2');
     expect(layout).toContain('angkorgit-preview-history-right-v1');
-    expect(layout).toContain('defaultSize="32%"');
-    expect(layout).toContain('defaultSize="68%"');
+    expect(layout).toContain('defaultSize={FILE_LIST_PX}');
+    expect(layout).toContain('defaultSize={INSPECTOR_PX}');
+    expect(layout).not.toContain('defaultSize="32%"');
+    expect(layout).not.toContain('defaultSize="68%"');
     expect(layout).not.toContain('data-workspace-layout');
     expect(layout).toContain('data-preview-surface={previewSurface}');
   });

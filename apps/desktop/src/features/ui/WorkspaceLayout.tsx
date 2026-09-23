@@ -1,7 +1,16 @@
 import { cn, IslandPanel, Kbd, PaneEmpty, Spinner } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
-import { Activity, lazy, type ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
-import { Group, Panel, useDefaultLayout, useGroupRef } from 'react-resizable-panels';
+import {
+  Activity,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Group, Panel, useDefaultLayout, useGroupRef, usePanelRef } from 'react-resizable-panels';
 import { scheduleBootLayout } from '@/app/bootLayout';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { CommitGraph } from '@/features/graph/CommitGraph';
@@ -55,9 +64,9 @@ const COLUMN_MIN_PX = 300;
 const COLUMN_MAX_PX = 560;
 /** History `right` wraps the Inspector column; inner groups do not lift its floor. */
 const PREVIEW_RIGHT_HISTORY_MIN_PX = COLUMN_MIN_PX + 6;
-/** Shared left|right shell so Changes ↔ History keeps the same left width. */
-const PREVIEW_DEFAULT_LAYOUT = { left: 32, right: 68 };
-const PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT = { inspector: 32, diff: 68 };
+/** Reset layout pins these; the File view takes whatever width is left. */
+const FILE_LIST_PX = 400;
+const INSPECTOR_PX = 360;
 
 const PREVIEW_COLS_KEY = 'react-resizable-panels:angkorgit-preview-cols-v2';
 const PREVIEW_HISTORY_RIGHT_KEY = 'react-resizable-panels:angkorgit-preview-history-right-v1';
@@ -218,6 +227,12 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const previewHistoryRightLayout = useSavedLayout('angkorgit-preview-history-right-v1');
   const previewColsRef = useGroupRef();
   const previewHistoryRightRef = useGroupRef();
+  const fileListRef = usePanelRef();
+  const inspectorRef = usePanelRef();
+  const fileListResetApplied = useRef<number | null>(null);
+  const inspectorResetApplied = useRef<number | null>(null);
+  // Drop the saved percentage layout for this session so a remount uses the pixel defaults.
+  const [usePixelDefaults, setUsePixelDefaults] = useState(false);
 
   const onMainLayoutChanged: typeof mainLayout.onLayoutChanged = (layout, meta) => {
     mainLayout.onLayoutChanged(layout, meta);
@@ -225,6 +240,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   };
   const onPreviewColsChanged: typeof previewColsLayout.onLayoutChanged = (layout, meta) => {
     previewColsLayout.onLayoutChanged(layout, meta);
+    if (meta.isUserInteraction) setUsePixelDefaults(false);
     scheduleBootLayout(terminalOpen);
   };
   const onPreviewHistoryRightChanged: typeof previewHistoryRightLayout.onLayoutChanged = (
@@ -232,16 +248,38 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     meta,
   ) => {
     previewHistoryRightLayout.onLayoutChanged(layout, meta);
+    if (meta.isUserInteraction) setUsePixelDefaults(false);
     scheduleBootLayout(terminalOpen);
   };
 
+  const historySplit = previewSurface === 'history' && !multiDiff;
   useLayoutEffect(() => {
     if (workspaceLayoutResetRequest == null) return;
-    clearSavedLayouts(PREVIEW_COLS_KEY, PREVIEW_HISTORY_RIGHT_KEY);
-    previewColsRef.current?.setLayout(PREVIEW_DEFAULT_LAYOUT);
-    previewHistoryRightRef.current?.setLayout(PREVIEW_HISTORY_RIGHT_DEFAULT_LAYOUT);
+    if (
+      fileListResetApplied.current !== workspaceLayoutResetRequest &&
+      inspectorResetApplied.current !== workspaceLayoutResetRequest
+    ) {
+      clearSavedLayouts(PREVIEW_COLS_KEY, PREVIEW_HISTORY_RIGHT_KEY);
+      setUsePixelDefaults(true);
+    }
+    if (fileListResetApplied.current !== workspaceLayoutResetRequest && fileListRef.current) {
+      fileListRef.current.resize(FILE_LIST_PX);
+      fileListResetApplied.current = workspaceLayoutResetRequest;
+    }
+    // History's Inspector is not mounted on Changes. Apply once it is.
+    if (inspectorResetApplied.current !== workspaceLayoutResetRequest && inspectorRef.current) {
+      inspectorRef.current.resize(INSPECTOR_PX);
+      inspectorResetApplied.current = workspaceLayoutResetRequest;
+    }
     scheduleBootLayout(terminalOpen);
-  }, [workspaceLayoutResetRequest, previewColsRef, previewHistoryRightRef, terminalOpen]);
+  }, [
+    workspaceLayoutResetRequest,
+    historySplit,
+    view.showDiffDock,
+    terminalOpen,
+    fileListRef,
+    inspectorRef,
+  ]);
 
   const graph = (
     <GraphPane
@@ -259,20 +297,19 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   );
   // History's third column is Inspector | dock. MultiDiff already owns the
   // files, so drop Inspector and use the same 2-col shell as Changes.
-  const previewHistorySplit = previewSurface === 'history' && !multiDiff;
-
   const previewColumns = (
     <Group
       orientation="horizontal"
       id="angkorgit-preview-cols-v2"
       groupRef={previewColsRef}
-      defaultLayout={previewColsLayout.defaultLayout}
+      defaultLayout={usePixelDefaults ? undefined : previewColsLayout.defaultLayout}
       onLayoutChanged={onPreviewColsChanged}
       className="h-full"
     >
       <Panel
         id="left"
-        defaultSize="32%"
+        panelRef={fileListRef}
+        defaultSize={FILE_LIST_PX}
         minSize={COLUMN_MIN_PX}
         groupResizeBehavior="preserve-pixel-size"
       >
@@ -295,23 +332,20 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         </Island>
       </Panel>
       <ResizeSeparator className="w-1.5" />
-      <Panel
-        id="right"
-        defaultSize="68%"
-        minSize={previewHistorySplit ? PREVIEW_RIGHT_HISTORY_MIN_PX : undefined}
-      >
-        {previewHistorySplit ? (
+      <Panel id="right" minSize={historySplit ? PREVIEW_RIGHT_HISTORY_MIN_PX : undefined}>
+        {historySplit ? (
           <Group
             orientation="horizontal"
             id="angkorgit-preview-history-right-v1"
             groupRef={previewHistoryRightRef}
-            defaultLayout={previewHistoryRightLayout.defaultLayout}
+            defaultLayout={usePixelDefaults ? undefined : previewHistoryRightLayout.defaultLayout}
             onLayoutChanged={onPreviewHistoryRightChanged}
             className="h-full"
           >
             <Panel
               id="inspector"
-              defaultSize="32%"
+              panelRef={inspectorRef}
+              defaultSize={INSPECTOR_PX}
               minSize={COLUMN_MIN_PX}
               maxSize={COLUMN_MAX_PX}
               groupResizeBehavior="preserve-pixel-size"
@@ -321,9 +355,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
               </Island>
             </Panel>
             <ResizeSeparator className="w-1.5" />
-            <Panel id="diff" defaultSize="68%">
-              {fileDock}
-            </Panel>
+            <Panel id="diff">{fileDock}</Panel>
           </Group>
         ) : (
           fileDock
