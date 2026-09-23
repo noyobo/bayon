@@ -230,8 +230,7 @@ export async function syncWindowChrome(theme: Theme): Promise<void> {
   document.documentElement.style.background = hex;
   document.documentElement.style.colorScheme = scheme;
   if (document.body) document.body.style.background = hex;
-  const root = document.getElementById('root');
-  if (root) root.style.background = hex;
+  // #root stays transparent. The colonnade is a body sibling; an opaque root hides it.
 
   if (!isTauri()) return;
   try {

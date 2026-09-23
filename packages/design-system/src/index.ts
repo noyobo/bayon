@@ -16,7 +16,6 @@ export * from './components/Stepper';
 export * from './components/TabShoulder';
 export * from './components/TabStrip';
 export * from './components/Tabs';
-export * from './components/TemplePattern';
 export * from './components/Tooltip';
 export { useArrowFocusGroup } from './lib/arrowGroup';
 export { cn } from './lib/cn';

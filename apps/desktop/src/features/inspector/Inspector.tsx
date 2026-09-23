@@ -51,6 +51,7 @@ export function Inspector() {
           }
         >
           <PaneEmpty
+            column
             icon={<GitCommitHorizontal />}
             title="No commit selected"
             description="Pick a commit in the graph to see its message and files."

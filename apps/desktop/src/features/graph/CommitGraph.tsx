@@ -772,7 +772,7 @@ export function CommitGraph() {
   return (
     <section
       data-graph-lanes
-      className="relative flex h-full flex-col bg-transparent"
+      className="flex h-full flex-col bg-transparent"
       aria-label="Commit history"
     >
       <PaneHeader className="overflow-hidden">
@@ -969,7 +969,7 @@ export function CommitGraph() {
           ref={scrollRef}
           // The Date/Move column-header bar sits directly above, filling the top edge.
           topFlush
-          className="graph-scroll relative min-h-0 flex-1 scroll-pt-9 outline-none"
+          className="graph-scroll min-h-0 flex-1 scroll-pt-9 outline-none"
         >
           {commits.length === 0 && !loading ? (
             error ? (
@@ -983,6 +983,7 @@ export function CommitGraph() {
               </div>
             ) : (
               <PaneEmpty
+                column
                 icon={scope.kind === 'all' ? <GitCommitHorizontal /> : <Filter />}
                 title={scope.kind === 'all' ? 'No commits yet' : 'No matching commits'}
                 description={

@@ -10,7 +10,6 @@ import {
   Logo,
   SearchInput,
   Spinner,
-  TemplePattern,
 } from '@bayon/design-system';
 import {
   AlertTriangle,
@@ -126,8 +125,7 @@ export function WelcomePage() {
           onPointerDown={startWindowDrag}
         />
       )}
-      <TemplePattern className="[mask-image:radial-gradient(ellipse_at_center,transparent_30%,black_75%)]" />
-      <div className="no-drag relative z-10 w-full max-w-3xl">
+      <div className="no-drag relative w-full max-w-3xl">
         <div className="mb-10 flex items-center gap-4">
           <div className="text-foreground">
             <Logo size={56} />

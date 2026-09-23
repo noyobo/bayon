@@ -186,7 +186,8 @@ describe('TabStrip layout contract', () => {
     expect(tabShoulderSrc).toContain("'translate(10 0) scale(-1 1)'");
     expect(tabStripSrc).toContain("variant === 'connected' && '-mx-2.5 px-2.5'");
     expect(titleBarSrc).toContain('variant="connected"');
-    expect(titleBarSrc).toContain('bg-canvas px-island pt-[3px]');
+    expect(titleBarSrc).toContain('px-island pt-[3px]');
+    expect(titleBarSrc).not.toContain('bg-canvas');
     expect(toolbarSrc).toContain('rounded-b-island bg-island');
   });
 

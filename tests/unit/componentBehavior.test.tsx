@@ -57,6 +57,15 @@ describe('shared component behavior', () => {
     expect(view.getByRole('button', { name: 'Choose commit' })).toBeEnabled();
     expect(view.getByTestId('empty-icon').parentElement).toHaveAttribute('aria-hidden');
     expect(view.getByText('Nothing selected').closest('.custom-empty')).not.toBeNull();
+    expect(view.container.querySelector('svg')).toBeNull();
+  });
+
+  it('centers a column blank on the column without its own texture', () => {
+    const plain = render(<PaneEmpty column icon={<span>!</span>} title="No commits yet" />);
+    const column = plain.getByText('No commits yet').closest('.pointer-events-none');
+    expect(column?.className).toContain('absolute');
+    expect(column?.querySelector('svg')).toBeNull();
+    expect(plain.getByText('No commits yet').closest('.min-h-40')).not.toBeNull();
   });
 
   it('keeps a sticky heading and its action independently accessible', () => {

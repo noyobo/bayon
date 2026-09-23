@@ -101,7 +101,7 @@ export function StatusBar() {
       {...focusGroup}
       role="toolbar"
       aria-label="Repository status"
-      className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap bg-canvas px-3 text-[11px] text-muted"
+      className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap px-3 text-[11px] text-muted"
     >
       <span className="flex min-w-0 items-center overflow-hidden">
         <button

@@ -162,7 +162,9 @@ function FileViewHost({
     );
   if (empty) {
     const copy = dockEmptyCopy(surface, subjectKind);
-    return <PaneEmpty icon={<FileText />} title={copy.title} description={copy.description} />;
+    return (
+      <PaneEmpty column icon={<FileText />} title={copy.title} description={copy.description} />
+    );
   }
   return null;
 }
@@ -334,7 +336,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         <Island id="preview-sidebar" label={previewSurface === 'changes' ? 'Changes' : 'History'}>
           <div className="flex h-full min-h-0 flex-col">
             <PreviewSurfaceTabs surface={previewSurface} />
-            <div className="relative min-h-0 flex-1">
+            <div className="min-h-0 flex-1">
               {previewSurface === 'changes' ? (
                 // Named, not routed: this column is the working copy, so no subject can
                 // put a commit here (#135). The tabs above are its chrome.
@@ -391,7 +393,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   );
 
   return (
-    <div className="h-full bg-canvas" data-preview-surface={previewSurface}>
+    <div className="h-full" data-preview-surface={previewSurface}>
       <Group
         orientation="vertical"
         id="angkorgit-preview-v3"

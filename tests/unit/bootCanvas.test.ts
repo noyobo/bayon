@@ -82,5 +82,6 @@ describe('setFollowSystem', () => {
       'utf8',
     );
     expect(boot).toContain('setTheme(followSystem ? null : scheme)');
+    expect(boot).not.toContain('root.style.background');
   });
 });

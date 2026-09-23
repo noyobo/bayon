@@ -199,7 +199,7 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).toContain('IslandPanel');
     expect(layout).toContain('px-island pt-island');
     expect(layout).toContain("!terminalOpen && 'pb-island'");
-    expect(layout).toContain('bg-canvas');
+    expect(layout).not.toContain('bg-canvas');
     expect(toolbar).toContain('useArrowFocusGroup');
     expect(toolbar).toContain('mx-island flex shrink-0');
     expect(toolbar).toContain('bg-island p-2');
@@ -724,7 +724,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       path.join(__dirname, '../../apps/desktop/src/components/StatusBar.tsx'),
       'utf8',
     );
-    expect(src).toContain('overflow-hidden whitespace-nowrap bg-canvas');
+    expect(src).toContain('overflow-hidden whitespace-nowrap px-3');
     expect(src).toContain('max-[1100px]:hidden');
     expect(src).toContain('max-[950px]:hidden');
     expect(src).toContain('max-[850px]:hidden');

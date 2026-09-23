@@ -617,10 +617,10 @@ export function CommitDetails({
               <p className="px-2 py-1.5 text-xs text-faint">No files match the filter.</p>
             ) : listedDiffs.length === 0 ? (
               <PaneEmpty
+                column
                 icon={<FileText />}
                 title="No files"
                 description="This commit did not change any files."
-                className="min-h-full"
               />
             ) : fileTree ? (
               <FileTree

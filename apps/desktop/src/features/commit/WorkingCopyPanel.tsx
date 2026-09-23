@@ -933,16 +933,15 @@ export function WorkingCopyPanel() {
             icon={<Spinner className="size-5" />}
             title="Loading changes"
             description="Reading the working tree…"
-            className="!bg-transparent [&>svg]:hidden"
           />
         ) : files.length === 0 ? (
           <div className="flex min-h-full flex-col">
             <WorkingCopyOpBanner path={path} />
             <PaneEmpty
+              column
               icon={<CircleCheck />}
               title="Working tree clean"
               description="There are no changes to commit."
-              className="!h-auto min-h-0 flex-1 !bg-transparent [&>svg]:hidden"
             />
           </div>
         ) : (

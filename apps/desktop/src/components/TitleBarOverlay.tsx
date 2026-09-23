@@ -184,7 +184,7 @@ export function TitleBarOverlay() {
   return (
     <Fragment>
       <div
-        className="flex h-[38px] shrink-0 items-stretch bg-canvas px-island pt-[3px]"
+        className="flex h-[38px] shrink-0 items-stretch px-island pt-[3px]"
         onPointerDown={startWindowDrag}
       >
         {/* Top of the Toolbar island: tabs sit in its gutter, so the two read as one plate.
