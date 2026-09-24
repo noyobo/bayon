@@ -8,11 +8,12 @@ import { cn } from '../lib/cn';
  * - content determines height
  * - inset `p-header` (`--header-inset`)
  * - subtle bottom rule separates controls from pane content
+ * - fill is the frosted glass plate, a step off the island
  *
  * `className` is for extras only (`overflow-hidden`, tighter `gap-1`, …).
  */
 export const paneHeaderClass =
-  'flex shrink-0 items-center gap-2 border-b border-border-subtle bg-transparent p-header';
+  'flex shrink-0 items-center gap-2 border-b border-border-subtle bg-chrome-glass-95 p-header';
 
 export function PaneHeader({
   children,

@@ -18,6 +18,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Accent, chrome style, and the seam are separate.** Accent-colored controls follow one triplet, `--accent`. `applyAccent` and named accent classes set it next to `--primary`. Neutrals and status colors stay written out. The default chrome is still the island (rounded plates, shadow, transparent gutter). Class `chrome-line` (`tokens/themes/line.css`) overrides geometry only: square corners, no island shadow, and a 1px seam. Pane headers use `--header-inset`, so a flush seam does not stick titles to the edge.
 
+- **Column toolbars keep a glass plate.** Changes, and the diff / inspector / graph headers, paint the theme's glass at 95% (`--glass`, the same step as before the token split). It is no longer a fixed dusk gray. Working Copy / History keeps the canvas gutter behind the selected tab.
+
 - **Appearance can switch chrome.** Settings → Appearance → Chrome chooses Island or Line. Line adds `chrome-line` and is remembered: square corners, no island shadow, a 1px seam, a hairline under the toolbar, and no tab shoulders. The title bar keeps its height so the macOS traffic lights stay centered on it. Keycaps stay rounded. Island stays the default. Accent and the color theme do not move with it.
 
 - **Status bar build id is the compile time.** The bottom-right label is `v{version} · MMDDHHmm` from the local clock, not the git hash.
