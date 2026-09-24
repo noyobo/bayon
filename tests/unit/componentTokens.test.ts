@@ -90,6 +90,11 @@ describe('component role tokens', () => {
     expect(tokens).toContain(':root.chrome-line');
     expect(tokens).toContain('--status-warning: 32 93% 50%');
     const lineChrome = read('packages/design-system/src/tokens/themes/line.css');
+    const checkbox = read('packages/design-system/src/tokens/checkbox.css');
+    expect(checkbox).toContain('--checkbox-bg-disabled: 218 8% 32%');
+    expect(checkbox).toContain('--checkbox-bg-disabled: 220 8% 88%');
+    expect(checkbox).toContain('background: hsl(var(--checkbox-bg-disabled))');
+    expect(checkbox).not.toMatch(/\.checkbox:disabled\s*\{[^}]*opacity/);
     expect(lineChrome).toContain('--shadow-island: none');
     expect(lineChrome).not.toMatch(/\d+%/);
     for (const utility of [

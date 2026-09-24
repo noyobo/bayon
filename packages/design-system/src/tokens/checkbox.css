@@ -8,12 +8,14 @@
   --checkbox-fg: 218 12% 62%;
   --checkbox-fg-hover: 216 20% 92%;
   --checkbox-bg-checked: var(--accent);
+  --checkbox-bg-disabled: 218 8% 32%;
   --checkbox-mark: var(--primary-foreground);
 }
 
 .light {
   --checkbox-fg: 218 12% 40%;
   --checkbox-fg-hover: 221 39% 14%;
+  --checkbox-bg-disabled: 220 8% 88%;
 }
 
 .checkbox {
@@ -41,9 +43,21 @@
   box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring);
 }
 
-.checkbox:disabled {
+.checkbox:disabled,
+.checkbox:disabled[data-state="checked"],
+.checkbox:disabled[data-state="indeterminate"] {
   cursor: not-allowed;
-  opacity: var(--control-disabled-opacity);
+  border-color: hsl(var(--checkbox-fg));
+  background: hsl(var(--checkbox-bg-disabled));
+}
+
+.checkbox:disabled[data-state="checked"]::after {
+  border-right-color: hsl(var(--checkbox-fg));
+  border-bottom-color: hsl(var(--checkbox-fg));
+}
+
+.checkbox:disabled[data-state="indeterminate"]::after {
+  background: hsl(var(--checkbox-fg));
 }
 
 .checkbox[data-state="checked"],
