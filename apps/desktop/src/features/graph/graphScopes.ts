@@ -1,4 +1,4 @@
-import type { GraphScope } from '@bayon/core';
+import { type GraphScope, normalizeGraphScope } from '@bayon/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -51,7 +51,7 @@ export const useGraphScopes = create<GraphScopeState>()(
 );
 
 export function scopeFor(path: string): GraphScope {
-  return useGraphScopes.getState().scopes[path] ?? AUTO_SCOPE;
+  return normalizeGraphScope(useGraphScopes.getState().scopes[path] ?? AUTO_SCOPE);
 }
 
 export function persistScope(path: string, scope: GraphScope): void {

@@ -67,7 +67,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   <Menu.CheckboxItem
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-menu-item py-[var(--menu-item-pad-y)] pl-7 pr-[var(--menu-item-pad-x)] text-[length:var(--menu-font)] text-[hsl(var(--menu-item-fg))] outline-none data-[state=checked]:bg-menu-item-checked',
+      'relative flex cursor-pointer select-none items-center rounded-menu-item py-[var(--menu-item-pad-y)] pl-7 pr-[var(--menu-item-pad-x)] text-[length:var(--menu-font)] text-[hsl(var(--menu-item-fg))] outline-none',
       menuItemHighlightClass,
       className,
     )}

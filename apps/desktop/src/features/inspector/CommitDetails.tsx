@@ -1,4 +1,4 @@
-import type { CommitFileInfo, CommitInfo, FileDiff } from '@bayon/core';
+import type { CommitFileInfo, CommitInfo, FileChangeStatus, FileDiff } from '@bayon/core';
 import {
   aiCapabilities,
   filesInOpenGroups,
@@ -48,7 +48,12 @@ import { CommitBody } from '@/components/CommitBody';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
-import { FileStatusGroups, useChangeGroupCollapse } from '@/components/FileStatusGroups';
+import {
+  FileStatusGroups,
+  groupOutlineKey,
+  groupOutlineRows,
+  useChangeGroupCollapse,
+} from '@/components/FileStatusGroups';
 import {
   collectFolderItems,
   FileTree,
@@ -253,10 +258,14 @@ export function CommitDetails({
   const followFileView = useFileViewFollow();
   const [cursor, setCursor] = useState<{ path: string; oid: string } | null>(null);
   const [folderCursor, setFolderCursor] = useState<string | null>(null);
+  const [groupCursor, setGroupCursor] = useState<FileChangeStatus | null>(null);
   const treeNavRef = useRef<FileTreeHandle>(null);
   useEffect(() => {
     if (!fileTree) setFolderCursor(null);
   }, [fileTree]);
+  useEffect(() => {
+    if (!grouped) setGroupCursor(null);
+  }, [grouped]);
   useEffect(() => {
     const path = fileView?.target.path;
     const oid = fileView?.target.oid;
@@ -275,6 +284,7 @@ export function CommitDetails({
     const d = listedDiffs[index];
     if (!d) return;
     setFolderCursor(null);
+    setGroupCursor(null);
     const oid = d.sourceOid ?? commit.oid;
     setCursor({ path: d.path, oid });
     followFileView(() => openCenterDiff({ path: d.path, oid, oldPath: d.oldPath }), mode);
@@ -317,16 +327,57 @@ export function CommitDetails({
     openFileAt(index >= 0 ? index : 0);
   }, [loading, error, diffs.length, listedDiffs, activeIndex, openFileAt]);
   const diffKey = (diff: CommitFileInfo) => `${diff.path}\0${diff.sourceOid ?? commit.oid}`;
+  const onGroupOutlineKey = (e: React.KeyboardEvent) => {
+    if (!fileGroups) return false;
+    const fileKey = cursorPath ? `${cursorPath}\0${cursorOid || commit.oid}` : null;
+    const rows = groupOutlineRows(fileGroups, collapsed, diffKey);
+    const cursor = groupCursor
+      ? { kind: 'group' as const, status: groupCursor }
+      : fileKey
+        ? { kind: 'file' as const, key: fileKey }
+        : null;
+    const result = groupOutlineKey(rows, cursor, e.key);
+    if (result.op === 'pass') return false;
+    e.preventDefault();
+    e.stopPropagation();
+    if (result.op === 'expand' || result.op === 'collapse') {
+      toggleGroup(result.status);
+      return true;
+    }
+    if (result.op === 'primary') {
+      // No staging here. Enter folds; Space does nothing.
+      if (!result.toggleOnly) toggleGroup(result.status);
+      return true;
+    }
+    if (result.op !== 'move') return true;
+    if (result.cursor.kind === 'group') {
+      // Passing a title leaves the open diff on the current file.
+      setGroupCursor(result.cursor.status);
+      return true;
+    }
+    setGroupCursor(null);
+    const diff = listedDiffs.find((item) => diffKey(item) === result.cursor.key);
+    if (diff) openFileAt(listedDiffs.indexOf(diff), fileViewFollowMode(result.further));
+    return true;
+  };
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
-    if (fileTree && treeNavRef.current?.onKeyDown(e)) {
-      e.preventDefault();
-      e.stopPropagation();
-      dismissHints();
+    const scrollSelected = () => {
       requestAnimationFrame(() => {
         filesRef.current
           ?.querySelector('[data-selected-file-row]')
           ?.scrollIntoView({ block: 'nearest' });
       });
+    };
+    if (fileTree && treeNavRef.current?.onKeyDown(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      dismissHints();
+      scrollSelected();
+      return;
+    }
+    if (grouped && onGroupOutlineKey(e)) {
+      dismissHints();
+      scrollSelected();
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -397,7 +448,10 @@ export function CommitDetails({
 
   const renderDiffRow = (diff: CommitFileInfo, depth?: number) => {
     const diffOid = diff.sourceOid ?? commit.oid;
-    const active = fileHighlighted(folderCursor, cursorPath === diff.path && cursorOid === diffOid);
+    const active = fileHighlighted(
+      folderCursor ?? groupCursor,
+      cursorPath === diff.path && cursorOid === diffOid,
+    );
     return (
       <PathTip key={diff.path} path={diff.path} kind={diff.status}>
         <FileListRow
@@ -418,6 +472,7 @@ export function CommitDetails({
           }}
           onClick={(e) => {
             setFolderCursor(null);
+            setGroupCursor(null);
             if (stash && (e.shiftKey || e.metaKey || e.ctrlKey)) {
               togglePick(diff.path, e.shiftKey);
               return;
@@ -702,6 +757,7 @@ export function CommitDetails({
                 groups={fileGroups}
                 collapsed={collapsed}
                 onToggle={toggleGroup}
+                activeStatus={groupCursor}
                 renderFile={renderDiffRow}
                 pathOf={diffPath}
                 matchesSelection={(diff) =>

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  groupOutlineKey,
+  groupOutlineRows,
+} from '../../apps/desktop/src/components/FileStatusGroups';
 
 const root = join(import.meta.dir, '../../apps/desktop/src');
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
@@ -28,7 +32,11 @@ describe('Working Copy — group by change', () => {
     expect(groups).toContain('<StickyListHeader level="group"');
     expect(groups).toContain('FILE_STATUS_META[group.status].label');
     expect(groups).toContain('aria-expanded={!closed}');
-    expect(groups).toContain("if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();");
+    expect(groups).toContain("if (e.key !== 'Enter' && e.key !== ' ') return;");
+    expect(groups).toContain('e.stopPropagation();');
+    expect(groups).toContain('onPrimary(group.status)');
+    expect(groups).toContain('data-group-header');
+    expect(wc).toContain('onPrimary={toggleStatusGroup}');
     // A folded section keeps the row's selection plate and the selected path.
     expect(groups).toContain('bg-list-selected');
     expect(groups).toContain('<FilePathLabel');
@@ -95,6 +103,49 @@ describe('Working Copy — group by change', () => {
       "return { op: 'primary', path: row.path, expanded: row.expanded, toggleOnly: key === ' ' }",
     );
     expect(tree).toContain('s.onFolderPrimary(path)');
+  });
+
+  it('walks group titles like folders and leaves the open file until the next file', () => {
+    const groups = [
+      { status: 'modified' as const, files: ['a.ts', 'b.ts'] },
+      { status: 'new' as const, files: ['c.ts'] },
+    ];
+    const rows = groupOutlineRows(groups, new Set(), (file) => file);
+    expect(groupOutlineKey(rows, { kind: 'file', key: 'a.ts' }, 'ArrowUp')).toEqual({
+      op: 'move',
+      further: false,
+      cursor: { kind: 'group', status: 'modified' },
+    });
+    expect(groupOutlineKey(rows, { kind: 'file', key: 'b.ts' }, 'ArrowDown')).toEqual({
+      op: 'move',
+      further: true,
+      cursor: { kind: 'group', status: 'new' },
+    });
+    const collapsed = groupOutlineRows(groups, new Set(['modified']), (file) => file);
+    expect(groupOutlineKey(collapsed, { kind: 'group', status: 'modified' }, 'ArrowRight')).toEqual(
+      { op: 'expand', status: 'modified' },
+    );
+    expect(groupOutlineKey(rows, { kind: 'file', key: 'a.ts' }, 'ArrowLeft')).toEqual({
+      op: 'move',
+      further: false,
+      cursor: { kind: 'group', status: 'modified' },
+    });
+    expect(groupOutlineKey(rows, { kind: 'group', status: 'modified' }, 'ArrowLeft')).toEqual({
+      op: 'collapse',
+      status: 'modified',
+    });
+    const details = read('features/inspector/CommitDetails.tsx');
+    for (const src of [wc, details]) {
+      expect(src).toContain('groupOutlineKey');
+      expect(src).toContain('activeStatus={groupCursor}');
+      expect(src).toContain("if (result.cursor.kind === 'group')");
+      expect(src).toContain('setGroupCursor(result.cursor.status)');
+    }
+    // Landing on a title sets the cursor only. The diff moves in the file arm.
+    expect(wc).toContain('showDiff(side.file, side.staged, fileViewFollowMode(result.further))');
+    expect(details).toContain(
+      'openFileAt(listedDiffs.indexOf(diff), fileViewFollowMode(result.further))',
+    );
   });
 
   it('keeps openConflict on conflicted rows under tree and flat', () => {

@@ -42,6 +42,17 @@ describe('ToggleButton', () => {
     expect(graph).toContain('ToggleButton');
     expect(graph).toContain('pressed={reorderMode}');
     expect(graph).toContain('aria-label="Graph actions"');
+    expect(graph).toContain('Incoming changes');
+    expect(graph).toContain('Upstream and base commits. Off walks only the checked-out branch.');
+    expect(graph).toContain('Checked-out branch. Incoming changes adds the upstream and the base.');
+    expect(graph).toContain('Every branch, tag, and stash.');
+    expect(graph).toContain('Graph scope');
+    expect(graph).toContain("event.key === 'ArrowDown'");
+    expect(graph).toContain("event.key === ' '");
+    expect(graph).toContain('data-highlighted');
+    expect(graph).toContain('align="start"');
+    expect(graph).toContain('side="bottom"');
+    expect(graph).toContain('max-h-72');
     expect(graph).toContain('All branches');
     expect(graph).toContain('Scroll to HEAD');
     expect(graph).not.toContain('Scroll to selection');

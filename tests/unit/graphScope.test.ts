@@ -65,6 +65,24 @@ describe('autoGraphRefs', () => {
     expect(refs).toEqual(['refs/heads/main', 'refs/remotes/origin/main']);
   });
 
+  it('walks only the current branch when incoming changes are hidden', () => {
+    const refs = autoGraphRefs(
+      onBranch('feature/lanes'),
+      [
+        branch('feature/lanes', {
+          isHead: true,
+          isRemote: false,
+          upstream: 'origin/feature/lanes',
+        }),
+        branch('main', { isRemote: false, upstream: 'origin/main' }),
+        branch('unrelated', { isRemote: false }),
+      ],
+      { incoming: false },
+    );
+
+    expect(refs).toEqual(['refs/heads/feature/lanes']);
+  });
+
   it('walks HEAD when detached or branchless', () => {
     expect(autoGraphRefs({ headBranch: 'main', isDetached: true }, [])).toEqual(['HEAD']);
     expect(autoGraphRefs({ headBranch: null, isDetached: false }, [])).toEqual(['HEAD']);
@@ -77,10 +95,27 @@ describe('graphScopeRefs', () => {
 
   it('sends an empty list for every ref', () => {
     expect(graphScopeRefs({ kind: 'all' }, onBranch('main'), branches)).toEqual([]);
+    expect(
+      graphScopeRefs({ kind: 'all' }, onBranch('main'), branches, { incoming: false }),
+    ).toEqual([]);
   });
 
-  it('sends the picked ref alone', () => {
-    const picked = graphScopeRefs({ kind: 'ref', name: 'origin/beta' }, onBranch('main'), branches);
+  it('sends every picked branch, and ignores incoming', () => {
+    const picked = graphScopeRefs(
+      { kind: 'refs', names: ['origin/beta', 'feature/lanes'] },
+      onBranch('main'),
+      branches,
+      { incoming: false },
+    );
+    expect(picked).toEqual(['origin/beta', 'feature/lanes']);
+  });
+
+  it('reads a legacy single ref as one picked branch', () => {
+    const picked = graphScopeRefs(
+      { kind: 'ref', name: 'origin/beta' } as never,
+      onBranch('main'),
+      branches,
+    );
     expect(picked).toEqual(['origin/beta']);
   });
 

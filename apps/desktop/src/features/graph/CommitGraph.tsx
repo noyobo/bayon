@@ -9,6 +9,7 @@ import {
 } from '@bayon/core';
 import {
   Button,
+  Checkbox,
   ContextMenu,
   cn,
   DropdownMenu,
@@ -16,14 +17,15 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubject,
-  DropdownMenuTrigger,
   Hint,
+  InputClearButton,
   Kbd,
+  menuItemClass,
   PaneEmpty,
   PaneHeader,
-  Spinner,
   ToggleButton,
 } from '@bayon/design-system';
+import { Popover, PopoverContent, PopoverTrigger } from '@bayon/design-system/popover';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Archive,
@@ -34,6 +36,7 @@ import {
   Check,
   ChevronDown,
   CircleMinus,
+  Cloud,
   Combine,
   Copy,
   FastForward,
@@ -51,6 +54,7 @@ import {
   MessageCircleDashedCheck,
   RefreshCw,
   RotateCcw,
+  Search,
   Undo2,
   X,
 } from 'lucide-react';
@@ -68,6 +72,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
 import type { ConfirmOptions } from '@/components/confirm';
+import { RelativeTime } from '@/components/RelativeTime';
 import { ScrollView } from '@/components/ScrollView';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
@@ -94,6 +99,8 @@ import {
 } from './GraphRow';
 import { nextGraphCursor } from './graphCursor';
 import { AUTO_SCOPE, useGraph } from './store';
+
+const graphScopeRowClass = cn(menuItemClass, 'w-full');
 
 const GraphFindBar = lazy(() =>
   import('./GraphFindBar').then((m) => ({ default: m.GraphFindBar })),
@@ -162,6 +169,7 @@ export function CommitGraph() {
   const clearPendingScroll = useGraph((s) => s.clearPendingScroll);
   const openDialog = useUi((s) => s.openDialog);
   const reorderMode = useUi((s) => s.reorderMode);
+  const showIncomingChanges = useUi((s) => s.showIncomingChanges);
   const setReorderMode = useUi((s) => s.setReorderMode);
   const setHintsSuspended = useUi((s) => s.setHintsSuspended);
   const graphColumns = PREVIEW_COLUMNS;
@@ -171,6 +179,10 @@ export function CommitGraph() {
   const listRef = useRef<HTMLDivElement>(null!);
   const listFocusRef = useRef<HTMLDivElement>(null!);
   const [scrollMargin, setScrollMargin] = useState(0);
+  const [branchFilter, setBranchFilter] = useState('');
+  const [graphMenuCursor, setGraphMenuCursor] = useState(0);
+  const graphMenuRef = useRef<HTMLDivElement>(null);
+  const activeGraphMenuRow = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const el = listRef.current;
     if (el) setScrollMargin((prev) => (prev === el.offsetTop ? prev : el.offsetTop));
@@ -558,9 +570,99 @@ export function CommitGraph() {
   const scopeLabel =
     scope.kind === 'all'
       ? 'All branches'
-      : scope.kind === 'ref'
-        ? scope.name
+      : scope.kind === 'refs'
+        ? scope.names.length === 1
+          ? scope.names[0]
+          : `${scope.names.length} branches`
         : (repo?.headBranch ?? 'HEAD');
+  const graphScopeMode =
+    scope.kind === 'all' ? 'All branches' : scope.kind === 'refs' ? scopeLabel : 'Current branch';
+  const branchQuery = branchFilter.trim().toLowerCase();
+  const branchMatches = (name: string) => !branchQuery || name.toLowerCase().includes(branchQuery);
+  const graphMenuLocals = branches
+    .filter((branch) => !branch.isRemote)
+    .sort((a, b) => Number(b.isHead) - Number(a.isHead) || a.name.localeCompare(b.name));
+  const graphMenuRemotes = branches
+    .filter((branch) => branch.isRemote)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const visibleGraphLocals = graphMenuLocals.filter((branch) => branchMatches(branch.name));
+  const visibleGraphRemotes = graphMenuRemotes.filter((branch) => branchMatches(branch.name));
+  const pickedBranches = scope.kind === 'refs' ? scope.names : [];
+  const graphMenuRows: Array<
+    { kind: 'incoming' | 'current' | 'all' | 'head' | 'refresh' } | { kind: 'branch'; name: string }
+  > = [
+    { kind: 'incoming' },
+    { kind: 'current' },
+    { kind: 'all' },
+    ...visibleGraphLocals.map((branch) => ({ kind: 'branch' as const, name: branch.name })),
+    ...visibleGraphRemotes.map((branch) => ({ kind: 'branch' as const, name: branch.name })),
+  ];
+  if (headOid) graphMenuRows.push({ kind: 'head' });
+  if (path && !busy) graphMenuRows.push({ kind: 'refresh' });
+  const menuCursor =
+    graphMenuRows.length === 0 ? 0 : Math.min(graphMenuCursor, graphMenuRows.length - 1);
+  const branchRowStart = 3;
+  const actionRowStart = branchRowStart + visibleGraphLocals.length + visibleGraphRemotes.length;
+  const togglePickedBranch = (name: string, checked: boolean) => {
+    if (!path) return;
+    const names = checked
+      ? pickedBranches.includes(name)
+        ? pickedBranches
+        : [...pickedBranches, name]
+      : pickedBranches.filter((item) => item !== name);
+    setScope(path, names.length === 0 ? AUTO_SCOPE : { kind: 'refs', names });
+  };
+  const activateGraphMenuRow = (row: (typeof graphMenuRows)[number] | undefined) => {
+    if (!row) return;
+    if (row.kind === 'incoming') {
+      useUi.getState().setShowIncomingChanges(!showIncomingChanges);
+      if (scope.kind === 'auto' && path) void reload(path);
+      return;
+    }
+    if (row.kind === 'current') {
+      if (path && scope.kind !== 'auto') setScope(path, AUTO_SCOPE);
+      return;
+    }
+    if (row.kind === 'all') {
+      if (path && scope.kind !== 'all') setScope(path, { kind: 'all' });
+      return;
+    }
+    if (row.kind === 'branch') {
+      togglePickedBranch(row.name, !pickedBranches.includes(row.name));
+      return;
+    }
+    if (row.kind === 'head') scrollToHead();
+    else refreshGraph();
+  };
+  const onGraphMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (graphMenuRows.length === 0) return;
+    const inField = event.target instanceof HTMLInputElement;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const dir = event.key === 'ArrowDown' ? 1 : -1;
+      setGraphMenuCursor((menuCursor + dir + graphMenuRows.length) % graphMenuRows.length);
+      graphMenuRef.current?.focus();
+      return;
+    }
+    if (event.key === ' ' && inField) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    activateGraphMenuRow(graphMenuRows[menuCursor]);
+  };
+  const graphMenuRowProps = (index: number) => ({
+    id: `graph-scope-row-${index}`,
+    role: 'option' as const,
+    'aria-selected': index === menuCursor,
+    className: graphScopeRowClass,
+    'data-highlighted': index === menuCursor ? true : undefined,
+    onPointerEnter: () => setGraphMenuCursor(index),
+    ref: (node: HTMLElement | null) => {
+      if (index === menuCursor) activeGraphMenuRow.current = node;
+    },
+  });
+  useEffect(() => {
+    activeGraphMenuRow.current?.scrollIntoView({ block: 'nearest' });
+  }, [menuCursor, branchFilter]);
   const headerInset = contentInsetFor(0, laneWidth);
 
   const moveSelection = (step: 1 | -1 | 'home' | 'end') => {
@@ -786,7 +888,7 @@ export function CommitGraph() {
           />
         </Suspense>
         {/* Default scope is the current branch — the title bar already names it. */}
-        {scope.kind === 'ref' && (
+        {scope.kind === 'refs' && (
           <span className="flex shrink-0 items-center gap-1 rounded-pill border border-accent-40 bg-accent-10 px-2 py-0.5 text-xs text-primary">
             <Filter className="size-3" />
             <span className="max-w-[10rem] truncate">{scopeLabel}</span>
@@ -826,18 +928,15 @@ export function CommitGraph() {
           </Button>
         )}
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          {loading && <Spinner className="mr-1 size-3.5 shrink-0" />}
-          <DropdownMenu>
-            <Hint
-              label={
-                scope.kind === 'all'
-                  ? 'All branches'
-                  : scope.kind === 'ref'
-                    ? scopeLabel
-                    : 'Current branch'
-              }
-            >
-              <DropdownMenuTrigger asChild>
+          <Popover
+            onOpenChange={(open) => {
+              if (!open) return;
+              setBranchFilter('');
+              setGraphMenuCursor(0);
+            }}
+          >
+            <Hint label={graphScopeMode}>
+              <PopoverTrigger asChild>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -851,34 +950,197 @@ export function CommitGraph() {
                   )}
                   <ChevronDown className="size-3 text-faint" />
                 </Button>
-              </DropdownMenuTrigger>
+              </PopoverTrigger>
             </Hint>
-            <DropdownMenuContent align="end" compact>
-              <DropdownMenuItem onClick={() => setScope(path, AUTO_SCOPE)}>
-                <GitBranch />
-                Current branch
-                {scope.kind === 'auto' && <Check className="ml-auto" />}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setScope(path, { kind: 'all' })}>
-                <GitFork />
-                All branches
-                {scope.kind === 'all' && <Check className="ml-auto" />}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem disabled={!headOid} onClick={scrollToHead}>
-                <Locate />
-                Scroll to HEAD
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={!path || Boolean(busy)} onClick={refreshGraph}>
-                <RefreshCw />
-                Refresh
-                <span className="ml-auto flex items-center gap-0.5">
-                  <Kbd className="h-4 min-w-4 px-1 text-[10px] font-normal">{modKey()}</Kbd>
-                  <Kbd className="h-4 min-w-4 px-1 text-[10px] font-normal">R</Kbd>
-                </span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <PopoverContent
+              align="start"
+              side="bottom"
+              className="flex w-80 flex-col overflow-hidden p-0"
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                graphMenuRef.current?.focus();
+              }}
+              onKeyDown={onGraphMenuKeyDown}
+            >
+              <div className="border-b border-border px-[var(--menu-pad)] py-[var(--menu-item-pad-y)]">
+                <div className="truncate text-[length:var(--menu-font)] font-medium text-foreground">
+                  Graph scope
+                </div>
+                <div className="truncate text-xs text-menu-label">{graphScopeMode}</div>
+              </div>
+              <div
+                ref={graphMenuRef}
+                tabIndex={-1}
+                role="listbox"
+                aria-label="Graph scope"
+                aria-activedescendant={`graph-scope-row-${menuCursor}`}
+                className="flex min-h-0 flex-col overflow-hidden outline-none"
+              >
+                <div className="p-[var(--menu-pad)]">
+                  <Hint
+                    side="right"
+                    triggerClassName="flex w-full"
+                    label="Upstream and base commits. Off walks only the checked-out branch."
+                  >
+                    <label {...graphMenuRowProps(0)}>
+                      <Checkbox
+                        tabIndex={-1}
+                        checked={showIncomingChanges}
+                        onCheckedChange={(checked) => {
+                          useUi.getState().setShowIncomingChanges(checked === true);
+                          if (scope.kind === 'auto' && path) void reload(path);
+                        }}
+                        aria-label="Incoming changes"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-left">Incoming changes</span>
+                    </label>
+                  </Hint>
+                  <Hint
+                    side="right"
+                    triggerClassName="flex w-full"
+                    label="Checked-out branch. Incoming changes adds the upstream and the base."
+                  >
+                    <label {...graphMenuRowProps(1)}>
+                      <Checkbox
+                        tabIndex={-1}
+                        checked={scope.kind === 'auto'}
+                        onCheckedChange={(checked) => {
+                          if (checked === true && path) setScope(path, AUTO_SCOPE);
+                        }}
+                        aria-label="Current branch"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-left">Current branch</span>
+                    </label>
+                  </Hint>
+                  <Hint
+                    side="right"
+                    triggerClassName="flex w-full"
+                    label="Every branch, tag, and stash."
+                  >
+                    <label {...graphMenuRowProps(2)}>
+                      <Checkbox
+                        tabIndex={-1}
+                        checked={scope.kind === 'all'}
+                        onCheckedChange={(checked) => {
+                          if (checked === true && path) setScope(path, { kind: 'all' });
+                        }}
+                        aria-label="All branches"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-left">All branches</span>
+                    </label>
+                  </Hint>
+                </div>
+                <div className="border-t border-border p-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
+                    <input
+                      value={branchFilter}
+                      onChange={(event) => setBranchFilter(event.target.value)}
+                      placeholder="Filter branches…"
+                      aria-label="Filter branches"
+                      className={cn(
+                        'h-7 w-full rounded-shape border border-field-border bg-field-bg pl-8 text-xs text-foreground shadow-raised outline-none placeholder:text-faint',
+                        branchFilter && 'pr-7',
+                      )}
+                    />
+                    {branchFilter ? (
+                      <InputClearButton
+                        aria-label="Clear search"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2"
+                        onClick={() => setBranchFilter('')}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+                <ScrollView topFlush className="max-h-72 border-t border-border">
+                  <div className="p-[var(--menu-pad)]">
+                    {visibleGraphLocals.length === 0 && visibleGraphRemotes.length === 0 ? (
+                      <div className="px-3 py-6 text-center text-xs text-faint">
+                        No branches match “{branchFilter.trim()}”.
+                      </div>
+                    ) : (
+                      <>
+                        {visibleGraphLocals.map((branch, index) => (
+                          <label key={branch.name} {...graphMenuRowProps(branchRowStart + index)}>
+                            <Checkbox
+                              tabIndex={-1}
+                              checked={pickedBranches.includes(branch.name)}
+                              onCheckedChange={(checked) =>
+                                togglePickedBranch(branch.name, checked === true)
+                              }
+                              aria-label={branch.name}
+                            />
+                            <span className="min-w-0 flex-1 truncate text-left font-mono">
+                              {branch.name}
+                            </span>
+                            <RelativeTime
+                              time={branch.targetTime}
+                              className="shrink-0 text-[10px] tabular-nums text-faint"
+                            />
+                          </label>
+                        ))}
+                        {visibleGraphRemotes.map((branch, index) => (
+                          <label
+                            key={`remote:${branch.name}`}
+                            {...graphMenuRowProps(
+                              branchRowStart + visibleGraphLocals.length + index,
+                            )}
+                          >
+                            <Checkbox
+                              tabIndex={-1}
+                              checked={pickedBranches.includes(branch.name)}
+                              onCheckedChange={(checked) =>
+                                togglePickedBranch(branch.name, checked === true)
+                              }
+                              aria-label={branch.name}
+                            />
+                            <Cloud className="shrink-0 text-muted" />
+                            <span className="min-w-0 flex-1 truncate text-left font-mono">
+                              {branch.name}
+                            </span>
+                            <RelativeTime
+                              time={branch.targetTime}
+                              className="shrink-0 text-[10px] tabular-nums text-faint"
+                            />
+                          </label>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </ScrollView>
+                <div className="border-t border-border p-[var(--menu-pad)]">
+                  <button
+                    type="button"
+                    {...(headOid
+                      ? graphMenuRowProps(actionRowStart)
+                      : { className: graphScopeRowClass })}
+                    className={cn(graphScopeRowClass, 'disabled:opacity-disabled')}
+                    disabled={!headOid}
+                    onClick={scrollToHead}
+                  >
+                    <Locate />
+                    <span className="min-w-0 flex-1 truncate text-left">Scroll to HEAD</span>
+                  </button>
+                  <button
+                    type="button"
+                    {...(path && !busy
+                      ? graphMenuRowProps(actionRowStart + (headOid ? 1 : 0))
+                      : { className: graphScopeRowClass })}
+                    className={cn(graphScopeRowClass, 'disabled:opacity-disabled')}
+                    disabled={!path || Boolean(busy)}
+                    onClick={refreshGraph}
+                  >
+                    <RefreshCw />
+                    <span className="min-w-0 flex-1 truncate text-left">Refresh</span>
+                    <span className="ml-auto flex items-center gap-0.5">
+                      <Kbd className="h-4 min-w-4 px-1 text-[10px] font-normal">{modKey()}</Kbd>
+                      <Kbd className="h-4 min-w-4 px-1 text-[10px] font-normal">R</Kbd>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
           <Hint
             label={
               reorderMode

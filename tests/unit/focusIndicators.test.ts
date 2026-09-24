@@ -15,6 +15,8 @@ describe('focus indicators inside clipped controls', () => {
     expect(globals).toContain('cursor: pointer');
     expect(globals).toContain(':where(button, [role="button"][tabindex="0"]):focus-visible');
     expect(globals).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
+    expect(globals).toContain('button[data-group-header]:focus-visible');
+    expect(globals).toContain('box-shadow: none');
     // Links are their own rule: an inset frame would cover inline link glyphs.
     expect(globals).toContain(':where(a[href]):focus-visible');
   });

@@ -179,6 +179,12 @@ interface UiState {
   previewHistoryOid: string | null;
   /** Graph author as muted text after the message, or avatar left of the message. */
   graphAuthorMode: GraphAuthorMode;
+  /**
+   * Current branch also walks upstream and base. Off matches
+   * `git log --oneline --decorate --graph`: that branch only.
+   * All branches and a picked ref ignore it.
+   */
+  showIncomingChanges: boolean;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
@@ -187,6 +193,7 @@ interface UiState {
   setReorderMode: (on: boolean) => void;
   setHintsSuspended: (on: boolean) => void;
   setGraphAuthorMode: (mode: GraphAuthorMode) => void;
+  setShowIncomingChanges: (on: boolean) => void;
   toggleTerminal: () => void;
   setPaletteOpen: (open: boolean) => void;
   openPalette: (intent?: CommandPaletteMode) => void;
@@ -295,12 +302,14 @@ export const useUi = create<UiState>()(
       previewSurface: 'changes',
       previewHistoryOid: null,
       graphAuthorMode: 'avatar',
+      showIncomingChanges: true,
       reorderMode: false,
       hintsSuspended: false,
 
       setReorderMode: (reorderMode) => set({ reorderMode }),
       setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
       setGraphAuthorMode: (graphAuthorMode) => set({ graphAuthorMode }),
+      setShowIncomingChanges: (showIncomingChanges) => set({ showIncomingChanges }),
       toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
       setPaletteOpen: (open) =>
         set(open ? { paletteOpen: true } : { paletteOpen: false, paletteIntent: 'commands' }),
@@ -445,6 +454,7 @@ export const useUi = create<UiState>()(
         fileGroup: state.fileGroup,
         commitBoxHeight: state.commitBoxHeight,
         graphAuthorMode: state.graphAuthorMode,
+        showIncomingChanges: state.showIncomingChanges,
       }),
     },
   ),

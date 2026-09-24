@@ -635,14 +635,15 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
               label={branch.name}
               active={
                 mode === 'showOnGraph' &&
-                graphScope.kind === 'ref' &&
-                graphScope.name === branch.name
+                graphScope.kind === 'refs' &&
+                graphScope.names.length === 1 &&
+                graphScope.names[0] === branch.name
               }
               onSelect={() => {
                 if (!path) return;
                 if (mode === 'showOnGraph') {
                   close();
-                  useGraph.getState().setScope(path, { kind: 'ref', name: branch.name });
+                  useGraph.getState().setScope(path, { kind: 'refs', names: [branch.name] });
                   return;
                 }
                 if (mode === 'compare') {

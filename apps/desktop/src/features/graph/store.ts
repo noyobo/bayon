@@ -5,6 +5,7 @@ import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import type { FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { type InspectorSubject, showsWorkingCopy } from '@/features/ui/inspectorSubject';
+import { useUi } from '@/features/ui/store';
 import { clearParkedHistoryOid, parkHistoryOidIfStale } from '@/features/ui/workspaceNavigation';
 import { AUTO_SCOPE, persistScope, scopeFor } from './graphScopes';
 import {
@@ -93,7 +94,8 @@ const errorText = (error: unknown) =>
 /** Walk tips for the current scope. `all` sends `[]`, which the engine reads as every ref. */
 function historyRefs(scope: GraphScope): string[] {
   const { repo, branches } = useRepo.getState();
-  return graphScopeRefs(scope, repo, branches);
+  const incoming = scope.kind !== 'auto' || useUi.getState().showIncomingChanges;
+  return graphScopeRefs(scope, repo, branches, { incoming });
 }
 
 const sameQuery = (a: FindQuery | null, b: FindQuery) =>
@@ -183,13 +185,18 @@ export const useGraph = create<GraphState>((set, get) => {
       const samePath = get().lastPath === path;
       if (samePath) {
         const scope = get().scope;
-        if (
-          scope.kind === 'ref' &&
-          !useRepo.getState().branches.some((b) => b.name === scope.name)
-        ) {
-          // The picked ref is gone (deleted branch) — fall back instead of erroring.
-          set({ scope: AUTO_SCOPE });
-          persistScope(path, AUTO_SCOPE);
+        if (scope.kind === 'refs') {
+          const names = scope.names.filter((name) =>
+            useRepo.getState().branches.some((b) => b.name === name),
+          );
+          if (names.length === 0) {
+            set({ scope: AUTO_SCOPE });
+            persistScope(path, AUTO_SCOPE);
+          } else if (names.length !== scope.names.length) {
+            const next: GraphScope = { kind: 'refs', names };
+            set({ scope: next });
+            persistScope(path, next);
+          }
         }
       }
       if (!samePath) {
@@ -273,8 +280,11 @@ export const useGraph = create<GraphState>((set, get) => {
 
     retargetBranchFilter: (from, to) => {
       const scope = get().scope;
-      if (!from || from === to || scope.kind !== 'ref' || scope.name !== from) return;
-      const next: GraphScope = { kind: 'ref', name: to };
+      if (!from || from === to || scope.kind !== 'refs' || !scope.names.includes(from)) return;
+      const next: GraphScope = {
+        kind: 'refs',
+        names: scope.names.map((name) => (name === from ? to : name)),
+      };
       set({ scope: next });
       const path = get().lastPath;
       if (path) persistScope(path, next);

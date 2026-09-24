@@ -1,4 +1,4 @@
-import { cn, TabShoulder } from '@bayon/design-system';
+import { cn, Spinner, TabShoulder } from '@bayon/design-system';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type PreviewSurface } from './store';
@@ -12,6 +12,7 @@ const SURFACES: { id: PreviewSurface; label: string }[] = [
 /** Changes / History tablist — full-width 50/50; the selected tab connects to the pane. */
 export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
   const changeCount = useRepo((s) => s.status?.files.length ?? 0);
+  const historyLoading = useGraph((s) => s.loading);
 
   return (
     // Gutter tone is --tab-gutter-a; h-10 is the 28px control row plus the 6px header inset.
@@ -32,6 +33,7 @@ export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
             role="tab"
             id={`preview-tab-${tab.id}`}
             aria-selected={selected}
+            aria-busy={tab.id === 'history' && historyLoading ? true : undefined}
             tabIndex={selected ? 0 : -1}
             className={cn(
               'relative flex flex-1 items-center justify-center gap-1.5 text-xs tracking-wide transition-colors',
@@ -68,7 +70,12 @@ export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
             }}
           >
             {selected && !first && <TabShoulder side="left" />}
-            {tab.label}
+            <span className="relative inline-flex items-center">
+              {tab.id === 'history' && historyLoading ? (
+                <Spinner className="absolute top-1/2 right-full mr-1.5 size-3.5 -translate-y-1/2" />
+              ) : null}
+              {tab.label}
+            </span>
             {badge != null ? (
               <span className="rounded-shape-sm bg-surface-raised px-1 font-mono text-[10px] tabular-nums text-muted">
                 {badge}

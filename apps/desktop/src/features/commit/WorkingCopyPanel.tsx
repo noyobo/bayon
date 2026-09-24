@@ -67,7 +67,12 @@ import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTip, PathTipLabel } from '@/components/FilePathLabel';
-import { FileStatusGroups, useChangeGroupCollapse } from '@/components/FileStatusGroups';
+import {
+  FileStatusGroups,
+  groupOutlineKey,
+  groupOutlineRows,
+  useChangeGroupCollapse,
+} from '@/components/FileStatusGroups';
 import {
   FileTree,
   type FileTreeFold,
@@ -315,6 +320,7 @@ export function WorkingCopyPanel() {
   const openConflict = useUi((s) => s.openConflict);
   const fileTree = useUi((s) => s.fileTree);
   const [folderCursor, setFolderCursor] = useState<string | null>(null);
+  const [groupCursor, setGroupCursor] = useState<FileChangeStatus | null>(null);
   const treeNavRef = useRef<FileTreeHandle>(null);
   useEffect(() => {
     if (!fileTree) setFolderCursor(null);
@@ -462,6 +468,9 @@ export function WorkingCopyPanel() {
     grouped,
   );
   const fileGroups = grouped ? groupFilesByStatus(changedSides, sideBucket) : null;
+  useEffect(() => {
+    if (!grouped) setGroupCursor(null);
+  }, [grouped]);
   // Same bucket as the headers, so ↑/↓ skips a folded section. Enter/Space still
   // acts on the selected row, including a conflicted file folded into modified.
   const navSides = grouped ? filesInOpenGroups(changedSides, sideBucket, collapsed) : changedSides;
@@ -763,6 +772,7 @@ export function WorkingCopyPanel() {
 
   const onRowClick = (file: FileStatus, staged = diffSide(file)) => {
     setFolderCursor(null);
+    setGroupCursor(null);
     if (conflictedPaths.has(file.path)) openConflict(file.path);
     else showDiff(file, staged);
   };
@@ -834,16 +844,63 @@ export function WorkingCopyPanel() {
     summaryRef.current?.focus();
   }, [commitSummaryFocusSeq]);
 
+  const onGroupOutlineKey = (e: React.KeyboardEvent) => {
+    if (!fileGroups) return false;
+    const current = useUi.getState().selectedFile;
+    const fileKey = current ? `${current.path}\0${current.staged ? '1' : '0'}` : null;
+    const rows = groupOutlineRows(fileGroups, collapsed, sideKey);
+    const cursor = groupCursor
+      ? { kind: 'group' as const, status: groupCursor }
+      : fileKey
+        ? { kind: 'file' as const, key: fileKey }
+        : null;
+    const result = groupOutlineKey(rows, cursor, e.key);
+    if (result.op === 'pass') return false;
+    e.preventDefault();
+    e.stopPropagation();
+    if (result.op === 'expand' || result.op === 'collapse') {
+      toggleGroup(result.status);
+      return true;
+    }
+    if (result.op === 'primary') {
+      toggleStatusGroup(result.status);
+      return true;
+    }
+    if (result.op !== 'move') return true;
+    if (result.cursor.kind === 'group') {
+      // Passing a title leaves the open diff on the current file.
+      setGroupCursor(result.cursor.status);
+      return true;
+    }
+    setGroupCursor(null);
+    const side = changedSides.find((item) => sideKey(item) === result.cursor.key);
+    if (!side) return true;
+    if (conflictedPaths.has(side.file.path)) {
+      selectFile({ path: side.file.path, staged: false });
+    } else {
+      showDiff(side.file, side.staged, fileViewFollowMode(result.further));
+    }
+    return true;
+  };
+
   const onListKeyDown = (e: React.KeyboardEvent) => {
-    if (fileTree && treeNavRef.current?.onKeyDown(e)) {
-      e.preventDefault();
-      e.stopPropagation();
-      dismissHints();
+    const scrollSelected = () => {
       requestAnimationFrame(() => {
         listScrollRef.current
           ?.querySelector('[data-selected-file-row]')
           ?.scrollIntoView({ block: 'nearest' });
       });
+    };
+    if (fileTree && treeNavRef.current?.onKeyDown(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      dismissHints();
+      scrollSelected();
+      return;
+    }
+    if (grouped && onGroupOutlineKey(e)) {
+      dismissHints();
+      scrollSelected();
       return;
     }
     if (e.key === 'ArrowDown') {
@@ -873,6 +930,25 @@ export function WorkingCopyPanel() {
 
   const filesInFolder = (folderPath: string) =>
     selectableFiles.filter((file) => file.path.startsWith(`${folderPath}/`));
+  const toggleStatusGroup = (status: FileChangeStatus) => {
+    const group = fileGroups?.find((item) => item.status === status);
+    if (!group) return;
+    const seen = new Set<string>();
+    const selectable: FileStatus[] = [];
+    for (const side of group.files) {
+      if (conflictedPaths.has(side.file.path) || seen.has(side.file.path)) continue;
+      seen.add(side.file.path);
+      selectable.push(side.file);
+    }
+    if (selectable.length === 0) return;
+    const included = commitInclusionState(selectable) === true;
+    includeTargets(
+      selectable,
+      !included,
+      included ? 'Exclude group failed' : 'Include group failed',
+    );
+  };
+
   const toggleFolder = (folderPath: string) => {
     const selectable = filesInFolder(folderPath);
     if (selectable.length === 0) return;
@@ -903,7 +979,10 @@ export function WorkingCopyPanel() {
 
   const renderFile = (side: WorkingCopySide, depth?: number) => {
     const file = side.file;
-    const selected = fileHighlighted(folderCursor, sameWorkingCopySide(selectedFile, side));
+    const selected = fileHighlighted(
+      folderCursor ?? groupCursor,
+      sameWorkingCopySide(selectedFile, side),
+    );
     return conflictedPaths.has(file.path) ? (
       <FileListRow
         key={file.path}
@@ -1131,6 +1210,8 @@ export function WorkingCopyPanel() {
                 groups={fileGroups}
                 collapsed={collapsed}
                 onToggle={toggleGroup}
+                onPrimary={toggleStatusGroup}
+                activeStatus={groupCursor}
                 renderFile={renderFile}
                 pathOf={sidePath}
                 matchesSelection={(side) => sameWorkingCopySide(selectedFile, side)}

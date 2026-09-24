@@ -94,7 +94,7 @@ describe('showCommitBox setting', () => {
     );
 
     const checkbox = read('packages/design-system/src/components/misc.tsx');
-    expect(checkbox).toContain("'group peer inline-flex size-4 shrink-0");
+    expect(checkbox).toContain('className="checkbox"');
 
     for (const rel of [
       'apps/desktop/src/components/confirm.tsx',

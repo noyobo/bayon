@@ -14,9 +14,15 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Current branch can hide incoming commits.** Graph actions → Incoming changes stays on by default, so Current branch still includes the upstream and the base. Turning it off walks only the checked-out branch, the same set as `git log --oneline --decorate --graph`. All branches is unchanged. Current branch and All branches are mutually exclusive. The branch list under the filter is a multi-select. The menu is headed Graph scope; arrow keys move the row wash and Space toggles the checkbox.
+
 - **Folder tree arrows follow the outline.** In Changes and commit files, Up and Down land on folders. Right expands a collapsed folder or moves into it; Left collapses an expanded folder or moves to its parent. The list focus ring still appears only after keyboard focus and still frames the whole list. A selected folder keeps the row wash and does not close the diff.
 
 - **Folder labels do not draw their own focus frame.** Clicking a folder name no longer puts an inset box around the chevron and the name. The list focus ring and the selected-row wash stay.
+
+- **Enter and Space on a working-copy group include that group.** In Changes, with Group by change on, either key on Modified, Added, Deleted, or Renamed stages or unstages every file in that section. Clicking the header still folds it. The header does not draw an inset focus frame.
+
+- **Arrow keys stop on a change-group title.** Up and Down land on Modified, Added, Deleted, and Renamed the way they land on a folder. Right expands a collapsed title or moves into it; Left collapses an expanded title or moves back to it. The open diff stays on the current file until the cursor lands on a file again. On a commit, Enter folds the title and Space does nothing.
 
 - **Enter and Space on a working-copy folder include that folder.** In the Changes file tree, either key stages or unstages every file inside it, the same as the folder checkbox. Left and Right still collapse and expand. Enter on a file still opens the diff; Space on a file still toggles that file. Commit file trees keep Enter as expand and collapse, and Space there does nothing.
 

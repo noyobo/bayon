@@ -76,7 +76,6 @@
   --color-switch-on: hsl(var(--switch-bg-checked));
   --color-switch-thumb: hsl(var(--switch-thumb));
   --color-switch-thumb-on: hsl(var(--switch-thumb-checked));
-  --color-checkbox-checked: hsl(var(--checkbox-fg-checked));
 
   --color-line: hsl(var(--line));
   --color-line-subtle: hsl(var(--line-subtle));

@@ -12,13 +12,14 @@
   --menu-bg: 220 26% 16%;
   --menu-border: 218 20% 22%;
   --menu-item-bg: transparent;
-  --menu-item-bg-hover: hsl(var(--accent) / 0.5);
-  --menu-item-bg-active: hsl(var(--accent) / 0.5);
+  --menu-item-bg-hover: var(--accent-50);
+  --menu-item-bg-active: var(--accent-50);
   --menu-item-bg-checked: transparent;
   --menu-item-bg-disabled: transparent;
   --menu-item-fg: 216 20% 92%;
-  --menu-item-fg-hover: 0 0% 8%;
-  --menu-item-fg-active: 0 0% 8%;
+  /* Wash is accent-50, not a solid accent plate, so ink stays the resting color. */
+  --menu-item-fg-hover: 216 20% 92%;
+  --menu-item-fg-active: 216 20% 92%;
   --menu-item-fg-checked: 216 20% 92%;
   --menu-item-fg-disabled: 218 12% 62%;
   --menu-separator: 219 24% 17%;
@@ -34,8 +35,8 @@
   --menu-bg: 0 0% 100%;
   --menu-border: 218 18% 86%;
   --menu-item-fg: 221 39% 14%;
-  --menu-item-fg-hover: 0 0% 100%;
-  --menu-item-fg-active: 0 0% 100%;
+  --menu-item-fg-hover: 221 39% 14%;
+  --menu-item-fg-active: 221 39% 14%;
   --menu-item-fg-checked: 221 39% 14%;
   --menu-item-fg-disabled: 218 12% 40%;
   --menu-separator: 219 20% 91%;

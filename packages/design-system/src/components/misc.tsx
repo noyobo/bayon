@@ -1,6 +1,6 @@
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import * as SwitchPrimitive from '@radix-ui/react-switch';
-import { Loader2, Square, SquareCheck, SquareMinus } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 
@@ -98,21 +98,6 @@ Switch.displayName = 'Switch';
 
 export const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
->(({ className, ...props }, ref) => (
-  <CheckboxPrimitive.Root
-    ref={ref}
-    className={cn(
-      'group peer inline-flex size-4 shrink-0 items-center justify-center rounded-[var(--checkbox-radius)] text-[hsl(var(--checkbox-fg))] transition-colors',
-      'hover:text-[hsl(var(--checkbox-fg-hover))] focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-disabled',
-      'data-[state=checked]:text-checkbox-checked data-[state=indeterminate]:text-checkbox-checked',
-      className,
-    )}
-    {...props}
-  >
-    <Square className="size-full group-data-[state=checked]:hidden group-data-[state=indeterminate]:hidden" />
-    <SquareMinus className="hidden size-full group-data-[state=indeterminate]:block" />
-    <SquareCheck className="hidden size-full group-data-[state=checked]:block" />
-  </CheckboxPrimitive.Root>
-));
+  Omit<React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>, 'className'>
+>((props, ref) => <CheckboxPrimitive.Root ref={ref} className="checkbox" {...props} />);
 Checkbox.displayName = 'Checkbox';
