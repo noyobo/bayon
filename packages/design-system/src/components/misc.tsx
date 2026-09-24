@@ -54,7 +54,7 @@ export function Kbd({ className, ...props }: React.HTMLAttributes<HTMLElement>) 
   return (
     <kbd
       className={cn(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded-shape-sm border border-border bg-surface-raised px-1 pb-px font-sans text-[11px] font-medium tracking-tight text-foreground',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-kbd border border-border bg-surface-raised px-1 pb-px font-sans text-[11px] font-medium tracking-tight text-foreground',
         // Keycap: a lit top face over a solid bottom wall. Both sides read off themed
         // tokens, so every theme gets its own depth without a new shadow variable.
         'shadow-[inset_0_1px_0_hsl(var(--surface-overlay)),0_2px_0_hsl(var(--border))]',

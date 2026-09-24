@@ -18,3 +18,9 @@ export function repoMark(name: string): { letters: string; color: number } {
   hash ^= hash >>> 16;
   return { letters, color: Math.abs(hash) % GRAPH_LANE_COUNT };
 }
+
+/** Window-canvas wash. Islands sit on top; the color shows in the gaps. */
+export function repoGlow(name: string): string {
+  const { color } = repoMark(name);
+  return `radial-gradient(ellipse 120% 90% at 50% 0%, hsl(var(--graph-${color}) / 0.36), transparent 80%)`;
+}

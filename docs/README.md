@@ -2,7 +2,7 @@
 
 [中文](./README-zh.md)
 
-> **For AI assistants**: Start with [Skills](#skills), then the docs in this folder. Do not look for `CLAUDE.md` — agent playbooks live in `.cursor/skills/`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs are English; source is English; docs stay bilingual.
+> **For AI assistants**: Start with [AGENT.md](../AGENT.md), then [Skills](#skills), then the docs in this folder. Do not look for `CLAUDE.md`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs are English; source is English; docs stay bilingual.
 
 ## 📚 Document Categories
 

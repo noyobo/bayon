@@ -15,6 +15,9 @@
   /* Strip between islands. Default is the old 6px transparent gutter. */
   --seam-size: 0.375rem;
   --seam-color: transparent;
+  /* Toolbar rule. Island has none; line chrome turns it into a hairline. */
+  --toolbar-border-width: 0px;
+  --toolbar-border: transparent;
   /*
    * Dense pane chrome (commit box, compact tool footers).
    * Outer inset + stack gap between sections — not control height or field padding.

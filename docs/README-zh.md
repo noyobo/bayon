@@ -1,6 +1,6 @@
 # Bayon 文档索引
 
-> 人读这份。Agent 仍读英文 [README.md](./README.md) 和 `.cursor/skills/`。不要找 `CLAUDE.md`，那份文件不存在。本仓 issue / PR / 评论只用英文；源码不写中文；文档中英双语。
+> 人读这份。Agent 从英文 [AGENT.md](../AGENT.md) 进入，再读 [README.md](./README.md) 和 `.cursor/skills/`。不要找 `CLAUDE.md`。本仓 issue / PR / 评论只用英文；源码不写中文；文档中英双语。
 
 [English](./README.md)
 

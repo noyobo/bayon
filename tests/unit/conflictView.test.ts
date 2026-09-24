@@ -298,6 +298,7 @@ describe('Kbd', () => {
     expect(src).toContain(
       'shadow-[inset_0_1px_0_hsl(var(--surface-overlay)),0_2px_0_hsl(var(--border))]',
     );
+    expect(src).toContain('rounded-kbd');
     expect(src).not.toContain('text-foreground shadow-sm');
   });
 });

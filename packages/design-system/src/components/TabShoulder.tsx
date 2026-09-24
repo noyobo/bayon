@@ -1,6 +1,6 @@
 import { cn } from '../lib/cn';
 
-/** Quarter-circle notch of a 10px island corner — matches `--island-radius`. */
+/** Quarter-circle notch. Size follows `--island-radius`, so a square chrome draws nothing. */
 const SHOULDER_PATH = 'M10 0V10H0C5.523 10 10 5.523 10 0Z';
 
 /**
@@ -16,8 +16,8 @@ export function TabShoulder({ side }: { side: 'left' | 'right' }) {
       focusable="false"
       viewBox="0 0 10 10"
       className={cn(
-        'pointer-events-none absolute bottom-0 size-2.5 fill-island',
-        side === 'left' ? '-left-2.5' : '-right-2.5',
+        'pointer-events-none absolute bottom-0 size-[var(--island-radius)] fill-island',
+        side === 'left' ? '-left-[var(--island-radius)]' : '-right-[var(--island-radius)]',
       )}
     >
       <path

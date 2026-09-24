@@ -10,4 +10,6 @@
   --shape-lg: 0.5rem;
   --shape-xl: 0.75rem;
   --shape-pill: 9999px;
+  /* Keycaps. Line chrome does not zero this. */
+  --kbd-radius: 0.25rem;
 }

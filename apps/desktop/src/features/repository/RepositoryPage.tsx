@@ -1,3 +1,4 @@
+import { repoGlow } from '@bayon/core';
 import { Spinner } from '@bayon/design-system';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNav } from '@/app/nav';
@@ -395,7 +396,13 @@ export function RepositoryPage() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative isolate flex h-full flex-col">
+      <span
+        aria-hidden
+        data-repo-glow=""
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{ background: repoGlow(repo.name) }}
+      />
       <TitleBarOverlay />
       <Toolbar onRefresh={refreshAll} />
       <div className="relative min-h-0 flex-1">

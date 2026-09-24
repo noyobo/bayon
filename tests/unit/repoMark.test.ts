@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { repoMark } from '@bayon/core';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { repoGlow, repoMark } from '@bayon/core';
 
 describe('repo mark', () => {
   it('takes the first letter of the first two hyphen or underscore segments', () => {
@@ -34,5 +36,36 @@ describe('repo mark', () => {
       ['mothra-framework-v1', 'mothra-framework', 'bayon'].map((n) => repoMark(n).color),
     );
     expect(colors.size).toBe(3);
+  });
+
+  it('washes the window canvas with that lane', () => {
+    const color = repoMark('bayon').color;
+    const glow = repoGlow('bayon');
+    expect(glow).toContain(`hsl(var(--graph-${color}) / 0.36)`);
+    expect(glow).not.toContain('var(--accent)');
+    expect(repoGlow('temple-ui')).not.toBe(glow);
+  });
+});
+
+describe('repo glow wiring', () => {
+  const pageSrc = readFileSync(
+    join(import.meta.dir, '../../apps/desktop/src/features/repository/RepositoryPage.tsx'),
+    'utf8',
+  );
+  const titleBarSrc = readFileSync(
+    join(import.meta.dir, '../../apps/desktop/src/components/TitleBarOverlay.tsx'),
+    'utf8',
+  );
+  const toolbarSrc = readFileSync(
+    join(import.meta.dir, '../../apps/desktop/src/components/Toolbar.tsx'),
+    'utf8',
+  );
+
+  it('paints one wash behind the window, not on the tab strip or toolbar', () => {
+    expect(pageSrc).toContain('repoGlow(repo.name)');
+    expect(pageSrc).toContain('data-repo-glow=""');
+    expect(pageSrc).toContain('absolute inset-0 -z-10');
+    expect(titleBarSrc).not.toContain('repoGlow');
+    expect(toolbarSrc).not.toContain('repoGlow');
   });
 });

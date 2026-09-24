@@ -104,6 +104,10 @@ New column top chrome → import `PaneHeader`. Misaligned edges → someone over
 4. Prefer symmetric padding and content-sized containers. Keep a fixed height only for a behavior/rendering contract such as virtualization, SVG lanes, or calibrated scrolling; name the shared constant.
 5. Search sibling implementations before changing spacing. Graph row, WIP row, and graph column header are one alignment set and move together.
 
+## Theme class names
+
+Atomic tokens are forbidden in components and call sites. That means Tailwind scale steps and raw numbers: `bg-primary/10`, `opacity-50`, `rounded`, `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-[8px]`, and hex. Paint with a role utility (`bg-list-selected`, `rounded-button`, `rounded-island`, `rounded-kbd`). If none exists, add a family token and map it in `theme.css`. Do not finish a screen with an atomic token. Full rule: [AGENT.md](../../../AGENT.md). `tests/unit/themeAtoms.test.ts` fails when the count goes up — lower the ceiling, do not raise it.
+
 ## Mode axes (combination gate)
 
 A toggle is not a feature island. Before shipping a change that sits under
@@ -170,7 +174,7 @@ New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
 
 ### MultiDiff contract
 
-Side-lane Graph commit opens MultiDiff in the File dock. The current branch stays Inspector → single Diff. Both layouts drop the Inspector column while MultiDiff is open (Graph | File dock). The Graph row is the selection. Do not repeat a branch chip, hash, or summary in the dock, and do not add a second header that copies the current file — the stack section (`FileLabel`) is the file. Selected section is `bg-primary/10`.
+Side-lane Graph commit opens MultiDiff in the File dock. The current branch stays Inspector → single Diff. Both layouts drop the Inspector column while MultiDiff is open (Graph | File dock). The Graph row is the selection. Do not repeat a branch chip, hash, or summary in the dock, and do not add a second header that copies the current file — the stack section (`FileLabel`) is the file. Selected section is `bg-list-selected`.
 
 Toolbar matches Diff, tools only: side-by-side, word diff, wrap, one collapse toggle (icon swaps), `[` / `]` file step, close. Wrap shares `wrapLines`. Each stacked file passes its scroll parent as `scrollRef`; without it `DiffViewer` always takes the wrapped path, so the toggle cannot turn wrap off.
 

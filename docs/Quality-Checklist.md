@@ -63,6 +63,7 @@ Every interactive element needs:
 - [ ] Every visual seam has one spacing owner: canvas edges use padding, ordinary siblings prefer CSS `gap`, and resizable panel seams use `ResizeSeparator` as the gap. Never stack gap/separator width with adjacent padding or margin, or set the same spacing property in both a component class and global CSS.
 - [ ] Chrome uses symmetric padding and content-sized containers. Fixed heights require a rendering or behavior contract (for example virtual rows or SVG graph lanes) backed by one shared constant; aligned sibling rows must share the same inset.
 - [ ] **Mode axes** — if this surface has toggles (Diff whole/wrap/split, WC filter/tree, Graph side-lane, …), list them and name the crossed outcomes that must still hold. Paint/view modes do not silently disable capabilities. See `angkorgit-workflow` → Mode axes. Do not invent an N×M unit matrix; lock the seam + demo the cross.
+- [ ] **Theme classes** — atomic tokens are forbidden (`bg-primary/10`, `opacity-50`, `rounded`, `rounded-sm`, `rounded-md`, `rounded-[8px]`, hex). Use a role utility. A missing look is a new family token, mapped in `theme.css`. See [AGENT.md](../AGENT.md). `tests/unit/themeAtoms.test.ts` must not grow.
 
 ---
 

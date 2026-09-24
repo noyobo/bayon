@@ -122,7 +122,7 @@ export function TabStrip<T extends string>({
       role="tablist"
       className={cn(
         'scrollbar-none flex h-full min-w-0 items-stretch gap-0.5 overflow-x-auto',
-        variant === 'connected' && '-mx-2.5 px-2.5',
+        variant === 'connected' && '-mx-[var(--island-radius)] px-[var(--island-radius)]',
         className,
       )}
       data-tab-hints={showHints || undefined}

@@ -236,6 +236,7 @@
   --radius-field: var(--field-radius);
   --radius-tab: var(--tab-radius);
   --radius-switch: var(--switch-radius);
+  --radius-kbd: var(--kbd-radius);
 
   --border-width-button: var(--button-border-width);
   --border-width-field: var(--field-border-width);

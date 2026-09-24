@@ -364,7 +364,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
       {...focusGroup}
       role="toolbar"
       aria-label="Repository actions"
-      className="relative isolate mx-island flex shrink-0 items-center gap-1 overflow-hidden rounded-b-island bg-island p-2 shadow-island outline-none"
+      className="relative isolate mx-island flex shrink-0 items-center gap-1 overflow-hidden rounded-b-island bg-island border-b-[length:var(--toolbar-border-width)] border-[color:var(--toolbar-border)] p-2 shadow-island outline-none"
     >
       <Hint label="Back to repositories">
         <Button

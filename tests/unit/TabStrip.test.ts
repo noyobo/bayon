@@ -182,13 +182,16 @@ describe('TabStrip layout contract', () => {
     expect(tabStripSrc).toContain('<TabShoulder side="left" />');
     expect(tabStripSrc).toContain('<TabShoulder side="right" />');
     expect(tabShoulderSrc).toContain('M10 0V10H0C5.523 10 10 5.523 10 0Z');
-    expect(tabShoulderSrc).toContain('size-2.5 fill-island');
+    expect(tabShoulderSrc).toContain('size-[var(--island-radius)] fill-island');
     expect(tabShoulderSrc).toContain("'translate(10 0) scale(-1 1)'");
-    expect(tabStripSrc).toContain("variant === 'connected' && '-mx-2.5 px-2.5'");
+    expect(tabStripSrc).toContain(
+      "variant === 'connected' && '-mx-[var(--island-radius)] px-[var(--island-radius)]'",
+    );
     expect(titleBarSrc).toContain('variant="connected"');
     expect(titleBarSrc).toContain('px-island pt-[3px]');
     expect(titleBarSrc).not.toContain('bg-canvas');
     expect(toolbarSrc).toContain('rounded-b-island bg-island');
+    expect(toolbarSrc).toContain('border-b-[length:var(--toolbar-border-width)]');
   });
 
   it('repo tabs sit in the gutter of the toolbar plate, not on the window canvas', () => {

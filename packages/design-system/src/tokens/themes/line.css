@@ -3,7 +3,7 @@
  * Settings → Appearance → Chrome chooses Line, which adds this class.
  * No class keeps the island look.
  * :root.chrome-line beats .dark and .theme-* so --shadow-island from themes.css stays off.
- * The switch stays a pill. Pane header inset (--header-inset) stays put.
+ * The switch stays a pill. Keycaps stay on --kbd-radius. Pane header inset (--header-inset) stays put.
  */
 
 :root.chrome-line {
@@ -26,4 +26,6 @@
   --shape-xl: 0;
   --seam-size: var(--line-width);
   --seam-color: hsl(var(--line));
+  --toolbar-border-width: var(--line-width);
+  --toolbar-border: hsl(var(--line));
 }

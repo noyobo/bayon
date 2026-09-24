@@ -252,6 +252,7 @@ Stages:
 
 ❌ **Never do**:
 - Hex colors in components (use tokens only)
+- Atomic tokens in components and call sites (`bg-primary/10`, `opacity-50`, `rounded`, `rounded-sm`, `rounded-md`, `rounded-[8px]`, hex). Forbidden. Use a role utility. See `AGENT.md`
 - `console.log` in production code
 - `any` type without justification
 - Interactive `<div>` without `role`/`aria`/`onKeyDown`
