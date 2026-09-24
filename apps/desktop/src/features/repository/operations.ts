@@ -471,12 +471,14 @@ export async function discardAllChanges(path: string): Promise<void> {
   const files = useRepo.getState().status?.files ?? [];
   const before = files.length;
   try {
-    const remaining = await performDiscardAll(
-      files.some((file) => file.staged != null),
-      {
-        discardStagedAll: () => ipc.discardStagedAll(path),
-        discardAll: () => ipc.discardAll(path),
-      },
+    // One trash call for staged and unstaged together. A conflict stays on the
+    // unstaged restore (checkout the index) instead of resetting to HEAD.
+    const remaining = await ipc.discardFiles(
+      path,
+      files.map((file) => ({
+        file: file.path,
+        staged: file.unstaged !== 'conflicted' && file.staged != null,
+      })),
     );
     if (remaining.length > 0) {
       const submodules = useRepo.getState().submodules;

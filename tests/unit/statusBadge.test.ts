@@ -92,7 +92,8 @@ describe('StatusBadge', () => {
     expect(working).toContain('<PathTipLabel path={file.path} kind="conflicted" />');
     expect(working).toContain('<span>Resolve</span>');
     expect(working).not.toContain('onDiscard=');
-    expect(working).toContain('<Eraser /> Discard changes…');
+    expect(working).toContain('Discard changes…');
+    expect(working).toContain('Discard ${menuTargets.length} files…');
     expect(working).not.toContain('Delete file');
     expect(working).not.toContain('<Trash2 className="size-3 text-danger" />');
     expect(row).toContain('bg-gradient-to-l');

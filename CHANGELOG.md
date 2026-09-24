@@ -67,6 +67,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Changes can select more than one file.** Command-click (Control-click on Windows and Linux) toggles a row. Shift-click and Shift+arrow extend along the rows that are open: the flat list, open change groups, or the expanded file tree. Command-A selects those visible rows. The diff stays on the primary file. Right-click inside the selection includes, stashes, or discards the whole set. Blame, Edit, and Ignore stay disabled when more than one file is selected. A path with both a staged and an unstaged row can be selected on one side (#157).
+
 - **Folder rows in the file tree have a context menu.** Right-click a folder in Working Copy, commit files, or a stash. Blame, File history, Edit in app, View on Remote, and Ignore File stay in the menu and are disabled. Reveal, open externally, copy path, include / exclude, stash, discard, and Ignore Folder still run; the per-file actions apply to the files inside the folder.
 
 - **Change groups collapse.** With Group by change on, each status section in Working Copy and Commit details folds from its header. Arrow keys move through the sections that are still open. A folded section that still holds the selected file keeps the selection color and shows that file's path. Tree view is unchanged.
@@ -116,6 +118,8 @@ All notable changes to Bayon are documented here. The format follows
 - **Fine-grained GitHub tokens, explained.** The account form still links classic tokens and now mentions fine-grained tokens with Contents + Pull requests (read and write) (#144).
 
 ### Fixed
+
+- **Discarding several files plays the trash sound once.** A folder discard, Discard all, and a multi-file discard used to move each path to the Trash on its own, so macOS played the Finder sound once per file. Each of those operations now trashes its paths in one call and plays the delete sound once (#157).
 
 - **Dialogs open in the center.** Tailwind 4's `translate` utilities no longer share a property with the entrance keyframe, so Settings and other dialogs no longer appear at the top-left and then jump.
 

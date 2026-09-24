@@ -331,6 +331,10 @@ export const ipc = {
     if (!isTauri()) return demo.demoDiscardStagedAll(path);
     return invoke('discard_staged_all', { path });
   },
+  async discardFiles(path: string, files: { file: string; staged: boolean }[]): Promise<string[]> {
+    if (!isTauri()) return demo.demoDiscardFiles(path, files);
+    return invoke('discard_files', { path, files });
+  },
   async stageHunk(path: string, file: string, hunkIndex: number): Promise<void> {
     if (!isTauri()) {
       demo.demoStageHunk(path, file, hunkIndex);

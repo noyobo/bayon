@@ -894,7 +894,8 @@ describe('Accessibility - destructive actions name the object', () => {
     expect(working).toContain("confirmLabel: 'Discard changes'");
     expect(working).toContain('Confirm discard changes');
     expect(working).toContain('trashLabel()');
-    expect(working).toContain('<Eraser /> Discard changes…');
+    expect(working).toContain('Discard changes…');
+    expect(working).toContain('Discard ${menuTargets.length} files…');
     expect(working).not.toContain('Delete file');
     // `<FileX` stays allowed: it marks the Ignore rows, not a delete affordance.
     expect(working).not.toContain('<Trash2');

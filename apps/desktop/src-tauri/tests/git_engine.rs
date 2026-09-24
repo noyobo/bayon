@@ -294,6 +294,47 @@ fn unstage_all_and_discard_all() {
 }
 
 #[test]
+fn discard_files_clears_the_batch_and_leaves_the_rest() {
+    let repo = TempRepo::new();
+    repo.write("keep.txt", "keep\n");
+    commit_all(&repo, "base");
+    repo.write("staged.txt", "staged\n");
+    core::stage_file(repo.path(), "staged.txt").unwrap();
+    repo.write("one.txt", "one\n");
+    repo.write("two.txt", "two\n");
+    repo.write("stay.txt", "stay\n");
+
+    let failed = core::discard_files(
+        repo.path(),
+        &[
+            core::DiscardFileRequest {
+                file: "one.txt".into(),
+                staged: false,
+            },
+            core::DiscardFileRequest {
+                file: "two.txt".into(),
+                staged: false,
+            },
+            core::DiscardFileRequest {
+                file: "staged.txt".into(),
+                staged: true,
+            },
+        ],
+    )
+    .unwrap();
+
+    assert!(failed.is_empty());
+    assert!(!repo.dir.join("one.txt").exists());
+    assert!(!repo.dir.join("two.txt").exists());
+    assert!(!repo.dir.join("staged.txt").exists());
+    assert_eq!(repo.read("stay.txt"), "stay\n");
+    assert_eq!(repo.read("keep.txt"), "keep\n");
+    let status = core::status(repo.path()).unwrap();
+    assert!(status.files.iter().any(|file| file.path == "stay.txt"));
+    assert!(status.files.iter().all(|file| file.path == "stay.txt"));
+}
+
+#[test]
 fn merge_message_includes_into_branch() {
     let repo = TempRepo::new();
     repo.write("a.txt", "base\n");

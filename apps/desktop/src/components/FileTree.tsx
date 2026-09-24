@@ -168,9 +168,11 @@ export function outlineKey<T>(
   return { op: 'primary', path: row.path, expanded: row.expanded, toggleOnly: key === ' ' };
 }
 
-export interface FileTreeHandle {
+export interface FileTreeHandle<T = unknown> {
   /** True when the list should consume the key. Does not move DOM focus. */
   onKeyDown: (event: { key: string }) => boolean;
+  /** File rows currently on screen, in outline order. Folded folders are omitted. */
+  visibleItems: () => T[];
 }
 
 function TreeLevel<T>({
@@ -402,6 +404,12 @@ export function FileTree<T>({
     onFolderPrimary,
   };
   useImperativeHandle(navRef ?? null, () => ({
+    visibleItems() {
+      const s = snap.current;
+      return outlineRows(s.items, s.pathOf, s.collapsed, s.fileKey).flatMap((row) =>
+        row.kind === 'file' ? [row.item] : [],
+      );
+    },
     onKeyDown(event) {
       const s = snap.current;
       const rows = outlineRows(s.items, s.pathOf, s.collapsed, s.fileKey);

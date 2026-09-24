@@ -197,6 +197,14 @@ pub async fn discard_staged_all(path: String) -> AppResult<Vec<String>> {
 }
 
 #[tauri::command]
+pub async fn discard_files(
+    path: String,
+    files: Vec<stage::DiscardFileRequest>,
+) -> AppResult<Vec<String>> {
+    blocking(move || stage::discard_files(&path, &files)).await
+}
+
+#[tauri::command]
 pub async fn stage_hunk(path: String, file: String, hunkIndex: usize) -> AppResult<()> {
     blocking(move || stage::stage_hunk(&path, &file, hunkIndex)).await
 }

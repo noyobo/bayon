@@ -1448,6 +1448,28 @@ export function demoDiscardStagedAll(repo: string): string[] {
   return discarded;
 }
 
+/** One call for a multi-file discard. Staged wins and also drops the unstaged side. */
+export function demoDiscardFiles(
+  repo: string,
+  files: { file: string; staged: boolean }[],
+): string[] {
+  const failed: string[] = [];
+  const seen = new Set<string>();
+  for (const item of files) {
+    if (seen.has(item.file)) continue;
+    seen.add(item.file);
+    const ok = item.staged
+      ? demoDiscardStagedFile(repo, item.file)
+      : demoDiscardFile(repo, item.file);
+    if (item.staged) {
+      const row = demoWorld(repo).files.find((entry) => entry.path === item.file);
+      if (row?.unstaged && row.unstaged !== 'conflicted') demoDiscardFile(repo, item.file);
+    }
+    if (!ok) failed.push(item.file);
+  }
+  return failed;
+}
+
 /** Drop every repo's Working Copy back to its seed. */
 export function resetDemoStatus(): void {
   demoWorlds.clear();

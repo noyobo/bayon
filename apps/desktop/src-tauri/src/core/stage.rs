@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use git2::{ApplyLocation, DiffFormat, DiffOptions, Repository};
@@ -41,6 +42,34 @@ fn trash_worktree_file(repo: &Repository, file: &str) -> AppResult<()> {
         return Ok(());
     }
     trash_or_remove(&workdir_file(repo, file)?)
+}
+
+/// One Finder/Trash call for the whole batch. `trash::delete` per path plays the
+/// system sound once per file; `delete_all` is a single AppleScript.
+fn trash_paths(repo: &Repository, files: &[String]) {
+    let mut seen = HashSet::new();
+    let mut paths = Vec::new();
+    for file in files {
+        if !seen.insert(file.clone()) || is_submodule_path(repo, file) {
+            continue;
+        }
+        let Ok(path) = workdir_file(repo, file) else {
+            continue;
+        };
+        if path.symlink_metadata().is_err() {
+            continue;
+        }
+        paths.push(path);
+    }
+    if paths.is_empty() {
+        return;
+    }
+    if trash::delete_all(&paths).is_ok() {
+        return;
+    }
+    for path in &paths {
+        let _ = trash_or_remove(path);
+    }
 }
 
 pub fn stage_file(path: &str, file: &str) -> AppResult<()> {
@@ -117,16 +146,25 @@ fn unstaged_paths(repo: &git2::Repository) -> AppResult<Vec<String>> {
         .collect())
 }
 
+fn restore_unstaged(repo: &Repository, file: &str) -> AppResult<bool> {
+    let tracked = {
+        let index = repo.index()?;
+        index.get_path(Path::new(file), 0).is_some()
+    };
+    if !tracked {
+        return Ok(false);
+    }
+    let mut builder = git2::build::CheckoutBuilder::new();
+    builder.path(file).force().update_index(false);
+    repo.checkout_index(None, Some(&mut builder))?;
+    Ok(true)
+}
+
 pub fn discard_file(path: &str, file: &str) -> AppResult<bool> {
     let repo = super::repo::open(path)?;
-    let index = repo.index()?;
-    let is_tracked = index.get_path(Path::new(file), 0).is_some();
     // Desktop: trash the current worktree bytes first, then restore from index/HEAD.
     trash_worktree_file(&repo, file)?;
-    if is_tracked {
-        let mut builder = git2::build::CheckoutBuilder::new();
-        builder.path(file).force().update_index(false);
-        repo.checkout_index(None, Some(&mut builder))?;
+    if restore_unstaged(&repo, file)? {
         super::checkout::finish(&repo, None, false)?;
     }
     Ok(!unstaged_paths(&repo)?.iter().any(|p| p == file))
@@ -138,15 +176,18 @@ pub fn discard_all(path: &str) -> AppResult<Vec<String>> {
     let mut opts = git2::StatusOptions::new();
     opts.include_untracked(true).recurse_untracked_dirs(true);
     let statuses = repo.statuses(Some(&mut opts))?;
+    let mut rels = Vec::new();
     for entry in statuses.iter() {
         // Desktop skips already-deleted paths; trash the rest, then checkout restores HEAD/index.
         if entry.status().is_wt_deleted() {
             continue;
         }
         if let Some(rel) = entry.path() {
-            let _ = trash_worktree_file(&repo, rel);
+            rels.push(rel.to_string());
         }
     }
+    drop(statuses);
+    trash_paths(&repo, &rels);
 
     let mut builder = git2::build::CheckoutBuilder::new();
     builder.force().update_index(false);
@@ -194,8 +235,14 @@ pub fn discard_staged_all(path: &str) -> AppResult<Vec<String>> {
         })
         .collect();
     drop(statuses);
-    for file in staged.iter().chain(renamed_targets.iter()) {
-        discard_to_head(&repo, file)?;
+    let batch: Vec<String> = staged
+        .iter()
+        .chain(renamed_targets.iter())
+        .cloned()
+        .collect();
+    trash_paths(&repo, &batch);
+    for file in &batch {
+        restore_to_head(&repo, file)?;
     }
     // Once for the whole batch: the repair sweeps the index, so per-file would
     // make this quadratic.
@@ -207,15 +254,69 @@ pub fn discard_staged_all(path: &str) -> AppResult<Vec<String>> {
         .collect())
 }
 
+#[derive(serde::Deserialize)]
+pub struct DiscardFileRequest {
+    pub file: String,
+    pub staged: bool,
+}
+
+/// Trash every requested path once, then restore. `staged` wins when both sides
+/// of one path are requested (restore HEAD, which also drops unstaged edits).
+pub fn discard_files(path: &str, requests: &[DiscardFileRequest]) -> AppResult<Vec<String>> {
+    if requests.is_empty() {
+        return Ok(Vec::new());
+    }
+    let repo = super::repo::open(path)?;
+    let mut order = Vec::new();
+    let mut staged_flag = std::collections::HashMap::<String, bool>::new();
+    for req in requests {
+        match staged_flag.get_mut(&req.file) {
+            Some(flag) => *flag = *flag || req.staged,
+            None => {
+                order.push(req.file.clone());
+                staged_flag.insert(req.file.clone(), req.staged);
+            }
+        }
+    }
+    trash_paths(&repo, &order);
+    let mut tracked = false;
+    for file in &order {
+        if staged_flag[file] {
+            restore_to_head(&repo, file)?;
+            tracked = true;
+        } else if restore_unstaged(&repo, file)? {
+            tracked = true;
+        }
+    }
+    if tracked {
+        super::checkout::finish(&repo, None, false)?;
+    }
+    let unstaged = unstaged_paths(&repo)?;
+    let touched = touched_paths(&repo)?;
+    Ok(order
+        .into_iter()
+        .filter(|file| {
+            if staged_flag[file] {
+                touched.iter().any(|path| path == file)
+            } else {
+                unstaged.iter().any(|path| path == file)
+            }
+        })
+        .collect())
+}
+
 fn discard_to_head(repo: &git2::Repository, file: &str) -> AppResult<()> {
+    trash_worktree_file(repo, file)?;
+    restore_to_head(repo, file)
+}
+
+fn restore_to_head(repo: &git2::Repository, file: &str) -> AppResult<()> {
     // filters: repaired by the caller, once per batch rather than once per file.
     let head_tree = repo.head().ok().and_then(|h| h.peel_to_tree().ok());
     let in_head = head_tree
         .as_ref()
         .map(|t| t.get_path(Path::new(file)).is_ok())
         .unwrap_or(false);
-    // Trash current bytes first (Desktop), then restore HEAD or drop the path.
-    trash_worktree_file(repo, file)?;
     if in_head {
         let tree = head_tree.as_ref().expect("checked above");
         let mut builder = git2::build::CheckoutBuilder::new();
