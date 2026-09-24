@@ -23,6 +23,7 @@ import {
   useState,
 } from 'react';
 import { RelativeTime } from '@/components/RelativeTime';
+import { ScrollView } from '@/components/ScrollView';
 
 export type GraphFindMode = 'search' | 'author';
 
@@ -312,35 +313,37 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
                 onInteractOutside={keepFieldOpen}
                 onFocusOutside={keepFieldOpen}
               >
-                <Command.List className="max-h-72 overflow-y-auto">
-                  {filteredAuthors.length === 0 ? (
-                    <div className="px-2 py-1.5 text-xs text-menu-label">No authors</div>
-                  ) : (
-                    filteredAuthors.map((author) => (
-                      <Command.Item
-                        key={`${author.email}\0${author.name}`}
-                        value={`${author.name} ${author.email}`}
-                        onSelect={() => pickAuthor(author)}
-                        className={menuItemClass}
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium text-foreground">
-                            {author.name}
+                <ScrollView className="max-h-72">
+                  <Command.List>
+                    {filteredAuthors.length === 0 ? (
+                      <div className="px-2 py-1.5 text-xs text-menu-label">No authors</div>
+                    ) : (
+                      filteredAuthors.map((author) => (
+                        <Command.Item
+                          key={`${author.email}\0${author.name}`}
+                          value={`${author.name} ${author.email}`}
+                          onSelect={() => pickAuthor(author)}
+                          className={menuItemClass}
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-foreground">
+                              {author.name}
+                            </span>
+                            <span className="block truncate text-faint">{author.email}</span>
                           </span>
-                          <span className="block truncate text-faint">{author.email}</span>
-                        </span>
-                        <RelativeTime
-                          time={author.lastCommitTime}
-                          side="left"
-                          className="shrink-0 text-faint"
-                        />
-                        {selected?.name === author.name && selected.email === author.email ? (
-                          <Check className="shrink-0 text-primary" aria-hidden />
-                        ) : null}
-                      </Command.Item>
-                    ))
-                  )}
-                </Command.List>
+                          <RelativeTime
+                            time={author.lastCommitTime}
+                            side="left"
+                            className="shrink-0 text-faint"
+                          />
+                          {selected?.name === author.name && selected.email === author.email ? (
+                            <Check className="shrink-0 text-primary" aria-hidden />
+                          ) : null}
+                        </Command.Item>
+                      ))
+                    )}
+                  </Command.List>
+                </ScrollView>
               </PopoverContent>
             </Command>
           </Popover>

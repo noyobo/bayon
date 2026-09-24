@@ -68,6 +68,17 @@ describe('scroll lists route through ScrollView', () => {
     expect(src).not.toContain("'min-h-0 flex-1 overflow-y-auto px-2 pb-2 outline-none'");
   });
 
+  it('branch, repo, and author pickers scroll through ScrollView', () => {
+    for (const rel of ['components/SwitchBranchPanel.tsx', 'components/SwitchRepositoryMenu.tsx']) {
+      const src = read(rel);
+      expect(src).toContain('<ScrollView topFlush className="max-h-72">');
+      expect(src).not.toContain('overflow-y-auto p-[var(--menu-pad)]');
+    }
+    const author = read('features/graph/GraphFindBar.tsx');
+    expect(author).toContain('<ScrollView className="max-h-72">');
+    expect(author).not.toContain('max-h-72 overflow-y-auto');
+  });
+
   it('CommitGraph: ScrollView topFlush (external column-header bar), keeps scroll-pt-9', () => {
     const src = read('features/graph/CommitGraph.tsx');
     expect(src).toContain('<ScrollView');

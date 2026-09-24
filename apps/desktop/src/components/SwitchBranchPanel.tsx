@@ -17,6 +17,7 @@ import { useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { PaletteShell, paletteIconWellClass, paletteRowClass } from './PaletteShell';
 import { RelativeTime } from './RelativeTime';
+import { ScrollView } from './ScrollView';
 
 function useSwitchBranchModel(open: boolean, onClose: () => void) {
   const repo = useRepo((s) => s.repo);
@@ -308,64 +309,66 @@ export function SwitchBranchDropdown({ open, onClose }: { open: boolean; onClose
             ) : null}
           </div>
         </div>
-        <Command.List className="max-h-72 overflow-y-auto p-[var(--menu-pad)]">
-          {model.noMatches ? (
-            <div className="px-3 py-6 text-center text-xs text-faint">
-              No branches match “{model.query.trim()}”.
-            </div>
-          ) : (
-            <>
-              {model.locals.map((branch) => {
-                const held = model.heldBy.get(branch.name);
-                return (
+        <ScrollView topFlush className="max-h-72">
+          <Command.List className="p-[var(--menu-pad)]">
+            {model.noMatches ? (
+              <div className="px-3 py-6 text-center text-xs text-faint">
+                No branches match “{model.query.trim()}”.
+              </div>
+            ) : (
+              <>
+                {model.locals.map((branch) => {
+                  const held = model.heldBy.get(branch.name);
+                  return (
+                    <Command.Item
+                      key={branch.name}
+                      value={`local ${branch.name}`}
+                      onSelect={() => model.pickLocal(branch.name)}
+                      className={menuItemClass}
+                    >
+                      <Check className={cn('shrink-0', !branch.isHead && 'invisible')} />
+                      <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
+                      {held && (
+                        <FolderTree
+                          className="shrink-0 text-primary"
+                          aria-label={`Checked out in worktree ${held.name}`}
+                        />
+                      )}
+                      <Time time={branch.targetTime} />
+                    </Command.Item>
+                  );
+                })}
+                {model.remotes.map((branch) => (
                   <Command.Item
-                    key={branch.name}
-                    value={`local ${branch.name}`}
-                    onSelect={() => model.pickLocal(branch.name)}
+                    key={`remote:${branch.name}`}
+                    value={`remote ${branch.name}`}
+                    onSelect={() => model.checkoutRemote(branch)}
                     className={menuItemClass}
                   >
-                    <Check className={cn('shrink-0', !branch.isHead && 'invisible')} />
+                    <Cloud className="shrink-0 text-muted" />
                     <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
-                    {held && (
-                      <FolderTree
-                        className="shrink-0 text-primary"
-                        aria-label={`Checked out in worktree ${held.name}`}
-                      />
-                    )}
                     <Time time={branch.targetTime} />
                   </Command.Item>
-                );
-              })}
-              {model.remotes.map((branch) => (
-                <Command.Item
-                  key={`remote:${branch.name}`}
-                  value={`remote ${branch.name}`}
-                  onSelect={() => model.checkoutRemote(branch)}
-                  className={menuItemClass}
-                >
-                  <Cloud className="shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
-                  <Time time={branch.targetTime} />
-                </Command.Item>
-              ))}
-              {model.showPrs &&
-                model.forgeAccount &&
-                model.prs.map((pr) => (
-                  <Command.Item
-                    key={`pr:${pr.number}`}
-                    value={`pr ${pr.number} ${pr.title} ${pr.sourceBranch}`}
-                    onSelect={() => model.checkoutPullRequest(pr)}
-                    className={menuItemClass}
-                  >
-                    <GitPullRequest className="shrink-0 text-muted" />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="text-faint">#{pr.number}</span> {pr.title}
-                    </span>
-                  </Command.Item>
                 ))}
-            </>
-          )}
-        </Command.List>
+                {model.showPrs &&
+                  model.forgeAccount &&
+                  model.prs.map((pr) => (
+                    <Command.Item
+                      key={`pr:${pr.number}`}
+                      value={`pr ${pr.number} ${pr.title} ${pr.sourceBranch}`}
+                      onSelect={() => model.checkoutPullRequest(pr)}
+                      className={menuItemClass}
+                    >
+                      <GitPullRequest className="shrink-0 text-muted" />
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="text-faint">#{pr.number}</span> {pr.title}
+                      </span>
+                    </Command.Item>
+                  ))}
+              </>
+            )}
+          </Command.List>
+        </ScrollView>
       </Command>
     </PopoverContent>
   );
