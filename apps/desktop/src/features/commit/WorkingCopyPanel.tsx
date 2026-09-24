@@ -74,6 +74,8 @@ import {
   FileTreeFoldButton,
   type FileTreeFolder,
   type FileTreeFoldState,
+  type FileTreeHandle,
+  fileHighlighted,
   INITIAL_FOLD,
   nextFold,
   treeIndent,
@@ -312,6 +314,11 @@ export function WorkingCopyPanel() {
   const openEditor = useUi((s) => s.openEditor);
   const openConflict = useUi((s) => s.openConflict);
   const fileTree = useUi((s) => s.fileTree);
+  const [folderCursor, setFolderCursor] = useState<string | null>(null);
+  const treeNavRef = useRef<FileTreeHandle>(null);
+  useEffect(() => {
+    if (!fileTree) setFolderCursor(null);
+  }, [fileTree]);
   const fileGroup = useUi((s) => s.fileGroup);
   const setFileGroup = useUi((s) => s.setFileGroup);
   const externalEditor = useSettings((s) => s.externalEditor);
@@ -444,6 +451,7 @@ export function WorkingCopyPanel() {
     grouped,
   );
   const sidePath = (side: { file: FileStatus }) => side.file.path;
+  const sideKey = (side: WorkingCopySide) => `${side.file.path}\0${side.staged ? '1' : '0'}`;
   const sideBucket = (side: { file: FileStatus; staged: boolean }): FileChangeStatus =>
     CHANGE_BUCKET[(side.staged ? side.file.staged : side.file.unstaged) ?? 'modified'] ??
     'modified';
@@ -509,6 +517,7 @@ export function WorkingCopyPanel() {
 
   const followFileView = useFileViewFollow();
   const showDiff = (file: FileStatus, staged: boolean, mode: FileViewFollowMode = 'now') => {
+    setFolderCursor(null);
     selectFile({ path: file.path, staged });
     followFileView(() => openCenterDiff({ path: file.path, staged }), mode);
   };
@@ -753,6 +762,7 @@ export function WorkingCopyPanel() {
   });
 
   const onRowClick = (file: FileStatus, staged = diffSide(file)) => {
+    setFolderCursor(null);
     if (conflictedPaths.has(file.path)) openConflict(file.path);
     else showDiff(file, staged);
   };
@@ -770,6 +780,7 @@ export function WorkingCopyPanel() {
     const next = navSides[nextIndex];
     if (!next) return false;
     if (conflictedPaths.has(next.file.path)) {
+      setFolderCursor(null);
       selectFile({ path: next.file.path, staged: false });
     } else {
       showDiff(
@@ -824,6 +835,17 @@ export function WorkingCopyPanel() {
   }, [commitSummaryFocusSeq]);
 
   const onListKeyDown = (e: React.KeyboardEvent) => {
+    if (fileTree && treeNavRef.current?.onKeyDown(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      dismissHints();
+      requestAnimationFrame(() => {
+        listScrollRef.current
+          ?.querySelector('[data-selected-file-row]')
+          ?.scrollIntoView({ block: 'nearest' });
+      });
+      return;
+    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
@@ -849,8 +871,21 @@ export function WorkingCopyPanel() {
     else toggleStage(entry.file);
   };
 
+  const filesInFolder = (folderPath: string) =>
+    selectableFiles.filter((file) => file.path.startsWith(`${folderPath}/`));
+  const toggleFolder = (folderPath: string) => {
+    const selectable = filesInFolder(folderPath);
+    if (selectable.length === 0) return;
+    const included = commitInclusionState(selectable) === true;
+    includeTargets(
+      selectable,
+      !included,
+      included ? 'Exclude folder failed' : 'Include folder failed',
+    );
+  };
+
   const renderFolderLeading = (folder: FileTreeFolder<WorkingCopySide>) => {
-    const selectable = selectableFiles.filter((file) => file.path.startsWith(`${folder.path}/`));
+    const selectable = filesInFolder(folder.path);
     const checked = commitInclusionState(selectable);
     const included = checked === true;
     return (
@@ -860,13 +895,7 @@ export function WorkingCopyPanel() {
         aria-label={
           included ? `Exclude ${folder.path} from commit` : `Include ${folder.path} in commit`
         }
-        onCheckedChange={() =>
-          includeTargets(
-            selectable,
-            !included,
-            included ? 'Exclude folder failed' : 'Include folder failed',
-          )
-        }
+        onCheckedChange={() => toggleFolder(folder.path)}
         onClick={(event) => event.stopPropagation()}
       />
     );
@@ -874,7 +903,7 @@ export function WorkingCopyPanel() {
 
   const renderFile = (side: WorkingCopySide, depth?: number) => {
     const file = side.file;
-    const selected = sameWorkingCopySide(selectedFile, side);
+    const selected = fileHighlighted(folderCursor, sameWorkingCopySide(selectedFile, side));
     return conflictedPaths.has(file.path) ? (
       <FileListRow
         key={file.path}
@@ -1064,6 +1093,22 @@ export function WorkingCopyPanel() {
               <FileTree
                 items={changedSides}
                 pathOf={sidePath}
+                fileKey={sideKey}
+                navRef={treeNavRef}
+                folderCursor={folderCursor}
+                activeFileKey={
+                  selectedFile ? `${selectedFile.path}\0${selectedFile.staged ? '1' : '0'}` : null
+                }
+                onFolderCursor={setFolderCursor}
+                onFolderPrimary={toggleFolder}
+                onActivateFile={(side, further) => {
+                  if (conflictedPaths.has(side.file.path)) {
+                    setFolderCursor(null);
+                    selectFile({ path: side.file.path, staged: false });
+                    return;
+                  }
+                  showDiff(side.file, side.staged, fileViewFollowMode(further));
+                }}
                 renderFile={renderFile}
                 renderFolderLeading={renderFolderLeading}
                 onFolderContextMenu={(event, folder) => {

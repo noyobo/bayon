@@ -55,6 +55,8 @@ import {
   type FileTreeFold,
   FileTreeFoldButton,
   type FileTreeFoldState,
+  type FileTreeHandle,
+  fileHighlighted,
   INITIAL_FOLD,
   nextFold,
   treeIndent,
@@ -250,6 +252,11 @@ export function CommitDetails({
   const filesRef = useRef<HTMLDivElement>(null!);
   const followFileView = useFileViewFollow();
   const [cursor, setCursor] = useState<{ path: string; oid: string } | null>(null);
+  const [folderCursor, setFolderCursor] = useState<string | null>(null);
+  const treeNavRef = useRef<FileTreeHandle>(null);
+  useEffect(() => {
+    if (!fileTree) setFolderCursor(null);
+  }, [fileTree]);
   useEffect(() => {
     const path = fileView?.target.path;
     const oid = fileView?.target.oid;
@@ -267,6 +274,7 @@ export function CommitDetails({
   const openFileAt = (index: number, mode: FileViewFollowMode = 'now') => {
     const d = listedDiffs[index];
     if (!d) return;
+    setFolderCursor(null);
     const oid = d.sourceOid ?? commit.oid;
     setCursor({ path: d.path, oid });
     followFileView(() => openCenterDiff({ path: d.path, oid, oldPath: d.oldPath }), mode);
@@ -308,7 +316,19 @@ export function CommitDetails({
     const index = listedDiffs.findIndex((diff) => diff.path === prefer);
     openFileAt(index >= 0 ? index : 0);
   }, [loading, error, diffs.length, listedDiffs, activeIndex, openFileAt]);
+  const diffKey = (diff: CommitFileInfo) => `${diff.path}\0${diff.sourceOid ?? commit.oid}`;
   const onFilesKeyDown = (e: React.KeyboardEvent) => {
+    if (fileTree && treeNavRef.current?.onKeyDown(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      dismissHints();
+      requestAnimationFrame(() => {
+        filesRef.current
+          ?.querySelector('[data-selected-file-row]')
+          ?.scrollIntoView({ block: 'nearest' });
+      });
+      return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
@@ -377,7 +397,7 @@ export function CommitDetails({
 
   const renderDiffRow = (diff: CommitFileInfo, depth?: number) => {
     const diffOid = diff.sourceOid ?? commit.oid;
-    const active = cursorPath === diff.path && cursorOid === diffOid;
+    const active = fileHighlighted(folderCursor, cursorPath === diff.path && cursorOid === diffOid);
     return (
       <PathTip key={diff.path} path={diff.path} kind={diff.status}>
         <FileListRow
@@ -397,6 +417,7 @@ export function CommitDetails({
             openListedMenu(e, diff.path, [diff.path]);
           }}
           onClick={(e) => {
+            setFolderCursor(null);
             if (stash && (e.shiftKey || e.metaKey || e.ctrlKey)) {
               togglePick(diff.path, e.shiftKey);
               return;
@@ -656,6 +677,15 @@ export function CommitDetails({
               <FileTree
                 items={listedDiffs}
                 pathOf={diffPath}
+                fileKey={diffKey}
+                navRef={treeNavRef}
+                folderCursor={folderCursor}
+                activeFileKey={cursorPath ? `${cursorPath}\0${cursorOid || commit.oid}` : null}
+                onFolderCursor={setFolderCursor}
+                onActivateFile={(diff, further) => {
+                  const index = listedDiffs.indexOf(diff);
+                  if (index >= 0) openFileAt(index, fileViewFollowMode(further));
+                }}
                 renderFile={renderDiffRow}
                 onFolderContextMenu={(event, folder) => {
                   const paths = collectFolderItems(folder).map((item) => item.path);

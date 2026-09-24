@@ -14,6 +14,12 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Folder tree arrows follow the outline.** In Changes and commit files, Up and Down land on folders. Right expands a collapsed folder or moves into it; Left collapses an expanded folder or moves to its parent. The list focus ring still appears only after keyboard focus and still frames the whole list. A selected folder keeps the row wash and does not close the diff.
+
+- **Folder labels do not draw their own focus frame.** Clicking a folder name no longer puts an inset box around the chevron and the name. The list focus ring and the selected-row wash stay.
+
+- **Enter and Space on a working-copy folder include that folder.** In the Changes file tree, either key stages or unstages every file inside it, the same as the folder checkbox. Left and Right still collapse and expand. Enter on a file still opens the diff; Space on a file still toggles that file. Commit file trees keep Enter as expand and collapse, and Space there does nothing.
+
 - **Force push confirms before overwriting.** Toolbar and command palette Force push open a confirm dialog. Fetch in that dialog updates the remote and, when the branch is behind, lists commits the push would drop. The push still uses force-with-lease. A rejected fast-forward keeps the Force push / Pull (rebase) dialog.
 
 - **Component role tokens.** Button, list, menu, field, tab, switch, and checkbox expose their own radius, border width, padding, and rest / hover / active / disabled / checked colors. Each family is a file under `packages/design-system/src/tokens/`, imported by `tokens.css`. Shared corners are `--shape-*`, opacities are `--opacity-quiet` / `--opacity-dim` / `--opacity-soft`, and washes that used to be Tailwind `/10` `/30` `/60` are full colors in `accent.css`, `chrome.css`, and `status.css`. Status colors are `--status-success`, `--status-warning`, `--status-error`, `--status-failed`, and `--status-info`. Graph lanes are an HSL wheel, hue every 10° (`--graph-0` … `--graph-35`). Neutral grays are written out for dark (`:root`) and light (`.light`). Accent-colored roles read `--accent`. They do not alias `--surface`.

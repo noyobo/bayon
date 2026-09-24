@@ -87,6 +87,16 @@ describe('Working Copy — group by change', () => {
     expect(ops).not.toContain('filterFiles');
   });
 
+  it('Enter on a folder toggles inclusion of the files inside it', () => {
+    expect(wc).toContain('onFolderPrimary={toggleFolder}');
+    expect(wc).toContain('file.path.startsWith(`${folderPath}/`)');
+    const tree = read('components/FileTree.tsx');
+    expect(tree).toContain(
+      "return { op: 'primary', path: row.path, expanded: row.expanded, toggleOnly: key === ' ' }",
+    );
+    expect(tree).toContain('s.onFolderPrimary(path)');
+  });
+
   it('keeps openConflict on conflicted rows under tree and flat', () => {
     expect(wc).toContain('openConflict(file.path)');
     expect(wc).toContain('openConflict(entry.path)');
