@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   ACCENTS,
   applyAccent,
+  applyChrome,
   applyTheme,
   customAccentTokens,
   DEFAULT_CUSTOM_ACCENT,
@@ -228,5 +229,17 @@ describe('theme registry', () => {
     applyAccent(root, 'gold');
     expect(root.classList.contains('accent-turquoise')).toBe(false);
     expect(root.style.getPropertyValue('--accent')).toBe('');
+  });
+
+  it('toggles line chrome without clearing the accent class', () => {
+    const root = document.createElement('html');
+    root.className = 'dark accent-jade';
+    applyChrome(root, 'line');
+    expect(root.classList.contains('chrome-line')).toBe(true);
+    expect(root.classList.contains('accent-jade')).toBe(true);
+    applyChrome(root, 'island');
+    expect(root.classList.contains('chrome-line')).toBe(false);
+    applyChrome(root, 'nope');
+    expect(root.classList.contains('chrome-line')).toBe(false);
   });
 });

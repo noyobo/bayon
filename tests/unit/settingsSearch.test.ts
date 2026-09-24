@@ -15,7 +15,7 @@ const SECTIONS: SettingsSectionMeta[] = [
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, accent color, zoom, motion, sound and Working Copy',
+    description: 'Theme, chrome, accent color, zoom, motion, sound and Working Copy',
   },
   {
     id: 'git',

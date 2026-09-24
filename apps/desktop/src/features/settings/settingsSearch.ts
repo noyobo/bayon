@@ -49,6 +49,12 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     keywords: 'dark light palette scheme follow system',
   },
   {
+    id: 'chrome',
+    section: 'appearance',
+    title: 'Chrome',
+    keywords: 'island line style corners seam flush square',
+  },
+  {
     id: 'accent',
     section: 'appearance',
     title: 'Accent color',

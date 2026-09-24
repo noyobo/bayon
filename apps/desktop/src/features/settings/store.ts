@@ -180,6 +180,8 @@ export function defaultExternalTerminal(): ExternalTerminal {
   return 'none';
 }
 
+export type ChromeStyle = 'island' | 'line';
+
 export function externalTerminalLabel(id: ExternalTerminal): string {
   return EXTERNAL_TERMINALS.find((t) => t.id === id)?.label ?? 'External Terminal';
 }
@@ -190,6 +192,8 @@ interface SettingsState {
   themePairId: string | null;
   accent: AccentId;
   customAccent: string | null;
+  /** Island plates, or the flush line chrome. Independent of palette and accent. */
+  chrome: ChromeStyle;
   zoom: number;
   sshKeyPath: string;
   sshUseAgent: boolean;
@@ -222,6 +226,7 @@ interface SettingsState {
   setFollowSystem: (value: boolean) => void;
   setAccent: (accent: AccentId) => void;
   setCustomAccent: (hex: string) => void;
+  setChrome: (chrome: ChromeStyle) => void;
   setZoom: (zoom: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -291,6 +296,21 @@ function stripApiKeys(
   ) as Partial<Record<AiProviderKind, AiProfile>>;
 }
 
+/** Match bootTheme so the first paint is not island and then line. */
+function readPersistedChrome(): ChromeStyle {
+  if (typeof localStorage === 'undefined') return 'island';
+  try {
+    const raw =
+      localStorage.getItem('bayon-settings') ?? localStorage.getItem('angkorgit-settings');
+    if (!raw) return 'island';
+    const parsed = JSON.parse(raw) as { state?: { chrome?: string }; chrome?: string };
+    const chrome = parsed.state?.chrome ?? parsed.chrome;
+    return chrome === 'line' ? 'line' : 'island';
+  } catch {
+    return 'island';
+  }
+}
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set, get) => ({
@@ -299,6 +319,7 @@ export const useSettings = create<SettingsState>()(
       themePairId: 'angkor-era',
       accent: 'gold',
       customAccent: null,
+      chrome: readPersistedChrome(),
       zoom: 1,
       sshKeyPath: '',
       sshUseAgent: true,
@@ -367,6 +388,7 @@ export const useSettings = create<SettingsState>()(
         if (!customAccent) return;
         set({ accent: 'custom', customAccent });
       },
+      setChrome: (chrome) => set({ chrome: chrome === 'line' ? 'line' : 'island' }),
       setZoom: (zoom) => {
         const clamped = clampZoom(zoom);
         applyZoom(clamped);
@@ -485,6 +507,7 @@ export const useSettings = create<SettingsState>()(
               ? 'gold'
               : normalizeAccent(stored.accent),
           customAccent: normalizeCustomAccent(stored.customAccent),
+          chrome: stored.chrome === 'line' ? 'line' : 'island',
           auditLogging: stored.auditLogging ?? current.auditLogging,
           soundFeedback: stored.soundFeedback ?? current.soundFeedback,
           ai: { ...current.ai, ...(stored.ai ?? {}) },

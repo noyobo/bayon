@@ -17,6 +17,11 @@ const themeClasses = THEME_DEFINITIONS.filter(({ id }) => id !== 'dark' && id !=
 );
 const accentClasses = ACCENTS.filter(({ id }) => id !== 'gold').map(({ id }) => `accent-${id}`);
 
+/** Island is the default. Line adds `chrome-line`, which only overrides geometry. */
+export function applyChrome(root: HTMLElement, chrome: string | null | undefined): void {
+  root.classList.toggle('chrome-line', chrome === 'line');
+}
+
 export function applyTheme(root: HTMLElement, theme: Theme): void {
   const base = themeBase(theme);
   root.classList.toggle('dark', base === 'dark');

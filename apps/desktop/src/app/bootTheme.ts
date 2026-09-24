@@ -1,5 +1,6 @@
 import {
   applyAccent,
+  applyChrome,
   applyTheme,
   normalizeTheme,
   THEMES,
@@ -25,6 +26,7 @@ type PersistedSettings = {
   themePairId?: string | null;
   accent?: string;
   customAccent?: string;
+  chrome?: string;
 };
 
 function readLocal(key: string, legacy: string): string | null {
@@ -249,6 +251,7 @@ export function bootTheme(): Theme {
   const settings = readPersistedSettings();
   const theme = resolveTheme(settings);
   applyTheme(document.documentElement, theme);
+  applyChrome(document.documentElement, settings.chrome);
   if (settings.accent) {
     applyAccent(document.documentElement, settings.accent, settings.customAccent);
   }

@@ -21,7 +21,7 @@ export * from './components/Tooltip';
 export { useArrowFocusGroup } from './lib/arrowGroup';
 export { cn } from './lib/cn';
 export { overlayTint } from './lib/overlayTint';
-export { applyAccent, applyTheme } from './themeDom';
+export { applyAccent, applyChrome, applyTheme } from './themeDom';
 export {
   ACCENTS,
   type AccentId,

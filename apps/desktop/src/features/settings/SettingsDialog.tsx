@@ -129,7 +129,7 @@ const SECTIONS: Array<{
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, accent color, zoom, motion, sound and Working Copy',
+    description: 'Theme, chrome, accent color, zoom, motion, sound and Working Copy',
     icon: Palette,
   },
   {
@@ -1273,6 +1273,48 @@ export function SettingsDialog() {
                       }
                     >
                       <ThemeDots />
+                    </SettingCard>
+
+                    <SettingCard
+                      settingId="chrome"
+                      title="Chrome"
+                      description="Island floats rounded plates. Line sits flush, with square corners and a hairline seam. Accent stays put."
+                      className="p-3"
+                    >
+                      <div
+                        role="group"
+                        aria-label="Chrome style"
+                        className="inline-flex rounded-shape border border-border bg-surface-raised p-0.5"
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={settings.chrome === 'island'}
+                          aria-label="Island chrome"
+                          onClick={() => settings.setChrome('island')}
+                          className={cn(
+                            'rounded-shape-sm px-2.5 py-1 text-[11px] transition-colors',
+                            settings.chrome === 'island'
+                              ? 'bg-surface text-foreground shadow-raised'
+                              : 'text-muted hover:text-foreground',
+                          )}
+                        >
+                          Island
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={settings.chrome === 'line'}
+                          aria-label="Line chrome"
+                          onClick={() => settings.setChrome('line')}
+                          className={cn(
+                            'rounded-shape-sm px-2.5 py-1 text-[11px] transition-colors',
+                            settings.chrome === 'line'
+                              ? 'bg-surface text-foreground shadow-raised'
+                              : 'text-muted hover:text-foreground',
+                          )}
+                        >
+                          Line
+                        </button>
+                      </div>
                     </SettingCard>
 
                     <SettingCard

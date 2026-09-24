@@ -22,10 +22,10 @@
 }
 
 .light {
-  --list-bg-hover: 220 20% 99%;
-  --list-bg-active: 220 20% 99%;
+  --list-bg-hover: 220 20% 96%;
+  --list-bg-active: 220 20% 96%;
   --list-bg-danger: hsl(0 74% 50% / 0.1);
-  --list-bg-solid: 220 20% 99%;
+  --list-bg-solid: 220 20% 96%;
   --list-fg: 221 39% 14%;
   --list-fg-hover: 221 39% 14%;
   --list-fg-selected: 221 39% 14%;

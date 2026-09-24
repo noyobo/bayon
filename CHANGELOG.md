@@ -18,6 +18,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Accent, chrome style, and the seam are separate.** Accent-colored controls follow one triplet, `--accent`. `applyAccent` and named accent classes set it next to `--primary`. Neutrals and status colors stay written out. The default chrome is still the island (rounded plates, shadow, transparent gutter). Class `chrome-line` (`tokens/themes/line.css`) overrides geometry only: square corners, no island shadow, and a 1px seam. Pane headers use `--header-inset`, so a flush seam does not stick titles to the edge.
 
+- **Appearance can switch chrome.** Settings → Appearance → Chrome chooses Island or Line. Line adds `chrome-line` and is remembered. Island stays the default. Accent and the color theme do not move with it.
+
 - **Status bar build id is the compile time.** The bottom-right label is `v{version} · MMDDHHmm` from the local clock, not the git hash.
 
 - **Only an empty file dock sits on the canvas.** A diff, blame, or file history keeps the island plate. Changes, History, and the Inspector keep theirs too. Empty states no longer paint the canvas over those columns. History with no commit keeps the Inspector header: the Commit title and Back to working copy. Column blanks share the column's vertical center, ignore clicks, and paint no plate. The caption block keeps one height, so a longer line does not lift the icon. The temple texture is part of the window body, so every island sits on it.

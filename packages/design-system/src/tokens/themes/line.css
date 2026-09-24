@@ -1,6 +1,7 @@
 /*
  * Line chrome. Geometry only — no hue.
- * Add class chrome-line on the document element. No class keeps the island look.
+ * Settings → Appearance → Chrome chooses Line, which adds this class.
+ * No class keeps the island look.
  * :root.chrome-line beats .dark and .theme-* so --shadow-island from themes.css stays off.
  * The switch stays a pill. Pane header inset (--header-inset) stays put.
  */
