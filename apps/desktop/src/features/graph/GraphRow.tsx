@@ -397,9 +397,9 @@ export function groupRefs(refs: RefInfo[]): RefGroup[] {
   return out.sort((a, b) => groupRank(a) - groupRank(b));
 }
 
-/** Remote-only chips keep the `origin/` prefix; local chips stay bare. */
+/** Bare branch name. Remote is the cloud icon, not an `origin/` prefix. */
 export function chipLabel(group: RefGroup): string {
-  return group.remote && !group.local ? group.primary.shorthand : group.label;
+  return group.label;
 }
 
 export function estimateChipWidth(group: RefGroup, head: boolean): number {

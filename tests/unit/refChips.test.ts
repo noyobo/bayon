@@ -23,7 +23,7 @@ const remote = (shorthand: string): RefInfo => ({
 });
 
 describe('ref chips', () => {
-  it('merges local+remote onto one bare label, keeps origin/ for remote-only', () => {
+  it('merges local+remote onto one bare label, and remote-only drops the remote prefix', () => {
     const merged = groupRefs([local('next'), remote('origin/next')]);
     expect(merged).toHaveLength(1);
     expect(chipLabel(merged[0]!)).toBe('next');
@@ -31,7 +31,11 @@ describe('ref chips', () => {
 
     const onlyRemote = groupRefs([remote('origin/beta')]);
     expect(onlyRemote).toHaveLength(1);
-    expect(chipLabel(onlyRemote[0]!)).toBe('origin/beta');
+    expect(chipLabel(onlyRemote[0]!)).toBe('beta');
+    expect(onlyRemote[0]!.remote).toBe(true);
+
+    const nested = groupRefs([remote('origin/feature/lanes')]);
+    expect(chipLabel(nested[0]!)).toBe('feature/lanes');
   });
 
   it('caps a long ref list and leaves a +N overflow', () => {
