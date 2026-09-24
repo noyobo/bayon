@@ -57,6 +57,18 @@ function useRepoLoadingOverlay(): boolean {
   return visible;
 }
 
+/** Canvas wash from the top-left. Uncomment `<RepoGlow name={repo.name} />` in the page to paint it. */
+function RepoGlow({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden
+      data-repo-glow=""
+      className="pointer-events-none fixed inset-0 -z-10"
+      style={{ background: repoGlow(name) }}
+    />
+  );
+}
+
 function RepoLoadingOverlay() {
   const visible = useRepoLoadingOverlay();
   const opening = useRepo((s) => s.opening);
@@ -396,13 +408,8 @@ export function RepositoryPage() {
   }
 
   return (
-    <div className="relative isolate flex h-full flex-col">
-      <span
-        aria-hidden
-        data-repo-glow=""
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{ background: repoGlow(repo.name) }}
-      />
+    <div className="flex h-full flex-col">
+      {/* <RepoGlow name={repo.name} /> */}
       <TitleBarOverlay />
       <Toolbar onRefresh={refreshAll} />
       <div className="relative min-h-0 flex-1">

@@ -4,6 +4,8 @@
  * No class keeps the island look.
  * :root.chrome-line beats .dark and .theme-* so --shadow-island from themes.css stays off.
  * The switch stays a pill. Keycaps stay on --kbd-radius. Pane header inset (--header-inset) stays put.
+ * Title-bar height, top inset, pad, and gap stay on the :root values.
+ * Toolbar pad and gap stay too. The macOS traffic lights do not follow CSS.
  */
 
 :root.chrome-line {

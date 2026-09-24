@@ -27,7 +27,7 @@ export function scrollInsetClass(topFlush = false): string {
   return topFlush ? 'pb-2 scroll-pb-2' : 'pt-2 pb-2 scroll-pt-2 scroll-pb-2';
 }
 
-/** Fade depth at each scroll edge. > the list's rounded-md (6px) so no hard corner shows. */
+/** Fade depth at each scroll edge. Deeper than --list-radius (6px) so no hard corner shows. */
 const FADE = '12px';
 
 function assignRef(ref: Ref<HTMLDivElement> | undefined, node: HTMLDivElement | null) {

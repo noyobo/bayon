@@ -188,10 +188,21 @@ describe('TabStrip layout contract', () => {
       "variant === 'connected' && '-mx-[var(--island-radius)] px-[var(--island-radius)]'",
     );
     expect(titleBarSrc).toContain('variant="connected"');
-    expect(titleBarSrc).toContain('px-island pt-[3px]');
+    expect(titleBarSrc).toContain('h-titlebar');
+    expect(titleBarSrc).toContain('px-island pt-titlebar-top');
+    expect(titleBarSrc).toContain('gap-titlebar-gap');
+    expect(titleBarSrc).toContain('pr-titlebar-x');
     expect(titleBarSrc).not.toContain('bg-canvas');
     expect(toolbarSrc).toContain('rounded-b-island bg-island');
+    expect(toolbarSrc).toContain('p-toolbar');
+    expect(toolbarSrc).toContain('gap-toolbar-gap');
     expect(toolbarSrc).toContain('border-b-[length:var(--toolbar-border-width)]');
+    const lineChrome = readFileSync(
+      join(import.meta.dir, '../../packages/design-system/src/tokens/themes/line.css'),
+      'utf8',
+    );
+    expect(lineChrome).not.toContain('--titlebar-inset-top');
+    expect(lineChrome).not.toContain('--titlebar-height');
   });
 
   it('repo tabs sit in the gutter of the toolbar plate, not on the window canvas', () => {

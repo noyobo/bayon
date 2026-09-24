@@ -200,6 +200,12 @@
 
   --spacing-island: var(--island-gap);
   --spacing-header: var(--header-inset);
+  --spacing-titlebar: var(--titlebar-height);
+  --spacing-titlebar-top: var(--titlebar-inset-top);
+  --spacing-titlebar-x: var(--titlebar-pad);
+  --spacing-titlebar-gap: var(--titlebar-gap);
+  --spacing-toolbar: var(--toolbar-pad);
+  --spacing-toolbar-gap: var(--toolbar-gap);
   --spacing-panel: var(--panel-pad);
   --spacing-panel-gap: var(--panel-gap);
   --spacing-dialog-gap: var(--dialog-gap);

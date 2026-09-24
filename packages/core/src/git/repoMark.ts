@@ -22,5 +22,5 @@ export function repoMark(name: string): { letters: string; color: number } {
 /** Window-canvas wash. Islands sit on top; the color shows in the gaps. */
 export function repoGlow(name: string): string {
   const { color } = repoMark(name);
-  return `radial-gradient(ellipse 120% 90% at 50% 0%, hsl(var(--graph-${color}) / 0.36), transparent 80%)`;
+  return `radial-gradient(ellipse 90% 70% at 0% 0%, hsl(var(--graph-${color}) / 0.42), transparent 72%)`;
 }

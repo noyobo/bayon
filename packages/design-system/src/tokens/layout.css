@@ -19,6 +19,19 @@
   --toolbar-border-width: 0px;
   --toolbar-border: transparent;
   /*
+   * Title-bar row and the toolbar plate under it.
+   * Height and the top inset stay put in every chrome style. macOS traffic
+   * lights are native (tauri.conf.json trafficLightPosition) and do not follow
+   * these tokens; moving the row would drop them off the vertical center.
+   * 38px / 3px match the boot shell. Do not put these back on the scale.
+   */
+  --titlebar-height: 38px;
+  --titlebar-inset-top: 3px;
+  --titlebar-pad: 0.5rem;
+  --titlebar-gap: 0.5rem;
+  --toolbar-pad: 0.5rem;
+  --toolbar-gap: 0.25rem;
+  /*
    * Dense pane chrome (commit box, compact tool footers).
    * Outer inset + stack gap between sections — not control height or field padding.
    * Workspace seams read --seam-size / --seam-color. Canvas edge padding stays --island-gap.

@@ -184,15 +184,15 @@ export function TitleBarOverlay() {
   return (
     <Fragment>
       <div
-        className="flex h-[38px] shrink-0 items-stretch px-island pt-[3px]"
+        className="flex h-titlebar shrink-0 items-stretch px-island pt-titlebar-top"
         onPointerDown={startWindowDrag}
       >
         {/* Top of the Toolbar island: tabs sit in its gutter, so the two read as one plate.
             The traffic-light space is gutter too, so the first tab keeps both shoulders. */}
         <div
           className={cn(
-            'relative isolate flex min-w-0 flex-1 items-stretch gap-2 rounded-t-island bg-island pr-2',
-            !isMac && 'pl-2',
+            'relative isolate flex min-w-0 flex-1 items-stretch gap-titlebar-gap rounded-t-island bg-island pr-titlebar-x',
+            !isMac && 'pl-titlebar-x',
           )}
         >
           <span
@@ -209,7 +209,7 @@ export function TitleBarOverlay() {
           <div
             ref={rowRef}
             data-tauri-drag-region
-            className="flex h-full min-w-0 flex-1 items-stretch gap-2"
+            className="flex h-full min-w-0 flex-1 items-stretch gap-titlebar-gap"
           >
             <div ref={stripRef} className="h-full min-w-0">
               <TabStrip

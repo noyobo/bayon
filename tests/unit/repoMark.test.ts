@@ -41,7 +41,8 @@ describe('repo mark', () => {
   it('washes the window canvas with that lane', () => {
     const color = repoMark('bayon').color;
     const glow = repoGlow('bayon');
-    expect(glow).toContain(`hsl(var(--graph-${color}) / 0.36)`);
+    expect(glow).toContain('at 0% 0%');
+    expect(glow).toContain(`hsl(var(--graph-${color}) / 0.42)`);
     expect(glow).not.toContain('var(--accent)');
     expect(repoGlow('temple-ui')).not.toBe(glow);
   });
@@ -61,10 +62,11 @@ describe('repo glow wiring', () => {
     'utf8',
   );
 
-  it('paints one wash behind the window, not on the tab strip or toolbar', () => {
-    expect(pageSrc).toContain('repoGlow(repo.name)');
-    expect(pageSrc).toContain('data-repo-glow=""');
-    expect(pageSrc).toContain('absolute inset-0 -z-10');
+  it('keeps the wash in source and leaves it commented out', () => {
+    expect(pageSrc).toContain('function RepoGlow');
+    expect(pageSrc).toContain('repoGlow(name)');
+    expect(pageSrc).toContain('{/* <RepoGlow name={repo.name} /> */}');
+    expect(pageSrc).not.toMatch(/\n\s*<RepoGlow /);
     expect(titleBarSrc).not.toContain('repoGlow');
     expect(toolbarSrc).not.toContain('repoGlow');
   });
