@@ -209,6 +209,105 @@ pub fn delete_local_and_remote(
     })
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergedRemotes {
+    pub default_branch: String,
+    pub names: Vec<String>,
+}
+
+/// `{remote}/*` tips reachable from that remote's default branch, including the default itself.
+fn remote_default_tip(repo: &Repository, remote: &str) -> AppResult<(String, git2::Oid)> {
+    let head_name = format!("refs/remotes/{remote}/HEAD");
+    if let Ok(head) = repo.find_reference(&head_name) {
+        if let Some(target) = head.symbolic_target() {
+            let prefix = format!("refs/remotes/{remote}/");
+            if let Some(short) = target.strip_prefix(&prefix) {
+                if !short.is_empty() && short != "HEAD" {
+                    if let Ok(resolved) = repo.find_reference(target) {
+                        if let Some(oid) = resolved.target() {
+                            return Ok((short.to_string(), oid));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for candidate in ["main", "master"] {
+        let tracking = format!("{remote}/{candidate}");
+        if let Ok(branch) = repo.find_branch(&tracking, BranchType::Remote) {
+            if let Some(oid) = branch.get().target() {
+                return Ok((candidate.to_string(), oid));
+            }
+        }
+    }
+    Err(AppError::other(format!("No default branch on {remote}")))
+}
+
+pub fn merged_remote_branches(path: &str, remote: &str) -> AppResult<MergedRemotes> {
+    let repo = super::repo::open(path)?;
+    let (default_branch, default_oid) = remote_default_tip(&repo, remote)?;
+    let prefix = format!("{remote}/");
+    let mut names = Vec::new();
+    for entry in repo.branches(Some(BranchType::Remote))? {
+        let (branch, _) = entry?;
+        let Some(full) = branch.name()? else {
+            continue;
+        };
+        let Some(short) = full.strip_prefix(&prefix) else {
+            continue;
+        };
+        if short.is_empty() || short == "HEAD" {
+            continue;
+        }
+        let Some(oid) = branch.get().target() else {
+            continue;
+        };
+        let merged = oid == default_oid
+            || repo
+                .graph_descendant_of(default_oid, oid)
+                .unwrap_or(false);
+        if merged {
+            names.push(short.to_string());
+        }
+    }
+    names.sort();
+    Ok(MergedRemotes {
+        default_branch,
+        names,
+    })
+}
+
+pub fn delete_remote_branches(path: &str, remote: &str, names: &[String]) -> AppResult<OpOutcome> {
+    if names.is_empty() {
+        return Err(AppError::other("No branches to delete"));
+    }
+    let repo = super::repo::open(path)?;
+    let (default_branch, _) = remote_default_tip(&repo, remote)?;
+    drop(repo);
+    if names.iter().any(|name| name == &default_branch || name == "HEAD") {
+        return Err(AppError::other(format!(
+            "Refusing to delete the default branch {default_branch}"
+        )));
+    }
+    for name in names {
+        let git_ref = format!("refs/heads/{name}");
+        super::remote::push_delete(path, remote, &git_ref)?;
+        let tracking = format!("{remote}/{name}");
+        let _ = delete(path, &tracking, true);
+    }
+    let count = names.len();
+    Ok(OpOutcome {
+        status: "ok".into(),
+        message: if count == 1 {
+            let name = &names[0];
+            format!("Deleted {name} from {remote}")
+        } else {
+            format!("Deleted {count} branches from {remote}")
+        },
+    })
+}
+
 pub fn rename(path: &str, old_name: &str, new_name: &str) -> AppResult<()> {
     let repo = super::repo::open(path)?;
     let mut branch = repo.find_branch(old_name, BranchType::Local)?;

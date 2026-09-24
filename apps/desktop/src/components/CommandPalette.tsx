@@ -80,6 +80,7 @@ import { focusOrOpenCommitBox, openCommitBox } from '@/features/commit/openCommi
 import { useForge } from '@/features/forge/store';
 import { useGraph } from '@/features/graph/store';
 import { openDeleteBranches } from '@/features/repository/deleteBranches';
+import { deleteMergedRemoteBranches } from '@/features/repository/deleteMergedRemotes';
 import { fetchAndClearLocalBranches } from '@/features/repository/fetchClear';
 import { abortMergeFlow } from '@/features/repository/merge';
 import {
@@ -1059,6 +1060,20 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 close();
                 const ctx = makeContext();
                 void fetchAndClearLocalBranches(
+                  ctx.path,
+                  ctx.remotes[0]?.name ?? 'origin',
+                  onRefresh,
+                );
+              }}
+            />
+            <PaletteItem
+              icon={<GitBranchMinus />}
+              label="Delete merged remote branches…"
+              keywords={['delete', 'merged', 'remote', 'prune']}
+              onSelect={() => {
+                close();
+                const ctx = makeContext();
+                void deleteMergedRemoteBranches(
                   ctx.path,
                   ctx.remotes[0]?.name ?? 'origin',
                   onRefresh,

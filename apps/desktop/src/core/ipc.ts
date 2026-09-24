@@ -543,6 +543,30 @@ export const ipc = {
       return { status: 'ok', message: `Deleted ${name} and ${remote}/${remoteBranch} (demo)` };
     return invoke('branch_delete_local_and_remote', { path, name, remote, remoteBranch });
   },
+  async mergedRemoteBranches(
+    path: string,
+    remote: string,
+  ): Promise<{ defaultBranch: string; names: string[] }> {
+    if (!isTauri()) {
+      await delay(150);
+      return demo.demoMergedRemoteBranches(remote);
+    }
+    return invoke('branch_merged_remotes', { path, remote });
+  },
+  async deleteRemoteBranches(path: string, remote: string, names: string[]): Promise<OpOutcome> {
+    if (!isTauri()) {
+      await delay(150);
+      demo.demoDeleteRemoteBranches(remote, names);
+      return {
+        status: 'ok',
+        message:
+          names.length === 1
+            ? `Deleted ${names[0]} from ${remote}`
+            : `Deleted ${names.length} branches from ${remote}`,
+      };
+    }
+    return invoke('branch_delete_remote_branches', { path, remote, names });
+  },
   async remoteHasRef(path: string, remote: string, gitRef: string): Promise<boolean> {
     if (!isTauri()) {
       return (

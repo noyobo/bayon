@@ -3189,6 +3189,44 @@ fn unpushed_oids_without_upstream_use_not_remotes() {
 }
 
 #[test]
+fn merged_remote_branches_are_ancestors_of_the_default() {
+    let local = TempRepo::new();
+    local.write("a.txt", "base\n");
+    commit_all(&local, "base");
+
+    core::branch_create(local.path(), "done", None, true).unwrap();
+    local.write("done.txt", "done\n");
+    commit_all(&local, "done");
+    core::checkout_branch(local.path(), "master").unwrap();
+    core::merge(local.path(), "done", false, false).unwrap();
+
+    core::branch_create(local.path(), "wip", None, true).unwrap();
+    local.write("wip.txt", "wip\n");
+    commit_all(&local, "wip");
+    core::checkout_branch(local.path(), "master").unwrap();
+
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+    core::fetch(local.path(), "origin", false, false).unwrap();
+
+    let listed = core::merged_remote_branches(local.path(), "origin").unwrap();
+    assert_eq!(listed.default_branch, "master");
+    assert!(listed.names.iter().any(|name| name == "done"));
+    assert!(listed.names.iter().any(|name| name == "master"));
+    assert!(!listed.names.iter().any(|name| name == "wip"));
+
+    let refused =
+        core::branch_delete_remote_branches(local.path(), "origin", &["master".into()]);
+    assert!(refused.unwrap_err().to_string().contains("default branch"));
+
+    core::branch_delete_remote_branches(local.path(), "origin", &["done".into()]).unwrap();
+    let left = core::branches(local.path()).unwrap();
+    assert!(!left.iter().any(|branch| branch.name == "origin/done"));
+    let again = core::push_delete(local.path(), "origin", "refs/heads/done").unwrap();
+    assert_eq!(again.status, "up_to_date");
+}
+
+#[test]
 fn push_delete_is_up_to_date_when_ref_already_gone() {
     let local = TempRepo::new();
     local.write("a.txt", "local\n");

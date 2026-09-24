@@ -67,6 +67,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Delete merged remote branches.** Fetch menu and the command palette list remote branches already contained in that remote's default branch. The default branch and the current upstream stay off the list. Confirming deletes them on the remote. Squash-merged branches are not listed.
+
 - **Changes can select more than one file.** Command-click (Control-click on Windows and Linux) toggles a row. Shift-click and Shift+arrow extend along the rows that are open: the flat list, open change groups, or the expanded file tree. Command-A selects those visible rows. The diff stays on the primary file. Right-click inside the selection includes, stashes, or discards the whole set. Blame, Edit, and Ignore stay disabled when more than one file is selected. A path with both a staged and an unstaged row can be selected on one side (#157).
 
 - **Folder rows in the file tree have a context menu.** Right-click a folder in Working Copy, commit files, or a stash. Blame, File history, Edit in app, View on Remote, and Ignore File stay in the menu and are disabled. Reveal, open externally, copy path, include / exclude, stash, discard, and Ignore Folder still run; the per-file actions apply to the files inside the folder.

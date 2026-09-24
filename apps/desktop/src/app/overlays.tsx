@@ -4,6 +4,7 @@ import { ForcePushHost } from '@/components/forcePushConfirm';
 import { ManageStashesPanel } from '@/components/ManageStashesPanel';
 import { ManageTagsPanel } from '@/components/ManageTagsPanel';
 import { ManageWorktreesPanel } from '@/components/ManageWorktreesPanel';
+import { MergedRemotesHost } from '@/components/mergedRemotesDialog';
 import { PanelsDialog } from '@/components/PanelsDialog';
 import { ProfilePromptHost } from '@/components/profilePrompt';
 import { PushRejectedHost } from '@/components/pushRejected';
@@ -25,6 +26,7 @@ export function AppOverlays() {
       <PushRejectedHost />
       <ProfilePromptHost />
       <StaleLocalsHost />
+      <MergedRemotesHost />
       <DeleteBranchesHost />
       <RecentReposDialog />
       <BranchSwitchPromptHost />

@@ -34,6 +34,7 @@ export * from './git/fileSize';
 export * from './git/gitignore';
 export * from './git/graphReorder';
 export * from './git/issueRef';
+export * from './git/mergedRemotes';
 export * from './git/remoteEdits';
 export * from './git/repoMark';
 export * from './git/squashMessage';

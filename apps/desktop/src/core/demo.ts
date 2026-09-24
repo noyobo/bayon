@@ -174,7 +174,7 @@ type DemoRef = CommitInfo['refs'][number];
  * 4                             →5     refs: upstream/main
  * 5  stash                      →6     refs: stash
  * 6  empty commit (no files)    →11
- * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer          ↑ side (All branches → MultiDiff)
+ * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer, origin/experiment
  * 8  feature/lanes tip          →10    (merge side parent)                ↑ side ● MultiDiff under auto
  * 9  beta tip (ahead)           →12    refs: beta                         ↑
  *10  feature/lanes mid          →11                                       ↑ side ● MultiDiff under auto
@@ -251,6 +251,11 @@ function tipRefs(i: number): DemoRef[] {
         kind: 'localBranch',
         name: 'refs/heads/feature/diff-viewer',
         shorthand: 'feature/diff-viewer',
+      },
+      {
+        kind: 'remoteBranch',
+        name: 'refs/remotes/origin/experiment',
+        shorthand: 'origin/experiment',
       },
     ];
   }
@@ -1622,6 +1627,17 @@ export const demoBranches: BranchInfo[] = [
     targetTime: ALL_COMMITS[34].author.time,
   },
   {
+    // Tip is not an ancestor of origin/main — Delete merged remote branches must leave it.
+    name: 'origin/experiment',
+    isHead: false,
+    isRemote: true,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: ALL_COMMITS[7].oid,
+    targetTime: ALL_COMMITS[7].author.time,
+  },
+  {
     name: 'upstream/main',
     isHead: false,
     isRemote: true,
@@ -1635,6 +1651,50 @@ export const demoBranches: BranchInfo[] = [
 
 /** Locals whose tip is not fully merged into HEAD — soft delete refuses (matches engine). */
 const DEMO_UNMERGED_LOCALS = new Set(['ai-dev', 'wip-old']);
+
+function ancestorOids(tip: string): Set<string> {
+  const byOid = new Map(ALL_COMMITS.map((commit) => [commit.oid, commit]));
+  const seen = new Set<string>();
+  const stack = [tip];
+  while (stack.length > 0) {
+    const oid = stack.pop();
+    if (!oid || seen.has(oid)) continue;
+    seen.add(oid);
+    const commit = byOid.get(oid);
+    if (commit) stack.push(...commit.parents);
+  }
+  return seen;
+}
+
+/** Short names of `{remote}/*` tips contained in that remote's default branch, including the default. */
+export function demoMergedRemoteBranches(remote: string): {
+  defaultBranch: string;
+  names: string[];
+} {
+  const prefix = `${remote}/`;
+  const remotes = demoBranches.filter(
+    (branch) => branch.isRemote && branch.name.startsWith(prefix),
+  );
+  const base =
+    remotes.find((branch) => branch.name === `${prefix}main`) ??
+    remotes.find((branch) => branch.name === `${prefix}master`);
+  if (!base) return { defaultBranch: '', names: [] };
+  const ancestors = ancestorOids(base.targetOid);
+  const names = remotes
+    .filter((branch) => ancestors.has(branch.targetOid))
+    .map((branch) => branch.name.slice(prefix.length))
+    .filter((name) => name !== 'HEAD')
+    .sort((a, b) => a.localeCompare(b));
+  return { defaultBranch: base.name.slice(prefix.length), names };
+}
+
+export function demoDeleteRemoteBranches(remote: string, names: string[]): void {
+  for (const name of names) {
+    const full = `${remote}/${name}`;
+    const index = demoBranches.findIndex((row) => row.isRemote && row.name === full);
+    if (index >= 0) demoBranches.splice(index, 1);
+  }
+}
 
 export function demoDeleteBranch(name: string, remote: boolean, force: boolean): void {
   if (!remote) {

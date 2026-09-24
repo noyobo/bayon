@@ -504,6 +504,23 @@ pub async fn branch_delete_local_and_remote(
 }
 
 #[tauri::command]
+pub async fn branch_merged_remotes(
+    path: String,
+    remote: String,
+) -> AppResult<branch::MergedRemotes> {
+    blocking(move || branch::merged_remote_branches(&path, &remote)).await
+}
+
+#[tauri::command]
+pub async fn branch_delete_remote_branches(
+    path: String,
+    remote: String,
+    names: Vec<String>,
+) -> AppResult<OpOutcome> {
+    blocking(move || branch::delete_remote_branches(&path, &remote, &names)).await
+}
+
+#[tauri::command]
 pub async fn branch_rename(path: String, oldName: String, newName: String) -> AppResult<()> {
     blocking(move || branch::rename(&path, &oldName, &newName)).await
 }

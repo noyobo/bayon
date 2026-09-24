@@ -447,6 +447,21 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             >
               Fetch and clear local branches…
             </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                const ctx = makeContext();
+                void import('@/features/repository/deleteMergedRemotes').then(
+                  ({ deleteMergedRemoteBranches }) =>
+                    deleteMergedRemoteBranches(
+                      ctx.path,
+                      ctx.remotes[0]?.name ?? 'origin',
+                      onRefresh,
+                    ),
+                );
+              }}
+            >
+              Delete merged remote branches…
+            </DropdownMenuItem>
           </Fragment>
         }
       >
