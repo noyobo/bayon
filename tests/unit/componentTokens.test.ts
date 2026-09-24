@@ -82,7 +82,11 @@ describe('component role tokens', () => {
       expect(tokens).toContain(`${name}:`);
     }
     expect(tokens).not.toContain('--menu-highlight');
-    expect(tokens).toContain('--graph-35: 350 72% 52%');
+    expect(tokens).toContain('--graph-35: 350 var(--graph-s) var(--graph-l)');
+    expect(tokens).toContain('--graph-s: 72%');
+    expect(tokens).toContain('--graph-l: 52%');
+    expect(tokens).toContain('--graph-s: 54%');
+    expect(tokens).toContain('--graph-l: 64%');
     expect(tokens).toContain('--accent: 32 93% 50%');
     expect(tokens).toContain('--button-primary-bg: var(--accent)');
     expect(tokens).toContain('--seam-size: 0.375rem');

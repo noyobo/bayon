@@ -1,43 +1,54 @@
 /*
- * Graph lanes. Hue steps by 10° (0, 10, … 350). Saturation 72, lightness 52.
+ * Graph lanes. Hue steps by 10° (0, 10, … 350).
+ * Saturation and lightness live on --graph-s / --graph-l.
+ * Light keeps 72 / 52. Dark desaturates and lifts (54 / 64): the same
+ * 72 / 52 on a ~11% canvas reads as neon, especially yellow and cyan.
  * Triplets so hsl(var(--graph-N)) and the terminal reader both work.
+ * Computed style substitutes the inner var() into a literal triplet.
  */
 
 :root {
-  --graph-0: 0 72% 52%;
-  --graph-1: 10 72% 52%;
-  --graph-2: 20 72% 52%;
-  --graph-3: 30 72% 52%;
-  --graph-4: 40 72% 52%;
-  --graph-5: 50 72% 52%;
-  --graph-6: 60 72% 52%;
-  --graph-7: 70 72% 52%;
-  --graph-8: 80 72% 52%;
-  --graph-9: 90 72% 52%;
-  --graph-10: 100 72% 52%;
-  --graph-11: 110 72% 52%;
-  --graph-12: 120 72% 52%;
-  --graph-13: 130 72% 52%;
-  --graph-14: 140 72% 52%;
-  --graph-15: 150 72% 52%;
-  --graph-16: 160 72% 52%;
-  --graph-17: 170 72% 52%;
-  --graph-18: 180 72% 52%;
-  --graph-19: 190 72% 52%;
-  --graph-20: 200 72% 52%;
-  --graph-21: 210 72% 52%;
-  --graph-22: 220 72% 52%;
-  --graph-23: 230 72% 52%;
-  --graph-24: 240 72% 52%;
-  --graph-25: 250 72% 52%;
-  --graph-26: 260 72% 52%;
-  --graph-27: 270 72% 52%;
-  --graph-28: 280 72% 52%;
-  --graph-29: 290 72% 52%;
-  --graph-30: 300 72% 52%;
-  --graph-31: 310 72% 52%;
-  --graph-32: 320 72% 52%;
-  --graph-33: 330 72% 52%;
-  --graph-34: 340 72% 52%;
-  --graph-35: 350 72% 52%;
+  --graph-s: 72%;
+  --graph-l: 52%;
+  --graph-0: 0 var(--graph-s) var(--graph-l);
+  --graph-1: 10 var(--graph-s) var(--graph-l);
+  --graph-2: 20 var(--graph-s) var(--graph-l);
+  --graph-3: 30 var(--graph-s) var(--graph-l);
+  --graph-4: 40 var(--graph-s) var(--graph-l);
+  --graph-5: 50 var(--graph-s) var(--graph-l);
+  --graph-6: 60 var(--graph-s) var(--graph-l);
+  --graph-7: 70 var(--graph-s) var(--graph-l);
+  --graph-8: 80 var(--graph-s) var(--graph-l);
+  --graph-9: 90 var(--graph-s) var(--graph-l);
+  --graph-10: 100 var(--graph-s) var(--graph-l);
+  --graph-11: 110 var(--graph-s) var(--graph-l);
+  --graph-12: 120 var(--graph-s) var(--graph-l);
+  --graph-13: 130 var(--graph-s) var(--graph-l);
+  --graph-14: 140 var(--graph-s) var(--graph-l);
+  --graph-15: 150 var(--graph-s) var(--graph-l);
+  --graph-16: 160 var(--graph-s) var(--graph-l);
+  --graph-17: 170 var(--graph-s) var(--graph-l);
+  --graph-18: 180 var(--graph-s) var(--graph-l);
+  --graph-19: 190 var(--graph-s) var(--graph-l);
+  --graph-20: 200 var(--graph-s) var(--graph-l);
+  --graph-21: 210 var(--graph-s) var(--graph-l);
+  --graph-22: 220 var(--graph-s) var(--graph-l);
+  --graph-23: 230 var(--graph-s) var(--graph-l);
+  --graph-24: 240 var(--graph-s) var(--graph-l);
+  --graph-25: 250 var(--graph-s) var(--graph-l);
+  --graph-26: 260 var(--graph-s) var(--graph-l);
+  --graph-27: 270 var(--graph-s) var(--graph-l);
+  --graph-28: 280 var(--graph-s) var(--graph-l);
+  --graph-29: 290 var(--graph-s) var(--graph-l);
+  --graph-30: 300 var(--graph-s) var(--graph-l);
+  --graph-31: 310 var(--graph-s) var(--graph-l);
+  --graph-32: 320 var(--graph-s) var(--graph-l);
+  --graph-33: 330 var(--graph-s) var(--graph-l);
+  --graph-34: 340 var(--graph-s) var(--graph-l);
+  --graph-35: 350 var(--graph-s) var(--graph-l);
+}
+
+.dark {
+  --graph-s: 54%;
+  --graph-l: 64%;
 }
