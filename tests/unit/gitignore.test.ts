@@ -3,6 +3,7 @@ import {
   appendGitignoreRule,
   escapeGitignorePattern,
   gitignoreFileMenu,
+  gitignoreFolderMenu,
   pathMatchesGitignorePattern,
 } from '@bayon/core';
 
@@ -39,6 +40,20 @@ describe('gitignoreFileMenu', () => {
     expect(menu.file.pattern).toBe('dir/\\[never\\]\\!gonna\\*give\\#you\\?_.up.log');
     expect(menu.folders[0]?.pattern).toBe('/dir');
     expect(menu.extension?.pattern).toBe('*.log');
+  });
+});
+
+describe('gitignoreFolderMenu', () => {
+  it('ignores the directory itself, then its parents, and has no extension', () => {
+    const menu = gitignoreFolderMenu('logs/debug');
+    expect(menu.enabled).toBe(true);
+    expect(menu.extension).toBeNull();
+    expect(menu.folders.map((entry) => entry.label)).toEqual(['/logs/debug', '/logs']);
+    expect(menu.folders[0]?.pattern).toBe('/logs/debug');
+  });
+
+  it('escapes metacharacters on the directory pattern', () => {
+    expect(gitignoreFolderMenu('dir/[logs]').folders[0]?.pattern).toBe('/dir/\\[logs\\]');
   });
 });
 

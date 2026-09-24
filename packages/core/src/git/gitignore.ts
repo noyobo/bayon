@@ -20,16 +20,20 @@ export interface GitignoreFileMenu {
   extension: GitignoreMenuEntry | null;
 }
 
+function folderIgnoreEntries(parts: string[]): GitignoreMenuEntry[] {
+  return parts.map((_, index) => {
+    const label = `/${parts.slice(0, parts.length - index).join('/')}`;
+    return { label, pattern: escapeGitignorePattern(label) };
+  });
+}
+
 /** Working Copy ignore menu for one repo-relative path. Matches GitHub Desktop. */
 export function gitignoreFileMenu(filePath: string): GitignoreFileMenu {
   const normalized = filePath.replaceAll('\\', '/');
   const slash = normalized.lastIndexOf('/');
   const base = slash < 0 ? normalized : normalized.slice(slash + 1);
   const parents = slash < 0 ? [] : normalized.slice(0, slash).split('/');
-  const folders = parents.map((_, index) => {
-    const label = `/${parents.slice(0, parents.length - index).join('/')}`;
-    return { label, pattern: escapeGitignorePattern(label) };
-  });
+  const folders = folderIgnoreEntries(parents);
   const dot = base.lastIndexOf('.');
   const extension = dot > 0 ? base.slice(dot) : '';
   return {
@@ -46,6 +50,21 @@ export function gitignoreFileMenu(filePath: string): GitignoreFileMenu {
             pattern: `*${extension}`,
           }
         : null,
+  };
+}
+
+/** Ignore menu for a directory row. The directory itself is the nearest folder. */
+export function gitignoreFolderMenu(folderPath: string): GitignoreFileMenu {
+  const normalized = folderPath.replaceAll('\\', '/').replace(/\/+$/, '');
+  const parts = normalized.split('/').filter((part) => part.length > 0);
+  return {
+    enabled: true,
+    file: {
+      label: 'Ignore File (Add to .gitignore)',
+      pattern: escapeGitignorePattern(normalized),
+    },
+    folders: folderIgnoreEntries(parts),
+    extension: null,
   };
 }
 

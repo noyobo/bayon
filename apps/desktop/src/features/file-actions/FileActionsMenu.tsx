@@ -5,6 +5,7 @@ import { Fragment } from 'react';
 import { EditorIcon } from '@/components/EditorIcon';
 import type { ExternalEditor } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
+import { fileMenuItemDisabled } from './fileMenu';
 import {
   buildFileRemoteUrl,
   copyAbsolutePathAction,
@@ -31,6 +32,8 @@ export interface FileActionsMenuProps {
   blameAtOid?: string;
   /** Set when the path has no commits to blame (new / untracked). */
   blameDisabled?: boolean;
+  /** Directory row: file-only actions stay visible and disabled. */
+  folder?: boolean;
 }
 
 /**
@@ -46,6 +49,7 @@ export function FileActionsMenu({
   openExtra,
   blameAtOid,
   blameDisabled = false,
+  folder = false,
 }: FileActionsMenuProps) {
   const ctx: FileActionContext = { repoPath, filePath, source };
   const forgeFileUrl = buildFileRemoteUrl(filePath, remotes, headBranch);
@@ -53,17 +57,23 @@ export function FileActionsMenu({
   return (
     <Fragment>
       {blameAtOid && (
-        <DropdownMenuItem onClick={() => useUi.getState().openBlame(filePath, blameAtOid)}>
+        <DropdownMenuItem
+          disabled={fileMenuItemDisabled('blame', folder)}
+          onClick={() => useUi.getState().openBlame(filePath, blameAtOid)}
+        >
           <UserRoundSearch /> Blame at this commit
         </DropdownMenuItem>
       )}
       <DropdownMenuItem
-        disabled={blameDisabled}
+        disabled={fileMenuItemDisabled('blame', folder, blameDisabled)}
         onClick={() => useUi.getState().openBlame(filePath)}
       >
         <UserRoundSearch /> Blame
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => useUi.getState().openFileHistory(filePath)}>
+      <DropdownMenuItem
+        disabled={fileMenuItemDisabled('history', folder)}
+        onClick={() => useUi.getState().openFileHistory(filePath)}
+      >
         <Clock /> File history
       </DropdownMenuItem>
       <DropdownMenuSeparator />
@@ -88,7 +98,7 @@ export function FileActionsMenu({
         <Copy /> Copy Relative File Path
       </DropdownMenuItem>
       <DropdownMenuItem
-        disabled={!forgeFileUrl}
+        disabled={fileMenuItemDisabled('remote', folder, !forgeFileUrl)}
         onClick={() => void viewOnRemoteAction(ctx, remotes, headBranch)}
       >
         <Globe /> View on Remote

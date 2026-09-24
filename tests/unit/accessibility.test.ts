@@ -94,7 +94,9 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
 
     // Verify Blame menu item exists
     expect(content).toMatch(/<UserRoundSearch.*Blame/s);
-    expect(content).toContain('disabled={blameDisabled}');
+    expect(content).toContain("fileMenuItemDisabled('blame', folder, blameDisabled)");
+    expect(content).toContain("fileMenuItemDisabled('history', folder)");
+    expect(content).toContain("fileMenuItemDisabled('remote', folder, !forgeFileUrl)");
 
     // Verify File history menu item exists
     expect(content).toMatch(/<Clock.*File history/s);

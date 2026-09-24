@@ -49,6 +49,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Folder rows in the file tree have a context menu.** Right-click a folder in Working Copy, commit files, or a stash. Blame, File history, Edit in app, View on Remote, and Ignore File stay in the menu and are disabled. Reveal, open externally, copy path, include / exclude, stash, discard, and Ignore Folder still run; the per-file actions apply to the files inside the folder.
+
 - **Change groups collapse.** With Group by change on, each status section in Working Copy and Commit details folds from its header. Arrow keys move through the sections that are still open. A folded section that still holds the selected file keeps the selection color and shows that file's path. Tree view is unchanged.
 
 - **Open the diff file in your editor.** The file-name row puts the same editor split button as the title bar at the far right, behind a divider. The main click opens that file; the menu picks the editor.

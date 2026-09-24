@@ -1,4 +1,5 @@
 import { cn, DropdownMenuSubject } from '@bayon/design-system';
+import { Folder } from 'lucide-react';
 import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';
 
@@ -21,10 +22,17 @@ export function FileLabel({
 }
 
 /** File path header for context menus: FileLabel inside the menu subject chrome. */
-export function FileMenuLabel({ path }: { path: string }) {
+export function FileMenuLabel({ path, folder = false }: { path: string; folder?: boolean }) {
   return (
     <DropdownMenuSubject>
-      <FileLabel path={path} />
+      {folder ? (
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <Folder className="size-3.5 shrink-0" />
+          <FilePathLabel path={path} className="min-w-0 flex-1 text-xs" />
+        </span>
+      ) : (
+        <FileLabel path={path} />
+      )}
     </DropdownMenuSubject>
   );
 }

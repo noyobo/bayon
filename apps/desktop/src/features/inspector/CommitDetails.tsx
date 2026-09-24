@@ -50,6 +50,7 @@ import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
 import { FileStatusGroups, useChangeGroupCollapse } from '@/components/FileStatusGroups';
 import {
+  collectFolderItems,
   FileTree,
   type FileTreeFold,
   FileTreeFoldButton,
@@ -332,10 +333,31 @@ export function CommitDetails({
     }
   };
 
-  const [stashFileMenu, setStashFileMenu] = useState<{ x: number; y: number; path: string } | null>(
-    null,
-  );
-  const [fileMenu, setFileMenu] = useState<{ x: number; y: number; path: string } | null>(null);
+  const [stashFileMenu, setStashFileMenu] = useState<{
+    x: number;
+    y: number;
+    path: string;
+    paths: string[];
+    folder?: boolean;
+  } | null>(null);
+  const [fileMenu, setFileMenu] = useState<{
+    x: number;
+    y: number;
+    path: string;
+    folder?: boolean;
+  } | null>(null);
+  const openListedMenu = (
+    event: React.MouseEvent,
+    path: string,
+    paths: string[],
+    folder = false,
+  ) => {
+    if (stash) {
+      setStashFileMenu({ x: event.clientX, y: event.clientY, path, paths, folder });
+    } else {
+      setFileMenu({ x: event.clientX, y: event.clientY, path, folder });
+    }
+  };
   const restoreFromStash = async (files: string[]) => {
     if (!stash || files.length === 0) return;
     try {
@@ -372,11 +394,7 @@ export function CommitDetails({
           style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
           onContextMenu={(e) => {
             e.preventDefault();
-            if (stash) {
-              setStashFileMenu({ x: e.clientX, y: e.clientY, path: diff.path });
-            } else {
-              setFileMenu({ x: e.clientX, y: e.clientY, path: diff.path });
-            }
+            openListedMenu(e, diff.path, [diff.path]);
           }}
           onClick={(e) => {
             if (stash && (e.shiftKey || e.metaKey || e.ctrlKey)) {
@@ -639,6 +657,10 @@ export function CommitDetails({
                 items={listedDiffs}
                 pathOf={diffPath}
                 renderFile={renderDiffRow}
+                onFolderContextMenu={(event, folder) => {
+                  const paths = collectFolderItems(folder).map((item) => item.path);
+                  openListedMenu(event, folder.path, paths, true);
+                }}
                 fold={fold}
                 onFoldState={setFoldState}
               />
@@ -852,9 +874,15 @@ export function CommitDetails({
       />
       {stashFileMenu && (
         <ContextMenu x={stashFileMenu.x} y={stashFileMenu.y} onClose={() => setStashFileMenu(null)}>
-          <FileMenuLabel path={stashFileMenu.path} />
-          <DropdownMenuItem onClick={() => void restoreFromStash([stashFileMenu.path])}>
-            <ArchiveRestore /> Apply this file to the working copy
+          <FileMenuLabel path={stashFileMenu.path} folder={stashFileMenu.folder} />
+          <DropdownMenuItem
+            disabled={stashFileMenu.paths.length === 0}
+            onClick={() => void restoreFromStash(stashFileMenu.paths)}
+          >
+            <ArchiveRestore />{' '}
+            {stashFileMenu.folder
+              ? 'Apply this folder to the working copy'
+              : 'Apply this file to the working copy'}
           </DropdownMenuItem>
           {picked.size > 1 && picked.has(stashFileMenu.path) && (
             <DropdownMenuItem onClick={() => void restoreFromStash([...picked])}>
@@ -869,12 +897,13 @@ export function CommitDetails({
             externalEditor={externalEditor}
             remotes={remotes}
             headBranch={repo?.headBranch ?? null}
+            folder={stashFileMenu.folder}
           />
         </ContextMenu>
       )}
       {fileMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>
-          <FileMenuLabel path={fileMenu.path} />
+          <FileMenuLabel path={fileMenu.path} folder={fileMenu.folder} />
           <FileActionsMenu
             repoPath={repoPath}
             filePath={fileMenu.path}
@@ -882,6 +911,7 @@ export function CommitDetails({
             externalEditor={externalEditor}
             remotes={remotes}
             headBranch={repo?.headBranch ?? null}
+            folder={fileMenu.folder}
             blameAtOid={commit.oid}
           />
         </ContextMenu>

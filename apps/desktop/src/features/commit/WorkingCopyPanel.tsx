@@ -9,6 +9,7 @@ import {
   filesInOpenGroups,
   filterFiles,
   gitignoreFileMenu,
+  gitignoreFolderMenu,
   groupFilesByStatus,
   hashText,
   joinCommitMessage,
@@ -86,6 +87,7 @@ import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useAiWork } from '@/features/ai/store';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
+import { fileMenuItemDisabled } from '@/features/file-actions/fileMenu';
 import { useGraph } from '@/features/graph/store';
 import { InspectorFileListTools } from '@/features/inspector/InspectorFileListTools';
 import { confirmDiscardAllChanges } from '@/features/repository/operations';
@@ -369,11 +371,11 @@ export function WorkingCopyPanel() {
   const aiRunRef = useRef(0);
   const [reviewExpanded, setReviewExpanded] = useState(false);
   const [waitIndex, setWaitIndex] = useState(0);
-  const [fileMenu, setFileMenu] = useState<{
-    x: number;
-    y: number;
-    file: FileStatus;
-  } | null>(null);
+  const [fileMenu, setFileMenu] = useState<
+    | { x: number; y: number; kind: 'file'; file: FileStatus }
+    | { x: number; y: number; kind: 'folder'; path: string; files: FileStatus[] }
+    | null
+  >(null);
   const messageRef = useRef<HTMLTextAreaElement | null>(null);
   const listScrollRef = useRef<HTMLDivElement>(null!);
 
@@ -511,23 +513,31 @@ export function WorkingCopyPanel() {
     followFileView(() => openCenterDiff({ path: file.path, staged }), mode);
   };
 
-  const discardOne = async (file: string, staged = false) => {
+  const discardTargets = async (targets: FileStatus[]) => {
+    const failed: string[] = [];
     try {
-      const clean = staged
-        ? await ipc.discardStagedFile(path, file)
-        : await ipc.discardFile(path, file);
+      for (const file of targets) {
+        const clean = file.staged
+          ? await ipc.discardStagedFile(path, file.path)
+          : await ipc.discardFile(path, file.path);
+        if (!clean) failed.push(file.path);
+      }
       await refreshStatus();
-      if (!clean) {
+      if (failed.length === 0) {
+        playSystemSound('item-deleted');
+        return;
+      }
+      const submodules = useRepo.getState().submodules;
+      for (const file of failed) {
         toast.error(
-          useRepo.getState().submodules.some((s) => s.path === file)
+          submodules.some((entry) => entry.path === file)
             ? `"${file}" is a submodule — open it as its own repository to discard the changes inside it.`
             : `Could not discard "${file}" — the change is still present.`,
         );
-      } else {
-        playSystemSound('item-deleted');
       }
     } catch (error) {
       toast.error(`Discard failed: ${(error as { message?: string }).message ?? error}`);
+      await refreshStatus();
     }
   };
 
@@ -542,30 +552,49 @@ export function WorkingCopyPanel() {
 
   const isFullyIncluded = (file: FileStatus) => commitInclusionState([file]) === true;
   const diffSide = (file: FileStatus) => isFullyIncluded(file);
-  const ignoreMenu = fileMenu ? gitignoreFileMenu(fileMenu.file.path) : null;
+  const menuTargets =
+    fileMenu == null ? [] : fileMenu.kind === 'folder' ? fileMenu.files : [fileMenu.file];
+  const menuPath =
+    fileMenu == null ? '' : fileMenu.kind === 'folder' ? fileMenu.path : fileMenu.file.path;
+  const menuFolder = fileMenu?.kind === 'folder';
+  const ignoreMenu = !fileMenu
+    ? null
+    : menuFolder
+      ? gitignoreFolderMenu(menuPath)
+      : gitignoreFileMenu(menuPath);
+  const menuIncluded = commitInclusionState(menuTargets) === true;
+  const submodulePath =
+    fileMenu?.kind === 'file' && fileMenu.file.isSubmodule ? fileMenu.file.path : null;
+
+  const includeTargets = (targets: FileStatus[], include: boolean, errorLabel: string) => {
+    void run(async () => {
+      for (const file of targets) {
+        if (include) await ipc.stageFile(path, file.path);
+        else await ipc.unstageFile(path, file.path);
+      }
+    }, errorLabel);
+  };
 
   const toggleStage = (file: FileStatus) => {
     const included = isFullyIncluded(file);
-    void run(
-      () => (included ? ipc.unstageFile(path, file.path) : ipc.stageFile(path, file.path)),
-      included ? 'Exclude failed' : 'Include failed',
-    );
+    includeTargets([file], !included, included ? 'Exclude failed' : 'Include failed');
   };
 
   const openFileMenu = (event: React.MouseEvent, file: FileStatus) => {
     event.preventDefault();
-    setFileMenu({ x: event.clientX, y: event.clientY, file });
+    setFileMenu({ x: event.clientX, y: event.clientY, kind: 'file', file });
   };
 
-  const requestDiscard = (file: FileStatus) => {
+  const requestDiscard = (label: string, targets: FileStatus[]) => {
+    if (targets.length === 0) return;
     void confirmDialog({
       title: 'Confirm discard changes',
       description: `Changes can be restored by retrieving them from the ${trashLabel()}.`,
-      path: file.path,
+      path: label,
       confirmLabel: 'Discard changes',
       destructive: true,
     }).then((ok) => {
-      if (ok) void discardOne(file.path, !!file.staged);
+      if (ok) void discardTargets(targets);
     });
   };
 
@@ -832,13 +861,9 @@ export function WorkingCopyPanel() {
           included ? `Exclude ${folder.path} from commit` : `Include ${folder.path} in commit`
         }
         onCheckedChange={() =>
-          void run(
-            async () => {
-              for (const file of selectable) {
-                if (included) await ipc.unstageFile(path, file.path);
-                else await ipc.stageFile(path, file.path);
-              }
-            },
+          includeTargets(
+            selectable,
+            !included,
             included ? 'Exclude folder failed' : 'Include folder failed',
           )
         }
@@ -1041,6 +1066,16 @@ export function WorkingCopyPanel() {
                 pathOf={sidePath}
                 renderFile={renderFile}
                 renderFolderLeading={renderFolderLeading}
+                onFolderContextMenu={(event, folder) => {
+                  const prefix = `${folder.path}/`;
+                  setFileMenu({
+                    x: event.clientX,
+                    y: event.clientY,
+                    kind: 'folder',
+                    path: folder.path,
+                    files: selectableFiles.filter((file) => file.path.startsWith(prefix)),
+                  });
+                }}
                 fold={fold}
                 onFoldState={setFoldState}
               />
@@ -1070,61 +1105,71 @@ export function WorkingCopyPanel() {
       {fileMenu && ignoreMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>
           <Fragment>
-            <FileMenuLabel path={fileMenu.file.path} />
+            <FileMenuLabel path={menuPath} folder={menuFolder} />
             <FileActionsMenu
               repoPath={path}
-              filePath={fileMenu.file.path}
+              filePath={menuPath}
               source="working-copy"
               externalEditor={externalEditor}
               remotes={remotes}
               headBranch={repo?.headBranch ?? null}
-              blameDisabled={!canBlameWorkingCopy(fileMenu.file)}
+              folder={menuFolder}
+              blameDisabled={fileMenu.kind === 'file' && !canBlameWorkingCopy(fileMenu.file)}
               openExtra={
                 <Fragment>
-                  {fileMenu.file.isSubmodule && (
+                  {submodulePath && (
                     <DropdownMenuItem
                       onClick={() => {
-                        const subPath = `${path}/${fileMenu.file.path}`;
-                        useRepo.getState().open(subPath);
+                        if (submodulePath) useRepo.getState().open(`${path}/${submodulePath}`);
                       }}
                     >
                       <FolderGit2 /> Open submodule
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={() => openEditor(fileMenu.file.path)}>
+                  <DropdownMenuItem
+                    disabled={fileMenuItemDisabled('edit', menuFolder)}
+                    onClick={() => openEditor(menuPath)}
+                  >
                     <FileText /> Edit in app
                   </DropdownMenuItem>
                 </Fragment>
               }
             />
             <DropdownMenuSeparator />
-            {isFullyIncluded(fileMenu.file) ? (
-              <DropdownMenuItem
-                onClick={() =>
-                  void run(() => ipc.unstageFile(path, fileMenu.file.path), 'Exclude failed')
-                }
-              >
-                <StageIcon staged /> Exclude file from commit
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem
-                onClick={() =>
-                  void run(() => ipc.stageFile(path, fileMenu.file.path), 'Include failed')
-                }
-              >
-                <StageIcon staged={false} /> Include file in commit
-              </DropdownMenuItem>
-            )}
             <DropdownMenuItem
+              disabled={menuTargets.length === 0}
               onClick={() =>
-                useUi.getState().openDialog('createStash', { paths: [fileMenu.file.path] })
+                includeTargets(
+                  menuTargets,
+                  !menuIncluded,
+                  menuFolder
+                    ? menuIncluded
+                      ? 'Exclude folder failed'
+                      : 'Include folder failed'
+                    : menuIncluded
+                      ? 'Exclude failed'
+                      : 'Include failed',
+                )
               }
             >
-              <Archive /> Stash this file…
+              <StageIcon staged={menuIncluded} />{' '}
+              {menuIncluded
+                ? `Exclude ${menuFolder ? 'folder' : 'file'} from commit`
+                : `Include ${menuFolder ? 'folder' : 'file'} in commit`}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={menuTargets.length === 0}
+              onClick={() =>
+                useUi.getState().openDialog('createStash', {
+                  paths: menuTargets.map((file) => file.path),
+                })
+              }
+            >
+              <Archive /> {menuFolder ? 'Stash this folder…' : 'Stash this file…'}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              disabled={!ignoreMenu.enabled}
+              disabled={fileMenuItemDisabled('ignore-file', menuFolder, !ignoreMenu.enabled)}
               onClick={() =>
                 void run(() => ipc.appendGitignore(path, ignoreMenu.file.pattern), 'Ignore failed')
               }
@@ -1154,6 +1199,7 @@ export function WorkingCopyPanel() {
             )}
             {ignoreMenu.extension && (
               <DropdownMenuItem
+                disabled={fileMenuItemDisabled('ignore-extension', menuFolder)}
                 onClick={() => {
                   const pattern = ignoreMenu.extension?.pattern;
                   if (pattern) void run(() => ipc.appendGitignore(path, pattern), 'Ignore failed');
@@ -1163,7 +1209,11 @@ export function WorkingCopyPanel() {
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem destructive onClick={() => requestDiscard(fileMenu.file)}>
+            <DropdownMenuItem
+              destructive
+              disabled={menuTargets.length === 0}
+              onClick={() => requestDiscard(menuPath, menuTargets)}
+            >
               <Eraser /> Discard changes…
             </DropdownMenuItem>
           </Fragment>

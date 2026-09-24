@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { createElement, useState } from 'react';
+import { createElement, type MouseEvent, useState } from 'react';
 import {
   FileTree,
   type FileTreeFold,
@@ -56,6 +56,23 @@ describe('FileTree fold', () => {
     }
     const view = render(createElement(Box));
     expect(view.getByText('reported')).toBeVisible();
+    expect(view.getByText('src/a.ts')).toBeVisible();
+  });
+
+  it('right-click on a folder row reports that folder', () => {
+    const seen: string[] = [];
+    const view = render(
+      createElement(FileTree, {
+        items: files,
+        pathOf: (file: { path: string }) => file.path,
+        onFolderContextMenu: (_event: MouseEvent, folder: { path: string }) => {
+          seen.push(folder.path);
+        },
+        renderFile: (item: { path: string }) => createElement('div', { key: item.path }, item.path),
+      }),
+    );
+    fireEvent.contextMenu(view.getByRole('button', { name: 'Collapse src' }));
+    expect(seen).toEqual(['src']);
     expect(view.getByText('src/a.ts')).toBeVisible();
   });
 

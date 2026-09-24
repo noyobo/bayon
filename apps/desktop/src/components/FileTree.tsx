@@ -61,6 +61,10 @@ function buildFileTree<T>(items: T[], pathOf: (item: T) => string): FileTreeFold
   return finalize(root);
 }
 
+export function collectFolderItems<T>(folder: FileTreeFolder<T>): T[] {
+  return [...folder.files, ...folder.folders.flatMap((child) => collectFolderItems(child))];
+}
+
 function TreeLevel<T>({
   folder,
   depth,
@@ -68,6 +72,7 @@ function TreeLevel<T>({
   onToggle,
   renderFile,
   renderFolderLeading,
+  onFolderContextMenu,
 }: {
   folder: FileTreeFolder<T>;
   depth: number;
@@ -75,6 +80,7 @@ function TreeLevel<T>({
   onToggle: (path: string) => void;
   renderFile: (item: T, depth: number) => React.ReactNode;
   renderFolderLeading?: (folder: FileTreeFolder<T>) => React.ReactNode;
+  onFolderContextMenu?: (event: React.MouseEvent, folder: FileTreeFolder<T>) => void;
 }) {
   return (
     <>
@@ -83,6 +89,14 @@ function TreeLevel<T>({
           <div
             className={cn(fileRowClass, 'w-full text-muted hover:bg-list-hover')}
             style={{ paddingLeft: 8 + depth * 14 }}
+            onContextMenu={
+              onFolderContextMenu
+                ? (event) => {
+                    event.preventDefault();
+                    onFolderContextMenu(event, child);
+                  }
+                : undefined
+            }
           >
             {renderFolderLeading?.(child)}
             <button
@@ -114,6 +128,7 @@ function TreeLevel<T>({
               onToggle={onToggle}
               renderFile={renderFile}
               renderFolderLeading={renderFolderLeading}
+              onFolderContextMenu={onFolderContextMenu}
             />
           )}
         </div>
@@ -183,6 +198,7 @@ export function FileTree<T>({
   pathOf,
   renderFile,
   renderFolderLeading,
+  onFolderContextMenu,
   fold,
   onFoldState,
 }: {
@@ -190,6 +206,7 @@ export function FileTree<T>({
   pathOf: (item: T) => string;
   renderFile: (item: T, depth: number) => React.ReactNode;
   renderFolderLeading?: (folder: FileTreeFolder<T>) => React.ReactNode;
+  onFolderContextMenu?: (event: React.MouseEvent, folder: FileTreeFolder<T>) => void;
   fold?: FileTreeFold;
   onFoldState?: (state: FileTreeFoldState) => void;
 }) {
@@ -232,6 +249,7 @@ export function FileTree<T>({
       onToggle={onToggle}
       renderFile={renderFile}
       renderFolderLeading={renderFolderLeading}
+      onFolderContextMenu={onFolderContextMenu}
     />
   );
 }
