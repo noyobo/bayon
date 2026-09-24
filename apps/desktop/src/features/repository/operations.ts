@@ -1,6 +1,12 @@
-import type { BranchInfo, RemoteInfo } from '@bayon/core';
+import {
+  type BranchInfo,
+  commitsUpstreamNotHead,
+  type RemoteInfo,
+  upstreamTipOid,
+} from '@bayon/core';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
+import type { ForcePushPicture } from '@/components/forcePushConfirm';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { notifyDeleted } from '@/shared/opFeedback';
@@ -90,17 +96,53 @@ export async function runRepositoryNetworkOperation<T>(
   );
 }
 
+function forcePushPicture(branch: string): ForcePushPicture {
+  const branches = useRepo.getState().branches;
+  const local = branches.find((item) => !item.isRemote && item.name === branch);
+  return {
+    behind: local?.behind ?? 0,
+    dropped: commitsUpstreamNotHead(
+      useGraph.getState().commits,
+      local?.targetOid,
+      upstreamTipOid(branches, local?.upstream),
+    ),
+  };
+}
+
+/** Fetch the push remote and re-read commits a force push would drop. Null if fetch did not run. */
+async function fetchForForcePush(
+  path: string,
+  remote: string,
+  branch: string,
+  source: string,
+): Promise<ForcePushPicture | null> {
+  const ran = await runRepositoryNetworkOperation(path, 'Fetch', async () => {
+    void logger.click('fetch', source);
+    await ipc.fetch(path, remote, true, true);
+    if (useRepo.getState().repo?.path === path) {
+      const remaining = useRepo.getState().fetchFailures.filter((name) => name !== remote);
+      useRepo.getState().setFetchFailures(remaining);
+    }
+    await useRepo.getState().refresh();
+    if (useRepo.getState().repo?.path === path) await useGraph.getState().reload(path);
+    return true;
+  });
+  if (!ran) return null;
+  return forcePushPicture(branch);
+}
+
 /**
  * Push operation
  *
  * Pushes commits to the remote. Optionally pushes a specific branch.
  *
  * Flow:
- * 1. Ensure repo profile is assigned (ADR 0002)
- * 2. Select appropriate remote (upstream-aware)
- * 3. Execute push via IPC
- * 4. Refresh repo state
- * 5. Reload forge data (PRs, etc.)
+ * 1. Explicit force push confirms first (Fetch refreshes the overwrite list)
+ * 2. Ensure repo profile is assigned (ADR 0002)
+ * 3. Select appropriate remote (upstream-aware)
+ * 4. Execute push via IPC
+ * 5. Refresh repo state
+ * 6. Reload forge data (PRs, etc.)
  *
  * @param ctx Operation context
  * @param options Push options
@@ -117,15 +159,28 @@ export async function pushOperation(
 ): Promise<void> {
   const { path, branches, remotes, source } = ctx;
   const { branch, force = false, tags = false, label = 'Push' } = options;
+  const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);
+  const targetBranch = branch ?? branches.find((item) => !item.isRemote && item.isHead)?.name;
+
+  if (force) {
+    if (!targetBranch) {
+      toast.error(`${label} failed: HEAD is detached; cannot push`);
+      return;
+    }
+    const { forcePushConfirmDialog } = await import('@/components/forcePushConfirm');
+    const ok = await forcePushConfirmDialog({
+      branch: targetBranch,
+      remote,
+      onFetch: () => fetchForForcePush(path, remote, targetBranch, source),
+    });
+    if (!ok) return;
+  }
 
   await runRepositoryNetworkOperation(path, label, async () => {
     void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
     // Step 1: Ensure profile (ADR 0002 - profile stamp stays inside push)
     await ensureRepoProfile(path);
-
-    // Step 2: Select remote (explicit, else upstream-aware)
-    const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);
 
     // Step 3: Execute push, with guided recovery on a non-fast-forward reject.
     try {

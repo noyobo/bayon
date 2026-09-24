@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { undoLocalCommitTarget, unpushedAheadOids, upstreamTipOid } from '@bayon/core';
+import {
+  commitsUpstreamNotHead,
+  undoLocalCommitTarget,
+  unpushedAheadOids,
+  upstreamTipOid,
+} from '@bayon/core';
 
 function commit(oid: string, parents: string[] = []) {
   return { oid, parents };
@@ -32,6 +37,36 @@ describe('unpushedAheadOids', () => {
 
   it('falls back to first-parent × ahead when upstream tip is not loaded', () => {
     expect([...unpushedAheadOids(linear, 'c0', 'missing', 2)].sort()).toEqual(['c0', 'c1']);
+  });
+});
+
+describe('commitsUpstreamNotHead', () => {
+  const row = (oid: string, parents: string[], summary = oid) => ({ oid, parents, summary });
+
+  it('returns empty when tips match or either tip is not loaded', () => {
+    const commits = [row('c0', ['c1']), row('c1', [])];
+    expect(commitsUpstreamNotHead(commits, 'c0', 'c0')).toEqual([]);
+    expect(commitsUpstreamNotHead(commits, 'c0', 'missing')).toEqual([]);
+    expect(commitsUpstreamNotHead(commits, 'missing', 'c1')).toEqual([]);
+    expect(commitsUpstreamNotHead(commits, null, 'c1')).toEqual([]);
+  });
+
+  it('lists upstream commits that are not on HEAD, in input order', () => {
+    const commits = [
+      row('c0', ['base'], 'local'),
+      row('r0', ['r1'], 'remote tip'),
+      row('r1', ['base'], 'remote parent'),
+      row('base', [], 'shared'),
+    ];
+    expect(commitsUpstreamNotHead(commits, 'c0', 'r0')).toEqual([
+      { oid: 'r0', summary: 'remote tip' },
+      { oid: 'r1', summary: 'remote parent' },
+    ]);
+  });
+
+  it('returns empty when upstream is an ancestor of HEAD', () => {
+    const commits = [row('c0', ['c1']), row('c1', ['c2']), row('c2', [])];
+    expect(commitsUpstreamNotHead(commits, 'c0', 'c2')).toEqual([]);
   });
 });
 

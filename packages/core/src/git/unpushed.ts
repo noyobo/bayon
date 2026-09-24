@@ -50,6 +50,45 @@ export function unpushedAheadOids(
   return unpushed;
 }
 
+/** Commits in `commits` reachable from `upstreamOid` but not from `headOid`, in input order.
+ *  Empty when either tip is outside the loaded window — callers keep `behind` as the count.
+ *  ponytail: a windowed graph can drop a parent link, so this list can be shorter than `behind`. */
+export function commitsUpstreamNotHead(
+  commits: ReadonlyArray<{ oid: string; parents: string[]; summary: string }>,
+  headOid: string | null | undefined,
+  upstreamOid: string | null | undefined,
+): { oid: string; summary: string }[] {
+  if (!headOid || !upstreamOid || headOid === upstreamOid) return [];
+  const byOid = new Map(commits.map((commit) => [commit.oid, commit]));
+  if (!byOid.has(headOid) || !byOid.has(upstreamOid)) return [];
+
+  const onHead = new Set<string>();
+  const headStack = [headOid];
+  while (headStack.length > 0) {
+    const oid = headStack.pop();
+    if (!oid || onHead.has(oid)) continue;
+    onHead.add(oid);
+    const commit = byOid.get(oid);
+    if (!commit) continue;
+    for (const parent of commit.parents) headStack.push(parent);
+  }
+
+  const dropped = new Set<string>();
+  const upStack = [upstreamOid];
+  while (upStack.length > 0) {
+    const oid = upStack.pop();
+    if (!oid || dropped.has(oid) || onHead.has(oid)) continue;
+    const commit = byOid.get(oid);
+    if (!commit) continue;
+    dropped.add(oid);
+    for (const parent of commit.parents) upStack.push(parent);
+  }
+
+  return commits
+    .filter((commit) => dropped.has(commit.oid))
+    .map((commit) => ({ oid: commit.oid, summary: commit.summary }));
+}
+
 /** Parent to mixed-reset to, or null. Desktop Undo: only the newest unpushed commit, and only if it has a parent. */
 export function undoLocalCommitTarget(
   headOid: string | null | undefined,

@@ -14,6 +14,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Force push confirms before overwriting.** Toolbar and command palette Force push open a confirm dialog. Fetch in that dialog updates the remote and, when the branch is behind, lists commits the push would drop. The push still uses force-with-lease. A rejected fast-forward keeps the Force push / Pull (rebase) dialog.
+
 - **Component role tokens.** Button, list, menu, field, tab, switch, and checkbox expose their own radius, border width, padding, and rest / hover / active / disabled / checked colors. Each family is a file under `packages/design-system/src/tokens/`, imported by `tokens.css`. Shared corners are `--shape-*`, opacities are `--opacity-quiet` / `--opacity-dim` / `--opacity-soft`, and washes that used to be Tailwind `/10` `/30` `/60` are full colors in `accent.css`, `chrome.css`, and `status.css`. Status colors are `--status-success`, `--status-warning`, `--status-error`, `--status-failed`, and `--status-info`. Graph lanes are an HSL wheel, hue every 10° (`--graph-0` … `--graph-35`). Neutral grays are written out for dark (`:root`) and light (`.light`). Accent-colored roles read `--accent`. They do not alias `--surface`.
 
 - **Accent, chrome style, and the seam are separate.** Accent-colored controls follow one triplet, `--accent`. `applyAccent` and named accent classes set it next to `--primary`. Neutrals and status colors stay written out. The default chrome is still the island (rounded plates, shadow, transparent gutter). Class `chrome-line` (`tokens/themes/line.css`) overrides geometry only: square corners, no island shadow, and a 1px seam. Pane headers use `--header-inset`, so a flush seam does not stick titles to the edge.

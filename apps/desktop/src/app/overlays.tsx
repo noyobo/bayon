@@ -1,5 +1,6 @@
 import { ConfirmHost } from '@/components/confirm';
 import { DeleteBranchesHost } from '@/components/deleteBranchesDialog';
+import { ForcePushHost } from '@/components/forcePushConfirm';
 import { ManageStashesPanel } from '@/components/ManageStashesPanel';
 import { ManageTagsPanel } from '@/components/ManageTagsPanel';
 import { ManageWorktreesPanel } from '@/components/ManageWorktreesPanel';
@@ -20,6 +21,7 @@ export function AppOverlays() {
   return (
     <>
       <ConfirmHost />
+      <ForcePushHost />
       <PushRejectedHost />
       <ProfilePromptHost />
       <StaleLocalsHost />
