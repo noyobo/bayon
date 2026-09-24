@@ -3,7 +3,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 import { dialogMotionClass } from './Dialog';
-import { menuItemHighlightClass, menuPlateClass } from './menuChrome';
+import { menuItemClass, menuItemHighlightClass, menuPlateClass } from './menuChrome';
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
@@ -54,13 +54,7 @@ export const DropdownMenuItem = React.forwardRef<
 >(({ className, destructive, ...props }, ref) => (
   <Menu.Item
     ref={ref}
-    className={cn(
-      'relative flex cursor-pointer select-none items-center gap-[var(--menu-item-gap)] rounded-menu-item px-[var(--menu-item-pad-x)] py-[var(--menu-item-pad-y)] text-[length:var(--menu-font)] outline-none transition-colors',
-      'data-[disabled]:pointer-events-none data-[disabled]:opacity-disabled [&_svg]:size-4 [&_svg]:text-muted',
-      menuItemHighlightClass,
-      destructive ? 'text-danger [&_svg]:text-danger' : 'text-[hsl(var(--menu-item-fg))]',
-      className,
-    )}
+    className={cn(menuItemClass, destructive && 'text-danger [&_svg]:text-danger', className)}
     {...props}
   />
 ));

@@ -20,6 +20,11 @@ describe('SwitchBranchPanel', () => {
     expect(panel).toContain('PaletteShell');
     expect(panel).toContain('SwitchBranchDropdown');
     expect(panel).toContain('data-title-bar-branch-menu');
+    expect(panel).toContain('Command.Input');
+    expect(panel).toContain('PopoverContent');
+    expect(panel).toContain('shouldFilter={false}');
+    expect(panel).not.toContain('DropdownMenuItem');
+    expect(panel).not.toContain("e.key !== 'ArrowDown'");
     expect(panel).not.toContain('Recent');
     expect(panel).not.toContain('Local branches');
     expect(panel).not.toContain('Create branch');
@@ -56,6 +61,29 @@ describe('SwitchBranchPanel', () => {
     expect(chip).toContain('SwitchBranchDropdown');
     expect(chip).toContain('useState');
     expect(chip).not.toContain('setBranchSwitcherOpen');
+    expect(chip).not.toContain("from 'cmdk'");
+    const repoChip = readFileSync(
+      join(root, 'apps/desktop/src/components/RepositoryChip.tsx'),
+      'utf8',
+    );
+    const repoMenu = readFileSync(
+      join(root, 'apps/desktop/src/components/SwitchRepositoryMenu.tsx'),
+      'utf8',
+    );
+    const find = readFileSync(
+      join(root, 'apps/desktop/src/features/graph/GraphFindBar.tsx'),
+      'utf8',
+    );
+    const barrel = readFileSync(join(root, 'packages/design-system/src/index.ts'), 'utf8');
+    expect(repoChip).toContain('SwitchRepositoryMenu');
+    expect(repoChip).not.toContain("from 'cmdk'");
+    expect(repoMenu).toContain('Command.Input');
+    expect(repoMenu).toContain('PopoverContent');
+    expect(find).toContain('Command.List');
+    expect(find).toContain('onSearchKeyDown');
+    expect(find).not.toContain('authorIndex');
+    expect(find).not.toContain("addEventListener('keydown'");
+    expect(barrel).not.toContain('popover');
     expect(goTo).toContain('Switch branch…');
     expect(palette).toContain('heading="Submodules"');
     expect(palette).toContain('submoduleUpdate');

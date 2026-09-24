@@ -7,7 +7,7 @@ export * from './components/Icon';
 export * from './components/Input';
 export * from './components/IslandPanel';
 export * from './components/Logo';
-export { menuItemHighlightClass } from './components/menuChrome';
+export { menuItemClass, menuItemHighlightClass } from './components/menuChrome';
 export * from './components/misc';
 export * from './components/PaneEmpty';
 export * from './components/PaneHeader';

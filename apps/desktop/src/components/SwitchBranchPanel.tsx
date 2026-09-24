@@ -1,8 +1,9 @@
 import type { BranchInfo, PullRequestInfo } from '@bayon/core';
 import { forgeNoun, pullRequestCheckoutSpec } from '@bayon/core';
-import { cn, DropdownMenuContent, DropdownMenuItem, SearchInput } from '@bayon/design-system';
+import { cn, InputClearButton, menuItemClass } from '@bayon/design-system';
+import { PopoverContent } from '@bayon/design-system/popover';
 import { Command } from 'cmdk';
-import { Check, Cloud, FolderTree, GitBranch, GitPullRequest } from 'lucide-react';
+import { Check, Cloud, FolderTree, GitBranch, GitPullRequest, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
@@ -271,91 +272,101 @@ export function SwitchBranchPanel() {
   );
 }
 
-/** Toolbar chip dropdown — only opened from the branch name. */
+/** Toolbar chip popover — only opened from the branch name. */
 export function SwitchBranchDropdown({ open, onClose }: { open: boolean; onClose: () => void }) {
   const model = useSwitchBranchModel(open, onClose);
 
   return (
-    <DropdownMenuContent
+    <PopoverContent
       align="start"
       side="bottom"
-      compact
-      className="flex w-80 max-h-none flex-col overflow-hidden overflow-y-hidden p-0"
+      className="flex w-80 flex-col overflow-hidden p-0"
       data-title-bar-branch-menu={open || undefined}
-      onCloseAutoFocus={(event) => event.preventDefault()}
+      onOpenAutoFocus={(event) => event.preventDefault()}
     >
-      <div
-        className="border-b border-border p-2"
-        onKeyDown={(e) => {
-          if (
-            e.key !== 'ArrowDown' &&
-            e.key !== 'ArrowUp' &&
-            e.key !== 'Enter' &&
-            e.key !== 'Tab'
-          ) {
-            e.stopPropagation();
-          }
-        }}
-      >
-        <SearchInput
-          autoFocus
-          value={model.query}
-          onChange={model.setQuery}
-          placeholder="Filter branches…"
-          aria-label="Filter branches"
-          onClose={model.onClose}
-        />
-      </div>
-
-      <div className="max-h-72 overflow-y-auto py-1">
-        {model.noMatches ? (
-          <div className="px-3 py-6 text-center text-xs text-faint">
-            No branches match “{model.query.trim()}”.
+      <Command shouldFilter={false} label="Switch branch" className="flex min-h-0 flex-col">
+        <div className="border-b border-border p-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
+            <Command.Input
+              autoFocus
+              value={model.query}
+              onValueChange={model.setQuery}
+              placeholder="Filter branches…"
+              aria-label="Filter branches"
+              className={cn(
+                'h-7 w-full rounded-shape border border-field-border bg-field-bg pl-8 text-xs text-foreground shadow-raised outline-none placeholder:text-faint',
+                model.query && 'pr-7',
+              )}
+            />
+            {model.query ? (
+              <InputClearButton
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2"
+                onClick={() => model.setQuery('')}
+              />
+            ) : null}
           </div>
-        ) : (
-          <>
-            {model.locals.map((branch) => {
-              const held = model.heldBy.get(branch.name);
-              return (
-                <DropdownMenuItem key={branch.name} onClick={() => model.pickLocal(branch.name)}>
-                  <Check className={cn('size-3.5 shrink-0', !branch.isHead && 'invisible')} />
-                  <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
-                  {held && (
-                    <FolderTree
-                      className="size-3 shrink-0 text-primary"
-                      aria-label={`Checked out in worktree ${held.name}`}
-                    />
-                  )}
-                  <Time time={branch.targetTime} />
-                </DropdownMenuItem>
-              );
-            })}
-            {model.remotes.map((branch) => (
-              <DropdownMenuItem
-                key={`remote:${branch.name}`}
-                onClick={() => model.checkoutRemote(branch)}
-              >
-                <Cloud className="size-3.5 shrink-0 text-muted" />
-                <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
-                <Time time={branch.targetTime} />
-              </DropdownMenuItem>
-            ))}
-            {model.showPrs &&
-              model.forgeAccount &&
-              model.prs.map((pr) => (
-                <DropdownMenuItem
-                  key={`pr:${pr.number}`}
-                  onClick={() => model.checkoutPullRequest(pr)}
+        </div>
+        <Command.List className="max-h-72 overflow-y-auto p-[var(--menu-pad)]">
+          {model.noMatches ? (
+            <div className="px-3 py-6 text-center text-xs text-faint">
+              No branches match “{model.query.trim()}”.
+            </div>
+          ) : (
+            <>
+              {model.locals.map((branch) => {
+                const held = model.heldBy.get(branch.name);
+                return (
+                  <Command.Item
+                    key={branch.name}
+                    value={`local ${branch.name}`}
+                    onSelect={() => model.pickLocal(branch.name)}
+                    className={menuItemClass}
+                  >
+                    <Check className={cn('shrink-0', !branch.isHead && 'invisible')} />
+                    <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
+                    {held && (
+                      <FolderTree
+                        className="shrink-0 text-primary"
+                        aria-label={`Checked out in worktree ${held.name}`}
+                      />
+                    )}
+                    <Time time={branch.targetTime} />
+                  </Command.Item>
+                );
+              })}
+              {model.remotes.map((branch) => (
+                <Command.Item
+                  key={`remote:${branch.name}`}
+                  value={`remote ${branch.name}`}
+                  onSelect={() => model.checkoutRemote(branch)}
+                  className={menuItemClass}
                 >
-                  <GitPullRequest className="size-3.5 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1 truncate">
-                    <span className="text-faint">#{pr.number}</span> {pr.title}
-                  </span>
-                </DropdownMenuItem>
+                  <Cloud className="shrink-0 text-muted" />
+                  <span className="min-w-0 flex-1 truncate font-mono">{branch.name}</span>
+                  <Time time={branch.targetTime} />
+                </Command.Item>
               ))}
-          </>
-        )}
-      </div>
-    </DropdownMenuContent>
+              {model.showPrs &&
+                model.forgeAccount &&
+                model.prs.map((pr) => (
+                  <Command.Item
+                    key={`pr:${pr.number}`}
+                    value={`pr ${pr.number} ${pr.title} ${pr.sourceBranch}`}
+                    onSelect={() => model.checkoutPullRequest(pr)}
+                    className={menuItemClass}
+                  >
+                    <GitPullRequest className="shrink-0 text-muted" />
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="text-faint">#{pr.number}</span> {pr.title}
+                    </span>
+                  </Command.Item>
+                ))}
+            </>
+          )}
+        </Command.List>
+      </Command>
+    </PopoverContent>
   );
 }

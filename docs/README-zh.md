@@ -106,6 +106,7 @@ tests/                     单元 + E2E
 | [research/webstorm-diff-zh.md](./research/webstorm-diff-zh.md) | [research/webstorm-diff.md](./research/webstorm-diff.md) |
 | [research/swift-native-cost-zh.md](./research/swift-native-cost-zh.md) | [research/swift-native-cost.md](./research/swift-native-cost.md) |
 | [notes/file-dock-interaction-zh.md](./notes/file-dock-interaction-zh.md) | [notes/file-dock-interaction.md](./notes/file-dock-interaction.md) |
+| [notes/branch-menu-keyboard-zh.md](./notes/branch-menu-keyboard-zh.md) | [notes/branch-menu-keyboard.md](./notes/branch-menu-keyboard.md) |
 | [TESTING_STRATEGY-zh.md](../TESTING_STRATEGY-zh.md) | [TESTING_STRATEGY.md](../TESTING_STRATEGY.md) |
 | [根 README-zh.md](../README-zh.md) | [根 README.md](../README.md) |
 

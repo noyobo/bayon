@@ -8,20 +8,20 @@ import {
   Hint,
   Input,
   InputClearButton,
+  menuItemClass,
   Spinner,
   Stepper,
 } from '@bayon/design-system';
+import { Popover, PopoverAnchor, PopoverContent } from '@bayon/design-system/popover';
+import { Command } from 'cmdk';
 import { Check, ChevronDown, Search, User } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
   useEffect,
-  useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { RelativeTime } from '@/components/RelativeTime';
 
 export type GraphFindMode = 'search' | 'author';
@@ -66,18 +66,13 @@ function authorFromFind(
 }
 
 export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }: Props) {
-  const listId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const fieldRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<GraphFindMode>(find?.author && !find.text ? 'author' : 'search');
   const [draft, setDraft] = useState(mode === 'author' ? (find?.author ?? '') : (find?.text ?? ''));
   const [selected, setSelected] = useState<GraphFindAuthor | null>(() =>
     authorFromFind(authors, find?.author),
   );
   const [authorOpen, setAuthorOpen] = useState(false);
-  const [authorIndex, setAuthorIndex] = useState(0);
-  const [listBox, setListBox] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const filteredAuthors = (() => {
     const q = draft.trim().toLowerCase();
@@ -89,27 +84,6 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
 
   const showSelectedChrome = mode === 'author' && selected !== null && !authorOpen;
 
-  const syncListBox = () => {
-    const el = rootRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    setListBox({ top: r.bottom + 4, left: r.left, width: r.width });
-  };
-
-  useLayoutEffect(() => {
-    if (!authorOpen) {
-      setListBox(null);
-      return;
-    }
-    syncListBox();
-    window.addEventListener('resize', syncListBox);
-    window.addEventListener('scroll', syncListBox, true);
-    return () => {
-      window.removeEventListener('resize', syncListBox);
-      window.removeEventListener('scroll', syncListBox, true);
-    };
-  }, [authorOpen]);
-
   useEffect(() => {
     if (mode !== 'search') return;
     const text = draft.trim();
@@ -117,63 +91,10 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
     return () => clearTimeout(timer);
   }, [draft, mode, onQueryChange]);
 
-  useEffect(() => {
-    if (!authorOpen) return;
-    const onPointer = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (rootRef.current?.contains(t) || listRef.current?.contains(t)) return;
-      setAuthorOpen(false);
-      setDraft(selected?.name ?? '');
-    };
-    window.addEventListener('pointerdown', onPointer);
-    return () => window.removeEventListener('pointerdown', onPointer);
-  }, [authorOpen, selected]);
-
-  useEffect(() => {
-    setAuthorIndex(0);
-  }, [draft, mode]);
-
-  useEffect(() => {
-    if (!authorOpen) return;
-    optionRefs.current[authorIndex]?.scrollIntoView({ block: 'nearest' });
-  }, [authorIndex, authorOpen, filteredAuthors.length]);
-
-  // Capture-phase so ↑/↓/Enter reach the list before Graph shortcuts.
-  useEffect(() => {
-    if (mode !== 'author' || !authorOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        e.stopPropagation();
-        if (filteredAuthors.length === 0) return;
-        setAuthorIndex((i) => Math.min(i + 1, filteredAuthors.length - 1));
-        return;
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        e.stopPropagation();
-        if (filteredAuthors.length === 0) return;
-        setAuthorIndex((i) => Math.max(i - 1, 0));
-        return;
-      }
-      if (e.key === 'Enter') {
-        const pick = filteredAuthors[authorIndex];
-        if (!pick) return;
-        e.preventDefault();
-        e.stopPropagation();
-        pickAuthor(pick);
-        return;
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        setAuthorOpen(false);
-        setDraft(selected?.name ?? '');
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [mode, authorOpen, authorIndex, filteredAuthors, selected]);
+  const closeAuthorList = () => {
+    setAuthorOpen(false);
+    setDraft(selected?.name ?? '');
+  };
 
   const switchMode = (next: GraphFindMode) => {
     if (next === mode) return;
@@ -224,8 +145,7 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
     if (e.key === 'Escape') {
       if (authorOpen) {
         e.preventDefault();
-        setAuthorOpen(false);
-        setDraft(selected?.name ?? '');
+        closeAuthorList();
         return;
       }
       if (!selected && !draft) return;
@@ -233,11 +153,9 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
       clearAuthor();
       return;
     }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !authorOpen) {
       e.preventDefault();
-      if (!authorOpen) openAuthorList();
-      // Movement handled by capture listener once open.
-      return;
+      openAuthorList();
     }
     if (e.key === 'Enter' && !authorOpen && selected) {
       e.preventDefault();
@@ -245,12 +163,13 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
     }
   };
 
+  const keepFieldOpen = (event: { target: EventTarget | null; preventDefault: () => void }) => {
+    if (fieldRef.current?.contains(event.target as Node)) event.preventDefault();
+  };
+
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
-      <EditableShell
-        ref={rootRef}
-        className="relative flex h-7 min-w-0 w-72 max-w-full shrink items-stretch overflow-hidden"
-      >
+      <EditableShell className="relative flex h-7 min-w-0 w-72 max-w-full shrink items-stretch overflow-hidden">
         <DropdownMenu>
           <Hint
             label={mode === 'search' ? 'Search commits' : 'Find author'}
@@ -285,154 +204,147 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="relative min-w-0 flex-1">
-          <Input
-            ref={inputRef}
-            value={draft}
-            onChange={(e) => {
-              const value = e.target.value;
-              setDraft(value);
-              if (mode === 'author') {
-                if (selected && value.trim() !== selected.name) {
-                  setSelected(null);
-                  onQueryChange({ text: '', author: '' });
-                }
-                setAuthorOpen(true);
-              }
-            }}
-            onFocus={() => {
-              if (mode === 'author') setAuthorOpen(true);
-            }}
-            onKeyDown={mode === 'author' ? onAuthorFieldKeyDown : onSearchKeyDown}
-            placeholder={mode === 'search' ? 'Search commits…' : 'Find author…'}
-            role={mode === 'author' ? 'combobox' : undefined}
-            aria-autocomplete={mode === 'author' ? 'list' : undefined}
-            aria-expanded={mode === 'author' ? authorOpen : undefined}
-            aria-controls={mode === 'author' && authorOpen ? listId : undefined}
-            aria-activedescendant={
-              mode === 'author' && authorOpen && filteredAuthors[authorIndex]
-                ? `${listId}-opt-${authorIndex}`
-                : undefined
-            }
-            className={cn(
-              'h-full min-w-0 w-full rounded-none border-0 bg-transparent pl-2 text-xs shadow-none focus-visible:ring-0',
-              draft || selected ? 'pr-7' : 'pr-2',
-              showSelectedChrome && 'text-transparent caret-transparent',
-            )}
-          />
-          {showSelectedChrome && selected && (
-            <div
-              className="pointer-events-none absolute inset-y-0 left-0 right-7 flex min-w-0 items-center gap-0.5 overflow-hidden px-2"
-              aria-hidden
-            >
-              <span className="shrink-0 whitespace-nowrap text-xs text-foreground">
-                {selected.name}
-              </span>
-              {selected.email ? (
-                <span className="flex min-w-0 items-center text-[10px] leading-none text-faint">
-                  <span className="shrink-0">(</span>
-                  <span className="min-w-0 truncate">{selected.email}</span>
-                  <span className="shrink-0">)</span>
-                </span>
-              ) : null}
-            </div>
-          )}
-          {(draft || selected) && (
-            <InputClearButton
-              aria-label={mode === 'author' ? 'Clear author' : 'Clear search'}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2"
-              onClick={() => {
-                if (mode === 'author') clearAuthor();
-                else {
+        {mode === 'search' ? (
+          <div className="relative min-w-0 flex-1">
+            <Input
+              ref={inputRef}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={onSearchKeyDown}
+              placeholder="Search commits…"
+              className={cn(
+                'h-full min-w-0 w-full rounded-none border-0 bg-transparent pl-2 text-xs shadow-none focus-visible:ring-0',
+                draft ? 'pr-7' : 'pr-2',
+              )}
+            />
+            {draft && (
+              <InputClearButton
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2"
+                onClick={() => {
                   setDraft('');
                   onQueryChange({ text: '', author: '' });
                   inputRef.current?.focus();
-                }
-              }}
-            />
-          )}
-        </div>
-
-        {mode === 'author' && (
-          <button
-            type="button"
-            aria-label={authorOpen ? 'Close author list' : 'Open author list'}
-            aria-expanded={authorOpen}
-            aria-controls={listId}
-            className="inline-flex h-full w-7 shrink-0 items-center justify-center border-l border-border-subtle text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-plate focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
-            onClick={() => {
-              if (authorOpen) {
-                setAuthorOpen(false);
-                setDraft(selected?.name ?? '');
-              } else {
-                openAuthorList();
-              }
+                }}
+              />
+            )}
+          </div>
+        ) : (
+          <Popover
+            open={authorOpen}
+            onOpenChange={(next) => {
+              if (next) setAuthorOpen(true);
+              else closeAuthorList();
             }}
           >
-            <ChevronDown
-              className={cn('size-3.5 transition-transform', authorOpen && 'rotate-180')}
-              aria-hidden
-            />
-          </button>
-        )}
-
-        {mode === 'author' &&
-          authorOpen &&
-          listBox &&
-          createPortal(
-            <ul
-              ref={listRef}
-              id={listId}
-              role="listbox"
-              aria-label="Authors"
-              className="fixed z-[200] max-h-56 overflow-y-auto rounded-shape-lg border border-menu-line bg-menu-plate p-1 shadow-soft"
-              style={{ top: listBox.top, left: listBox.left, width: listBox.width }}
-            >
-              {filteredAuthors.length === 0 ? (
-                <li className="px-2 py-1.5 text-xs text-menu-label">No authors</li>
-              ) : (
-                filteredAuthors.map((author, i) => (
-                  <li key={`${author.email}\0${author.name}`} role="none">
-                    <button
-                      ref={(el) => {
-                        optionRefs.current[i] = el;
+            <Command shouldFilter={false} label="Authors" className="flex min-w-0 flex-1">
+              <PopoverAnchor asChild>
+                <div ref={fieldRef} className="flex min-w-0 flex-1">
+                  <div className="relative min-w-0 flex-1">
+                    <Command.Input
+                      ref={inputRef}
+                      value={draft}
+                      onValueChange={(value) => {
+                        setDraft(value);
+                        if (selected && value.trim() !== selected.name) {
+                          setSelected(null);
+                          onQueryChange({ text: '', author: '' });
+                        }
+                        setAuthorOpen(true);
                       }}
-                      id={`${listId}-opt-${i}`}
-                      type="button"
-                      role="option"
-                      aria-selected={i === authorIndex}
+                      onFocus={() => setAuthorOpen(true)}
+                      onKeyDown={onAuthorFieldKeyDown}
+                      placeholder="Find author…"
                       className={cn(
-                        'flex w-full items-center gap-2 rounded-shape px-2 py-1.5 text-left text-xs outline-none',
-                        i === authorIndex
-                          ? 'bg-menu-item text-menu-item-fg [&_span]:text-menu-item-fg [&_svg]:text-menu-item-fg'
-                          : 'hover:bg-menu-item hover:text-menu-item-fg hover:[&_span]:text-menu-item-fg hover:[&_svg]:text-menu-item-fg',
+                        'h-full min-w-0 w-full rounded-none border-0 bg-transparent pl-2 text-xs shadow-none outline-none focus-visible:ring-0',
+                        draft || selected ? 'pr-7' : 'pr-2',
+                        showSelectedChrome && 'text-transparent caret-transparent',
                       )}
-                      onMouseEnter={() => setAuthorIndex(i)}
-                      onClick={() => pickAuthor(author)}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-foreground">
-                          {author.name}
+                    />
+                    {showSelectedChrome && selected && (
+                      <div
+                        className="pointer-events-none absolute inset-y-0 left-0 right-7 flex min-w-0 items-center gap-0.5 overflow-hidden px-2"
+                        aria-hidden
+                      >
+                        <span className="shrink-0 whitespace-nowrap text-xs text-foreground">
+                          {selected.name}
                         </span>
-                        <span className="block truncate text-[10px] text-faint">
-                          {author.email}
-                        </span>
-                      </span>
-                      <RelativeTime
-                        time={author.lastCommitTime}
-                        side="left"
-                        className="shrink-0 text-[10px] text-faint"
+                        {selected.email ? (
+                          <span className="flex min-w-0 items-center text-[10px] leading-none text-faint">
+                            <span className="shrink-0">(</span>
+                            <span className="min-w-0 truncate">{selected.email}</span>
+                            <span className="shrink-0">)</span>
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+                    {(draft || selected) && (
+                      <InputClearButton
+                        aria-label="Clear author"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2"
+                        onClick={clearAuthor}
                       />
-                      {selected?.name === author.name && selected.email === author.email ? (
-                        <Check className="size-3.5 shrink-0 text-primary" aria-hidden />
-                      ) : null}
-                    </button>
-                  </li>
-                ))
-              )}
-            </ul>,
-            document.body,
-          )}
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={authorOpen ? 'Close author list' : 'Open author list'}
+                    aria-expanded={authorOpen}
+                    className="inline-flex h-full w-7 shrink-0 items-center justify-center border-l border-border-subtle text-faint hover:bg-surface-raised hover:text-foreground focus-visible:bg-plate focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                    onClick={() => {
+                      if (authorOpen) closeAuthorList();
+                      else openAuthorList();
+                    }}
+                  >
+                    <ChevronDown
+                      className={cn('size-3.5 transition-transform', authorOpen && 'rotate-180')}
+                      aria-hidden
+                    />
+                  </button>
+                </div>
+              </PopoverAnchor>
+              <PopoverContent
+                align="start"
+                side="bottom"
+                className="p-[var(--menu-pad)]"
+                onOpenAutoFocus={(event) => event.preventDefault()}
+                onCloseAutoFocus={(event) => event.preventDefault()}
+                onInteractOutside={keepFieldOpen}
+                onFocusOutside={keepFieldOpen}
+              >
+                <Command.List className="max-h-72 overflow-y-auto">
+                  {filteredAuthors.length === 0 ? (
+                    <div className="px-2 py-1.5 text-xs text-menu-label">No authors</div>
+                  ) : (
+                    filteredAuthors.map((author) => (
+                      <Command.Item
+                        key={`${author.email}\0${author.name}`}
+                        value={`${author.name} ${author.email}`}
+                        onSelect={() => pickAuthor(author)}
+                        className={menuItemClass}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-foreground">
+                            {author.name}
+                          </span>
+                          <span className="block truncate text-faint">{author.email}</span>
+                        </span>
+                        <RelativeTime
+                          time={author.lastCommitTime}
+                          side="left"
+                          className="shrink-0 text-faint"
+                        />
+                        {selected?.name === author.name && selected.email === author.email ? (
+                          <Check className="shrink-0 text-primary" aria-hidden />
+                        ) : null}
+                      </Command.Item>
+                    ))
+                  )}
+                </Command.List>
+              </PopoverContent>
+            </Command>
+          </Popover>
+        )}
       </EditableShell>
 
       {find &&

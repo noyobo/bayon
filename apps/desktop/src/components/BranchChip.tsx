@@ -1,4 +1,5 @@
-import { cn, DropdownMenu, DropdownMenuTrigger, Hint } from '@bayon/design-system';
+import { cn, Hint } from '@bayon/design-system';
+import { Popover, PopoverTrigger } from '@bayon/design-system/popover';
 import { ChevronDown, GitBranch } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useRepo } from '@/features/repository/store';
@@ -21,9 +22,9 @@ export function BranchChip() {
     : repo.headBranch;
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
+    <Popover open={open} onOpenChange={setOpen}>
       <Hint label="Switch branch">
-        <DropdownMenuTrigger asChild>
+        <PopoverTrigger asChild>
           <button
             type="button"
             className={cn(
@@ -39,13 +40,13 @@ export function BranchChip() {
             </span>
             <ChevronDown className="size-3 shrink-0 text-faint" />
           </button>
-        </DropdownMenuTrigger>
+        </PopoverTrigger>
       </Hint>
       {open ? (
         <Suspense fallback={null}>
           <SwitchBranchDropdown open={open} onClose={() => setOpen(false)} />
         </Suspense>
       ) : null}
-    </DropdownMenu>
+    </Popover>
   );
 }

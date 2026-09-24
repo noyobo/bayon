@@ -2,14 +2,24 @@
  * Hover / keyboard / press plate for popup menus (context, dropdown, select).
  * Wash is --menu-item-bg-hover. Ink is --menu-item-fg-hover.
  */
+/** Radix menus use data-highlighted. cmdk options use data-selected. Same wash. */
 export const menuItemHighlightClass = [
   'hover:bg-menu-item hover:text-menu-item-fg',
   'focus:bg-menu-item focus:text-menu-item-fg',
   'data-[highlighted]:bg-menu-item data-[highlighted]:text-menu-item-fg',
+  'data-[selected=true]:bg-menu-item data-[selected=true]:text-menu-item-fg',
   'data-[state=open]:bg-menu-item data-[state=open]:text-menu-item-fg',
   'active:bg-menu-item active:text-menu-item-fg',
-  'focus:[&_svg]:text-menu-item-fg data-[highlighted]:[&_svg]:text-menu-item-fg data-[state=open]:[&_svg]:text-menu-item-fg',
-  'focus:[&_span]:text-menu-item-fg data-[highlighted]:[&_span]:text-menu-item-fg data-[state=open]:[&_span]:text-menu-item-fg',
+  'hover:[&_svg]:text-menu-item-fg focus:[&_svg]:text-menu-item-fg data-[highlighted]:[&_svg]:text-menu-item-fg data-[selected=true]:[&_svg]:text-menu-item-fg data-[state=open]:[&_svg]:text-menu-item-fg',
+  'hover:[&_span]:text-menu-item-fg focus:[&_span]:text-menu-item-fg data-[highlighted]:[&_span]:text-menu-item-fg data-[selected=true]:[&_span]:text-menu-item-fg data-[state=open]:[&_span]:text-menu-item-fg',
+].join(' ');
+
+/** Row rhythm from menu.css. Gap, pad, type, ink, and the highlight wash. */
+export const menuItemClass = [
+  'relative flex cursor-pointer select-none items-center gap-[var(--menu-item-gap)] rounded-menu-item px-[var(--menu-item-pad-x)] py-[var(--menu-item-pad-y)] text-[length:var(--menu-font)] text-[hsl(var(--menu-item-fg))] outline-none transition-colors',
+  // cmdk writes data-disabled="false" on every row. [data-disabled] matches that and drops the click.
+  'aria-[disabled=true]:pointer-events-none aria-[disabled=true]:opacity-disabled [&_svg]:size-4 [&_svg]:text-muted',
+  menuItemHighlightClass,
 ].join(' ');
 
 /** Opaque popup plate. Context menus replace this with the glass plate. */

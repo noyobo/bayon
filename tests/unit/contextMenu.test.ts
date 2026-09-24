@@ -26,6 +26,12 @@ describe('Context menus share compact chrome', () => {
     expect(read(ds, 'components/Select.tsx')).toContain('menuItemHighlightClass');
     expect(read(ds, 'components/menuChrome.ts')).toContain('bg-menu-item');
     expect(read(ds, 'components/menuChrome.ts')).toContain('text-menu-item-fg');
+    expect(read(ds, 'components/menuChrome.ts')).toContain(
+      'aria-[disabled=true]:pointer-events-none',
+    );
+    expect(read(ds, 'components/menuChrome.ts')).not.toContain(
+      'data-[disabled]:pointer-events-none',
+    );
     expect(read(ds, 'tokens/menu.css')).toContain('--menu-item-bg-hover:');
     expect(read(ds, 'tokens/menu.css')).toContain('--menu-radius:');
     expect(read(ds, 'tokens/menu.css')).not.toContain('--menu-highlight');

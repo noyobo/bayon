@@ -103,6 +103,7 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 | [research/webstorm-diff.md](./research/webstorm-diff.md) | Research | Developers / AI | Medium |
 | [research/swift-native-cost.md](./research/swift-native-cost.md) | Research | Developers / AI | Medium |
 | [notes/file-dock-interaction.md](./notes/file-dock-interaction.md) | Reference | Developers / AI | Medium |
+| [notes/branch-menu-keyboard.md](./notes/branch-menu-keyboard.md) | Note | Developers / AI | Medium |
 | [react/](./react/README.md) | Reference | AI / Developers | ⭐⭐ High (when touching 19.x APIs) |
 | [../README.md](../README.md) | Overview | All | ⭐ Medium |
 | [../TESTING_STRATEGY.md](../TESTING_STRATEGY.md) | Overview | Developers | Medium |
