@@ -152,6 +152,8 @@ describe('Working Copy — group by change', () => {
     expect(wc).toContain('openConflict(file.path)');
     expect(wc).toContain('openConflict(entry.path)');
     expect(wc).toContain('kind="conflicted"');
+    expect(wc).toContain('aria-label={`Resolve ${file.path} before including it`}');
+    expect(wc).toContain('checked={false}');
     expect(wc).toContain('<FileTree');
   });
 });

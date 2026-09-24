@@ -986,9 +986,9 @@ export function WorkingCopyPanel() {
     return conflictedPaths.has(file.path) ? (
       <FileListRow
         key={file.path}
-        as="button"
         path={file.path}
         kind="conflicted"
+        role="button"
         data-selected-file-row={selected || undefined}
         className={cn(
           'group w-full text-left',
@@ -996,6 +996,15 @@ export function WorkingCopyPanel() {
         )}
         style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
         onClick={() => openConflict(file.path)}
+        leading={
+          <Hint label="Resolve the conflict before including this file" side="right">
+            <Checkbox
+              checked={false}
+              disabled
+              aria-label={`Resolve ${file.path} before including it`}
+            />
+          </Hint>
+        }
         action={<span className={fileRowActionClass}>Resolve</span>}
         actionHint={
           <span className="flex flex-col gap-0.5">
