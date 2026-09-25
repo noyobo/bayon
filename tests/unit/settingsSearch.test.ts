@@ -6,6 +6,7 @@ import {
   firstSettingsHit,
   highlightSettingsQuery,
   SETTING_SEARCH_ITEMS,
+  SETTINGS_SHORTCUTS,
   type SettingsSectionMeta,
 } from '../../apps/desktop/src/features/settings/settingsSearch';
 
@@ -32,6 +33,15 @@ const SECTIONS: SettingsSectionMeta[] = [
   { id: 'ai', label: 'AI Assistant', description: 'Provider, connection and message style' },
   { id: 'shortcuts', label: 'Shortcuts', description: 'Keyboard reference' },
 ];
+
+describe('settings shortcuts', () => {
+  it('matches the keys the repository page binds', () => {
+    const rows = new Map(SETTINGS_SHORTCUTS);
+    expect(rows.get('Command palette')).toEqual(['mod', 'K']);
+    expect(rows.get('Push')).toEqual(['mod', 'P']);
+    expect([...rows.keys()].some((label) => label.includes('back to the graph'))).toBe(false);
+  });
+});
 
 describe('settings search', () => {
   it('shows everything when the query is empty', () => {

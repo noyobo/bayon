@@ -256,7 +256,7 @@ export function RepositoryPage() {
     if (!repo) return;
     await refresh();
     await reload(repo.path);
-    useGraph.getState().selectHome();
+    useGraph.getState().keepSelection();
   };
 
   useShortcuts([

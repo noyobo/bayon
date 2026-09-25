@@ -1247,6 +1247,12 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     unstaged: 'modified',
   },
   {
+    path: 'assets/mark.png',
+    origPath: null,
+    staged: 'new',
+    unstaged: null,
+  },
+  {
     path: 'vendor/tool.bin',
     origPath: null,
     staged: null,
@@ -2092,6 +2098,8 @@ export function demoStashFiles(index: number): CommitFileInfo[] {
 
 /** 64×48 solid PNGs — image Diff should show a visible before/after, not a 1×1 speck. */
 export const DEMO_IMAGE_PATH = 'assets/logo.png';
+/** Added image: one side only, so the diff must not caption it After. */
+export const DEMO_ADDED_IMAGE_PATH = 'assets/mark.png';
 const DEMO_PNG_BEFORE =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAQ0lEQVR42u3PQQkAAAgEsMtlAoMbzAp+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQErhaQ60jiXrKPLQAAAABJRU5ErkJggg==';
 const DEMO_PNG_AFTER =
@@ -2110,6 +2118,14 @@ export const demoImageDiff: FileDiff = {
   oldBytes: 126,
   newBytes: 126,
   hunks: [],
+};
+
+export const demoAddedImageDiff: FileDiff = {
+  ...demoImageDiff,
+  path: DEMO_ADDED_IMAGE_PATH,
+  status: 'new',
+  oldImage: null,
+  oldBytes: null,
 };
 
 /** Opaque binary — Diff shows the binary placeholder, not hunks. */
@@ -2990,6 +3006,7 @@ export function demoFileDiffFor(
   if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(world, staged);
   if (path === DEMO_SHORT_PATH) return demoShortFileDiff(world, staged);
   if (path === DEMO_IMAGE_PATH) return demoImageDiff;
+  if (path === DEMO_ADDED_IMAGE_PATH) return demoAddedImageDiff;
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
   if (path === DEMO_RENAME_PATH) {
     return demoStatusDiff(

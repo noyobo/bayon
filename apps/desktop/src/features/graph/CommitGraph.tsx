@@ -84,7 +84,7 @@ import { fileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
 import { whenIdle } from '@/shared/idle';
 import { copyToClipboard } from '@/shared/opFeedback';
-import { toastOutcome } from '@/shared/toastOutcome';
+import { graphActionAnnounces, toastOutcome } from '@/shared/toastOutcome';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { modKey } from '@/shared/utils';
 import {
@@ -127,6 +127,11 @@ interface RefMenuState {
 }
 
 const stashIndexOf = (ref: RefInfo) => Number(/\{(\d+)\}/.exec(ref.name)?.[1] ?? 0);
+
+/** Void git commands resolve to `undefined`. Graph actions need an outcome to toast. */
+function settled(op: () => Promise<unknown>): Promise<{ status: 'ok' }> {
+  return op().then(() => ({ status: 'ok' }));
+}
 
 const PREVIEW_COLUMNS = {
   author: false,
@@ -714,7 +719,7 @@ export function CommitGraph() {
     }
     try {
       const result = (await op()) as { status?: string; message?: string } | false | undefined;
-      if (result === false) return;
+      if (!graphActionAnnounces(result)) return;
       toastOutcome(result, `${label} done`);
     } catch (error) {
       toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
@@ -852,7 +857,9 @@ export function CommitGraph() {
           return;
         }
       }
-      await act(`Reset ${name} to ${ref.shorthand}`, () => ipc.reset(path, commit.oid, 'hard'));
+      await act(`Reset ${name} to ${ref.shorthand}`, () =>
+        settled(() => ipc.reset(path, commit.oid, 'hard')),
+      );
     });
   };
 
@@ -1387,14 +1394,18 @@ export function CommitGraph() {
             <>
               <DropdownMenuItem
                 onClick={() =>
-                  void act('Apply stash', () => ipc.stashApply(path, stashIndexOf(refMenu.ref)))
+                  void act('Apply stash', () =>
+                    settled(() => ipc.stashApply(path, stashIndexOf(refMenu.ref))),
+                  )
                 }
               >
                 <Archive /> Apply stash (keep it)
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() =>
-                  void act('Pop stash', () => ipc.stashPop(path, stashIndexOf(refMenu.ref)))
+                  void act('Pop stash', () =>
+                    settled(() => ipc.stashPop(path, stashIndexOf(refMenu.ref))),
+                  )
                 }
               >
                 <ArchiveRestore /> Pop stash
@@ -1410,7 +1421,10 @@ export function CommitGraph() {
                     confirmLabel: 'Drop stash',
                     destructive: true,
                   }).then((ok) => {
-                    if (ok) void act('Drop stash', () => ipc.stashDrop(path, stashIndexOf(ref)));
+                    if (ok)
+                      void act('Drop stash', () =>
+                        settled(() => ipc.stashDrop(path, stashIndexOf(ref))),
+                      );
                   });
                 }}
               >
@@ -1512,7 +1526,7 @@ export function CommitGraph() {
           <DropdownMenuItem
             onClick={() =>
               void act(`Checkout ${menu.commit.shortOid}`, () =>
-                ipc.checkoutDetached(path, menu.commit.oid),
+                settled(() => ipc.checkoutDetached(path, menu.commit.oid)),
               )
             }
           >
@@ -1608,7 +1622,7 @@ export function CommitGraph() {
           <DropdownMenuItem
             onClick={() =>
               void act(`Soft reset to ${menu.commit.shortOid}`, () =>
-                ipc.reset(path, menu.commit.oid, 'soft'),
+                settled(() => ipc.reset(path, menu.commit.oid, 'soft')),
               )
             }
           >
@@ -1617,7 +1631,7 @@ export function CommitGraph() {
           <DropdownMenuItem
             onClick={() =>
               void act(`Mixed reset to ${menu.commit.shortOid}`, () =>
-                ipc.reset(path, menu.commit.oid, 'mixed'),
+                settled(() => ipc.reset(path, menu.commit.oid, 'mixed')),
               )
             }
           >
@@ -1635,7 +1649,7 @@ export function CommitGraph() {
               }).then((ok) => {
                 if (ok)
                   void act(`Hard reset to ${menu.commit.shortOid}`, () =>
-                    ipc.reset(path, menu.commit.oid, 'hard'),
+                    settled(() => ipc.reset(path, menu.commit.oid, 'hard')),
                   );
               });
             }}

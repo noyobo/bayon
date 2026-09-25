@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { toastCopyText } from '../../apps/desktop/src/shared/toastCopy';
+import { graphActionAnnounces } from '../../apps/desktop/src/shared/toastOutcome';
 
 describe('toastCopyText', () => {
   it('joins string title and description', () => {
@@ -14,6 +15,18 @@ describe('toastCopyText', () => {
     expect(toastCopyText('only title')).toBe('only title');
     expect(toastCopyText('keep', { not: 'text' })).toBe('keep');
     expect(toastCopyText({ jsx: true }, 'desc')).toBe('desc');
+  });
+});
+
+describe('graphActionAnnounces', () => {
+  it('stays quiet for cancel and a skipped network op', () => {
+    expect(graphActionAnnounces(false)).toBe(false);
+    expect(graphActionAnnounces(undefined)).toBe(false);
+  });
+
+  it('announces a finished outcome, including conflicts', () => {
+    expect(graphActionAnnounces({ status: 'ok' })).toBe(true);
+    expect(graphActionAnnounces({ status: 'conflicts', message: 'Resolve conflicts' })).toBe(true);
   });
 });
 

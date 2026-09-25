@@ -13,16 +13,16 @@ export type SettingsSectionMeta = {
 };
 
 export const SETTINGS_SHORTCUTS: Array<[string, string[]]> = [
-  ['Command palette', ['mod', 'K / P']],
+  ['Command palette', ['mod', 'K']],
   ['Switch repository tab', ['mod', '1–9']],
   ['Toggle terminal', ['Ctrl', '`']],
   ['Switch branch', ['mod', 'B']],
   ['Refresh repository', ['mod', 'R']],
+  ['Push', ['mod', 'P']],
   ['Settings', ['mod', ',']],
   ['Commit selected changes', ['mod', '⏎']],
   ['Previous / next commit', ['↑ / ↓']],
   ['First / last commit', ['Home / End']],
-  ['Open the commit\u2019s files / back to the graph', ['→ / ←']],
   ['Previous / next file (file list)', ['↑ / ↓']],
   ['Search commits / find in diff', ['mod', 'F']],
   ['Previous match (find in diff)', ['⇧', '⏎']],

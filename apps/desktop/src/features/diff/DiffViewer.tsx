@@ -415,6 +415,8 @@ function WrappedSplitHunk({
 
 function ImageDiff({ diff }: { diff: FileDiff }) {
   const mime = diff.path.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
+  // Before/After is a comparison. An added or deleted image has only one side.
+  const compare = Boolean(diff.oldImage && diff.newImage);
   if (!diff.oldImage && !diff.newImage) {
     return (
       <PaneEmpty
@@ -430,20 +432,20 @@ function ImageDiff({ diff }: { diff: FileDiff }) {
         <figure className="flex-1 rounded-shape-lg border border-danger-40 bg-surface p-3 text-center">
           <img
             src={`data:${mime};base64,${diff.oldImage}`}
-            alt="Previous version"
+            alt={compare ? 'Previous version' : diff.path}
             className="mx-auto max-h-72 max-w-full"
           />
-          <figcaption className="mt-2 text-xs text-danger">Before</figcaption>
+          {compare && <figcaption className="mt-2 text-xs text-danger">Before</figcaption>}
         </figure>
       )}
       {diff.newImage && (
         <figure className="flex-1 rounded-shape-lg border border-success-40 bg-surface p-3 text-center">
           <img
             src={`data:${mime};base64,${diff.newImage}`}
-            alt="New version"
+            alt={compare ? 'New version' : diff.path}
             className="mx-auto max-h-72 max-w-full"
           />
-          <figcaption className="mt-2 text-xs text-success">After</figcaption>
+          {compare && <figcaption className="mt-2 text-xs text-success">After</figcaption>}
         </figure>
       )}
     </div>

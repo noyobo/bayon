@@ -81,6 +81,25 @@ export function trailInspector(
   }, mode);
 }
 
+/**
+ * Refresh keeps the commit on screen. A missing oid lands on HEAD — row 0 can
+ * belong to another ref when this branch is behind.
+ */
+export function selectionAfterRefresh(
+  commits: readonly Pick<CommitInfo, 'oid' | 'isHead'>[],
+  selectedOid: string | null,
+  stashOids: readonly string[] = [],
+): { oid: string | null; scrollIndex: number | null } {
+  if (selectedOid === null) return { oid: null, scrollIndex: null };
+  if (commits.some((commit) => commit.oid === selectedOid) || stashOids.includes(selectedOid)) {
+    return { oid: selectedOid, scrollIndex: null };
+  }
+  const headIndex = commits.findIndex((commit) => commit.isHead);
+  const index = headIndex >= 0 ? headIndex : 0;
+  const oid = commits[index]?.oid ?? null;
+  return { oid, scrollIndex: oid === null ? null : index };
+}
+
 type SelectionGet = () => {
   commits: CommitInfo[];
   rows: readonly GraphRow[];
@@ -131,6 +150,16 @@ export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
     selectHome: () => {
       select(get().commits[0]?.oid ?? null);
       set({ pendingScrollIndex: 0 });
+    },
+    keepSelection: () => {
+      const next = selectionAfterRefresh(
+        get().commits,
+        get().selectedOid,
+        useRepo.getState().stashes.map((stash) => stash.oid),
+      );
+      if (next.oid === get().selectedOid) return;
+      select(next.oid);
+      if (next.scrollIndex !== null) set({ pendingScrollIndex: next.scrollIndex });
     },
     flushInspector: () => {
       trailInspector(get, set, get().selectedOid, 'now');

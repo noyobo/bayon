@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
+  DEMO_ADDED_IMAGE_PATH,
   DEMO_ARCHITECTURE_PATH,
   DEMO_BINARY_PATH,
   DEMO_CMAKE_LISTS_PATH,
@@ -102,6 +105,18 @@ describe('demo fixture coverage', () => {
     expect(demoFileDiffFor(DEMO_IMAGE_PATH).isImage).toBe(true);
     expect(demoFileDiffFor(DEMO_IMAGE_PATH).oldImage).not.toBe(
       demoFileDiffFor(DEMO_IMAGE_PATH).newImage,
+    );
+    const added = demoFileDiffFor(DEMO_ADDED_IMAGE_PATH);
+    expect(added.status).toBe('new');
+    expect(added.oldImage).toBeNull();
+    expect(added.newImage).toBeTruthy();
+    const imageDiff = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
+      'utf8',
+    );
+    expect(imageDiff).toContain('const compare = Boolean(diff.oldImage && diff.newImage)');
+    expect(imageDiff).toContain(
+      '{compare && <figcaption className="mt-2 text-xs text-success">After</figcaption>}',
     );
     expect(demoFileDiffFor(DEMO_BINARY_PATH).isBinary).toBe(true);
     expect(

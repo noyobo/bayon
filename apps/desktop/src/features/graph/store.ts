@@ -74,6 +74,8 @@ interface GraphState {
   ) => void;
   /** Tip of the list: WIP when dirty, otherwise the first commit. Scrolls to top. */
   selectHome: () => void;
+  /** Keep the current commit after a refresh. A missing oid lands on HEAD. */
+  keepSelection: () => void;
   flushInspector: () => void;
   toggleSelect: (oid: string) => void;
   rangeSelect: (oid: string) => void;
@@ -390,6 +392,7 @@ export const useGraph = create<GraphState>((set, get) => {
     setSelection: follow.setSelection,
     select: follow.select,
     selectHome: follow.selectHome,
+    keepSelection: follow.keepSelection,
     flushInspector: follow.flushInspector,
     toggleSelect: follow.toggleSelect,
     rangeSelect: follow.rangeSelect,
