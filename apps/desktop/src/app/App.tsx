@@ -13,7 +13,7 @@ import { useNav } from '@/app/nav';
 import { resolveStartupOpen } from '@/app/startupOpen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FocusRingOverlay } from '@/components/FocusRingOverlay';
-import { type CliRequest, ipc, listen, showMainWindow } from '@/core/ipc';
+import { type CliRequest, ipc, isTauri, listen, showMainWindow } from '@/core/ipc';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
@@ -23,6 +23,7 @@ import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { flushBootLayout } from './bootLayout';
 import { logFirstPaint, rememberWindowChrome, syncWindowChrome } from './bootTheme';
+import { releaseToSystemTheme } from './systemScheme';
 
 const AppOverlays = lazy(() => import('./overlays').then((m) => ({ default: m.AppOverlays })));
 const WelcomePage = lazy(() =>
@@ -233,20 +234,68 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const syncTheme = () => {
-      const target = followSystem ? themeForSystem(theme, themePairId, mediaQuery.matches) : theme;
+    let cancelled = false;
+    const stillFollowing = () => !cancelled && useSettings.getState().followSystem;
+
+    const paint = (target: typeof theme, prefersDark?: boolean) => {
       applyTheme(document.documentElement, target);
       void syncWindowChrome(target);
       // Follow system stores both pair canvases so the next cold start matches the
       // OS now, not the side that happened to be open at quit.
-      rememberWindowChrome(target);
-      if (followSystem && target !== theme) useSettings.setState({ theme: target });
+      rememberWindowChrome(target, prefersDark);
     };
-    syncTheme();
-    if (!followSystem) return;
-    mediaQuery.addEventListener('change', syncTheme);
-    return () => mediaQuery.removeEventListener('change', syncTheme);
+
+    const syncTheme = async () => {
+      const state = useSettings.getState();
+      if (!state.followSystem) {
+        paint(state.theme);
+        return;
+      }
+      // matchMedia still reports the pinned window theme. Release it, then read
+      // the native theme. If the user locks a side while that read is in flight,
+      // pin again after the release resolves so the lock wins.
+      const prefersDark = await releaseToSystemTheme(stillFollowing);
+      if (!useSettings.getState().followSystem) {
+        paint(useSettings.getState().theme);
+        return;
+      }
+      if (cancelled || prefersDark === null) return;
+      const latest = useSettings.getState();
+      const target = themeForSystem(latest.theme, latest.themePairId, prefersDark);
+      paint(target, prefersDark);
+      if (target !== latest.theme) useSettings.setState({ theme: target });
+    };
+
+    void syncTheme();
+    if (!followSystem) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const onMedia = () => {
+      void syncTheme();
+    };
+    mediaQuery.addEventListener('change', onMedia);
+
+    let unlisten: (() => void) | undefined;
+    if (isTauri()) {
+      void import('@tauri-apps/api/window').then(async ({ getCurrentWindow }) => {
+        if (cancelled) return;
+        const stop = await getCurrentWindow().onThemeChanged(() => {
+          void syncTheme();
+        });
+        if (cancelled) stop();
+        else unlisten = stop;
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      mediaQuery.removeEventListener('change', onMedia);
+      unlisten?.();
+    };
   }, [followSystem, theme, themePairId]);
 
   // Flush island geometry when the window hides (macOS close) or the page unloads.

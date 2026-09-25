@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bootCanvas, bootIsland, bootScheme } from '../../apps/desktop/src/app/bootTheme';
+import { prefersDarkForTheme } from '../../apps/desktop/src/app/systemScheme';
 
 const pair = {
   background: '#111111',
@@ -67,13 +68,29 @@ describe('bootScheme', () => {
   });
 });
 
+describe('prefersDarkForTheme', () => {
+  it('uses the native window theme when matchMedia still reports the pin', () => {
+    expect(prefersDarkForTheme('dark', false)).toBe(true);
+    expect(prefersDarkForTheme('light', true)).toBe(false);
+  });
+
+  it('uses the media query when the window has no theme', () => {
+    expect(prefersDarkForTheme(null, true)).toBe(true);
+    expect(prefersDarkForTheme(null, false)).toBe(false);
+  });
+});
+
 describe('setFollowSystem', () => {
-  it('resolves the OS pair in the same store update', () => {
+  it('does not choose the pair from the pinned media query', () => {
     const store = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/features/settings/store.ts'),
       'utf8',
     );
-    expect(store).toContain('themeForSystem(theme, themePairId, prefersDark)');
+    expect(store).not.toContain('prefers-color-scheme: dark');
+    const app = readFileSync(join(import.meta.dir, '../../apps/desktop/src/app/App.tsx'), 'utf8');
+    expect(app).toContain('releaseToSystemTheme');
+    expect(app).toContain('themeForSystem(latest.theme, latest.themePairId, prefersDark)');
+    expect(app).not.toContain('mediaQuery.matches');
   });
 
   it('unlocks the native window theme while following the OS', () => {

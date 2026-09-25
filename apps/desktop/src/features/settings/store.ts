@@ -22,7 +22,6 @@ import {
   THEME_PAIRS,
   type Theme,
   themeBase,
-  themeForSystem,
 } from '@bayon/design-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -354,30 +353,15 @@ export const useSettings = create<SettingsState>()(
         const pair = THEME_PAIRS.find((p) => p.id === pairId);
         if (!pair) return;
         const { theme, followSystem } = get();
+        // Live side is applied once the window pin is cleared.
         if (followSystem) {
-          const prefersDark =
-            typeof window !== 'undefined' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-          set({
-            themePairId: pairId,
-            theme: prefersDark ? pair.dark : pair.light,
-          });
+          set({ themePairId: pairId });
           return;
         }
         const next = themeBase(theme) === 'light' ? pair.light : pair.dark;
         set({ theme: next, themePairId: pairId });
       },
-      setFollowSystem: (followSystem) => {
-        if (!followSystem) {
-          set({ followSystem: false });
-          return;
-        }
-        const { theme, themePairId } = get();
-        const prefersDark =
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches;
-        set({ followSystem: true, theme: themeForSystem(theme, themePairId, prefersDark) });
-      },
+      setFollowSystem: (followSystem) => set({ followSystem }),
       setAccent: (accent) => {
         const id = normalizeAccent(accent);
         if (id === 'custom' && !get().customAccent) return;

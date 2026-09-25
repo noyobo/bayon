@@ -121,6 +121,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Follow system applies the OS appearance immediately.** Checking Follow system while a light or dark theme was locked used the webview's pinned color scheme, so the palette stayed on that side until the OS appearance changed again. The window theme is cleared first, then the current pair switches to the live OS side.
+
 - **Discarding several files plays the trash sound once.** A folder discard, Discard all, and a multi-file discard used to move each path to the Trash on its own, so macOS played the Finder sound once per file. Each of those operations now trashes its paths in one call and plays the delete sound once (#157).
 
 - **Dialogs open in the center.** Tailwind 4's `translate` utilities no longer share a property with the entrance keyframe, so Settings and other dialogs no longer appear at the top-left and then jump.

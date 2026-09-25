@@ -119,7 +119,7 @@ export function bootScheme(chrome: BootChrome, prefersDark: boolean): 'dark' | '
  * Hand the next cold start the canvas it paints before any JS runs. Follow system
  * stores both pair sides so a later launch can match the OS, not the side at quit.
  */
-export function rememberWindowChrome(theme: Theme): void {
+export function rememberWindowChrome(theme: Theme, prefersDark?: boolean): void {
   const settings = readPersistedSettings();
   const followSystem = settings.followSystem ?? true;
   const anchor = settings.theme ?? theme;
@@ -133,9 +133,9 @@ export function rememberWindowChrome(theme: Theme): void {
   const locked = canvasHex(theme);
   const lockedIsland = islandHex(theme);
   const scheme = schemeOf(theme);
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const liveDark = prefersDark ?? window.matchMedia('(prefers-color-scheme: dark)').matches;
   const background =
-    bootCanvas({ background: locked, followSystem, light, dark }, prefersDark) ?? locked;
+    bootCanvas({ background: locked, followSystem, light, dark }, liveDark) ?? locked;
   const island =
     bootIsland(
       {
@@ -147,9 +147,9 @@ export function rememberWindowChrome(theme: Theme): void {
         light,
         dark,
       },
-      prefersDark,
+      liveDark,
     ) ?? lockedIsland;
-  const liveScheme = bootScheme({ followSystem, scheme }, prefersDark);
+  const liveScheme = bootScheme({ followSystem, scheme }, liveDark);
   try {
     localStorage.setItem(
       CHROME_KEY,
