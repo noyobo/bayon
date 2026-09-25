@@ -30,6 +30,19 @@ describe('workspace focus ownership', () => {
     expect(terminal).toContain('useAppUncontrolledFocus');
   });
 
+  it('keeps graph scope arrows on the filter field', () => {
+    const graph = read('apps/desktop/src/features/graph/CommitGraph.tsx');
+    const keys = sliceBetween(graph, 'const onGraphMenuKeyDown', 'const graphMenuRowProps');
+
+    expect(keys).toContain("event.key === 'ArrowDown'");
+    expect(keys).not.toContain('.focus()');
+    expect(graph).toContain('branchFilterRef.current?.focus()');
+    expect(graph).toContain('role="combobox"');
+    expect(graph).toContain('aria-controls="graph-scope-list"');
+    expect(graph).toContain('id="graph-scope-list"');
+    expect(graph).toContain('className="contents"');
+  });
+
   it('keeps virtual list arrows local and removes cross-panel handoff', () => {
     const graph = read('apps/desktop/src/features/graph/CommitGraph.tsx');
     const working = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
