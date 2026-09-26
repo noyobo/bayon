@@ -9,7 +9,11 @@ type ArrowGroupOptions = {
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-/** Left/right (or up/down) between the controls in this strip. Not Tabster — that library stays off the boot chunk. */
+/**
+ * Arrow keys move between controls in this strip.
+ * Tab still visits each control in DOM order — do not collapse the strip to one stop.
+ * Not Tabster — that library stays off the boot chunk.
+ */
 export function useArrowFocusGroup(options: ArrowGroupOptions = {}) {
   const horizontal = options.axis !== 'vertical';
   const circular = options.circular !== false;

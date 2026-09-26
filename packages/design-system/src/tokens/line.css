@@ -9,9 +9,14 @@
   --line-subtle: 219 24% 17%;
   --focus-ring: hsl(var(--accent) / 0.6);
   --focus-ring-soft: hsl(var(--accent) / 0.4);
+  /* Neutral ring for accent and danger fills. Same gray on every theme hue. */
+  --ring: hsl(0 0% 78%);
+  /* Default ring on any control. Filled controls override this with --ring. */
+  --control-focus-ring: var(--focus-ring);
 }
 
 .light {
   --line: 218 18% 86%;
   --line-subtle: 219 20% 91%;
+  --ring: hsl(0 0% 28%);
 }

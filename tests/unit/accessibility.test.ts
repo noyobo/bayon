@@ -23,13 +23,18 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Verify FileRow has role="button"
     expect(content).toContain('role="button"');
 
-    // The list is one focus target. Rows are not tab stops — WKWebView
-    // focus-scrolls a tabindex row by a subpixel.
+    // The list shell is not a tab stop. Row checkboxes are. A silent shell
+    // in front of them is an empty beat (WKWebView also focus-scrolls a
+    // tabindex row by a subpixel).
     expect(content).toContain('aria-label="Changed files"');
-    expect(content).toContain('tabIndex={0}');
-    expect(content).toContain('data-focus-ring');
+    const filesShell = content.slice(
+      content.indexOf('aria-label="Changed files"') - 80,
+      content.indexOf('aria-label="Changed files"'),
+    );
+    expect(filesShell).toContain('tabIndex={-1}');
+    expect(content).not.toContain('data-focus-ring');
     expect(content).toContain(
-      'onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}',
+      'onPointerDown={() => listTabRef.current?.focus({ preventScroll: true })}',
     );
     expect(content).not.toContain('tabIndex={0}\n      aria-label={file.path}');
 
@@ -496,7 +501,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(graph).not.toContain(
       'if (ui.fileView || ui.centerEditor || ui.paletteOpen || ui.dialog || ui.conflictFile) return;',
     );
-    expect(graph).toContain('data-focus-ring');
+    expect(graph).not.toContain('data-focus-ring');
     expect(graph).not.toContain('peer-focus-visible');
     expect(graph).not.toContain("combo: 'arrowdown'");
     expect(graph).not.toContain("combo: 'arrowup'");
@@ -565,7 +570,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).toContain('<PaneHeader');
     expect(src).toContain('<FileStatusGroups');
     expect(src).toContain('headerClassName="top-0"');
-    expect(src).toContain('data-focus-ring');
+    expect(src).not.toContain('data-focus-ring');
     expect(src).toContain('focus-visible:ring-focus-ring');
     expect(src).not.toContain('peer-focus-visible');
     expect(src).not.toContain('Show full message');
@@ -600,7 +605,8 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       'utf8',
     );
     expect(working).toContain('StickyListHeader');
-    expect(working).toContain('stickyListScrollPt(grouped)');
+    expect(working).toContain('headerClassName="top-0"');
+    expect(working).not.toContain('stickyListScrollPt(grouped)');
     expect(working).toContain('Changes {countLabel(changedFiles.length, files.length)}');
     expect(working).not.toContain('Staged {countLabel');
   });

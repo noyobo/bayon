@@ -41,28 +41,28 @@ export const choiceCardClass = 'h-auto justify-start whitespace-normal p-3 text-
  * destructive path (e.g. “also delete remote”) beside a solid danger confirm.
  */
 const buttonVariants = cva(
-  'inline-flex select-none items-center justify-center gap-[var(--button-gap)] whitespace-nowrap rounded-button text-[length:var(--button-font)] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-disabled [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex select-none items-center justify-center gap-[var(--button-gap)] whitespace-nowrap rounded-button text-[length:var(--button-font)] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-(--control-focus-ring) disabled:pointer-events-none disabled:opacity-disabled [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         // primary
         default:
-          'border-0 bg-button-primary text-button-primary-fg shadow-raised hover:bg-button-primary-hover active:bg-button-primary-hover disabled:bg-button-primary',
+          '[--control-focus-ring:var(--ring)] border-0 bg-button-primary text-button-primary-fg shadow-raised hover:bg-button-primary-hover active:bg-button-primary-hover disabled:bg-button-primary',
         primary:
-          'border-0 bg-button-primary text-button-primary-fg shadow-raised hover:bg-button-primary-hover active:bg-button-primary-hover disabled:bg-button-primary',
+          '[--control-focus-ring:var(--ring)] border-0 bg-button-primary text-button-primary-fg shadow-raised hover:bg-button-primary-hover active:bg-button-primary-hover disabled:bg-button-primary',
         // secondary (辅)
         secondary:
-          'border-button border-button-secondary-border bg-button-secondary text-button-secondary-fg hover:border-[hsl(var(--button-secondary-border-hover))] hover:bg-button-secondary-hover active:bg-button-secondary-hover disabled:bg-button-secondary',
-        // tertiary (次)
+          'border-button border-button-secondary-border bg-button-secondary text-button-secondary-fg hover:border-[hsl(var(--button-secondary-border-hover))] hover:bg-button-secondary-hover active:bg-button-secondary-hover disabled:bg-button-secondary focus-visible:ring-inset',
+        // tertiary (次). Inset: these sit flush in toolbars and islands.
         ghost:
-          'border-0 text-button-ghost hover:bg-button-ghost-hover hover:text-button-ghost-fg-hover active:bg-button-ghost-active disabled:bg-transparent',
+          'border-0 text-button-ghost hover:bg-button-ghost-hover hover:text-button-ghost-fg-hover active:bg-button-ghost-active disabled:bg-transparent focus-visible:ring-inset',
         tertiary:
-          'border-0 text-button-ghost hover:bg-button-ghost-hover hover:text-button-ghost-fg-hover active:bg-button-ghost-active disabled:bg-transparent',
+          'border-0 text-button-ghost hover:bg-button-ghost-hover hover:text-button-ghost-fg-hover active:bg-button-ghost-active disabled:bg-transparent focus-visible:ring-inset',
         // destructive
         danger:
-          'border-0 bg-button-danger text-button-danger-fg hover:bg-button-danger-hover active:bg-button-danger-hover disabled:bg-button-danger',
+          '[--control-focus-ring:var(--ring)] border-0 bg-button-danger text-button-danger-fg hover:bg-button-danger-hover active:bg-button-danger-hover disabled:bg-button-danger',
         destructive:
-          'border-0 bg-button-danger text-button-danger-fg hover:bg-button-danger-hover active:bg-button-danger-hover disabled:bg-button-danger',
+          '[--control-focus-ring:var(--ring)] border-0 bg-button-danger text-button-danger-fg hover:bg-button-danger-hover active:bg-button-danger-hover disabled:bg-button-danger',
       },
       size: {
         default: 'h-[var(--button-height)] px-[var(--button-pad-x)]',

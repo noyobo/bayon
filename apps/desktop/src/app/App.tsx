@@ -12,7 +12,6 @@ import { Toaster, toast } from 'sonner';
 import { useNav } from '@/app/nav';
 import { resolveStartupOpen } from '@/app/startupOpen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { FocusRingOverlay } from '@/components/FocusRingOverlay';
 import { type CliRequest, ipc, isTauri, listen, showMainWindow } from '@/core/ipc';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { useRepo } from '@/features/repository/store';
@@ -144,7 +143,6 @@ function AppChrome({ children }: { children: ReactNode }) {
       <div className="h-full">
         <ErrorBoundary>{children}</ErrorBoundary>
       </div>
-      <FocusRingOverlay />
       {afterPaint ? (
         <Suspense fallback={null}>
           <AppOverlays />

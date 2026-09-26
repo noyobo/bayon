@@ -24,6 +24,11 @@ describe('ToggleButton', () => {
       'utf8',
     );
 
+    const menu = readFileSync(
+      join(root, 'apps/desktop/src/features/graph/GraphScopeMenu.tsx'),
+      'utf8',
+    );
+
     expect(button).toContain('export const ToggleButton');
     expect(button).toContain(
       "iconToggleOnClass =\n  'bg-button-toggle-checked text-button-toggle hover:text-button-toggle'",
@@ -42,21 +47,20 @@ describe('ToggleButton', () => {
     expect(graph).toContain('ToggleButton');
     expect(graph).toContain('pressed={reorderMode}');
     expect(graph).toContain('aria-label="Graph actions"');
-    expect(graph).toContain('Incoming changes');
-    expect(graph).toContain('Upstream and base commits. Off walks only the checked-out branch.');
-    expect(graph).toContain('Checked-out branch. Incoming changes adds the upstream and the base.');
-    expect(graph).toContain('Every branch, tag, and stash.');
-    expect(graph).toContain('Graph scope');
-    expect(graph).toContain("event.key === 'ArrowDown'");
-    expect(graph).toContain("event.key === ' '");
-    expect(graph).toContain('data-highlighted');
     expect(graph).toContain('align="start"');
     expect(graph).toContain('side="bottom"');
-    expect(graph).toContain('max-h-72');
-    expect(graph).toContain('All branches');
-    expect(graph).toContain('Scroll to HEAD');
-    expect(graph).not.toContain('Scroll to selection');
-    expect(graph).toContain('onClick={refreshGraph}');
-    expect(graph).toContain('>{modKey()}</Kbd>');
+    expect(graph).not.toContain("from 'cmdk'");
+    expect(menu).toContain('Incoming changes');
+    expect(menu).toContain('Upstream and base commits. Off walks only the checked-out branch.');
+    expect(menu).toContain('Checked-out branch. Incoming changes adds the upstream and the base.');
+    expect(menu).toContain('Every branch, tag, and stash.');
+    expect(menu).toContain('Graph scope');
+    expect(menu).toContain('Command.Input');
+    expect(menu).toContain('max-h-72');
+    expect(menu).toContain('All branches');
+    expect(menu).toContain('Scroll to HEAD');
+    expect(menu).not.toContain('Scroll to selection');
+    expect(menu).toContain('onSelect={onRefresh}');
+    expect(menu).toContain('>{modKey()}</Kbd>');
   });
 });

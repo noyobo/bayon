@@ -77,8 +77,8 @@ export const Switch = React.forwardRef<
     ref={ref}
     className={cn(
       'peer inline-flex shrink-0 cursor-pointer items-center rounded-switch border-switch border-[color:var(--switch-border)] transition-colors',
-      'focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-disabled',
-      'data-[state=unchecked]:bg-switch-off data-[state=checked]:bg-switch-on',
+      'focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-(--control-focus-ring) disabled:cursor-not-allowed disabled:opacity-disabled',
+      'data-[state=unchecked]:bg-switch-off data-[state=checked]:bg-switch-on data-[state=checked]:[--control-focus-ring:var(--ring)]',
       size === 'sm' ? 'h-4 w-7' : 'h-5 w-9',
       className,
     )}

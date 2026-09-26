@@ -82,7 +82,7 @@ import {
 } from '@/components/FileTree';
 import { ScrollView } from '@/components/ScrollView';
 import { StageIcon } from '@/components/StageButton';
-import { StickyListHeader, stickyListScrollPt } from '@/components/StickyListHeader';
+import { StickyListHeader } from '@/components/StickyListHeader';
 import { ipc } from '@/core/ipc';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { AiText } from '@/features/ai/AiText';
@@ -399,6 +399,9 @@ export function WorkingCopyPanel() {
   >(null);
   const messageRef = useRef<HTMLTextAreaElement | null>(null);
   const listScrollRef = useRef<HTMLDivElement>(null!);
+  // Arrow target only. Not a tab stop: the row checkboxes already are, and a
+  // silent shell in front of them is an empty beat.
+  const listTabRef = useRef<HTMLDivElement>(null);
 
   const applyBoxHeight = (el: HTMLTextAreaElement, fixed: number | null) => {
     if (fixed !== null) {
@@ -863,7 +866,7 @@ export function WorkingCopyPanel() {
   const inspectorFocusSeq = useUi((s) => s.inspectorFocusSeq);
   useEffect(() => {
     if (!consumeFocusRequest('inspector', inspectorFocusSeq)) return;
-    listScrollRef.current?.focus();
+    (listTabRef.current ?? listScrollRef.current)?.focus();
     if (!selection.primary && changedFiles[0]) {
       const first = changedFiles[0];
       if (conflictedPaths.has(first.path)) {
@@ -963,7 +966,7 @@ export function WorkingCopyPanel() {
     } else {
       toggleStage(entry);
     }
-    listScrollRef.current?.focus({ preventScroll: true });
+    (listTabRef.current ?? listScrollRef.current)?.focus({ preventScroll: true });
   };
 
   const filesInFolder = (folderPath: string) =>
@@ -1091,25 +1094,88 @@ export function WorkingCopyPanel() {
           />
         </div>
       )}
+      {status !== null && files.length > 0 && (
+        <StickyListHeader
+          // Before the file-list tab stop. The merge banner, when present, sits between them.
+          // relative: the bar is not inside the scroller, so it must not stick to a parent.
+          className="relative normal-case tracking-normal pr-0"
+          action={
+            <span className="flex items-center gap-1">
+              <InspectorFileListTools />
+              {/* One arrangement control per mode, in a fixed 28px slot: Group
+                  (flat) swaps with Fold (tree) without shifting Discard beside it. */}
+              <span className="flex w-7 items-center justify-center">
+                {fileTree ? (
+                  <FileTreeFoldButton
+                    state={foldState}
+                    onFold={(mode) => setFold((current) => nextFold(current, mode))}
+                  />
+                ) : (
+                  <Hint label="Group by change">
+                    <ToggleButton
+                      pressed={fileGroup}
+                      aria-label="Group files by change"
+                      onClick={() => setFileGroup(!fileGroup)}
+                    >
+                      <Boxes className="size-3.5" />
+                    </ToggleButton>
+                  </Hint>
+                )}
+              </span>
+              <Hint label="Discard all changes">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Discard all changes"
+                  className="text-muted hover:text-danger"
+                  onClick={() => void confirmDiscardAllChanges(path)}
+                >
+                  <Eraser className="size-3.5" />
+                </Button>
+              </Hint>
+            </span>
+          }
+        >
+          <Checkbox
+            checked={allChecked}
+            disabled={selectableFiles.length === 0}
+            aria-label={
+              allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
+            }
+            onCheckedChange={() =>
+              void run(
+                () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
+                allIncluded ? 'Exclude all failed' : 'Include all failed',
+              )
+            }
+          />
+          Changes {countLabel(changedFiles.length, files.length)}
+          {!showCommitBox && (
+            <Hint
+              label={
+                conflicts.length > 0 ? 'Resolve conflicts before committing' : 'Open commit box'
+              }
+            >
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted"
+                aria-label="Open commit box"
+                disabled={conflicts.length > 0}
+                onClick={() => openCommitBox()}
+              >
+                <MessageCirclePlus className="size-3.5" />
+              </Button>
+            </Hint>
+          )}
+        </StickyListHeader>
+      )}
       <ScrollView
         ref={listScrollRef}
-        // The in-scroll StickyListHeader ("Changes") pins the top edge.
-        topFlush
-        tabIndex={0}
-        aria-label="Changed files"
-        data-focus-ring
+        topFlush={grouped}
+        tabIndex={-1}
         onKeyDown={onListKeyDown}
-        onFocus={(event) => {
-          if (event.target !== event.currentTarget) return;
-          const current = selection.primary;
-          const currentIsVisible = current && changedFiles.some((file) => file.path === current);
-          if (!currentIsVisible) {
-            list.step(1);
-            scrollSelection();
-          }
-        }}
-        onPointerDown={() => listScrollRef.current?.focus({ preventScroll: true })}
-        className={cn('min-h-0 flex-1 px-2 outline-none', stickyListScrollPt(grouped))}
+        className={cn('min-h-0 flex-1 px-2 outline-none', grouped && 'scroll-pt-7')}
       >
         {status === null ? (
           <PaneEmpty
@@ -1129,81 +1195,6 @@ export function WorkingCopyPanel() {
           </div>
         ) : (
           <div>
-            <StickyListHeader
-              // pr-0: the action group is icon buttons, whose own padding is the edge gap.
-              className="normal-case tracking-normal pr-0"
-              action={
-                files.length > 0 ? (
-                  <span className="flex items-center gap-1">
-                    <InspectorFileListTools />
-                    {/* One arrangement control per mode, in a fixed 28px slot: Group
-                        (flat) swaps with Fold (tree) without shifting Discard beside it. */}
-                    <span className="flex w-7 items-center justify-center">
-                      {fileTree ? (
-                        <FileTreeFoldButton
-                          state={foldState}
-                          onFold={(mode) => setFold((current) => nextFold(current, mode))}
-                        />
-                      ) : (
-                        <Hint label="Group by change">
-                          <ToggleButton
-                            pressed={fileGroup}
-                            aria-label="Group files by change"
-                            onClick={() => setFileGroup(!fileGroup)}
-                          >
-                            <Boxes className="size-3.5" />
-                          </ToggleButton>
-                        </Hint>
-                      )}
-                    </span>
-                    <Hint label="Discard all changes">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Discard all changes"
-                        className="text-muted hover:text-danger"
-                        onClick={() => void confirmDiscardAllChanges(path)}
-                      >
-                        <Eraser className="size-3.5" />
-                      </Button>
-                    </Hint>
-                  </span>
-                ) : undefined
-              }
-            >
-              <Checkbox
-                checked={allChecked}
-                disabled={selectableFiles.length === 0}
-                aria-label={
-                  allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
-                }
-                onCheckedChange={() =>
-                  void run(
-                    () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
-                    allIncluded ? 'Exclude all failed' : 'Include all failed',
-                  )
-                }
-              />
-              Changes {countLabel(changedFiles.length, files.length)}
-              {!showCommitBox && (
-                <Hint
-                  label={
-                    conflicts.length > 0 ? 'Resolve conflicts before committing' : 'Open commit box'
-                  }
-                >
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="text-muted"
-                    aria-label="Open commit box"
-                    disabled={conflicts.length > 0}
-                    onClick={() => openCommitBox()}
-                  >
-                    <MessageCirclePlus className="size-3.5" />
-                  </Button>
-                </Hint>
-              )}
-            </StickyListHeader>
             <WorkingCopyOpBanner path={path} />
             {changedFiles.length === 0 ? (
               <p className="px-2 pb-2 text-xs text-faint">
@@ -1211,54 +1202,75 @@ export function WorkingCopyPanel() {
                   ? 'No changes match the filter.'
                   : 'Working tree clean.'}
               </p>
-            ) : fileTree ? (
-              <FileTree
-                items={changedFiles}
-                pathOf={fileStatusPath}
-                fileKey={fileStatusPath}
-                navRef={treeNavRef}
-                folderCursor={folderCursor}
-                activeFileKey={selection.primary}
-                onFolderCursor={list.onFolderCursor}
-                onFolderPrimary={toggleFolder}
-                onActivateFile={(file, further) => {
-                  list.land(file.path, fileViewFollowMode(further));
-                }}
-                renderFile={renderFile}
-                renderFolderLeading={renderFolderLeading}
-                onFolderContextMenu={(event, folder) => {
-                  const prefix = `${folder.path}/`;
-                  setFileMenu({
-                    x: event.clientX,
-                    y: event.clientY,
-                    kind: 'folder',
-                    path: folder.path,
-                    files: selectableFiles.filter((file) => file.path.startsWith(prefix)),
-                  });
-                }}
-                fold={fold}
-                onFoldState={setFoldState}
-              />
-            ) : fileGroups ? (
-              // ponytail: grouped lists skip the virtualizer, matching Commit details.
-              // Flatten header + rows into one virtualizer if a huge working tree drags.
-              <FileStatusGroups
-                groups={fileGroups}
-                collapsed={collapsed}
-                onToggle={toggleGroup}
-                onPrimary={toggleStatusGroup}
-                activeStatus={groupCursor}
-                renderFile={renderFile}
-                pathOf={fileStatusPath}
-                matchesSelection={(file) => selection.selected.includes(file.path)}
-              />
             ) : (
-              <VirtualFileList
-                files={changedFiles}
-                scrollRef={listScrollRef}
-                itemKey={(file) => file.path}
-                renderRow={renderFile}
-              />
+              <div
+                ref={listTabRef}
+                tabIndex={-1}
+                aria-label="Changed files"
+                className="outline-none"
+                onFocus={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  const current = selection.primary;
+                  const currentIsVisible =
+                    current && changedFiles.some((file) => file.path === current);
+                  if (!currentIsVisible) {
+                    list.step(1);
+                    scrollSelection();
+                  }
+                }}
+                onPointerDown={() => listTabRef.current?.focus({ preventScroll: true })}
+              >
+                {fileTree ? (
+                  <FileTree
+                    items={changedFiles}
+                    pathOf={fileStatusPath}
+                    fileKey={fileStatusPath}
+                    navRef={treeNavRef}
+                    folderCursor={folderCursor}
+                    activeFileKey={selection.primary}
+                    onFolderCursor={list.onFolderCursor}
+                    onFolderPrimary={toggleFolder}
+                    onActivateFile={(file, further) => {
+                      list.land(file.path, fileViewFollowMode(further));
+                    }}
+                    renderFile={renderFile}
+                    renderFolderLeading={renderFolderLeading}
+                    onFolderContextMenu={(event, folder) => {
+                      const prefix = `${folder.path}/`;
+                      setFileMenu({
+                        x: event.clientX,
+                        y: event.clientY,
+                        kind: 'folder',
+                        path: folder.path,
+                        files: selectableFiles.filter((file) => file.path.startsWith(prefix)),
+                      });
+                    }}
+                    fold={fold}
+                    onFoldState={setFoldState}
+                  />
+                ) : fileGroups ? (
+                  // ponytail: grouped lists skip the virtualizer, matching Commit details.
+                  // Flatten header + rows into one virtualizer if a huge working tree drags.
+                  <FileStatusGroups
+                    headerClassName="top-0"
+                    groups={fileGroups}
+                    collapsed={collapsed}
+                    onToggle={toggleGroup}
+                    onPrimary={toggleStatusGroup}
+                    activeStatus={groupCursor}
+                    renderFile={renderFile}
+                    pathOf={fileStatusPath}
+                    matchesSelection={(file) => selection.selected.includes(file.path)}
+                  />
+                ) : (
+                  <VirtualFileList
+                    files={changedFiles}
+                    scrollRef={listScrollRef}
+                    itemKey={(file) => file.path}
+                    renderRow={renderFile}
+                  />
+                )}
+              </div>
             )}
           </div>
         )}

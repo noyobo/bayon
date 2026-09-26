@@ -13,6 +13,7 @@ describe('workspace focus ownership', () => {
     const arrows = read('packages/design-system/src/lib/arrowGroup.ts');
 
     expect(arrows).toContain('ArrowLeft');
+    expect(arrows).not.toContain('el.tabIndex');
     expect(arrows).not.toContain('@fluentui/react-tabster');
     for (const source of [toolbar, status, tabs]) {
       expect(source).toContain('useArrowFocusGroup');
@@ -32,15 +33,17 @@ describe('workspace focus ownership', () => {
 
   it('keeps graph scope arrows on the filter field', () => {
     const graph = read('apps/desktop/src/features/graph/CommitGraph.tsx');
-    const keys = sliceBetween(graph, 'const onGraphMenuKeyDown', 'const graphMenuRowProps');
+    const menu = read('apps/desktop/src/features/graph/GraphScopeMenu.tsx');
 
-    expect(keys).toContain("event.key === 'ArrowDown'");
-    expect(keys).not.toContain('.focus()');
-    expect(graph).toContain('branchFilterRef.current?.focus()');
-    expect(graph).toContain('role="combobox"');
-    expect(graph).toContain('aria-controls="graph-scope-list"');
-    expect(graph).toContain('id="graph-scope-list"');
-    expect(graph).toContain('className="contents"');
+    expect(graph).not.toContain("from 'cmdk'");
+    expect(graph).toContain("import('./GraphScopeMenu')");
+    expect(graph).not.toContain('onGraphMenuKeyDown');
+    expect(menu).toContain('Command.Input');
+    expect(menu).toContain('autoFocus');
+    expect(menu).toContain('shouldFilter={false}');
+    expect(menu).not.toContain('graphMenuCursor');
+    expect(menu).not.toContain('aria-activedescendant');
+    expectOrder(graph, 'aria-label="Clear commit selection"', 'aria-label="Commits"');
   });
 
   it('keeps virtual list arrows local and removes cross-panel handoff', () => {
@@ -78,6 +81,17 @@ describe('workspace focus ownership', () => {
     expect(repositoryPage).not.toContain('IslandNavigationProvider');
     expect(designSystem).not.toContain('ISLAND_NAVIGATION_REQUEST');
     expect(designSystem).not.toContain('requestIslandNavigation');
+  });
+
+  it('traps the conflict resolver without a scrim', () => {
+    const conflict = read('apps/desktop/src/features/conflicts/ConflictResolver.tsx');
+
+    expect(conflict).toContain('<DialogSurface');
+    expect(conflict).not.toContain('@radix-ui/react-dialog');
+    expect(conflict).toContain('onEscapeKeyDown');
+    expect(conflict).toContain('onOpenAutoFocus');
+    expect(conflict).not.toContain('dialogScrimClass');
+    expect(conflict).not.toContain('dialogMotionClass');
   });
 
   it('keeps content clear of inset focus frames', () => {

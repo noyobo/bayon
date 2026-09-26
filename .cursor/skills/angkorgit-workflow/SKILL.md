@@ -242,6 +242,7 @@ Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgi
   - Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node. Disabled buttons still tip because `Hint` wraps a hittable span — put the unlock reason in `label`.
   - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; Diff header `side="left" align="start"`, inspector file lists `side="right" align="start"`; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
    - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
+   - **No empty Tab beat.** A stop with `outline-none` and no `focus-visible` paint lands nowhere the user can see. If a child control is already a stop, the shell is `tabIndex={-1}`. If the shell is the only stop (graph, commit files), it draws an inset ring. Checkboxes use one outside gray ring in every state. Lock it in `tests/unit/focusIndicators.test.ts`.
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Column top strip? Use **`PaneHeader`** (`p-1.5`, content-sized) — see vocabulary above. Do not invent a fixed header height or another inset.
 5. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.

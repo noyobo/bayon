@@ -36,8 +36,8 @@ export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
             aria-busy={tab.id === 'history' && historyLoading ? true : undefined}
             tabIndex={selected ? 0 : -1}
             className={cn(
-              'relative flex flex-1 items-center justify-center gap-1.5 text-xs tracking-wide transition-colors',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
+              'group relative flex flex-1 items-center justify-center gap-1.5 text-xs tracking-wide transition-colors',
+              'focus-visible:outline-none',
               selected
                 ? cn(
                     'z-[1] rounded-t-island bg-island font-semibold text-foreground',
@@ -69,6 +69,11 @@ export function PreviewSurfaceTabs({ surface }: { surface: PreviewSurface }) {
               });
             }}
           >
+            {/* Fill stays square so the island can clip the corner. The ring follows that radius. */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-t-island opacity-0 ring-2 ring-inset ring-focus-ring group-focus-visible:opacity-100"
+            />
             {selected && !first && <TabShoulder side="left" />}
             <span className="relative inline-flex items-center">
               {tab.id === 'history' && historyLoading ? (

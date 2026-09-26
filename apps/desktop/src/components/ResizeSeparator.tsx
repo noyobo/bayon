@@ -5,5 +5,14 @@ const TIP = 'Drag to resize · double-click to reset';
 
 /** Hit strip between panels. Rest color is --seam-color (transparent until a line chrome). */
 export function ResizeSeparator({ className, title = TIP, ...props }: SeparatorProps) {
-  return <Separator title={title} className={cn('bg-seam outline-none', className)} {...props} />;
+  return (
+    <Separator
+      title={title}
+      className={cn(
+        'bg-seam outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+        className,
+      )}
+      {...props}
+    />
+  );
 }

@@ -596,11 +596,10 @@ export function CommitDetails({
             topFlush={grouped}
             tabIndex={0}
             aria-label="Commit files"
-            data-focus-ring
             onKeyDown={onFilesKeyDown}
             onPointerDown={() => filesRef.current?.focus({ preventScroll: true })}
             className={cn(
-              'h-full rounded-shape px-2 outline-none',
+              'h-full rounded-shape px-2 outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring',
               // Group headers sit at the scroll top now (no in-scroll pane header);
               // clear them when ↑/↓ scrolls a row into view.
               grouped && 'scroll-pt-7',
@@ -827,13 +826,13 @@ export function CommitDetails({
                 <div
                   tabIndex={0}
                   data-select-scope
-                  data-focus-ring
                   aria-label="Commit message"
                   aria-readonly="true"
                   title={canReword ? 'Edit the commit message' : undefined}
                   onDoubleClick={openReword}
                   className={cn(
                     'min-h-0 overflow-y-auto break-words rounded-shape px-2.5 py-2 font-sans text-xs leading-5 text-muted outline-none',
+                    'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
                     commit.body.trim().split('\n').length > 6 ? 'flex-1' : 'shrink-0',
                     canReword && 'cursor-text',
                   )}

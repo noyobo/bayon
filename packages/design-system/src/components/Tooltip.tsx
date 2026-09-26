@@ -13,7 +13,7 @@ const ARROW_W = 12;
 const ARROW_H = 6;
 const COLLISION = { top: 40, right: 8, bottom: 24, left: 8 };
 
-/** Above FocusRingOverlay (z-9999) so the keyboard frame never covers a tip. */
+/** Above pane chrome so a tip is not covered by a focus ring. */
 const TIP_Z = 'z-[10000]';
 
 /** Tip + arrow as one silhouette: hairline edge + lift (box-shadow would skip the arrow). */

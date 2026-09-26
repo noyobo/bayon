@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { sliceBetween } from '../sourceOrder';
@@ -13,8 +13,12 @@ describe('focus indicators inside clipped controls', () => {
     expect(globals).toContain('button:not(:disabled)');
     expect(globals).toContain('[role="button"]:not(:disabled)');
     expect(globals).toContain('cursor: pointer');
-    expect(globals).toContain(':where(button, [role="button"][tabindex="0"]):focus-visible');
-    expect(globals).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
+    const base = globals.slice(
+      globals.indexOf('@layer base'),
+      globals.indexOf('@layer base') + 500,
+    );
+    expect(base).toContain(':where(button, [role="button"][tabindex="0"]):focus-visible');
+    expect(base).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
     expect(globals).toContain('button[data-group-header]:focus-visible');
     expect(globals).toContain('box-shadow: none');
     // Links are their own rule: an inset frame would cover inline link glyphs.
@@ -64,22 +68,74 @@ describe('focus indicators inside clipped controls', () => {
     expect(globals.match(/\.terminal-host \{([^}]*)\}/)?.[1]).not.toContain('padding');
   });
 
-  it('draws focus rings from one fixed overlay', () => {
-    const ring = read('apps/desktop/src/components/FocusRingOverlay.tsx');
+  it('does not paint an island-sized focus overlay', () => {
     const app = read('apps/desktop/src/app/App.tsx');
     const graph = read('apps/desktop/src/features/graph/CommitGraph.tsx');
     const working = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
     const details = read('apps/desktop/src/features/inspector/CommitDetails.tsx');
+    const tabs = read('apps/desktop/src/features/ui/PreviewSurfaceTabs.tsx');
 
-    expect(ring).toContain('fixed z-[9999]');
-    expect(ring).toContain('data-focus-ring');
-    expect(ring).toContain('getBoundingClientRect');
-    expect(ring).toContain('ResizeObserver');
-    expect(ring).toContain('[data-separator="active"]');
-    expect(app).toContain('<FocusRingOverlay />');
+    expect(app).not.toContain('FocusRingOverlay');
     for (const source of [graph, working, details]) {
-      expect(source).toContain('data-focus-ring');
+      expect(source).not.toContain('data-focus-ring');
       expect(source).not.toContain('peer-focus-visible');
     }
+    expect(details).toContain('focus-visible:ring-inset');
+    expect(tabs).toContain('rounded-t-island opacity-0 ring-2 ring-inset ring-focus-ring');
+    expect(tabs).toContain("first && 'rounded-tl-none'");
+  });
+
+  it('paints a neutral ring outside accent and danger fills', () => {
+    const line = read('packages/design-system/src/tokens/line.css');
+    const button = read('packages/design-system/src/components/Button.tsx');
+    const checkbox = read('packages/design-system/src/tokens/checkbox.css');
+    const misc = read('packages/design-system/src/components/misc.tsx');
+
+    expect(line).toContain('--ring: hsl(0 0% 78%)');
+    expect(line).toContain('--ring: hsl(0 0% 28%)');
+    expect(line).not.toContain('focus-ring-on-accent');
+    expect(button).toContain('[--control-focus-ring:var(--ring)]');
+    expect(button).toContain('focus-visible:ring-inset');
+    expect(checkbox).toContain('box-shadow: 0 0 0 var(--focus-ring-width) var(--ring)');
+    expect(checkbox).not.toContain('box-shadow: inset');
+    expect(misc).toContain('data-[state=checked]:[--control-focus-ring:var(--ring)]');
+  });
+
+  it('rejects a tab stop that paints nothing', () => {
+    const repo = join(import.meta.dir, '../..');
+    expect(read('apps/desktop/src/components/ResizeSeparator.tsx')).toContain(
+      'focus-visible:ring-focus-ring',
+    );
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'node_modules') continue;
+          walk(full);
+          continue;
+        }
+        if (!entry.name.endsWith('.tsx')) continue;
+        const src = readFileSync(full, 'utf8');
+        let at = 0;
+        while ((at = src.indexOf('tabIndex={0}', at)) !== -1) {
+          const slice = src.slice(Math.max(0, at - 400), at + 700);
+          // Terminal draws a caret. That is the indicator.
+          if (slice.includes('aria-label="Terminal session"')) {
+            at += 1;
+            continue;
+          }
+          const hides = slice.includes('outline-none') || slice.includes('focus-visible:ring-0');
+          const paints = /focus-visible:(?:ring-(?!0\b)|ring-\[|bg-|border-)/.test(slice);
+          if (hides && !paints) {
+            const line = src.slice(0, at).split('\n').length;
+            hits.push(`${full.slice(repo.length + 1)}:${line}`);
+          }
+          at += 1;
+        }
+      }
+    };
+    for (const root of ['apps/desktop/src', 'packages/design-system/src']) walk(join(repo, root));
+    expect(hits).toEqual([]);
   });
 });
