@@ -86,14 +86,20 @@ html {
   -webkit-user-select: none;
   user-select: none;
 }
+/* Fields and source text. Unlayered so it wins over the html default. */
 input,
 textarea,
 [contenteditable="true"],
 pre,
+[data-select-scope] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* The pane and the layer must not take a caret. Split blank pair sides leave
+   absolute gaps; user-select:text there put a caret in the void and reversed
+   drag selections when the pointer crossed them. */
 [data-diff-pane],
-/* Only real code rows accept the caret. The layer itself must not — split blank
-   pair sides leave absolute gaps; user-select:text on the layer put a caret in
-   the void and reversed drag selections when the pointer crossed them. */
 [data-diff-layer] {
   -webkit-user-select: none;
   user-select: none;

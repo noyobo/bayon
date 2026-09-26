@@ -9,8 +9,8 @@
 - **Type**: Process checklist
 - **Priority**: ⭐⭐ High (AI: read for all code changes)
 - **Related Docs**: [Testing Guide](./Testing-Guide.md), [Development](./Development.md), [Skills](./README.md#skills)
-- **Last Updated**: 2026-09-22
-- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter, adjacent Hint grace area, async recovery dialog loading/cancel (#151), whole-file Diff paint≠stage (mode axes)
+- **Last Updated**: 2026-09-26
+- **Lessons From**: Blame feature E2E test failures, CI import order issues, FileListRow WKWebView jitter, adjacent Hint grace area, async recovery dialog loading/cancel (#151), whole-file Diff paint≠stage (mode axes), source-text selection (⌘A identity, flex-clipped banner)
 ---
 
 > **Purpose**: Systematic quality gates learned from production issues. Follow these to ship reliable features faster.
@@ -60,6 +60,7 @@ Every interactive element needs:
 - [ ] Truncated text exposes the full string to AT (`sr-only` / `aria-label`); clipped visual is `aria-hidden`
 - [ ] Mouse tip uses `Hint`, not native `title` on the same node (no double tip)
 - [ ] Focus visible (`:focus-visible` styles). A Tab stop paints something; `outline-none` without a `focus-visible` ring, background, or border is an empty beat. A shell that only routes arrows is `tabIndex={-1}` when a child control is already a stop. A composite with no child stops (graph, commit files) keeps one stop and an inset ring. Checkboxes use one outside neutral ring in every state. Do not add an island-sized overlay. A tab flush with an island corner keeps a square fill and draws its ring on the island radius. Follow [ADR 0015](./adr/0015-semantic-workspace-focus.md): native Tab between controls, arrows only inside their owning Composite, Tabster for plain composites, and feature-owned logical cursors for virtual lists. File view follows the cursor after idle ([ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)); Graph ↑/↓ is the same split. Large text Diffs and Blame paint immediately, windowed to the viewport ([ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)).
+- [ ] **Text selection** — source data is `select-text` (or already-text `pre` / `[data-select-scope]` / `[data-diff-row]`). Chrome stays `user-select: none`. A child `select-text` overrides a parent `select-none`. Do not put `select-text` on a button that already copies or navigates. See `angkorgit-frontend` § Visual.
 - [ ] Every visual seam has one spacing owner: canvas edges use padding, ordinary siblings prefer CSS `gap`, and resizable panel seams use `ResizeSeparator` as the gap. Never stack gap/separator width with adjacent padding or margin, or set the same spacing property in both a component class and global CSS.
 - [ ] Chrome uses symmetric padding and content-sized containers. Fixed heights require a rendering or behavior contract (for example virtual rows or SVG graph lanes) backed by one shared constant; aligned sibling rows must share the same inset.
 - [ ] **Mode axes** — if this surface has toggles (Diff whole/wrap/split, WC filter/tree, Graph side-lane, …), list them and name the crossed outcomes that must still hold. Paint/view modes do not silently disable capabilities. See `angkorgit-workflow` → Mode axes. Do not invent an N×M unit matrix; lock the seam + demo the cross.
@@ -409,6 +410,12 @@ After a feature ships, review:
 - **Root cause**: `fullFileDiff` was treated as a feature island. Singleton tests proved expand/EOF in isolation and never crossed whole × mixed × stage. An N×M unit matrix would still miss the product rule.
 - **Fix**: Whole fills context and keeps stage indexes; DiffPanel no longer gates hunk/line stage on whole. Ignore-whitespace may still disable stage — only with an explicit engine reason.
 - **Prevention**: Run the **mode axes** gate in `angkorgit-workflow` before shipping any toggle/paint change. Name crossed outcomes, demo the cross, unit-lock the seam. Extend the product-axes table when a surface grows a new toggle.
+
+### Lesson 11: Source text is opt-in; ⌘A must not follow object identity
+- **Issue**: Clicking a commit message or a diff side and pressing ⌘A selected the whole window, or selected nothing once Whole file was on. The "text selected" banner drew with its glyphs cut in half.
+- **Root cause**: `html` is `user-select: none`, so source data has to opt in, and a page-wide select grabs every opted-in node. Whole file rebuilds a new `FileDiff` during render; a reset effect keyed on that object cleared the side on the next paint. The banner is `absolute` inside a flex row, and the row's default `align-items: stretch` clipped the line box.
+- **Fix**: `selectAllAction` follows the last pointer (a real field still wins). Diff sides are a logical selection, reset on `diffSelectKey`. The banner uses `self-start` and `w-max`. Plain metadata (author, time, summary, painted path) is `select-text`. Hash buttons, chips, toolbar, status bar, and list rows stay controls.
+- **Prevention**: Do not key selection reset on `FileDiff` identity. Do not put `select-text` on a control that already copies or navigates. See `angkorgit-frontend` § Visual.
 
 ---
 

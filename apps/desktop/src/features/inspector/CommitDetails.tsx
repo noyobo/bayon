@@ -725,28 +725,21 @@ export function CommitDetails({
         >
           <div className="flex h-8 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-subtle px-3">
             <Avatar name={commit.author.name} email={commit.author.email} size={20} />
-            <Hint
-              label={canReword ? 'Edit the commit message' : commit.summary}
-              triggerClassName="min-w-0 max-w-64 flex-1"
-            >
-              <span
-                className={cn(
-                  'block truncate text-xs font-semibold text-foreground',
-                  canReword && 'cursor-text',
-                )}
-                title={canReword ? 'Edit the commit message' : undefined}
-                onDoubleClick={openReword}
-              >
+            <Hint label={commit.summary} triggerClassName="min-w-0 max-w-64 flex-1">
+              <span className="block min-w-0 cursor-text select-text truncate text-xs font-semibold text-foreground">
                 <IssueText text={commit.summary} issues={commitIssues} />
               </span>
             </Hint>
             <span
-              className="max-w-[7rem] shrink-0 truncate text-[11px] font-medium text-foreground"
+              className="max-w-[7rem] shrink-0 select-text truncate text-[11px] font-medium text-foreground"
               title={committerNote}
             >
               {commit.author.name}
             </span>
-            <RelativeTime time={commit.author.time} className="text-[11px] text-faint" />
+            <RelativeTime
+              time={commit.author.time}
+              className="select-text text-[11px] text-faint"
+            />
             <Hint label="Copy full hash" triggerClassName="shrink-0">
               <button
                 type="button"
@@ -828,13 +821,10 @@ export function CommitDetails({
                   data-select-scope
                   aria-label="Commit message"
                   aria-readonly="true"
-                  title={canReword ? 'Edit the commit message' : undefined}
-                  onDoubleClick={openReword}
                   className={cn(
-                    'min-h-0 overflow-y-auto break-words rounded-shape px-2.5 py-2 font-sans text-xs leading-5 text-muted outline-none',
+                    'min-h-0 cursor-text overflow-y-auto break-words rounded-shape px-2.5 py-2 font-sans text-xs leading-5 text-muted outline-none',
                     'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
                     commit.body.trim().split('\n').length > 6 ? 'flex-1' : 'shrink-0',
-                    canReword && 'cursor-text',
                   )}
                 >
                   <CommitBody text={commit.body} issues={commitIssues} />

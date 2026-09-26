@@ -14,6 +14,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Source text can be selected.** Commit messages, diff lines, file paths, and the author, time, and summary next to them can be dragged. ⌘A selects the commit message when that block was clicked, or the diff side under the pointer. A text field still takes ⌘A. Hash chips, branch chips, the toolbar, and the status bar stay controls. Copy path still copies the full path; a drag on a truncated path copies what is painted.
+
 - **Multi-diff can show the whole file.** The stacked commit diff uses the same Whole file toggle as a single file. Open sections fill in. A collapsed section waits until it is opened.
 
 - **Current branch can hide incoming commits.** Graph actions → Incoming changes stays on by default, so Current branch still includes the upstream and the base. Turning it off walks only the checked-out branch, the same set as `git log --oneline --decorate --graph`. All branches is unchanged. Current branch and All branches are mutually exclusive. The branch list under the filter is a multi-select. The menu is headed Graph scope; arrow keys move the row wash and Space toggles the checkbox.

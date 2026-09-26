@@ -30,6 +30,8 @@ describe('Graph commit hover card', () => {
       /onContextMenu=\{\(e\) => \{\s*e\.preventDefault\(\);\s*e\.stopPropagation\(\);/,
     );
     expect(tip).toContain('whitespace-nowrap font-mono text-[11px]');
+    expect(tip).toContain('flex select-text flex-col gap-2 px-3 pt-3 pb-2');
+    expect(tip).toContain('select-text font-mono');
     const body = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/components/CommitBody.tsx'),
       'utf8',

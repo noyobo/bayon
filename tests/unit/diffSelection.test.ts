@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DiffLine } from '@bayon/core';
+import { diffSelectKey, selectAllAction } from '../../apps/desktop/src/features/diff/diffCopy';
 import { selectedDiffText } from '../../apps/desktop/src/features/diff/diffSelection';
 import type { FlatRow } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
@@ -61,5 +62,110 @@ describe('diff selection keep (#144)', () => {
     const css = readFileSync(join(root, 'apps/desktop/src/app/globals.css'), 'utf8');
     expect(css).toMatch(/\[data-diff-layer\]\s*\{[^}]*user-select:\s*none/s);
     expect(css).toMatch(/\[data-diff-row\]\s*\{[^}]*user-select:\s*text/s);
+    expect(css).toMatch(/\[data-select-scope\]\s*\{[^}]*user-select:\s*text/s);
+    const textRule = css.slice(css.indexOf('input,'), css.indexOf('[data-diff-pane]'));
+    expect(textRule).toContain('\npre,');
+    expect(textRule).toContain('user-select: text');
+    const layerRule = css.slice(css.indexOf('[data-diff-pane]'), css.indexOf('[data-diff-row]'));
+    expect(layerRule).not.toContain('pre');
+  });
+
+  it('lets a file path be dragged without copying the screen-reader path', () => {
+    const label = readFileSync(join(root, 'apps/desktop/src/components/FilePathLabel.tsx'), 'utf8');
+    expect(label).toContain('sr-only select-none');
+    expect(label).toContain('select-text');
+  });
+
+  it('lets plain commit metadata be dragged', () => {
+    const details = readFileSync(
+      join(root, 'apps/desktop/src/features/inspector/CommitDetails.tsx'),
+      'utf8',
+    );
+    const graph = readFileSync(join(root, 'apps/desktop/src/features/graph/GraphRow.tsx'), 'utf8');
+    const strip = readFileSync(
+      join(root, 'apps/desktop/src/features/commit/HeadCommitStrip.tsx'),
+      'utf8',
+    );
+    const editor = readFileSync(
+      join(root, 'apps/desktop/src/features/editor/EditorPanel.tsx'),
+      'utf8',
+    );
+
+    expect(details).toContain('shrink-0 select-text truncate text-[11px] font-medium');
+    expect(details).toContain('className="select-text text-[11px] text-faint"');
+    expect(graph).toContain('max-w-[7rem] shrink-0 select-text truncate text-[11px] text-muted');
+    expect(graph).toContain('className="shrink-0 select-text truncate text-[11px] text-muted"');
+    expect(graph).toContain('className="select-text text-[11px] text-faint"');
+    expect(strip).toContain('select-text truncate text-xs font-medium');
+    expect(strip).toContain('select-text font-mono tabular-nums');
+    expect(editor).toContain('select-text truncate font-mono text-xs');
+    expect(editor).not.toContain('select-none truncate font-mono text-xs');
+  });
+});
+
+describe('select all target', () => {
+  it('leaves a focused field to the browser', () => {
+    expect(selectAllAction('diff-new', 'field')).toBe('field');
+    expect(selectAllAction('scope', 'field')).toBe('field');
+  });
+
+  it('uses the diff pane under the pointer when focus is still the message', () => {
+    expect(selectAllAction('diff-new', 'scope')).toBe('diff-new');
+    expect(selectAllAction('diff-old', 'scope')).toBe('diff-old');
+  });
+
+  it('selects the message when the pointer is on it', () => {
+    expect(selectAllAction('scope', 'list')).toBe('scope');
+    expect(selectAllAction('scope', 'other')).toBe('scope');
+  });
+
+  it('selects the message from focus when the pointer is not on text', () => {
+    expect(selectAllAction('other', 'scope')).toBe('scope');
+  });
+
+  it('leaves file-list select-all alone when the pointer is not on text', () => {
+    expect(selectAllAction('other', 'list')).toBe('list');
+  });
+
+  it('does not select the diff when nothing owns the shortcut', () => {
+    expect(selectAllAction('other', 'other')).toBe('suppress');
+  });
+
+  it('keeps the select-all key when a whole-file diff is reallocated', () => {
+    const hunk = {
+      header: '@@ -1,2 +1,2 @@',
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 2,
+      lines: [
+        { kind: 'context' as const, oldLineNo: 1, newLineNo: 1, content: 'a' },
+        { kind: 'context' as const, oldLineNo: 2, newLineNo: 2, content: 'b' },
+      ],
+    };
+    const base = {
+      path: 'src/a.ts',
+      oldPath: null,
+      status: 'modified' as const,
+      isBinary: false,
+      isImage: false,
+      oldImage: null,
+      newImage: null,
+      additions: 0,
+      deletions: 0,
+      oldBytes: null,
+      newBytes: null,
+    };
+    const once = { ...base, hunks: [{ ...hunk, lines: [...hunk.lines] }] };
+    const twice = { ...base, hunks: [{ ...hunk, lines: [...hunk.lines] }] };
+    expect(diffSelectKey(once)).toBe(diffSelectKey(twice));
+    const wider = {
+      ...hunk,
+      lines: [
+        ...hunk.lines,
+        { kind: 'context' as const, oldLineNo: 3, newLineNo: 3, content: 'c' },
+      ],
+    };
+    expect(diffSelectKey({ ...once, hunks: [wider] })).not.toBe(diffSelectKey(once));
   });
 });

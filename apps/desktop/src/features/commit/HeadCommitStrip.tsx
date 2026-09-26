@@ -54,15 +54,15 @@ export function HeadCommitStrip({
         <div className="text-[10px] font-semibold uppercase tracking-wider text-faint">
           {mode === 'last' ? 'Last commit' : 'Amending'}
         </div>
-        <div className="truncate text-xs font-medium text-foreground">{summary}</div>
+        <div className="select-text truncate text-xs font-medium text-foreground">{summary}</div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted">
-          <span className="font-mono tabular-nums text-faint">{shortOid}</span>
+          <span className="select-text font-mono tabular-nums text-faint">{shortOid}</span>
           {authorTime != null && (
             <>
               <span className="text-border-subtle" aria-hidden>
                 ·
               </span>
-              <RelativeTime time={authorTime} />
+              <RelativeTime time={authorTime} className="select-text" />
             </>
           )}
         </div>

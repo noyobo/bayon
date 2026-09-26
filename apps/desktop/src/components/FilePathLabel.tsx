@@ -181,11 +181,11 @@ export const FilePathLabel = forwardRef<HTMLSpanElement, FilePathLabelProps>(fun
 
   return (
     <span ref={ref} className={cn('block min-w-0 w-full', className)}>
-      <span className="sr-only">{path}</span>
+      <span className="sr-only select-none">{path}</span>
       <span
         ref={rootRef}
         aria-hidden
-        className="flex min-w-0 w-full overflow-hidden font-mono whitespace-nowrap"
+        className="flex min-w-0 w-full select-text overflow-hidden font-mono whitespace-nowrap"
       >
         {showDir && dirText ? (
           <span className="min-w-0 overflow-hidden text-faint">{dirText}</span>

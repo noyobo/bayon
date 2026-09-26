@@ -92,4 +92,6 @@ cd apps/desktop/src-tauri && cargo test
 
 列表共用一个键盘光标：选中行留浅底，不要画整岛焦点框。Tab 停点必须在 `:focus-visible` 上画出变化；子控件已经是停点时，只负责方向键的外壳用 `tabIndex={-1}`，避免空拍。Checkbox 任何状态都是外侧同一圈中性灰。↑/↓ 在当前列里走，→ 从 Commits 进 Files，← 返回。File view 停住再跟上，不要每按一下就开 Diff。见 [ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)。Graph ↑/↓ 立刻走高亮，Inspector 停住再跟上。大文本 Diff / Blame 直接画，长行按视口切开。见 [ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)。路径 / OID / ref 用 JetBrains Mono；commit 句子留 Inter+ss02。见 [ADR 0010](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)。
 
+**文字划选：** `html` 默认 `user-select: none`。源数据自己打开 `select-text`（commit 说明、作者、时间、Graph 摘要、画出来的路径、Last commit、Editor 顶栏路径）。`pre`、`[data-select-scope]`、`[data-diff-row]` 已经是 text。父级 `select-none` 挡不住子级 `select-text`。按钮、芯片、工具栏、状态栏、列表行保持不可划——一点就复制或跳转的控件不再变成拖选目标。⌘A 跟最近一次点击走（说明块，或指针下的 diff 一侧）；文本框仍然优先。完整约定见 [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md) § Visual。
+
 **Menu flash（快捷键确认闪烁）：** 快捷键已执行、且有可见的 toolbar 按钮或菜单项对应该命令时，用 **`bg-control-active`**（与 ghost 按下相同）短暂亮约 150–200ms。悬停用更淡的 `bg-control-hover`。透明度在 `packages/design-system/src/tokens.css` 的 `--control-hover-a` / `--control-active-a`。不要改 toggle 的 `pressed`，也不要复用 `animate-locate` / Diff `flashLines`。正在输入、焦点在 Editor / Terminal、或结果已占满画面时不闪。`.reduce-motion` 下不播动画。完整约定见 [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md) § Visual。

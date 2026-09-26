@@ -64,7 +64,7 @@ function CommitHoverCard({
 
   return (
     <div className="flex w-[22rem] flex-col overflow-hidden text-left text-xs text-foreground">
-      <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
+      <div className="flex select-text flex-col gap-2 px-3 pt-3 pb-2">
         <div className="flex items-center gap-2 text-muted">
           <Avatar name={commit.author.name} email={commit.author.email} size={18} />
           <span className="min-w-0 truncate font-medium text-foreground">{commit.author.name}</span>
@@ -109,11 +109,12 @@ function CommitHoverCard({
           className="inline-flex min-w-0 items-center gap-1.5 text-primary hover:underline"
           onClick={(e) => {
             e.stopPropagation();
+            if (window.getSelection()?.isCollapsed === false) return;
             copyHash();
           }}
         >
           <Copy className="size-3.5 shrink-0" aria-hidden />
-          <span className="font-mono">{shortOid}</span>
+          <span className="select-text font-mono">{shortOid}</span>
         </button>
         {commitUrl && (
           <button

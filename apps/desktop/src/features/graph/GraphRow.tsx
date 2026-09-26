@@ -716,7 +716,7 @@ export function CommitRow({
                     isMergeCommit && !selected && 'text-muted',
                   )}
                 >
-                  <span className="min-w-0 truncate">
+                  <span className="min-w-0 select-text truncate">
                     {commit.summary ? (
                       <IssueText
                         text={stripTrailingIssueParens(commit.summary)}
@@ -729,7 +729,7 @@ export function CommitRow({
                   <IssueChips summary={commit.summary} body={commit.body} />
                   {!columns.author && !authorAsAvatar && (
                     <span
-                      className="max-w-[7rem] shrink-0 truncate text-[11px] text-muted"
+                      className="max-w-[7rem] shrink-0 select-text truncate text-[11px] text-muted"
                       title={`${commit.author.name} <${commit.author.email}>`}
                     >
                       {commit.author.name}
@@ -751,7 +751,7 @@ export function CommitRow({
             <CommitTags refs={commit.refs} onRefMenu={(e, ref) => onRefMenu(e, ref, commit)} />
             {columns.author && !authorAsAvatar && (
               <span
-                className="shrink-0 truncate text-[11px] text-muted"
+                className="shrink-0 select-text truncate text-[11px] text-muted"
                 style={{ width: AUTHOR_COL_WIDTH }}
                 title={`${commit.author.name} <${commit.author.email}>`}
               >
@@ -809,7 +809,7 @@ export function CommitRow({
                   time={commit.author.time}
                   side="left"
                   equalWidth={equalDateWidth}
-                  className="text-[11px] text-faint"
+                  className="select-text text-[11px] text-faint"
                   hintDisabled
                 />
               ))}

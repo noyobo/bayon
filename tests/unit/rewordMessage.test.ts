@@ -29,7 +29,8 @@ describe('edit commit message via Commit box (#144)', () => {
     const details = read('apps/desktop/src/features/inspector/CommitDetails.tsx');
     expect(details).toContain('openRewordCommitBox');
     expect(details).not.toContain('data-message-editor');
-    expect(details).toContain('onDoubleClick={openReword}');
+    expect(details).toContain('onClick={openReword}');
+    expect(details).not.toContain('onDoubleClick={openReword}');
 
     const graph = read('apps/desktop/src/features/graph/CommitGraph.tsx');
     expect(graph).toContain('Edit commit message…');

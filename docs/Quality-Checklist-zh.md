@@ -6,7 +6,7 @@
 - **用途**：从线上问题总结出来的质量门禁
 - **读者**：所有开发者（开 PR 必看）
 - **相关**：[测试指南](./Testing-Guide-zh.md)、[开发](./Development-zh.md)、[Skills](./README-zh.md#skills)
-- **教训来源**：Blame 功能 E2E 失败、CI import 顺序、FileListRow 在 WKWebView 里选中抖动
+- **教训来源**：Blame 功能 E2E 失败、CI import 顺序、FileListRow 在 WKWebView 里选中抖动、源数据划选（⌘A 跟着对象身份重置、flex 裁切提示条）
 ---
 
 ## 速查
@@ -52,6 +52,7 @@
 - [ ] 截断文本向 AT 暴露完整字符串（`sr-only` / `aria-label`）；可见截断部分 `aria-hidden`
 - [ ] 鼠标 tip 用 `Hint`，同一节点不要再挂原生 `title`（避免双 tip）
 - [ ] 焦点可见（`:focus-visible`）。Tab 停点必须画出变化；`outline-none` 又没有 `focus-visible` 的环、底或边，就是空拍。子控件已经是停点时，只负责方向键的外壳用 `tabIndex={-1}`。没有子停点的组合（Graph、commit 文件列表）保留一个停点，并画内圈环。Checkbox 任何状态都是外侧同一圈中性灰。不要再画整岛焦点框。贴齐岛圆角的标签：填色铺满角，环跟着岛的半径。File view 停住再跟上（[ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)）；Graph ↑/↓ 同一套。大文本 Diff / Blame 直接画，长行按视口切开（[ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)）。
+- [ ] **文字划选** — 源数据用 `select-text`（或本来就是 text 的 `pre` / `[data-select-scope]` / `[data-diff-row]`）。界面保持 `user-select: none`。子级 `select-text` 盖过父级 `select-none`。一点就复制或跳转的按钮不要再加 `select-text`。见 `angkorgit-frontend` § Visual。
 - [ ] 每条视觉接缝只有一个间距所有者：画布边缘用 padding，普通同级元素优先用 CSS `gap`，可调整面板由 `ResizeSeparator` 提供间距。禁止把 gap / separator 宽度与相邻 padding 或 margin 叠加，也不要在组件 class 和全局 CSS 中重复设置同一个间距属性。
 - [ ] Chrome 使用对称 padding 和内容撑开的容器。固定高度必须有渲染或行为契约（例如虚拟列表行、SVG graph lane），并由一个共享常量约束；需要对齐的同级行必须共享同一 inset。
 - [ ] **模式轴（组合门禁）** — 表面有开关时（Diff whole/wrap/split、WC 筛选/树、Graph side-lane…）先列出轴，写出交叉后仍必须成立的句子。paint/视图模式不得悄悄关掉能力。见 `angkorgit-workflow` → Mode axes。不要用 N×M 单测矩阵冒充组合覆盖；锁 seam + demo 打到交叉形。
@@ -153,7 +154,7 @@ E2E 有没有抓到单元漏的？合入后有没有 bug（哪道门没拦住）
 
 ---
 
-## 八条血泪
+## 血泪
 
 1. **无障碍不是可选项** — 缺 `role` 导致 E2E 超时。预防：单元测试断言属性存在。
 2. **金字塔要守** — a11y 放单元（<1s、报错准），E2E 只留用户路径。
@@ -165,5 +166,6 @@ E2E 有没有抓到单元漏的？合入后有没有 bug（哪道门没拦住）
 8. **Tip Frame 启动路径：新组件默认 lazy** — 冷启动不应再解析 Diff / 终端 / router / Tabster / Select，也不要用手写骨架或 Logo 描边盖住 tip。首帧是 host 注入的 HEAD 行。写组件前问：tip 要不要这个模块？不要就 `lazy` / 子路径入口，别从 `App` / Toolbar 静态引进来。见 `.cursor/rules/boot-path-components.mdc`、`angkorgit-frontend` § Boot path、[#116](https://github.com/noyobo/bayon/issues/116)。
 9. **触发异步操作的弹窗不是 Confirm** — push-rejected 弹窗最初没有 loading（按钮不转圈），Cancel 还 `throw` 出 unhandled rejection 弹了 dev 报错层。根因：照抄 `confirm.tsx`（点一下 resolve 即关），异步操作在弹窗关掉之后才跑，spinner 没有落脚点；`catch { toast.error; throw }` 在 `void pushOperation()` 这种 fire-and-forget 下变成 unhandled rejection。修法：弹窗自己托管异步（`onForce` / `onRebase` handler）——被点按钮显示 `Spinner`、其余按钮 `disabled`、运行期间挡住 ESC/点外面，成功才关、失败 `toast.error` 但保持打开;Cancel 静默 `settle()` 不 rethrow。完成音效走已打补丁的 `toast`（`toastOutcome` → `withSound`），无需额外接线。预防：弹窗/确认框只要会触发耗时操作，spec 必须写清 (1) 是否保持打开 + 按钮 loading，(2) 成功/失败/取消的反馈（toast + 音效 + 关或不关），(3) fire-and-forget 调用取消/失败时**不能** rethrow。别套 close-on-click 的 Confirm 模式。见 [#151](https://github.com/noyobo/bayon/issues/151)。
 10. **paint 模式不是能力锁（模式轴）** — Whole-file Diff 曾藏掉 EOF、关掉 hunk 勾选，勾选后又收成短 hunk。根因：把 `fullFileDiff` 当成功能孤岛；单例单测只证了 expand/EOF，从没交叉 whole × mixed × stage。N×M 矩阵单测仍会漏产品规则。修法：whole 只填上下文并保住 stage 下标；DiffPanel 不再因 whole 关掉 hunk/行 stage。ignore-whitespace 若要关 stage，必须有引擎理由。预防：改任何开关/paint 前走 `angkorgit-workflow` 的 **Mode axes** 门禁——写出交叉句、demo 打到交叉形、单元锁 seam；表面多一个开关就补产品轴表。
+11. **源数据默认不可划；⌘A 不要跟着对象身份走** — 点说明或 diff 一侧再按 ⌘A，会选中整个窗口，或者开了 Whole file 之后什么都选不中。选区提示条的字被从中间裁掉。根因：`html` 是 `user-select: none`，源数据得自己打开，整页全选会扫到每一个打开的节点。Whole file 每次渲染都新建一个 `FileDiff`，重置 effect 盯着这个对象，下一次绘制就把侧选清掉。提示条是 flex 行里的 `absolute`，行默认 `align-items: stretch`，把行盒裁了。修法：`selectAllAction` 跟最近一次点击（文本框仍然优先）。diff 一侧是逻辑选区，用 `diffSelectKey` 重置。提示条用 `self-start` 和 `w-max`。作者、时间、摘要、画出来的路径是 `select-text`。hash 按钮、芯片、工具栏、状态栏、列表行仍是控件。预防：选区重置不要盯 `FileDiff` 身份。一点就复制或跳转的控件不要再加 `select-text`。见 `angkorgit-frontend` § Visual。
 
 完美 PR：设计就有 a11y、有开关就过模式轴、逻辑有单元（seam 不变量，不是笛卡尔矩阵）、关键路径有 E2E、本地 CI 过、文档数字对、UI 有截图。前面多 30 分钟，后面少排两小时。

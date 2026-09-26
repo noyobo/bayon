@@ -168,7 +168,7 @@ function CodeText({ html, className }: { html: string; className?: string }) {
   return (
     <pre
       className={cn(
-        'min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5',
+        'min-w-0 flex-1 select-text whitespace-pre-wrap break-words font-mono text-xs leading-5',
         className,
       )}
       dangerouslySetInnerHTML={{ __html: html || ' ' }}
