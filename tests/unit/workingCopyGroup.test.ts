@@ -25,9 +25,9 @@ describe('Working Copy — group by change', () => {
   });
 
   it('renders grouped sections off the shared status source', () => {
-    expect(wc).toContain('groupFilesByStatus(changedSides, sideBucket)');
+    expect(wc).toContain('groupFilesByStatus(changedFiles, fileBucket)');
     expect(wc).toContain('<FileStatusGroups');
-    expect(wc).toContain('filesInOpenGroups(changedSides, sideBucket, collapsed)');
+    expect(wc).toContain('filesInOpenGroups(changedFiles, fileBucket, collapsed)');
     const groups = read('components/FileStatusGroups.tsx');
     expect(groups).toContain('<StickyListHeader level="group"');
     expect(groups).toContain('FILE_STATUS_META[group.status].label');
@@ -40,7 +40,7 @@ describe('Working Copy — group by change', () => {
     // A folded section keeps the row's selection plate and the selected path.
     expect(groups).toContain('bg-list-selected');
     expect(groups).toContain('<FilePathLabel');
-    expect(wc).toContain('matchesSelection={(side) => sameWorkingCopySide(selectedFile, side)}');
+    expect(wc).toContain('matchesSelection={(file) => selection.selected.includes(file.path)}');
     const details = read('features/inspector/CommitDetails.tsx');
     expect(details).toContain('matchesSelection={(diff) =>');
     // Only when the flat list is showing — the tree owns its own ordering.
@@ -135,17 +135,16 @@ describe('Working Copy — group by change', () => {
       status: 'modified',
     });
     const details = read('features/inspector/CommitDetails.tsx');
+    const list = read('features/inspector/useInspectorFileList.ts');
+    expect(list).toContain('groupOutlineKey');
+    expect(list).toContain("if (result.cursor.kind === 'group')");
+    expect(list).toContain('fileViewFollowMode(result.further)');
     for (const src of [wc, details]) {
-      expect(src).toContain('groupOutlineKey');
+      expect(src).toContain('useInspectorFileList');
       expect(src).toContain('activeStatus={groupCursor}');
-      expect(src).toContain("if (result.cursor.kind === 'group')");
-      expect(src).toContain('setGroupCursor(result.cursor.status)');
+      expect(src).not.toContain('groupOutlineKey');
+      expect(src).not.toContain('onGroupOutlineKey');
     }
-    // Landing on a title sets the cursor only. The diff moves in the file arm.
-    expect(wc).toContain('showDiff(side.file, side.staged, fileViewFollowMode(result.further))');
-    expect(details).toContain(
-      'openFileAt(listedDiffs.indexOf(diff), fileViewFollowMode(result.further))',
-    );
   });
 
   it('keeps openConflict on conflicted rows under tree and flat', () => {

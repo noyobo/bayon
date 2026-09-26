@@ -10,12 +10,11 @@ import {
   shiftSelectStep,
   sideClickMods,
 } from '../../apps/desktop/src/features/commit/workingCopySelection';
-import { workingCopySides } from '../../apps/desktop/src/features/commit/workingCopySides';
 
-const a = { path: 'a.ts', staged: false };
-const b = { path: 'b.ts', staged: false };
-const c = { path: 'c.ts', staged: false };
-const hidden = { path: 'folded/d.ts', staged: false };
+const a = 'a.ts';
+const b = 'b.ts';
+const c = 'c.ts';
+const hidden = 'folded/d.ts';
 const visible = [a, b, c];
 
 describe('working copy multi-select', () => {
@@ -77,16 +76,15 @@ describe('working copy multi-select', () => {
 
   it('right-click keeps a multi-selection only when the row is inside it', () => {
     expect(menuSides([a, b], b).replace).toBe(false);
-    expect(menuSides([a, b], c)).toEqual({ replace: true, sides: [c] });
-    expect(menuSides([a], a)).toEqual({ replace: true, sides: [a] });
+    expect(menuSides([a, b], c)).toEqual({ replace: true, paths: [c] });
+    expect(menuSides([a], a)).toEqual({ replace: true, paths: [a] });
   });
 
-  it('both sides of one path discard back to HEAD once', () => {
+  it('a partial file discards back to HEAD once', () => {
     expect(
       discardRequests([
-        { path: 'src/core/ipc.ts', staged: true },
-        { path: 'src/core/ipc.ts', staged: false },
-        b,
+        { path: 'src/core/ipc.ts', staged: 'modified', unstaged: 'modified' },
+        { path: 'b.ts', staged: null, unstaged: 'modified' },
       ]),
     ).toEqual([
       { file: 'src/core/ipc.ts', staged: true },
@@ -101,19 +99,20 @@ describe('working copy multi-select', () => {
     });
   });
 
-  it('demo changes list can show a range, both sides, and a tree', () => {
-    const sides = workingCopySides(demoStatus.files);
-    const paths = new Set(sides.map((side) => side.file.path));
-    expect(paths.size).toBeGreaterThanOrEqual(3);
-    expect(sides.some((side) => side.file.path.includes('/'))).toBe(true);
-    const both = demoStatus.files.find((file) => file.staged && file.unstaged);
-    expect(both?.path).toBe('src/core/ipc.ts');
+  it('demo changes are one path each, including a partial file', () => {
+    const paths = demoStatus.files.map((file) => file.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths.length).toBeGreaterThanOrEqual(3);
+    expect(paths.some((path) => path.includes('/'))).toBe(true);
+    expect(demoStatus.files.find((file) => file.staged && file.unstaged)?.path).toBe(
+      'src/core/ipc.ts',
+    );
   });
 
   it('the list reads modifiers and discard is one trash call', () => {
     const panel = readFileSync('apps/desktop/src/features/commit/WorkingCopyPanel.tsx', 'utf8');
     expect(panel).toContain('sideClickMods');
-    expect(panel).toContain('onClick={(_file, event) => onSideClick(file, side.staged, event)}');
+    expect(panel).toContain('onClick={(_file, event) => onSideClick(file, event)}');
     expect(panel).toContain('discardFiles');
     expect(panel).not.toContain('discardStagedFile');
     const stage = readFileSync('apps/desktop/src-tauri/src/core/stage.rs', 'utf8');

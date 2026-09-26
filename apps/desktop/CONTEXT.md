@@ -35,12 +35,16 @@ The CommitGraph surface on the Tip Frame boot path. It paints the tip / list row
 _Avoid_: loading Find or Hover for the first HEAD row
 
 **Graph**:
-The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one or more picked branches. Current branch and All branches are mutually exclusive. Graph actions leads with those checkboxes (each with a hint), then a branch filter and a scrolling multi-select list. Incoming changes is on by default; turning it off makes Current branch match `git log --oneline --decorate --graph` (that branch only). It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Side-lane commits open MultiDiff in the File dock; the current branch keeps Inspector → Diff. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk. In Preview layout, Graph lives under the History tab.
+The commit history drawn as a compact multi-lane graph. **Scope** picks the refs the walk starts from: Current branch (the checked-out branch, its upstream, and its base — the default), All branches, or one or more picked branches. Current branch and All branches are mutually exclusive. Graph actions leads with those checkboxes (each with a hint), then a branch filter and a scrolling multi-select list. Incoming changes is on by default; turning it off makes Current branch match `git log --oneline --decorate --graph` (that branch only). That choice is remembered per repository beside the scope, and stays put when the scope is All branches or picked refs. It is a ⌘K picker, remembered per repository; only a non-default scope shows a chip in the Graph header. Lane 0 is held for HEAD, so the checked-out branch is always the leftmost line. Branch tips show end-of-row chips in their lane color (remote filled, local outlined); click compares that tip to HEAD. Side-lane commits open MultiDiff in the File dock; the current branch keeps Inspector → Diff. Tag chips follow the accent. Message text starts just after each row's node (Cursor wrap), with muted author and date. Find never changes the walk. In Preview layout, Graph lives under the History tab.
 _Avoid_: commit list（提交列表）, CommitGraph, calling Graph the Changes tab
 
 **Working copy**:
-The Inspector's uncommitted side: Conflicts, Changes, Staged, and the commit box. In Preview layout this is the Changes tab body.
-_Avoid_: status（状态）, WorkingCopyPanel, calling Working copy the History tab
+The Inspector's uncommitted side: Conflicts, Changes, and the commit box. One path is one row. Staged is that row's checkbox: included, not included, or partial. The diff is one scroll; each hunk's check is staged. After that paint, a check does not move the view (ADR-0027). In Preview layout this is the Changes tab body.
+_Avoid_: a Staged section, a second row for the staged side, a staged / unstaged diff switch, status（状态）, WorkingCopyPanel, calling Working copy the History tab
+
+**Working copy selection**:
+The chosen Changes paths and one primary path. The checkbox lives on the file. The primary is the row the File dock follows; the set may be wider. Folded rows stay chosen; a path that left the working copy does not.
+_Avoid_: Inspector file list, File dock, rebuilding the set from the dock cursor, a staged bit on the row
 
 **Inspector**:
 The Working copy / Commit details region. In Standard it sits between Graph and the File dock; in Preview Changes it is the sole left column, in Preview History it sits beside Graph.
@@ -55,8 +59,8 @@ A File view: a comparison of the selected file. A large text Diff paints immedia
 _Avoid_: DiffPanel, center view（中间视图）
 
 **Diff document**:
-The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy mixed exposes unstaged and staged sides, and Expand on that paint stays on the side that owns the Hunk. MultiDiff does not use it yet.
-_Avoid_: DiffPanel state, dual useExpandedDiff wires, clearing fileText to remount
+The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy mixed exposes unstaged and staged sides, and Expand on that paint stays on the side that owns the Hunk. A MultiDiff file brings its own FileDiff. Text for that file waits until the first Expand, or until Whole file is on and that section is open.
+_Avoid_: a second Expand session beside it, fetching that file's diff again, clearing fileText to remount
 
 **Diff paint**:
 What one frame paints: the resolved FileDiff, its Expand chrome, and mixed Hunk origins. `diffPaint.ts` assembles it from the Diff document so panels never fork on lineCount vs combined gaps. DiffPanel and File history both go through it.
@@ -90,9 +94,13 @@ _Avoid_: `setState({ selectedOid })` in Graph UI, a single global timer for ever
 The File view surface plus the Inspector list cursor for the same path. Opening or closing Diff / Blame / File history updates both together.
 _Avoid_: updating list cursor and File view through separate one-off paths for the same open/close
 
+**Inspector file list**:
+The file list inside the Inspector, one for Working copy and one for Commit details, with a single outline cursor: a folder, a change group, or a file. Tree and Group by change are modes of this list, not separate lists.
+_Avoid_: Working copy selection, File dock, First file open
+
 **Graph scope**:
-Which refs the Graph walk starts from, remembered per Repository. One fact — not mirrored into UI chrome prefs.
-_Avoid_: reading scope from the UI store
+Which refs the Graph walk starts from, remembered per Repository, plus whether Current branch includes incoming changes. Incoming sits beside the scope kind, so it survives a switch to All branches or picked refs. One fact — not mirrored into UI chrome prefs.
+_Avoid_: reading scope or incoming from the UI store, folding incoming into the Current branch kind
 
 **Panel host**:
 How Panels open. Kind-based chrome dialogs (`dialog`: Settings, clone, rebase, …) and ask/settle prompts (confirm, branch switch, …) are two adapters behind the same Panel idea. Prefer the existing adapter that matches the interaction; do not invent a third.

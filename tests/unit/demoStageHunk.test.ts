@@ -85,4 +85,17 @@ describe('demo partial hunk fixture', () => {
     expect(commitInclusionState(file ? [file] : [])).toBe(true);
     expect(demoFileDiffFor(DEMO_PAIR_PATH, true).hunks).toHaveLength(2);
   });
+
+  it('staging the partial file checks every hunk, unstaging clears them', () => {
+    demoStageFile(BAYON, DEMO_PARTIAL_HUNK_PATH);
+    const staged = demoStatus.files.find((f) => f.path === DEMO_PARTIAL_HUNK_PATH);
+    expect(commitInclusionState(staged ? [staged] : [])).toBe(true);
+    expect(demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, true).hunks).toHaveLength(3);
+    expect(demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, false).hunks).toHaveLength(0);
+    demoUnstageFile(BAYON, DEMO_PARTIAL_HUNK_PATH);
+    const open = demoStatus.files.find((f) => f.path === DEMO_PARTIAL_HUNK_PATH);
+    expect(commitInclusionState(open ? [open] : [])).toBe(false);
+    expect(demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, true).hunks).toHaveLength(0);
+    expect(demoFileDiffFor(DEMO_PARTIAL_HUNK_PATH, false).hunks).toHaveLength(3);
+  });
 });

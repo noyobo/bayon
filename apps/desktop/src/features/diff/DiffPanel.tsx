@@ -1,9 +1,8 @@
-import { type CommitFileInfo, canBlameWorkingCopy } from '@bayon/core';
+import { type CommitFileInfo, canBlameWorkingCopy, commitInclusionState } from '@bayon/core';
 import {
-  Badge,
   Button,
+  Checkbox,
   ContextMenu,
-  cn,
   DropdownMenuItem,
   DropdownMenuSeparator,
   Hint,
@@ -17,11 +16,9 @@ import {
 import {
   ChevronDown,
   ChevronUp,
-  CircleCheck,
   Columns2,
   Copy,
   Eraser,
-  FileDiff as FileDiffIcon,
   FileText,
   History,
   Minus,
@@ -29,15 +26,15 @@ import {
   TextSelect,
   UserRoundSearch,
 } from 'lucide-react';
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { DiffStat } from '@/components/DiffStat';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { PathTip } from '@/components/FilePathLabel';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
-import { StageButton } from '@/components/StageButton';
 import { ipc } from '@/core/ipc';
+import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
 import { useRepo } from '@/features/repository/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
 import { copyToClipboard, playSystemSound } from '@/shared/opFeedback';
@@ -62,40 +59,6 @@ import {
   originalHunkIndexes,
 } from './flatDiff';
 import type { LineMenuInfo } from './VirtualDiff';
-
-function DiffSideBadge({
-  tone,
-  label,
-  icon,
-  pressed,
-  onSelect,
-}: {
-  tone: 'success' | 'info';
-  label: string;
-  icon: ReactNode;
-  pressed?: boolean;
-  onSelect?: () => void;
-}) {
-  const badge = (
-    <Badge
-      tone={tone}
-      aria-label={onSelect ? undefined : label}
-      className={cn('gap-0.5 px-1.5', pressed === false && 'opacity-dim')}
-    >
-      {icon}
-    </Badge>
-  );
-  if (!onSelect) {
-    return <Hint label={label}>{badge}</Hint>;
-  }
-  return (
-    <Hint label={label}>
-      <button type="button" aria-label={label} aria-pressed={pressed} onClick={onSelect}>
-        {badge}
-      </button>
-    </Hint>
-  );
-}
 
 export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const repo = useRepo((s) => s.repo);
@@ -133,6 +96,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const isWorkingCopy = target.oid === undefined && !target.fromOid;
   const isRange = !!(target.fromOid && target.toOid);
   const statusFile = status?.files.find((f) => f.path === target.path);
+  const fileIncluded = statusFile ? commitInclusionState([statusFile]) : false;
   const canBlame = !isWorkingCopy || !statusFile || canBlameWorkingCopy(statusFile);
   const statusEntry = isWorkingCopy ? statusFile : undefined;
   const statusSignature = isWorkingCopy
@@ -164,7 +128,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         expandable,
         lineCount,
         wholeFile: fullFileDiff,
-        onlySide: target.staged ? 'staged' : 'unstaged',
       })
     : assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
   const paint = paintSession?.diff ?? null;
@@ -232,7 +195,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
 
   const workingSiblings =
     isWorkingCopy && status
-      ? status.files.filter((f) => (target.staged ? f.staged : f.unstaged)).map((f) => f.path)
+      ? status.files.filter((f) => f.staged || f.unstaged).map((f) => f.path)
       : [];
   const siblings = isWorkingCopy ? workingSiblings : commitFiles;
   const fileIndex = siblings.indexOf(target.path);
@@ -248,9 +211,8 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         oldPath: commitFileList.find((f) => f.path === next)?.oldPath ?? null,
       });
     } else {
-      const staged = target.staged ?? false;
-      useUi.getState().selectFile({ path: next, staged });
-      openCenterDiff({ path: next, staged });
+      landWorkingCopySelection(next);
+      openCenterDiff({ path: next });
     }
   };
 
@@ -268,17 +230,11 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   useEffect(() => {
     if (!isWorkingCopy || !status) return;
     const entry = status.files.find((f) => f.path === target.path);
-    const stillHasThisSide = target.staged ? !!entry?.staged : !!entry?.unstaged;
-    if (stillHasThisSide) return;
-    const hasOtherSide = target.staged ? !!entry?.unstaged : !!entry?.staged;
-    if (hasOtherSide) {
-      openCenterDiff({ path: target.path, staged: !target.staged });
-      return;
-    }
+    if (entry && (entry.staged || entry.unstaged)) return;
     const next = status.files.find((f) => f.path !== target.path && (f.staged || f.unstaged));
-    if (next) openCenterDiff({ path: next.path, staged: !next.unstaged && !!next.staged });
+    if (next) openCenterDiff({ path: next.path });
     else closeCenterDiff();
-  }, [status, isWorkingCopy, target.path, target.staged, openCenterDiff, closeCenterDiff]);
+  }, [status, isWorkingCopy, target.path, openCenterDiff, closeCenterDiff]);
 
   const blocks = flatRows ? changeBlocksFromRows(flatRows) : [];
 
@@ -361,7 +317,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       };
     }
     if (!shown) return undefined;
-    const staged = target.staged ?? false;
+    const staged = !!statusFile?.staged && !statusFile.unstaged;
     return {
       isStaged: () => staged,
       onToggle: (hunkIndex) =>
@@ -376,10 +332,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   })();
 
   const lineIsStaged = (info: LineMenuInfo) => {
-    if (!paint) return target.staged ?? false;
+    if (!paint) return !!statusFile?.staged && !statusFile.unstaged;
     const hunkIndex = paint.hunks.findIndex((hunk) => hunk.lines.includes(info.line));
     if (paintOrigin && hunkIndex >= 0) return paintOrigin[hunkIndex]?.staged ?? false;
-    return target.staged ?? false;
+    return !!statusFile?.staged && !statusFile.unstaged;
   };
 
   const hasFileStep = siblings.length > 1 && fileIndex >= 0;
@@ -506,37 +462,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         <PathTip path={target.path} side="left" triggerClassName="min-w-0 flex-1">
           <FileLabel path={target.path} className="select-none" />
         </PathTip>
-        {isWorkingCopy &&
-          (statusFile?.staged && statusFile.unstaged ? (
-            <Fragment>
-              <DiffSideBadge
-                tone="success"
-                label="staged"
-                pressed={!!target.staged}
-                onSelect={() => openCenterDiff({ path: target.path, staged: true })}
-                icon={<CircleCheck className="size-3" aria-hidden />}
-              />
-              <DiffSideBadge
-                tone="info"
-                label="modified"
-                pressed={!target.staged}
-                onSelect={() => openCenterDiff({ path: target.path, staged: false })}
-                icon={<FileDiffIcon className="size-3" aria-hidden />}
-              />
-            </Fragment>
-          ) : (
-            <DiffSideBadge
-              tone={target.staged ? 'success' : 'info'}
-              label={target.staged ? 'staged' : 'modified'}
-              icon={
-                target.staged ? (
-                  <CircleCheck className="size-3" aria-hidden />
-                ) : (
-                  <FileDiffIcon className="size-3" aria-hidden />
-                )
-              }
-            />
-          ))}
         {paint && <DiffFileSize oldBytes={paint.oldBytes} newBytes={paint.newBytes} />}
         {paint && !paint.isBinary && !paint.isImage && (
           <DiffStat
@@ -551,17 +476,21 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           </span>
         )}
         {isWorkingCopy && (
-          <StageButton
-            staged={!!target.staged}
-            onClick={() =>
+          <Checkbox
+            checked={fileIncluded}
+            aria-label={
+              fileIncluded === true
+                ? `Exclude ${target.path} from commit`
+                : `Include ${target.path} in commit`
+            }
+            onCheckedChange={() => {
+              const included = fileIncluded === true;
               void runStage(
                 () =>
-                  target.staged
-                    ? ipc.unstageFile(path, target.path)
-                    : ipc.stageFile(path, target.path),
-                target.staged ? 'Unstage' : 'Stage',
-              )
-            }
+                  included ? ipc.unstageFile(path, target.path) : ipc.stageFile(path, target.path),
+                included ? 'Unstage' : 'Stage',
+              );
+            }}
           />
         )}
         <OpenInEditorButton

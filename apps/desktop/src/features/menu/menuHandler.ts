@@ -9,6 +9,7 @@ import { useGraph } from '@/features/graph/store';
 import {
   confirmDiscardAllChanges,
   fetchOperation,
+  mergeOperation,
   pullOperation,
   pushOperation,
   viewOnRemoteOperation,
@@ -20,7 +21,6 @@ import { openInChosenTerminal } from '@/features/settings/terminals';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { useUi } from '@/features/ui/store';
 import { showChanges, showHistory } from '@/features/ui/workspaceNavigation';
-import { toastOutcome } from '@/shared/toastOutcome';
 
 type MenuEventId =
   | 'about'
@@ -299,16 +299,12 @@ export async function handleMenuEvent(
           toast.info(name ? `Already on ${name}` : 'No default branch (main or master)');
           return;
         }
-        try {
-          const result = await ipc.merge(repoPath, name, false);
-          toastOutcome(result, `Update from ${name} done`);
-          await useRepo.getState().refresh();
-          await useGraph.getState().reload(repoPath);
-        } catch (error) {
-          toast.error(
-            `Update from ${name} failed: ${(error as { message?: string }).message ?? error}`,
-          );
-        }
+        const { branches, remotes } = useRepo.getState();
+        await mergeOperation(
+          { path: repoPath, branches, remotes, source: 'app-menu' },
+          name,
+          false,
+        );
         break;
       }
 

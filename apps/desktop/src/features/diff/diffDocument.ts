@@ -2,7 +2,12 @@ import type { FileDiff } from '@bayon/core';
 import { useEffect, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
 import type { FileViewTarget } from '@/features/ui/workspace';
-import { type ExpansionKind, useExpandedDiff } from './textDiffExpansion';
+import {
+  canExpandDiff,
+  couldExpandDiff,
+  type ExpansionKind,
+  useExpandedDiff,
+} from './textDiffExpansion';
 
 export type WorkingCopyHunkOrigin = { staged: boolean; index: number };
 
@@ -100,6 +105,7 @@ function documentKey(
  * Diff document — load + file text + Expand for one FileViewTarget.
  * Keeps the previous FileDiff on screen until the next one arrives.
  * Never clears text as a remount signal; Expand only uses text whose key matches the painted Diff.
+ * `text: 'lazy'` skips the diff fetch and waits to read file text until the first Expand.
  */
 export function useDiffDocument({
   repoPath,
@@ -108,6 +114,8 @@ export function useDiffDocument({
   ignoreWhitespace = false,
   refreshKey = '',
   enabled = true,
+  text = 'eager',
+  source = null,
 }: {
   repoPath: string;
   target: FileViewTarget | null;
@@ -116,9 +124,14 @@ export function useDiffDocument({
   /** Extra invalidation (e.g. Working copy status signature). */
   refreshKey?: string;
   enabled?: boolean;
+  /** Eager reads file text with the diff. Lazy waits for the first Expand. */
+  text?: 'eager' | 'lazy';
+  /** Already-painted FileDiff for lazy text. The document does not fetch it again. */
+  source?: FileDiff | null;
 }): DiffDocument {
+  const lazy = text === 'lazy';
   const [reloadToken, setReloadToken] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!lazy);
   const [error, setError] = useState<string | null>(null);
   const [painted, setPainted] = useState<{
     key: string;
@@ -148,6 +161,7 @@ export function useDiffDocument({
   const staged = target?.staged ?? false;
 
   useEffect(() => {
+    if (lazy) return;
     if (!key || !target) {
       setPainted(null);
       setTexts(null);
@@ -227,10 +241,22 @@ export function useDiffDocument({
     };
     // refreshKey invalidates Working copy after stage/discard
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, oldPath, staged, ignoreWhitespace]);
+  }, [
+    key,
+    refreshKey,
+    repoPath,
+    filePath,
+    oid,
+    fromOid,
+    toOid,
+    oldPath,
+    staged,
+    ignoreWhitespace,
+    lazy,
+  ]);
 
   useEffect(() => {
-    if (!key || !target) return;
+    if (lazy || !key || !target) return;
     let cancelled = false;
     const seq = ++textSeq.current;
     const isWorkingCopy = target.oid === undefined && !target.fromOid;
@@ -269,35 +295,41 @@ export function useDiffDocument({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, staged]);
+  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, staged, lazy]);
 
-  const textForPaint = texts && painted && texts.key === painted.key ? texts : null;
+  const resolved = lazy
+    ? source && key
+      ? { key, workingCopy: false as const, unstaged: null, staged: null, commit: source }
+      : null
+    : painted;
+
+  const textForPaint = texts && resolved && texts.key === resolved.key ? texts : null;
 
   // Both sides present: whole-file fill happens after combine, not per side
   // (each side expanded alone would paint the file twice).
-  const bothWorkingSides = !!(painted?.workingCopy && painted.unstaged && painted.staged);
+  const bothWorkingSides = !!(resolved?.workingCopy && resolved.unstaged && resolved.staged);
   const sideWhole = wholeFile && !bothWorkingSides;
 
   const commitExp = useExpandedDiff(
-    painted && !painted.workingCopy ? painted.commit : null,
+    resolved && !resolved.workingCopy ? resolved.commit : null,
     textForPaint?.commit ?? null,
     wholeFile,
   );
   const unstagedExp = useExpandedDiff(
-    painted?.workingCopy ? painted.unstaged : null,
+    resolved?.workingCopy ? resolved.unstaged : null,
     textForPaint?.unstaged ?? null,
     sideWhole,
   );
   const stagedExp = useExpandedDiff(
-    painted?.workingCopy ? painted.staged : null,
+    resolved?.workingCopy ? resolved.staged : null,
     textForPaint?.staged ?? null,
     sideWhole,
   );
 
-  const mixed = !!painted?.workingCopy && !!unstagedExp.shown && !!stagedExp.shown;
+  const mixed = !!resolved?.workingCopy && !!unstagedExp.shown && !!stagedExp.shown;
   const preferStaged = !!target?.staged;
 
-  const primaryExp = painted?.workingCopy
+  const primaryExp = resolved?.workingCopy
     ? preferStaged
       ? stagedExp.shown
         ? stagedExp
@@ -307,16 +339,16 @@ export function useDiffDocument({
         : stagedExp
     : commitExp;
 
-  const primaryOriginal = painted?.workingCopy
+  const primaryOriginal = resolved?.workingCopy
     ? preferStaged
-      ? (painted.staged ?? painted.unstaged)
-      : (painted.unstaged ?? painted.staged)
-    : (painted?.commit ?? null);
+      ? (resolved.staged ?? resolved.unstaged)
+      : (resolved.unstaged ?? resolved.staged)
+    : (resolved?.commit ?? null);
 
-  const sides = painted?.workingCopy
+  const sides = resolved?.workingCopy
     ? {
         unstaged: {
-          original: painted.unstaged,
+          original: resolved.unstaged,
           shown: unstagedExp.shown,
           expand: unstagedExp.expand,
           expandable: unstagedExp.expandable,
@@ -324,7 +356,7 @@ export function useDiffDocument({
           lines: unstagedExp.lines,
         },
         staged: {
-          original: painted.staged,
+          original: resolved.staged,
           shown: stagedExp.shown,
           expand: stagedExp.expand,
           expandable: stagedExp.expandable,
@@ -334,16 +366,83 @@ export function useDiffDocument({
       }
     : null;
 
+  const commitText = textForPaint?.commit ?? null;
+  const pendingExpand = useRef<{ hunkIndex: number; kind: ExpansionKind } | null>(null);
+  const textLoading = useRef(false);
+  const keyRef = useRef(key);
+  keyRef.current = key;
+  const expandImpl = useRef(primaryExp.expand);
+  expandImpl.current = primaryExp.expand;
+
+  const loadLazyText = () => {
+    if (!lazy || !key || !target || textLoading.current) return;
+    textLoading.current = true;
+    const seq = ++textSeq.current;
+    const captured = key;
+    const rev = target.oid ?? target.toOid ?? null;
+    void ipc
+      .diffFileText(repoPath, target.path, rev, target.staged ?? false)
+      .then((value) => {
+        if (seq !== textSeq.current || captured !== keyRef.current) {
+          pendingExpand.current = null;
+          return;
+        }
+        setTexts({ key: captured, unstaged: null, staged: null, commit: value });
+        if (value == null) pendingExpand.current = null;
+      })
+      .catch(() => {
+        if (seq === textSeq.current) pendingExpand.current = null;
+      })
+      .finally(() => {
+        textLoading.current = false;
+      });
+  };
+
+  useEffect(() => {
+    if (!lazy) return;
+    const job = pendingExpand.current;
+    if (!job || commitText == null) return;
+    pendingExpand.current = null;
+    if (!canExpandDiff(source, commitText)) return;
+    expandImpl.current(job.hunkIndex, job.kind);
+  }, [lazy, commitText, source]);
+
+  // Whole file needs the text now. Collapsed callers pass wholeFile false and stay lazy.
+  useEffect(() => {
+    if (!lazy || !wholeFile || !key || !target) return;
+    if (texts?.key === key) return;
+    loadLazyText();
+  }, [lazy, wholeFile, key, texts?.key]);
+
+  const expand = (hunkIndex: number, kind: ExpansionKind) => {
+    if (!lazy) {
+      primaryExp.expand(hunkIndex, kind);
+      return;
+    }
+    if (commitText == null) {
+      pendingExpand.current = { hunkIndex, kind };
+      loadLazyText();
+      return;
+    }
+    if (!canExpandDiff(source, commitText)) return;
+    primaryExp.expand(hunkIndex, kind);
+  };
+
+  const expandable =
+    lazy && commitText == null
+      ? couldExpandDiff(source)
+      : resolved?.workingCopy
+        ? unstagedExp.expandable || stagedExp.expandable
+        : commitExp.expandable;
+
   return {
     loading,
     error,
     reload: () => setReloadToken((n) => n + 1),
     shown: primaryExp.shown,
     original: primaryOriginal,
-    expand: primaryExp.expand,
-    expandable: painted?.workingCopy
-      ? unstagedExp.expandable || stagedExp.expandable
-      : commitExp.expandable,
+    expand,
+    expandable,
     lineCount: primaryExp.lineCount,
     mixed,
     sides,

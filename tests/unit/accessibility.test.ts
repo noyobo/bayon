@@ -319,7 +319,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*\{blocks\.length\} change[\s\S]*<StageButton/,
+      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*\{blocks\.length\} change[\s\S]*<Checkbox/,
     );
     // One toolbar order, left to right. Reading options ride the shared strip first,
     // then this view's tools; file/change navigation pins to the right. Diff has no
@@ -334,9 +334,8 @@ describe('Accessibility - Diff panel file identity row', () => {
       'aria-label="Next change"',
       '<Stepper',
       '<FileLabel',
-      '<DiffSideBadge',
       '<DiffFileSize',
-      '<StageButton',
+      '<Checkbox',
       '<OpenInEditorButton',
       'filePath={target.path}',
     );
@@ -348,11 +347,9 @@ describe('Accessibility - Diff panel file identity row', () => {
       'aria-label="Toggle word diff"',
       'aria-label="Toggle line wrapping"',
     );
-    expectOrder(src, 'label="staged"', 'label="modified"');
-    expectOrder(src, 'icon={<CircleCheck', 'icon={<FileDiff');
-    expect(src).toContain('aria-label={label}');
-    expect(src).not.toContain('>unstaged</Badge>');
-    expect(src).not.toContain('>staged</Badge>');
+    expect(src).not.toContain('DiffSideBadge');
+    expect(src).not.toContain('label="staged"');
+    expect(src).not.toContain('label="modified"');
     expect(viewToggle).toContain('pressed={split}');
     expect(viewToggle).toContain("'Show inline diff'");
     expect(viewToggle).toContain("'Show side-by-side diff'");
@@ -384,7 +381,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(history).toContain('className="ml-auto flex items-center"');
   });
 
-  it('paints the selected working-copy side; both sides are not one scroll', () => {
+  it('working copy diff is one scroll; a hunk check is the staged mark', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
@@ -395,11 +392,13 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/diffPaint.ts'),
       'utf8',
     );
-    expect(paint).toContain('onlySide');
-    expect(src).toContain("onlySide: target.staged ? 'staged' : 'unstaged'");
-    expect(src).toContain('aria-pressed={pressed}');
-    expect(src).not.toContain('label="Unstaged"');
-    expect(src).not.toContain('label="Staged"');
+    const chrome = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
+      'utf8',
+    );
+    expect(paint).not.toContain('onlySide');
+    expect(src).not.toContain('onlySide');
+    expect(chrome).toContain("aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}");
   });
 
   it('Stage hunk hover highlights the matching hunk', () => {

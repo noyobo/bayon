@@ -14,6 +14,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Multi-diff can show the whole file.** The stacked commit diff uses the same Whole file toggle as a single file. Open sections fill in. A collapsed section waits until it is opened.
+
 - **Current branch can hide incoming commits.** Graph actions → Incoming changes stays on by default, so Current branch still includes the upstream and the base. Turning it off walks only the checked-out branch, the same set as `git log --oneline --decorate --graph`. All branches is unchanged. Current branch and All branches are mutually exclusive. The branch list under the filter is a multi-select. The menu is headed Graph scope; arrow keys move the row wash and Space toggles the checkbox.
 
 - **Folder tree arrows follow the outline.** In Changes and commit files, Up and Down land on folders. Right expands a collapsed folder or moves into it; Left collapses an expanded folder or moves to its parent. The list focus ring still appears only after keyboard focus and still frames the whole list. A selected folder keeps the row wash and does not close the diff.
@@ -44,7 +46,7 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Split buttons tint the other half on hover.** The half under the pointer keeps the normal control plate. The other half takes the same ink at a lighter alpha, so it no longer stays blank.
 
-- **The dock stays on the selected row.** Switching to Changes, or Back to working copy, selects a working-copy file when the list has one. Clearing the History selection clears the dock with it. A side-lane commit keeps Multi-diff until the selection leaves it: no close button, and Esc does not dismiss it. A blame or file-history line that jumps to its commit shows that commit on the graph and keeps the file when the commit still has it. An empty commit clears the dock, and its file list says No files. History with no commit says No commit selected, not No files. A working-copy file with both staged and unstaged changes is two rows, and the diff shows the selected side.
+- **The dock stays on the selected row.** Switching to Changes, or Back to working copy, selects a working-copy file when the list has one. Clearing the History selection clears the dock with it. A side-lane commit keeps Multi-diff until the selection leaves it: no close button, and Esc does not dismiss it. A blame or file-history line that jumps to its commit shows that commit on the graph and keeps the file when the commit still has it. An empty commit clears the dock, and its file list says No files. History with no commit says No commit selected, not No files. A working-copy path is one row. Staged is that row's checkbox: included, not included, or partial. The diff is one scroll; each hunk's check is staged.
 
 - **A commit with files selects one in the Inspector.** Opening a commit no longer leaves its file list without a row while the dock shows something else. The first file opens in the diff.
 
@@ -69,7 +71,7 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Delete merged remote branches.** Fetch menu and the command palette list remote branches already contained in that remote's default branch. The default branch and the current upstream stay off the list. Confirming deletes them on the remote. Squash-merged branches are not listed.
 
-- **Changes can select more than one file.** Command-click (Control-click on Windows and Linux) toggles a row. Shift-click and Shift+arrow extend along the rows that are open: the flat list, open change groups, or the expanded file tree. Command-A selects those visible rows. The diff stays on the primary file. Right-click inside the selection includes, stashes, or discards the whole set. Blame, Edit, and Ignore stay disabled when more than one file is selected. A path with both a staged and an unstaged row can be selected on one side (#157).
+- **Changes can select more than one file.** Command-click (Control-click on Windows and Linux) toggles a row. Shift-click and Shift+arrow extend along the rows that are open: the flat list, open change groups, or the expanded file tree. Command-A selects those visible rows. The diff stays on the primary file. Right-click inside the selection includes, stashes, or discards the whole set. Blame, Edit, and Ignore stay disabled when more than one file is selected. A partial file is still one row; the checkbox is the include state (#157).
 
 - **Folder rows in the file tree have a context menu.** Right-click a folder in Working Copy, commit files, or a stash. Blame, File history, Edit in app, View on Remote, and Ignore File stay in the menu and are disabled. Reveal, open externally, copy path, include / exclude, stash, discard, and Ignore Folder still run; the per-file actions apply to the files inside the folder.
 

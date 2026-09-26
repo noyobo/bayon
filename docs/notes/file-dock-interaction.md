@@ -24,7 +24,7 @@ flowchart TD
 
 Diff has no close. Esc stops on Diff. Blame and File history are a layer on this row; leaving them returns to the same file's Diff.
 
-A path with both staged and unstaged changes is two rows. The diff shows the selected side.
+A path is one row. Staged is that row's checkbox. The diff is one scroll: each hunk's check is staged, with no staged group. After paint, a check does not move the view ([ADR-0027](../adr/0027-staged-is-a-check-not-a-group.md)).
 
 ## History
 

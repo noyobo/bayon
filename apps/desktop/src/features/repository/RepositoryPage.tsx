@@ -7,6 +7,7 @@ import { TitleBarOverlay } from '@/components/TitleBarOverlay';
 import { Toolbar } from '@/components/Toolbar';
 import { commitShortcut } from '@/features/commit/commitShortcut';
 import { focusOrOpenCommitBox } from '@/features/commit/openCommitBox';
+import { clearWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
 import { editorCloseShortcut } from '@/features/editor/editorClose';
 import { useGraph } from '@/features/graph/store';
 import { useUi } from '@/features/ui/store';
@@ -116,7 +117,7 @@ export function RepositoryPage() {
     if (switched) {
       useGraph.getState().select(null);
       ui.closeCenterDiff();
-      ui.selectFile(null);
+      clearWorkingCopySelection();
     }
     ui.closeBrowserView();
     ui.closeEditor();

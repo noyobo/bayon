@@ -178,49 +178,96 @@ export async function pushOperation(
 
   await runRepositoryNetworkOperation(path, label, async () => {
     void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
-
-    // Step 1: Ensure profile (ADR 0002 - profile stamp stays inside push)
-    await ensureRepoProfile(path);
-
-    // Step 3: Execute push, with guided recovery on a non-fast-forward reject.
-    try {
-      const result = await ipc.push(path, remote, force, tags, true, branch, source);
-      toastOutcome(result, `${label} complete`);
-    } catch (error) {
-      const code = (error as { code?: string }).code;
-      const targetBranch = branch ?? branches.find((b) => !b.isRemote && b.isHead)?.name;
-      const fail = () =>
-        toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-      if (code !== 'non_fast_forward' || force || !targetBranch) {
-        fail();
-        throw error;
-      }
-      // Amend/rebase of already-pushed work -> Force push; remote moved -> Pull (rebase).
-      // The dialog runs the chosen action itself so its button shows a loading
-      // spinner; the completion sound rides the toast each handler fires.
-      const { pushRejectedDialog } = await import('@/components/pushRejected');
-      const likelyRewrite = await ipc.divergedIsLocalRewrite(path, targetBranch);
-      await pushRejectedDialog({
-        branch: targetBranch,
-        likelyRewrite,
-        onForce: async () => {
-          const forced = await ipc.push(path, remote, true, tags, true, branch, source);
-          toastOutcome(forced, 'Push (force) complete');
-        },
-        onRebase: async () => {
-          const pulled = await ipc.pull(path, remote, true);
-          // User reviews the result (and resolves any conflicts) before re-pushing.
-          toastOutcome(pulled, 'Pull (rebase) complete');
-        },
-      });
-    }
-
-    // Step 4: Refresh state
+    await completePush({
+      path,
+      remote,
+      force,
+      tags,
+      branch,
+      source,
+      label,
+      branches,
+    });
     await useRepo.getState().refresh();
-
-    // Step 5: Reload forge data (PRs, etc.)
     void import('../forge/store').then(({ useForge }) => useForge.getState().load(true));
   });
+}
+
+/** Profile, push, and the non-fast-forward dialog. Caller refreshes once. */
+async function completePush(args: {
+  path: string;
+  remote: string;
+  force: boolean;
+  tags: boolean;
+  branch: string | undefined;
+  source: string;
+  label: string;
+  branches: BranchInfo[];
+}): Promise<void> {
+  const { path, remote, force, tags, branch, source, label, branches } = args;
+  await ensureRepoProfile(path);
+  try {
+    const result = await ipc.push(path, remote, force, tags, true, branch, source);
+    toastOutcome(result, `${label} complete`);
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    const targetBranch = branch ?? branches.find((b) => !b.isRemote && b.isHead)?.name;
+    const fail = () =>
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+    if (code !== 'non_fast_forward' || force || !targetBranch) {
+      fail();
+      throw error;
+    }
+    const { pushRejectedDialog } = await import('@/components/pushRejected');
+    const likelyRewrite = await ipc.divergedIsLocalRewrite(path, targetBranch);
+    await pushRejectedDialog({
+      branch: targetBranch,
+      likelyRewrite,
+      onForce: async () => {
+        const forced = await ipc.push(path, remote, true, tags, true, branch, source);
+        toastOutcome(forced, 'Push (force) complete');
+      },
+      onRebase: async () => {
+        const pulled = await ipc.pull(path, remote, true);
+        toastOutcome(pulled, 'Pull (rebase) complete');
+      },
+    });
+  }
+}
+
+type Outcome = { status?: string; message?: string };
+
+/** Toast and refresh live inside the callback, so a busy lock is not a success. */
+async function integrate(
+  ctx: OperationContext,
+  label: string,
+  action: () => Promise<Outcome>,
+): Promise<void> {
+  const { path, source } = ctx;
+  await runRepositoryNetworkOperation(path, label, async () => {
+    void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
+    try {
+      toastOutcome(await action(), `${label} done`);
+    } catch (error) {
+      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+    }
+    await useRepo.getState().refresh();
+    if (useRepo.getState().repo?.path === path) await useGraph.getState().reload(path);
+  });
+}
+
+/** Merge into the current branch. `noFf` false is a fast-forward, including update-from-default. */
+export function mergeOperation(ctx: OperationContext, ref: string, noFf: boolean): Promise<void> {
+  const label = noFf ? `Merge ${ref}` : `Fast-forward ${ref}`;
+  return integrate(ctx, label, () => ipc.merge(ctx.path, ref, noFf));
+}
+
+export function rebaseOperation(ctx: OperationContext, ref: string): Promise<void> {
+  return integrate(ctx, `Rebase onto ${ref}`, () => ipc.rebase(ctx.path, ref));
+}
+
+export function squashMergeOperation(ctx: OperationContext, ref: string): Promise<void> {
+  return integrate(ctx, `Squash merge ${ref}`, () => ipc.squashMerge(ctx.path, ref));
 }
 
 /**
@@ -350,17 +397,28 @@ export async function syncOperation(ctx: OperationContext): Promise<void> {
 
   await runRepositoryNetworkOperation(path, label, async () => {
     void logger.click('sync', source);
+    let startedPush = false;
     try {
       const pulled = await ipc.pull(path, remote);
       if (pulled.status === 'conflicts') {
         toastOutcome(pulled, 'Sync stopped — resolve conflicts');
         return;
       }
-      await ensureRepoProfile(path);
-      const pushed = await ipc.push(path, remote, false, false, true, head.name, source);
-      toastOutcome(pushed, 'Sync complete');
+      startedPush = true;
+      await completePush({
+        path,
+        remote,
+        force: false,
+        tags: false,
+        branch: head.name,
+        source,
+        label,
+        branches,
+      });
     } catch (error) {
-      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      if (!startedPush) {
+        toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
+      }
       throw error;
     } finally {
       await useRepo.getState().refresh();

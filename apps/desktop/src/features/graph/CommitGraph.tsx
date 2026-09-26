@@ -78,7 +78,12 @@ import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
 import { openRewordCommitBox } from '@/features/commit/openCommitBox';
 import { checkoutBranchWithChanges } from '@/features/repository/branchSwitch';
-import type { OperationContext } from '@/features/repository/operations';
+import {
+  mergeOperation,
+  type OperationContext,
+  rebaseOperation,
+  squashMergeOperation,
+} from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { fileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
@@ -98,7 +103,8 @@ import {
   ROW_HEIGHT,
 } from './GraphRow';
 import { nextGraphCursor } from './graphCursor';
-import { AUTO_SCOPE, useGraph } from './store';
+import { graphScopeLabel, graphScopeModeLabel, incomingFor, useGraphScopes } from './graphScopes';
+import { useGraph } from './store';
 
 const graphScopeRowClass = cn(menuItemClass, 'w-full');
 
@@ -165,7 +171,6 @@ export function CommitGraph() {
   const pendingScrollIndex = useGraph((s) => s.pendingScrollIndex);
   const loadMore = useGraph((s) => s.loadMore);
   const reload = useGraph((s) => s.reload);
-  const setScope = useGraph((s) => s.setScope);
   const setFind = useGraph((s) => s.setFind);
   const stepFind = useGraph((s) => s.stepFind);
   const select = useGraph((s) => s.select);
@@ -174,7 +179,6 @@ export function CommitGraph() {
   const clearPendingScroll = useGraph((s) => s.clearPendingScroll);
   const openDialog = useUi((s) => s.openDialog);
   const reorderMode = useUi((s) => s.reorderMode);
-  const showIncomingChanges = useUi((s) => s.showIncomingChanges);
   const setReorderMode = useUi((s) => s.setReorderMode);
   const setHintsSuspended = useUi((s) => s.setHintsSuspended);
   const graphColumns = PREVIEW_COLUMNS;
@@ -222,6 +226,15 @@ export function CommitGraph() {
   } | null>(null);
 
   const path = repo?.path ?? '';
+  const selectCurrentScope = useGraph((s) => s.selectCurrentScope);
+  const selectAllScope = useGraph((s) => s.selectAllScope);
+  const toggleScopeRef = useGraph((s) => s.toggleScopeRef);
+  const toggleIncoming = useGraph((s) => s.toggleIncoming);
+  const storedIncoming = useGraphScopes((s) => (path ? s.incoming[path] : undefined));
+  const showIncomingChanges = storedIncoming ?? true;
+  useEffect(() => {
+    if (path) incomingFor(path);
+  }, [path]);
   const headOid = repo?.headOid ?? commits.find((c) => c.isHead)?.oid ?? '';
 
   // Tip Frame paints the list first. Find and Hover warm after that frame.
@@ -572,16 +585,8 @@ export function CommitGraph() {
 
   const laneWidth = laneWidthFor(maxLane);
   const gutterWidth = gutterWidthFor(maxLane, laneWidth);
-  const scopeLabel =
-    scope.kind === 'all'
-      ? 'All branches'
-      : scope.kind === 'refs'
-        ? scope.names.length === 1
-          ? scope.names[0]
-          : `${scope.names.length} branches`
-        : (repo?.headBranch ?? 'HEAD');
-  const graphScopeMode =
-    scope.kind === 'all' ? 'All branches' : scope.kind === 'refs' ? scopeLabel : 'Current branch';
+  const scopeLabel = graphScopeLabel(scope, repo?.headBranch ?? null);
+  const graphScopeMode = graphScopeModeLabel(scope, repo?.headBranch ?? null);
   const branchQuery = branchFilter.trim().toLowerCase();
   const branchMatches = (name: string) => !branchQuery || name.toLowerCase().includes(branchQuery);
   const graphMenuLocals = branches
@@ -610,26 +615,20 @@ export function CommitGraph() {
   const actionRowStart = branchRowStart + visibleGraphLocals.length + visibleGraphRemotes.length;
   const togglePickedBranch = (name: string, checked: boolean) => {
     if (!path) return;
-    const names = checked
-      ? pickedBranches.includes(name)
-        ? pickedBranches
-        : [...pickedBranches, name]
-      : pickedBranches.filter((item) => item !== name);
-    setScope(path, names.length === 0 ? AUTO_SCOPE : { kind: 'refs', names });
+    toggleScopeRef(path, name, checked);
   };
   const activateGraphMenuRow = (row: (typeof graphMenuRows)[number] | undefined) => {
     if (!row) return;
     if (row.kind === 'incoming') {
-      useUi.getState().setShowIncomingChanges(!showIncomingChanges);
-      if (scope.kind === 'auto' && path) void reload(path);
+      if (path) toggleIncoming(path);
       return;
     }
     if (row.kind === 'current') {
-      if (path && scope.kind !== 'auto') setScope(path, AUTO_SCOPE);
+      if (path) selectCurrentScope(path);
       return;
     }
     if (row.kind === 'all') {
-      if (path && scope.kind !== 'all') setScope(path, { kind: 'all' });
+      if (path) selectAllScope(path);
       return;
     }
     if (row.kind === 'branch') {
@@ -729,15 +728,16 @@ export function CommitGraph() {
     }
   };
 
+  const operationContext = (): OperationContext => ({
+    path,
+    branches,
+    remotes,
+    source: 'graph-commit-menu',
+  });
+
   const pushBranch = async (branch: string) => {
-    const makeContext = (): OperationContext => ({
-      path,
-      branches,
-      remotes,
-      source: 'graph-commit-menu',
-    });
     const { pushOperation } = await import('@/features/repository/operations');
-    await pushOperation(makeContext(), { branch, label: `Push ${branch}` });
+    await pushOperation(operationContext(), { branch, label: `Push ${branch}` });
   };
 
   const aheadOf = (branch: string): number =>
@@ -902,7 +902,7 @@ export function CommitGraph() {
               type="button"
               aria-label="Show the current branch on the graph"
               className="rounded-shape-sm p-0.5 focus-visible:bg-accent-20 focus-visible:outline-none focus-visible:ring-0"
-              onClick={() => setScope(path, AUTO_SCOPE)}
+              onClick={() => selectCurrentScope(path)}
             >
               <X className="size-3" />
             </button>
@@ -1028,8 +1028,8 @@ export function CommitGraph() {
                           tabIndex={-1}
                           checked={showIncomingChanges}
                           onCheckedChange={(checked) => {
-                            useUi.getState().setShowIncomingChanges(checked === true);
-                            if (scope.kind === 'auto' && path) void reload(path);
+                            if (!path || (checked === true) === showIncomingChanges) return;
+                            toggleIncoming(path);
                           }}
                           aria-label="Incoming changes"
                         />
@@ -1046,7 +1046,7 @@ export function CommitGraph() {
                           tabIndex={-1}
                           checked={scope.kind === 'auto'}
                           onCheckedChange={(checked) => {
-                            if (checked === true && path) setScope(path, AUTO_SCOPE);
+                            if (checked === true && path) selectCurrentScope(path);
                           }}
                           aria-label="Current branch"
                         />
@@ -1063,7 +1063,7 @@ export function CommitGraph() {
                           tabIndex={-1}
                           checked={scope.kind === 'all'}
                           onCheckedChange={(checked) => {
-                            if (checked === true && path) setScope(path, { kind: 'all' });
+                            if (checked === true && path) selectAllScope(path);
                           }}
                           aria-label="All branches"
                         />
@@ -1275,7 +1275,7 @@ export function CommitGraph() {
                 }
               >
                 {scope.kind === 'all' ? null : (
-                  <Button variant="ghost" size="sm" onClick={() => setScope(path, { kind: 'all' })}>
+                  <Button variant="ghost" size="sm" onClick={() => selectAllScope(path)}>
                     Show all branches
                   </Button>
                 )}
@@ -1448,39 +1448,25 @@ export function CommitGraph() {
                   </DropdownMenuItem>
                 )}
               <DropdownMenuItem
-                onClick={() =>
-                  void act(`Merge ${refMenu.ref.shorthand}`, () =>
-                    ipc.merge(path, refMenu.ref.shorthand, true),
-                  )
-                }
+                onClick={() => void mergeOperation(operationContext(), refMenu.ref.shorthand, true)}
               >
                 <GitMerge /> Merge into current branch
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={refMenuFf !== true}
                 onClick={() =>
-                  void act(`Fast-forward to ${refMenu.ref.shorthand}`, () =>
-                    ipc.merge(path, refMenu.ref.shorthand, false),
-                  )
+                  void mergeOperation(operationContext(), refMenu.ref.shorthand, false)
                 }
               >
                 <FastForward /> Fast-forward current to this
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() =>
-                  void act(`Squash merge ${refMenu.ref.shorthand}`, () =>
-                    ipc.squashMerge(path, refMenu.ref.shorthand),
-                  )
-                }
+                onClick={() => void squashMergeOperation(operationContext(), refMenu.ref.shorthand)}
               >
                 <GitMerge /> Squash and merge into current branch
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() =>
-                  void act(`Rebase onto ${refMenu.ref.shorthand}`, () =>
-                    ipc.rebase(path, refMenu.ref.shorthand),
-                  )
-                }
+                onClick={() => void rebaseOperation(operationContext(), refMenu.ref.shorthand)}
               >
                 <ListRestart /> Rebase current branch onto this
               </DropdownMenuItem>

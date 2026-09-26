@@ -6,9 +6,9 @@ A Diff (and File history) paints through a **Diff document** session: one hook l
 
 ## Not this ADR
 
-- MultiDiff does not use the Diff document yet (no Expand on the stack).
+- MultiDiff brings its own FileDiff. The Diff document only supplies Expand text, and that read waits until the first Expand, or until Whole file is on and the section is open.
 - FlatDiff row-model sharing (minimap / search / virtualizer) is separate.
-- Working copy mixed still exposes `sides`; the session owns both loads.
+- Working copy mixed still loads both sides into this session. Paint is one scroll; staged is a check, not a second view ([0027](./0027-staged-is-a-check-not-a-group.md)).
 
 ## Why
 

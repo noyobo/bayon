@@ -24,7 +24,7 @@ flowchart TD
 
 Diff 没有关闭。Esc 在 Diff 上停住。Blame 和 File history 是这一行上的一层，退回的是同一个文件的 Diff。
 
-同一路径既有暂存又有未暂存时是两行。Diff 只画选中的那一边。
+同一路径是一行。Staged 是这一行的 checkbox。Diff 是一条滚动：每个 Hunk 上的勾就是 staged，没有 staged 分组。画出来之后，勾不会再挪动视图（[ADR-0027](../adr/0027-staged-is-a-check-not-a-group-zh.md)）。
 
 ## History
 

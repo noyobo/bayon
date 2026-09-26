@@ -5,9 +5,16 @@ import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import type { FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { type InspectorSubject, showsWorkingCopy } from '@/features/ui/inspectorSubject';
-import { useUi } from '@/features/ui/store';
 import { clearParkedHistoryOid, parkHistoryOidIfStale } from '@/features/ui/workspaceNavigation';
-import { AUTO_SCOPE, persistScope, scopeFor } from './graphScopes';
+import {
+  AUTO_SCOPE,
+  incomingFor,
+  nextPickedScope,
+  persistIncoming,
+  persistScope,
+  scopeFor,
+  scopeUsesIncoming,
+} from './graphScopes';
 import {
   buildGraphTipSeed,
   createSubjectFollowActions,
@@ -57,6 +64,11 @@ interface GraphState {
   /** Reload when the scope now resolves to other refs — the branch list lands after the walk. */
   rescopeIfStale: (path: string) => void;
   setScope: (path: string, scope: GraphScope) => void;
+  selectCurrentScope: (path: string) => void;
+  selectAllScope: (path: string) => void;
+  toggleScopeRef: (path: string, name: string, checked: boolean) => void;
+  selectPickedScope: (path: string, names: string[]) => void;
+  toggleIncoming: (path: string) => void;
   retargetBranchFilter: (from: string, to: string) => void;
   setFind: (path: string, query: FindQuery) => Promise<string | null>;
   goToMatch: (path: string, index: number) => Promise<string | null>;
@@ -96,7 +108,8 @@ const errorText = (error: unknown) =>
 /** Walk tips for the current scope. `all` sends `[]`, which the engine reads as every ref. */
 function historyRefs(scope: GraphScope): string[] {
   const { repo, branches } = useRepo.getState();
-  const incoming = scope.kind !== 'auto' || useUi.getState().showIncomingChanges;
+  const path = useGraph.getState().lastPath;
+  const incoming = path ? incomingFor(path) : true;
   return graphScopeRefs(scope, repo, branches, { incoming });
 }
 
@@ -294,6 +307,31 @@ export const useGraph = create<GraphState>((set, get) => {
 
     setScope: (path, scope) => {
       void applyScope(path, scope);
+    },
+
+    selectCurrentScope: (path) => {
+      if (get().lastPath === path && get().scope.kind === 'auto') return;
+      void applyScope(path, AUTO_SCOPE);
+    },
+
+    selectAllScope: (path) => {
+      if (get().lastPath === path && get().scope.kind === 'all') return;
+      void applyScope(path, { kind: 'all' });
+    },
+
+    toggleScopeRef: (path, name, checked) => {
+      const current = get().lastPath === path ? get().scope : scopeFor(path);
+      void applyScope(path, nextPickedScope(current, name, checked));
+    },
+
+    selectPickedScope: (path, names) => {
+      const clean = names.filter((name) => name.length > 0);
+      void applyScope(path, clean.length === 0 ? AUTO_SCOPE : { kind: 'refs', names: clean });
+    },
+
+    toggleIncoming: (path) => {
+      persistIncoming(path, !incomingFor(path));
+      if (get().lastPath === path && scopeUsesIncoming(get().scope)) void get().reload(path);
     },
 
     setFind: async (path, query) => {

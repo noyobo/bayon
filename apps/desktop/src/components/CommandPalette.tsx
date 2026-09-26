@@ -87,9 +87,12 @@ import {
   confirmDiscardAllChanges,
   fetchAllOperation,
   fetchOperation,
+  mergeOperation,
   type OperationContext,
   pullOperation,
   pushOperation,
+  rebaseOperation,
+  squashMergeOperation,
   syncOperation,
   viewOnRemoteOperation,
 } from '@/features/repository/operations';
@@ -278,23 +281,6 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const lightDarkTarget = oppositeTheme(theme);
 
   const close = () => setPaletteOpen(false);
-
-  const runGraphOp = (
-    label: string,
-    action: () => Promise<{ status?: string; message?: string }>,
-  ) => {
-    close();
-    void (async () => {
-      try {
-        const result = await action();
-        toastOutcome(result, `${label} done`);
-        await onRefresh();
-        await useGraph.getState().reload(path);
-      } catch (error) {
-        toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
-      }
-    })();
-  };
 
   const run = (label: string, op: () => Promise<unknown>) => {
     void logger.click(label, 'command-palette');
@@ -603,7 +589,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 onSelect={() => {
                   if (!path) return;
                   close();
-                  useGraph.getState().setScope(path, { kind: 'auto' });
+                  useGraph.getState().selectCurrentScope(path);
                 }}
               />
               <PaletteItem
@@ -614,7 +600,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 onSelect={() => {
                   if (!path) return;
                   close();
-                  useGraph.getState().setScope(path, { kind: 'all' });
+                  useGraph.getState().selectAllScope(path);
                 }}
               />
             </>
@@ -644,7 +630,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 if (!path) return;
                 if (mode === 'showOnGraph') {
                   close();
-                  useGraph.getState().setScope(path, { kind: 'refs', names: [branch.name] });
+                  useGraph.getState().selectPickedScope(path, [branch.name]);
                   return;
                 }
                 if (mode === 'compare') {
@@ -664,16 +650,17 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   return;
                 }
                 if (mode === 'rebase') {
-                  runGraphOp(`Rebase onto ${branch.name}`, () => ipc.rebase(path, branch.name));
+                  close();
+                  void rebaseOperation(makeContext(), branch.name);
                   return;
                 }
                 if (mode === 'squashMerge') {
-                  runGraphOp(`Squash merge ${branch.name}`, () =>
-                    ipc.squashMerge(path, branch.name),
-                  );
+                  close();
+                  void squashMergeOperation(makeContext(), branch.name);
                   return;
                 }
-                runGraphOp(`Merge ${branch.name}`, () => ipc.merge(path, branch.name, true));
+                close();
+                void mergeOperation(makeContext(), branch.name, true);
               }}
             />
           ))}
@@ -733,9 +720,8 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                 hint={`${modKey()}⇧U`}
                 onSelect={() => {
                   if (!path || !defaultName) return;
-                  runGraphOp(`Update from ${defaultName}`, () =>
-                    ipc.merge(path, defaultName, false),
-                  );
+                  close();
+                  void mergeOperation(makeContext(), defaultName, false);
                 }}
               />
             )}

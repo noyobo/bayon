@@ -1,5 +1,14 @@
 import type { FileDiff } from '@bayon/core';
-import { Button, cn, Hint, PaneEmpty, PaneHeader, Stepper } from '@bayon/design-system';
+import {
+  Button,
+  cn,
+  Hint,
+  PaneEmpty,
+  PaneHeader,
+  Separator,
+  Stepper,
+  ToggleButton,
+} from '@bayon/design-system';
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DiffStat } from '@/components/DiffStat';
@@ -11,6 +20,7 @@ import { useShortcuts } from '@/shared/useShortcuts';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
 import { DiffLoadError, DiffLoading } from './DiffViewChrome';
 import { DiffViewer } from './DiffViewer';
+import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint } from './diffPaint';
 import { fileStepHints, wrapUnavailable } from './diffShared';
 import {
@@ -20,58 +30,10 @@ import {
   stackedIndexAt,
   stackedOffsetFromRoot,
 } from './multiDiffScroll';
-import {
-  couldExpandDiff,
-  type ExpansionKind,
-  expandTextDiffHunk,
-  splitFileLines,
-} from './textDiffExpansion';
+import { couldExpandDiff } from './textDiffExpansion';
 
 function fileKey(diff: { path: string; oldPath: string | null }): string {
   return `${diff.path}:${diff.oldPath ?? ''}`;
-}
-
-/**
- * Expand for one stacked file. The commit's file text costs an IPC read per
- * file, so a thirty-file stack would pay thirty up front — fetch on first use.
- * Until it lands the end-of-file bar stays hidden; the gaps between hunks come
- * from the hunk bounds alone.
- */
-function useLazyExpand(repoPath: string, oid: string, diff: FileDiff) {
-  const [lines, setLines] = useState<string[] | null>(null);
-  const [live, setLive] = useState(diff);
-  const loading = useRef(false);
-
-  useEffect(() => {
-    setLive(diff);
-    setLines(null);
-  }, [diff]);
-
-  const loadLines = async (): Promise<string[] | null> => {
-    if (loading.current) return null;
-    loading.current = true;
-    try {
-      const text = await ipc.diffFileText(repoPath, diff.path, oid, false);
-      if (text == null) return null;
-      const next = splitFileLines(text);
-      setLines(next);
-      return next;
-    } catch {
-      return null;
-    } finally {
-      loading.current = false;
-    }
-  };
-
-  const onExpand = async (hunkIndex: number, kind: ExpansionKind) => {
-    const content = lines ?? (await loadLines());
-    if (!content) return;
-    setLive((current) => expandTextDiffHunk(current, hunkIndex, kind, content) ?? current);
-  };
-
-  return assembleCommitPaint(live, lines?.length ?? null, couldExpandDiff(diff), false, (h, k) => {
-    void onExpand(h, k);
-  });
 }
 
 function StackedFile({
@@ -82,6 +44,8 @@ function StackedFile({
   onToggle,
   repoPath,
   oid,
+  ignoreWhitespace,
+  wholeFile,
 }: {
   diff: FileDiff;
   index: number;
@@ -90,9 +54,25 @@ function StackedFile({
   onToggle: () => void;
   repoPath: string;
   oid: string;
+  ignoreWhitespace: boolean;
+  wholeFile: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
-  const paint = useLazyExpand(repoPath, oid, diff);
+  const doc = useDiffDocument({
+    repoPath,
+    target: { path: diff.path, oid, oldPath: diff.oldPath },
+    wholeFile,
+    ignoreWhitespace,
+    text: 'lazy',
+    source: diff,
+  });
+  const paint = assembleCommitPaint(
+    doc.shown,
+    doc.lineCount,
+    doc.expandable,
+    wholeFile,
+    doc.expand,
+  );
   return (
     <section
       data-multi-index={index}
@@ -146,6 +126,8 @@ function StackedFile({
 export function MultiDiffPanel({ oid }: { oid: string }) {
   const path = useRepo((s) => s.repo?.path) ?? '';
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
+  const fullFileDiff = useUi((s) => s.fullFileDiff);
+  const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [fileIndex, setFileIndex] = useState(0);
@@ -153,6 +135,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const wholeAvailable = diffs.some(couldExpandDiff);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const jumpRaf = useRef(0);
   const jumpingTo = useRef<number | null>(null);
@@ -285,6 +268,25 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
         {!loading && !error && fileCount > 0 && (
           <Fragment>
             <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />
+            <Separator orientation="vertical" className="mx-1 h-4" />
+            <Hint
+              label={
+                !wholeAvailable
+                  ? 'Whole file is unavailable for this diff'
+                  : fullFileDiff
+                    ? 'Whole file shown — click for changes only'
+                    : 'Show whole file'
+              }
+            >
+              <ToggleButton
+                pressed={fullFileDiff}
+                aria-label="Toggle whole file view"
+                disabled={!wholeAvailable}
+                onClick={() => setFullFileDiff(!fullFileDiff)}
+              >
+                <FileText className="size-3.5" />
+              </ToggleButton>
+            </Hint>
             <Hint label={allCollapsed ? 'Expand all' : 'Collapse all'}>
               <Button
                 variant="ghost"
@@ -338,6 +340,8 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
                 onToggle={() => toggleFile(key)}
                 repoPath={path}
                 oid={oid}
+                ignoreWhitespace={ignoreWhitespace}
+                wholeFile={fullFileDiff && !collapsed.has(key)}
               />
             );
           })}

@@ -1374,6 +1374,11 @@ export function demoStageFile(repo: string, file: string): void {
   const world = demoWorld(repo);
   const row = world.files.find((f) => f.path === file);
   if (!row || row.unstaged === 'conflicted') return;
+  if (file === DEMO_PARTIAL_HUNK_PATH) {
+    world.partialStaged = new Set(DEMO_PARTIAL_HUNKS.map((_, index) => index));
+    syncPartialHunkStatus(world);
+    return;
+  }
   if (!row.unstaged) return;
   world.stagedHunks.delete(file);
   row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
@@ -1384,6 +1389,11 @@ export function demoUnstageFile(repo: string, file: string): void {
   const world = demoWorld(repo);
   const row = world.files.find((f) => f.path === file);
   if (!row || !row.staged) return;
+  if (file === DEMO_PARTIAL_HUNK_PATH) {
+    world.partialStaged = new Set();
+    syncPartialHunkStatus(world);
+    return;
+  }
   world.stagedHunks.delete(file);
   if (row.staged === 'new' && !row.unstaged) {
     row.unstaged = 'untracked';
@@ -1398,6 +1408,11 @@ export function demoStageAll(repo: string): void {
   const world = demoWorld(repo);
   world.stagedHunks.clear();
   for (const row of world.files) {
+    if (row.path === DEMO_PARTIAL_HUNK_PATH) {
+      world.partialStaged = new Set(DEMO_PARTIAL_HUNKS.map((_, index) => index));
+      syncPartialHunkStatus(world);
+      continue;
+    }
     if (row.unstaged && row.unstaged !== 'conflicted') {
       row.staged = row.unstaged === 'untracked' ? 'new' : row.unstaged;
       row.unstaged = null;
@@ -2889,9 +2904,14 @@ function toggleDemoHunk(world: DemoWorld, file: string, hunkIndex: number, stage
 }
 
 function demoPartialFileDiff(world: DemoWorld, staged: boolean): FileDiff {
-  const hunks = DEMO_PARTIAL_HUNKS.filter((_, i) =>
-    staged ? world.partialStaged.has(i) : !world.partialStaged.has(i),
-  );
+  const file = world.files.find((row) => row.path === DEMO_PARTIAL_HUNK_PATH);
+  const fullyIncluded = !!file?.staged && !file.unstaged;
+  const hunks = DEMO_PARTIAL_HUNKS.filter((_, index) => {
+    const held = world.partialStaged.has(index);
+    if (fullyIncluded) return staged && held;
+    if (!file?.staged) return !staged;
+    return staged ? held : !held;
+  });
   return {
     path: DEMO_PARTIAL_HUNK_PATH,
     oldPath: null,
