@@ -122,12 +122,12 @@ describe('DiffMinimap chrome', () => {
     expect(src).toContain('scrollHeight > el.clientHeight');
     expect(src).toContain('absolute bottom-3 right-1.5 top-3');
     expect(src).toContain('rounded-pill');
-    expect(src).toContain('bg-foreground/15');
-    expect(src).toContain('group-hover:bg-foreground/28');
+    expect(src).toContain('bg-chrome-foreground-15');
+    expect(src).toContain('group-hover:bg-chrome-foreground-28');
     expect(src).not.toContain('border-l');
     expect(src).not.toContain('ring-1');
-    expect(src).toContain('bg-diff-add/80');
-    expect(src).toContain('bg-diff-del/80');
+    expect(src).toContain('bg-diff-minimap-add');
+    expect(src).toContain('bg-diff-minimap-del');
     expect(src).toContain('role="scrollbar"');
     expect(src).toContain('tabIndex={0}');
     expect(src).toContain('activeIndex');

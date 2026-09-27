@@ -44,8 +44,12 @@ describe('MultiDiff', () => {
     expect(layout).toContain('MultiDiffPanel');
     // Both layouts drop Inspector while MultiDiff owns the File dock.
     expect(layout).toContain("previewSurface === 'history' && !multiDiff");
-    expect(layout).toContain('{!multiDiff && (');
-    expect(layout).toContain("multiDiff ? ['graph', 'diff']");
+    expect(layout).toContain('if (multiDiff)');
+    const nav = readFileSync(
+      join(root, 'apps/desktop/src/features/ui/workspaceNavigation.ts'),
+      'utf8',
+    );
+    expect(nav).toContain("region === 'inspector' && multiDiffOpen");
     expect(inspector).not.toContain('Changes are in MultiDiff');
     expect(inspector).not.toContain('inMultiDiff');
     expect(panel).toContain('.diffCommit(path, oid,');
@@ -57,8 +61,8 @@ describe('MultiDiff', () => {
     expect(panel).toContain('}, [path, oid, ignoreWhitespace, reloadKey]);');
     // Expand rides the shared paint seam, and the file text waits for a click.
     expect(panel).toContain('assembleCommitPaint');
-    expect(panel).toContain('couldExpandDiff(diff)');
-    expect(panel).toContain('lines ?? (await loadLines())');
+    expect(panel).toContain('diffs.some(couldExpandDiff)');
+    expect(panel).toContain("text: 'lazy'");
     expect(panel).toContain('expand={paint?.expand ?? null}');
     // File stepping is the shared Stepper now; it derives both button labels from the noun.
     expect(panel).toContain('<Stepper');

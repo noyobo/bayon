@@ -21,10 +21,10 @@ describe('Preview layout mode', () => {
       join(root, 'apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
       'utf8',
     );
-    expect(layout).toContain('import { Activity');
+    expect(layout).toContain('\n  Activity,\n');
     expect(layout).toContain('angkorgit-preview-cols-v2');
     expect(layout).toContain('angkorgit-preview-history-right-v1');
-    expect(layout).toContain('previewHistorySplit');
+    expect(layout).toContain("const historySplit = previewSurface === 'history' && !multiDiff");
     expect(layout).toContain("previewSurface === 'history' && !multiDiff");
     expect(layout).toContain('PreviewSurfaceTabs');
     expect(layout).not.toContain('angkorgit-standard-cols-v1');

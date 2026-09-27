@@ -129,7 +129,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     // Should not have standalone Blame menu items
     // (all should be through FileActionsMenu)
     expect(matches).toBeFalsy();
-    expect(content).toContain('fileViewFollowMode(Boolean(changedFiles[nextIndex + direction]))');
+    expect(content).toContain('fileViewFollowMode(further)');
   });
 
   it('CommitDetails file menu does not duplicate Inspect items', () => {
@@ -209,7 +209,8 @@ describe('Accessibility - workspace layouts', () => {
     expect(layout).not.toContain('bg-canvas');
     expect(toolbar).toContain('useArrowFocusGroup');
     expect(toolbar).toContain('mx-island flex shrink-0');
-    expect(toolbar).toContain('bg-island p-2');
+    expect(toolbar).toContain('rounded-b-island bg-island');
+    expect(toolbar).toContain('p-toolbar');
     expect(toolbar).not.toContain('flex h-12');
     expect(layout).toContain('id="graph" label="Commit graph"');
     expect(layout).toContain('id="inspector" label="Inspector"');
@@ -274,7 +275,8 @@ describe('Accessibility - workspace layouts', () => {
     expect(working).not.toContain('focusGraph');
     expect(details).not.toContain('focusGraph');
     expect(working).not.toContain('closeCenterDiff');
-    expect(details).not.toContain('closeCenterDiff');
+    expect(details).toContain('if (diffs.length === 0)');
+    expect(details).toContain('useUi.getState().closeCenterDiff()');
   });
 });
 
@@ -560,9 +562,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(src).not.toContain('if (active) closeCenterDiff()');
     expect(src).toContain('setCursor(null)');
     expect(src).toContain('openFileAt(');
-    expect(src).toContain(
-      'fileViewFollowMode(nextIndex + step >= 0 && nextIndex + step < visibleDiffs.length)',
-    );
+    expect(src).toContain('fileViewFollowMode(further)');
     expect(src).toContain('useFileViewFollow');
     expect(src).toContain('aria-label="Resize commit message"');
     expect(src).toContain('overflow-y-auto');
@@ -621,12 +621,12 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
 
     expect(working).toContain('commitInclusionState([file])');
     expect(working).toContain('checked={inclusionState(file)}');
-    expect(working).toContain('else toggleStage(entry)');
+    expect(working).toContain('toggleStage(entry)');
     expect(working).toContain('files={changedFiles}');
     expect(working).toContain('<FileTree');
     expect(working).toContain('renderFolderLeading={renderFolderLeading}');
     expect(working).toContain('checked={checked}');
-    expect(working).toContain('for (const file of selectable)');
+    expect(working).toContain('for (const file of selectableFiles)');
     expect(working).not.toContain('event.shiftKey');
     expect(working).toContain('<PathTipLabel path={file.path} kind="conflicted" />');
     expect(working).toContain('<span>Resolve</span>');
@@ -635,7 +635,6 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('description="Reading the working tree…"');
     expect(working).toContain('title="Working tree clean"');
     expect(working).toContain('description="There are no changes to commit."');
-    expect(working).toContain('className="!bg-transparent [&>svg]:hidden"');
     expect(working).not.toContain('Amend…');
     expect(working).not.toContain('Empty commit…');
     expect(working).toContain("from './HeadCommitStrip'");

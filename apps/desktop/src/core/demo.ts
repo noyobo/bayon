@@ -750,6 +750,7 @@ export function demoPull(
  *  amend/rebase of already-pushed work, so the recovery dialog leads with Force
  *  push. Mirrors the amend-after-push shape DEMO_DIVERGED_CLEAN_PATH sets up. */
 export function demoDivergedIsLocalRewrite(path: string, branch?: string): boolean {
+  if (isDemoWithoutGit(path)) return false;
   const head = branch ?? demoHead(path);
   const ref = demoRefState(path, head);
   return ref.ahead > 0 && ref.behind > 0;

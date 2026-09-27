@@ -91,13 +91,14 @@ describe('demo repo divergence fixtures', () => {
     expect(demoStatusAt(DEMO_COMMIT_LAB_PATH)).toMatchObject({ ahead: 0, behind: 0 });
   });
 
-  it('lists ten demo recents covering the sync matrix and the two labs', () => {
-    expect(demoRecents).toHaveLength(10);
+  it('lists the demo recents covering the sync matrix, the empty repo, and the two labs', () => {
+    expect(demoRecents).toHaveLength(11);
     expect(demoRecents.map((r) => r.name)).toEqual([
       'bayon',
       'temple-ui',
       'shop-api',
       'landing',
+      'empty',
       'notes',
       'handbook',
       'syntax-lab',

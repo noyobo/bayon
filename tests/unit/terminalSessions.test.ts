@@ -16,13 +16,6 @@ import {
 } from '../../apps/desktop/src/features/terminal/sessions';
 import { sliceBetween } from '../sourceOrder';
 
-// Mock IPC module
-mock.module('@/core/ipc', () => ({
-  ipc: {
-    termKill: mock(() => Promise.resolve()),
-  },
-}));
-
 function createMockSession(): TerminalSession {
   return {
     terminal: {

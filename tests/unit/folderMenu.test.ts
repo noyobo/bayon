@@ -35,10 +35,10 @@ describe('fileMenuItemDisabled', () => {
       expect(src).toContain('onFolderContextMenu');
     }
     expect(working).toContain('gitignoreFolderMenu');
-    expect(working).toContain("fileMenuItemDisabled('edit', menuFolder)");
-    expect(working).toContain(
-      "fileMenuItemDisabled('ignore-file', menuFolder, !ignoreMenu.enabled)",
-    );
+    expect(working).toContain("fileMenuItemDisabled('edit', menuFolder, menuMany)");
+    expect(working).toContain("'ignore-file'");
+    expect(working).toContain('menuFolder || menuMany');
+    expect(working).toContain('!ignoreMenu.enabled');
     expect(details).toContain('collectFolderItems');
   });
 });

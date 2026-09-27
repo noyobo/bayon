@@ -100,7 +100,8 @@ describe('setFollowSystem', () => {
     );
     expect(scheme).toContain('await getCurrentWindow().setTheme(null)');
     expect(scheme).toContain('systemTheme()');
-    expect(scheme).not.toContain('win.theme()');
+    const code = scheme.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toContain('win.theme()');
     const rust = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src-tauri/src/window_boot.rs'),
       'utf8',

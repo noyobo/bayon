@@ -96,12 +96,14 @@ describe('hydrateTipFrame', () => {
     }
   });
 
-  it('selects the tip only when the stamp says clean', () => {
+  it('stays on the working copy when the stamp says clean and Changes is showing', () => {
+    useUi.setState({ previewSurface: 'changes' });
     stamp(false);
     try {
       expect(hydrateTipFrame()).toBe('tip');
       expect(useRepo.getState().provisionalDirty).toBe(false);
-      expect(useGraph.getState().selectedOid).toBe(oid);
+      expect(useGraph.getState().commits[0]?.oid).toBe(oid);
+      expect(useGraph.getState().selectedOid).toBeNull();
     } finally {
       restore();
     }

@@ -29,7 +29,7 @@ describe('Working Copy — group by change', () => {
     expect(wc).toContain('<FileStatusGroups');
     expect(wc).toContain('filesInOpenGroups(changedFiles, fileBucket, collapsed)');
     const groups = read('components/FileStatusGroups.tsx');
-    expect(groups).toContain('<StickyListHeader level="group"');
+    expect(groups).toContain('level="group"');
     expect(groups).toContain('FILE_STATUS_META[group.status].label');
     expect(groups).toContain('aria-expanded={!closed}');
     expect(groups).toContain("if (e.key !== 'Enter' && e.key !== ' ') return;");

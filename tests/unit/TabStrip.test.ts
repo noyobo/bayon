@@ -244,13 +244,13 @@ describe('TabStrip layout contract', () => {
   it('title bar keeps the + next to tabs; remaining space is the drag region', () => {
     expect(titleBarSrc).toContain('ref={stripRef} className="h-full min-w-0"');
     expect(titleBarSrc).not.toMatch(/ref=\{stripRef\} className="[^"]*flex-1/);
-    expect(titleBarSrc).toContain('flex h-full min-w-0 flex-1 items-stretch gap-2');
+    expect(titleBarSrc).toContain('flex h-full min-w-0 flex-1 items-stretch gap-titlebar-gap');
     expect(titleBarSrc).toContain('data-tauri-drag-region');
   });
 
   it('paints a repo color mark and can pin a tab to icon-only', () => {
     expect(titleBarSrc).toContain('<RepoMark name={name}');
-    expect(titleBarSrc).toContain('pinned: pinnedTabs.includes(path)');
+    expect(titleBarSrc).toContain('const pinned = pinnedTabs.includes(path)');
     expect(titleBarSrc).toContain('<Pin /> Pin tab');
     expect(titleBarSrc).toContain('Close other tabs');
     expect(titleBarSrc).toContain('Close tabs to the right');

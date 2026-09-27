@@ -20,7 +20,7 @@ describe('Graph tip paint stays off Find / Hover / ops', () => {
     expect(graph).toContain("import type { ConfirmOptions } from '@/components/confirm'");
     expect(graph).toContain("import('@/components/confirm')");
     expect(graph).not.toMatch(/^import \{[^}]*pushOperation/m);
-    expect(graph).toContain('import type { OperationContext }');
+    expect(graph).toContain('type OperationContext,');
     expect(graph).toContain("import('@/features/repository/operations')");
 
     expect(graph).not.toMatch(/from ['"]\.\/CommitDragGhost['"]/);

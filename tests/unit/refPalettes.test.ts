@@ -50,7 +50,7 @@ describe('SwitchBranchPanel', () => {
     expect(palette).toContain('Preview ${prNoun}');
     expect(palette).toContain('Discard all changes…');
     expect(palette).toContain('Update from');
-    expect(palette).toContain('ipc.squashMerge');
+    expect(palette).toContain('squashMergeOperation');
     const menu = readFileSync(join(root, 'apps/desktop/src/features/menu/menuHandler.ts'), 'utf8');
     expect(menu).toContain("ui.openPalette('merge')");
     expect(menu).toContain("ui.openPalette('rebase')");

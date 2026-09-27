@@ -145,6 +145,11 @@ describe('focus indicators inside clipped controls', () => {
             at += 1;
             continue;
           }
+          // Graph and Changes paint the inset frame on the list shell, not the tab stop.
+          if (slice.includes('data-list-shell')) {
+            at += 1;
+            continue;
+          }
           const hides = slice.includes('outline-none') || slice.includes('focus-visible:ring-0');
           const paints = /focus-visible:(?:ring-(?!0\b)|ring-\[|bg-|border-)/.test(slice);
           if (hides && !paints) {

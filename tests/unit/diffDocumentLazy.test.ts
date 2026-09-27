@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { ipc } from '../../apps/desktop/src/core/ipc';
 import { useDiffDocument } from '../../apps/desktop/src/features/diff/diffDocument';
 import { assembleCommitPaint } from '../../apps/desktop/src/features/diff/diffPaint';
 import { MAX_EXPAND_BYTES } from '../../apps/desktop/src/features/diff/textDiffExpansion';
@@ -11,33 +12,36 @@ let textCalls = 0;
 let diffCalls = 0;
 let releaseText: (value: string | null) => void = () => {};
 let textResult: Promise<string | null> = Promise.resolve(null);
+let restoreSpies: Array<{ mockRestore: () => void }> = [];
 
-mock.module('@/core/ipc', () => ({
-  ipc: {
-    diffFileText: () => {
-      textCalls += 1;
-      return textResult;
-    },
-    commitFileDiff: () => {
-      diffCalls += 1;
-      return Promise.resolve(null);
-    },
-    diffFile: () => {
-      diffCalls += 1;
-      return Promise.resolve(null);
-    },
-    rangeDiff: () => {
-      diffCalls += 1;
-      return Promise.resolve([]);
-    },
-  },
-}));
-
-afterEach(() => {
-  cleanup();
+beforeEach(() => {
   textCalls = 0;
   diffCalls = 0;
   textResult = Promise.resolve(null);
+  restoreSpies = [
+    spyOn(ipc, 'diffFileText').mockImplementation(() => {
+      textCalls += 1;
+      return textResult;
+    }),
+    spyOn(ipc, 'commitFileDiff').mockImplementation(() => {
+      diffCalls += 1;
+      return Promise.resolve(null);
+    }),
+    spyOn(ipc, 'diffFile').mockImplementation(() => {
+      diffCalls += 1;
+      return Promise.resolve(null);
+    }),
+    spyOn(ipc, 'rangeDiff').mockImplementation(() => {
+      diffCalls += 1;
+      return Promise.resolve([]);
+    }),
+  ];
+});
+
+afterEach(() => {
+  cleanup();
+  for (const spy of restoreSpies) spy.mockRestore();
+  restoreSpies = [];
 });
 
 function line(n: number, content: string): DiffLine {

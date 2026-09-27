@@ -72,7 +72,7 @@ describe('StatusBadge', () => {
     expect(row.indexOf('{trailing}')).toBeLessThan(row.indexOf('<StatusBadge'));
     expect(row).toContain('FILE_ROW_HEIGHT = 28');
     expect(row).toContain('FILE_ROW_STRIDE = FILE_ROW_HEIGHT');
-    expect(row).toContain('h-7');
+    expect(row).toContain('h-[var(--list-height)]');
     expect(row).not.toContain('mt-[2px]');
     expect(row).toContain('fileRowActionClass');
     expect(row).toContain('compactDangerActionClass');

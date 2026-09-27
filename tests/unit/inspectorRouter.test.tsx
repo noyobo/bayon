@@ -102,15 +102,11 @@ describe('Inspector keeps the file dock in step with the subject', () => {
     expect(useUi.getState().fileView).toBeNull();
   });
 
-  it('keeps blame on the same path instead of closing it (ADR-0008)', () => {
+  it('closes blame with the dock when the working copy is the subject', () => {
     useUi.setState({ fileView: { kind: 'blame', target: { path: 'src/a.ts', oid } } });
 
     show({ kind: 'workingCopy' });
 
-    const fileView = useUi.getState().fileView;
-    expect(fileView?.kind).toBe('blame');
-    expect(fileView?.target.path).toBe('src/a.ts');
-    // Dropping the oid is what moves blame from the commit to the working tree.
-    expect(fileView?.target.oid).toBeUndefined();
+    expect(useUi.getState().fileView).toBeNull();
   });
 });

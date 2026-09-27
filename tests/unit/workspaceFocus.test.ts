@@ -108,7 +108,9 @@ describe('workspace focus ownership', () => {
     expect(details).toContain('break-words rounded-shape px-2.5 py-2');
     expect(terminal).toContain('terminal-host h-full min-h-0 p-1.5');
     expect(dialog).toContain('rounded-shape bg-surface-raised p-dialog-close text-muted');
-    expect(misc).toContain('focus-visible:ring-1 focus-visible:ring-inset');
+    expect(misc).toContain(
+      'focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset',
+    );
     expect(tabs).toContain('items-center gap-1.5 rounded-shape px-1 focus-visible:outline-none');
   });
 
@@ -149,7 +151,7 @@ describe('workspace focus ownership', () => {
     expect(source).toContain('const wantFirstFile = useRef(true)');
     expect(source).toContain('firstFileOpenDecision');
     expect(source).toContain('subjectOwns: useGraph.getState().selectedOid === null');
-    expect(source).toContain('showDiff(first.file, first.staged)');
+    expect(source).toContain('if (first) showDiff(first)');
   });
 
   it('keeps the file dock full height while Diff loads', () => {

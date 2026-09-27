@@ -1,8 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { serializeNetworkOperation } from '../../apps/desktop/src/features/repository/networkOperation';
-import { mergeOperation } from '../../apps/desktop/src/features/repository/operations';
 
 const toasts: string[] = [];
 
@@ -25,6 +23,11 @@ mock.module('sonner', () => ({
     },
   },
 }));
+
+const { serializeNetworkOperation } = await import(
+  '../../apps/desktop/src/features/repository/networkOperation'
+);
+const { mergeOperation } = await import('../../apps/desktop/src/features/repository/operations');
 
 const root = join(__dirname, '../..');
 
@@ -55,9 +58,9 @@ describe('branch integration', () => {
     );
     const pushAt = ops.indexOf('export async function pushOperation');
     const syncAt = ops.indexOf('export async function syncOperation');
-    const mergeAt = ops.indexOf('export function mergeOperation');
+    const viewAt = ops.indexOf('export async function viewOnRemoteOperation');
     expect(ops.slice(pushAt, syncAt)).toContain('await completePush(');
-    const sync = ops.slice(syncAt, mergeAt);
+    const sync = ops.slice(syncAt, viewAt);
     expect(sync.indexOf("status === 'conflicts'")).toBeLessThan(
       sync.indexOf('await completePush('),
     );

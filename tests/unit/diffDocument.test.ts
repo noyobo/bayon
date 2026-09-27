@@ -46,7 +46,7 @@ describe('Diff document (#122)', () => {
     expect(panel).not.toContain('useExpandedDiff');
     expect(history).toContain('useDiffDocument');
     expect(history).not.toContain('setFileText(null)');
-    expect(doc).toContain('texts.key === painted.key');
+    expect(doc).toContain('texts.key === resolved.key');
     expect(doc).toContain('sides:');
   });
 

@@ -30,7 +30,7 @@ describe('PaneHeader', () => {
     expect(html).not.toContain('px-3');
     expect(html).toContain('border-b');
     expect(html).toContain('border-border-subtle');
-    expect(html).toContain('bg-transparent');
+    expect(html).toContain('bg-chrome-glass-95');
     expect(html).toContain('aria-label="Commit graph"');
     expect(graph).toContain('<PaneHeader');
     expect(inspector).toContain('<PaneHeader');

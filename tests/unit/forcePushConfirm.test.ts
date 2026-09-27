@@ -26,8 +26,13 @@ describe('force push confirm', () => {
       ops.indexOf('export async function pushOperation'),
     );
     expect(fetch).toContain('ipc.fetch');
-    expect(fetch).toContain('commitsUpstreamNotHead');
+    expect(fetch).toContain('forcePushPicture');
     expect(fetch).not.toContain('ipc.push');
+    const picture = ops.slice(
+      ops.indexOf('function forcePushPicture'),
+      ops.indexOf('async function fetchForForcePush'),
+    );
+    expect(picture).toContain('commitsUpstreamNotHead');
   });
 
   it('the dialog offers Fetch and Force push and blocks dismiss while fetching', () => {
