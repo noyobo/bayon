@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bootCanvas, bootIsland, bootScheme } from '../../apps/desktop/src/app/bootTheme';
-import { prefersDarkForTheme } from '../../apps/desktop/src/app/systemScheme';
 
 const pair = {
   background: '#111111',
@@ -68,15 +67,14 @@ describe('bootScheme', () => {
   });
 });
 
-describe('prefersDarkForTheme', () => {
-  it('uses the native window theme when matchMedia still reports the pin', () => {
-    expect(prefersDarkForTheme('dark', false)).toBe(true);
-    expect(prefersDarkForTheme('light', true)).toBe(false);
-  });
-
-  it('uses the media query when the window has no theme', () => {
-    expect(prefersDarkForTheme(null, true)).toBe(true);
-    expect(prefersDarkForTheme(null, false)).toBe(false);
+describe('host scheme', () => {
+  it('paints the native scheme Rust injected, not the webview media query', () => {
+    const boot = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/app/bootTheme.ts'),
+      'utf8',
+    );
+    expect(boot).toContain('__BAYON_SCHEME__');
+    expect(boot).toContain("host != null ? host === 'dark'");
   });
 });
 
@@ -90,7 +88,26 @@ describe('setFollowSystem', () => {
     const app = readFileSync(join(import.meta.dir, '../../apps/desktop/src/app/App.tsx'), 'utf8');
     expect(app).toContain('releaseToSystemTheme');
     expect(app).toContain('themeForSystem(latest.theme, latest.themePairId, prefersDark)');
+    expect(app).toContain("visibilityState === 'visible'");
+    expect(app).toContain("listen('system-theme'");
     expect(app).not.toContain('mediaQuery.matches');
+  });
+
+  it('reads NSApp appearance after the pin is cleared, not the window theme cache', () => {
+    const scheme = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/app/systemScheme.ts'),
+      'utf8',
+    );
+    expect(scheme).toContain('await getCurrentWindow().setTheme(null)');
+    expect(scheme).toContain('systemTheme()');
+    expect(scheme).not.toContain('win.theme()');
+    const rust = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src-tauri/src/window_boot.rs'),
+      'utf8',
+    );
+    expect(rust).toContain('NSWorkspaceDidWakeNotification');
+    expect(rust).toContain('NSApplicationDidBecomeActiveNotification');
+    expect(rust).toContain('AppleInterfaceThemeChangedNotification');
   });
 
   it('unlocks the native window theme while following the OS', () => {

@@ -1,35 +1,30 @@
-import { isTauri } from '@/core/ipc';
+import { isTauri, systemTheme } from '@/core/ipc';
 
 /**
- * The native window theme, once the pin is cleared. `null` means there is no
- * window theme (browser, or Linux), so the media query is the OS.
- */
-export function prefersDarkForTheme(
-  windowTheme: 'light' | 'dark' | null,
-  mediaPrefersDark: boolean,
-): boolean {
-  if (windowTheme === 'dark') return true;
-  if (windowTheme === 'light') return false;
-  return mediaPrefersDark;
-}
-
-/**
- * Clear a pinned window theme and read the OS side.
- * While follow system is off, `win.setTheme('light' | 'dark')` pins the webview,
- * so `prefers-color-scheme` reports that pin. Clearing it often never emits
- * `change`. Returns null when `stillCurrent` flips during the read.
+ * Clear a pinned window theme, then read the OS side.
+ *
+ * Chromium and Electron follow the system by leaving `NSApp.appearance` unset
+ * and reading `effectiveAppearance`. tao's `setTheme('light' | 'dark')` pins
+ * that appearance, and `win.theme()` is only a cache of it. `matchMedia`
+ * echoes the same pin. Clear the pin, wait a frame for AppKit to apply it,
+ * then read `system_theme`. Other desktops have no native read; the media
+ * query after the clear is the OS. Returns null when `stillCurrent` flips.
  */
 export async function releaseToSystemTheme(stillCurrent: () => boolean): Promise<boolean | null> {
-  const media = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (!isTauri()) return stillCurrent() ? media : null;
+  const media = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (!isTauri()) return stillCurrent() ? media() : null;
   try {
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
     if (!stillCurrent()) return null;
-    const win = getCurrentWindow();
-    await win.setTheme(null);
+    await getCurrentWindow().setTheme(null);
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
     if (!stillCurrent()) return null;
-    return prefersDarkForTheme(await win.theme(), media);
+    const native = await systemTheme();
+    if (!stillCurrent()) return null;
+    return native ?? media();
   } catch {
-    return stillCurrent() ? media : null;
+    return stillCurrent() ? media() : null;
   }
 }

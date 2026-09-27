@@ -53,12 +53,20 @@ function readPersistedSettings(): PersistedSettings {
   }
 }
 
+/** Scheme Rust injected from `NSApp.effectiveAppearance`. Absent in the browser. */
+function hostScheme(): 'dark' | 'light' | null {
+  const scheme = (window as Window & { __BAYON_SCHEME__?: unknown }).__BAYON_SCHEME__;
+  return scheme === 'dark' || scheme === 'light' ? scheme : null;
+}
+
 function resolveTheme(settings: PersistedSettings): Theme {
   const theme = normalizeTheme(settings.theme);
   const followSystem = settings.followSystem ?? true;
   const pairId = settings.themePairId ?? 'angkor-era';
   if (!followSystem) return theme;
-  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const host = hostScheme();
+  const dark =
+    host != null ? host === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   return themeForSystem(theme, pairId, dark);
 }
 

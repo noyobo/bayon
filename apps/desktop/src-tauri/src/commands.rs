@@ -1249,6 +1249,14 @@ pub fn open_today_log() -> Result<(), String> {
     crate::logger::open_today_log()
 }
 
+/// Fresh OS appearance. macOS reads `NSApp.effectiveAppearance`. Other desktops
+/// return null and the page uses `prefers-color-scheme` after the window pin
+/// is cleared. Not tao's cached `Window::theme()`.
+#[tauri::command]
+pub fn system_theme() -> Option<bool> {
+    crate::window_boot::system_prefers_dark()
+}
+
 /// Raise the main window once the tip shell (or React chrome) is in the DOM.
 /// `window_boot` sizes the window but keeps it hidden — never restore/maximize
 /// here (macOS animates those).

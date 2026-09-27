@@ -109,6 +109,16 @@ export function startWindowDrag(event: { button: number; target: EventTarget | n
   void windowApi.getCurrentWindow().startDragging();
 }
 
+/**
+ * Fresh OS appearance. macOS is `NSApp.effectiveAppearance`. Other desktops
+ * return null; the caller uses `prefers-color-scheme` after the window pin
+ * is cleared.
+ */
+export async function systemTheme(): Promise<boolean | null> {
+  if (!isTauri()) return null;
+  return invoke<boolean | null>('system_theme');
+}
+
 /** Raise + focus the main window (tip shell or React first paint). */
 export async function showMainWindow(): Promise<void> {
   if (!isTauri()) return;

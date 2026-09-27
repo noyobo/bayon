@@ -125,7 +125,9 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
         if let Some(color) = paint.and_then(parse_hex) {
             builder = builder.background_color(color);
         }
-        if let Some(theme) = launch_theme(chrome.as_ref(), prefers) {
+        // Locked themes pin the webview. Follow system leaves it unset so
+        // matchMedia is the OS, not yesterday's pin. Canvas hex is already set.
+        if let Some(theme) = launch_theme(chrome.as_ref()) {
             builder = builder.theme(Some(theme));
         }
         // Lynx-style initData: HEAD tip is in the page before the bundle evaluates.
@@ -164,6 +166,12 @@ pub fn create_main_window(app: &mut App, launch: Instant) -> tauri::Result<()> {
     // Early show made a blank canvas wait always visible; tao's launch order-front
     // only helps windows already visible at didFinishLaunching — raise via
     // bring_main_to_front (activateIgnoringOtherApps) instead.
+
+    // tao emits ThemeChanged only for AppleInterfaceThemeChangedNotification, and
+    // drops that notification while the process is asleep. Wake and activate
+    // re-read effectiveAppearance the way Chromium does.
+    #[cfg(target_os = "macos")]
+    system_theme_watch::install(app);
 
     Ok(())
 }
@@ -281,14 +289,14 @@ fn scheme_value(chrome: &SavedChrome, prefers_dark: Option<bool>) -> Option<&'st
     }
 }
 
-fn launch_theme(chrome: Option<&SavedChrome>, prefers_dark: Option<bool>) -> Option<Theme> {
+/// Window theme to pin at create. Follow system returns `None` so the webview
+/// keeps reporting the OS. Pinning Light/Dark makes `matchMedia` echo that pin,
+/// including yesterday's dark after an overnight shutdown. Locked chrome still
+/// pins `scheme`. The OS side paints the canvas only; it must not pin.
+fn launch_theme(chrome: Option<&SavedChrome>) -> Option<Theme> {
     let chrome = chrome?;
     if chrome.follow_system {
-        return match prefers_dark {
-            Some(true) => Some(Theme::Dark),
-            Some(false) => Some(Theme::Light),
-            None => None,
-        };
+        return None;
     }
     match chrome.scheme.as_deref() {
         Some("light") => Some(Theme::Light),
@@ -363,10 +371,12 @@ fn ensure_island_contrast(mut colors: LaunchColors) -> LaunchColors {
     colors
 }
 
-/// Current OS appearance, before the window exists. macOS webview color is fixed
-/// at create time, so this has to be known before `build`.
+/// Current OS appearance. macOS webview color is fixed at create time, so the
+/// first paint has to know this before `build`. This is `NSApp.effectiveAppearance`
+/// (Chromium / Electron). tao's `Window::theme()` is a cache, and `set_theme(Some)`
+/// pins `NSApp.appearance` so that cache stops tracking the system.
 #[cfg(target_os = "macos")]
-fn system_prefers_dark() -> Option<bool> {
+pub(crate) fn system_prefers_dark() -> Option<bool> {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication};
     use objc2_foundation::NSArray;
@@ -381,8 +391,94 @@ fn system_prefers_dark() -> Option<bool> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn system_prefers_dark() -> Option<bool> {
+pub(crate) fn system_prefers_dark() -> Option<bool> {
     None
+}
+
+/// macOS posts `AppleInterfaceThemeChangedNotification` on a live toggle. It does
+/// not deliver that notification for a change that happened while asleep, and
+/// tao only updates its theme cache from that notification. Wake and activate
+/// tell the page to re-read `system_prefers_dark`.
+#[cfg(target_os = "macos")]
+mod system_theme_watch {
+    use std::sync::OnceLock;
+
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadOnly};
+    use objc2_app_kit::{
+        NSApplicationDidBecomeActiveNotification, NSWorkspace, NSWorkspaceDidWakeNotification,
+    };
+    use objc2_foundation::{
+        MainThreadMarker, NSDistributedNotificationCenter, NSNotification, NSNotificationCenter,
+        NSObject, NSObjectProtocol, NSString,
+    };
+    use tauri::{App, AppHandle, Emitter};
+
+    static THEME_APP: OnceLock<AppHandle> = OnceLock::new();
+
+    fn publish() {
+        let Some(app) = THEME_APP.get() else {
+            return;
+        };
+        let _ = app.emit("system-theme", ());
+    }
+
+    define_class!(
+        #[unsafe(super = NSObject)]
+        #[thread_kind = MainThreadOnly]
+        struct ThemeWatcher;
+
+        impl ThemeWatcher {
+            #[unsafe(method(themeChanged:))]
+            fn theme_changed(&self, _notification: &NSNotification) {
+                publish();
+            }
+        }
+
+        unsafe impl NSObjectProtocol for ThemeWatcher {}
+    );
+
+    impl ThemeWatcher {
+        fn new(mtm: MainThreadMarker) -> Retained<Self> {
+            let this = Self::alloc(mtm).set_ivars(());
+            unsafe { msg_send![super(this), init] }
+        }
+    }
+
+    pub fn install(app: &App) {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let _ = THEME_APP.set(app.handle().clone());
+        let watcher = ThemeWatcher::new(mtm);
+        let observer: &AnyObject = watcher.as_ref();
+        unsafe {
+            NSWorkspace::sharedWorkspace()
+                .notificationCenter()
+                .addObserver_selector_name_object(
+                    observer,
+                    sel!(themeChanged:),
+                    Some(NSWorkspaceDidWakeNotification),
+                    None,
+                );
+            NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+                observer,
+                sel!(themeChanged:),
+                Some(NSApplicationDidBecomeActiveNotification),
+                None,
+            );
+            let name = NSString::from_str("AppleInterfaceThemeChangedNotification");
+            NSDistributedNotificationCenter::defaultCenter().addObserver_selector_name_object(
+                observer,
+                sel!(themeChanged:),
+                Some(&name),
+                None,
+            );
+        }
+        // The center does not retain the observer. This process keeps one.
+        std::mem::forget(watcher);
+    }
 }
 
 fn parse_hex(value: &str) -> Option<Color> {
@@ -520,6 +616,7 @@ mod tests {
         assert_eq!(island_hex(&chrome, Some(true)), "#333333");
         assert_eq!(scheme_value(&chrome, Some(true)), Some("dark"));
         assert_eq!(scheme_value(&chrome, Some(false)), Some("light"));
+        assert_eq!(launch_theme(Some(&chrome)), None);
         assert_eq!(
             launch_canvas(&chrome, Some(true)).as_deref(),
             Some("#222222")
@@ -539,7 +636,7 @@ mod tests {
             launch_canvas(&chrome, Some(true)).as_deref(),
             Some("#111111")
         );
-        assert_eq!(launch_theme(Some(&chrome), Some(true)), Some(Theme::Dark));
+        assert_eq!(launch_theme(Some(&chrome)), Some(Theme::Dark));
     }
 
     #[test]
@@ -551,7 +648,7 @@ mod tests {
         assert!(colors.canvas.is_none());
         assert!(colors.island.is_none());
         assert!(colors.scheme.is_none());
-        assert_eq!(launch_theme(Some(&chrome), None), None);
+        assert_eq!(launch_theme(Some(&chrome)), None);
     }
 
     #[test]

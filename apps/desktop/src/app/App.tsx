@@ -251,9 +251,9 @@ export function App() {
         paint(state.theme);
         return;
       }
-      // matchMedia still reports the pinned window theme. Release it, then read
-      // the native theme. If the user locks a side while that read is in flight,
-      // pin again after the release resolves so the lock wins.
+      // A locked theme pins NSApp. Release it, then read effectiveAppearance.
+      // If the user locks a side while that read is in flight, pin again after
+      // the release resolves so the lock wins.
       const prefersDark = await releaseToSystemTheme(stillFollowing);
       if (!useSettings.getState().followSystem) {
         paint(useSettings.getState().theme);
@@ -279,22 +279,38 @@ export function App() {
     };
     mediaQuery.addEventListener('change', onMedia);
 
-    let unlisten: (() => void) | undefined;
+    // Sleep drops AppleInterfaceThemeChangedNotification. Rust re-emits on wake
+    // and activate; hiding the window (macOS close) only shows up as visibility.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncTheme();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    let unlistenTheme: (() => void) | undefined;
+    let unlistenWindow: (() => void) | undefined;
     if (isTauri()) {
+      void listen('system-theme', () => {
+        void syncTheme();
+      }).then((stop) => {
+        if (cancelled) stop();
+        else unlistenTheme = stop;
+      });
       void import('@tauri-apps/api/window').then(async ({ getCurrentWindow }) => {
         if (cancelled) return;
         const stop = await getCurrentWindow().onThemeChanged(() => {
           void syncTheme();
         });
         if (cancelled) stop();
-        else unlisten = stop;
+        else unlistenWindow = stop;
       });
     }
 
     return () => {
       cancelled = true;
       mediaQuery.removeEventListener('change', onMedia);
-      unlisten?.();
+      document.removeEventListener('visibilitychange', onVisible);
+      unlistenTheme?.();
+      unlistenWindow?.();
     };
   }, [followSystem, theme, themePairId]);
 
