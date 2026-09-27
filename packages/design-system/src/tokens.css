@@ -22,5 +22,6 @@
 @import "./tokens/checkbox.css";
 @import "./tokens/status.css";
 @import "./tokens/diff.css";
+@import "./tokens/syntax.css";
 @import "./tokens/graph.css";
 @import "./tokens/themes/line.css";

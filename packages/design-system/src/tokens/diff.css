@@ -63,12 +63,7 @@
   --diff-chrome-text: var(--status-info);
   --diff-chrome-label: var(--faint-foreground);
   --diff-seam: var(--border-subtle);
-  /* Minimap slabs. Full colors so rows do not use /80. */
-  --diff-minimap-add: hsl(142 60% 45% / 0.8);
-  --diff-minimap-del: hsl(0 70% 58% / 0.8);
-}
-
-.light {
-  --diff-minimap-add: hsl(142 60% 40% / 0.8);
-  --diff-minimap-del: hsl(0 70% 52% / 0.8);
+  /* Minimap slabs. Hue follows the theme's diff wash. */
+  --diff-minimap-add: hsl(var(--diff-add-bg) / 0.8);
+  --diff-minimap-del: hsl(var(--diff-del-bg) / 0.8);
 }

@@ -38,6 +38,7 @@ describe('component role tokens', () => {
       'accent.css',
       'chrome.css',
       'diff.css',
+      'syntax.css',
       'graph.css',
       'themes/line.css',
     ]) {

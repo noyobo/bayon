@@ -84,6 +84,53 @@ export function prepareCommentStates(diff: FileDiff, language: string | null): v
 
 export const startsInComment = (line: DiffLine): boolean => commentStates.get(line) ?? false;
 
+/** Intra-line mark. One pair so Diff and the conflict resolver paint the same wash. */
+export const wordMarkClass = {
+  old: 'rounded-shape-sm bg-diff-word-del',
+  new: 'rounded-shape-sm bg-diff-word-add',
+} as const;
+
+/**
+ * Highlight one code line. When `useWordDiff` and `other` differ, changed spans take
+ * `wordMarkClass`. `paint` is a viewport slice of `text` (Diff only).
+ */
+export function highlightedLineHtml({
+  text,
+  other = null,
+  language,
+  side,
+  inComment,
+  useWordDiff,
+  paint,
+}: {
+  text: string;
+  other?: string | null;
+  language: string | null;
+  side: 'old' | 'new';
+  inComment: boolean;
+  useWordDiff: boolean;
+  paint?: string;
+}): string {
+  const source = paint ?? text;
+  if (
+    useWordDiff &&
+    other != null &&
+    other !== text &&
+    text.length <= MAX_HIGHLIGHT_LENGTH &&
+    other.length <= MAX_HIGHLIGHT_LENGTH
+  ) {
+    const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
+    let segs = side === 'old' ? diff.old : diff.new;
+    const shown = displayLineContent(text);
+    if (paint && paint !== shown && paint !== text) {
+      const start = shown.indexOf(paint);
+      if (start >= 0) segs = sliceSegments(segs, start, paint.length);
+    }
+    return segmentsToHtml(segs, language, wordMarkClass[side], inComment);
+  }
+  return highlightLineState(source, language, inComment).html;
+}
+
 export function segmentsToHtml(
   segments: WordSegment[],
   language: string | null,
@@ -138,37 +185,16 @@ export function CodeLine({
   commentEpoch?: number;
   paint?: string;
 }) {
-  const html = (() => {
-    void commentEpoch;
-    const source = paint ?? line.content;
-    const inComment = startsInComment(line);
-    if (
-      useWordDiff &&
-      pair &&
-      line.kind !== 'context' &&
-      pair.content !== line.content &&
-      line.content.length <= MAX_HIGHLIGHT_LENGTH &&
-      pair.content.length <= MAX_HIGHLIGHT_LENGTH
-    ) {
-      const diff =
-        side === 'old'
-          ? wordDiff(line.content, pair.content)
-          : wordDiff(pair.content, line.content);
-      let segs = side === 'old' ? diff.old : diff.new;
-      const shown = displayLineContent(line.content);
-      if (paint && paint !== shown && paint !== line.content) {
-        const start = shown.indexOf(paint);
-        if (start >= 0) segs = sliceSegments(segs, start, paint.length);
-      }
-      return segmentsToHtml(
-        segs,
-        language,
-        side === 'old' ? 'bg-diff-word-del rounded-shape-sm' : 'bg-diff-word-add rounded-shape-sm',
-        inComment,
-      );
-    }
-    return highlightLineState(source, language, inComment).html;
-  })();
+  void commentEpoch;
+  const html = highlightedLineHtml({
+    text: line.content,
+    other: pair?.content,
+    language,
+    side,
+    inComment: startsInComment(line),
+    useWordDiff: useWordDiff && line.kind !== 'context',
+    paint,
+  });
 
   return (
     <span

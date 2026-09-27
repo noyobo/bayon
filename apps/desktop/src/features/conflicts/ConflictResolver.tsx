@@ -9,7 +9,6 @@ import {
   type RepoState,
   type ConflictSide as Side,
   serializeResolution,
-  wordDiff,
 } from '@bayon/core';
 import {
   Badge,
@@ -39,16 +38,11 @@ import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
 import { LINE_H } from '@/features/diff/diffRow';
-import { segmentsToHtml } from '@/features/diff/diffShared';
+import { highlightedLineHtml, lineBg } from '@/features/diff/diffShared';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import {
-  commentStates,
-  highlightLineState,
-  languageOf,
-  MAX_HIGHLIGHT_LENGTH,
-} from '@/shared/highlight';
+import { commentStates, highlightLineState, languageOf } from '@/shared/highlight';
 import { basename, modKey } from '@/shared/utils';
 
 const EMPTY_SIDE = -1;
@@ -879,7 +873,11 @@ export function ConflictResolver({
     <div
       className={cn(
         'group relative flex cursor-text items-start gap-2 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-focus-soft',
-        side === 'current' ? 'bg-info-5' : side === 'incoming' ? 'bg-success-5' : 'bg-accent-5',
+        side === 'current'
+          ? lineBg('deletion')
+          : side === 'incoming'
+            ? lineBg('addition')
+            : 'bg-accent-5',
       )}
       onMouseDown={(e) => {
         e.preventDefault();
@@ -896,7 +894,7 @@ export function ConflictResolver({
           <span
             className={cn(
               'h-2.5 w-0.5 rounded-pill',
-              side === 'current' ? 'bg-info' : 'bg-success',
+              side === 'current' ? 'bg-diff-del-ink' : 'bg-diff-add-ink',
             )}
           />
         </span>
@@ -1054,7 +1052,7 @@ export function ConflictResolver({
             data-line={row.lineNo - (outputStarts.get(row.block) ?? 1)}
             className={cn(
               'flex cursor-text items-start gap-2 px-2 transition-shadow hover:ring-1 hover:ring-inset hover:ring-focus-soft',
-              row.side === 'current' ? 'bg-info-5' : 'bg-success-5',
+              row.side === 'current' ? lineBg('deletion') : lineBg('addition'),
             )}
             onMouseDown={(e) => {
               e.preventDefault();
@@ -1066,7 +1064,7 @@ export function ConflictResolver({
               <span
                 className={cn(
                   'h-2.5 w-0.5 rounded-pill',
-                  row.side === 'current' ? 'bg-info' : 'bg-success',
+                  row.side === 'current' ? 'bg-diff-del-ink' : 'bg-diff-add-ink',
                 )}
               />
             </span>
@@ -1153,18 +1151,22 @@ export function ConflictResolver({
     const li = (side === 'current' ? row.a : row.b) as number;
     const inComment = (side === 'current' ? sideComments.a : sideComments.b)[base + li] ?? false;
     const text = (side === 'current' ? block.current : block.incoming)[li];
-    if (row.a === null || row.b === null || !useWord) {
-      return highlightLineState(text, language, inComment).html;
-    }
-    const a = block.current[row.a];
-    const b = block.incoming[row.b];
-    if (a === b || a.length > MAX_HIGHLIGHT_LENGTH || b.length > MAX_HIGHLIGHT_LENGTH) {
-      return highlightLineState(text, language, inComment).html;
-    }
-    const diff = wordDiff(a, b);
-    return side === 'current'
-      ? segmentsToHtml(diff.old, language, 'rounded-shape-sm bg-info-30', inComment)
-      : segmentsToHtml(diff.new, language, 'rounded-shape-sm bg-success-30', inComment);
+    const other =
+      side === 'current'
+        ? row.b === null
+          ? null
+          : block.incoming[row.b]
+        : row.a === null
+          ? null
+          : block.current[row.a];
+    return highlightedLineHtml({
+      text,
+      other,
+      language,
+      side: side === 'current' ? 'old' : 'new',
+      inComment,
+      useWordDiff: useWord && row.a !== null && row.b !== null,
+    });
   };
 
   const renderSideLine = (
@@ -1177,8 +1179,8 @@ export function ConflictResolver({
     const li = side === 'current' ? row.a : row.b;
     const paneCls =
       side === 'current'
-        ? 'border-l-[length:var(--diff-border-size)] border-r border-border-subtle border-l-info-60'
-        : 'border-l-[length:var(--diff-border-size)] border-l-success-60';
+        ? 'border-l-[length:var(--diff-border-size)] border-r border-border-subtle border-l-diff-del-ink'
+        : 'border-l-[length:var(--diff-border-size)] border-l-diff-add-ink';
     const start = paneModel.lineStart.get(index);
     const first = start ? (side === 'current' ? start.a : start.b) : null;
     if (lines.length === 0) {
@@ -1208,9 +1210,7 @@ export function ConflictResolver({
           className={cn(
             'group/line flex cursor-pointer items-start gap-2 px-3 py-0.5 transition-colors',
             isPicked(index, side, li)
-              ? side === 'current'
-                ? 'bg-info-10'
-                : 'bg-success-10'
+              ? lineBg(side === 'current' ? 'deletion' : 'addition')
               : 'hover:bg-surface-raised',
           )}
           onClick={() => void toggleLine(index, side, li)}

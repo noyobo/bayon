@@ -158,13 +158,26 @@ describe('conflict view wiring', () => {
     expect(src).not.toContain('Math.max(blk.current.length');
   });
 
-  it('paints every code line through the highlighter', () => {
+  it('paints every code line through the shared highlighter', () => {
     expect(src).toContain('languageOf(file)');
     expect(src).toContain('commentStates(');
-    expect(src).toContain('segmentsToHtml(diff.old');
-    expect(src).toContain('segmentsToHtml(diff.new');
+    expect(src).toContain('highlightedLineHtml(');
+    expect(src).toContain("side: side === 'current' ? 'old' : 'new'");
+    expect(src).toContain('lineBg(');
+    expect(src).toContain('border-l-diff-del-ink');
+    expect(src).toContain('border-l-diff-add-ink');
+    expect(src).not.toContain('segmentsToHtml(');
+    expect(src).not.toContain('bg-info-30');
+    expect(src).not.toContain('bg-success-30');
+    expect(src).not.toContain('bg-info-10');
+    expect(src).not.toContain('bg-success-10');
+    expect(src).not.toContain('bg-info-5');
+    expect(src).not.toContain('bg-success-5');
     // Word diff rides the shared setting, not a second toggle of its own.
     expect(src).toContain('useUi((s) => s.wordDiff)');
+    // Accept / Remove stays a control, not a code wash.
+    expect(src).toContain('border-info bg-info-20 text-info');
+    expect(src).toContain('border-success bg-success-20 text-success');
   });
 
   it('only enables Mark resolved when every conflict is picked and markers are gone', () => {
