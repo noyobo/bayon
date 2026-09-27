@@ -22,6 +22,17 @@ export const menuItemClass = [
   menuItemHighlightClass,
 ].join(' ');
 
+/**
+ * Grow from the trigger and retract the same way.
+ * Origin is Radix `--radix-popper-transform-origin`. Both state classes sit on
+ * the Presence node so close runs before unmount. No `transform` in the keyframes.
+ */
+export const popupMotionClass = [
+  'origin-[var(--radix-popper-transform-origin)]',
+  'data-[state=open]:animate-popup-in',
+  'data-[state=closed]:animate-popup-out',
+].join(' ');
+
 /** Opaque popup plate. Context menus replace this with the glass plate. */
 export const menuPlateClass =
   'rounded-menu border-[length:var(--line-width)] border-menu-line bg-menu-plate p-[var(--menu-pad)]';

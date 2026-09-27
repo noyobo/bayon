@@ -2,8 +2,12 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
-import { dialogMotionClass } from './Dialog';
-import { menuItemClass, menuItemHighlightClass, menuPlateClass } from './menuChrome';
+import {
+  menuItemClass,
+  menuItemHighlightClass,
+  menuPlateClass,
+  popupMotionClass,
+} from './menuChrome';
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
@@ -18,7 +22,7 @@ const compactMenuClass =
 const ContextMenuGlass = React.createContext(false);
 
 const glassMenuClass =
-  'origin-[var(--radix-popper-transform-origin)] rounded-menu border-[color:var(--menu-glass-border)] bg-menu-glass shadow-soft backdrop-blur-popup backdrop-saturate-150';
+  'rounded-menu border-[color:var(--menu-glass-border)] bg-menu-glass shadow-soft backdrop-blur-popup backdrop-saturate-150';
 
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof Menu.Content>,
@@ -36,11 +40,14 @@ export const DropdownMenuContent = React.forwardRef<
         className={cn(
           'z-50 min-w-[10rem] max-h-[min(70vh,32rem)] overflow-y-auto overflow-x-hidden shadow-soft',
           menuPlateClass,
-          glass ? dialogMotionClass : 'animate-slide-up',
+          popupMotionClass,
           compact && compactMenuClass,
           glass && glassMenuClass,
           className,
         )}
+        // Anchor is a fixed point that jumps on the next right-click. Optimized
+        // tracking ignores that move; poll while a context menu is open.
+        updatePositionStrategy={glass ? 'always' : undefined}
         {...props}
       />
     </Menu.Portal>
@@ -138,11 +145,12 @@ export const DropdownMenuSubContent = React.forwardRef<
         className={cn(
           'z-50 min-w-[10rem] overflow-hidden shadow-soft',
           menuPlateClass,
-          glass ? dialogMotionClass : 'animate-slide-up',
+          popupMotionClass,
           compact && compactMenuClass,
           glass && glassMenuClass,
           className,
         )}
+        updatePositionStrategy={glass ? 'always' : undefined}
         {...props}
       />
     </Menu.Portal>
@@ -178,6 +186,9 @@ export function DropdownMenuSubject({
   );
 }
 
+/** One context menu at a time. A new shell replaces the previous. */
+const openContextMenus = new Set<() => void>();
+
 /** Right-click shell: cursor-anchored, always compact. */
 export function ContextMenu({
   x,
@@ -192,17 +203,56 @@ export function ContextMenu({
   children: React.ReactNode;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
+  const [point, setPoint] = React.useState({ x, y });
+  const propsPoint = React.useRef(point);
+  if (x !== propsPoint.current.x || y !== propsPoint.current.y) {
+    const next = { x, y };
+    propsPoint.current = next;
+    setPoint(next);
+  }
+  // Secondary button dismiss is synchronous inside pointerdown. Swallow only that call.
+  const holdDismiss = React.useRef(false);
+
+  React.useEffect(() => {
+    const close = () => onCloseRef.current();
+    const previous = [...openContextMenus];
+    openContextMenus.add(close);
+    for (const other of previous) other();
+    return () => {
+      openContextMenus.delete(close);
+    };
+  }, []);
+
   return (
     <ContextMenuGlass.Provider value={true}>
-      <DropdownMenu open onOpenChange={(open) => !open && onClose()}>
+      <DropdownMenu
+        open
+        onOpenChange={(next) => {
+          if (!next && holdDismiss.current) return;
+          if (!next) onClose();
+        }}
+      >
         <DropdownMenuTrigger asChild>
-          <span style={{ position: 'fixed', left: x, top: y }} />
+          <span style={{ position: 'fixed', left: point.x, top: point.y }} />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
           side="bottom"
           compact
           onCloseAutoFocus={onCloseAutoFocus}
+          onPointerDownOutside={(event) => {
+            const native = event.detail.originalEvent;
+            if (native.button !== 2) return;
+            // Outside right-click would unmount this menu and replay popup-in.
+            event.preventDefault();
+            holdDismiss.current = true;
+            setPoint({ x: native.clientX, y: native.clientY });
+            queueMicrotask(() => {
+              holdDismiss.current = false;
+            });
+          }}
         >
           {children}
         </DropdownMenuContent>

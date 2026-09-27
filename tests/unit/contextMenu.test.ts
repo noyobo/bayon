@@ -16,7 +16,12 @@ describe('Context menus share compact chrome', () => {
     expect(menu).toContain('export function DropdownMenuSubject');
     expect(menu).toContain('bg-menu-glass');
     expect(menu).toContain('backdrop-blur-popup');
-    expect(menu).toContain('glass ? dialogMotionClass');
+    expect(menu).toContain('popupMotionClass');
+    expect(menu).toContain("updatePositionStrategy={glass ? 'always' : undefined}");
+    expect(menu).toContain('native.button !== 2');
+    expect(menu).toContain('holdDismiss');
+    expect(menu).toContain('setPoint({ x: native.clientX, y: native.clientY })');
+    expect(menu).not.toContain('dialogMotionClass');
     expect(menu).not.toContain('animate-fade-in');
     expect(menu).not.toContain('backdrop-blur-xl');
     expect(read(ds, 'tokens/menu.css')).toContain('--popup-blur:');

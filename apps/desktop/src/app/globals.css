@@ -309,7 +309,8 @@ pre,
 .reduce-motion .animate-dialog-out,
 .reduce-motion .animate-fade-in,
 .reduce-motion .animate-fade-out,
-.reduce-motion .animate-slide-up,
+.reduce-motion .animate-popup-in,
+.reduce-motion .animate-popup-out,
 .reduce-motion .diff-caret {
   animation: none !important;
 }

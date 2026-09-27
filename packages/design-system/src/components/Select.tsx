@@ -2,7 +2,7 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
-import { menuItemHighlightClass, menuPlateClass } from './menuChrome';
+import { menuItemHighlightClass, menuPlateClass, popupMotionClass } from './menuChrome';
 
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
@@ -37,7 +37,8 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        'z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden shadow-soft animate-slide-up',
+        'z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden shadow-soft',
+        popupMotionClass,
         menuPlateClass,
         className,
       )}

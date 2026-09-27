@@ -1,7 +1,7 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import * as React from 'react';
 import { cn } from '../lib/cn';
-import { menuPlateClass } from './menuChrome';
+import { menuPlateClass, popupMotionClass } from './menuChrome';
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
@@ -18,7 +18,8 @@ export const PopoverContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 w-80 animate-slide-up shadow-soft outline-none',
+        'z-50 w-80 shadow-soft outline-none',
+        popupMotionClass,
         menuPlateClass,
         className,
       )}
