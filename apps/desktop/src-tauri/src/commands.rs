@@ -398,8 +398,12 @@ pub async fn merge_message(path: String) -> AppResult<Option<String>> {
 }
 
 #[tauri::command]
-pub async fn merge_can_ff(path: String, target: String, source: String) -> AppResult<bool> {
-    blocking(move || branch::can_fast_forward(&path, &target, &source)).await
+pub async fn branch_ahead_behind(
+    path: String,
+    target: String,
+    source: String,
+) -> AppResult<branch::AheadBehind> {
+    blocking(move || branch::ahead_behind(&path, &target, &source)).await
 }
 
 #[tauri::command]
@@ -425,6 +429,11 @@ pub async fn history_count(path: String, refs: Vec<String>) -> AppResult<usize> 
 #[tauri::command]
 pub async fn history_unpushed(path: String) -> AppResult<Vec<String>> {
     blocking(move || history::unpushed_oids(&path)).await
+}
+
+#[tauri::command]
+pub async fn commits_contained(path: String, oids: Vec<String>) -> AppResult<Vec<bool>> {
+    blocking(move || history::contained_in_head(&path, &oids)).await
 }
 
 #[tauri::command]
@@ -581,6 +590,11 @@ pub async fn rebase_abort(path: String) -> AppResult<()> {
 #[tauri::command]
 pub async fn rebase_commits(path: String, baseOid: String) -> AppResult<Vec<CommitInfo>> {
     blocking(move || branch::rebase_commits(&path, &baseOid)).await
+}
+
+#[tauri::command]
+pub async fn rebase_base_ok(path: String, baseOid: String) -> AppResult<bool> {
+    blocking(move || branch::rebase_base_ok(&path, &baseOid)).await
 }
 
 #[tauri::command]

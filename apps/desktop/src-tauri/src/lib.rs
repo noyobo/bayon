@@ -21,10 +21,11 @@ mod window_boot;
 pub mod test_api {
     pub use crate::core::blame::blame_file;
     pub use crate::core::branch::{
-        can_fast_forward, checkout_branch, cherry_pick, cherry_pick_many, create as branch_create,
-        delete as branch_delete, delete_local_and_remote as branch_delete_local_and_remote,
+        ahead_behind, can_fast_forward, checkout_branch, cherry_pick, cherry_pick_many,
+        create as branch_create, delete as branch_delete,
+        delete_local_and_remote as branch_delete_local_and_remote,
         delete_remote_branches as branch_delete_remote_branches, diverged_is_local_rewrite,
-        list as branches, merge, merged_remote_branches, rebase, rebase_commits,
+        list as branches, merge, merged_remote_branches, rebase, rebase_base_ok, rebase_commits,
         rebase_interactive, recent as branch_recent, reset, squash_merge,
     };
     pub use crate::core::commit::{amend, commit, merge_message, revert, reword};
@@ -35,8 +36,8 @@ pub mod test_api {
         commit_file_diff, commit_files, file_diff, file_diff_with, file_text,
     };
     pub use crate::core::history::{
-        count as history_count, file_history, list as history, position as history_position,
-        search as history_search, unpushed_oids,
+        contained_in_head, count as history_count, file_history, list as history,
+        position as history_position, search as history_search, unpushed_oids,
     };
     pub use crate::core::misc::{
         stash_create, stash_files, stash_list, stash_pop, stash_pop_oid, stash_restore_files,
@@ -154,7 +155,8 @@ pub fn run() {
             commands::commit_amend,
             commands::commit_reword,
             commands::merge_message,
-            commands::merge_can_ff,
+            commands::branch_ahead_behind,
+            commands::commits_contained,
             commands::branch_diverged_is_local_rewrite,
             commands::commit_revert,
             commands::history_list,
@@ -182,6 +184,7 @@ pub fn run() {
             commands::rebase_continue,
             commands::rebase_abort,
             commands::rebase_commits,
+            commands::rebase_base_ok,
             commands::rebase_interactive,
             commands::cherry_pick,
             commands::cherry_pick_many,

@@ -2245,6 +2245,9 @@ fn can_fast_forward_only_when_target_is_strictly_behind() {
     repo.write("b.txt", "feature\n");
     commit_all(&repo, "feature work");
 
+    let behind = core::ahead_behind(repo.path(), "master", "feature").unwrap();
+    assert_eq!(behind.head_unique, 0);
+    assert!(behind.source_unique > 0);
     assert!(core::can_fast_forward(repo.path(), "master", "feature").unwrap());
     assert!(!core::can_fast_forward(repo.path(), "feature", "master").unwrap());
 
@@ -2252,8 +2255,50 @@ fn can_fast_forward_only_when_target_is_strictly_behind() {
     repo.write("c.txt", "master\n");
     commit_all(&repo, "master work");
 
+    let diverged = core::ahead_behind(repo.path(), "master", "feature").unwrap();
+    assert!(diverged.head_unique > 0 && diverged.source_unique > 0);
     assert!(!core::can_fast_forward(repo.path(), "master", "feature").unwrap());
     assert!(!core::can_fast_forward(repo.path(), "feature", "feature").unwrap());
+}
+
+#[test]
+fn contained_in_head_includes_ancestors_not_side_commits() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    let base = commit_all(&repo, "base");
+    repo.write("a.txt", "tip\n");
+    let tip = commit_all(&repo, "tip");
+    core::branch_create(repo.path(), "side", Some(&base), true).unwrap();
+    repo.write("side.txt", "side\n");
+    let side = commit_all(&repo, "side");
+    core::checkout_branch(repo.path(), "master").unwrap();
+
+    let flags = core::contained_in_head(repo.path(), &[base, tip, side]).unwrap();
+    assert_eq!(flags, vec![true, true, false]);
+}
+
+#[test]
+fn rebase_base_ok_requires_a_linear_ancestor() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    let base = commit_all(&repo, "base");
+    repo.write("a.txt", "mid\n");
+    let mid = commit_all(&repo, "mid");
+    repo.write("a.txt", "tip\n");
+    let tip = commit_all(&repo, "tip");
+
+    assert!(core::rebase_base_ok(repo.path(), &base).unwrap());
+    assert!(core::rebase_base_ok(repo.path(), &mid).unwrap());
+    assert!(!core::rebase_base_ok(repo.path(), &tip).unwrap());
+
+    core::branch_create(repo.path(), "side", Some(&base), true).unwrap();
+    repo.write("side.txt", "side\n");
+    let side = commit_all(&repo, "side");
+    core::checkout_branch(repo.path(), "master").unwrap();
+    assert!(!core::rebase_base_ok(repo.path(), &side).unwrap());
+
+    core::merge(repo.path(), "side", true, true).unwrap();
+    assert!(!core::rebase_base_ok(repo.path(), &base).unwrap());
 }
 
 struct SigningKey {

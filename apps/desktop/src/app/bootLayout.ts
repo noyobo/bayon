@@ -105,8 +105,8 @@ export function readBootLayout(): BootLayoutStamp | null {
       }
     }
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as BootLayoutStamp & { mode?: string };
     // Older stamps used mode 'standard'. Geometry we still want is `preview`.
+    const parsed = JSON.parse(raw) as Omit<BootLayoutStamp, 'mode'> & { mode?: string };
     if (parsed?.mode !== 'standard' && parsed?.mode !== 'preview') return null;
     return { ...parsed, mode: 'preview' };
   } catch {

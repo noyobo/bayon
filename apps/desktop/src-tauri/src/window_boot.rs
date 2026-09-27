@@ -405,7 +405,7 @@ mod system_theme_watch {
 
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
-    use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadOnly};
+    use objc2::{define_class, msg_send, sel, MainThreadOnly};
     use objc2_app_kit::{
         NSApplicationDidBecomeActiveNotification, NSWorkspace, NSWorkspaceDidWakeNotification,
     };

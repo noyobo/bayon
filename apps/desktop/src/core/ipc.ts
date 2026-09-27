@@ -1,4 +1,5 @@
 import type {
+  AheadBehind,
   BranchInfo,
   CliAgentInfo,
   CliRunRequest,
@@ -627,9 +628,17 @@ export const ipc = {
     if (!isTauri()) return demo.demoMergeMessage();
     return invoke('merge_message', { path });
   },
-  async mergeCanFastForward(path: string, target: string, source: string): Promise<boolean> {
-    if (!isTauri()) return demo.demoMergeCanFastForward(target, source);
-    return invoke('merge_can_ff', { path, target, source });
+  async branchAheadBehind(path: string, target: string, source: string): Promise<AheadBehind> {
+    if (!isTauri()) return demo.demoBranchAheadBehind(target, source);
+    return invoke('branch_ahead_behind', { path, target, source });
+  },
+  async commitsContained(path: string, oids: string[]): Promise<boolean[]> {
+    if (!isTauri()) return demo.demoContainedInHead(oids);
+    return invoke('commits_contained', { path, oids });
+  },
+  async rebaseBaseOk(path: string, baseOid: string): Promise<boolean> {
+    if (!isTauri()) return demo.demoRebaseBaseOk(baseOid);
+    return invoke('rebase_base_ok', { path, baseOid });
   },
   async divergedIsLocalRewrite(path: string, branch: string): Promise<boolean> {
     if (!isTauri()) return demo.demoDivergedIsLocalRewrite(path, branch);

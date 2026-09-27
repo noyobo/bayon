@@ -1,4 +1,4 @@
-import { forgeNoun } from '@bayon/core';
+import { cherryPickOrder, forgeNoun } from '@bayon/core';
 import { FocusProvider, useAppFocusFinders } from '@bayon/design-system/focus';
 import { Command } from 'cmdk';
 import {
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useForge } from '@/features/forge/store';
+import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { focusableRegions } from '@/features/ui/workspaceNavigation';
@@ -37,6 +38,7 @@ interface PanelEntry {
   icon: React.ReactNode;
   label: string;
   shortcut?: string;
+  disabled?: boolean;
   action: () => void;
 }
 
@@ -74,6 +76,7 @@ function PanelsDialogBody() {
     }
   }, [panelsOpen]);
 
+  const selectedCount = useGraph((s) => s.selectedOids.length);
   const previewSurface = useUi((s) => s.previewSurface);
   const multiDiffOpen = useUi((s) => s.multiDiff != null);
   const regions = focusableRegions(previewSurface, multiDiffOpen);
@@ -254,9 +257,13 @@ function PanelsDialogBody() {
       id: 'cherry-pick',
       icon: <ListRestart />,
       label: 'Cherry-pick…',
+      disabled: selectedCount === 0,
       action: () => {
         setPanelsOpen(false);
-        openDialog('cherryPick');
+        const { selectedOids, commits } = useGraph.getState();
+        const oids = cherryPickOrder(selectedOids, commits);
+        if (oids.length === 0) return;
+        openDialog('cherryPick', oids.length === 1 ? oids[0] : { oids });
       },
     },
     {
@@ -381,6 +388,7 @@ function PanelsDialogBody() {
             icon={panel.icon}
             label={panel.label}
             hint={panel.shortcut ? `${modKey()}${panel.shortcut}` : undefined}
+            disabled={panel.disabled}
             onSelect={panel.action}
           />
         ))}

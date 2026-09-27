@@ -437,12 +437,13 @@ export function FileTree<T>({
         return true;
       }
       if (result.op === 'eat') return true;
-      if (result.cursor.kind === 'folder') {
-        s.onFolderCursor?.(result.cursor.path);
+      const moved = result.cursor;
+      if (moved.kind === 'folder') {
+        s.onFolderCursor?.(moved.path);
         return true;
       }
       s.onFolderCursor?.(null);
-      const file = rows.find((row) => row.kind === 'file' && row.key === result.cursor.key);
+      const file = rows.find((row) => row.kind === 'file' && row.key === moved.key);
       if (file?.kind === 'file') s.onActivateFile?.(file.item, result.further);
       return true;
     },

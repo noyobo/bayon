@@ -502,6 +502,31 @@ pub fn unpushed_oids(path: &str) -> AppResult<Vec<String>> {
     Ok(out)
 }
 
+/// Each oid is HEAD or an ancestor of HEAD. A missing oid is not contained.
+pub fn contained_in_head(path: &str, oids: &[String]) -> AppResult<Vec<bool>> {
+    let repo = super::repo::open(path)?;
+    let Ok(head_ref) = repo.head() else {
+        return Ok(vec![false; oids.len()]);
+    };
+    let Ok(head_commit) = head_ref.peel_to_commit() else {
+        return Ok(vec![false; oids.len()]);
+    };
+    let head = head_commit.id();
+    let mut out = Vec::with_capacity(oids.len());
+    for raw in oids {
+        let Ok(oid) = Oid::from_str(raw) else {
+            out.push(false);
+            continue;
+        };
+        if oid == head {
+            out.push(true);
+            continue;
+        }
+        out.push(repo.graph_descendant_of(head, oid).unwrap_or(false));
+    }
+    Ok(out)
+}
+
 /// Hide every remote-tracking tip (`--not --remotes`). Returns false when there
 /// are no remotes to hide (local-only repo → no Unpushed marks).
 fn hide_remote_tips(repo: &Repository, walk: &mut git2::Revwalk<'_>) -> AppResult<bool> {

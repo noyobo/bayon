@@ -3625,22 +3625,78 @@ export function demoMerge(name: string): {
   return { status: 'ok', message: `Merged ${name} (demo)` };
 }
 
-/** True when `target` (usually HEAD) is a strict ancestor of `source` — same as merge_can_ff. */
-export function demoMergeCanFastForward(target: string, source: string): boolean {
-  if (target === source) return false;
-  const targetOid = demoBranches.find((b) => b.name === target)?.targetOid;
-  const sourceOid = demoBranches.find((b) => b.name === source)?.targetOid;
-  if (!targetOid || !sourceOid || targetOid === sourceOid) return false;
-  const byOid = new Map(ALL_COMMITS.map((c) => [c.oid, c]));
+function demoTipOid(name: string): string | null {
+  if (name === 'HEAD') return demoHeadOid();
+  return demoBranches.find((branch) => branch.name === name)?.targetOid ?? null;
+}
+
+function demoHeadOid(): string | null {
+  if (!demoRepo.isDetached && demoRepo.headBranch) {
+    const branch = demoBranches.find((item) => !item.isRemote && item.name === demoRepo.headBranch);
+    if (branch) return branch.targetOid;
+  }
+  return demoRepo.headOid;
+}
+
+function demoReachable(tip: string): Set<string> {
+  const byOid = new Map(ALL_COMMITS.map((commit) => [commit.oid, commit]));
   const seen = new Set<string>();
-  const stack = [sourceOid];
+  const stack = [tip];
   while (stack.length > 0) {
-    const oid = stack.pop()!;
-    if (oid === targetOid) return true;
-    if (seen.has(oid)) continue;
+    const oid = stack.pop();
+    if (!oid || seen.has(oid)) continue;
     seen.add(oid);
     const commit = byOid.get(oid);
     if (commit) for (const parent of commit.parents) stack.push(parent);
+  }
+  return seen;
+}
+
+/** Unique commits on each side. `headUnique` is commits on `target` not in `source`. */
+export function demoBranchAheadBehind(
+  target: string,
+  source: string,
+): { headUnique: number; sourceUnique: number } {
+  const targetOid = demoTipOid(target);
+  const sourceOid = demoTipOid(source);
+  if (!targetOid || !sourceOid) return { headUnique: 0, sourceUnique: 0 };
+  if (targetOid === sourceOid) return { headUnique: 0, sourceUnique: 0 };
+  const fromTarget = demoReachable(targetOid);
+  const fromSource = demoReachable(sourceOid);
+  let headUnique = 0;
+  let sourceUnique = 0;
+  for (const oid of fromTarget) if (!fromSource.has(oid)) headUnique += 1;
+  for (const oid of fromSource) if (!fromTarget.has(oid)) sourceUnique += 1;
+  return { headUnique, sourceUnique };
+}
+
+/** True when `target` (usually HEAD) is a strict ancestor of `source`. */
+export function demoMergeCanFastForward(target: string, source: string): boolean {
+  const { headUnique, sourceUnique } = demoBranchAheadBehind(target, source);
+  return headUnique === 0 && sourceUnique > 0;
+}
+
+/** HEAD and its ancestors, matching `commits_contained`. */
+export function demoContainedInHead(oids: string[]): boolean[] {
+  const head = demoHeadOid();
+  if (!head) return oids.map(() => false);
+  const contained = demoReachable(head);
+  return oids.map((oid) => contained.has(oid));
+}
+
+/** Strict first-parent ancestor, stopping at a merge. Matches `rebase_base_ok`. */
+export function demoRebaseBaseOk(base: string): boolean {
+  const head = demoHeadOid();
+  if (!head || head === base) return false;
+  const byOid = new Map(ALL_COMMITS.map((commit) => [commit.oid, commit]));
+  let oid: string | undefined = head;
+  for (let step = 0; step < 500 && oid; step += 1) {
+    const commit = byOid.get(oid);
+    if (!commit || commit.parents.length !== 1) return false;
+    const parent = commit.parents[0];
+    if (!parent) return false;
+    if (parent === base) return true;
+    oid = parent;
   }
   return false;
 }

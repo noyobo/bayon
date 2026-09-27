@@ -547,7 +547,11 @@ export function RepoDialogs({ onDone }: { onDone: () => Promise<void> }) {
             <Button variant="ghost" onClick={closeDialog}>
               Cancel
             </Button>
-            <Button ref={cherryPickRef} disabled={busy} onClick={submitCherryPick}>
+            <Button
+              ref={cherryPickRef}
+              disabled={busy || pickOids.length === 0}
+              onClick={submitCherryPick}
+            >
               {pickOids.length > 1 ? `Cherry-pick ${pickOids.length} commits` : 'Cherry-pick'}
             </Button>
           </DialogFooter>

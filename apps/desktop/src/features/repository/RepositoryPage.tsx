@@ -59,7 +59,7 @@ function useRepoLoadingOverlay(): boolean {
 }
 
 /** Canvas wash from the top-left. Uncomment `<RepoGlow name={repo.name} />` in the page to paint it. */
-function RepoGlow({ name }: { name: string }) {
+export function RepoGlow({ name }: { name: string }) {
   return (
     <span
       aria-hidden
@@ -94,7 +94,6 @@ export function RepositoryPage() {
   const toggleTerminal = useUi((s) => s.toggleTerminal);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const conflictFile = useUi((s) => s.conflictFile);
-  const closeCenterDiff = useUi((s) => s.closeCenterDiff);
   const closeRangeDiff = useUi((s) => s.closeRangeDiff);
   const afterPaint = useAfterPaint();
 
@@ -228,6 +227,7 @@ export function RepositoryPage() {
         const result = await serializeNetworkOperation(repoPath, 'Auto fetch', () =>
           fetchRemotes(remoteNames, (name) => ipc.fetch(repoPath, name, true, false)),
         );
+        if (!result) return;
         if (useRepo.getState().repo?.path === repoPath) {
           useRepo.getState().setFetchFailures(result.failed.map(({ name }) => name));
         }

@@ -263,10 +263,8 @@ pub fn merged_remote_branches(path: &str, remote: &str) -> AppResult<MergedRemot
         let Some(oid) = branch.get().target() else {
             continue;
         };
-        let merged = oid == default_oid
-            || repo
-                .graph_descendant_of(default_oid, oid)
-                .unwrap_or(false);
+        let merged =
+            oid == default_oid || repo.graph_descendant_of(default_oid, oid).unwrap_or(false);
         if merged {
             names.push(short.to_string());
         }
@@ -285,7 +283,10 @@ pub fn delete_remote_branches(path: &str, remote: &str, names: &[String]) -> App
     let repo = super::repo::open(path)?;
     let (default_branch, _) = remote_default_tip(&repo, remote)?;
     drop(repo);
-    if names.iter().any(|name| name == &default_branch || name == "HEAD") {
+    if names
+        .iter()
+        .any(|name| name == &default_branch || name == "HEAD")
+    {
         return Err(AppError::other(format!(
             "Refusing to delete the default branch {default_branch}"
         )));
@@ -379,12 +380,28 @@ pub fn resolve_branch_ref<'repo>(
     Ok(repo.resolve_reference_from_short_name(name)?)
 }
 
-pub fn can_fast_forward(path: &str, target: &str, source: &str) -> AppResult<bool> {
+#[derive(serde::Serialize, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub struct AheadBehind {
+    pub head_unique: usize,
+    pub source_unique: usize,
+}
+
+/// Commits reachable from `target` (usually HEAD) but not `source`, and the reverse.
+pub fn ahead_behind(path: &str, target: &str, source: &str) -> AppResult<AheadBehind> {
     let repo = super::repo::open(path)?;
     let target_oid = resolve_branch_ref(&repo, target)?.peel_to_commit()?.id();
     let source_oid = resolve_branch_ref(&repo, source)?.peel_to_commit()?.id();
-    let (target_unique, source_unique) = repo.graph_ahead_behind(target_oid, source_oid)?;
-    Ok(target_unique == 0 && source_unique > 0)
+    let (head_unique, source_unique) = repo.graph_ahead_behind(target_oid, source_oid)?;
+    Ok(AheadBehind {
+        head_unique,
+        source_unique,
+    })
+}
+
+pub fn can_fast_forward(path: &str, target: &str, source: &str) -> AppResult<bool> {
+    let rel = ahead_behind(path, target, source)?;
+    Ok(rel.head_unique == 0 && rel.source_unique > 0)
 }
 
 /// Heuristic for "you rewrote commits you'd already pushed" (amend / rebase), so
@@ -558,7 +575,10 @@ pub fn merge(path: &str, branch: &str, no_ff: bool, no_verify: bool) -> AppResul
         super::hooks::run_pre_merge_commit(&repo)?;
     }
     let message_file = repo.path().join("COMMIT_EDITMSG");
-    std::fs::write(&message_file, format!("Merge branch '{branch}' into {into}"))?;
+    std::fs::write(
+        &message_file,
+        format!("Merge branch '{branch}' into {into}"),
+    )?;
     super::hooks::run_prepare_commit_msg(&repo, &message_file, "merge", None)?;
     if !no_verify {
         super::hooks::run_commit_msg(&repo, &message_file)?;
@@ -764,6 +784,38 @@ pub fn rebase_abort(path: &str) -> AppResult<()> {
 }
 
 const MAX_INTERACTIVE_COMMITS: usize = 500;
+
+/// True when `base` is a strict first-parent ancestor of HEAD and no merge sits between them.
+/// Walks parent oids only — the menu uses this before opening the rebase dialog.
+pub fn rebase_base_ok(path: &str, base: &str) -> AppResult<bool> {
+    let repo = super::repo::open(path)?;
+    let Ok(base_oid) = git2::Oid::from_str(base) else {
+        return Ok(false);
+    };
+    let Ok(head_ref) = repo.head() else {
+        return Ok(false);
+    };
+    let Ok(mut current) = head_ref.peel_to_commit() else {
+        return Ok(false);
+    };
+    if current.id() == base_oid {
+        return Ok(false);
+    }
+    for _ in 0..MAX_INTERACTIVE_COMMITS {
+        if current.parent_count() != 1 {
+            return Ok(false);
+        }
+        let parent = match current.parent(0) {
+            Ok(parent) => parent,
+            Err(_) => return Ok(false),
+        };
+        if parent.id() == base_oid {
+            return Ok(true);
+        }
+        current = parent;
+    }
+    Ok(false)
+}
 
 pub fn rebase_commits(path: &str, base: &str) -> AppResult<Vec<CommitInfo>> {
     let repo = super::repo::open(path)?;

@@ -1,18 +1,32 @@
 import {
+  type AheadBehind,
   type CommitInfo,
+  checkoutDetachedBlocked,
+  cherryPickBlocked,
+  cherryPickOrder,
   filterSelectionToChain,
   firstParentChainFromHead,
   joinCommitMessage,
+  operationBlocksRewrite,
   planGraphReorder,
   type RefInfo,
   rangeSelectOnChain,
+  refCheckoutBlocked,
+  refFastForwardBlocked,
+  refMergeBlocked,
+  refPullBlocked,
+  refPushBlocked,
+  refRebaseBlocked,
+  resetBlocked,
+  revertBlocked,
+  rewriteBaseOid,
+  rewriteSelectionBlocked,
+  trackedWorkingTreeDirty,
 } from '@bayon/core';
 import {
   Button,
   ContextMenu,
   cn,
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubject,
@@ -147,6 +161,7 @@ export function CommitGraph() {
   const branches = useRepo((s) => s.branches);
   const remotes = useRepo((s) => s.remotes);
   const unpushedOidList = useRepo((s) => s.unpushedOids);
+  const trackedDirty = useRepo((s) => trackedWorkingTreeDirty(s.status?.files ?? []));
   const commits = useGraph((s) => s.commits);
   const listRows = useGraph((s) => s.rows);
   const maxLane = useGraph((s) => s.maxLane);
@@ -186,7 +201,9 @@ export function CommitGraph() {
   });
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [refMenu, setRefMenu] = useState<RefMenuState | null>(null);
-  const [refMenuFf, setRefMenuFf] = useState<boolean | null>(null);
+  const [refRelation, setRefRelation] = useState<AheadBehind | null>(null);
+  const [contained, setContained] = useState<ReadonlySet<string> | null>(null);
+  const [rebaseBaseOk, setRebaseBaseOk] = useState<boolean | null>(null);
   const [draggingOid, setDraggingOid] = useState<string | null>(null);
   const [dragOids, setDragOids] = useState<string[]>([]);
   const [ghost, setGhost] = useState<{
@@ -238,22 +255,72 @@ export function CommitGraph() {
       ? refMenu.ref.shorthand
       : null;
   useEffect(() => {
-    setRefMenuFf(null);
+    setRefRelation(null);
     if (!refMenuSource) return;
     const head = useRepo.getState().repo?.headBranch;
-    if (!head || head === refMenuSource) {
-      setRefMenuFf(false);
+    if (head && head === refMenuSource) {
+      setRefRelation({ headUnique: 0, sourceUnique: 0 });
       return;
     }
+    const target = head ?? 'HEAD';
     let cancelled = false;
     void ipc
-      .mergeCanFastForward(path, head, refMenuSource)
-      .then((ok) => !cancelled && setRefMenuFf(ok))
-      .catch(() => !cancelled && setRefMenuFf(false));
+      .branchAheadBehind(path, target, refMenuSource)
+      .then((relation) => !cancelled && setRefRelation(relation))
+      .catch(() => !cancelled && setRefRelation({ headUnique: 0, sourceUnique: 0 }));
     return () => {
       cancelled = true;
     };
   }, [path, refMenuSource]);
+
+  const menuCommitOid = menu?.commit.oid ?? null;
+  const menuIsHead = menu?.commit.isHead ?? false;
+  const menuSelection =
+    menu && selectedOids.length >= 2 && selectedOids.includes(menu.commit.oid)
+      ? selectedOids
+      : null;
+  const containedKey = (menuSelection ?? (menuCommitOid ? [menuCommitOid] : [])).join('\0');
+  const operationInProgress = operationBlocksRewrite(repo?.state);
+  useEffect(() => {
+    if (!path || !menuCommitOid) {
+      setContained(null);
+      setRebaseBaseOk(null);
+      return;
+    }
+    setContained(null);
+    setRebaseBaseOk(null);
+    const oids = containedKey.length > 0 ? containedKey.split('\0') : [menuCommitOid];
+    let cancelled = false;
+    void ipc
+      .commitsContained(path, oids)
+      .then((flags) => {
+        if (cancelled) return;
+        const next = new Set<string>();
+        oids.forEach((oid, index) => {
+          if (flags[index]) next.add(oid);
+        });
+        setContained(next);
+      })
+      .catch(() => {
+        if (!cancelled) setContained(null);
+      });
+    if (menuIsHead) {
+      setRebaseBaseOk(false);
+    } else {
+      void ipc
+        .rebaseBaseOk(path, menuCommitOid)
+        .then((ok) => {
+          if (!cancelled) setRebaseBaseOk(ok);
+        })
+        .catch(() => {
+          if (!cancelled) setRebaseBaseOk(false);
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [path, menuCommitOid, menuIsHead, containedKey]);
+
   const reorderChainList = (() => {
     if (!reorderMode || !headOid) return [] as string[];
     return firstParentChainFromHead(commits, headOid);
@@ -684,30 +751,6 @@ export function CommitGraph() {
     else select(oid);
   };
 
-  const multiSelection = (() => {
-    if (!menu || selectedOids.length < 2 || !selectedOids.includes(menu.commit.oid)) return null;
-    const indices = selectedOids.map((oid) => commits.findIndex((c) => c.oid === oid));
-    if (indices.some((i) => i < 0)) return null;
-    if (indices.some((i) => commits[i].parents.length > 1)) return null;
-    const min = Math.min(...indices);
-    const max = Math.max(...indices);
-    const baseOid = commits[max].parents[0];
-    if (!baseOid) return null;
-    return {
-      baseOid,
-      count: selectedOids.length,
-      contiguous: max - min === selectedOids.length - 1,
-    };
-  })();
-
-  const pickSelection = (() => {
-    if (!menu || selectedOids.length < 2 || !selectedOids.includes(menu.commit.oid)) return null;
-    const indices = selectedOids.map((oid) => commits.findIndex((c) => c.oid === oid));
-    if (indices.some((i) => i < 0)) return null;
-    if (indices.some((i) => commits[i].parents.length > 1)) return null;
-    return [...indices].sort((a, b) => b - a).map((i) => commits[i].oid);
-  })();
-
   const checkoutRef = (ref: RefInfo) => {
     const held =
       ref.kind === 'localBranch'
@@ -771,6 +814,23 @@ export function CommitGraph() {
   };
 
   const unpushedOids = new Set(unpushedOidList);
+  const rewriteBase = menuSelection ? rewriteBaseOid(menuSelection, commits, headOid) : null;
+  const selectionRewriteBlocked = (contiguous: boolean) => {
+    if (!menuSelection || !rewriteBase) return true;
+    return rewriteSelectionBlocked({
+      oids: menuSelection,
+      commits,
+      headOid,
+      unpushed: unpushedOids,
+      contiguous,
+    });
+  };
+  const squashBlocked = selectionRewriteBlocked(true);
+  const dropBlocked = selectionRewriteBlocked(false);
+  const refLocalBranch =
+    refMenu?.ref.kind === 'localBranch'
+      ? branches.find((branch) => !branch.isRemote && branch.name === refMenu.ref.shorthand)
+      : undefined;
 
   const scrollToHead = () => {
     if (!path || !headOid) return;
@@ -1160,7 +1220,10 @@ export function CommitGraph() {
           )}
           {refMenu.ref.kind !== 'tag' && refMenu.ref.kind !== 'stash' && (
             <>
-              <DropdownMenuItem onClick={() => checkoutRef(refMenu.ref)}>
+              <DropdownMenuItem
+                disabled={refCheckoutBlocked(refLocalBranch?.isHead === true)}
+                onClick={() => checkoutRef(refMenu.ref)}
+              >
                 <Check /> Checkout {refMenu.ref.shorthand}
               </DropdownMenuItem>
               {refMenu.ref.kind === 'remoteBranch' &&
@@ -1173,12 +1236,13 @@ export function CommitGraph() {
                   </DropdownMenuItem>
                 )}
               <DropdownMenuItem
+                disabled={refMergeBlocked(refRelation, operationInProgress)}
                 onClick={() => void mergeOperation(operationContext(), refMenu.ref.shorthand, true)}
               >
                 <GitMerge /> Merge into current branch
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={refMenuFf !== true}
+                disabled={refFastForwardBlocked(refRelation)}
                 onClick={() =>
                   void mergeOperation(operationContext(), refMenu.ref.shorthand, false)
                 }
@@ -1186,11 +1250,13 @@ export function CommitGraph() {
                 <FastForward /> Fast-forward current to this
               </DropdownMenuItem>
               <DropdownMenuItem
+                disabled={refMergeBlocked(refRelation, operationInProgress)}
                 onClick={() => void squashMergeOperation(operationContext(), refMenu.ref.shorthand)}
               >
                 <GitMerge /> Squash and merge into current branch
               </DropdownMenuItem>
               <DropdownMenuItem
+                disabled={refRebaseBlocked(refRelation, operationInProgress)}
                 onClick={() => void rebaseOperation(operationContext(), refMenu.ref.shorthand)}
               >
                 <ListRestart /> Rebase current branch onto this
@@ -1198,6 +1264,7 @@ export function CommitGraph() {
               {refMenu.ref.kind === 'localBranch' && (
                 <>
                   <DropdownMenuItem
+                    disabled={refPullBlocked(refLocalBranch?.upstream, refLocalBranch?.behind ?? 0)}
                     onClick={() =>
                       void act(`Pull ${refMenu.ref.shorthand}`, async () => {
                         const { runRepositoryNetworkOperation } = await import(
@@ -1213,7 +1280,10 @@ export function CommitGraph() {
                   >
                     <ArrowDownToLine /> Pull
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => void pushBranch(refMenu.ref.shorthand)}>
+                  <DropdownMenuItem
+                    disabled={refPushBlocked(refLocalBranch?.upstream, refLocalBranch?.ahead ?? 0)}
+                    onClick={() => void pushBranch(refMenu.ref.shorthand)}
+                  >
                     <ArrowUpFromLine /> Push
                   </DropdownMenuItem>
                 </>
@@ -1235,6 +1305,7 @@ export function CommitGraph() {
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
           <CommitMenuLabel shortOid={menu.commit.shortOid} summary={menu.commit.summary} />
           <DropdownMenuItem
+            disabled={checkoutDetachedBlocked(menu.commit.isHead, repo?.isDetached === true)}
             onClick={() =>
               void act(`Checkout ${menu.commit.shortOid}`, () =>
                 settled(() => ipc.checkoutDetached(path, menu.commit.oid)),
@@ -1283,54 +1354,88 @@ export function CommitGraph() {
               <DropdownMenuSeparator />
             </>
           )}
-          {pickSelection ? (
-            <DropdownMenuItem onClick={() => openDialog('cherryPick', { oids: pickSelection })}>
-              <ListRestart /> Cherry-pick {pickSelection.length} commits onto current branch…
+          {menuSelection ? (
+            <DropdownMenuItem
+              disabled={cherryPickBlocked({
+                oids: menuSelection,
+                commits,
+                contained,
+                operationInProgress,
+                trackedDirty,
+              })}
+              onClick={() =>
+                openDialog('cherryPick', { oids: cherryPickOrder(menuSelection, commits) })
+              }
+            >
+              <ListRestart /> Cherry-pick {menuSelection.length} commits onto current branch…
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem onClick={() => openDialog('cherryPick', menu.commit.oid)}>
+            <DropdownMenuItem
+              disabled={cherryPickBlocked({
+                oids: [menu.commit.oid],
+                commits,
+                contained,
+                operationInProgress,
+                trackedDirty,
+              })}
+              onClick={() => openDialog('cherryPick', menu.commit.oid)}
+            >
               <ListRestart /> Cherry-pick onto current branch…
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
+            disabled={revertBlocked({
+              oid: menu.commit.oid,
+              contained,
+              operationInProgress,
+              trackedDirty,
+            })}
             onClick={() =>
               void act(`Revert ${menu.commit.shortOid}`, () => ipc.revert(path, menu.commit.oid))
             }
           >
             <Undo2 /> Revert commit
           </DropdownMenuItem>
-          {multiSelection?.contiguous && (
+          {menuSelection && (
             <DropdownMenuItem
-              onClick={() =>
+              disabled={squashBlocked}
+              onClick={() => {
+                if (!rewriteBase) return;
                 openDialog('interactiveRebase', {
-                  baseOid: multiSelection.baseOid,
+                  baseOid: rewriteBase,
                   squashOids: selectedOids,
-                })
-              }
+                });
+              }}
             >
-              <Combine /> Squash {multiSelection.count} commits
+              <Combine /> Squash {menuSelection.length} commits
             </DropdownMenuItem>
           )}
-          {multiSelection && (
+          {menuSelection && (
             <DropdownMenuItem
               destructive
-              onClick={() =>
+              disabled={dropBlocked}
+              onClick={() => {
+                if (!rewriteBase) return;
                 openDialog('interactiveRebase', {
-                  baseOid: multiSelection.baseOid,
+                  baseOid: rewriteBase,
                   dropOids: selectedOids,
-                })
-              }
+                });
+              }}
             >
-              <CircleMinus /> Drop {multiSelection.count} commits
+              <CircleMinus /> Drop {menuSelection.length} commits
             </DropdownMenuItem>
           )}
           {!menu.commit.isHead && (
-            <DropdownMenuItem onClick={() => openDialog('interactiveRebase', menu.commit.oid)}>
+            <DropdownMenuItem
+              disabled={rebaseBaseOk !== true}
+              onClick={() => openDialog('interactiveRebase', menu.commit.oid)}
+            >
               <ListOrdered /> Interactively rebase onto here…
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
+            disabled={resetBlocked('soft', menu.commit.isHead, trackedDirty)}
             onClick={() =>
               void act(`Soft reset to ${menu.commit.shortOid}`, () =>
                 settled(() => ipc.reset(path, menu.commit.oid, 'soft')),
@@ -1340,6 +1445,7 @@ export function CommitGraph() {
             <RotateCcw /> Reset here (soft)
           </DropdownMenuItem>
           <DropdownMenuItem
+            disabled={resetBlocked('mixed', menu.commit.isHead, trackedDirty)}
             onClick={() =>
               void act(`Mixed reset to ${menu.commit.shortOid}`, () =>
                 settled(() => ipc.reset(path, menu.commit.oid, 'mixed')),
@@ -1350,6 +1456,7 @@ export function CommitGraph() {
           </DropdownMenuItem>
           <DropdownMenuItem
             destructive
+            disabled={resetBlocked('hard', menu.commit.isHead, trackedDirty)}
             onClick={() => {
               void confirmDialog({
                 title: `Hard reset to ${menu.commit.shortOid}?`,
