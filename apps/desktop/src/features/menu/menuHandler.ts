@@ -5,6 +5,7 @@ import { defaultBranchName, pickForgeRemote, webUrl } from '@bayon/core';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
+import { runEditMenuCommand } from '@/features/diff/selectAllKey';
 import { useGraph } from '@/features/graph/store';
 import {
   confirmDiscardAllChanges,
@@ -29,6 +30,12 @@ type MenuEventId =
   | 'open-repo'
   | 'clone-repo'
   | 'find'
+  | 'undo'
+  | 'redo'
+  | 'cut'
+  | 'copy'
+  | 'paste'
+  | 'select-all'
   | 'show-changes'
   | 'show-history'
   | 'show-tabs'
@@ -114,6 +121,15 @@ export async function handleMenuEvent(
           // The graph's Cmd+F handler will focus the search box
           ui.focusGraph();
         }
+        break;
+
+      case 'undo':
+      case 'redo':
+      case 'cut':
+      case 'copy':
+      case 'paste':
+      case 'select-all':
+        runEditMenuCommand(event);
         break;
 
       // View menu

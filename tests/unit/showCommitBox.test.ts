@@ -38,7 +38,7 @@ describe('showCommitBox setting', () => {
     expect(working).toContain('<WorkingCopyOpBanner path={path} />');
 
     const tokens = read('packages/design-system/src/tokens/layout.css');
-    expect(tokens).toContain('--panel-pad:');
+    expect(tokens).toContain('--panel-pad: 0.5rem');
     expect(tokens).toContain('--panel-gap:');
     expect(tokens).toContain('--dialog-gap:');
     expect(tokens).toContain('--dialog-inset:');

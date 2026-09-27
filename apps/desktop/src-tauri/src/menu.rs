@@ -22,6 +22,17 @@ use tauri::{
 
 const IS_MACOS: bool = cfg!(target_os = "macos");
 
+/// Edit menu command. Not a predefined item: those run a webview selector
+/// (`copy:`, `selectAll:`, …) that ignores the page's `preventDefault`.
+fn edit_menu_item<R: Runtime>(
+    app: &AppHandle<R>,
+    id: &str,
+    label: &str,
+    accelerator: &str,
+) -> tauri::Result<MenuItem<R>> {
+    MenuItem::with_id(app, id, label, true, Some(accelerator))
+}
+
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let mut builder = MenuBuilder::new(app);
 
@@ -96,14 +107,41 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         None::<&str>,
     )?;
+    // Shell performs these once. A matching keydown and this menu event share a dedup.
+    let undo = edit_menu_item(app, "undo", if IS_MACOS { "Undo" } else { "&Undo" }, "CmdOrCtrl+Z")?;
+    let redo = edit_menu_item(
+        app,
+        "redo",
+        if IS_MACOS { "Redo" } else { "&Redo" },
+        "CmdOrCtrl+Shift+Z",
+    )?;
+    let cut = edit_menu_item(app, "cut", if IS_MACOS { "Cut" } else { "Cu&t" }, "CmdOrCtrl+X")?;
+    let copy = edit_menu_item(
+        app,
+        "copy",
+        if IS_MACOS { "Copy" } else { "&Copy" },
+        "CmdOrCtrl+C",
+    )?;
+    let paste = edit_menu_item(
+        app,
+        "paste",
+        if IS_MACOS { "Paste" } else { "&Paste" },
+        "CmdOrCtrl+V",
+    )?;
+    let select_all = edit_menu_item(
+        app,
+        "select-all",
+        if IS_MACOS { "Select All" } else { "Select &all" },
+        "CmdOrCtrl+A",
+    )?;
     let edit_menu = SubmenuBuilder::new(app, if IS_MACOS { "Edit" } else { "&Edit" })
-        .item(&PredefinedMenuItem::undo(app, None)?)
-        .item(&PredefinedMenuItem::redo(app, None)?)
+        .item(&undo)
+        .item(&redo)
         .separator()
-        .item(&PredefinedMenuItem::cut(app, None)?)
-        .item(&PredefinedMenuItem::copy(app, None)?)
-        .item(&PredefinedMenuItem::paste(app, None)?)
-        .item(&PredefinedMenuItem::select_all(app, None)?)
+        .item(&cut)
+        .item(&copy)
+        .item(&paste)
+        .item(&select_all)
         .separator()
         .item(&find_item)
         .build()?;

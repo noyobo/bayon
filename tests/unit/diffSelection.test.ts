@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { DiffLine } from '@bayon/core';
 import { diffSelectKey, selectAllAction } from '../../apps/desktop/src/features/diff/diffCopy';
 import { selectedDiffText } from '../../apps/desktop/src/features/diff/diffSelection';
+import { editCommandFromKey } from '../../apps/desktop/src/features/diff/selectAllKey';
 import type { FlatRow } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
 const root = join(import.meta.dir, '../..');
@@ -129,6 +130,43 @@ describe('select all target', () => {
 
   it('does not select the diff when nothing owns the shortcut', () => {
     expect(selectAllAction('other', 'other')).toBe('suppress');
+  });
+
+  it('keeps edit commands off the native webview selectors', () => {
+    const menu = readFileSync(join(root, 'apps/desktop/src-tauri/src/menu.rs'), 'utf8');
+    const app = readFileSync(join(root, 'apps/desktop/src/app/App.tsx'), 'utf8');
+    for (const name of ['undo', 'redo', 'cut', 'copy', 'paste', 'select_all']) {
+      expect(menu).not.toContain(`PredefinedMenuItem::${name}`);
+    }
+    expect(menu).toContain('edit_menu_item');
+    expect(app).toContain('useEditCommands');
+  });
+
+  it('maps edit chords and leaves shifted letters alone', () => {
+    const key = (
+      overrides: Partial<{
+        key: string;
+        metaKey: boolean;
+        ctrlKey: boolean;
+        shiftKey: boolean;
+        altKey: boolean;
+      }>,
+    ) =>
+      editCommandFromKey({
+        key: 'c',
+        metaKey: true,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        ...overrides,
+      });
+    expect(key({ key: 'c' })).toBe('copy');
+    expect(key({ key: 'a' })).toBe('selectAll');
+    expect(key({ key: 'z' })).toBe('undo');
+    expect(key({ key: 'z', shiftKey: true })).toBe('redo');
+    expect(key({ key: 'y', metaKey: false, ctrlKey: true })).toBe('redo');
+    expect(key({ key: 'a', shiftKey: true })).toBeNull();
+    expect(key({ key: 'c', altKey: true })).toBeNull();
   });
 
   it('keeps the select-all key when a whole-file diff is reallocated', () => {

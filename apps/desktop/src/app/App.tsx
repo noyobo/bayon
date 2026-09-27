@@ -13,6 +13,7 @@ import { useNav } from '@/app/nav';
 import { resolveStartupOpen } from '@/app/startupOpen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { type CliRequest, ipc, isTauri, listen, showMainWindow } from '@/core/ipc';
+import { useEditCommands } from '@/features/diff/selectAllKey';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
@@ -80,6 +81,7 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
     };
   }, [navigate]);
 
+  useEditCommands();
   useShortcuts([
     { combo: 'mod+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
     { combo: 'mod+shift+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },

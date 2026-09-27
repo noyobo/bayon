@@ -36,7 +36,7 @@
    * Outer inset + stack gap between sections — not control height or field padding.
    * Workspace seams read --seam-size / --seam-color. Canvas edge padding stays --island-gap.
    */
-  --panel-pad: 0.75rem;
+  --panel-pad: 0.5rem; /* 8px — Working Copy column inset */
   --panel-gap: 0.375rem;
   /*
    * Dialog chrome — form modals share this beat. Tailwind keys: dialog-inset,

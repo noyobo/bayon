@@ -19,9 +19,9 @@ type HeadCommitStripProps = {
 };
 
 const appearanceClass: Record<HeadCommitStripAppearance, string> = {
-  strip: 'border-t border-border-subtle bg-chrome-surface-40',
+  strip: 'border-t border-border-subtle bg-chrome-surface-40 px-panel',
   flush:
-    '-mx-panel -mb-panel rounded-b-shape-lg border-t border-border-subtle bg-chrome-surface-40 px-panel',
+    '-mx-dialog-inset -mb-dialog-inset rounded-b-shape-lg border-t border-border-subtle bg-chrome-surface-40 px-dialog-inset',
 };
 
 /** Last commit (Working Copy) / Amending (commit box when Amend is on). */
@@ -39,7 +39,7 @@ export function HeadCommitStrip({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center gap-panel-gap px-panel py-panel-gap',
+        'flex shrink-0 items-center gap-panel-gap py-panel-gap',
         appearanceClass[appearance],
         className,
       )}

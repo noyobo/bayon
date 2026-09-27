@@ -80,6 +80,19 @@ export function killTerminalSession(repoPath: string): void {
   repoSessions.delete(repoPath);
 }
 
+/** The xterm whose helper textarea is focused, if any. */
+export function focusedTerminal(): Terminal | null {
+  const active = document.activeElement;
+  if (!(active instanceof Element) || !active.closest('.xterm')) return null;
+  for (const tabs of repoSessions.values()) {
+    for (const tab of tabs.values()) {
+      const root = tab.session.terminal.element;
+      if (root && (root === active || root.contains(active))) return tab.session.terminal;
+    }
+  }
+  return null;
+}
+
 /** Re-paint every live tab after the app theme or accent changes. */
 export function applyThemeToAllSessions(theme: ITheme): void {
   for (const tabs of repoSessions.values()) {
