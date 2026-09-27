@@ -15,7 +15,7 @@ export const SelectTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       'flex h-[var(--field-height)] w-full items-center justify-between gap-[var(--button-gap)] rounded-field border-field border-field-border bg-field-bg px-[var(--field-pad-x)] text-[length:var(--field-font)] text-field-fg shadow-raised',
-      'focus:outline-none focus:ring-[length:var(--focus-ring-width)] focus:ring-inset focus:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-disabled [&>span]:truncate',
+      'focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-disabled [&>span]:truncate',
       className,
     )}
     {...props}

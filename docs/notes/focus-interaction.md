@@ -1,0 +1,56 @@
+# Focus and selection
+
+[中文](./focus-interaction-zh.md)
+
+Status: design settled 2026-09-27. Who owns arrows stays [ADR 0015](../adr/0015-semantic-workspace-focus.md). This note is how that focus is painted, and what a pointer may select.
+
+## One frame
+
+Keyboard control shows one frame. Pointer control does not.
+
+The frame is `:focus-visible` on the element that has DOM focus. A key marks the page as keyboard; a pointer marks it as pointer. Paint the frame on `:focus-visible` only. A `:focus` ring also appears on a mouse click.
+
+A text field, textarea, or contenteditable always shows a frame. The caret has to stay visible. A terminal's caret is that frame. A compound editor draws one `focus-within` border around the shell, not a ring on each inner node.
+
+One frame at a time. When focus moves, the previous frame leaves.
+
+## Where the frame sits
+
+- **Tab / Shift+Tab** lands on a tab stop, and that stop draws the frame.
+- **Arrow keys that call `focus()`** draw the frame on that control. Toolbar buttons, surface tabs, and the welcome list do this.
+- **Arrow keys in Graph or a file list** do not focus the row. The frame is an inset stroke in the list padding the rows do not paint into, so a row wash cannot cover it. That padding is the list plate ([List style](./list-style.md)): `px-2` plus the scrollport's vertical inset. The stroke is painted on the scrollport. Focus stays on the shell. The row is a selection wash. The wash is the cursor inside the list. It is not proof that Tab arrived, and a pointer click does not turn it into a frame. A sticky group header still fills the top edge when Group by change is on, so that one stroke sits under the header.
+- **Arrow keys onto a title** focus that title. Group headers (Modified, Added, Deleted, Renamed) and folder names are controls: `tabIndex={-1}` buttons. Tab does not stop on each of them. `mousedown` does not focus them, so a click leaves no frame. When the arrow cursor lands on one, `focus({ preventScroll: true })` moves the frame onto that button and off the shell. The title does not also keep the row wash. When the cursor returns to a file row, focus returns to the shell and the row keeps the wash.
+- **A pointer click** on a button, checkbox, tab, or list focuses it and draws no frame. The next key draws the frame on whatever still holds focus.
+
+Graph rows and ordinary file rows stay a logical cursor. They are virtual, so they are not tab stops and they do not take a frame. Do not put a roving-focus group on those lists.
+
+## Roving focus
+
+Roving focus exists so Tab stops once inside a group: the current item is `tabIndex={0}`, the rest are `-1`, and arrows move real DOM focus.
+
+Use it for a Radix menu, the welcome repository list, and the surface tabs. Do not use it for the toolbar. Toolbar arrows move focus, and each button stays its own tab stop.
+
+## Menus, dialogs, selects
+
+Radix menus keep their keyboard flag. Opening with a pointer does not move focus into the first item. Opening with the keyboard does. The current item is a wash for both pointer and keyboard. Do not add a second frame on the item.
+
+A dialog focuses its default control on open. A pointer-opened dialog draws no frame on that control. A keyboard-opened dialog does.
+
+A select trigger uses `:focus-visible`. The open list uses the same wash as a menu.
+
+## Text selection
+
+`html` is `user-select: none`. Source text opts in. Chrome does not.
+
+Draggable: commit subject and body, diff lines, the painted file path, graph summary / author / date, the hover card, inspector author and time, Last commit summary / short oid / time, the editor header path, blame and conflict code.
+
+Not draggable: buttons that already copy or jump (hash, parent oid), ref chips, toolbar, status bar, branch chip, list rows, line numbers. Copy path still copies the full path. A drag on a truncated path copies the painted string.
+
+⌘A follows the last click: the commit message block, or the diff side under the pointer. A text field still wins. The shortcut does not select every draggable node on the page. Whole-file mode must not clear that side just because the diff object was rebuilt.
+
+## Not this
+
+- A frame on every graph row or file row.
+- A row wash and a frame on the same title.
+- An island-sized focus overlay.
+- A hue picked to complement the fill. Filled controls and checkboxes use the neutral ring.

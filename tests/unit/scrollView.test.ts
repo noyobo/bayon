@@ -94,11 +94,11 @@ describe('scroll lists route through ScrollView', () => {
     expect(author).not.toContain('max-h-72 overflow-y-auto');
   });
 
-  it('CommitGraph: ScrollView topFlush (external column-header bar), keeps scroll-pt-9', () => {
+  it('CommitGraph: list plate inset, topFlush so scroll-pt-9 stays', () => {
     const src = read('features/graph/CommitGraph.tsx');
     expect(src).toContain('<ScrollView');
     expect(src).toContain('topFlush');
-    expect(src).toContain('scroll-pt-9 outline-none');
+    expect(src).toContain('px-2 pt-2 scroll-pt-9 outline-none');
     expect(src).toContain('graph-scroll');
     expect(src).not.toContain('relative min-h-0 flex-1 overflow-y-auto scroll-pt-9 outline-none');
   });

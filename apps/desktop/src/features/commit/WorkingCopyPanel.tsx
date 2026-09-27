@@ -92,7 +92,7 @@ import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { fileMenuItemDisabled } from '@/features/file-actions/fileMenu';
 import { useGraph } from '@/features/graph/store';
 import { InspectorFileListTools } from '@/features/inspector/InspectorFileListTools';
-import { useInspectorFileList } from '@/features/inspector/useInspectorFileList';
+import { useFocusOutline, useInspectorFileList } from '@/features/inspector/useInspectorFileList';
 import { confirmDiscardAllChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
@@ -489,6 +489,7 @@ export function WorkingCopyPanel() {
     onPrimary: (status) => groupPrimaryRef.current(status),
   });
   const { folderCursor, groupCursor, collapsed, toggleGroup } = list;
+  useFocusOutline(listTabRef, { group: groupCursor, folder: folderCursor });
   // Same bucket as the headers, so ↑/↓ skips a folded section. Enter/Space still
   // acts on the selected row, including a conflicted file folded into modified.
   const navFiles = grouped ? filesInOpenGroups(changedFiles, fileBucket, collapsed) : changedFiles;
@@ -1175,6 +1176,7 @@ export function WorkingCopyPanel() {
         topFlush={grouped}
         tabIndex={-1}
         onKeyDown={onListKeyDown}
+        data-list-frame
         className={cn('min-h-0 flex-1 px-2 outline-none', grouped && 'scroll-pt-7')}
       >
         {status === null ? (
@@ -1207,7 +1209,8 @@ export function WorkingCopyPanel() {
                 ref={listTabRef}
                 tabIndex={-1}
                 aria-label="Changed files"
-                className="outline-none"
+                data-list-shell
+                className="min-h-full rounded-shape outline-none"
                 onFocus={(event) => {
                   if (event.target !== event.currentTarget) return;
                   const current = selection.primary;

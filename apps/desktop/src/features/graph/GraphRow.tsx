@@ -645,7 +645,7 @@ export function CommitRow({
       aria-disabled={rowInactive || undefined}
       data-graph-oid={commit.oid}
       className={cn(
-        'group/graph relative flex h-8 select-none items-center gap-1.5 overflow-visible text-sm',
+        'group/graph relative flex h-8 select-none items-center gap-1.5 overflow-visible rounded-list text-sm',
         GRAPH_ROW_INSET_CLASS,
         rowInactive ? 'cursor-default opacity-quiet' : 'cursor-pointer',
         commit.isHead && 'font-medium',

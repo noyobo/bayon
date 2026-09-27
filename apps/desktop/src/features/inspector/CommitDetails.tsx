@@ -86,7 +86,7 @@ import { copyToClipboard } from '@/shared/opFeedback';
 import { basename } from '@/shared/utils';
 import { InspectorFileListTools } from './InspectorFileListTools';
 import { InspectorTitle } from './InspectorShell';
-import { useInspectorFileList } from './useInspectorFileList';
+import { useFocusOutline, useInspectorFileList } from './useInspectorFileList';
 
 const diffPath = (diff: CommitFileInfo) => diff.path;
 
@@ -282,6 +282,7 @@ export function CommitDetails({
     },
   });
   const { folderCursor, groupCursor, collapsed, toggleGroup } = list;
+  useFocusOutline(filesRef, { group: groupCursor, folder: folderCursor });
   foldRef.current = toggleGroup;
   visibleKeysRef.current = (
     grouped ? filesInOpenGroups(listedDiffs, (d) => d.status, collapsed) : listedDiffs

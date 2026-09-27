@@ -205,7 +205,7 @@ function TreeLevel<T>({
               className={cn(
                 fileRowClass,
                 'w-full',
-                selected ? 'bg-list-selected text-foreground' : 'text-muted hover:bg-list-hover',
+                selected ? 'text-foreground' : 'text-muted hover:bg-list-hover',
               )}
               style={{ paddingLeft: 8 + depth * 14 }}
               data-selected-file-row={selected || undefined}
@@ -225,9 +225,9 @@ function TreeLevel<T>({
                 aria-expanded={expanded}
                 aria-selected={selected}
                 aria-label={`${expanded ? 'Collapse' : 'Expand'} ${child.path}`}
-                className="flex min-w-0 flex-1 items-center gap-1.5 rounded-shape-sm outline-none focus-visible:ring-0"
-                // Click would focus this button and paint the raw-control inset frame
-                // inside the row. The list keeps the focus ring.
+                data-folder-path={child.path}
+                className="flex h-full min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-shape-sm outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring"
+                // Click must not focus the button. Arrow keys focus it.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onToggle(child.path)}
               >

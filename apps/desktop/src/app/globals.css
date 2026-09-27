@@ -57,10 +57,18 @@ body {
   }
 }
 
-/* A group header is a row in a list that already shows selection. The inset
-   frame above would draw a second box around the label. */
-button[data-group-header]:focus-visible {
-  box-shadow: none;
+/* Rows live in the scrollport's content box and paint over a ring on that box.
+   The frame is inset on the scrollport, inside its padding, so a row wash
+   cannot cover it. The stroke follows --list-radius, same as the row wash.
+   Focus stays on the shell: inside the scrollport (Changes),
+   or on the parent that wraps it (Graph). */
+[data-list-frame] {
+  border-radius: var(--list-radius);
+}
+
+[data-list-frame]:has([data-list-shell]:focus-visible),
+[data-list-shell]:focus-visible > [data-list-frame] {
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring);
 }
 
 /* An inset frame would cover inline link glyphs, so highlight their background instead. */

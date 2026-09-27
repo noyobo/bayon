@@ -21,7 +21,9 @@
 ### 📖 Standards
 
 1. **[Coding Standards](./Coding-Standards.md)** — Fragment, a11y, commit messages
-2. **[ADRs](./adr/)** — Hard-to-reverse calls. [Semantic workspace focus](./adr/0015-semantic-workspace-focus.md), [Theme registry owns the palette contract](./adr/0014-theme-registry-owns-palette-contract.md), [Standard and Preview layouts](./adr/0012-standard-and-preview-layouts.md), [Preview layout mode](./adr/0024-preview-layout-mode.md), [Changes / History is the only layout](./adr/0026-changes-history-is-the-only-layout.md), [Staged is a check, not a group](./adr/0027-staged-is-a-check-not-a-group.md), [The Inspector subject is explicit](./adr/0025-inspector-subject-is-explicit.md), [Blame is a file view](./adr/0003-blame-is-a-file-view.md), [File type icons are Material](./adr/0004-file-type-icons-are-material.md), [Editor icons are Simple Icons](./adr/0005-editor-icons-are-simple-icons.md), [Terminal session lives in sessions.ts](./adr/0006-terminal-session-lives-in-sessions.md), [File view follows the list cursor](./adr/0008-file-view-follows-the-list-cursor.md), [Large diffs paint windowed](./adr/0009-large-diffs-wait-for-show-diff.md), [Identifiers JetBrains / prose Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02.md)
+2. **[Focus and selection](./notes/focus-interaction.md)** — keyboard frame, list wash, titles, text selection
+3. **[List style](./notes/list-style.md)** — shared inset and rounded row wash for Changes, commit files, and the graph
+4. **[ADRs](./adr/)** — Hard-to-reverse calls. [Semantic workspace focus](./adr/0015-semantic-workspace-focus.md), [Theme registry owns the palette contract](./adr/0014-theme-registry-owns-palette-contract.md), [Standard and Preview layouts](./adr/0012-standard-and-preview-layouts.md), [Preview layout mode](./adr/0024-preview-layout-mode.md), [Changes / History is the only layout](./adr/0026-changes-history-is-the-only-layout.md), [Staged is a check, not a group](./adr/0027-staged-is-a-check-not-a-group.md), [The Inspector subject is explicit](./adr/0025-inspector-subject-is-explicit.md), [Blame is a file view](./adr/0003-blame-is-a-file-view.md), [File type icons are Material](./adr/0004-file-type-icons-are-material.md), [Editor icons are Simple Icons](./adr/0005-editor-icons-are-simple-icons.md), [Terminal session lives in sessions.ts](./adr/0006-terminal-session-lives-in-sessions.md), [File view follows the list cursor](./adr/0008-file-view-follows-the-list-cursor.md), [Large diffs paint windowed](./adr/0009-large-diffs-wait-for-show-diff.md), [Identifiers JetBrains / prose Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02.md)
 
 ### 🔬 Research
 
@@ -104,6 +106,8 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 | [research/swift-native-cost.md](./research/swift-native-cost.md) | Research | Developers / AI | Medium |
 | [notes/file-dock-interaction.md](./notes/file-dock-interaction.md) | Reference | Developers / AI | Medium |
 | [notes/branch-menu-keyboard.md](./notes/branch-menu-keyboard.md) | Note | Developers / AI | Medium |
+| [notes/focus-interaction.md](./notes/focus-interaction.md) | Reference | Developers / AI | ⭐⭐ High (when touching focus or selection) |
+| [notes/list-style.md](./notes/list-style.md) | Reference | Developers / AI | ⭐⭐ High (when touching a file or commit list) |
 | [react/](./react/README.md) | Reference | AI / Developers | ⭐⭐ High (when touching 19.x APIs) |
 | [../README.md](../README.md) | Overview | All | ⭐ Medium |
 | [../TESTING_STRATEGY.md](../TESTING_STRATEGY.md) | Overview | Developers | Medium |

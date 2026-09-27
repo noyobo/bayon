@@ -900,76 +900,83 @@ export function CommitGraph() {
         </div>
       </PaneHeader>
 
-      <div
-        className={cn(
-          'flex h-6 shrink-0 select-none items-center gap-2 border-b border-border-subtle bg-surface text-[10px] font-semibold uppercase tracking-wide text-faint',
-          GRAPH_ROW_INSET_CLASS,
-        )}
-        role="button"
-        tabIndex={0}
-        aria-label="Clear commit selection"
-        onClick={() => useGraph.getState().select(null)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' && event.key !== ' ') return;
-          event.preventDefault();
-          event.stopPropagation();
-          useGraph.getState().select(null);
-        }}
-      >
-        <span className="shrink-0 truncate" style={{ width: headerInset }} />
-        {graphColumns.message && (
-          <span className="min-w-0 flex-1 truncate">
-            Message
-            {(historyTotal != null || commits.length > 0) && (
-              <span className="ml-1 font-normal normal-case tracking-normal">
-                (
-                {historyTotal != null
-                  ? historyTotal.toLocaleString()
-                  : `${commits.length.toLocaleString()}${hasMore ? '+' : ''}`}
-                )
-              </span>
-            )}
-          </span>
-        )}
-        {graphColumns.author && !authorAsAvatar && (
-          <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
-            Author
-          </span>
-        )}
-        {graphColumns.hash && (
-          <span className={cn('w-14 shrink-0', graphColumns.message ? 'text-right' : 'text-left')}>
-            Hash
-          </span>
-        )}
-        {displayColumns.date &&
-          (reorderMode ? (
+      {/* Same px-2 as the list scrollport, so column labels stay on the rows. */}
+      <div className="shrink-0 px-2">
+        <div
+          className={cn(
+            'flex h-6 select-none items-center gap-2 border-b border-border-subtle bg-surface text-[10px] font-semibold uppercase tracking-wide text-faint',
+            GRAPH_ROW_INSET_CLASS,
+          )}
+          role="button"
+          tabIndex={0}
+          aria-label="Clear commit selection"
+          onClick={() => useGraph.getState().select(null)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            event.stopPropagation();
+            useGraph.getState().select(null);
+          }}
+        >
+          <span className="shrink-0 truncate" style={{ width: headerInset }} />
+          {graphColumns.message && (
+            <span className="min-w-0 flex-1 truncate">
+              Message
+              {(historyTotal != null || commits.length > 0) && (
+                <span className="ml-1 font-normal normal-case tracking-normal">
+                  (
+                  {historyTotal != null
+                    ? historyTotal.toLocaleString()
+                    : `${commits.length.toLocaleString()}${hasMore ? '+' : ''}`}
+                  )
+                </span>
+              )}
+            </span>
+          )}
+          {graphColumns.author && !authorAsAvatar && (
+            <span className="shrink-0 truncate" style={{ width: AUTHOR_COL_WIDTH }}>
+              Author
+            </span>
+          )}
+          {graphColumns.hash && (
             <span
-              className="flex shrink-0 items-center justify-end tracking-normal"
-              style={{ width: REORDER_HANDLE_WIDTH }}
+              className={cn('w-14 shrink-0', graphColumns.message ? 'text-right' : 'text-left')}
             >
-              Move
+              Hash
             </span>
-          ) : (
-            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-faint">
-              Date
-            </span>
-          ))}
-        {!graphColumns.message && <span className="min-w-0 flex-1" />}
+          )}
+          {displayColumns.date &&
+            (reorderMode ? (
+              <span
+                className="flex shrink-0 items-center justify-end tracking-normal"
+                style={{ width: REORDER_HANDLE_WIDTH }}
+              >
+                Move
+              </span>
+            ) : (
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-faint">
+                Date
+              </span>
+            ))}
+          {!graphColumns.message && <span className="min-w-0 flex-1" />}
+        </div>
       </div>
       <div
         ref={listFocusRef}
         tabIndex={0}
         role="table"
         aria-label="Commits"
-        className="flex min-h-0 flex-1 flex-col rounded-shape outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring"
+        data-list-shell
+        className="flex min-h-0 flex-1 flex-col outline-none"
         onKeyDown={onGraphKeyDown}
         onPointerDown={() => listFocusRef.current?.focus({ preventScroll: true })}
       >
         <ScrollView
           ref={scrollRef}
-          // The Date/Move column-header bar sits directly above, filling the top edge.
+          data-list-frame
+          // Column header sits outside. topFlush keeps scroll-pt-9; pt-2 is the list plate.
           topFlush
-          className="graph-scroll min-h-0 flex-1 scroll-pt-9 outline-none"
+          className="graph-scroll min-h-0 flex-1 px-2 pt-2 scroll-pt-9 outline-none"
         >
           {commits.length === 0 && !loading ? (
             error ? (
@@ -1011,7 +1018,7 @@ export function CommitGraph() {
                     className={cn(
                       'overflow-visible',
                       locatedOid === commit.oid
-                        ? 'animate-locate rounded-shape bg-accent-10 shadow-locate'
+                        ? 'animate-locate rounded-list bg-accent-10 shadow-locate'
                         : matchOids.has(commit.oid) && 'shadow-locate-quiet',
                     )}
                     data-search-match={

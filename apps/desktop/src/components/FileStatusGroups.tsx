@@ -133,7 +133,7 @@ export function FileStatusGroups<T>({
   pathOf: (file: T) => string;
   matchesSelection: (file: T) => boolean;
   headerClassName?: string;
-  /** Keyboard cursor on a header. The row wash, not a focus frame. */
+  /** Keyboard cursor on a header. The control frame, not the row wash. */
   activeStatus?: FileChangeStatus | null;
 }) {
   return groups.map((group, index) => {
@@ -148,15 +148,16 @@ export function FileStatusGroups<T>({
       <div key={group.status} className={index > 0 ? 'mt-2' : undefined}>
         <StickyListHeader
           level="group"
-          className={cn(headerClassName, (active || selectedPath) && 'bg-list-selected')}
+          className={cn(headerClassName, !active && selectedPath && 'bg-list-selected')}
         >
           <button
             type="button"
             tabIndex={-1}
             aria-expanded={!closed}
             data-group-header
+            data-group-status={group.status}
             data-selected-file-row={active || undefined}
-            className="flex w-full min-w-0 items-center gap-1 bg-transparent p-0 text-left font-[inherit] text-[inherit] uppercase tracking-[inherit] outline-none"
+            className="flex w-full min-w-0 items-center gap-1 bg-transparent p-0 text-left font-[inherit] text-[inherit] uppercase tracking-[inherit] outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onToggle(group.status)}
             onKeyDown={(e) => {

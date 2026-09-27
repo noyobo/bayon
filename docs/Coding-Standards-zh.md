@@ -90,6 +90,10 @@ cd apps/desktop/src-tauri && cargo test
 
 截断文本：完整字符串用 `sr-only` / `aria-label` 给 AT，可见截断部分 `aria-hidden`。鼠标 tip 用 `Hint`，同一节点不要再挂原生 `title`。仓库相对路径用 `FilePathLabel` + 调用方 `Hint` + 行上 `aria-label={path}`。
 
+焦点框、列表浅底、标题和文字划选见 [焦点与划选](./notes/focus-interaction-zh.md)。
+
+列表盘面（Changes、commit 文件列表、提交图）：滚动视口 `px-2`，再加上 `ScrollView` 的上下内边距；行浅底用 `rounded-list`，不要通栏。见 [列表样式](./notes/list-style-zh.md)。
+
 列表共用一个键盘光标：选中行留浅底，不要画整岛焦点框。Tab 停点必须在 `:focus-visible` 上画出变化；子控件已经是停点时，只负责方向键的外壳用 `tabIndex={-1}`，避免空拍。Checkbox 任何状态都是外侧同一圈中性灰。↑/↓ 在当前列里走，→ 从 Commits 进 Files，← 返回。File view 停住再跟上，不要每按一下就开 Diff。见 [ADR 0008](./adr/0008-file-view-follows-the-list-cursor.md)。Graph ↑/↓ 立刻走高亮，Inspector 停住再跟上。大文本 Diff / Blame 直接画，长行按视口切开。见 [ADR 0009](./adr/0009-large-diffs-wait-for-show-diff.md)。路径 / OID / ref 用 JetBrains Mono；commit 句子留 Inter+ss02。见 [ADR 0010](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)。
 
 **文字划选：** `html` 默认 `user-select: none`。源数据自己打开 `select-text`（commit 说明、作者、时间、Graph 摘要、画出来的路径、Last commit、Editor 顶栏路径）。`pre`、`[data-select-scope]`、`[data-diff-row]` 已经是 text。父级 `select-none` 挡不住子级 `select-text`。按钮、芯片、工具栏、状态栏、列表行保持不可划——一点就复制或跳转的控件不再变成拖选目标。⌘A 跟最近一次点击走（说明块，或指针下的 diff 一侧）；文本框仍然优先。完整约定见 [angkorgit-frontend](../.cursor/skills/angkorgit-frontend/SKILL.md) § Visual。

@@ -19,8 +19,7 @@ describe('focus indicators inside clipped controls', () => {
     );
     expect(base).toContain(':where(button, [role="button"][tabindex="0"]):focus-visible');
     expect(base).toContain('box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.6)');
-    expect(globals).toContain('button[data-group-header]:focus-visible');
-    expect(globals).toContain('box-shadow: none');
+    expect(globals).not.toContain('button[data-group-header]:focus-visible');
     // Links are their own rule: an inset frame would cover inline link glyphs.
     expect(globals).toContain(':where(a[href]):focus-visible');
   });
@@ -81,6 +80,27 @@ describe('focus indicators inside clipped controls', () => {
       expect(source).not.toContain('peer-focus-visible');
     }
     expect(details).toContain('focus-visible:ring-inset');
+    expect(details).toContain('useFocusOutline(filesRef');
+    const groups = read('apps/desktop/src/components/FileStatusGroups.tsx');
+    const tree = read('apps/desktop/src/components/FileTree.tsx');
+    const globals = read('apps/desktop/src/app/globals.css');
+    expect(working).toContain('useFocusOutline(listTabRef');
+    expect(working).toContain('data-list-frame');
+    expect(working).toContain('data-list-shell');
+    expect(globals).toContain('[data-list-frame]:has([data-list-shell]:focus-visible)');
+    expect(globals).toContain('border-radius: var(--list-radius)');
+    expect(globals).toContain('[data-list-shell]:focus-visible > [data-list-frame]');
+    expect(graph).toContain('data-list-frame');
+    expect(graph).toContain('data-list-shell');
+    expect(graph).toContain('px-2');
+    expect(graph).not.toContain('p-[length:var(--focus-ring-width)]');
+    expect(read('apps/desktop/src/features/graph/GraphRow.tsx')).toContain('rounded-list');
+    expect(groups).toContain('data-group-status={group.status}');
+    expect(groups).toContain('!active && selectedPath &&');
+    expect(groups).toContain('focus-visible:ring-inset');
+    expect(tree).toContain('data-folder-path={child.path}');
+    expect(tree).not.toContain('focus-visible:ring-0');
+    expect(tree).toContain('focus-visible:ring-inset');
     expect(tabs).toContain('rounded-t-island opacity-0 ring-2 ring-inset ring-focus-ring');
     expect(tabs).toContain("first && 'rounded-tl-none'");
   });

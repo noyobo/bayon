@@ -27,9 +27,11 @@ Each surface has exactly one focus owner.
 
 ## Focus presentation
 
-Native controls retain their design-system `focus-visible` treatment. EditableShell draws one
-`focus-within` border and halo around a compound editor. Keyboard-focused list containers draw an
-inset primary ring. Persistent selected and pressed state remains independent from keyboard focus.
+Native controls retain their design-system `focus-visible` treatment. How that frame, the list
+wash, titles, and text selection are painted is [Focus and selection](../notes/focus-interaction.md).
+EditableShell draws one `focus-within` border and halo around a compound editor. Keyboard-focused
+list containers draw an inset ring. Persistent selected and pressed state remains independent from
+keyboard focus.
 
 IslandPanel remains visual tool-window chrome and an accessible labelled focus region. It is not a
 navigation engine.

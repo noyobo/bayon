@@ -171,3 +171,34 @@ export function useInspectorFileList<K extends string, T>({
     onKeyDown,
   };
 }
+
+/**
+ * Arrow cursor on a title focuses that button. A file cursor returns focus to
+ * the list shell. Mouse clicks do not come through here.
+ */
+export function useFocusOutline(
+  rootRef: { readonly current: HTMLElement | null },
+  cursor: { group: FileChangeStatus | null; folder: string | null },
+) {
+  const prevTitle = useRef(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    const onTitle = cursor.group != null || cursor.folder != null;
+    const wasTitle = prevTitle.current;
+    prevTitle.current = onTitle;
+    if (!root) return;
+    if (cursor.group) {
+      root
+        .querySelector<HTMLElement>(`[data-group-status="${cursor.group}"]`)
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    if (cursor.folder) {
+      root
+        .querySelector<HTMLElement>(`[data-folder-path="${CSS.escape(cursor.folder)}"]`)
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    if (wasTitle) root.focus({ preventScroll: true });
+  }, [rootRef, cursor.group, cursor.folder]);
+}
