@@ -24,3 +24,4 @@ classes through the design-system DOM adapter. Transient theme preview uses the 
 - Theme selectors, Settings metadata, swatches, and TypeScript IDs cannot drift independently.
 - Feature code does not mutate theme classes or duplicate semantic surface aliases.
 - The generated-file contract test fails when `themes.css` is stale.
+- Syntax roles and diff washes are painted from these variables. Who tokenizes, and which surfaces share a wash, is [0028](./0028-code-color-follows-the-theme.md).
