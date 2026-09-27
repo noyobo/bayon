@@ -16,9 +16,9 @@ describe('toastSoundKind (#145)', () => {
 });
 
 describe('soundFeedback setting (#145)', () => {
-  it('indexes Sound feedback under Appearance', () => {
+  it('indexes Sound feedback under General', () => {
     const hit = SETTING_SEARCH_ITEMS.find((row) => row.id === 'sound-feedback');
-    expect(hit?.section).toBe('appearance');
+    expect(hit?.section).toBe('general');
     expect(hit?.title).toBe('Sound feedback');
   });
 

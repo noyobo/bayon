@@ -10,7 +10,7 @@ import { useCommitDraft } from './store';
 
 /**
  * Focus the inline Working Copy commit box when it is visible; otherwise open the
- * Commit box dialog (Appearance → Commit box off).
+ * Commit box dialog (General → Commit box off).
  */
 export function focusOrOpenCommitBox(): void {
   useCommitDraft.getState().setReword(null);

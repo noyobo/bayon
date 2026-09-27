@@ -142,7 +142,7 @@ flowchart TD
 
 ## 界面
 
-设置页 Git 分区已有 Command line tool（`settingId="cli-tool"`）。在它附近加一张只读卡片。
+设置页 Git 分区有一张只读卡片（`settingId="git-install"`）。Command line tool（`settingId="cli-tool"`）在 General。
 
 - 合格：路径、`git version`、满足 2.36。
 - 不合格：同一句拒绝原因，没有按钮。

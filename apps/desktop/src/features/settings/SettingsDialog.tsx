@@ -59,6 +59,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   SquareTerminal,
   UserMinus,
@@ -129,13 +130,20 @@ const SECTIONS: Array<{
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, chrome, accent color, zoom, motion, sound and Working Copy',
+    description: 'Theme, chrome, accent color, graph authors, zoom, and motion',
     icon: Palette,
+  },
+  {
+    id: 'general',
+    label: 'General',
+    description: 'Commit box, sound, the bayon command, and the diagnostic log',
+    icon: SlidersHorizontal,
   },
   {
     id: 'git',
     label: 'Git',
-    description: 'Auto fetch, pull requests, command line, identity, profiles and diagnostic log',
+    description:
+      'Identity, profiles, fetch, pull requests, clone folder, and the git used for hooks',
     icon: GitBranch,
   },
   {
@@ -1490,6 +1498,22 @@ export function SettingsDialog() {
                         />
                       }
                     />
+                  </div>
+                )}
+
+                {!noMatches && visibleSection === 'general' && (
+                  <div className="flex flex-col gap-4">
+                    <SettingCard
+                      settingId="commit-box"
+                      title="Commit box"
+                      description="Show the summary, description, and commit actions at the bottom of Working Copy. When off, use ⌘K → Commit box… or the WIP message button."
+                      action={
+                        <Switch
+                          checked={settings.showCommitBox}
+                          onCheckedChange={(v) => settings.setShowCommitBox(v === true)}
+                        />
+                      }
+                    />
 
                     <SettingCard
                       settingId="sound-feedback"
@@ -1502,60 +1526,6 @@ export function SettingsDialog() {
                         />
                       }
                     />
-
-                    <SettingCard
-                      settingId="commit-box"
-                      title="Commit box"
-                      description="Show the summary, description, and commit actions at the bottom of Working Copy. When off, use ⌘K → Commit box… or the WIP message button."
-                      action={
-                        <Switch
-                          checked={settings.showCommitBox}
-                          onCheckedChange={(v) => settings.setShowCommitBox(v === true)}
-                        />
-                      }
-                    />
-                  </div>
-                )}
-
-                {!noMatches && visibleSection === 'git' && (
-                  <div className="flex flex-col gap-4">
-                    <SettingCard
-                      settingId="auto-fetch"
-                      title="Auto fetch"
-                      description="Fetch every remote in the background so teammates' commits show up by themselves. A dead remote shows as Fetch incomplete in the status bar."
-                      action={
-                        <Select
-                          value={String(settings.autoFetchMinutes)}
-                          onValueChange={(v) => settings.setAutoFetchMinutes(Number(v))}
-                        >
-                          <SelectTrigger className="h-8 w-36">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="0">Off</SelectItem>
-                            <SelectItem value="1">Every minute</SelectItem>
-                            <SelectItem value="5">Every 5 minutes</SelectItem>
-                            <SelectItem value="15">Every 15 minutes</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      }
-                    />
-
-                    <SettingCard
-                      settingId="pull-requests"
-                      title="Pull requests"
-                      description="Show pull requests in Switch branch, loaded through your connected account."
-                      action={
-                        <Switch
-                          checked={settings.showPullRequests}
-                          onCheckedChange={settings.setShowPullRequests}
-                        />
-                      }
-                    />
-
-                    <CloneFolderCard />
-
-                    <GitInstallCard />
 
                     <CliToolCard />
 
@@ -1570,7 +1540,11 @@ export function SettingsDialog() {
                         />
                       }
                     />
+                  </div>
+                )}
 
+                {!noMatches && visibleSection === 'git' && (
+                  <div className="flex flex-col gap-4">
                     <SettingCard
                       settingId="identity"
                       title={repo ? 'Identity for this repository' : 'Global identity'}
@@ -1850,6 +1824,44 @@ export function SettingsDialog() {
                         )}
                       </div>
                     </SettingCard>
+
+                    <SettingCard
+                      settingId="auto-fetch"
+                      title="Auto fetch"
+                      description="Fetch every remote in the background so teammates' commits show up by themselves. A dead remote shows as Fetch incomplete in the status bar."
+                      action={
+                        <Select
+                          value={String(settings.autoFetchMinutes)}
+                          onValueChange={(v) => settings.setAutoFetchMinutes(Number(v))}
+                        >
+                          <SelectTrigger className="h-8 w-36">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">Off</SelectItem>
+                            <SelectItem value="1">Every minute</SelectItem>
+                            <SelectItem value="5">Every 5 minutes</SelectItem>
+                            <SelectItem value="15">Every 15 minutes</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      }
+                    />
+
+                    <SettingCard
+                      settingId="pull-requests"
+                      title="Pull requests"
+                      description="Show pull requests in Switch branch, loaded through your connected account."
+                      action={
+                        <Switch
+                          checked={settings.showPullRequests}
+                          onCheckedChange={settings.setShowPullRequests}
+                        />
+                      }
+                    />
+
+                    <CloneFolderCard />
+
+                    <GitInstallCard />
                   </div>
                 )}
 

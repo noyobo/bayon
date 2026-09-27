@@ -16,12 +16,18 @@ const SECTIONS: SettingsSectionMeta[] = [
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Theme, chrome, accent color, zoom, motion, sound and Working Copy',
+    description: 'Theme, chrome, accent color, graph authors, zoom, and motion',
+  },
+  {
+    id: 'general',
+    label: 'General',
+    description: 'Commit box, sound, the bayon command, and the diagnostic log',
   },
   {
     id: 'git',
     label: 'Git',
-    description: 'Auto fetch, pull requests, command line, identity, profiles and diagnostic log',
+    description:
+      'Identity, profiles, fetch, pull requests, clone folder, and the git used for hooks',
   },
   { id: 'integrations', label: 'Integrations', description: 'External editor and shell' },
   {
@@ -93,7 +99,7 @@ describe('settings search', () => {
   it('picks the first catalog card a query would show', () => {
     expect(firstSettingsHit(filterSettings('', SECTIONS), SECTIONS)).toBeNull();
     expect(firstSettingsHit(filterSettings('zoom', SECTIONS), SECTIONS)).toBe('zoom');
-    expect(firstSettingsHit(filterSettings('git', SECTIONS), SECTIONS)).toBe('auto-fetch');
+    expect(firstSettingsHit(filterSettings('git', SECTIONS), SECTIONS)).toBe('identity');
     expect(firstSettingsHit(filterSettings('ssh', SECTIONS), SECTIONS)).toBe('ssh');
     expect(firstSettingsHit(filterSettings('xyzzy', SECTIONS), SECTIONS)).toBeNull();
   });

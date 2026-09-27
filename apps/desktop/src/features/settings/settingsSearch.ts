@@ -1,5 +1,6 @@
 export type SettingsSectionId =
   | 'appearance'
+  | 'general'
   | 'git'
   | 'integrations'
   | 'accounts'
@@ -68,40 +69,15 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
   },
   { id: 'zoom', section: 'appearance', title: 'Zoom', keywords: 'scale size' },
   { id: 'motion', section: 'appearance', title: 'Reduce motion', keywords: 'animation animate' },
+  { id: 'commit-box', section: 'general', title: 'Commit box', keywords: 'wip message summary' },
   {
     id: 'sound-feedback',
-    section: 'appearance',
+    section: 'general',
     title: 'Sound feedback',
     keywords: 'audio sound beep copy delete discard',
   },
-  { id: 'commit-box', section: 'appearance', title: 'Commit box', keywords: 'wip message summary' },
-  { id: 'auto-fetch', section: 'git', title: 'Auto fetch', keywords: 'remote sync' },
-  {
-    id: 'clone-destination',
-    section: 'git',
-    title: 'Clone destination',
-    keywords: 'clone folder default directory',
-  },
-  {
-    id: 'pull-requests',
-    section: 'git',
-    title: 'Pull requests',
-    keywords: 'merge request pr github gitlab',
-  },
-  {
-    id: 'forge-hosts',
-    section: 'accounts',
-    title: 'Forge hosts',
-    keywords: 'gitlab github bitbucket self-hosted hostname map ssh',
-  },
-  {
-    id: 'git-install',
-    section: 'git',
-    title: 'Git',
-    keywords: 'path version hook 2.36',
-  },
-  { id: 'cli-tool', section: 'git', title: 'Command line tool', keywords: 'bayon terminal' },
-  { id: 'audit-log', section: 'git', title: 'Audit log', keywords: 'diagnostic file' },
+  { id: 'cli-tool', section: 'general', title: 'Command line tool', keywords: 'bayon terminal' },
+  { id: 'audit-log', section: 'general', title: 'Audit log', keywords: 'diagnostic file' },
   {
     id: 'identity',
     section: 'git',
@@ -109,6 +85,25 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     keywords: 'name email author gitconfig global repository',
   },
   { id: 'profiles', section: 'git', title: 'Profiles', keywords: 'work personal' },
+  { id: 'auto-fetch', section: 'git', title: 'Auto fetch', keywords: 'remote sync' },
+  {
+    id: 'pull-requests',
+    section: 'git',
+    title: 'Pull requests',
+    keywords: 'merge request pr github gitlab',
+  },
+  {
+    id: 'clone-destination',
+    section: 'git',
+    title: 'Clone destination',
+    keywords: 'clone folder default directory',
+  },
+  {
+    id: 'git-install',
+    section: 'git',
+    title: 'Git',
+    keywords: 'path version hook 2.36',
+  },
   {
     id: 'editor',
     section: 'integrations',
@@ -126,6 +121,12 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     section: 'accounts',
     title: 'Accounts',
     keywords: 'github gitlab token login authentication',
+  },
+  {
+    id: 'forge-hosts',
+    section: 'accounts',
+    title: 'Forge hosts',
+    keywords: 'gitlab github bitbucket self-hosted hostname map ssh',
   },
   {
     id: 'credential-helper',

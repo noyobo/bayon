@@ -16,4 +16,4 @@ Git, without the rest.
 
 Bayon 会在应用配置目录的 `logs/` 下写一份按日切割的审计日志（命令、错误、耗时），方便从文件排查问题、不必复现。密码、token、API key 和文件内容会脱敏；仓库只记文件夹名，不写完整 home 路径。
 
-默认开启。不需要的话在 **设置 → Git → Audit log** 关掉。**帮助 → Open Today's Log** / **Show Logs Folder** 仍可打开磁盘上已有的文件。
+默认开启。不需要的话在 **设置 → General → Audit log** 关掉。**帮助 → Open Today's Log** / **Show Logs Folder** 仍可打开磁盘上已有的文件。

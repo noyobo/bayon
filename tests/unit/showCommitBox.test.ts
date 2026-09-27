@@ -22,7 +22,7 @@ describe('showCommitBox setting', () => {
     expect(settings).toContain('onCheckedChange={(v) => settings.setShowCommitBox(v === true)}');
     expectOrder(
       settings,
-      'title="Reduce motion"',
+      "visibleSection === 'general'",
       'title="Commit box"',
       "visibleSection === 'git'",
     );

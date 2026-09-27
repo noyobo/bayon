@@ -109,7 +109,7 @@ describe('redactLogString (#136)', () => {
 });
 
 describe('audit logging toggle (#136)', () => {
-  it('defaults on and is a Git settings switch', () => {
+  it('defaults on and is a General settings switch', () => {
     const store = readFileSync(join(root, 'apps/desktop/src/features/settings/store.ts'), 'utf8');
     expect(store).toContain('auditLogging: boolean');
     expect(store).toContain('auditLogging: true');
@@ -126,9 +126,9 @@ describe('audit logging toggle (#136)', () => {
     expect(settings).toContain('onCheckedChange={(v) => settings.setAuditLogging(v === true)}');
     expectOrder(
       settings,
-      "visibleSection === 'git'",
+      "visibleSection === 'general'",
       'title="Audit log"',
-      "visibleSection === 'integrations'",
+      "visibleSection === 'git'",
     );
 
     const logger = readFileSync(join(root, 'apps/desktop/src/core/logger.ts'), 'utf8');

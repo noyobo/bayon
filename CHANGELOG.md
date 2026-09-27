@@ -14,6 +14,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Settings sections match the job.** Appearance keeps theme, chrome, accent, graph authors, zoom, and motion. General holds the commit box, sound, the bayon command, and the audit log. Git leads with identity and profiles, then fetch, pull requests, the clone folder, and the git used for hooks.
+
 - **Source text can be selected.** Commit messages, diff lines, file paths, and the author, time, and summary next to them can be dragged. ⌘A selects the commit message when that block was clicked, or the diff side under the pointer. A text field still takes ⌘A. Hash chips, branch chips, the toolbar, and the status bar stay controls. Copy path still copies the full path; a drag on a truncated path copies what is painted.
 
 - **Multi-diff can show the whole file.** The stacked commit diff uses the same Whole file toggle as a single file. Open sections fill in. A collapsed section waits until it is opened.
