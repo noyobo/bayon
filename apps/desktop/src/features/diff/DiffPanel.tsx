@@ -35,6 +35,7 @@ import { PathTip } from '@/components/FilePathLabel';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { ipc } from '@/core/ipc';
 import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
+import { openWithDefaultAction } from '@/features/file-actions/operations';
 import { useRepo } from '@/features/repository/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
 import { copyToClipboard, playSystemSound } from '@/shared/opFeedback';
@@ -58,6 +59,7 @@ import {
   type ExpandChrome,
   originalHunkIndexes,
 } from './flatDiff';
+import { SubmoduleDiff } from './SubmoduleDiff';
 import type { LineMenuInfo } from './VirtualDiff';
 
 export function DiffPanel({ target }: { target: CenterDiffTarget }) {
@@ -92,6 +94,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     staged: boolean;
   } | null>(null);
   useKeepSelection(lineMenu?.ranges ?? null);
+  const submodules = useRepo((s) => s.submodules);
   const path = repo?.path ?? '';
   const isWorkingCopy = target.oid === undefined && !target.fromOid;
   const isRange = !!(target.fromOid && target.toOid);
@@ -136,13 +139,17 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const paintChrome: ExpandChrome = paintExpand
     ? { gaps: paintExpand.gaps, eof: paintExpand.eof }
     : null;
+  const submoduleFile = isWorkingCopy && statusFile?.isSubmodule ? statusFile : null;
+  const submoduleDiff = submoduleFile && paint?.path === submoduleFile.path ? paint : null;
   const flatRows =
-    paint && !paint.isBinary && !paint.isImage ? buildFlatDiff(paint, diffView, paintChrome) : null;
+    paint && !paint.isBinary && !paint.isImage && !submoduleFile
+      ? buildFlatDiff(paint, diffView, paintChrome)
+      : null;
   // Whole-file merge collapses hunks; map changed lines back to the pre-expand list.
   const stageSource = paintSession?.stageSource ?? (fullFileDiff ? original : null);
   const hunkOfLine = stageSource ? originalHunkIndexes(stageSource) : null;
   if (flatRows && hunkOfLine) applyOriginalHunkIndex(flatRows, hunkOfLine);
-  const textDiff = paint && !paint.isBinary && !paint.isImage ? paint : null;
+  const textDiff = paint && !paint.isBinary && !paint.isImage && !submoduleFile ? paint : null;
   const { findBar, search } = useDiffFind(textDiff, scrollRef, flatRows);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
   const [commitFileList, setCommitFileList] = useState<CommitFileInfo[]>([]);
@@ -462,8 +469,10 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         <PathTip path={target.path} side="left" triggerClassName="min-w-0 flex-1">
           <FileLabel path={target.path} className="select-none" />
         </PathTip>
-        {paint && <DiffFileSize oldBytes={paint.oldBytes} newBytes={paint.newBytes} />}
-        {paint && !paint.isBinary && !paint.isImage && (
+        {paint && !submoduleFile && (
+          <DiffFileSize oldBytes={paint.oldBytes} newBytes={paint.newBytes} />
+        )}
+        {paint && !paint.isBinary && !paint.isImage && !submoduleFile && (
           <DiffStat
             additions={paint.additions}
             deletions={paint.deletions}
@@ -506,6 +515,17 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
         <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {loadError ? (
             <DiffLoadError error={`Could not load the diff: ${loadError}`} onRetry={reload} />
+          ) : submoduleFile ? (
+            <SubmoduleDiff
+              diff={submoduleDiff}
+              pointerChanged={!!submoduleFile.submodulePointerChanged}
+              hasChanges={!!submoduleFile.submoduleHasChanges}
+              url={submodules.find((item) => item.path === submoduleFile.path)?.url ?? null}
+              onOpen={() => {
+                if (!path) return;
+                void useRepo.getState().open(`${path}/${submoduleFile.path}`);
+              }}
+            />
           ) : paint ? (
             <DiffViewer
               diff={paint}
@@ -517,6 +537,17 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               hunkStage={hunkStage}
               hunkOfLine={hunkOfLine}
               flashChangeIndex={flashChangeIndex}
+              onOpenBinary={
+                isWorkingCopy
+                  ? () => {
+                      void openWithDefaultAction({
+                        repoPath: path,
+                        filePath: target.path,
+                        source: 'diff-panel',
+                      });
+                    }
+                  : undefined
+              }
             />
           ) : loading ? (
             <div className="h-full" />

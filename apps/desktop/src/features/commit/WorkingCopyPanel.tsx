@@ -88,12 +88,17 @@ import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useAiWork } from '@/features/ai/store';
+import { cleanTreeActionLabel, cleanTreeNext } from '@/features/commit/cleanTreeNext';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { fileMenuItemDisabled } from '@/features/file-actions/fileMenu';
 import { useGraph } from '@/features/graph/store';
 import { InspectorFileListTools } from '@/features/inspector/InspectorFileListTools';
 import { useFocusOutline, useInspectorFileList } from '@/features/inspector/useInspectorFileList';
-import { confirmDiscardAllChanges } from '@/features/repository/operations';
+import {
+  confirmDiscardAllChanges,
+  pullOperation,
+  pushOperation,
+} from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
@@ -303,6 +308,13 @@ export function WorkingCopyPanel() {
   const status = useRepo((s) => s.status);
   const conflicts = useRepo((s) => s.conflicts);
   const remotes = useRepo((s) => s.remotes);
+  const branches = useRepo((s) => s.branches);
+  const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+  const cleanNext = cleanTreeNext({
+    hasUpstream: headUpstream != null,
+    ahead: status?.ahead ?? 0,
+    behind: status?.behind ?? 0,
+  });
   const unpushedOids = useRepo((s) => s.unpushedOids);
   const busy = useRepo((s) => s.busy);
   const refreshStatus = useRepo((s) => s.refreshStatus);
@@ -1194,8 +1206,33 @@ export function WorkingCopyPanel() {
               column
               icon={<CircleCheck />}
               title="Working tree clean"
-              description="There are no changes to commit."
-            />
+              description={cleanNext.note ?? 'There are no changes to commit.'}
+            >
+              {cleanNext.action ? (
+                <Button
+                  size="sm"
+                  disabled={!!busy}
+                  onClick={() => {
+                    if (!repo || !cleanNext.action) return;
+                    const ctx = {
+                      path: repo.path,
+                      branches,
+                      remotes,
+                      source: 'working-copy',
+                    };
+                    if (cleanNext.action === 'pull') void pullOperation(ctx);
+                    else {
+                      void pushOperation(
+                        ctx,
+                        cleanNext.action === 'publish' ? { label: 'Publish' } : {},
+                      );
+                    }
+                  }}
+                >
+                  {cleanTreeActionLabel(cleanNext.action)}
+                </Button>
+              ) : null}
+            </PaneEmpty>
           </div>
         ) : (
           <div>

@@ -73,6 +73,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Submodule, binary, and a clean tree say what to do next.** A submodule opens as a card with both commit SHAs and Open submodule, not a text hunk. A working-copy binary can be opened with the system program; a binary in history cannot. An empty working tree offers Publish, Pull, or Push from upstream, ahead, and behind. In sync it stays the check mark. A filter that hides every row stays "No changes match the filter." (#159).
+
 - **Image diffs show the canvas.** A modified image switches between 2-up, Swipe, Onion Skin, and Difference. 2-up draws a checkerboard behind transparent pixels and lists width, height, and file size under each side, plus the byte change. An added or deleted image shows that size line and the checkerboard without the switch (#158).
 
 - **Delete merged remote branches.** Fetch menu and the command palette list remote branches already contained in that remote's default branch. The default branch and the current upstream stay off the list. Confirming deletes them on the remote. Squash-merged branches are not listed.

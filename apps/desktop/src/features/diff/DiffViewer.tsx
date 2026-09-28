@@ -1,5 +1,5 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
-import { cn, overlayTint, PaneEmpty } from '@bayon/design-system';
+import { Button, cn, overlayTint, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useUi } from '@/features/ui/store';
@@ -425,6 +425,7 @@ export function DiffViewer({
   hunkOfLine = null,
   flashChangeIndex = null,
   closeBottom = false,
+  onOpenBinary,
 }: {
   diff: FileDiff;
   scrollRef?: React.RefObject<HTMLDivElement>;
@@ -440,6 +441,8 @@ export function DiffViewer({
   flashChangeIndex?: number | null;
   /** Neighbor below draws a top rule — last chrome omits its bottom when flush. */
   closeBottom?: boolean;
+  /** Working-copy binary only. History would open the current file, not that blob. */
+  onOpenBinary?: () => void;
 }) {
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
@@ -490,7 +493,13 @@ export function DiffViewer({
         icon={<FileText />}
         title="Binary file"
         description="There is no text diff for this file."
-      />
+      >
+        {onOpenBinary ? (
+          <Button size="sm" onClick={onOpenBinary}>
+            Open file
+          </Button>
+        ) : null}
+      </PaneEmpty>
     );
   }
   if (diff.hunks.length === 0) {
