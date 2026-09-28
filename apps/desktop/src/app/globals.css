@@ -292,6 +292,21 @@ pre,
   opacity: 0.55;
 }
 
+/* Theme crossfade is one snapshot. Kill per-node color transitions so chips
+   don't ease behind it. The class is not `theme-*` — that prefix is a palette id. */
+html.switching-theme,
+html.switching-theme *,
+html.switching-theme *::before,
+html.switching-theme *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {

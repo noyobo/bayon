@@ -8,6 +8,7 @@ import {
   themeForSystem,
 } from '@bayon/design-system';
 import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Toaster, toast } from 'sonner';
 import { useNav } from '@/app/nav';
 import { resolveStartupOpen } from '@/app/startupOpen';
@@ -24,6 +25,7 @@ import { useShortcuts } from '@/shared/useShortcuts';
 import { flushBootLayout } from './bootLayout';
 import { logFirstPaint, rememberWindowChrome, syncWindowChrome } from './bootTheme';
 import { releaseToSystemTheme } from './systemScheme';
+import { runThemeTransition } from './themeTransition';
 
 const AppOverlays = lazy(() => import('./overlays').then((m) => ({ default: m.AppOverlays })));
 const WelcomePage = lazy(() =>
@@ -238,11 +240,17 @@ export function App() {
     const stillFollowing = () => !cancelled && useSettings.getState().followSystem;
 
     const paint = (target: typeof theme, prefersDark?: boolean) => {
-      applyTheme(document.documentElement, target);
-      void syncWindowChrome(target);
       // Follow system stores both pair canvases so the next cold start matches the
       // OS now, not the side that happened to be open at quit.
       rememberWindowChrome(target, prefersDark);
+      if (useSettings.getState().theme === target) return;
+      // After the await above, this is outside the effect, so flushSync is safe.
+      // The layout effect paints the class inside the view-transition snapshot.
+      runThemeTransition(() => {
+        flushSync(() => {
+          useSettings.setState({ theme: target });
+        });
+      });
     };
 
     const syncTheme = async () => {
@@ -263,7 +271,6 @@ export function App() {
       const latest = useSettings.getState();
       const target = themeForSystem(latest.theme, latest.themePairId, prefersDark);
       paint(target, prefersDark);
-      if (target !== latest.theme) useSettings.setState({ theme: target });
     };
 
     void syncTheme();
@@ -331,9 +338,14 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    applyAccent(document.documentElement, accent, customAccent);
-  }, [accent, customAccent, theme]);
+  // Layout, not effect: setTheme's flushSync runs this inside the view-transition
+  // callback, so the new snapshot already has the new class, accent, and window chrome.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    applyTheme(root, theme);
+    applyAccent(root, accent, customAccent);
+    void syncWindowChrome(theme);
+  }, [theme, accent, customAccent]);
 
   useEffect(() => {
     applyChrome(document.documentElement, chrome);

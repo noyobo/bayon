@@ -71,6 +71,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { syncWindowChrome } from '@/app/bootTheme';
 import { useNav } from '@/app/nav';
+import { runThemeTransition, themeAlreadyApplied } from '@/app/themeTransition';
 import { confirmDialog } from '@/components/confirm';
 import { EditorIcon } from '@/components/EditorIcon';
 import { TerminalIcon } from '@/components/TerminalIcon';
@@ -101,7 +102,8 @@ import { installCliTool } from '@/features/settings/cliTool';
 import { isStaleEditor, openInChosenEditor, useEditors } from '@/features/settings/editors';
 import { externalEditorLabel, externalTerminalLabel, useSettings } from '@/features/settings/store';
 import { openInChosenTerminal, useTerminals } from '@/features/settings/terminals';
-import { killTerminalSession } from '@/features/terminal/sessions';
+import { applyThemeToAllSessions, killTerminalSession } from '@/features/terminal/sessions';
+import { terminalThemeFromTokens } from '@/features/terminal/theme';
 import { type CommandPaletteMode, useUi } from '@/features/ui/store';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { currentPullRequestUrl, modKey } from '@/shared/utils';
@@ -200,10 +202,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const filesRequest = useRef(0);
 
   const abandonThemePreview = () => {
-    if (!themeCommitted.current && themeOrigin.current) {
-      applyTheme(document.documentElement, themeOrigin.current);
-      void syncWindowChrome(themeOrigin.current);
-    }
+    if (!themeCommitted.current && themeOrigin.current) crossfadeTheme(themeOrigin.current);
     themeCommitted.current = false;
     themeOrigin.current = null;
   };
@@ -214,10 +213,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
       setSearch('');
       return;
     }
-    if (!themeCommitted.current && themeOrigin.current) {
-      applyTheme(document.documentElement, themeOrigin.current);
-      void syncWindowChrome(themeOrigin.current);
-    }
+    if (!themeCommitted.current && themeOrigin.current) crossfadeTheme(themeOrigin.current);
     themeCommitted.current = false;
     themeOrigin.current = null;
   }, [paletteOpen, paletteIntent]);
@@ -1412,12 +1408,20 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   );
 }
 
+function crossfadeTheme(theme: Theme) {
+  if (themeAlreadyApplied(document.documentElement, theme)) return;
+  runThemeTransition(() => {
+    applyTheme(document.documentElement, theme);
+    applyThemeToAllSessions(terminalThemeFromTokens());
+    void syncWindowChrome(theme);
+  });
+}
+
 function ThemePreviewSync() {
   const value = useCommandState((s) => s.value);
   useEffect(() => {
     if (!THEMES.some((t) => t.id === value)) return;
-    applyTheme(document.documentElement, value as Theme);
-    void syncWindowChrome(value as Theme);
+    crossfadeTheme(value as Theme);
   }, [value]);
   return null;
 }

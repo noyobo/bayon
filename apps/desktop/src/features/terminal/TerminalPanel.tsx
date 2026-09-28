@@ -14,7 +14,7 @@ import { FocusProvider, useAppUncontrolledFocus } from '@bayon/design-system/foc
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { ClipboardPaste, Copy, Eraser, Plus, TextSelect, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { ipc, isTauri, listen } from '@/core/ipc';
 import { logger } from '@/core/logger';
@@ -219,8 +219,9 @@ function TerminalPanelBody() {
     return () => clearTimeout(timer);
   }, [activeReady, activeTabId]);
 
-  // Apply DOM tokens first — App's effect may run after this child effect.
-  useEffect(() => {
+  // Layout, so a theme flushSync paints xterm into the same view-transition snapshot.
+  // Child layout effects run before App's, which applies the same class again.
+  useLayoutEffect(() => {
     applyTheme(document.documentElement, theme);
     applyAccent(document.documentElement, accent, customAccent);
     applyThemeToAllSessions(terminalThemeFromTokens());

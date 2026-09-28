@@ -23,8 +23,10 @@ import {
   type Theme,
   themeBase,
 } from '@bayon/design-system';
+import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { runThemeTransition, themeAlreadyApplied } from '@/app/themeTransition';
 import { ipc, isTauri } from '@/core/ipc';
 import { isMac, isWindows } from '@/shared/utils';
 
@@ -310,6 +312,25 @@ function readPersistedChrome(): ChromeStyle {
   }
 }
 
+/** Crossfade when the painted theme id changes. A class already on the document (palette preview) just commits. */
+function commitTheme(
+  set: (partial: { theme: Theme; themePairId: string | null; followSystem: false }) => void,
+  get: () => { theme: Theme },
+  theme: Theme,
+  themePairId: string | null,
+): void {
+  const update = () => set({ theme, themePairId, followSystem: false });
+  const root = typeof document === 'undefined' ? null : document.documentElement;
+  const visualChange = get().theme !== theme && !(root && themeAlreadyApplied(root, theme));
+  if (!visualChange) {
+    update();
+    return;
+  }
+  runThemeTransition(() => {
+    flushSync(update);
+  });
+}
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set, get) => ({
@@ -347,7 +368,7 @@ export const useSettings = create<SettingsState>()(
       aiLastUsedAt: null,
       setTheme: (theme) => {
         const pair = findThemePair(theme);
-        set({ theme, themePairId: pair?.id ?? null, followSystem: false });
+        commitTheme(set, get, theme, pair?.id ?? null);
       },
       setThemePair: (pairId) => {
         const pair = THEME_PAIRS.find((p) => p.id === pairId);
@@ -359,7 +380,7 @@ export const useSettings = create<SettingsState>()(
           return;
         }
         const next = themeBase(theme) === 'light' ? pair.light : pair.dark;
-        set({ theme: next, themePairId: pairId });
+        commitTheme(set, get, next, pairId);
       },
       setFollowSystem: (followSystem) => set({ followSystem }),
       setAccent: (accent) => {
