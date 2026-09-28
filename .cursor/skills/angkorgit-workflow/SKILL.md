@@ -134,7 +134,7 @@ hunk checks).
 
 | Surface | Axes | Invariant examples (paint ≠ capability) |
 | --- | --- | --- |
-| **Diff** | `inline`/`split` · wrap · whole · word · ignore-whitespace · WC sides (unstaged/staged/**mixed**) · target (WC/commit/range/history) | Whole fills context; it does **not** disable hunk/line stage. Mixed + whole stays filled after a hunk check. Ignore-whitespace may disable stage (indexes diverge) — say so explicitly. |
+| **Diff** | `inline`/`split` · wrap · whole · word · ignore-whitespace · image (`2-up`/`swipe`/`onion`/`difference`) · WC sides (unstaged/staged/**mixed**) · target (WC/commit/range/history) | Whole fills context; it does **not** disable hunk/line stage. Mixed + whole stays filled after a hunk check. Ignore-whitespace may disable stage (indexes diverge) — say so explicitly. Image modes are paint only: an added image has no switch but still shows the checkerboard and pixel size; inline/split does not hide the switch. |
 | **Working Copy / Files** | staged filter · tree/list · selection · conflicted | Stage actions still make sense under tree + filter; conflicted rows keep resolve path. |
 | **Graph** | lane density · WIP · detached · multi-select / range · side-lane MultiDiff | Side-lane MultiDiff does not invent a second inspector; WIP row shares graph inset. |
 | **Blame / History** | rev · whole-file Diff follow · wrap · ignore-ws · word · view | History shares `DiffOptionsToolbar` + the same UI-store paint axes as Diff; whole-file stays its own toggle. |
@@ -162,7 +162,7 @@ Leave a unit test pinning the fixture's shape, not just its presence, so it cann
 | Conflict resolver + Continue/Abort merge | `demoRepo.state: 'merge'` + conflicted rows in `demoStatus` + `demoConflicts()` (Abort / resolve-all → clean). Re-seed via Merge `feature/lanes`. |
 | Stage / Unstage / Discard in Working Copy | Every writer takes the **repo path first**: `demoStageFile(repo, file)` / `demoUnstageFile` / `demoDiscard*` / `demoStageHunk(repo, file, hunkIndex)`. They mutate `demoWorld(repo)`, the live Working Copy for that repo. `demoStatus` is a view of the bayon world. Never rebuild a repo's rows from a seed per read — that swallows the write. |
 | Status kind matrix | conflicted, typechange, staged `new`, submodule (`vendor/libfoo`), image (`assets/logo.png`), binary (`vendor/tool.bin`) |
-| Image / binary Diff gates | `demoImageDiff` / `demoBinaryDiff` via `demoFileDiffFor` |
+| Image / binary Diff gates | `demoImageDiff` (`assets/logo.png`: transparent 96×40 vs solid 64×48, unequal bytes) and `demoAddedImageDiff` (`assets/mark.png`, one side) / `demoBinaryDiff` via `demoFileDiffFor` |
 | Multi-file commit / range / PR preview Diff | `demoCommitDiff()` returns text + image + binary. **Do not** spread one `demoFileDiff` and only rewrite `path` / counts — that paints the same hunk on every file. |
 | Side-lane MultiDiff | Click the `feature/lanes` tip (`demoSideLaneMultiDiffOid`). `isDemoMultiDiffCommit` → `demoCommitDiff(oid)` built with `demoStatusDiff`: one status per file, unique paths. Cover mixed modify (`demoFileDiff`), `new` (additions only), `deleted` (deletions only), modified additions-only, modified deletions-only, `renamed` (`oldPath` set), plus image and binary. |
 | Unpushed tag ↑ | `release-candidate-for-the-big-migration` only (`v0.3`/`v0.4` treated as on origin) |

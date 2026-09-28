@@ -2112,12 +2112,15 @@ export function demoStashFiles(index: number): CommitFileInfo[] {
   return demoCommitFiles().slice(0, 4);
 }
 
-/** 64×48 solid PNGs — image Diff should show a visible before/after, not a 1×1 speck. */
+/**
+ * Modified image: transparent 96×40 canvas (content only in the top band) vs a solid 64×48.
+ * 2-up shows a checkerboard and two different pixel sizes.
+ */
 export const DEMO_IMAGE_PATH = 'assets/logo.png';
-/** Added image: one side only, so the diff must not caption it After. */
+/** Added image: one side only, so the diff must not offer the four view modes. */
 export const DEMO_ADDED_IMAGE_PATH = 'assets/mark.png';
 const DEMO_PNG_BEFORE =
-  'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAQ0lEQVR42u3PQQkAAAgEsMtlAoMbzAp+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQErhaQ60jiXrKPLQAAAABJRU5ErkJggg==';
+  'iVBORw0KGgoAAAANSUhEUgAAAGAAAAAoCAYAAAABk/85AAAAO0lEQVR42u3RAQkAAAgDwcWzfyFtoSB3sAL7dKXtbnGCAAKYAAKYAAKYAALYcgAAAAAAAAAAAAAAgBcGs26G+Y1o8cUAAAAASUVORK5CYII=';
 const DEMO_PNG_AFTER =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAQ0lEQVR42u3PQQkAAAgEsAtjLCMZ2gp+hcEKLDX9WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQErhZWWJC1IluLkgAAAABJRU5ErkJggg==';
 
@@ -2131,8 +2134,8 @@ export const demoImageDiff: FileDiff = {
   newImage: DEMO_PNG_AFTER,
   additions: 0,
   deletions: 0,
-  oldBytes: 126,
-  newBytes: 126,
+  oldBytes: 116,
+  newBytes: 124,
   hunks: [],
 };
 

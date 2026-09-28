@@ -73,6 +73,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Image diffs show the canvas.** A modified image switches between 2-up, Swipe, Onion Skin, and Difference. 2-up draws a checkerboard behind transparent pixels and lists width, height, and file size under each side, plus the byte change. An added or deleted image shows that size line and the checkerboard without the switch (#158).
+
 - **Delete merged remote branches.** Fetch menu and the command palette list remote branches already contained in that remote's default branch. The default branch and the current upstream stay off the list. Confirming deletes them on the remote. Squash-merged branches are not listed.
 
 - **Changes can select more than one file.** Command-click (Control-click on Windows and Linux) toggles a row. Shift-click and Shift+arrow extend along the rows that are open: the flat list, open change groups, or the expanded file tree. Command-A selects those visible rows. The diff stays on the primary file. Right-click inside the selection includes, stashes, or discards the whole set. Blame, Edit, and Ignore stay disabled when more than one file is selected. A partial file is still one row; the checkbox is the include state (#157).

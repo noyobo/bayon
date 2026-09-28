@@ -21,6 +21,9 @@ export { consumeFocusRequest, focusRequests } from './focusRequest';
 
 export type DiffViewMode = 'inline' | 'split';
 
+/** How a modified image is painted. Added and deleted images ignore this. */
+export type ImageDiffMode = 'two-up' | 'swipe' | 'onion' | 'difference';
+
 /** Changes / History tab — session-only; always starts on Changes. */
 export type PreviewSurface = 'changes' | 'history';
 
@@ -149,6 +152,7 @@ interface UiState {
   dialog: DialogKind;
   dialogContext: DialogContext;
   diffView: DiffViewMode;
+  imageDiffMode: ImageDiffMode;
   wordDiff: boolean;
   ignoreWhitespace: boolean;
   fullFileDiff: boolean;
@@ -206,6 +210,7 @@ interface UiState {
   openDialog: (dialog: DialogKind, context?: DialogContext) => void;
   closeDialog: () => void;
   setDiffView: (mode: DiffViewMode) => void;
+  setImageDiffMode: (mode: ImageDiffMode) => void;
   setWordDiff: (on: boolean) => void;
   setIgnoreWhitespace: (on: boolean) => void;
   setFullFileDiff: (on: boolean) => void;
@@ -276,6 +281,7 @@ export const useUi = create<UiState>()(
       dialog: null,
       dialogContext: null,
       diffView: 'inline',
+      imageDiffMode: 'two-up',
       wordDiff: true,
       ignoreWhitespace: false,
       fullFileDiff: false,
@@ -329,6 +335,7 @@ export const useUi = create<UiState>()(
         restoreDialogFocus();
       },
       setDiffView: (diffView) => set({ diffView }),
+      setImageDiffMode: (imageDiffMode) => set({ imageDiffMode }),
       setWordDiff: (wordDiff) => set({ wordDiff }),
       setIgnoreWhitespace: (ignoreWhitespace) => set({ ignoreWhitespace }),
       setFullFileDiff: (fullFileDiff) => set({ fullFileDiff }),
@@ -444,6 +451,7 @@ export const useUi = create<UiState>()(
       },
       partialize: (state) => ({
         diffView: state.diffView,
+        imageDiffMode: state.imageDiffMode,
         wordDiff: state.wordDiff,
         ignoreWhitespace: state.ignoreWhitespace,
         wrapLines: state.wrapLines,

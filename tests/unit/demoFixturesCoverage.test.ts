@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import {
   DEMO_ADDED_IMAGE_PATH,
   DEMO_ARCHITECTURE_PATH,
@@ -110,14 +109,13 @@ describe('demo fixture coverage', () => {
     expect(added.status).toBe('new');
     expect(added.oldImage).toBeNull();
     expect(added.newImage).toBeTruthy();
-    const imageDiff = readFileSync(
-      join(import.meta.dir, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
-      'utf8',
-    );
-    expect(imageDiff).toContain('const compare = Boolean(diff.oldImage && diff.newImage)');
-    expect(imageDiff).toContain(
-      '{compare && <figcaption className="mt-2 text-xs text-success">After</figcaption>}',
-    );
+    const image = demoFileDiffFor(DEMO_IMAGE_PATH);
+    const oldPng = pngHeader(image.oldImage!);
+    const newPng = pngHeader(image.newImage!);
+    expect(oldPng).toEqual({ width: 96, height: 40, colorType: 6 });
+    expect(newPng).toEqual({ width: 64, height: 48, colorType: 2 });
+    expect(image.oldBytes).not.toBe(image.newBytes);
+    expect(transparentPixels(image.oldImage!)).toBeGreaterThan(0);
     expect(demoFileDiffFor(DEMO_BINARY_PATH).isBinary).toBe(true);
     expect(
       demoStatus.files.some((f) => f.path === DEMO_SHORT_PATH && f.unstaged === 'untracked'),
@@ -359,3 +357,50 @@ describe('demo fixture coverage', () => {
     demoDeleteBranch('feature/demo-fixture', false, true);
   });
 });
+
+function pngHeader(b64: string) {
+  const bytes = Buffer.from(b64, 'base64');
+  return {
+    width: bytes.readUInt32BE(16),
+    height: bytes.readUInt32BE(20),
+    colorType: bytes[25],
+  };
+}
+
+/** Count fully transparent pixels. Filter 0/1/2 only — the demo PNG uses filter 0. */
+function transparentPixels(b64: string): number {
+  const bytes = Buffer.from(b64, 'base64');
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  const parts: Buffer[] = [];
+  let pos = 8;
+  while (pos + 8 <= bytes.length) {
+    const length = bytes.readUInt32BE(pos);
+    const type = bytes.toString('ascii', pos + 4, pos + 8);
+    if (type === 'IDAT') parts.push(bytes.subarray(pos + 8, pos + 8 + length));
+    if (type === 'IEND') break;
+    pos += 12 + length;
+  }
+  const raw = inflateSync(Buffer.concat(parts));
+  const stride = width * 4;
+  const row = Buffer.alloc(stride);
+  const prev = Buffer.alloc(stride);
+  let transparent = 0;
+  let offset = 0;
+  for (let y = 0; y < height; y++) {
+    const filter = raw[offset];
+    offset += 1;
+    raw.copy(row, 0, offset, offset + stride);
+    offset += stride;
+    if (filter === 1) {
+      for (let x = 0; x < stride; x++) row[x] = (row[x]! + (x >= 4 ? row[x - 4]! : 0)) & 255;
+    } else if (filter === 2) {
+      for (let x = 0; x < stride; x++) row[x] = (row[x]! + prev[x]!) & 255;
+    } else if (filter !== 0) {
+      throw new Error(`unsupported png filter ${filter}`);
+    }
+    for (let x = 3; x < stride; x += 4) if (row[x] === 0) transparent += 1;
+    row.copy(prev);
+  }
+  return transparent;
+}
