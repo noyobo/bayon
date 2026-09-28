@@ -77,6 +77,41 @@ describe('theme transition', () => {
     expect(root.classList.contains('switching-theme')).toBe(false);
   });
 
+  it('does not start a second transition while one is running', async () => {
+    let starts = 0;
+    let finish = () => {};
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const ready = Promise.reject(new Error('Old view transition aborted by new view transition'));
+    (
+      document as Document & {
+        startViewTransition?: (update: () => void) => {
+          ready: Promise<void>;
+          finished: Promise<void>;
+        };
+      }
+    ).startViewTransition = (update) => {
+      starts += 1;
+      update();
+      return { ready, finished };
+    };
+
+    runThemeTransition(() => {});
+    let second = false;
+    runThemeTransition(() => {
+      second = true;
+    });
+    expect(starts).toBe(1);
+    expect(second).toBe(true);
+    expect(root.classList.contains('switching-theme')).toBe(true);
+
+    finish();
+    await finished;
+    await Promise.resolve();
+    expect(root.classList.contains('switching-theme')).toBe(false);
+  });
+
   it('does not use a theme-* class for the swap guard', () => {
     const css = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/app/globals.css'),
