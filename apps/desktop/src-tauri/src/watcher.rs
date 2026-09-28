@@ -152,6 +152,8 @@ mod tests {
             &gitdirs,
             None
         ));
+        // An external `git add` writes the index. That has to refresh Working Copy.
+        assert!(relevant(Path::new("/repo/.git/index"), root, &gitdirs, None));
         assert!(!relevant(
             Path::new("/repo/.git/index.lock"),
             root,

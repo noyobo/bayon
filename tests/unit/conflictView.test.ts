@@ -280,6 +280,21 @@ describe('resolved conflicts in Working Copy', () => {
     const src = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
     expect(src).toContain('mergeCommitMessage(mergeMsg)');
   });
+
+  it('refreshes status after an external index write and leaves the resolver open', () => {
+    const page = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
+    const start = page.indexOf('const handleChange = async () => {');
+    const handleChange = page.slice(start, page.indexOf('void ipc.watchRepo(repoPath)', start));
+    expect(handleChange).toContain('await useRepo.getState().refreshStatus()');
+    expect(handleChange).not.toContain('openConflict');
+
+    const resolver = read('apps/desktop/src/features/conflicts/ConflictResolver.tsx');
+    const loadStart = resolver.indexOf('.conflictRead(path, file)');
+    const loadEnd = resolver.indexOf('}, [path, file, openConflict]);', loadStart);
+    const load = resolver.slice(loadStart, loadEnd);
+    expect(load).not.toContain('conflicts');
+    expect(load).not.toContain('refreshStatus');
+  });
 });
 
 describe('in-progress operation banner', () => {

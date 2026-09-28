@@ -271,6 +271,54 @@ fn merge_conflict_detect_and_resolve() {
     assert_eq!(repo.read("a.txt"), "resolved content\n");
 }
 
+/// Another tool can clear the markers or stage the file. Working Copy reads the
+/// index, so a workdir edit stays conflicted until something writes stage 0.
+#[test]
+fn external_resolution_follows_the_index_not_the_markers() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "line\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "other", None, true).unwrap();
+    repo.write("a.txt", "other change\n");
+    commit_all(&repo, "other");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    repo.write("a.txt", "master change\n");
+    commit_all(&repo, "master");
+
+    let outcome = core::merge(repo.path(), "other", false, false).unwrap();
+    assert_eq!(outcome.status, "conflicts");
+
+    repo.write("a.txt", "resolved in an editor\n");
+    let unread = core::conflict_read(repo.path(), "a.txt").unwrap();
+    assert!(!unread.has_markers);
+    assert_eq!(
+        core::conflict_list(repo.path()).unwrap(),
+        vec!["a.txt".to_string()]
+    );
+    let still = core::status(repo.path()).unwrap();
+    let still_file = still.files.iter().find(|f| f.path == "a.txt").unwrap();
+    assert_eq!(still_file.unstaged.as_deref(), Some("conflicted"));
+
+    let added = git()
+        .args(["add", "--", "a.txt"])
+        .current_dir(repo.path())
+        .status()
+        .expect("git CLI available");
+    assert!(added.success(), "external git add failed");
+
+    assert!(core::conflict_list(repo.path()).unwrap().is_empty());
+    let staged = core::status(repo.path()).unwrap();
+    let staged_file = staged.files.iter().find(|f| f.path == "a.txt").unwrap();
+    assert_ne!(staged_file.unstaged.as_deref(), Some("conflicted"));
+    assert!(staged_file.staged.is_some());
+    // MERGE_MSG still names the path, which is what the resolved badge reads.
+    let message = core::merge_message(repo.path()).unwrap().unwrap();
+    assert!(message.contains("# Conflicts:"));
+    assert!(message.contains("#\ta.txt"));
+}
+
 #[test]
 fn unstage_all_and_discard_all() {
     let repo = TempRepo::new();
