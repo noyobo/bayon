@@ -106,7 +106,10 @@ describe('Hint tooltip precision', () => {
     expect(tooltip).toContain("'Tab'");
     expect(tooltip).toContain("'Escape'");
     expect(tooltip).toContain("'['");
-    expect(tooltip).toContain('if (suspended || suppressUntilPointerMove.current) return');
+    expect(tooltip).toContain('if (suspended) return');
+    expect(tooltip).toContain('if (!fromFocus && suppressUntilPointerMove.current) return');
+    expect(tooltip).toContain("querySelector(':focus-visible')");
+    expect(tooltip).toContain('onFocus=');
     const working = readFileSync(
       join(root, 'apps/desktop/src/features/commit/WorkingCopyPanel.tsx'),
       'utf8',

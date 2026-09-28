@@ -2,7 +2,7 @@
 
 [English](./column-arrows.md)
 
-状态：交互定稿 2026-09-28。列表现在仍只走上下键。这篇是要做的交互。谁拥有焦点仍见 [ADR 0015](../adr/0015-semantic-workspace-focus.md)。框怎么画仍见 [焦点与划选](./focus-interaction-zh.md)。
+状态：交互定稿 2026-09-28。左右键按这篇走。谁拥有焦点仍见 [ADR 0015](../adr/0015-semantic-workspace-focus.md)。框怎么画仍见 [焦点与划选](./focus-interaction-zh.md)。
 
 ## 为什么
 

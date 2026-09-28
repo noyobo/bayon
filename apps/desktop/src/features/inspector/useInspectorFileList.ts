@@ -128,6 +128,10 @@ export function useInspectorFileList<K extends string, T>({
           : null;
       const result = groupOutlineKey(rows, cursor, event.key);
       if (result.op === 'pass') return false;
+      // Horizontal eat is the panel's column jump. Other eats stay in the list.
+      if (result.op === 'eat' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        return false;
+      }
       event.preventDefault();
       event.stopPropagation();
       if (result.op === 'expand' || result.op === 'collapse') {

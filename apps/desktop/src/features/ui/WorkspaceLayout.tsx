@@ -19,6 +19,7 @@ import { Inspector } from '@/features/inspector/Inspector';
 import { WorkingCopyPane } from '@/features/inspector/WorkingCopyPane';
 import { loadTerminalPanel } from '@/features/terminal/preload';
 import { whenIdle } from '@/shared/idle';
+import { takeDockLeft } from './columnArrows';
 import { PreviewSurfaceTabs } from './PreviewSurfaceTabs';
 import {
   type BrowserViewTarget,
@@ -332,14 +333,19 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         'has-[[data-dock-ready]]:bg-island has-[[data-dock-ready]]:shadow-island',
       )}
     >
-      <FileViewHost
-        fileView={fileView}
-        browserView={browserView}
-        multiDiff={multiDiff}
-        empty
-        surface={previewSurface}
-        subjectKind={inspectorSubject.kind}
-      />
+      <div
+        className="h-full min-h-0"
+        onKeyDownCapture={(event) => takeDockLeft(event, useUi.getState())}
+      >
+        <FileViewHost
+          fileView={fileView}
+          browserView={browserView}
+          multiDiff={multiDiff}
+          empty
+          surface={previewSurface}
+          subjectKind={inspectorSubject.kind}
+        />
+      </div>
     </Island>
   );
   // History's third column is Inspector | dock. MultiDiff already owns the

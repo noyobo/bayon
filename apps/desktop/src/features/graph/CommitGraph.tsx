@@ -91,6 +91,7 @@ import {
   squashMergeOperation,
 } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
+import { takeColumnArrow } from '@/features/ui/columnArrows';
 import { fileViewFollowMode } from '@/features/ui/fileViewFollow';
 import { useUi } from '@/features/ui/store';
 import { whenIdle } from '@/shared/idle';
@@ -670,6 +671,7 @@ export function CommitGraph() {
   };
 
   const onGraphKeyDown = (event: ReactKeyboardEvent) => {
+    if (takeColumnArrow(event, 'graph', useUi.getState())) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       event.stopPropagation();

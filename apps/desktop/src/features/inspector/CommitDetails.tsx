@@ -75,6 +75,7 @@ import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
+import { takeColumnArrow } from '@/features/ui/columnArrows';
 import {
   type FileViewFollowMode,
   fileViewFollowMode,
@@ -346,6 +347,7 @@ export function CommitDetails({
       });
       return;
     }
+    if (takeColumnArrow(e, 'files', useUi.getState())) return;
     if (e.key === 'Enter' && listedDiffs.length > 0) {
       e.preventDefault();
       e.stopPropagation();

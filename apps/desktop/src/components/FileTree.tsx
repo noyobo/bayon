@@ -436,7 +436,11 @@ export function FileTree<T>({
         });
         return true;
       }
-      if (result.op === 'eat') return true;
+      // Horizontal eat is the panel's column jump. Other eats stay in the list.
+      if (result.op === 'eat') {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') return false;
+        return true;
+      }
       const moved = result.cursor;
       if (moved.kind === 'folder') {
         s.onFolderCursor?.(moved.path);

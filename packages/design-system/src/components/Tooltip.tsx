@@ -39,7 +39,8 @@ type HintPlacement = {
 };
 
 type HintController = {
-  show: (req: HintRequest) => void;
+  /** `fromFocus` bypasses the pointer-move block set by a list arrow or Tab. */
+  show: (req: HintRequest, fromFocus?: boolean) => void;
   /** @param immediate skip hover-transfer grace (trigger unmount / disconnected anchor). */
   hide: (anchor: HTMLElement, immediate?: boolean) => void;
 };
@@ -363,8 +364,11 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
 
   const api = React.useMemo<HintController>(
     () => ({
-      show(req) {
-        if (suspended || suppressUntilPointerMove.current) return;
+      show(req, fromFocus = false) {
+        if (suspended) return;
+        // A list arrow sets this so a stationary pointer cannot reopen the tip.
+        // Keyboard focus still shows: that keydown runs first, then focusin.
+        if (!fromFocus && suppressUntilPointerMove.current) return;
         if (hideTimer.current) {
           clearTimeout(hideTimer.current);
           hideTimer.current = null;
@@ -382,7 +386,7 @@ function HintControllerRoot({ children }: { children: React.ReactNode }) {
         const delay = Date.now() - lastHiddenAt.current < SKIP_DELAY_MS ? 0 : SHOW_DELAY_MS;
         showTimer.current = setTimeout(() => {
           showTimer.current = null;
-          if (suppressUntilPointerMove.current) return;
+          if (!fromFocus && suppressUntilPointerMove.current) return;
           setActive(req);
         }, delay);
       },
@@ -566,8 +570,30 @@ export function Hint({
           className,
         });
       }}
+      onFocus={() => {
+        if (disabled || suspended || !api || !triggerRef.current) return;
+        // A click focuses without :focus-visible, so it does not open the tip.
+        if (!triggerRef.current.querySelector(':focus-visible')) return;
+        if (triggerHasOpenPopup(triggerRef.current)) return;
+        api.show(
+          {
+            anchor: triggerRef.current,
+            label,
+            side,
+            align,
+            className,
+          },
+          true,
+        );
+      }}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && triggerRef.current?.contains(next)) return;
+        hideHint(api, triggerRef.current);
+      }}
       onPointerLeave={() => {
         if (!api || !triggerRef.current) return;
+        if (triggerRef.current.querySelector(':focus-visible')) return;
         api.hide(triggerRef.current);
       }}
       onPointerDown={() => hideHint(api, triggerRef.current)}

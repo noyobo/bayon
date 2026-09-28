@@ -97,6 +97,7 @@ import { confirmDiscardAllChanges } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
+import { takeColumnArrow } from '@/features/ui/columnArrows';
 import {
   type FileViewFollowMode,
   fileViewFollowMode,
@@ -940,6 +941,7 @@ export function WorkingCopyPanel() {
       scrollSelected();
       return;
     }
+    if (takeColumnArrow(e, 'files', useUi.getState())) return;
     if (e.key !== 'Enter' && e.key !== ' ') return;
     // Space on a focused scroll box pages it. Claim the key before any return.
     e.preventDefault();

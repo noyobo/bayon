@@ -2,7 +2,7 @@
 
 [中文](./column-arrows-zh.md)
 
-Status: design settled 2026-09-28. The lists still move only up and down. This note is the interaction to build. Who owns focus stays [ADR 0015](../adr/0015-semantic-workspace-focus.md). How a frame is painted stays [Focus and selection](./focus-interaction.md).
+Status: design settled 2026-09-28. Left and right follow this note. Who owns focus stays [ADR 0015](../adr/0015-semantic-workspace-focus.md). How a frame is painted stays [Focus and selection](./focus-interaction.md).
 
 ## Why
 
