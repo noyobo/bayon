@@ -67,6 +67,7 @@ import {
 import {
   lazy,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
   type PointerEvent as ReactPointerEvent,
   Suspense,
   useEffect,
@@ -150,6 +151,15 @@ const PREVIEW_COLUMNS = {
   hash: false,
   date: true,
 } as const;
+
+/** Hover tip on the right. Disabled rows ignore the pointer; the wrapper still does. */
+function MenuHint({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Hint side="right" triggerClassName="block w-full" label={label}>
+      {children}
+    </Hint>
+  );
+}
 
 export function CommitGraph() {
   // Compiler caches getVirtualItems() on the stable virtualizer — first window never scrolls.
@@ -1177,24 +1187,28 @@ export function CommitGraph() {
           </DropdownMenuSubject>
           {refMenu.ref.kind === 'stash' && (
             <>
-              <DropdownMenuItem
-                onClick={() =>
-                  void act('Apply stash', () =>
-                    settled(() => ipc.stashApply(path, stashIndexOf(refMenu.ref))),
-                  )
-                }
-              >
-                <Archive /> Apply stash (keep it)
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() =>
-                  void act('Pop stash', () =>
-                    settled(() => ipc.stashPop(path, stashIndexOf(refMenu.ref))),
-                  )
-                }
-              >
-                <ArchiveRestore /> Pop stash
-              </DropdownMenuItem>
+              <MenuHint label="Put the stashed changes back and leave the stash in the list.">
+                <DropdownMenuItem
+                  onClick={() =>
+                    void act('Apply stash', () =>
+                      settled(() => ipc.stashApply(path, stashIndexOf(refMenu.ref))),
+                    )
+                  }
+                >
+                  <Archive /> Apply stash (keep it)
+                </DropdownMenuItem>
+              </MenuHint>
+              <MenuHint label="Put the stashed changes back and delete the stash.">
+                <DropdownMenuItem
+                  onClick={() =>
+                    void act('Pop stash', () =>
+                      settled(() => ipc.stashPop(path, stashIndexOf(refMenu.ref))),
+                    )
+                  }
+                >
+                  <ArchiveRestore /> Pop stash
+                </DropdownMenuItem>
+              </MenuHint>
               <DropdownMenuItem
                 destructive
                 onClick={() => {
@@ -1231,36 +1245,50 @@ export function CommitGraph() {
                   (b) =>
                     !b.isRemote && b.name === refMenu.ref.shorthand.split('/').slice(1).join('/'),
                 ) && (
-                  <DropdownMenuItem onClick={() => resetToRemote(refMenu.ref, refMenu.commit)}>
-                    <RotateCcw /> Reset local branch to this
-                  </DropdownMenuItem>
+                  <MenuHint label="Move the local branch to this remote tip. Commits that exist only on the local branch are left behind.">
+                    <DropdownMenuItem onClick={() => resetToRemote(refMenu.ref, refMenu.commit)}>
+                      <RotateCcw /> Reset local branch to this
+                    </DropdownMenuItem>
+                  </MenuHint>
                 )}
-              <DropdownMenuItem
-                disabled={refMergeBlocked(refRelation, operationInProgress)}
-                onClick={() => void mergeOperation(operationContext(), refMenu.ref.shorthand, true)}
-              >
-                <GitMerge /> Merge into current branch
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={refFastForwardBlocked(refRelation)}
-                onClick={() =>
-                  void mergeOperation(operationContext(), refMenu.ref.shorthand, false)
-                }
-              >
-                <FastForward /> Fast-forward current to this
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={refMergeBlocked(refRelation, operationInProgress)}
-                onClick={() => void squashMergeOperation(operationContext(), refMenu.ref.shorthand)}
-              >
-                <GitMerge /> Squash and merge into current branch
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={refRebaseBlocked(refRelation, operationInProgress)}
-                onClick={() => void rebaseOperation(operationContext(), refMenu.ref.shorthand)}
-              >
-                <ListRestart /> Rebase current branch onto this
-              </DropdownMenuItem>
+              <MenuHint label="Join this into the current branch with a merge commit, even when a fast-forward is possible.">
+                <DropdownMenuItem
+                  disabled={refMergeBlocked(refRelation, operationInProgress)}
+                  onClick={() =>
+                    void mergeOperation(operationContext(), refMenu.ref.shorthand, true)
+                  }
+                >
+                  <GitMerge /> Merge into current branch
+                </DropdownMenuItem>
+              </MenuHint>
+              <MenuHint label="Move the current branch up to this tip. Only when this is strictly ahead and the current branch has nothing of its own.">
+                <DropdownMenuItem
+                  disabled={refFastForwardBlocked(refRelation)}
+                  onClick={() =>
+                    void mergeOperation(operationContext(), refMenu.ref.shorthand, false)
+                  }
+                >
+                  <FastForward /> Fast-forward current to this
+                </DropdownMenuItem>
+              </MenuHint>
+              <MenuHint label="Apply this branch's changes as one new commit on the current branch. No merge commit.">
+                <DropdownMenuItem
+                  disabled={refMergeBlocked(refRelation, operationInProgress)}
+                  onClick={() =>
+                    void squashMergeOperation(operationContext(), refMenu.ref.shorthand)
+                  }
+                >
+                  <GitMerge /> Squash and merge into current branch
+                </DropdownMenuItem>
+              </MenuHint>
+              <MenuHint label="Replay the current branch's unique commits on top of this one.">
+                <DropdownMenuItem
+                  disabled={refRebaseBlocked(refRelation, operationInProgress)}
+                  onClick={() => void rebaseOperation(operationContext(), refMenu.ref.shorthand)}
+                >
+                  <ListRestart /> Rebase current branch onto this
+                </DropdownMenuItem>
+              </MenuHint>
               {refMenu.ref.kind === 'localBranch' && (
                 <>
                   <DropdownMenuItem
@@ -1304,16 +1332,18 @@ export function CommitGraph() {
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
           <CommitMenuLabel shortOid={menu.commit.shortOid} summary={menu.commit.summary} />
-          <DropdownMenuItem
-            disabled={checkoutDetachedBlocked(menu.commit.isHead, repo?.isDetached === true)}
-            onClick={() =>
-              void act(`Checkout ${menu.commit.shortOid}`, () =>
-                settled(() => ipc.checkoutDetached(path, menu.commit.oid)),
-              )
-            }
-          >
-            <Check /> Checkout commit (detached)
-          </DropdownMenuItem>
+          <MenuHint label="Leave the branch. HEAD points at this commit, and anything you commit next is not on a branch.">
+            <DropdownMenuItem
+              disabled={checkoutDetachedBlocked(menu.commit.isHead, repo?.isDetached === true)}
+              onClick={() =>
+                void act(`Checkout ${menu.commit.shortOid}`, () =>
+                  settled(() => ipc.checkoutDetached(path, menu.commit.oid)),
+                )
+              }
+            >
+              <Check /> Checkout commit (detached)
+            </DropdownMenuItem>
+          </MenuHint>
           <DropdownMenuItem
             disabled={!unpushedOids.has(menu.commit.oid)}
             onClick={() => {
@@ -1355,125 +1385,143 @@ export function CommitGraph() {
             </>
           )}
           {menuSelection ? (
+            <MenuHint label="Copy these commits onto the current branch, oldest first. The originals stay where they are.">
+              <DropdownMenuItem
+                disabled={cherryPickBlocked({
+                  oids: menuSelection,
+                  commits,
+                  contained,
+                  operationInProgress,
+                  trackedDirty,
+                })}
+                onClick={() =>
+                  openDialog('cherryPick', { oids: cherryPickOrder(menuSelection, commits) })
+                }
+              >
+                <ListRestart /> Cherry-pick {menuSelection.length} commits onto current branch…
+              </DropdownMenuItem>
+            </MenuHint>
+          ) : (
+            <MenuHint label="Copy this commit onto the current branch as a new commit. The original stays where it is.">
+              <DropdownMenuItem
+                disabled={cherryPickBlocked({
+                  oids: [menu.commit.oid],
+                  commits,
+                  contained,
+                  operationInProgress,
+                  trackedDirty,
+                })}
+                onClick={() => openDialog('cherryPick', menu.commit.oid)}
+              >
+                <ListRestart /> Cherry-pick onto current branch…
+              </DropdownMenuItem>
+            </MenuHint>
+          )}
+          <MenuHint label="Add a new commit that undoes this one. The commit has to already be in the current branch's history.">
             <DropdownMenuItem
-              disabled={cherryPickBlocked({
-                oids: menuSelection,
-                commits,
+              disabled={revertBlocked({
+                oid: menu.commit.oid,
                 contained,
                 operationInProgress,
                 trackedDirty,
               })}
               onClick={() =>
-                openDialog('cherryPick', { oids: cherryPickOrder(menuSelection, commits) })
+                void act(`Revert ${menu.commit.shortOid}`, () => ipc.revert(path, menu.commit.oid))
               }
             >
-              <ListRestart /> Cherry-pick {menuSelection.length} commits onto current branch…
+              <Undo2 /> Revert commit
             </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              disabled={cherryPickBlocked({
-                oids: [menu.commit.oid],
-                commits,
-                contained,
-                operationInProgress,
-                trackedDirty,
-              })}
-              onClick={() => openDialog('cherryPick', menu.commit.oid)}
-            >
-              <ListRestart /> Cherry-pick onto current branch…
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            disabled={revertBlocked({
-              oid: menu.commit.oid,
-              contained,
-              operationInProgress,
-              trackedDirty,
-            })}
-            onClick={() =>
-              void act(`Revert ${menu.commit.shortOid}`, () => ipc.revert(path, menu.commit.oid))
-            }
-          >
-            <Undo2 /> Revert commit
-          </DropdownMenuItem>
+          </MenuHint>
           {menuSelection && (
-            <DropdownMenuItem
-              disabled={squashBlocked}
-              onClick={() => {
-                if (!rewriteBase) return;
-                openDialog('interactiveRebase', {
-                  baseOid: rewriteBase,
-                  squashOids: selectedOids,
-                });
-              }}
-            >
-              <Combine /> Squash {menuSelection.length} commits
-            </DropdownMenuItem>
+            <MenuHint label="Fold these commits into one. They must be a contiguous unpushed stretch back from HEAD.">
+              <DropdownMenuItem
+                disabled={squashBlocked}
+                onClick={() => {
+                  if (!rewriteBase) return;
+                  openDialog('interactiveRebase', {
+                    baseOid: rewriteBase,
+                    squashOids: selectedOids,
+                  });
+                }}
+              >
+                <Combine /> Squash {menuSelection.length} commits
+              </DropdownMenuItem>
+            </MenuHint>
           )}
           {menuSelection && (
-            <DropdownMenuItem
-              destructive
-              disabled={dropBlocked}
-              onClick={() => {
-                if (!rewriteBase) return;
-                openDialog('interactiveRebase', {
-                  baseOid: rewriteBase,
-                  dropOids: selectedOids,
-                });
-              }}
-            >
-              <CircleMinus /> Drop {menuSelection.length} commits
-            </DropdownMenuItem>
+            <MenuHint label="Remove these commits from the branch. They must be a contiguous unpushed stretch back from HEAD.">
+              <DropdownMenuItem
+                destructive
+                disabled={dropBlocked}
+                onClick={() => {
+                  if (!rewriteBase) return;
+                  openDialog('interactiveRebase', {
+                    baseOid: rewriteBase,
+                    dropOids: selectedOids,
+                  });
+                }}
+              >
+                <CircleMinus /> Drop {menuSelection.length} commits
+              </DropdownMenuItem>
+            </MenuHint>
           )}
           {!menu.commit.isHead && (
-            <DropdownMenuItem
-              disabled={rebaseBaseOk !== true}
-              onClick={() => openDialog('interactiveRebase', menu.commit.oid)}
-            >
-              <ListOrdered /> Interactively rebase onto here…
-            </DropdownMenuItem>
+            <MenuHint label="Replay the commits after this one onto it, so you can reorder, squash, or drop them.">
+              <DropdownMenuItem
+                disabled={rebaseBaseOk !== true}
+                onClick={() => openDialog('interactiveRebase', menu.commit.oid)}
+              >
+                <ListOrdered /> Interactively rebase onto here…
+              </DropdownMenuItem>
+            </MenuHint>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            disabled={resetBlocked('soft', menu.commit.isHead, trackedDirty)}
-            onClick={() =>
-              void act(`Soft reset to ${menu.commit.shortOid}`, () =>
-                settled(() => ipc.reset(path, menu.commit.oid, 'soft')),
-              )
-            }
-          >
-            <RotateCcw /> Reset here (soft)
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={resetBlocked('mixed', menu.commit.isHead, trackedDirty)}
-            onClick={() =>
-              void act(`Mixed reset to ${menu.commit.shortOid}`, () =>
-                settled(() => ipc.reset(path, menu.commit.oid, 'mixed')),
-              )
-            }
-          >
-            <RotateCcw /> Reset here (mixed)
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            destructive
-            disabled={resetBlocked('hard', menu.commit.isHead, trackedDirty)}
-            onClick={() => {
-              void confirmDialog({
-                title: `Hard reset to ${menu.commit.shortOid}?`,
-                description:
-                  'HEAD, the index and your working tree will all move to this commit. Uncommitted work is discarded and cannot be recovered.',
-                confirmLabel: 'Hard reset',
-                destructive: true,
-              }).then((ok) => {
-                if (ok)
-                  void act(`Hard reset to ${menu.commit.shortOid}`, () =>
-                    settled(() => ipc.reset(path, menu.commit.oid, 'hard')),
-                  );
-              });
-            }}
-          >
-            <RotateCcw /> Reset here (hard)
-          </DropdownMenuItem>
+          <MenuHint label="Move the branch to this commit and keep every change staged.">
+            <DropdownMenuItem
+              disabled={resetBlocked('soft', menu.commit.isHead, trackedDirty)}
+              onClick={() =>
+                void act(`Soft reset to ${menu.commit.shortOid}`, () =>
+                  settled(() => ipc.reset(path, menu.commit.oid, 'soft')),
+                )
+              }
+            >
+              <RotateCcw /> Reset here (soft)
+            </DropdownMenuItem>
+          </MenuHint>
+          <MenuHint label="Move the branch to this commit and keep the changes in the working tree, unstaged.">
+            <DropdownMenuItem
+              disabled={resetBlocked('mixed', menu.commit.isHead, trackedDirty)}
+              onClick={() =>
+                void act(`Mixed reset to ${menu.commit.shortOid}`, () =>
+                  settled(() => ipc.reset(path, menu.commit.oid, 'mixed')),
+                )
+              }
+            >
+              <RotateCcw /> Reset here (mixed)
+            </DropdownMenuItem>
+          </MenuHint>
+          <MenuHint label="Move the branch, index, and working tree to this commit. Uncommitted work is discarded.">
+            <DropdownMenuItem
+              destructive
+              disabled={resetBlocked('hard', menu.commit.isHead, trackedDirty)}
+              onClick={() => {
+                void confirmDialog({
+                  title: `Hard reset to ${menu.commit.shortOid}?`,
+                  description:
+                    'HEAD, the index and your working tree will all move to this commit. Uncommitted work is discarded and cannot be recovered.',
+                  confirmLabel: 'Hard reset',
+                  destructive: true,
+                }).then((ok) => {
+                  if (ok)
+                    void act(`Hard reset to ${menu.commit.shortOid}`, () =>
+                      settled(() => ipc.reset(path, menu.commit.oid, 'hard')),
+                    );
+                });
+              }}
+            >
+              <RotateCcw /> Reset here (hard)
+            </DropdownMenuItem>
+          </MenuHint>
           <CopyCommitHashItem oid={menu.commit.oid} />
         </ContextMenu>
       )}

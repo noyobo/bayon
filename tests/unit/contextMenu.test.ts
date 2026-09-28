@@ -80,6 +80,14 @@ describe('Context menus share compact chrome', () => {
       graph.indexOf('Checkout commit (detached)'),
     );
     expect(graph.indexOf('Reset here (hard)')).toBeLessThan(graph.indexOf('<CopyCommitHashItem'));
+    expect(graph).toContain('side="right"');
+    expect(graph).toContain('Move the branch to this commit and keep every change staged.');
+    expect(graph).toContain(
+      'Copy this commit onto the current branch as a new commit. The original stays where it is.',
+    );
+    expect(graph).toContain(
+      'Join this into the current branch with a merge commit, even when a fast-forward is possible.',
+    );
   });
 
   it('welcome right-clicks use ContextMenu', () => {
