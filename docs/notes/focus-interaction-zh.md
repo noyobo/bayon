@@ -22,7 +22,7 @@
 - **方向键落到标题** 时聚焦那个标题。分组标题（Modified、Added、Deleted、Renamed）和文件夹名是控件：`tabIndex={-1}` 的按钮。Tab 不在每一个标题上停。`mousedown` 不聚焦它们，所以点击没有框。方向键光标落到某一个时，`focus({ preventScroll: true })` 把框从外壳挪到这个按钮上。这个标题不再同时留着行浅底。光标回到文件行时，焦点回到外壳，行继续用浅底。
 - **鼠标点击** 按钮、Checkbox、标签或列表时，元素会聚焦，但不画框。下一次按键才在仍持有焦点的那个元素上画框。
 
-Graph 行和普通文件行保持逻辑光标。它们是虚拟的，不是 Tab 停点，也不拿框。不要在这些列表上套 roving focus。
+Graph 行和普通文件行保持逻辑光标。它们是虚拟的，不是 Tab 停点，也不拿框。不要在这些列表上套 roving focus。左右在列之间的走法见 [列之间的方向键](./column-arrows-zh.md)。
 
 ## Roving focus
 

@@ -23,7 +23,8 @@
 1. **[编码规范](./Coding-Standards-zh.md)** — Fragment、无障碍、commit 格式
 2. **[焦点与划选](./notes/focus-interaction-zh.md)** — 键盘框、列表浅底、标题、文字划选
 3. **[列表样式](./notes/list-style-zh.md)** — Changes、commit 文件列表、提交图共用的内边距和圆角行浅底
-4. **[决策记录](./adr/)** — 难改的决定。[代码色跟着主题走](./adr/0028-code-color-follows-the-theme-zh.md)、[Standard 与 Preview 布局](./adr/0012-standard-and-preview-layouts.md)、[Preview 布局模式](./adr/0024-preview-layout-mode-zh.md)、[Changes / History 是唯一布局](./adr/0026-changes-history-is-the-only-layout-zh.md)、[Staged 是勾，不是分组](./adr/0027-staged-is-a-check-not-a-group-zh.md)、[Blame 是 file view](./adr/0003-blame-is-a-file-view.md)、[列表焦点框是键盘光标](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)、[File view 跟着列表光标走](./adr/0008-file-view-follows-the-list-cursor.md)、[大 Diff 直接画、按视口切行](./adr/0009-large-diffs-wait-for-show-diff.md)、[标识符 JetBrains / 句子 Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)
+4. **[列之间的方向键](./notes/column-arrows-zh.md)** — 左右在点名的列之间走，上下留在列表里
+5. **[决策记录](./adr/)** — 难改的决定。[代码色跟着主题走](./adr/0028-code-color-follows-the-theme-zh.md)、[Standard 与 Preview 布局](./adr/0012-standard-and-preview-layouts.md)、[Preview 布局模式](./adr/0024-preview-layout-mode-zh.md)、[Changes / History 是唯一布局](./adr/0026-changes-history-is-the-only-layout-zh.md)、[Staged 是勾，不是分组](./adr/0027-staged-is-a-check-not-a-group-zh.md)、[Blame 是 file view](./adr/0003-blame-is-a-file-view.md)、[列表焦点框是键盘光标](./adr/0007-list-focus-ring-is-the-keyboard-cursor.md)、[File view 跟着列表光标走](./adr/0008-file-view-follows-the-list-cursor.md)、[大 Diff 直接画、按视口切行](./adr/0009-large-diffs-wait-for-show-diff.md)、[标识符 JetBrains / 句子 Inter+ss02](./adr/0010-identifiers-jetbrains-prose-inter-ss02-zh.md)
 
 ### 调研
 
@@ -111,6 +112,7 @@ tests/                     单元 + E2E
 | [notes/branch-menu-keyboard-zh.md](./notes/branch-menu-keyboard-zh.md) | [notes/branch-menu-keyboard.md](./notes/branch-menu-keyboard.md) |
 | [notes/focus-interaction-zh.md](./notes/focus-interaction-zh.md) | [notes/focus-interaction.md](./notes/focus-interaction.md) |
 | [notes/list-style-zh.md](./notes/list-style-zh.md) | [notes/list-style.md](./notes/list-style.md) |
+| [notes/column-arrows-zh.md](./notes/column-arrows-zh.md) | [notes/column-arrows.md](./notes/column-arrows.md) |
 | [TESTING_STRATEGY-zh.md](../TESTING_STRATEGY-zh.md) | [TESTING_STRATEGY.md](../TESTING_STRATEGY.md) |
 | [根 README-zh.md](../README-zh.md) | [根 README.md](../README.md) |
 

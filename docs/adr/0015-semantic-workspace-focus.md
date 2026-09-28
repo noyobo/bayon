@@ -5,9 +5,9 @@
 Bayon uses native sequential focus between workspace controls and bounded focus ownership
 inside composites. It does not infer cross-panel destinations from screen geometry.
 
-- Tab and Shift+Tab follow DOM order.
-- Arrow keys operate only inside the composite that owns that axis.
-- Composite boundaries stop; they never hand focus to another panel.
+- Tab and Shift+Tab follow DOM order. Tab is not the way to the next column.
+- Up and down stay inside the list that owns them.
+- Left and right move to the named neighbor column when this list has no local use for that key. The neighbors are [Column arrows](../notes/column-arrows.md), not screen geometry.
 - Go to Panel provides explicit Graph, Inspector, File view, and Terminal destinations.
 - DOM focus is the source of truth. Zustand stores business state, never focus state.
 
@@ -18,7 +18,7 @@ The design system wraps its hooks so feature code does not depend directly on Ta
 
 Virtualized or selection-driven lists keep logical cursor movement in their feature because
 unmounted rows do not exist in the DOM. Graph, Working Copy files, and Commit Details files own
-their vertical arrows and stop at their boundaries.
+their vertical arrows. Horizontal neighbors are [Column arrows](../notes/column-arrows.md).
 
 Radix owns dialogs, menus, selects, and its other overlay primitives. cmdk owns palettes. Editor,
 Terminal, contenteditable, and other full keyboard owners are Tabster-uncontrolled regions.

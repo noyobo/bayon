@@ -22,7 +22,7 @@ One frame at a time. When focus moves, the previous frame leaves.
 - **Arrow keys onto a title** focus that title. Group headers (Modified, Added, Deleted, Renamed) and folder names are controls: `tabIndex={-1}` buttons. Tab does not stop on each of them. `mousedown` does not focus them, so a click leaves no frame. When the arrow cursor lands on one, `focus({ preventScroll: true })` moves the frame onto that button and off the shell. The title does not also keep the row wash. When the cursor returns to a file row, focus returns to the shell and the row keeps the wash.
 - **A pointer click** on a button, checkbox, tab, or list focuses it and draws no frame. The next key draws the frame on whatever still holds focus.
 
-Graph rows and ordinary file rows stay a logical cursor. They are virtual, so they are not tab stops and they do not take a frame. Do not put a roving-focus group on those lists.
+Graph rows and ordinary file rows stay a logical cursor. They are virtual, so they are not tab stops and they do not take a frame. Do not put a roving-focus group on those lists. Left and right between columns are [Column arrows](./column-arrows.md).
 
 ## Roving focus
 
