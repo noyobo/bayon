@@ -118,10 +118,13 @@ release-mac: prune-target ## Fat LTO + .app + DMG, then open the folder
 	$(MAKE) _tauri-build TAURI_ARGS='--bundles app,dmg'
 	open $(CARGO_TARGET)/release/bundle/dmg
 
+RELEASE_APP := $(CARGO_TARGET)/release/bundle/macos/Bayon.app
+
 .PHONY: install-mac
-install-mac: ## Install the local debug .app to /Applications
+install-mac: ## Install the release .app from release-mac to /Applications
+	@test -d $(RELEASE_APP) || { echo "missing $(RELEASE_APP); run make release-mac"; exit 1; }
 	rm -rf /Applications/Bayon.app
-	ditto $(CARGO_TARGET)/debug/bundle/macos/Bayon.app /Applications/Bayon.app
+	ditto $(RELEASE_APP) /Applications/Bayon.app
 	open -a /Applications/Bayon.app
 
 ##@ Miscellaneous

@@ -31,7 +31,7 @@
 | `cd apps/desktop/src-tauri && cargo test` | git 引擎集成测试（真临时仓库） |
 | `make build-app` | 本地 `.app`，`--debug`，复用 `make start` 的 `target/debug` |
 | `make release-mac` | 发版：fat LTO + `.app` + DMG（另一份 `target/release`，依赖没变也会慢） |
-| `make install-mac` | 把 debug `.app` 拷到 `/Applications` 并启动 |
+| `make install-mac` | 把 `make release-mac` 编出的 release `.app` 拷到 `/Applications` 并启动 |
 | `make prune-target` | 清 coverage 残留、旧 crate 名；incremental 超过 1GB 才删 |
 | `make clean-target` | 删掉 `src-tauri/target`（下次 Rust 全量重编） |
 

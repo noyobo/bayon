@@ -36,7 +36,7 @@
 | `cd apps/desktop/src-tauri && cargo test` | git engine integration tests (real temp repos) |
 | `make build-app` | local `.app` with `--debug`, reuses `make start`'s `target/debug` |
 | `make release-mac` | ship: fat LTO + `.app` + DMG (separate `target/release`; slow even if deps did not change) |
-| `make install-mac` | copy the debug `.app` into /Applications and launch |
+| `make install-mac` | copy the release `.app` from `make release-mac` into /Applications and launch |
 | `make prune-target` | drop coverage leftovers, old crate names; incremental only if over 1GB |
 | `make clean-target` | delete `src-tauri/target` (full Rust rebuild next time) |
 | `bun run website:build` / `bun run website:preview` | build / preview the static docs site (`make docs` for dev) |
