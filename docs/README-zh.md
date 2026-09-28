@@ -31,6 +31,7 @@
 1. **[GitHub Desktop Git 命令](./research/github-desktop-git-zh.md)** — dugite 场景 / argv 对照，供 Bayon 借鉴
 2. **[WebStorm Diff 交互对照](./research/webstorm-diff-zh.md)** — Diff Viewer vs Bayon 分阶段（导航 / overview / code lens）
 3. **[纯 Swift + 系统 git 成本](./research/swift-native-cost-zh.md)** — 仅 macOS 重写可行性 / 人月粗算（非 ADR）
+4. **[Rust git 库](./research/rust-git-libs-zh.md)** — 引擎的 `git2` / `gix` 选型笔记（非 ADR）
 
 ### React 19.x
 
@@ -108,6 +109,7 @@ tests/                     单元 + E2E
 | [research/github-desktop-git-zh.md](./research/github-desktop-git-zh.md) | [research/github-desktop-git.md](./research/github-desktop-git.md) |
 | [research/webstorm-diff-zh.md](./research/webstorm-diff-zh.md) | [research/webstorm-diff.md](./research/webstorm-diff.md) |
 | [research/swift-native-cost-zh.md](./research/swift-native-cost-zh.md) | [research/swift-native-cost.md](./research/swift-native-cost.md) |
+| [research/rust-git-libs-zh.md](./research/rust-git-libs-zh.md) | [research/rust-git-libs.md](./research/rust-git-libs.md) |
 | [notes/file-dock-interaction-zh.md](./notes/file-dock-interaction-zh.md) | [notes/file-dock-interaction.md](./notes/file-dock-interaction.md) |
 | [notes/branch-menu-keyboard-zh.md](./notes/branch-menu-keyboard-zh.md) | [notes/branch-menu-keyboard.md](./notes/branch-menu-keyboard.md) |
 | [notes/focus-interaction-zh.md](./notes/focus-interaction-zh.md) | [notes/focus-interaction.md](./notes/focus-interaction.md) |

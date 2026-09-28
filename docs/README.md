@@ -31,6 +31,7 @@
 1. **[GitHub Desktop git commands](./research/github-desktop-git.md)** — dugite argv / scenario map for borrowing into Bayon
 2. **[WebStorm Diff interaction map](./research/webstorm-diff.md)** — Diff Viewer vs Bayon phases (nav / overview / code lens)
 3. **[Native Swift + system git cost](./research/swift-native-cost.md)** — macOS-only rewrite feasibility / person-month estimate (not an ADR)
+4. **[Rust git libraries](./research/rust-git-libs.md)** — `git2` vs `gix` selection notes for the engine (not an ADR)
 
 ### ⚛️ React 19.x
 
@@ -105,6 +106,7 @@ New git operation: follow **frontend** + **engine** (Rust `core/` → thin comma
 | [research/github-desktop-git.md](./research/github-desktop-git.md) | Research | Developers / AI | Medium |
 | [research/webstorm-diff.md](./research/webstorm-diff.md) | Research | Developers / AI | Medium |
 | [research/swift-native-cost.md](./research/swift-native-cost.md) | Research | Developers / AI | Medium |
+| [research/rust-git-libs.md](./research/rust-git-libs.md) | Research | Developers / AI | Medium (when choosing a git backend) |
 | [notes/file-dock-interaction.md](./notes/file-dock-interaction.md) | Reference | Developers / AI | Medium |
 | [notes/branch-menu-keyboard.md](./notes/branch-menu-keyboard.md) | Note | Developers / AI | Medium |
 | [notes/focus-interaction.md](./notes/focus-interaction.md) | Reference | Developers / AI | ⭐⭐ High (when touching focus or selection) |
