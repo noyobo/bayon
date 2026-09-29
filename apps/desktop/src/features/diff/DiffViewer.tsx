@@ -19,6 +19,7 @@ import type { DiffExpand } from './diffPaint';
 import { CHROME_BG, DiffGutter, eofRule, HEADER_H, LINE_H, rowStyle } from './diffRow';
 import {
   CodeLine,
+  type EmbedFileSides,
   gutter,
   gutterBg,
   inlineGutterEdge,
@@ -426,6 +427,7 @@ export function DiffViewer({
   flashChangeIndex = null,
   closeBottom = false,
   onOpenBinary,
+  embedSides = null,
 }: {
   diff: FileDiff;
   scrollRef?: React.RefObject<HTMLDivElement>;
@@ -443,6 +445,8 @@ export function DiffViewer({
   closeBottom?: boolean;
   /** Working-copy binary only. History would open the current file, not that blob. */
   onOpenBinary?: () => void;
+  /** Full-file lines so a hunk inside script or style keeps the opener's language. */
+  embedSides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null;
 }) {
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
@@ -453,8 +457,7 @@ export function DiffViewer({
     let cancelled = false;
     const run = () => {
       if (cancelled) return;
-      prepareCommentStates(diff, language);
-      setCommentEpoch((n) => n + 1);
+      if (prepareCommentStates(diff, language, embedSides)) setCommentEpoch((n) => n + 1);
     };
     if (typeof requestIdleCallback === 'function') {
       const id = requestIdleCallback(run);
@@ -468,7 +471,7 @@ export function DiffViewer({
       cancelled = true;
       clearTimeout(id);
     };
-  }, [diff, language]);
+  }, [diff, language, embedSides]);
   const split = diffView === 'split';
   const wrap = wrapLines && !wrapUnavailable(diff);
   const chrome: ExpandChrome = expand ? { gaps: expand.gaps, eof: expand.eof } : null;

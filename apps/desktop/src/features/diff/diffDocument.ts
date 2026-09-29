@@ -64,6 +64,8 @@ export interface DiffDocument {
   expand: (hunkIndex: number, kind: ExpansionKind) => void;
   expandable: boolean;
   lineCount: number | null;
+  /** New-side file text for the painted diff. Null until it loads. */
+  lines: string[] | null;
   mixed: boolean;
   sides: { unstaged: DiffDocumentSide; staged: DiffDocumentSide } | null;
 }
@@ -444,6 +446,7 @@ export function useDiffDocument({
     expand,
     expandable,
     lineCount: primaryExp.lineCount,
+    lines: primaryExp.lines,
     mixed,
     sides,
   };

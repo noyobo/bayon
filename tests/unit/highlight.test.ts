@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { DiffLine } from '@bayon/core';
 import {
   displayLineContent,
   embeddedDiffLanguages,
   embeddedLanguages,
+  highlightLine,
   highlightLineState,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
@@ -144,6 +147,18 @@ describe('highlightLineState', () => {
     expect(languageOf('Cargo.toml')).toBe('ini');
     expect(supportsBlockComments('astro')).toBe(true);
     expect(highlightLineState('<Header title="x" />', 'astro').html).toContain('hljs-tag');
+    const syntax = readFileSync(
+      join(import.meta.dir, '../../packages/design-system/src/tokens/syntax.css'),
+      'utf8',
+    );
+    expect(syntax).toContain('.hljs-tag');
+    expect(syntax).toContain('.hljs-name');
+    const mustache = highlightLine('    {{ label }} ({{ n + 1 }})', 'xml');
+    expect(mustache).toContain('hljs-number');
+    expect(text(mustache)).toContain('{{ label }} ({{ n + 1 }})');
+    const directive = highlightLine('    @click="step()"', 'xml');
+    expect(directive).toContain('hljs-title');
+    expect(highlightLine('const n: number = 1', 'typescript')).toContain('hljs-keyword');
 
     expect(
       embeddedLanguages(
@@ -250,6 +265,127 @@ describe('highlightLineState', () => {
     );
     expect([...beforeFence!.keys()].map((line) => line.content)).toEqual(["import a from 'a';"]);
     expect(embeddedDiffLanguages([hunk(top)], 'css')).toBeNull();
+  });
+
+  const ctx = (oldLineNo: number, newLineNo: number, content: string): DiffLine => ({
+    kind: 'context',
+    oldLineNo,
+    newLineNo,
+    content,
+  });
+  const add = (newLineNo: number, content: string): DiffLine => ({
+    kind: 'addition',
+    oldLineNo: null,
+    newLineNo,
+    content,
+  });
+  const del = (oldLineNo: number, content: string): DiffLine => ({
+    kind: 'deletion',
+    oldLineNo,
+    newLineNo: null,
+    content,
+  });
+  const hunk = (lines: DiffLine[]) => {
+    const oldNos = lines.flatMap((line) => (line.oldLineNo == null ? [] : [line.oldLineNo]));
+    const newNos = lines.flatMap((line) => (line.newLineNo == null ? [] : [line.newLineNo]));
+    return {
+      header: '',
+      oldStart: oldNos[0] ?? 0,
+      oldLines: oldNos.length,
+      newStart: newNos[0] ?? 0,
+      newLines: newNos.length,
+      lines,
+    };
+  };
+
+  const vueFile = [
+    '<template>',
+    '  <button>{{ n }}</button>',
+    '</template>',
+    '<script lang="ts">',
+    'const n: number = 1',
+    'const label: string = "ok"',
+    '</script>',
+    '<style lang="scss">',
+    '$accent: #fff;',
+    '</style>',
+  ];
+
+  it('keeps lang from the file when the hunk has no tags', () => {
+    expect(
+      embeddedLanguages(['<script lang="tsx">', 'const n: number = 1', '</script>'], 'xml'),
+    ).toEqual(['xml', 'typescript', 'xml']);
+    const inside = embeddedDiffLanguages(
+      [hunk([ctx(5, 5, 'const n: number = 1'), add(6, 'const label: string = "ok"')])],
+      'xml',
+      { newLines: vueFile },
+    );
+    expect([...inside!.values()]).toEqual(['typescript', 'typescript']);
+
+    const closer = embeddedDiffLanguages(
+      [hunk([ctx(5, 5, 'const n: number = 1'), ctx(7, 7, '</script>')])],
+      'xml',
+      { newLines: vueFile },
+    );
+    expect(closer!.get(closer!.keys().next().value!)).toBe('typescript');
+
+    const style = embeddedDiffLanguages(
+      [hunk([ctx(9, 9, '$accent: #fff;'), ctx(10, 10, '</style>')])],
+      'xml',
+      { newLines: vueFile },
+    );
+    expect(style!.get(style!.keys().next().value!)).toBe('scss');
+
+    const later = embeddedDiffLanguages(
+      [
+        hunk([ctx(4, 4, '<script lang="ts">'), add(5, 'const n: number = 1')]),
+        hunk([ctx(6, 6, 'const label: string = "ok"')]),
+      ],
+      'xml',
+      { newLines: vueFile },
+    );
+    expect([...later!.values()]).toEqual(['typescript', 'typescript']);
+  });
+
+  it('colours a deleted script line from the old file', () => {
+    const removed = embeddedDiffLanguages([hunk([del(5, 'const n: number = 1')])], 'xml', {
+      oldLines: vueFile,
+    });
+    expect([...removed!.values()]).toEqual(['typescript']);
+  });
+
+  it('does not treat a script closer inside a string as the end of the block', () => {
+    const marked = embeddedDiffLanguages(
+      [
+        hunk([
+          ctx(12, 12, "const html = '<div>'"),
+          ctx(13, 13, "const end = '</script>'"),
+          ctx(14, 14, 'const after = 1'),
+        ]),
+      ],
+      'xml',
+    );
+    expect(marked!.size).toBe(0);
+  });
+
+  it('carries an open script into the next hunk only when the hunks touch', () => {
+    const touch = embeddedDiffLanguages(
+      [
+        hunk([ctx(4, 4, '<script lang="ts">'), ctx(5, 5, 'const n: number = 1')]),
+        hunk([ctx(6, 6, 'const label: string = "ok"')]),
+      ],
+      'xml',
+    );
+    expect([...touch!.values()]).toEqual(['typescript', 'typescript']);
+
+    const gap = embeddedDiffLanguages(
+      [
+        hunk([ctx(4, 4, '<script lang="ts">'), add(5, 'const n: number = 1')]),
+        hunk([ctx(30, 30, 'const label: string = "ok"')]),
+      ],
+      'xml',
+    );
+    expect([...gap!.values()]).toEqual(['typescript']);
   });
 
   it('ignores the continuation flag for languages without block comments', () => {

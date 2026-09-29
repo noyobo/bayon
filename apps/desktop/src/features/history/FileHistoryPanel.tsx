@@ -44,7 +44,7 @@ import { useDiffDocument } from '@/features/diff/diffDocument';
 import { assembleCommitPaint } from '@/features/diff/diffPaint';
 import { useDiffFind } from '@/features/diff/diffSearch';
 import { diffSelectionText } from '@/features/diff/diffSelection';
-import { wrapUnavailable } from '@/features/diff/diffShared';
+import { commitEmbedSides, wrapUnavailable } from '@/features/diff/diffShared';
 import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from '@/features/diff/flatDiff';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
@@ -115,7 +115,15 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
     ignoreWhitespace,
     enabled: !!file && !!selected,
   });
-  const { shown, expand, expandable, lineCount, loading: diffLoading, error: diffError } = doc;
+  const {
+    shown,
+    expand,
+    expandable,
+    lineCount,
+    lines,
+    loading: diffLoading,
+    error: diffError,
+  } = doc;
   const paintSession = assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
   const paint = paintSession?.diff ?? null;
   const paintExpand = paintSession?.expand ?? null;
@@ -447,6 +455,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
               ) : paint ? (
                 <DiffViewer
                   diff={paint}
+                  embedSides={commitEmbedSides(lines)}
                   scrollRef={scrollRef}
                   search={search}
                   expand={paintExpand}

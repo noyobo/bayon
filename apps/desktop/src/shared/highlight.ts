@@ -132,8 +132,10 @@ function grammarOf(language: string): string {
 const FENCE = '---';
 const SCRIPT_OPEN = /^\s*<script\b([^>]*)>/i;
 const SCRIPT_CLOSE = /<\/script\s*>/i;
+const SCRIPT_CLOSE_LINE = /^\s*<\/script\s*>/i;
 const STYLE_OPEN = /^\s*<style\b([^>]*)>/i;
 const STYLE_CLOSE = /<\/style\s*>/i;
+const STYLE_CLOSE_LINE = /^\s*<\/style\s*>/i;
 const LANG_ATTR = /\blang\s*=\s*["']?([\w-]+)/i;
 
 interface Region {
@@ -144,7 +146,7 @@ interface Region {
 function scriptLanguage(attrs: string, language: string): string {
   if (language === 'astro') return 'typescript';
   const lang = LANG_ATTR.exec(attrs)?.[1]?.toLowerCase();
-  return lang === 'ts' || lang === 'typescript' ? 'typescript' : 'javascript';
+  return lang === 'ts' || lang === 'tsx' || lang === 'typescript' ? 'typescript' : 'javascript';
 }
 
 function styleLanguage(attrs: string): string {
@@ -155,18 +157,18 @@ function styleLanguage(attrs: string): string {
 function openedRegion(content: string, language: string): Region | null {
   const script = SCRIPT_OPEN.exec(content);
   if (script && !SCRIPT_CLOSE.test(content)) {
-    return { language: scriptLanguage(script[1], language), close: SCRIPT_CLOSE };
+    return { language: scriptLanguage(script[1], language), close: SCRIPT_CLOSE_LINE };
   }
   const style = STYLE_OPEN.exec(content);
   if (style && !STYLE_CLOSE.test(content)) {
-    return { language: styleLanguage(style[1]), close: STYLE_CLOSE };
+    return { language: styleLanguage(style[1]), close: STYLE_CLOSE_LINE };
   }
   return null;
 }
 
 function closedRegionLanguage(content: string, language: string): string | null {
-  if (SCRIPT_CLOSE.test(content)) return scriptLanguage('', language);
-  if (STYLE_CLOSE.test(content)) return 'css';
+  if (SCRIPT_CLOSE_LINE.test(content)) return scriptLanguage('', language);
+  if (STYLE_CLOSE_LINE.test(content)) return 'css';
   return null;
 }
 
@@ -248,17 +250,85 @@ export function embeddedLanguages(lines: string[], language: string | null): str
   return result;
 }
 
+/** Full-file lines for one side. Line numbers in the diff are 1-based indexes into these. */
+export interface EmbedFileSides {
+  oldLines?: readonly string[] | null;
+  newLines?: readonly string[] | null;
+}
+
+function hunkAbuts(prev: DiffHunk, next: DiffHunk, side: 'old' | 'new'): boolean {
+  if (side === 'old') {
+    if (prev.oldLines === 0 || next.oldLines === 0) return false;
+    return next.oldStart === prev.oldStart + prev.oldLines;
+  }
+  if (prev.newLines === 0 || next.newLines === 0) return false;
+  return next.newStart === prev.newStart + prev.newLines;
+}
+
+function langAt(langs: readonly string[] | null, lineNo: number | null): string | undefined {
+  if (!langs || lineNo == null || lineNo < 1 || lineNo > langs.length) return undefined;
+  return langs[lineNo - 1];
+}
+
+function opinionFor(
+  line: DiffLine,
+  oldLangs: readonly string[] | null,
+  newLangs: readonly string[] | null,
+): string | undefined {
+  if (line.kind === 'deletion') return langAt(oldLangs, line.oldLineNo);
+  if (line.kind === 'addition') return langAt(newLangs, line.newLineNo);
+  return langAt(newLangs, line.newLineNo) ?? langAt(oldLangs, line.oldLineNo);
+}
+
+function applyFileLanguages(
+  hunks: DiffHunk[],
+  language: string,
+  sides: EmbedFileSides | readonly (EmbedFileSides | null)[] | null | undefined,
+  marked: Map<DiffLine, string>,
+): void {
+  if (!sides) return;
+  const tables = new Map<readonly string[], readonly string[] | null>();
+  const table = (lines: readonly string[] | null | undefined) => {
+    if (!lines) return null;
+    const cached = tables.get(lines);
+    if (cached !== undefined) return cached;
+    const value =
+      lines.length > COMMENT_STATE_LINE_CAP ? null : embeddedLanguages(lines as string[], language);
+    tables.set(lines, value);
+    return value;
+  };
+  hunks.forEach((hunk, index) => {
+    const side = Array.isArray(sides) ? sides[index] : sides;
+    if (!side) return;
+    const oldLangs = table(side.oldLines);
+    const newLangs = table(side.newLines);
+    if (!oldLangs && !newLangs) return;
+    for (const line of hunk.lines) {
+      const opinion = opinionFor(line, oldLangs, newLangs);
+      if (opinion === undefined) continue;
+      if (opinion === language) marked.delete(line);
+      else marked.set(line, opinion);
+    }
+  });
+}
+
 /** Lines inside a diff hunk whose grammar differs from the file. Null when nothing embeds. */
 export function embeddedDiffLanguages(
   hunks: DiffHunk[],
   language: string | null,
+  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
 ): Map<DiffLine, string> | null {
   if (!hasEmbeddedLanguages(language)) return null;
   const marked = new Map<DiffLine, string>();
   const mark = (line: DiffLine, lang: string) => marked.set(line, lang);
+  let oldWalk = newEmbedWalk<DiffLine>();
+  let newWalk = newEmbedWalk<DiffLine>();
+  let prev: DiffHunk | null = null;
   for (const hunk of hunks) {
-    const oldWalk = newEmbedWalk<DiffLine>();
-    const newWalk = newEmbedWalk<DiffLine>();
+    if (prev) {
+      if (!hunkAbuts(prev, hunk, 'old')) oldWalk = newEmbedWalk();
+      if (!hunkAbuts(prev, hunk, 'new')) newWalk = newEmbedWalk();
+    }
     for (const line of hunk.lines) {
       if (line.kind !== 'addition') {
         embedStep(oldWalk, line.oldLineNo, line.content, line, language, mark);
@@ -267,7 +337,9 @@ export function embeddedDiffLanguages(
         embedStep(newWalk, line.newLineNo, line.content, line, language, mark);
       }
     }
+    prev = hunk;
   }
+  applyFileLanguages(hunks, language, sides, marked);
   return marked;
 }
 
@@ -420,8 +492,56 @@ export function highlightLineState(
   return result;
 }
 
+const MARKUP_EXPR = /\{\{([\s\S]*?)\}\}|((?:v-[\w:.-]*|[:@][\w:.-]*)\s*=\s*)(["'])([\s\S]*?)\3/g;
+
+/**
+ * Markup line with Vue-style expressions painted as JavaScript.
+ * `{{ }}` and the values of `v-` / `:` / `@` attributes. Other languages stay one grammar.
+ */
+export function highlightMarkupLine(
+  code: string,
+  language: string | null,
+  startsInComment = false,
+): string {
+  if (!language || grammarOf(language) !== 'xml' || (!code.includes('{') && !code.includes('='))) {
+    return highlightLineState(code, language, startsInComment).html;
+  }
+  MARKUP_EXPR.lastIndex = 0;
+  if (!MARKUP_EXPR.test(code)) return highlightLineState(code, language, startsInComment).html;
+  MARKUP_EXPR.lastIndex = 0;
+  let html = '';
+  let last = 0;
+  let comment = startsInComment;
+  for (const match of code.matchAll(MARKUP_EXPR)) {
+    const index = match.index ?? 0;
+    const before = code.slice(last, index);
+    if (before) {
+      const part = highlightLineState(before, language, comment);
+      html += part.html;
+      comment = part.endsInComment;
+    }
+    if (match[1] != null) {
+      const expr = highlightLineState(match[1], 'javascript').html;
+      html += `${escapeHtml('{{')}${expr}${escapeHtml('}}')}`;
+    } else {
+      const prefix = `${match[2] ?? ''}${match[3] ?? ''}`;
+      const expr = match[4] ?? '';
+      const quote = match[3] ?? '';
+      const pre = highlightLineState(prefix, language, comment);
+      html += pre.html;
+      comment = pre.endsInComment;
+      html += highlightLineState(expr, 'javascript').html;
+      html += highlightLineState(quote, language).html;
+    }
+    last = index + match[0].length;
+  }
+  const rest = code.slice(last);
+  if (rest) html += highlightLineState(rest, language, comment).html;
+  return html;
+}
+
 export function highlightLine(code: string, language: string | null): string {
-  return highlightLineState(code, language).html;
+  return highlightMarkupLine(code, language);
 }
 
 export const COMMENT_STATE_LINE_CAP = 8000;

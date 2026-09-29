@@ -51,7 +51,12 @@ import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
 import { useDiffFind } from './diffSearch';
 import { diffSelectionText } from './diffSelection';
-import { fileStepHints, wrapUnavailable } from './diffShared';
+import {
+  commitEmbedSides,
+  fileStepHints,
+  workingCopyEmbedSides,
+  wrapUnavailable,
+} from './diffShared';
 import {
   applyOriginalHunkIndex,
   buildFlatDiff,
@@ -118,6 +123,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     expand,
     expandable,
     lineCount,
+    lines,
     sides,
     loading,
     error: loadError,
@@ -529,6 +535,15 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           ) : paint ? (
             <DiffViewer
               diff={paint}
+              embedSides={
+                isWorkingCopy
+                  ? workingCopyEmbedSides(
+                      paintOrigin,
+                      sides?.unstaged.lines ?? null,
+                      sides?.staged.lines ?? null,
+                    )
+                  : commitEmbedSides(lines)
+              }
               scrollRef={scrollRef}
               search={search}
               expand={paintExpand}

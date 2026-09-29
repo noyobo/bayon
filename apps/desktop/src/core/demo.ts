@@ -640,6 +640,7 @@ const DEMO_LIGHT_STATUS_SEED: FileStatus[] = [
 /** Only extension / basename samples — open this repo to judge highlight, not bayon WIP. */
 const DEMO_SYNTAX_STATUS_SEED: FileStatus[] = [
   { path: 'styles/theme.less', origPath: null, staged: null, unstaged: 'modified' },
+  { path: 'src/components/Counter.vue', origPath: null, staged: null, unstaged: 'modified' },
   { path: 'styles/button.scss', origPath: null, staged: null, unstaged: 'modified' },
   { path: 'Dockerfile', origPath: null, staged: null, unstaged: 'untracked' },
   { path: 'Makefile', origPath: null, staged: null, unstaged: 'untracked' },
@@ -1140,6 +1141,43 @@ export const DEMO_NESTED_RENAME_OLD_PATH = 'packages/design-system/src/component
 export const DEMO_ARCHITECTURE_PATH = 'docs/Architecture.md';
 /** Paths under `syntax-lab` — highlight smoke only. */
 export const DEMO_LESS_PATH = 'styles/theme.less';
+export const DEMO_VUE_PATH = 'src/components/Counter.vue';
+/** New-side Vue SFC. Diff hunks sit inside template, script, and style, not on the tags. */
+export const DEMO_VUE_TEXT = [
+  '<template>',
+  '  <section class="counter">',
+  '    <button',
+  '      type="button"',
+  '      v-if="n > 0"',
+  '      :class="{ primary: on }"',
+  '      @click="step()"',
+  '    >',
+  '      {{ label }} ({{ n + 1 }})',
+  '    </button>',
+  '  </section>',
+  '</template>',
+  '<script lang="ts">',
+  "import { computed, ref } from 'vue'",
+  'const n = ref<number>(1)',
+  'const on = ref(true)',
+  "const label = computed(() => (on.value ? 'On' : 'Off'))",
+  'function step(): void {',
+  '  n.value += 1',
+  '}',
+  'const snippet = "</script>"',
+  '</script>',
+  '<style lang="scss">',
+  '$accent: #c45c26;',
+  '.counter {',
+  '  color: $accent;',
+  '  button {',
+  '    font-weight: 600;',
+  '    &:hover { color: darken($accent, 8%); }',
+  '  }',
+  '}',
+  '</style>',
+  '',
+].join('\n');
 export const DEMO_SCSS_PATH = 'styles/button.scss';
 export const DEMO_DOCKERFILE_PATH = 'Dockerfile';
 export const DEMO_MAKEFILE_PATH = 'Makefile';
@@ -3124,6 +3162,42 @@ export function demoFileDiffFor(
           ['+', '- History: graph on demand'],
         ]);
   }
+  if (path === DEMO_VUE_PATH) {
+    if (staged) return { ...demoStatusDiff(path, 'modified', []), hunks: [] };
+    const hunks = [
+      packHunk(5, 5, [
+        [' ', '      v-if="n > 0"'],
+        [' ', '      :class="{ primary: on }"'],
+        ['-', '      @click="bump()"'],
+        ['+', '      @click="step()"'],
+        [' ', '    >'],
+        ['-', '      {{ label }}'],
+        ['+', '      {{ label }} ({{ n + 1 }})'],
+      ]),
+      packHunk(15, 15, [
+        [' ', 'const n = ref<number>(1)'],
+        ['-', 'const on = ref(false)'],
+        ['+', 'const on = ref(true)'],
+        [' ', "const label = computed(() => (on.value ? 'On' : 'Off'))"],
+        [' ', 'function step(): void {'],
+        [' ', '  n.value += 1'],
+        [' ', '}'],
+        [' ', 'const snippet = "</script>"'],
+      ]),
+      packHunk(24, 24, [
+        [' ', '$accent: #c45c26;'],
+        [' ', '.counter {'],
+        ['-', '  color: #fff;'],
+        ['+', '  color: $accent;'],
+        [' ', '  button {'],
+        ['-', '    font-weight: 400;'],
+        ['+', '    font-weight: 600;'],
+        [' ', '    &:hover { color: darken($accent, 8%); }'],
+      ]),
+    ];
+    const { additions, deletions } = hunkLineCounts(hunks);
+    return { ...demoStatusDiff(path, 'modified', []), hunks, additions, deletions };
+  }
   if (path === DEMO_LESS_PATH) {
     return staged
       ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
@@ -3262,6 +3336,7 @@ export function demoFileText(
   world: DemoWorld = demoWorld(demoRepo.path),
 ): string | null {
   if (path === DEMO_LARGE_DELETE_PATH) return null;
+  if (path === DEMO_VUE_PATH) return DEMO_VUE_TEXT;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   if (path === DEMO_SHORT_PATH) {
     const row = world.files.find((f) => f.path === path);

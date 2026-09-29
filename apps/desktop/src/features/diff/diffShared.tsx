@@ -8,11 +8,15 @@ import { cn, Kbd } from '@bayon/design-system';
 import {
   COMMENT_STATE_LINE_CAP,
   displayLineContent,
+  type EmbedFileSides,
   embeddedDiffLanguages,
   highlightLineState,
+  highlightMarkupLine,
   MAX_HIGHLIGHT_LENGTH,
   supportsBlockComments,
 } from '@/shared/highlight';
+
+export type { EmbedFileSides };
 
 const WRAP_LINE_LIMIT = 3000;
 
@@ -52,25 +56,80 @@ export function wrapUnavailable(diff: FileDiff): boolean {
 
 const commentStates = new WeakMap<DiffLine, boolean>();
 const lineLanguages = new WeakMap<DiffLine, string>();
-const preparedDiffs = new WeakMap<FileDiff, string | null>();
+const preparedDiffs = new WeakMap<FileDiff, string>();
 
 export const lineLanguage = (line: DiffLine, language: string | null): string | null =>
   lineLanguages.get(line) ?? language;
 
-export function prepareCommentStates(diff: FileDiff, language: string | null): void {
-  if (preparedDiffs.get(diff) === language) return;
-  preparedDiffs.set(diff, language);
+function stampSide(side: EmbedFileSides | null): string {
+  if (!side) return '-';
+  const oldLines = side.oldLines;
+  const newLines = side.newLines;
+  return [
+    oldLines?.length ?? '-',
+    newLines?.length ?? '-',
+    oldLines?.[0] ?? '',
+    oldLines?.[oldLines.length - 1] ?? '',
+    newLines?.[0] ?? '',
+    newLines?.[newLines.length - 1] ?? '',
+  ].join(':');
+}
+
+function embedStamp(
+  language: string | null,
+  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+): string {
+  const body = !sides
+    ? ''
+    : Array.isArray(sides)
+      ? sides.map((side) => stampSide(side)).join('|')
+      : stampSide(sides);
+  return `${language ?? ''}\0${body}`;
+}
+
+/** New-side file text for a commit diff. Null until the text has loaded. */
+export function commitEmbedSides(lines: readonly string[] | null): EmbedFileSides | null {
+  if (!lines) return null;
+  return { newLines: lines };
+}
+
+/**
+ * Working-copy sides. Unstaged old text is the index; staged old text is HEAD,
+ * which this does not have. Mixed hunks get one pair each.
+ */
+export function workingCopyEmbedSides(
+  origin: ReadonlyArray<{ staged: boolean }> | null,
+  unstagedLines: readonly string[] | null,
+  stagedLines: readonly string[] | null,
+): EmbedFileSides | EmbedFileSides[] | null {
+  if (!unstagedLines && !stagedLines) return null;
+  if (!origin) return { oldLines: stagedLines, newLines: unstagedLines ?? stagedLines };
+  return origin.map((item) =>
+    item.staged
+      ? { oldLines: null, newLines: stagedLines }
+      : { oldLines: stagedLines, newLines: unstagedLines },
+  );
+}
+
+export function prepareCommentStates(
+  diff: FileDiff,
+  language: string | null,
+  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+): boolean {
+  const stamp = embedStamp(language, sides);
+  if (preparedDiffs.get(diff) === stamp) return false;
+  preparedDiffs.set(diff, stamp);
   let total = 0;
   for (const hunk of diff.hunks) total += hunk.lines.length;
-  if (total > COMMENT_STATE_LINE_CAP) return;
+  if (total > COMMENT_STATE_LINE_CAP) return true;
   for (const hunk of diff.hunks) {
     for (const line of hunk.lines) lineLanguages.delete(line);
   }
-  const overrides = embeddedDiffLanguages(diff.hunks, language);
+  const overrides = embeddedDiffLanguages(diff.hunks, language, sides);
   if (overrides) {
     for (const [line, lang] of overrides) lineLanguages.set(line, lang);
   }
-  if (!supportsBlockComments(language) && !overrides) return;
+  if (!supportsBlockComments(language) && !overrides) return true;
   for (const hunk of diff.hunks) {
     let oldState = false;
     let newState = false;
@@ -100,6 +159,7 @@ export function prepareCommentStates(diff: FileDiff, language: string | null): v
       }
     }
   }
+  return true;
 }
 
 export const startsInComment = (line: DiffLine): boolean => commentStates.get(line) ?? false;
@@ -132,8 +192,12 @@ export function highlightedLineHtml({
   paint?: string;
 }): string {
   const source = paint ?? text;
+  const wholeMarkup =
+    (language === 'xml' || language === 'astro') &&
+    (source.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(source));
   if (
     useWordDiff &&
+    !wholeMarkup &&
     other != null &&
     other !== text &&
     text.length <= MAX_HIGHLIGHT_LENGTH &&
@@ -148,7 +212,7 @@ export function highlightedLineHtml({
     }
     return segmentsToHtml(segs, language, wordMarkClass[side], inComment);
   }
-  return highlightLineState(source, language, inComment).html;
+  return highlightMarkupLine(source, language, inComment);
 }
 
 export function segmentsToHtml(
@@ -161,9 +225,10 @@ export function segmentsToHtml(
   return segments
     .map((seg) => {
       const highlighted = highlightLineState(seg.text, language, state);
+      const html = highlightMarkupLine(seg.text, language, state);
       state = highlighted.endsInComment;
-      if (seg.kind === 'equal') return highlighted.html;
-      return `<span class="${changedClass}">${highlighted.html}</span>`;
+      if (seg.kind === 'equal') return html;
+      return `<span class="${changedClass}">${html}</span>`;
     })
     .join('');
 }

@@ -8,7 +8,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Embedded languages in Astro, Svelte, Vue, and HTML.** An `.astro` file highlights its template as markup and the lines between `---` fences as TypeScript. `<script>` and `<style>` blocks in Astro, Svelte, Vue, and HTML use TypeScript or JavaScript (following `lang="ts"`) and CSS, SCSS, or Less. Blame uses the same split. `.svelte` and `.toml` map onto grammars already registered.
+- **Embedded languages in Astro, Svelte, Vue, and HTML.** An `.astro` file highlights its template as markup and the lines between `---` fences as TypeScript. `<script>` and `<style>` blocks in Astro, Svelte, Vue, and HTML use TypeScript or JavaScript (following `lang="ts"` or `lang="tsx"`) and CSS, SCSS, or Less. In a Vue template, `{{ }}` and the values of `v-` / `:` / `@` attributes highlight as JavaScript. A diff hunk uses the loaded file text, so a change inside a script keeps that language even when the tags are outside the hunk. A `</script>` inside a string does not end the block. Blame uses the same split. Tag names such as `template` and `style` use the type color. `.svelte` and `.toml` map onto grammars already registered.
 
 - **N and P in file history.** The history diff jumps to the next and previous change with the same keys as the diff view, and shows the same arrows and change count in its header. The jump stops at the first and last change.
 

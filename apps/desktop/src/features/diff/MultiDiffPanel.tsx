@@ -22,7 +22,7 @@ import { DiffLoadError, DiffLoading } from './DiffViewChrome';
 import { DiffViewer } from './DiffViewer';
 import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint } from './diffPaint';
-import { fileStepHints, wrapUnavailable } from './diffShared';
+import { commitEmbedSides, fileStepHints, wrapUnavailable } from './diffShared';
 import {
   stackedEndPad,
   stackedGap,
@@ -110,6 +110,7 @@ function StackedFile({
         <div ref={scrollRef} className="isolate max-h-[min(70vh,28rem)] overflow-auto">
           <DiffViewer
             diff={paint?.diff ?? diff}
+            embedSides={commitEmbedSides(doc.lines)}
             expand={paint?.expand ?? null}
             scrollRef={scrollRef}
           />

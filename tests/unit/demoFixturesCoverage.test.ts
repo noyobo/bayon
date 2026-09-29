@@ -25,6 +25,7 @@ import {
   DEMO_SYNTAX_REPO_PATH,
   DEMO_TYPECHANGE_PATH,
   DEMO_UNSTAGED_DELETE_PATH,
+  DEMO_VUE_PATH,
   demoBranches,
   demoClearOperation,
   demoCommitDiff,
@@ -35,6 +36,7 @@ import {
   demoDeleteBranch,
   demoDiscardFile,
   demoFileDiffFor,
+  demoFileText,
   demoHistory,
   demoMerge,
   demoMergeMessage,
@@ -165,6 +167,7 @@ describe('demo fixture coverage', () => {
     const files = demoStatusAt(DEMO_SYNTAX_REPO_PATH).files;
     expect(files.map((f) => f.path)).toEqual([
       DEMO_LESS_PATH,
+      DEMO_VUE_PATH,
       DEMO_SCSS_PATH,
       DEMO_DOCKERFILE_PATH,
       DEMO_MAKEFILE_PATH,
@@ -181,6 +184,18 @@ describe('demo fixture coverage', () => {
       headBranch: 'main',
     });
 
+    const vue = demoFileDiffFor(DEMO_VUE_PATH);
+    const vueLines = vue.hunks.flatMap((hunk) => hunk.lines.map((line) => line.content));
+    expect(vueLines.some((line) => /<\/?(template|script|style)\b/.test(line))).toBe(false);
+    expect(vueLines.some((line) => line.includes('{{ n + 1 }}'))).toBe(true);
+    expect(vueLines.some((line) => line.includes('ref<number>'))).toBe(true);
+    expect(vueLines.some((line) => line.includes('$accent'))).toBe(true);
+    expect(vueLines.some((line) => line.includes('"</script>"'))).toBe(true);
+    const vueText = demoFileText(DEMO_VUE_PATH) ?? '';
+    expect(vueText).toContain('<template>');
+    expect(vueText).toContain('<script lang="ts">');
+    expect(vueText).toContain('<style lang="scss">');
+    expect(demoFileDiffFor(DEMO_VUE_PATH, true).hunks).toEqual([]);
     const less = demoFileDiffFor(DEMO_LESS_PATH);
     expect(less.hunks[0]?.lines.some((l) => l.content.includes('@accent'))).toBe(true);
     expect(demoFileDiffFor(DEMO_LESS_PATH, true).hunks).toEqual([]);
