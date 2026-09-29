@@ -14,6 +14,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Cursor CLI as an AI assistant.** Settings → AI lists Cursor's `agent` (and the older `cursor-agent`) next to the other CLIs and runs it in print mode with the local Cursor login.
 
+- **Alt+Up and Alt+Down reach the embedded terminal.** On Linux and Windows those keys never arrived at the shell, so a coding agent's Alt+Up shortcut did nothing. The terminal now sends the Alt sequence itself.
+
 ### Removed
 
 - **Standard workspace layout.** Graph | Inspector | Diff is gone. The workspace is Changes / History. StatusBar keeps a single Reset layout control. A saved Standard preference and an old boot stamp open on Changes. The Graph no longer paints a WIP row.

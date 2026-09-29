@@ -24,6 +24,7 @@ import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { isMac, modKey } from '@/shared/utils';
+import { altArrowSequence } from './keys';
 import {
   addTab,
   applyThemeToAllSessions,
@@ -72,15 +73,26 @@ function markReady(session: TerminalSession, onReady?: () => void): void {
 /** Demo-only: hold the starting veil long enough to review (#112). */
 const DEMO_SHELL_WARMUP_MS = 1800;
 
+function altArrowHandler(send: (data: string) => void): (event: KeyboardEvent) => boolean {
+  return (event) => {
+    const sequence = altArrowSequence(event);
+    if (sequence === null) return true;
+    send(sequence);
+    return false;
+  };
+}
+
 function spawnShell(session: TerminalSession, repoPath: string, onReady?: () => void): void {
   const { terminal } = session;
   if (!isTauri()) {
-    terminal.onData((data) => {
+    const echo = (data: string) => {
       if (!session.ready) return;
       if (data === '\r') terminal.write('\r\n$ ');
       else if (data === '\x7f') terminal.write('\b \b');
       else terminal.write(data);
-    });
+    };
+    terminal.onData(echo);
+    terminal.attachCustomKeyEventHandler(altArrowHandler(echo));
     window.setTimeout(() => {
       if (session.killed) return;
       terminal.writeln('Bayon demo terminal — PTY available in the desktop app.');
@@ -137,7 +149,9 @@ function spawnShell(session: TerminalSession, repoPath: string, onReady?: () => 
         cols: terminal.cols,
         rows: terminal.rows,
       });
-      terminal.onData((data) => void ipc.termWrite(id, data));
+      const send = (data: string) => void ipc.termWrite(id, data);
+      terminal.onData(send);
+      terminal.attachCustomKeyEventHandler(altArrowHandler(send));
       terminal.onResize(({ cols, rows }) => void ipc.termResize(id, cols, rows));
     } catch (error) {
       if (session.killed) return;
