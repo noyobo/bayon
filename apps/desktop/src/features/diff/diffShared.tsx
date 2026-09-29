@@ -8,6 +8,7 @@ import { cn, Kbd } from '@bayon/design-system';
 import {
   COMMENT_STATE_LINE_CAP,
   displayLineContent,
+  embeddedDiffLanguages,
   highlightLineState,
   MAX_HIGHLIGHT_LENGTH,
   supportsBlockComments,
@@ -50,31 +51,50 @@ export function wrapUnavailable(diff: FileDiff): boolean {
 }
 
 const commentStates = new WeakMap<DiffLine, boolean>();
+const lineLanguages = new WeakMap<DiffLine, string>();
 const preparedDiffs = new WeakMap<FileDiff, string | null>();
 
+export const lineLanguage = (line: DiffLine, language: string | null): string | null =>
+  lineLanguages.get(line) ?? language;
+
 export function prepareCommentStates(diff: FileDiff, language: string | null): void {
-  if (!supportsBlockComments(language) || preparedDiffs.get(diff) === language) return;
+  if (preparedDiffs.get(diff) === language) return;
   preparedDiffs.set(diff, language);
   let total = 0;
   for (const hunk of diff.hunks) total += hunk.lines.length;
   if (total > COMMENT_STATE_LINE_CAP) return;
   for (const hunk of diff.hunks) {
+    for (const line of hunk.lines) lineLanguages.delete(line);
+  }
+  const overrides = embeddedDiffLanguages(diff.hunks, language);
+  if (overrides) {
+    for (const [line, lang] of overrides) lineLanguages.set(line, lang);
+  }
+  if (!supportsBlockComments(language) && !overrides) return;
+  for (const hunk of diff.hunks) {
     let oldState = false;
     let newState = false;
+    let previous = language;
     for (const line of hunk.lines) {
+      const lang = lineLanguage(line, language);
+      if (lang !== previous) {
+        oldState = false;
+        newState = false;
+        previous = lang;
+      }
       if (line.kind === 'deletion') {
         commentStates.set(line, oldState);
-        oldState = highlightLineState(line.content, language, oldState).endsInComment;
+        oldState = highlightLineState(line.content, lang, oldState).endsInComment;
       } else if (line.kind === 'addition') {
         commentStates.set(line, newState);
-        newState = highlightLineState(line.content, language, newState).endsInComment;
+        newState = highlightLineState(line.content, lang, newState).endsInComment;
       } else {
         commentStates.set(line, newState);
-        const endsNew: boolean = highlightLineState(line.content, language, newState).endsInComment;
+        const endsNew: boolean = highlightLineState(line.content, lang, newState).endsInComment;
         const endsOld: boolean =
           oldState === newState
             ? endsNew
-            : highlightLineState(line.content, language, oldState).endsInComment;
+            : highlightLineState(line.content, lang, oldState).endsInComment;
         newState = endsNew;
         oldState = endsOld;
       }
@@ -189,7 +209,7 @@ export function CodeLine({
   const html = highlightedLineHtml({
     text: line.content,
     other: pair?.content,
-    language,
+    language: lineLanguage(line, language),
     side,
     inComment: startsInComment(line),
     useWordDiff: useWordDiff && line.kind !== 'context',

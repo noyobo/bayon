@@ -27,6 +27,7 @@ import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
 import {
+  embeddedLanguages,
   highlightLine,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
@@ -116,6 +117,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   }, [blame]);
 
   const language = target ? languageOf(target.path) : '';
+  const lineLangs = blame ? embeddedLanguages(blame.lines, language || null) : null;
   const hunkOfLine: (BlameHunk | undefined)[] = [];
   for (const hunk of blame?.hunks ?? []) {
     for (let i = 0; i < hunk.lineCount; i++) hunkOfLine[hunk.startLine - 1 + i] = hunk;
@@ -363,7 +365,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                         dangerouslySetInnerHTML={{
                           __html: highlightLine(
                             windowedLineContent(blame?.lines?.[item.index] ?? '', panX, viewW),
-                            language,
+                            lineLangs?.[item.index] ?? language,
                           ),
                         }}
                       />

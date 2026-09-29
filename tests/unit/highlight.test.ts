@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import type { DiffLine } from '@bayon/core';
 import {
   displayLineContent,
+  embeddedDiffLanguages,
+  embeddedLanguages,
   highlightLineState,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
@@ -133,6 +136,120 @@ describe('highlightLineState', () => {
     expect(docker.html).toContain('hljs-keyword');
     const ignore = highlightLineState('node_modules/', 'properties');
     expect(text(ignore.html)).toBe('node_modules/');
+  });
+
+  it('colours astro frontmatter and script or style blocks in markup files', () => {
+    expect(languageOf('src/components/Hero.astro')).toBe('astro');
+    expect(languageOf('App.svelte')).toBe('xml');
+    expect(languageOf('Cargo.toml')).toBe('ini');
+    expect(supportsBlockComments('astro')).toBe(true);
+    expect(highlightLineState('<Header title="x" />', 'astro').html).toContain('hljs-tag');
+
+    expect(
+      embeddedLanguages(
+        ['---', "import x from './x';", 'const n = 1;', '---', '<div>{n}</div>'],
+        'astro',
+      ),
+    ).toEqual(['astro', 'typescript', 'typescript', 'astro', 'astro']);
+    expect(embeddedLanguages(['<div />', '---'], 'astro')).toEqual(['astro', 'astro']);
+    expect(embeddedLanguages(['---', 'x'], 'typescript')).toBeNull();
+
+    expect(
+      embeddedLanguages(
+        [
+          '<div />',
+          '<script>',
+          'const a = 1;',
+          '</script>',
+          '<style>',
+          'a { b: c }',
+          '</style>',
+          '<p />',
+        ],
+        'astro',
+      ),
+    ).toEqual(['astro', 'astro', 'typescript', 'astro', 'astro', 'css', 'astro', 'astro']);
+    expect(
+      embeddedLanguages(
+        [
+          '<script lang="ts">',
+          'let n: number;',
+          '</script>',
+          '<style lang="scss">',
+          '$x: 1;',
+          '</style>',
+        ],
+        'xml',
+      ),
+    ).toEqual(['xml', 'typescript', 'xml', 'xml', 'scss', 'xml']);
+    expect(embeddedLanguages(['<script>', 'var v;', '</script>'], 'xml')).toEqual([
+      'xml',
+      'javascript',
+      'xml',
+    ]);
+    expect(embeddedLanguages(['<script src="a.js"></script>', 'text'], 'xml')).toEqual([
+      'xml',
+      'xml',
+    ]);
+    expect(embeddedLanguages(['<div>', 'plain'], 'css')).toBeNull();
+  });
+
+  it('reads a mid-file hunk back to its script closer and frontmatter from the top', () => {
+    const ctx = (oldLineNo: number, newLineNo: number, content: string): DiffLine => ({
+      kind: 'context',
+      oldLineNo,
+      newLineNo,
+      content,
+    });
+    const add = (newLineNo: number, content: string): DiffLine => ({
+      kind: 'addition',
+      oldLineNo: null,
+      newLineNo,
+      content,
+    });
+    const hunk = (lines: DiffLine[]) => ({
+      header: '',
+      oldStart: lines[0]?.oldLineNo ?? 1,
+      oldLines: 0,
+      newStart: lines[0]?.newLineNo ?? 1,
+      newLines: 0,
+      lines,
+    });
+
+    const marked = embeddedDiffLanguages(
+      [
+        hunk([
+          ctx(30, 30, '  menu.classList.add("x");'),
+          add(31, '  done();'),
+          ctx(31, 32, '</script>'),
+          ctx(32, 33, '<p />'),
+        ]),
+      ],
+      'astro',
+    );
+    expect([...marked!.entries()].map(([line, lang]) => [line.content, lang])).toEqual([
+      ['  menu.classList.add("x");', 'typescript'],
+      ['  done();', 'typescript'],
+    ]);
+
+    const top = [
+      ctx(1, 1, '---'),
+      ctx(2, 2, "import a from 'a';"),
+      add(3, 'const b = 2;'),
+      ctx(3, 4, '---'),
+      ctx(4, 5, '<a href={b} />'),
+    ];
+    const front = embeddedDiffLanguages([hunk(top)], 'astro');
+    expect([...front!.keys()].map((line) => line.content)).toEqual([
+      "import a from 'a';",
+      'const b = 2;',
+    ]);
+    const beforeFence = embeddedDiffLanguages(
+      [hunk([ctx(2, 2, "import a from 'a';"), ctx(3, 3, '---')])],
+      'astro',
+    );
+    expect([...beforeFence!.keys()].map((line) => line.content)).toEqual(["import a from 'a';"]);
+    expect(embeddedDiffLanguages([hunk(top)], 'css')).toBeNull();
   });
 
   it('ignores the continuation flag for languages without block comments', () => {
