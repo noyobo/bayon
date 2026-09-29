@@ -6,11 +6,15 @@ import {
   displayLineContent,
   embeddedDiffLanguages,
   embeddedLanguages,
+  highlightFileLines,
   highlightLine,
   highlightLineState,
+  highlightWindow,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
+  MAX_TOKEN_LENGTH,
   MONO_CHAR_W,
+  sliceHtml,
   supportsBlockComments,
   windowedLineContent,
 } from '@/shared/highlight';
@@ -87,6 +91,34 @@ describe('highlightLineState', () => {
     expect(highlightLineState('done -->', 'xml', true).endsInComment).toBe(false);
   });
 
+  it('leaves a line over the token cap as plain text', () => {
+    const code = 'const x = 1; '.repeat(80);
+    expect(code.length).toBeGreaterThan(MAX_TOKEN_LENGTH);
+    const { html, endsInComment } = highlightLineState(code, 'javascript');
+    expect(endsInComment).toBe(false);
+    expect(html).not.toContain('hljs-');
+  });
+
+  it('defers a cache miss and still tokenizes that line later', () => {
+    const code = 'const deferredGate = 1;';
+    const skipped = highlightLineState(code, 'typescript', false, true);
+    expect(skipped.html).not.toContain('hljs-');
+    expect(text(skipped.html)).toBe(code);
+    const colored = highlightLineState(code, 'typescript', false, false);
+    expect(colored.html).toContain('hljs-keyword');
+    const held = highlightLineState(code, 'typescript', false, true);
+    expect(held.html).toContain('hljs-keyword');
+  });
+
+  it('keeps a long continued comment without tokenizing it', () => {
+    const code = ` * ${'word '.repeat(300)}`;
+    expect(code.length).toBeGreaterThan(MAX_TOKEN_LENGTH);
+    const line = highlightLineState(code, 'typescript', true);
+    expect(line.endsInComment).toBe(true);
+    expect(line.html.startsWith('<span class="hljs-comment">')).toBe(true);
+    expect(line.html).not.toContain('hljs-keyword');
+  });
+
   it('paints only the first 5000 characters of a long line', () => {
     const code = `x`.repeat(MAX_HIGHLIGHT_LENGTH + 2000);
     const { html } = highlightLineState(code, 'javascript');
@@ -100,6 +132,28 @@ describe('highlightLineState', () => {
     expect(windowedLineContent(code, 0, viewport).length).toBe(14);
     expect(windowedLineContent(code, MONO_CHAR_W * 10, viewport)).toBe(code.slice(10, 24));
     expect(windowedLineContent('short', 0, 960)).toBe('short');
+  });
+
+  it('slices a tokenized line and keeps that line cached', () => {
+    const code = 'const paneToken = 1;';
+    const windowed = highlightWindow(code, 'typescript', false, 6, 15);
+    expect(text(windowed)).toBe('paneToken');
+    expect(windowed).not.toContain('const');
+    const keyword = highlightWindow(code, 'typescript', false, 0, 5, true);
+    expect(text(keyword)).toBe('const');
+    expect(keyword).toContain('hljs-keyword');
+    const fresh = 'const freshDeferLine = 1;';
+    const skipped = highlightWindow(fresh, 'typescript', false, 0, 5, true);
+    expect(text(skipped)).toBe('const');
+    expect(skipped).not.toContain('hljs-');
+  });
+
+  it('slices html by source characters', () => {
+    const html = '<span class="hljs-keyword">const</span> name';
+    expect(sliceHtml(html, 6, 10)).toBe('name');
+    expect(sliceHtml(html, 0, 5)).toBe('<span class="hljs-keyword">const</span>');
+    expect(sliceHtml(html, 2, 5)).toBe('<span class="hljs-keyword">nst</span>');
+    expect(sliceHtml('a&amp;b', 1, 2)).toBe('&amp;');
   });
 
   it('highlights a less variable and selector', () => {
@@ -393,5 +447,29 @@ describe('highlightLineState', () => {
     const line = highlightLineState('x = 1', 'python', true);
     expect(line.html).toContain('x');
     expect(line.endsInComment).toBe(false);
+  });
+
+  it('colors a loaded vue file from the textmate grammar', () => {
+    const painted = highlightFileLines(
+      [
+        '<template>',
+        '  {{ label }} ({{ n + 1 }})',
+        '  @click="step()"',
+        '</template>',
+        '<script lang="ts">',
+        'const n: number = 1',
+        '</script>',
+        '<style lang="scss">',
+        '$accent: #fff;',
+        '</style>',
+      ],
+      'xml',
+    );
+    expect(painted).not.toBeNull();
+    expect(painted?.[1]?.html).toContain('hljs-number');
+    expect(text(painted?.[1]?.html ?? '')).toContain('{{ label }} ({{ n + 1 }})');
+    expect(painted?.[2]?.html).toContain('hljs-title');
+    expect(painted?.[5]?.html).toContain('hljs-keyword');
+    expect(painted?.[8]?.html).toContain('hljs-variable');
   });
 });

@@ -157,7 +157,7 @@ function gutterWidth(lastLine: number): number {
   return Math.max(36, String(lastLine).length * 7 + 14);
 }
 
-/** One rendered code line. `html` comes from highlight.js, which escapes its input. */
+/** One rendered code line. `html` comes from the highlighter, which escapes its input. */
 function CodeText({ html, className }: { html: string; className?: string }) {
   return (
     <pre

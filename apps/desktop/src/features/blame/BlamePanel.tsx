@@ -23,20 +23,38 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
+import { bindDiffScroll, isDiffScrolling } from '@/features/diff/scrollGate';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
 import {
   embeddedLanguages,
-  highlightLine,
+  highlightFileLines,
+  highlightWindow,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
   MONO_CHAR_W,
-  windowedLineContent,
+  windowedLineSpan,
 } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
 
 const ROW_HEIGHT = 22;
+
+function blameLineHtml(
+  full: string,
+  language: string,
+  fileHtml: string | undefined,
+  panX: number,
+  viewW: number,
+  defer: boolean,
+): string {
+  const span = windowedLineSpan(full, panX, viewW);
+  const shownLen = Math.min(full.length, MAX_HIGHLIGHT_LENGTH);
+  if (fileHtml && full.length <= MAX_HIGHLIGHT_LENGTH && span.start === 0 && span.end >= shownLen) {
+    return fileHtml;
+  }
+  return highlightWindow(full, language || null, false, span.start, span.end, defer);
+}
 
 export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   const path = useRepo((s) => s.repo?.path ?? '');
@@ -51,6 +69,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   const [viewW, setViewW] = useState(960);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; hunk: BlameHunk } | null>(null);
+  const [scrollEpoch, setScrollEpoch] = useState(0);
   const metaScrollRef = useRef<HTMLDivElement>(null);
   const codeScrollRef = useRef<HTMLDivElement>(null);
   const syncingScroll = useRef(false);
@@ -90,6 +109,13 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     setPanX(0);
   }, [file]);
 
+  useEffect(() => {
+    if (!blame) return;
+    const el = codeScrollRef.current;
+    if (!el) return;
+    return bindDiffScroll(el, () => setScrollEpoch((n) => n + 1));
+  }, [blame]);
+
   useLayoutEffect(() => {
     if (!blame) return;
     const el = codeScrollRef.current;
@@ -118,6 +144,8 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
 
   const language = target ? languageOf(target.path) : '';
   const lineLangs = blame ? embeddedLanguages(blame.lines, language || null) : null;
+  void scrollEpoch;
+  const filePaint = blame ? highlightFileLines(blame.lines, language || null) : null;
   const hunkOfLine: (BlameHunk | undefined)[] = [];
   for (const hunk of blame?.hunks ?? []) {
     for (let i = 0; i < hunk.lineCount; i++) hunkOfLine[hunk.startLine - 1 + i] = hunk;
@@ -363,9 +391,13 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                       <span
                         className="min-w-0 flex-1 overflow-hidden pl-2"
                         dangerouslySetInnerHTML={{
-                          __html: highlightLine(
-                            windowedLineContent(blame?.lines?.[item.index] ?? '', panX, viewW),
+                          __html: blameLineHtml(
+                            blame?.lines?.[item.index] ?? '',
                             lineLangs?.[item.index] ?? language,
+                            filePaint?.[item.index]?.html,
+                            panX,
+                            viewW,
+                            isDiffScrolling(),
                           ),
                         }}
                       />

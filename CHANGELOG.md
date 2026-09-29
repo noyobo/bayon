@@ -26,6 +26,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Reconnect keeps the account.** Reconnect with a new token names that account, locks provider, host, and username, and its button reads Reconnect.
 
+- **Syntax highlighting uses TextMate grammars.** Diff, blame, and the conflict view classify with those grammars and still paint the existing `hljs-*` roles, so themes do not change. A Vue, Astro, or Svelte file that is already loaded is tokenized as a whole. highlight.js is no longer a dependency.
+
 - **Settings sections match the job.** Appearance keeps theme, chrome, accent, graph authors, zoom, and motion. General holds the commit box, sound, the bayon command, and the audit log. Git leads with identity and profiles, then fetch, pull requests, the clone folder, and the git used for hooks.
 
 - **Source text can be selected.** Commit messages, diff lines, file paths, and the author, time, and summary next to them can be dragged. ⌘A selects the commit message when that block was clicked, or the diff side under the pointer. A text field still takes ⌘A. Hash chips, branch chips, the toolbar, and the status bar stay controls. Copy path still copies the full path; a drag on a truncated path copies what is painted.

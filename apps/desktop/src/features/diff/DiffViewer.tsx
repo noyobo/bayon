@@ -18,6 +18,7 @@ import {
 import type { DiffExpand } from './diffPaint';
 import { CHROME_BG, DiffGutter, eofRule, HEADER_H, LINE_H, rowStyle } from './diffRow';
 import {
+  advanceCommentStates,
   CodeLine,
   type EmbedFileSides,
   gutter,
@@ -27,7 +28,6 @@ import {
   MARKER_PAD,
   markerBefore,
   pairHunkLines,
-  prepareCommentStates,
   type SearchRanges,
   splitGutterEdge,
   wrapUnavailable,
@@ -40,6 +40,7 @@ import {
   mappedHunkIndex,
 } from './flatDiff';
 import { ImageDiff } from './ImageDiff';
+import { DIFF_SCROLL_SETTLE_MS, isDiffScrolling } from './scrollGate';
 import {
   type ExpandButton,
   type ExpansionKind,
@@ -455,21 +456,43 @@ export function DiffViewer({
   const [commentEpoch, setCommentEpoch] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    const run = () => {
-      if (cancelled) return;
-      if (prepareCommentStates(diff, language, embedSides)) setCommentEpoch((n) => n + 1);
+    let idleId = 0;
+    let timerId = 0;
+    let bumpAt = 0;
+    const bump = (force: boolean) => {
+      const now = performance.now();
+      if (!force && now - bumpAt < 150) return;
+      bumpAt = now;
+      setCommentEpoch((n) => n + 1);
     };
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(run);
-      return () => {
-        cancelled = true;
-        cancelIdleCallback(id);
-      };
+    let heldForScroll = false;
+    const schedule = () => {
+      if (cancelled) return;
+      if (typeof requestIdleCallback === 'function') idleId = requestIdleCallback(run);
+      else timerId = window.setTimeout(run, 0);
+    };
+    function run() {
+      if (cancelled) return;
+      if (isDiffScrolling()) {
+        heldForScroll = true;
+        timerId = window.setTimeout(run, DIFF_SCROLL_SETTLE_MS);
+        return;
+      }
+      if (heldForScroll) {
+        heldForScroll = false;
+        schedule();
+        return;
+      }
+      const step = advanceCommentStates(diff, language, embedSides);
+      if (!step.changed) return;
+      bump(!step.more);
+      if (step.more) schedule();
     }
-    const id = window.setTimeout(run, 0);
+    schedule();
     return () => {
       cancelled = true;
-      clearTimeout(id);
+      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idleId);
+      window.clearTimeout(timerId);
     };
   }, [diff, language, embedSides]);
   const split = diffView === 'split';

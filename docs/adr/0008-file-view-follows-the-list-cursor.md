@@ -6,7 +6,7 @@
 
 The step onto the first or last row opens now, in Files and in Graph. Further repeats do not move the cursor, so waiting out the idle would leave the picture on the previous row.
 
-A large JS Diff runs highlight.js on the main thread. If that work shares a turn with the key that moved the cursor, later keys starve. A Worker would only move tokenize; React commit and the virtual list still block, and walking would start and cancel a Worker per file.
+A large JS Diff runs the TextMate classifier on the main thread. If that work shares a turn with the key that moved the cursor, later keys starve. A Worker would only move tokenize; React commit and the virtual list still block, and walking would start and cancel a Worker per file.
 
 While the cursor is moving, the File view may still show the previous file. Comment-block highlight warms on idle after first paint, not before it.
 
@@ -14,4 +14,4 @@ While the cursor is moving, the File view may still show the previous file. Comm
 
 - **Eager File view** — cursor and Diff are one fact. Requires making every Diff cheap (Worker, skip highlight). Keys still wait on the first paint of a large file.
 - **Enter-only File view** — walking never updates Diff. Fights “click a commit, see its first file”.
-- **highlight.js Worker** — helps a settled large file. Does not keep ↑/↓ alive if Diff still opens on every step.
+- **A classifier Worker** — helps a settled large file. Does not keep ↑/↓ alive if Diff still opens on every step.

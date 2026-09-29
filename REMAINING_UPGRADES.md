@@ -86,7 +86,7 @@ bun add lucide-react@^1.45.0
 | `react-resizable-panels` | 4.12.4 | 4.12.4 | ✅ 最新 |
 | `zustand` | 5.0.15 | 5.0.15 | ✅ 最新 |
 | `cmdk` | 1.1.1 | 1.1.1 | ✅ 最新 |
-| `highlight.js` | 11.12.0 | 11.12.0 | ✅ 最新 |
+| `highlight.js` | removed | — | TextMate via `@shikijs/core` |
 | `sonner` | 2.0.8 | 2.0.8 | ✅ 最新 |
 | `@xterm/xterm` | 6.0.0 | 6.0.0 | ✅ 最新 |
 | `@tanstack/react-virtual` | 3.14.12 | 3.14.12 | ✅ 最新 |

@@ -1,7 +1,7 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import { cn, overlayTint } from '@bayon/design-system';
 import { useRef, useState } from 'react';
-import { windowedLineContent } from '@/shared/highlight';
+import { windowedLineSpan } from '@/shared/highlight';
 import { changeBarBlocks } from './changeBar';
 import {
   bindExpand,
@@ -46,6 +46,7 @@ import {
   type InlineFlatRow,
   type SplitFlatRow,
 } from './flatDiff';
+import { useDiffScrollGate } from './scrollGate';
 import type { ExpansionKind } from './textDiffExpansion';
 
 export { measureWidth } from './diffMeasure';
@@ -240,6 +241,7 @@ export function VirtualInlineDiffView({
 }: CommonProps<InlineFlatRow>) {
   'use no memo';
   const virtualizer = useDiffVirtualizer(rows, scrollRef);
+  const scrollEpoch = useDiffScrollGate(scrollRef);
   const items = virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(rows));
 
@@ -255,7 +257,7 @@ export function VirtualInlineDiffView({
   const [panX, setPanX] = useState(0);
   const viewW = usePaneWidth(paneRef);
   useHorizontalPan(panes, width, setPanX);
-  const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
+  const paintOf = (content: string) => windowedLineSpan(content, panX, viewW);
   useStableSelection(rows, scrollRef);
 
   return (
@@ -378,6 +380,7 @@ export function VirtualInlineDiffView({
                     side={row.line.kind === 'deletion' ? 'old' : 'new'}
                     wrap={false}
                     commentEpoch={commentEpoch}
+                    scrollEpoch={scrollEpoch}
                     paint={paintOf(row.line.content)}
                   />
                 </LineContent>
@@ -437,13 +440,15 @@ function SplitHalf({
   commentEpoch,
   paintOf,
   closeBottom = false,
+  scrollEpoch = 0,
 }: CommonProps<SplitFlatRow> & {
   items: DiffVirtualItem[];
   total: number;
   side: 'old' | 'new';
   paneRef: React.RefObject<HTMLDivElement>;
   layerRef: React.RefObject<HTMLDivElement>;
-  paintOf: (content: string) => string;
+  paintOf: (content: string) => { start: number; end: number };
+  scrollEpoch?: number;
 }) {
   const lastExpandAt = lastExpandChromeIndex(rows);
   // A changed gutter lifts to the hover tint while its hunk is hovered or staged.
@@ -567,6 +572,7 @@ function SplitHalf({
                     side={side}
                     wrap={false}
                     commentEpoch={commentEpoch}
+                    scrollEpoch={scrollEpoch}
                     paint={paintOf(line.content)}
                   />
                 </LineContent>
@@ -630,6 +636,7 @@ function SplitGapColumn({
 export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   'use no memo';
   const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef);
+  const scrollEpoch = useDiffScrollGate(props.scrollRef);
   const items =
     props.rows.length <= EAGER_SPLIT_ROW_LIMIT
       ? materializeRows(props.rows)
@@ -644,7 +651,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const viewW = usePaneWidth(paneL);
   const width = contentWidth(rowContents(props.rows));
   useHorizontalPan(panes, width, setPanX);
-  const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
+  const paintOf = (content: string) => windowedLineSpan(content, panX, viewW);
   useStableSelection(props.rows, props.scrollRef);
   const lastExpandAt = lastExpandChromeIndex(props.rows);
 
@@ -662,6 +669,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
         paneRef={paneL}
         layerRef={layerL}
         paintOf={paintOf}
+        scrollEpoch={scrollEpoch}
       />
       <SplitGapColumn
         rows={props.rows}
@@ -679,6 +687,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
         paneRef={paneR}
         layerRef={layerR}
         paintOf={paintOf}
+        scrollEpoch={scrollEpoch}
       />
       {items.map((item) => {
         const row = props.rows[item.index];

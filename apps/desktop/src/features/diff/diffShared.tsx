@@ -5,16 +5,24 @@ export type { LinePair } from '@bayon/core';
 export { pairHunkLines } from '@bayon/core';
 
 import { cn, Kbd } from '@bayon/design-system';
+import { logger } from '@/core/logger';
 import {
   COMMENT_STATE_LINE_CAP,
+  clearFileLine,
   displayLineContent,
   type EmbedFileSides,
   embeddedDiffLanguages,
+  fileLineHtml,
   highlightLineState,
   highlightMarkupLine,
+  highlightWindow,
   MAX_HIGHLIGHT_LENGTH,
+  MAX_TOKEN_LENGTH,
+  rememberFileLines,
+  sliceHtml,
   supportsBlockComments,
 } from '@/shared/highlight';
+import { isDiffScrolling } from './scrollGate';
 
 export type { EmbedFileSides };
 
@@ -56,7 +64,26 @@ export function wrapUnavailable(diff: FileDiff): boolean {
 
 const commentStates = new WeakMap<DiffLine, boolean>();
 const lineLanguages = new WeakMap<DiffLine, string>();
-const preparedDiffs = new WeakMap<FileDiff, string>();
+
+/** One idle slice. A long file must not tokenize every line in a single turn. */
+const COMMENT_SLICE_MS = 12;
+
+interface CommentWalk {
+  stamp: string;
+  /** -1 once the line walk has finished. */
+  hunk: number;
+  index: number;
+  oldState: boolean;
+  newState: boolean;
+  previous: string | null;
+  lines: number;
+  slices: number;
+  walkMs: number;
+  maxSliceMs: number;
+  overToken: number;
+}
+
+const commentWalks = new WeakMap<FileDiff, CommentWalk>();
 
 export const lineLanguage = (line: DiffLine, language: string | null): string | null =>
   lineLanguages.get(line) ?? language;
@@ -111,55 +138,139 @@ export function workingCopyEmbedSides(
   );
 }
 
-export function prepareCommentStates(
+function fileBasename(path: string): string {
+  const slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+  return slash >= 0 ? path.slice(slash + 1) : path;
+}
+
+function applyCommentLine(line: DiffLine, language: string | null, walk: CommentWalk) {
+  if (line.content.length > MAX_TOKEN_LENGTH) walk.overToken += 1;
+  const lang = lineLanguage(line, language);
+  if (lang !== walk.previous) {
+    walk.oldState = false;
+    walk.newState = false;
+    walk.previous = lang;
+  }
+  if (line.kind === 'deletion') {
+    commentStates.set(line, walk.oldState);
+    walk.oldState = highlightLineState(line.content, lang, walk.oldState).endsInComment;
+    return;
+  }
+  if (line.kind === 'addition') {
+    commentStates.set(line, walk.newState);
+    walk.newState = highlightLineState(line.content, lang, walk.newState).endsInComment;
+    return;
+  }
+  commentStates.set(line, walk.newState);
+  const endsNew = highlightLineState(line.content, lang, walk.newState).endsInComment;
+  const endsOld =
+    walk.oldState === walk.newState
+      ? endsNew
+      : highlightLineState(line.content, lang, walk.oldState).endsInComment;
+  walk.newState = endsNew;
+  walk.oldState = endsOld;
+}
+
+function startCommentWalk(
   diff: FileDiff,
   language: string | null,
-  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
-): boolean {
-  const stamp = embedStamp(language, sides);
-  if (preparedDiffs.get(diff) === stamp) return false;
-  preparedDiffs.set(diff, stamp);
+  sides: EmbedFileSides | readonly (EmbedFileSides | null)[] | null | undefined,
+  stamp: string,
+): CommentWalk {
   let total = 0;
-  for (const hunk of diff.hunks) total += hunk.lines.length;
-  if (total > COMMENT_STATE_LINE_CAP) return true;
   for (const hunk of diff.hunks) {
-    for (const line of hunk.lines) lineLanguages.delete(line);
+    total += hunk.lines.length;
+    for (const line of hunk.lines) {
+      lineLanguages.delete(line);
+      clearFileLine(line);
+    }
   }
   const overrides = embeddedDiffLanguages(diff.hunks, language, sides);
   if (overrides) {
     for (const [line, lang] of overrides) lineLanguages.set(line, lang);
   }
-  if (!supportsBlockComments(language) && !overrides) return true;
-  for (const hunk of diff.hunks) {
-    let oldState = false;
-    let newState = false;
-    let previous = language;
-    for (const line of hunk.lines) {
-      const lang = lineLanguage(line, language);
-      if (lang !== previous) {
-        oldState = false;
-        newState = false;
-        previous = lang;
+  rememberFileLines(diff.hunks, language, sides, (line) => lineLanguage(line, language));
+  const skipLines =
+    total > COMMENT_STATE_LINE_CAP || (!supportsBlockComments(language) && !overrides);
+  const walk: CommentWalk = {
+    stamp,
+    hunk: skipLines ? -1 : 0,
+    index: 0,
+    oldState: false,
+    newState: false,
+    previous: language,
+    lines: total,
+    slices: 0,
+    walkMs: 0,
+    maxSliceMs: 0,
+    overToken: 0,
+  };
+  commentWalks.set(diff, walk);
+  return walk;
+}
+
+/**
+ * Carry block-comment state for one slice of `diff`. Call again while `more` is set.
+ * `changed` is false when this stamp was already finished.
+ */
+export function advanceCommentStates(
+  diff: FileDiff,
+  language: string | null,
+  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+  budgetMs = COMMENT_SLICE_MS,
+): { changed: boolean; more: boolean } {
+  const stamp = embedStamp(language, sides);
+  const existing = commentWalks.get(diff);
+  const same = existing?.stamp === stamp;
+  const walk = same && existing ? existing : startCommentWalk(diff, language, sides, stamp);
+  if (walk.hunk < 0) return { changed: !same, more: false };
+  const t0 = performance.now();
+  const deadline = t0 + budgetMs;
+  let stepped = false;
+  let more = false;
+  while (walk.hunk < diff.hunks.length) {
+    const hunk = diff.hunks[walk.hunk];
+    if (!hunk) break;
+    if (walk.index === 0) {
+      walk.oldState = false;
+      walk.newState = false;
+      walk.previous = language;
+    }
+    while (walk.index < hunk.lines.length) {
+      if (stepped && (performance.now() >= deadline || isDiffScrolling())) {
+        more = true;
+        break;
       }
-      if (line.kind === 'deletion') {
-        commentStates.set(line, oldState);
-        oldState = highlightLineState(line.content, lang, oldState).endsInComment;
-      } else if (line.kind === 'addition') {
-        commentStates.set(line, newState);
-        newState = highlightLineState(line.content, lang, newState).endsInComment;
-      } else {
-        commentStates.set(line, newState);
-        const endsNew: boolean = highlightLineState(line.content, lang, newState).endsInComment;
-        const endsOld: boolean =
-          oldState === newState
-            ? endsNew
-            : highlightLineState(line.content, lang, oldState).endsInComment;
-        newState = endsNew;
-        oldState = endsOld;
-      }
+      const line = hunk.lines[walk.index];
+      if (line) applyCommentLine(line, language, walk);
+      walk.index += 1;
+      stepped = true;
+    }
+    if (more) break;
+    walk.hunk += 1;
+    walk.index = 0;
+  }
+  if (stepped) {
+    const elapsed = performance.now() - t0;
+    walk.slices += 1;
+    walk.walkMs += elapsed;
+    if (elapsed > walk.maxSliceMs) walk.maxSliceMs = elapsed;
+  }
+  if (!more) {
+    walk.hunk = -1;
+    if (walk.slices > 0) {
+      void logger.perf('highlight.comment', {
+        file: fileBasename(diff.path),
+        lang: language ?? '',
+        lines: walk.lines,
+        slices: walk.slices,
+        total_ms: Math.round(walk.walkMs),
+        max_slice_ms: Math.round(walk.maxSliceMs),
+        over_token: walk.overToken,
+      });
     }
   }
-  return true;
+  return { changed: true, more };
 }
 
 export const startsInComment = (line: DiffLine): boolean => commentStates.get(line) ?? false;
@@ -172,7 +283,8 @@ export const wordMarkClass = {
 
 /**
  * Highlight one code line. When `useWordDiff` and `other` differ, changed spans take
- * `wordMarkClass`. `paint` is a viewport slice of `text` (Diff only).
+ * `wordMarkClass`. `paint` is the visible character range of `text` (Diff only).
+ * The grammar runs on the whole line once; the range is sliced from those tokens.
  */
 export function highlightedLineHtml({
   text,
@@ -182,6 +294,8 @@ export function highlightedLineHtml({
   inComment,
   useWordDiff,
   paint,
+  line,
+  defer = false,
 }: {
   text: string;
   other?: string | null;
@@ -189,30 +303,45 @@ export function highlightedLineHtml({
   side: 'old' | 'new';
   inComment: boolean;
   useWordDiff: boolean;
-  paint?: string;
+  paint?: { start: number; end: number };
+  line?: DiffLine;
+  defer?: boolean;
 }): string {
-  const source = paint ?? text;
-  const wholeMarkup =
+  const shown = displayLineContent(text);
+  const start = paint?.start ?? 0;
+  const end = paint?.end ?? shown.length;
+  const whole =
     (language === 'xml' || language === 'astro') &&
-    (source.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(source));
-  if (
+    (shown.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(shown));
+  const fileHtml = line ? fileLineHtml(line) : undefined;
+  if (fileHtml && whole) {
+    if (start === 0 && end >= shown.length) return fileHtml;
+    return sliceHtml(fileHtml, start, end);
+  }
+  const word =
     useWordDiff &&
-    !wholeMarkup &&
+    !whole &&
     other != null &&
     other !== text &&
     text.length <= MAX_HIGHLIGHT_LENGTH &&
-    other.length <= MAX_HIGHLIGHT_LENGTH
-  ) {
+    other.length <= MAX_HIGHLIGHT_LENGTH;
+  if (word && start === 0 && end >= shown.length) {
     const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
-    let segs = side === 'old' ? diff.old : diff.new;
-    const shown = displayLineContent(text);
-    if (paint && paint !== shown && paint !== text) {
-      const start = shown.indexOf(paint);
-      if (start >= 0) segs = sliceSegments(segs, start, paint.length);
-    }
-    return segmentsToHtml(segs, language, wordMarkClass[side], inComment);
+    const segs = side === 'old' ? diff.old : diff.new;
+    return segmentsToHtml(segs, language, wordMarkClass[side], inComment, defer);
   }
-  return highlightMarkupLine(source, language, inComment);
+  let mark: { className: string; ranges: { start: number; end: number }[] } | undefined;
+  if (word && other != null) {
+    const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
+    const segs = side === 'old' ? diff.old : diff.new;
+    mark = { className: wordMarkClass[side], ranges: changedRanges(segs) };
+  }
+  if (whole) {
+    const html = highlightMarkupLine(shown, language, inComment, defer);
+    if (start === 0 && end >= shown.length) return html;
+    return sliceHtml(html, start, end);
+  }
+  return highlightWindow(shown, language, inComment, start, end, defer, mark);
 }
 
 export function segmentsToHtml(
@@ -220,12 +349,13 @@ export function segmentsToHtml(
   language: string | null,
   changedClass: string,
   inComment: boolean,
+  defer = false,
 ): string {
   let state = inComment;
   return segments
     .map((seg) => {
-      const highlighted = highlightLineState(seg.text, language, state);
-      const html = highlightMarkupLine(seg.text, language, state);
+      const highlighted = highlightLineState(seg.text, language, state, defer);
+      const html = highlightMarkupLine(seg.text, language, state, defer);
       state = highlighted.endsInComment;
       if (seg.kind === 'equal') return html;
       return `<span class="${changedClass}">${html}</span>`;
@@ -233,22 +363,15 @@ export function segmentsToHtml(
     .join('');
 }
 
-function sliceSegments(segments: WordSegment[], start: number, count: number): WordSegment[] {
+function changedRanges(segments: WordSegment[]): { start: number; end: number }[] {
   let pos = 0;
-  const end = start + count;
-  const out: WordSegment[] = [];
+  const ranges: { start: number; end: number }[] = [];
   for (const seg of segments) {
     const next = pos + seg.text.length;
-    if (next > start && pos < end) {
-      out.push({
-        text: seg.text.slice(Math.max(0, start - pos), Math.min(seg.text.length, end - pos)),
-        kind: seg.kind,
-      });
-    }
+    if (seg.kind !== 'equal') ranges.push({ start: pos, end: next });
     pos = next;
-    if (pos >= end) break;
   }
-  return out;
+  return ranges;
 }
 
 export function CodeLine({
@@ -260,6 +383,7 @@ export function CodeLine({
   wrap,
   commentEpoch = 0,
   paint,
+  scrollEpoch = 0,
 }: {
   line: DiffLine;
   pair?: DiffLine | null;
@@ -268,9 +392,11 @@ export function CodeLine({
   side: 'old' | 'new';
   wrap: boolean;
   commentEpoch?: number;
-  paint?: string;
+  paint?: { start: number; end: number };
+  scrollEpoch?: number;
 }) {
   void commentEpoch;
+  void scrollEpoch;
   const html = highlightedLineHtml({
     text: line.content,
     other: pair?.content,
@@ -279,6 +405,8 @@ export function CodeLine({
     inComment: startsInComment(line),
     useWordDiff: useWordDiff && line.kind !== 'context',
     paint,
+    line,
+    defer: isDiffScrolling(),
   });
 
   return (
