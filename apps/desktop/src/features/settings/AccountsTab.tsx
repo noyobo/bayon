@@ -35,7 +35,7 @@ import { confirmDialog } from '@/components/confirm';
 import { type AccountCheckStatus, type HostingAccount, ipc, openExternal } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { timeAgo } from '@/shared/utils';
-import { useAccounts } from './accounts';
+import { reconnectForm, useAccounts } from './accounts';
 import { Field, SettingCard } from './SettingCard';
 
 type ProviderKind = 'github' | 'gitlab' | 'gitlab-self' | 'bitbucket' | 'other';
@@ -260,6 +260,7 @@ export function AccountsTab() {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [reconnecting, setReconnecting] = useState<HostingAccount | null>(null);
   const tokenInputRef = useRef<HTMLInputElement>(null);
   const focusTokenRef = useRef(false);
   const skipMenuRefocusRef = useRef(false);
@@ -320,11 +321,24 @@ export function AccountsTab() {
     setHost(account.host);
     setUsername(kind === 'bitbucket' ? (account.email ?? '') : account.username);
     setToken('');
+    setReconnecting(account);
     if (adding) {
       requestAnimationFrame(() => tokenInputRef.current?.focus());
       return;
     }
     focusTokenRef.current = true;
+    setAdding(true);
+  };
+
+  const closeForm = () => {
+    setAdding(false);
+    setReconnecting(null);
+  };
+
+  const startAdd = () => {
+    setReconnecting(null);
+    setToken('');
+    setUsername('');
     setAdding(true);
   };
 
@@ -335,6 +349,7 @@ export function AccountsTab() {
       .replace(/\/$/, '');
     if (!cleanHost || !token.trim()) return;
     setBusy(true);
+    const form = reconnectForm(reconnecting, accounts.length);
     try {
       let finalUsername = username.trim();
       let isVerified = false;
@@ -362,13 +377,13 @@ export function AccountsTab() {
       void useForge.getState().load(true);
       setToken('');
       setUsername('');
-      setAdding(false);
-      if (isVerified) toast.success(`Connected ${cleanHost} as ${finalUsername}`);
+      closeForm();
+      if (isVerified) toast.success(`${form.connected} ${cleanHost} as ${finalUsername}`);
       else toast.warning(`Saved ${cleanHost} as ${finalUsername} — token not verified`);
       const added = updated.find((a) => a.host === cleanHost && a.username === finalUsername);
       if (added) void runChecks([added]);
     } catch (error) {
-      toast.error(`Connect failed: ${(error as { message?: string }).message ?? error}`);
+      toast.error(`${form.submit} failed: ${(error as { message?: string }).message ?? error}`);
     } finally {
       setBusy(false);
     }
@@ -401,6 +416,7 @@ export function AccountsTab() {
 
   const tokenPage = preset.tokenUrl(host.trim());
   const showForm = adding || (!loading && accounts.length === 0);
+  const form = reconnectForm(reconnecting, accounts.length);
 
   const confirmRemove = async (account: HostingAccount) => {
     const ok = await confirmDialog({
@@ -420,7 +436,7 @@ export function AccountsTab() {
       description="Used automatically when a remote's host matches — push and pull over HTTPS with no SSH setup. Several accounts per host are fine; one is the default and profiles can pick another."
       action={
         !showForm ? (
-          <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
+          <Button variant="secondary" size="sm" onClick={startAdd}>
             <Plus className="size-3.5" /> Add account
           </Button>
         ) : undefined
@@ -524,11 +540,15 @@ export function AccountsTab() {
           <div className="rounded-shape-lg border border-accent-30 bg-accent-5 p-3">
             <p className="mb-3 flex items-center gap-2 text-xs font-medium text-foreground">
               <KeyRound className="size-3.5 text-primary" />
-              {accounts.length === 0 ? 'Connect your first account' : 'Add account'}
+              {form.title}
             </p>
             <div className="grid grid-cols-2 items-end gap-3">
               <Field label="Provider">
-                <Select value={provider} onValueChange={(v) => changeProvider(v as ProviderKind)}>
+                <Select
+                  value={provider}
+                  onValueChange={(v) => changeProvider(v as ProviderKind)}
+                  disabled={form.lockIdentity}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -545,7 +565,7 @@ export function AccountsTab() {
                 <Input
                   placeholder="gitlab.example.com"
                   value={host}
-                  disabled={!preset.hostEditable}
+                  disabled={!preset.hostEditable || form.lockIdentity}
                   onChange={(e) => setHost(e.target.value)}
                   className="font-mono"
                 />
@@ -553,16 +573,19 @@ export function AccountsTab() {
               <Field
                 label={provider === 'bitbucket' ? 'Atlassian account email' : 'Username'}
                 hint={
-                  provider === 'bitbucket'
-                    ? 'Bitbucket username is detected'
-                    : provider === 'other'
-                      ? undefined
-                      : 'detected from the token'
+                  reconnecting
+                    ? undefined
+                    : provider === 'bitbucket'
+                      ? 'Bitbucket username is detected'
+                      : provider === 'other'
+                        ? undefined
+                        : 'detected from the token'
                 }
               >
                 <Input
                   placeholder={provider === 'bitbucket' ? 'you@company.com' : 'optional'}
                   value={username}
+                  disabled={form.lockUsername}
                   onChange={(e) => setUsername(e.target.value)}
                 />
               </Field>
@@ -588,7 +611,7 @@ export function AccountsTab() {
                   onChange={(e) => setToken(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void connect();
-                    if (e.key === 'Escape' && accounts.length > 0) setAdding(false);
+                    if (e.key === 'Escape' && accounts.length > 0) closeForm();
                   }}
                 />
               </Field>
@@ -599,7 +622,7 @@ export function AccountsTab() {
               </span>
               <span className="flex shrink-0 gap-2">
                 {accounts.length > 0 && (
-                  <Button variant="ghost" size="sm" onClick={() => setAdding(false)}>
+                  <Button variant="ghost" size="sm" onClick={closeForm}>
                     Cancel
                   </Button>
                 )}
@@ -609,7 +632,7 @@ export function AccountsTab() {
                   disabled={busy || !token.trim() || !host.trim()}
                 >
                   {busy ? <Spinner className="text-primary-foreground" /> : null}
-                  Connect
+                  {form.submit}
                 </Button>
               </span>
             </div>

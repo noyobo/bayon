@@ -1,6 +1,35 @@
 import { create } from 'zustand';
 import { type HostingAccount, ipc } from '@/core/ipc';
 
+/** Reconnect keeps the account identity. Add leaves provider, host, and username editable. */
+export function reconnectForm(
+  account: { username: string; host: string } | null,
+  accountCount: number,
+): {
+  title: string;
+  lockIdentity: boolean;
+  lockUsername: boolean;
+  submit: 'Reconnect' | 'Connect';
+  connected: 'Reconnected' | 'Connected';
+} {
+  if (!account) {
+    return {
+      title: accountCount === 0 ? 'Connect your first account' : 'Add account',
+      lockIdentity: false,
+      lockUsername: false,
+      submit: 'Connect',
+      connected: 'Connected',
+    };
+  }
+  return {
+    title: `Reconnect ${account.username} @ ${account.host}`,
+    lockIdentity: true,
+    lockUsername: account.username.trim() !== '',
+    submit: 'Reconnect',
+    connected: 'Reconnected',
+  };
+}
+
 interface AccountsState {
   accounts: HostingAccount[];
   loading: boolean;
