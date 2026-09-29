@@ -692,6 +692,9 @@ mod tests {
             scheme: Some("dark".into()),
         };
         assert_eq!(island_hex(&chrome, Some(true)), DEFAULT_ISLAND_DARK);
-        assert_ne!(island_hex(&chrome, Some(true)), chrome_hex(&chrome, Some(true)));
+        assert_ne!(
+            island_hex(&chrome, Some(true)),
+            chrome_hex(&chrome, Some(true))
+        );
     }
 }

@@ -35,9 +35,7 @@ pub fn stash_create(
     if include_untracked {
         flags |= StashFlags::INCLUDE_UNTRACKED;
     }
-    Ok(repo
-        .stash_save2(&sig, message, Some(flags))?
-        .to_string())
+    Ok(repo.stash_save2(&sig, message, Some(flags))?.to_string())
 }
 
 fn stash_paths(

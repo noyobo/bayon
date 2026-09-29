@@ -39,10 +39,8 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     // macOS Application menu
     if IS_MACOS {
         // Settings: frontend owns mod+,
-        let settings_item =
-            MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
-        let quit_item =
-            MenuItem::with_id(app, "quit", "Quit Bayon", true, Some("CmdOrCtrl+Q"))?;
+        let settings_item = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
+        let quit_item = MenuItem::with_id(app, "quit", "Quit Bayon", true, Some("CmdOrCtrl+Q"))?;
 
         let app_menu = SubmenuBuilder::new(app, "Bayon")
             .text("about", "About Bayon")
@@ -88,8 +86,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     if !IS_MACOS {
         // Settings: frontend owns mod+,
-        let settings_item =
-            MenuItem::with_id(app, "settings", "&Options…", true, None::<&str>)?;
+        let settings_item = MenuItem::with_id(app, "settings", "&Options…", true, None::<&str>)?;
         let quit_item = MenuItem::with_id(app, "quit", "E&xit", true, Some("CmdOrCtrl+Q"))?;
         file_menu = file_menu
             .separator()
@@ -108,14 +105,24 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         None::<&str>,
     )?;
     // Shell performs these once. A matching keydown and this menu event share a dedup.
-    let undo = edit_menu_item(app, "undo", if IS_MACOS { "Undo" } else { "&Undo" }, "CmdOrCtrl+Z")?;
+    let undo = edit_menu_item(
+        app,
+        "undo",
+        if IS_MACOS { "Undo" } else { "&Undo" },
+        "CmdOrCtrl+Z",
+    )?;
     let redo = edit_menu_item(
         app,
         "redo",
         if IS_MACOS { "Redo" } else { "&Redo" },
         "CmdOrCtrl+Shift+Z",
     )?;
-    let cut = edit_menu_item(app, "cut", if IS_MACOS { "Cut" } else { "Cu&t" }, "CmdOrCtrl+X")?;
+    let cut = edit_menu_item(
+        app,
+        "cut",
+        if IS_MACOS { "Cut" } else { "Cu&t" },
+        "CmdOrCtrl+X",
+    )?;
     let copy = edit_menu_item(
         app,
         "copy",
@@ -131,7 +138,11 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let select_all = edit_menu_item(
         app,
         "select-all",
-        if IS_MACOS { "Select All" } else { "Select &all" },
+        if IS_MACOS {
+            "Select All"
+        } else {
+            "Select &all"
+        },
         "CmdOrCtrl+A",
     )?;
     let edit_menu = SubmenuBuilder::new(app, if IS_MACOS { "Edit" } else { "&Edit" })
@@ -560,13 +571,8 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     // Window menu (macOS) — close-all-tabs: frontend owns mod+shift+w
     if IS_MACOS {
-        let close_all_tabs_win = MenuItem::with_id(
-            app,
-            "close-all-tabs",
-            "Close All Tabs",
-            true,
-            None::<&str>,
-        )?;
+        let close_all_tabs_win =
+            MenuItem::with_id(app, "close-all-tabs", "Close All Tabs", true, None::<&str>)?;
         let window_menu = SubmenuBuilder::new(app, "Window")
             .item(&PredefinedMenuItem::minimize(app, None)?)
             .item(&PredefinedMenuItem::maximize(app, None)?)
@@ -614,11 +620,7 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         )
         .text(
             "clear-logs",
-            if IS_MACOS {
-                "Clear Logs"
-            } else {
-                "Clear logs"
-            },
+            if IS_MACOS { "Clear Logs" } else { "Clear logs" },
         )
         .separator()
         .text(

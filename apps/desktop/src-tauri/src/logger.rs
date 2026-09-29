@@ -253,11 +253,9 @@ fn find_url_userinfo_at_start(s: &str) -> Option<(usize, usize)> {
 fn redact_value(value: Value, repo_out: &mut Option<String>) -> Value {
     match value {
         Value::String(s) => Value::String(redact_secrets_in_string(&s)),
-        Value::Array(arr) => Value::Array(
-            arr.into_iter()
-                .map(|v| redact_value(v, repo_out))
-                .collect(),
-        ),
+        Value::Array(arr) => {
+            Value::Array(arr.into_iter().map(|v| redact_value(v, repo_out)).collect())
+        }
         Value::Object(map) => Value::Object(redact_object(map, repo_out)),
         other => other,
     }
@@ -378,8 +376,10 @@ impl PerfSpan {
     }
 
     pub fn mark(&mut self, name: &str) {
-        self.marks
-            .insert(format!("{name}_ms"), json!(self.start.elapsed().as_millis()));
+        self.marks.insert(
+            format!("{name}_ms"),
+            json!(self.start.elapsed().as_millis()),
+        );
     }
 
     pub fn finish(mut self, extra: serde_json::Value) {
@@ -551,7 +551,10 @@ mod tests {
             None,
         );
         assert!(msg.contains("Bearer [REDACTED]"), "{msg}");
-        assert!(msg.contains("ghp_[REDACTED]") || msg.contains("Bearer"), "{msg}");
+        assert!(
+            msg.contains("ghp_[REDACTED]") || msg.contains("Bearer"),
+            "{msg}"
+        );
         assert!(!msg.contains("ABCDEFG123"), "{msg}");
         assert!(!msg.contains("xyz99"), "{msg}");
     }
@@ -587,11 +590,8 @@ mod tests {
 
     #[test]
     fn write_log_skips_when_disabled_and_persists() {
-        let dir = std::env::temp_dir().join(format!(
-            "bayon-audit-{}-{}",
-            std::process::id(),
-            "off"
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("bayon-audit-{}-{}", std::process::id(), "off"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         init_logger(dir.clone());
@@ -650,7 +650,10 @@ mod tests {
 
         assert_eq!(clear_logs().unwrap(), 1);
         assert!(!logs.join("2026-01-01.log").exists());
-        assert_eq!(std::fs::read_to_string(logs.join("notes.txt")).unwrap(), "keep");
+        assert_eq!(
+            std::fs::read_to_string(logs.join("notes.txt")).unwrap(),
+            "keep"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

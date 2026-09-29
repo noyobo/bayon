@@ -3,6 +3,7 @@ import { Button, Hint, Kbd, ToggleButton } from '@bayon/design-system';
 import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
+import { wrappedFlatRowHeight } from './diffMeasure';
 import type { SearchRange, SearchRanges } from './diffShared';
 import { panControllers } from './diffVirtual';
 import { buildFlatDiff, type ExpandChrome, type FlatRow, flatRowHeight } from './flatDiff';
@@ -67,9 +68,25 @@ export function useDiffFind(
     const el = scrollRef.current;
     if (!el) return;
     if (wrapLines) {
-      requestAnimationFrame(() => {
-        el.querySelector('[data-search-current="true"]')?.scrollIntoView({ block: 'center' });
-      });
+      const col = Number(el.querySelector('[data-wrap-col]')?.getAttribute('data-wrap-col'));
+      if (!col) {
+        requestAnimationFrame(() => {
+          el.querySelector('[data-search-current="true"]')?.scrollIntoView({ block: 'center' });
+        });
+        return;
+      }
+      const flat = rows ?? buildFlatDiff(diff, diffView, chrome);
+      const target = matches[bounded];
+      let offset = 0;
+      for (const row of flat) {
+        const hit =
+          row.kind === 'line'
+            ? row.line === target.line
+            : row.kind === 'pair' && (row.left === target.line || row.right === target.line);
+        if (hit) break;
+        offset += wrappedFlatRowHeight(row, col);
+      }
+      el.scrollTo({ top: Math.max(0, offset - el.clientHeight * 0.35) });
       return;
     }
     const target = matches[bounded];

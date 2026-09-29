@@ -1,7 +1,8 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import { cn, overlayTint } from '@bayon/design-system';
 import { useRef, useState } from 'react';
-import { windowedLineContent } from '@/shared/highlight';
+import { type DesktopHighlightLine, PREFIX_CHAR_WINDOW } from '@/shared/highlight';
+import { useDesktopHighlight } from '@/shared/rustHighlight';
 import { changeBarBlocks } from './changeBar';
 import {
   bindExpand,
@@ -16,8 +17,8 @@ import {
   UnmodifiedCaption,
 } from './diffChrome';
 import { LineContent } from './diffMarks';
-import { contentWidth } from './diffMeasure';
-import { CHROME_BG, DiffGutter, eofRule, frameStyle, HEADER_H, placedRow } from './diffRow';
+import { contentWidth, lineWindow, stableCharWindow, wrappedFlatRowHeight } from './diffMeasure';
+import { CHROME_BG, DiffGutter, eofRule, frameStyle, HEADER_H, LINE_H, placedRow } from './diffRow';
 import { useStableSelection } from './diffSelection';
 import {
   CodeLine,
@@ -128,7 +129,7 @@ export function virtualDiffKey(mode: 'inline' | 'split', diff: FileDiff): string
   return `${mode}:${hunks}`;
 }
 
-function* rowContents(rows: FlatRow[]): Iterable<string> {
+function* rowContents(rows: readonly FlatRow[]): Iterable<string> {
   for (const row of rows) {
     if (row.kind === 'line') {
       yield row.line.content;
@@ -137,6 +138,42 @@ function* rowContents(rows: FlatRow[]): Iterable<string> {
       if (row.right) yield row.right.content;
     }
   }
+}
+
+function cachedContentWidth<T extends FlatRow>(
+  cache: { rows: readonly T[] | null; width: number },
+  rows: readonly T[],
+): number {
+  if (cache.rows !== rows) {
+    cache.rows = rows;
+    cache.width = contentWidth(rowContents(rows as readonly FlatRow[]));
+  }
+  return cache.width;
+}
+
+function visibleDesktopIndexes(
+  lines: readonly { key: object }[],
+  rows: readonly FlatRow[],
+  items: readonly { index: number }[],
+): number[] {
+  const indexOf = new Map<object, number>();
+  lines.forEach((line, index) => indexOf.set(line.key, index));
+  const out: number[] = [];
+  for (const item of items) {
+    const row = rows[item.index];
+    if (!row) continue;
+    const add = (line: DiffLine | null | undefined) => {
+      if (!line) return;
+      const index = indexOf.get(line);
+      if (index !== undefined) out.push(index);
+    };
+    if (row.kind === 'line') add(row.line);
+    else if (row.kind === 'pair') {
+      add(row.left);
+      add(row.right);
+    }
+  }
+  return out;
 }
 
 const ROW_W: React.CSSProperties = { width: '100%', overflow: 'hidden' };
@@ -159,8 +196,12 @@ interface CommonProps<TRow extends FlatRow = FlatRow> {
   onHoverHunk?: (hunkIndex: number | null) => void;
   flashLines?: Set<DiffLine> | null;
   commentEpoch?: number;
+  /** Language-tagged full lines. Null in the browser demo. */
+  desktopLines?: readonly DesktopHighlightLine[] | null;
   /** Neighbor below draws a top rule — drop last chrome bottom only when content fills. */
   closeBottom?: boolean;
+  /** Paint wrapped prefixes through the same virtual window. */
+  wrap?: boolean;
 }
 
 function rowFlashed(row: FlatRow, flashLines?: Set<DiffLine> | null): boolean {
@@ -195,11 +236,13 @@ function InlineChangeBar({
   total,
   hunkStage,
   onHoverHunk,
+  heightOf,
 }: {
   rows: InlineFlatRow[];
   total: number;
   hunkStage?: HunkStage;
   onHoverHunk?: (hunkIndex: number | null) => void;
+  heightOf?: (row: object) => number;
 }) {
   return (
     <div
@@ -208,12 +251,18 @@ function InlineChangeBar({
       aria-hidden={!hunkStage}
     >
       <ChangeBarBlocks
-        blocks={changeBarBlocks(rows, 'inline')}
+        blocks={changeBarBlocks(rows, 'inline', heightOf)}
         hunkStage={hunkStage}
         onHoverHunk={onHoverHunk}
       />
     </div>
   );
+}
+
+function wrapHeights(rows: readonly FlatRow[], textWidth: number) {
+  const height = new Map<FlatRow, number>();
+  for (const row of rows) height.set(row, wrappedFlatRowHeight(row, textWidth));
+  return (row: object) => height.get(row as FlatRow) ?? LINE_H;
 }
 
 /** First FlatDiff / wrap chrome row — no top hairline under the file header. */
@@ -236,26 +285,40 @@ export function VirtualInlineDiffView({
   onHoverHunk,
   flashLines = null,
   commentEpoch,
+  desktopLines = null,
   closeBottom = false,
+  wrap = false,
 }: CommonProps<InlineFlatRow>) {
   'use no memo';
-  const virtualizer = useDiffVirtualizer(rows, scrollRef);
+  const paneRef = useRef<HTMLDivElement>(null!);
+  const viewW = usePaneWidth(paneRef);
+  const textWidth = Math.max(1, viewW - 20);
+  const virtualizer = useDiffVirtualizer(rows, scrollRef, wrap, textWidth);
   const items = virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(rows));
 
   const lastExpandAt = lastExpandChromeIndex(rows);
-  const width = contentWidth(rowContents(rows));
+  const widthCache = useRef<{ rows: readonly InlineFlatRow[] | null; width: number }>({
+    rows: null,
+    width: 0,
+  });
+  const width = wrap ? 0 : cachedContentWidth(widthCache.current, rows);
   // A changed gutter lifts to the hover tint while its hunk is hovered or staged.
   const gutterActive = (hunkIndex?: number) =>
     hunkIndex != null && (hunkIndex === hoverHunk || !!hunkStage?.isStaged(hunkIndex));
 
-  const paneRef = useRef<HTMLDivElement>(null!);
   const layerRef = useRef<HTMLDivElement>(null!);
   const panes = [paneRef];
   const [panX, setPanX] = useState(0);
-  const viewW = usePaneWidth(paneRef);
-  useHorizontalPan(panes, width, setPanX);
-  const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
+  useHorizontalPan(panes, wrap ? 0 : width, setPanX);
+  const paintOf = (content: string) => lineWindow(content, panX, viewW);
+  const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
+  const barHeight = wrap ? wrapHeights(rows, textWidth) : undefined;
+  const colorEpoch = useDesktopHighlight(
+    desktopLines,
+    charWindow,
+    desktopLines ? visibleDesktopIndexes(desktopLines, rows, items) : [],
+  );
   useStableSelection(rows, scrollRef);
 
   return (
@@ -263,8 +326,15 @@ export function VirtualInlineDiffView({
       className="relative flex items-start"
       style={frameStyle(total)}
       data-diff-content-h={total}
+      data-wrap-col={wrap ? textWidth : undefined}
     >
-      <InlineChangeBar rows={rows} total={total} hunkStage={hunkStage} onHoverHunk={onHoverHunk} />
+      <InlineChangeBar
+        rows={rows}
+        total={total}
+        hunkStage={hunkStage}
+        onHoverHunk={onHoverHunk}
+        heightOf={barHeight}
+      />
       <div className="relative w-[82px] shrink-0 bg-diff-gutter-bg" style={{ height: total }}>
         {items.map((item) => {
           const row = rows[item.index];
@@ -356,6 +426,7 @@ export function VirtualInlineDiffView({
           {items.map((item) => {
             const row = rows[item.index];
             if (!row || row.kind !== 'line') return null;
+            const win = paintOf(row.line.content);
             return (
               <div
                 key={item.key}
@@ -376,9 +447,11 @@ export function VirtualInlineDiffView({
                     language={language}
                     useWordDiff={useWordDiff}
                     side={row.line.kind === 'deletion' ? 'old' : 'new'}
-                    wrap={false}
-                    commentEpoch={commentEpoch}
-                    paint={paintOf(row.line.content)}
+                    wrap={wrap}
+                    commentEpoch={(commentEpoch ?? 0) + colorEpoch}
+                    paint={wrap ? undefined : win.text}
+                    paintRange={wrap ? undefined : { start: win.start, end: win.end }}
+                    clipHint={wrap ? undefined : win.hint}
                   />
                 </LineContent>
               </div>
@@ -437,13 +510,14 @@ function SplitHalf({
   commentEpoch,
   paintOf,
   closeBottom = false,
+  wrap = false,
 }: CommonProps<SplitFlatRow> & {
   items: DiffVirtualItem[];
   total: number;
   side: 'old' | 'new';
   paneRef: React.RefObject<HTMLDivElement>;
   layerRef: React.RefObject<HTMLDivElement>;
-  paintOf: (content: string) => string;
+  paintOf: (content: string) => { text: string; start: number; end: number; hint: boolean };
 }) {
   const lastExpandAt = lastExpandChromeIndex(rows);
   // A changed gutter lifts to the hover tint while its hunk is hovered or staged.
@@ -545,6 +619,7 @@ function SplitHalf({
             if (!row) return null;
             const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
             if (!line) return null;
+            const win = paintOf(line.content);
             return (
               <div
                 key={item.key}
@@ -565,9 +640,11 @@ function SplitHalf({
                     language={language}
                     useWordDiff={useWordDiff}
                     side={side}
-                    wrap={false}
+                    wrap={wrap}
                     commentEpoch={commentEpoch}
-                    paint={paintOf(line.content)}
+                    paint={wrap ? undefined : win.text}
+                    paintRange={wrap ? undefined : { start: win.start, end: win.end }}
+                    clipHint={wrap ? undefined : win.hint}
                   />
                 </LineContent>
               </div>
@@ -587,6 +664,7 @@ function SplitGapColumn({
   closeBottom = false,
   hunkStage,
   onHoverHunk,
+  heightOf,
 }: {
   rows: SplitFlatRow[];
   items: DiffVirtualItem[];
@@ -594,16 +672,20 @@ function SplitGapColumn({
   closeBottom?: boolean;
   hunkStage?: HunkStage;
   onHoverHunk?: (hunkIndex: number | null) => void;
+  heightOf?: (row: object) => number;
 }) {
   const lastExpandAt = lastExpandChromeIndex(rows);
-  const blocks = changeBarBlocks(rows, 'split');
   return (
     <div
       className="relative w-5 shrink-0 bg-diff-change-bg"
       style={{ height: total }}
       aria-hidden={!hunkStage}
     >
-      <ChangeBarBlocks blocks={blocks} hunkStage={hunkStage} onHoverHunk={onHoverHunk} />
+      <ChangeBarBlocks
+        blocks={changeBarBlocks(rows, 'split', heightOf)}
+        hunkStage={hunkStage}
+        onHoverHunk={onHoverHunk}
+      />
       {items.map((item) => {
         const row = rows[item.index];
         if (!row || row.kind === 'pair') return null;
@@ -629,22 +711,35 @@ function SplitGapColumn({
 // Same opt-out as VirtualInlineDiffView — split is the yarn-delete path.
 export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   'use no memo';
-  const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef);
+  const wrap = props.wrap ?? false;
+  const paneL = useRef<HTMLDivElement>(null!);
+  const paneR = useRef<HTMLDivElement>(null!);
+  const viewW = usePaneWidth(paneL);
+  const textWidth = Math.max(1, viewW);
+  const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef, wrap, textWidth);
   const items =
-    props.rows.length <= EAGER_SPLIT_ROW_LIMIT
+    !wrap && props.rows.length <= EAGER_SPLIT_ROW_LIMIT
       ? materializeRows(props.rows)
       : virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(props.rows));
-  const paneL = useRef<HTMLDivElement>(null!);
-  const paneR = useRef<HTMLDivElement>(null!);
   const layerL = useRef<HTMLDivElement>(null!);
   const layerR = useRef<HTMLDivElement>(null!);
   const panes = [paneL, paneR];
   const [panX, setPanX] = useState(0);
-  const viewW = usePaneWidth(paneL);
-  const width = contentWidth(rowContents(props.rows));
-  useHorizontalPan(panes, width, setPanX);
-  const paintOf = (content: string) => windowedLineContent(content, panX, viewW);
+  const widthCache = useRef<{ rows: readonly SplitFlatRow[] | null; width: number }>({
+    rows: null,
+    width: 0,
+  });
+  const width = wrap ? 0 : cachedContentWidth(widthCache.current, props.rows);
+  useHorizontalPan(panes, wrap ? 0 : width, setPanX);
+  const paintOf = (content: string) => lineWindow(content, panX, viewW);
+  const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
+  const barHeight = wrap ? wrapHeights(props.rows, textWidth) : undefined;
+  const colorEpoch = useDesktopHighlight(
+    props.desktopLines ?? null,
+    charWindow,
+    props.desktopLines ? visibleDesktopIndexes(props.desktopLines, props.rows, items) : [],
+  );
   useStableSelection(props.rows, props.scrollRef);
   const lastExpandAt = lastExpandChromeIndex(props.rows);
 
@@ -653,6 +748,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
       className="relative flex items-start"
       style={frameStyle(total)}
       data-diff-content-h={total}
+      data-wrap-col={wrap ? textWidth : undefined}
     >
       <SplitHalf
         {...props}
@@ -662,6 +758,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
         paneRef={paneL}
         layerRef={layerL}
         paintOf={paintOf}
+        commentEpoch={(props.commentEpoch ?? 0) + colorEpoch}
       />
       <SplitGapColumn
         rows={props.rows}
@@ -670,6 +767,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
         closeBottom={props.closeBottom}
         hunkStage={props.hunkStage}
         onHoverHunk={props.onHoverHunk}
+        heightOf={barHeight}
       />
       <SplitHalf
         {...props}
@@ -679,6 +777,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
         paneRef={paneR}
         layerRef={layerR}
         paintOf={paintOf}
+        commentEpoch={(props.commentEpoch ?? 0) + colorEpoch}
       />
       {items.map((item) => {
         const row = props.rows[item.index];

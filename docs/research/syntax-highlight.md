@@ -1,0 +1,91 @@
+# Syntax highlight — selection notes
+
+[中文](./syntax-highlight-zh.md)
+
+> **Purpose**: Record which library classifies code in Diff, Blame, and the conflict resolver, what the others actually return, and when to reopen the choice. Selection notes, not an ADR.
+>
+> **Captured**: 2026-09-29
+>
+> **Sources**: Desktop classifier in `apps/desktop/src-tauri/src/core/highlight.rs` (syntect 5.3, `parsing` + Oniguruma, grammars from two-face 0.4 `extra_newlines`). Browser demo and tests stay on highlight.js in `apps/desktop/src/shared/highlight.ts`. Paint stays [ADR 0028](../adr/0028-code-color-follows-the-theme.md). Timings below are one release-mode run of `apps/desktop/public/demo/yarn-4.12.0.js` the same day: 2.99 MB, 942 lines, longest line 337,344 characters.
+
+---
+
+## Selection
+
+**Keep syntect for the desktop classifier.** It parses one line, keeps a `ParseState` for the next line, and emits character ranges. Bayon maps those TextMate scopes onto the existing `hljs-*` classes. Deletions and additions each keep their own state. A horizontal slice starts with `fresh` and does not continue the previous line.
+
+**Keep highlight.js for the browser demo and unit tests.** It emits the same class names. `bun run dev` has no Rust side.
+
+**Do not add a second classifier.** The other TextMate engines are younger and return themed HTML. tree-sitter and the crates wrapped around it parse a whole buffer. Fitting either means a new scope table and dropping the line state, the two diff streams, and the slice flag.
+
+## What the desktop path needs
+
+| Requirement | syntect |
+| --- | --- |
+| One line in, ranges out | `ParseState::parse_line` |
+| A block comment or string continues on the next line | The same `ParseState` and `ScopeStack` |
+| A diff is not one file | One stream for deletions, one for additions; context lines feed both |
+| Theme switch does not re-parse | Ranges carry `hljs-*`; [0028](../adr/0028-code-color-follows-the-theme.md) paints them |
+| A minified line must not paint the rest of the file as one string | The first 240 characters go to the parser (`HIGHLIGHT_PARSE_CHARS`). Rust refuses past 480 (`MAX_HIGHLIGHT_CHARS`) and drops state when a line was cut |
+| The first screen paints before the file ends | A chunk every 24 lines |
+| Panning a long line colors only the visible window | That slice is its own parse (`fresh`) |
+
+## Same grammar, other engines
+
+syntect implements the TextMate / Sublime model: one line, Oniguruma rules, a stack that survives the newline. It is not a port of the TypeScript tokenizer. VS Code, Monaco, Cursor, and Shiki run that tokenizer as `vscode-textmate`, with Oniguruma compiled to WebAssembly (`vscode-oniguruma`). Cursor's editor is Monaco, not CodeMirror. CodeMirror 6 parses with Lezer, which is a whole-document incremental parser, closer to tree-sitter than to this line stack.
+
+A theme's `tokenColors` map scope strings such as `keyword.control.javascript` to colors. Bayon folds those scopes into `hljs-*` instead, so a theme switch does not re-parse ([0028](../adr/0028-code-color-follows-the-theme.md)).
+
+| Library | What it is | Why it stays out |
+| --- | --- | --- |
+| giallo 0.2 (getzola/giallo; also published as zalo) | TextMate engine aimed at the same tokens as `vscode-textmate`. Zola 0.22 replaced syntect with it. Grammars and themes come from the Shiki collection. The public renderer is HTML. Built-in dump is about 1.14 MiB for 220+ languages | 0.2, on the order of 65 commits, and Zola is the consumer that matters. It forks `rust-onig` until that crate catches up. License is EUPL-1.2. It was a tree-sitter highlighter first; the grammars added on the order of 100 MB for ~50 languages, so it switched. The thing it fixes is grammar freshness, not the diff line API |
+| syntaxmate 0.1 | Rust TextMate tokenizer with bundled grammars, no Oniguruma. Output is checked against `vscode-textmate` | 0.1. HTML, ANSI, and themes are the packaged path |
+| syntect-tmlanguage | Loads a `.tmLanguage.json` by rewriting it into the YAML syntect already parses | The engine is still syntect. `begin` / `while`, `\G`, and scope injections do not survive the rewrite |
+| neco-syntax-textmate | A syntect wrapper that maps a scope to a small `TokenKind` enum | Same engine, fewer distinctions than `hljs-*` |
+
+syntect does not implement the newer grammar features those crates exist to cover: `begin` / `while`, `\G`, and injection by scope (trishume/syntect issue 271). Its bundled Rust grammar is years old and does not know `async` / `await`. Bayon does not use that bundle. Grammars come from two-face, which is still the Sublime form, so the three missing features remain. With a dozen `hljs-*` buckets, a new keyword paints coarsely. That is not a broken diff.
+
+## tree-sitter
+
+A wrapper does not parse faster than the engine under it. On the unclipped yarn file the engine is the fast one (below). None of these carry a line stack across a deletion and an addition.
+
+| Library | What it returns | Why it stays out |
+| --- | --- | --- |
+| tree-sitter-highlight | Capture names over a whole buffer | The only other engine that is a real alternative. It has no line state to carry across a diff |
+| syntastica, and the verdant republish | The same, plus a parser bundle | The bundle is the cost. crates.io grammars go stale; git deps compile for a long time |
+| lumis (formerly autumnus) | HTML or ANSI with a Neovim theme. `highlight_iter` can also yield a byte range and a scope name | The range still needs a new class table. The default crate pulls every language and the theme set |
+| arborium 0.1 | HTML (`<a-k>`, `<a-f>`) or raw spans | Spans are closer to `HighlightRun` than lumis HTML. The tags are theme slots, and the parse is still one buffer. Languages are feature-gated, which is the lighter of the two wrappers |
+| inkjet | — | Archived. The author points at lumis |
+
+## Not a highlighter
+
+| Library | What it is |
+| --- | --- |
+| highlight.js | The demo and unit-test classifier. Same `hljs-*` names. It does not carry a real grammar state across lines. The desktop path exists because a block comment has to survive the newline |
+| logos | A lexer generator. One grammar you write becomes a token enum. Not a multi-language highlighter |
+
+## yarn-4.12.0.js
+
+Release build, measured on syntect 5.2 the same day the dependency moved to 5.3. 5.3.0 does not change `parse_line`. syntect time includes the scope-to-class map. tree-sitter time is tree-sitter-highlight 0.25 walking JavaScript highlight events. `first` includes grammar warmup. `median` is the later samples.
+
+| Input | syntect | tree-sitter-highlight |
+| --- | ---: | ---: |
+| First 240 characters of each line (~97 KB), the desktop batch | 95 ms | 38 ms |
+| First 5,000 characters of each line (~708 KB) | 1.1 s | 238 ms |
+| The whole file, 2.99 MB | 59 s | 1.8 s |
+| Load grammars once | 1–6 ms | 12–182 ms |
+
+The 337,344-character line alone is cheap in isolation (syntect 19 ms, tree-sitter 2 ms): it is one template string. The minute is hundreds of long lines parsed in order. That is why a clipped line drops state, and why the parse window stays at a screen width. Do not raise `MAX_HIGHLIGHT_CHARS` toward 5,000. The 5,000-character display cap (`MAX_HIGHLIGHT_LENGTH`) is paint, not parse.
+
+## Maintenance
+
+syntect 5.x is stable and slow. `parse_line` has kept its shape for years: 5.2 in 2024-02, 5.3.0 in 2026-08, and the release between them is loop and load fixes. The author describes the project as mostly complete. He still reviews patches. He is not building the next grammar model. In 2026-09 the tracker had on the order of 124 open issues. A stack of unmerged pull requests from 2026-04 targets a 6.0 that would parse newer Sublime packages and close more hang bugs. That work is not in 5.3. Bayon pins 5.3.
+
+giallo is the crate actually keeping up with VS Code grammars. It is also 0.2. The open syntect queue means do not wait for 6.0 to fix `async` / `await`. It does not mean replace a shipped line classifier with that 0.2.
+
+## When to reopen
+
+Reopen this note when either of these becomes true:
+
+1. A product requirement is to color an unclipped multi-megabyte file in one batch. Remeasure tree-sitter-highlight on that file. Do not start from lumis or arborium: they add a theme renderer on top of the same parser.
+2. Users can see wrong colors on syntax that only a current VS Code grammar gets right, and syntect 6.0 has not shipped those features. Remeasure giallo on the same lines Bayon already classifies. Do not start from syntaxmate, syntect-tmlanguage, or neco-syntax-textmate.

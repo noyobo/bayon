@@ -119,7 +119,9 @@ fn is_supported(program: &str) -> bool {
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_lowercase();
-    AGENTS.iter().any(|(_, _, bins)| bins.contains(&stem.as_str()))
+    AGENTS
+        .iter()
+        .any(|(_, _, bins)| bins.contains(&stem.as_str()))
 }
 
 pub(crate) fn capture(mut command: Command, stdin: &str, timeout: Duration) -> AppResult<Captured> {
@@ -371,7 +373,9 @@ mod tests {
         assert!(is_supported("agent"));
         assert!(is_supported("/home/u/.local/bin/cursor-agent"));
         #[cfg(windows)]
-        assert!(is_supported(r"C:\Users\u\AppData\Local\cursor-agent\agent.exe"));
+        assert!(is_supported(
+            r"C:\Users\u\AppData\Local\cursor-agent\agent.exe"
+        ));
         assert!(!is_supported("cursor"));
     }
 

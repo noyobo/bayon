@@ -52,7 +52,7 @@ describe('image diff', () => {
     loadImage(images[0]!, 96, 40);
     loadImage(images[1]!, 64, 48);
 
-    const sizes = view.getAllByText(/W:/, { selector: 'p' }).map((node) => node.textContent);
+    const sizes = view.getAllByText('W:').map((node) => node.closest('p')?.textContent ?? '');
     expect(sizes[0]).toContain('96');
     expect(sizes[0]).toContain('40');
     expect(sizes[1]).toContain('64');
@@ -78,8 +78,9 @@ describe('image diff', () => {
     const addedImg = added.getByRole('img', { name: 'Added' });
     expect(addedImg.hasAttribute('data-checkerboard')).toBe(true);
     loadImage(addedImg, 64, 48);
-    expect(added.getByText(/W:/).textContent).toContain('64');
-    expect(added.getByText(/W:/).textContent).toContain('48');
+    const caption = added.getByText('W:').closest('p')?.textContent ?? '';
+    expect(caption).toContain('64');
+    expect(caption).toContain('48');
     added.unmount();
 
     const deleted = render(

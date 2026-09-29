@@ -81,3 +81,5 @@ cargo test
 When designing a new git op or comparing Desktop behavior: [docs/research/github-desktop-git.md](../../../docs/research/github-desktop-git.md) (dugite scenario / argv map). We use libgit2 — borrow patterns, not shell wrappers.
 
 Backend choice (`git2` vs `gix`, and when one operation may move to `proc::git()`): [docs/research/rust-git-libs.md](../../../docs/research/rust-git-libs.md).
+
+Desktop code classification (syntect, not a tree-sitter wrapper): [docs/research/syntax-highlight.md](../../../docs/research/syntax-highlight.md).

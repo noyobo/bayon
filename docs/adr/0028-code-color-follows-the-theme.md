@@ -2,7 +2,7 @@
 
 [中文](./0028-code-color-follows-the-theme-zh.md)
 
-Code views classify with highlight.js and paint with theme variables. Switching theme is `applyTheme` changing the document class ([0014](./0014-theme-registry-owns-palette-contract.md)). Diff, Blame, and the conflict resolver do not re-tokenize.
+Code views paint with theme variables. Switching theme is `applyTheme` changing the document class ([0014](./0014-theme-registry-owns-palette-contract.md)). Diff, Blame, and the conflict resolver do not re-tokenize. Which library classifies is [syntax highlight](../research/syntax-highlight.md): the desktop uses syntect and emits the same `hljs-*` classes; the browser demo still uses highlight.js.
 
 highlight.js emits `hljs-*`. Those rules live in `tokens/syntax.css` and read `--syntax-*`. Comments read `--faint-foreground`. Diff line washes, word marks, and the minimap read `--diff-add-bg` / `--diff-del-bg`.
 

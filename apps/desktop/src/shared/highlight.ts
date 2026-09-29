@@ -359,6 +359,57 @@ export function languageOf(path: string): string | null {
 
 export const MAX_HIGHLIGHT_LENGTH = 5000;
 
+/** Syntect classifies this prefix. The rest of a long line stays plain. */
+export const HIGHLIGHT_PARSE_CHARS = 240;
+
+/** Character window the prefix job already covers. A wider window is a slice. */
+export const PREFIX_CHAR_WINDOW = { from: 0, to: HIGHLIGHT_PARSE_CHARS };
+
+export function highlightParseText(text: string): string {
+  return text.length > HIGHLIGHT_PARSE_CHARS ? text.slice(0, HIGHLIGHT_PARSE_CHARS) : text;
+}
+
+export interface DesktopHighlightLine {
+  key: object;
+  text: string;
+  language: string | null;
+  kind: string;
+}
+
+export interface SliceRequest {
+  index: number;
+  text: string;
+  from: number;
+  fresh: true;
+}
+
+/**
+ * Visible columns past the prefix that still need a fresh parse.
+ * Columns inside the prefix belong to the prefix job, even when it has not finished.
+ */
+export function sliceClassifyRequest(
+  lines: readonly { text: string }[],
+  visible: readonly number[],
+  window: { from: number; to: number },
+  uncovered: (index: number, from: number, to: number) => { start: number; end: number } | null,
+): SliceRequest[] {
+  const start = Math.max(window.from, HIGHLIGHT_PARSE_CHARS);
+  if (start >= window.to) return [];
+  const out: SliceRequest[] = [];
+  for (const index of visible) {
+    const line = lines[index];
+    if (!line) continue;
+    const shown = displayLineContent(line.text);
+    const end = Math.min(window.to, shown.length);
+    const miss = uncovered(index, start, end);
+    if (!miss) continue;
+    const text = shown.slice(miss.start, miss.end);
+    if (!text) continue;
+    out.push({ index, text, from: miss.start, fresh: true });
+  }
+  return out;
+}
+
 export function displayLineContent(content: string): string {
   return content.length > MAX_HIGHLIGHT_LENGTH ? content.slice(0, MAX_HIGHLIGHT_LENGTH) : content;
 }
@@ -366,18 +417,161 @@ export function displayLineContent(content: string): string {
 /** Mono cell width used to window long lines to the visible viewport (WebKit). */
 export const MONO_CHAR_W = 7.3;
 
+export function windowedLineSpan(
+  content: string,
+  scrollX: number,
+  viewportW: number,
+  charW = MONO_CHAR_W,
+): { start: number; end: number; text: string } {
+  const shown = displayLineContent(content);
+  const width = viewportW > 0 ? viewportW : 960;
+  const start = Math.max(0, Math.floor(Math.max(0, scrollX) / charW));
+  const count = Math.ceil(width / charW) + 4;
+  const end = Math.min(shown.length, start + count);
+  const text = start === 0 && end >= shown.length ? shown : shown.slice(start, end);
+  return { start, end, text };
+}
+
 export function windowedLineContent(
   content: string,
   scrollX: number,
   viewportW: number,
   charW = MONO_CHAR_W,
 ): string {
-  const shown = displayLineContent(content);
-  const width = viewportW > 0 ? viewportW : 960;
-  const start = Math.max(0, Math.floor(Math.max(0, scrollX) / charW));
-  const count = Math.ceil(width / charW) + 4;
-  if (start === 0 && start + count >= shown.length) return shown;
-  return shown.slice(start, start + count);
+  return windowedLineSpan(content, scrollX, viewportW, charW).text;
+}
+
+export interface HighlightRun {
+  start: number;
+  end: number;
+  className: string;
+}
+
+/** True in the built app. Tests and the browser demo stay on highlight.js. */
+export function isDesktop(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+const lineRuns = new WeakMap<object, readonly HighlightRun[]>();
+const lineCover = new WeakMap<object, { start: number; end: number }[]>();
+
+function addCover(key: object, start: number, end: number) {
+  if (end <= start) return;
+  const covers = lineCover.get(key) ?? [];
+  covers.push({ start, end });
+  covers.sort((a, b) => a.start - b.start);
+  const merged: { start: number; end: number }[] = [];
+  for (const span of covers) {
+    const last = merged[merged.length - 1];
+    if (last && span.start <= last.end) last.end = Math.max(last.end, span.end);
+    else merged.push({ start: span.start, end: span.end });
+  }
+  lineCover.set(key, merged);
+}
+
+/** The part of [start, end) that has not been classified yet. */
+export function uncoveredSpan(
+  key: object,
+  start: number,
+  end: number,
+): { start: number; end: number } | null {
+  if (end <= start) return null;
+  let cursor = start;
+  for (const span of lineCover.get(key) ?? []) {
+    if (span.end <= cursor) continue;
+    if (span.start > cursor) return { start: cursor, end };
+    cursor = span.end;
+    if (cursor >= end) return null;
+  }
+  return cursor >= end ? null : { start: cursor, end };
+}
+
+export function rememberLineRuns(
+  keys: readonly object[],
+  runs: readonly (readonly HighlightRun[])[],
+  span?: { froms: readonly number[]; widths: readonly number[] },
+): void {
+  keys.forEach((key, index) => {
+    const row = runs[index];
+    if (!row) return;
+    const from = span?.froms[index] ?? 0;
+    const last = row.at(-1);
+    const width = span?.widths[index] ?? last?.end ?? 0;
+    const shifted =
+      from === 0
+        ? row
+        : row.map((run) => ({
+            start: run.start + from,
+            end: run.end + from,
+            className: run.className,
+          }));
+    const end = from + width;
+    const kept = (lineRuns.get(key) ?? []).filter((run) => run.end <= from || run.start >= end);
+    const merged = kept.concat(shifted).sort((a, b) => a.start - b.start || a.end - b.end);
+    lineRuns.set(key, merged);
+    addCover(key, from, end);
+  });
+}
+
+export function runsFor(key: object): readonly HighlightRun[] | undefined {
+  return lineRuns.get(key);
+}
+
+function markedAt(ranges: readonly { start: number; end: number }[], index: number): boolean {
+  for (const range of ranges) {
+    if (index >= range.start && index < range.end) return true;
+  }
+  return false;
+}
+
+/**
+ * HTML for `line[start, end)` from runs classified once.
+ * A missing run list is plain text. `mark` wraps changed characters.
+ */
+export function htmlFromRuns(
+  line: string,
+  runs: readonly HighlightRun[] | undefined,
+  start: number,
+  end: number,
+  mark?: { className: string; ranges: readonly { start: number; end: number }[] },
+): string {
+  const shown = displayLineContent(line);
+  const from = Math.max(0, start);
+  const to = Math.min(shown.length, end);
+  const paint = (lo: number, hi: number, className: string | null) => {
+    let html = '';
+    let index = lo;
+    while (index < hi) {
+      const marked = !!mark && markedAt(mark.ranges, index);
+      let next = index + 1;
+      while (next < hi && (!!mark && markedAt(mark.ranges, next)) === marked) next += 1;
+      const text = escapeHtml(shown.slice(index, next));
+      const body = className ? `<span class="${className}">${text}</span>` : text;
+      html += marked && mark ? `<span class="${mark.className}">${body}</span>` : body;
+      index = next;
+    }
+    return html;
+  };
+  if (!runs) return paint(from, to, null);
+  let html = '';
+  let cursor = from;
+  for (const run of runs) {
+    if (run.end <= cursor) continue;
+    if (run.start >= to) break;
+    if (run.start > cursor) {
+      const gap = Math.min(run.start, to);
+      html += paint(cursor, gap, null);
+      cursor = gap;
+    }
+    const lo = Math.max(run.start, cursor);
+    const hi = Math.min(run.end, to);
+    if (hi > lo) {
+      html += paint(lo, hi, run.className);
+      cursor = hi;
+    }
+  }
+  if (cursor < to) html += paint(cursor, to, null);
+  return html;
 }
 
 const CACHE_MAX = 4000;

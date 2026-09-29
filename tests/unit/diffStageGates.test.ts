@@ -31,9 +31,10 @@ describe('DiffPanel stage gates', () => {
 });
 
 describe('DiffViewer wrap × scrollRef', () => {
-  it('only takes the virtual path when wrap is off and scrollRef is present', () => {
+  it('keeps wrap on the virtual path when scrollRef is present', () => {
     const viewer = read('DiffViewer.tsx');
-    expect(viewer).toContain('if (!wrap && scrollRef)');
+    expect(viewer).toContain('if (scrollRef)');
+    expect(viewer).not.toContain('if (!wrap && scrollRef)');
   });
 });
 

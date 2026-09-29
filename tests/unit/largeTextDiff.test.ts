@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FileDiff } from '@bayon/core';
+import { moreCharactersHtml } from '../../apps/desktop/src/features/diff/diffShared';
 import {
   isLargeTextDiff,
   isLargeTextLines,
@@ -88,17 +89,23 @@ describe('large diff paint', () => {
     expect(viewer).toContain('VirtualSplitDiff');
     expect(blame).not.toContain('Show Blame');
     expect(blame).not.toContain('isGatedLargeText');
-    expect(blame).toContain('windowedLineContent');
+    expect(blame).toContain('lineWindow');
     expect(gate).not.toContain('revealLargeDiff');
     expect(gate).not.toContain('isGatedLargeTextDiff');
   });
 
   it('windows a minified line to the viewport instead of mounting it', () => {
     const virtual = read('../../apps/desktop/src/features/diff/VirtualDiff.tsx');
-    expect(virtual).toContain('windowedLineContent');
+    expect(virtual).toContain('lineWindow');
     expect(read('../../apps/desktop/src/features/diff/diffVirtual.ts')).toContain('useVirtualizer');
     const shown = windowedLineContent('a'.repeat(300_000), 0, 960);
     expect(shown.length).toBeGreaterThan(100);
     expect(shown.length).toBeLessThan(200);
+  });
+
+  it('names how many characters a clipped line left out', () => {
+    const html = moreCharactersHtml(1234);
+    expect(html).toContain('1,234 more characters');
+    expect(html).toContain('5,000');
   });
 });

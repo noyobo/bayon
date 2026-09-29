@@ -541,7 +541,11 @@ mod tests {
     #[test]
     fn git_bash_uses_cd_flag() {
         let command = command_for(
-            &terminal("git-bash", r"C:\Program Files\Git\git-bash.exe", LAUNCH_BINARY),
+            &terminal(
+                "git-bash",
+                r"C:\Program Files\Git\git-bash.exe",
+                LAUNCH_BINARY,
+            ),
             Path::new(r"C:\repo"),
         );
         assert_eq!(args_of(&command), [r"--cd=C:\repo"]);

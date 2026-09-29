@@ -43,7 +43,9 @@ impl OperationJournal {
         record_origin: bool,
     ) -> AppResult<Self> {
         if repo.state() != RepositoryState::Clean {
-            return Err(AppError::other("another Git operation is already in progress"));
+            return Err(AppError::other(
+                "another Git operation is already in progress",
+            ));
         }
         if !super::repo::is_clean(repo)? {
             return Err(AppError::other(
@@ -249,10 +251,7 @@ fn operation_message(journal: &OperationJournal, target: &git2::Commit<'_>) -> S
     }
 }
 
-fn prepare_commit(
-    repo: &mut Repository,
-    journal: &mut OperationJournal,
-) -> AppResult<()> {
+fn prepare_commit(repo: &mut Repository, journal: &mut OperationJournal) -> AppResult<()> {
     if repo.index()?.has_conflicts() {
         return Err(AppError::Conflict(
             "resolve all files before continuing".into(),
@@ -275,15 +274,8 @@ fn prepare_commit(
         OperationKind::Revert => committer.clone(),
     };
     let message = operation_message(journal, &target);
-    let oid = super::sign::create_commit(
-        repo,
-        None,
-        &author,
-        &committer,
-        &message,
-        &tree,
-        &[&parent],
-    )?;
+    let oid =
+        super::sign::create_commit(repo, None, &author, &committer, &message, &tree, &[&parent])?;
     journal.prepared_head = Some(oid.to_string());
     save_journal(repo, journal)
 }

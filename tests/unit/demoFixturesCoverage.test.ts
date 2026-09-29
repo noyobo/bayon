@@ -186,7 +186,7 @@ describe('demo fixture coverage', () => {
 
     const vue = demoFileDiffFor(DEMO_VUE_PATH);
     const vueLines = vue.hunks.flatMap((hunk) => hunk.lines.map((line) => line.content));
-    expect(vueLines.some((line) => /<\/?(template|script|style)\b/.test(line))).toBe(false);
+    expect(vueLines.some((line) => /^\s*<\/?(template|script|style)\b/.test(line))).toBe(false);
     expect(vueLines.some((line) => line.includes('{{ n + 1 }}'))).toBe(true);
     expect(vueLines.some((line) => line.includes('ref<number>'))).toBe(true);
     expect(vueLines.some((line) => line.includes('$accent'))).toBe(true);

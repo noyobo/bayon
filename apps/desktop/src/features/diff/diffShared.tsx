@@ -7,12 +7,18 @@ export { pairHunkLines } from '@bayon/core';
 import { cn, Kbd } from '@bayon/design-system';
 import {
   COMMENT_STATE_LINE_CAP,
+  type DesktopHighlightLine,
   displayLineContent,
   type EmbedFileSides,
   embeddedDiffLanguages,
+  HIGHLIGHT_PARSE_CHARS,
+  type HighlightRun,
   highlightLineState,
   highlightMarkupLine,
+  htmlFromRuns,
+  isDesktop,
   MAX_HIGHLIGHT_LENGTH,
+  runsFor,
   supportsBlockComments,
 } from '@/shared/highlight';
 
@@ -61,6 +67,12 @@ const preparedDiffs = new WeakMap<FileDiff, string>();
 export const lineLanguage = (line: DiffLine, language: string | null): string | null =>
   lineLanguages.get(line) ?? language;
 
+function isEmbedList(
+  sides: EmbedFileSides | readonly (EmbedFileSides | null)[],
+): sides is readonly (EmbedFileSides | null)[] {
+  return Array.isArray(sides);
+}
+
 function stampSide(side: EmbedFileSides | null): string {
   if (!side) return '-';
   const oldLines = side.oldLines;
@@ -75,13 +87,13 @@ function stampSide(side: EmbedFileSides | null): string {
   ].join(':');
 }
 
-function embedStamp(
+export function embedStamp(
   language: string | null,
   sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
 ): string {
   const body = !sides
     ? ''
-    : Array.isArray(sides)
+    : isEmbedList(sides)
       ? sides.map((side) => stampSide(side)).join('|')
       : stampSide(sides);
   return `${language ?? ''}\0${body}`;
@@ -111,6 +123,41 @@ export function workingCopyEmbedSides(
   );
 }
 
+function assignLineLanguages(
+  diff: FileDiff,
+  language: string | null,
+  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+): boolean {
+  for (const hunk of diff.hunks) {
+    for (const line of hunk.lines) lineLanguages.delete(line);
+  }
+  const overrides = embeddedDiffLanguages(diff.hunks, language, sides);
+  if (!overrides) return false;
+  for (const [line, lang] of overrides) lineLanguages.set(line, lang);
+  return true;
+}
+
+/** Full lines in paint order. The desktop classify module clips and slices them. */
+export function diffHighlightLines(
+  diff: FileDiff,
+  language: string | null,
+  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+): DesktopHighlightLine[] {
+  assignLineLanguages(diff, language, sides);
+  const lines: DesktopHighlightLine[] = [];
+  for (const hunk of diff.hunks) {
+    for (const line of hunk.lines) {
+      lines.push({
+        key: line,
+        text: line.content,
+        language: lineLanguage(line, language),
+        kind: line.kind,
+      });
+    }
+  }
+  return lines;
+}
+
 export function prepareCommentStates(
   diff: FileDiff,
   language: string | null,
@@ -122,13 +169,7 @@ export function prepareCommentStates(
   let total = 0;
   for (const hunk of diff.hunks) total += hunk.lines.length;
   if (total > COMMENT_STATE_LINE_CAP) return true;
-  for (const hunk of diff.hunks) {
-    for (const line of hunk.lines) lineLanguages.delete(line);
-  }
-  const overrides = embeddedDiffLanguages(diff.hunks, language, sides);
-  if (overrides) {
-    for (const [line, lang] of overrides) lineLanguages.set(line, lang);
-  }
+  const overrides = assignLineLanguages(diff, language, sides);
   if (!supportsBlockComments(language) && !overrides) return true;
   for (const hunk of diff.hunks) {
     let oldState = false;
@@ -173,6 +214,7 @@ export const wordMarkClass = {
 /**
  * Highlight one code line. When `useWordDiff` and `other` differ, changed spans take
  * `wordMarkClass`. `paint` is a viewport slice of `text` (Diff only).
+ * The desktop app paints from syntect runs and does not tokenize here.
  */
 export function highlightedLineHtml({
   text,
@@ -182,6 +224,10 @@ export function highlightedLineHtml({
   inComment,
   useWordDiff,
   paint,
+  paintRange,
+  wordSpan,
+  line,
+  runs,
 }: {
   text: string;
   other?: string | null;
@@ -190,7 +236,25 @@ export function highlightedLineHtml({
   inComment: boolean;
   useWordDiff: boolean;
   paint?: string;
+  paintRange?: { start: number; end: number };
+  /** When set, word diff compares only this prefix. Ranges stay in full-line coordinates. */
+  wordSpan?: number;
+  line?: DiffLine;
+  runs?: readonly HighlightRun[] | null;
 }): string {
+  if (isDesktop()) {
+    return desktopLineHtml({
+      text,
+      other,
+      language,
+      side,
+      useWordDiff,
+      paintRange,
+      wordSpan,
+      line,
+      runs,
+    });
+  }
   const source = paint ?? text;
   const wholeMarkup =
     (language === 'xml' || language === 'astro') &&
@@ -213,6 +277,63 @@ export function highlightedLineHtml({
     return segmentsToHtml(segs, language, wordMarkClass[side], inComment);
   }
   return highlightMarkupLine(source, language, inComment);
+}
+
+function changedRanges(segments: WordSegment[]): { start: number; end: number }[] {
+  let pos = 0;
+  const ranges: { start: number; end: number }[] = [];
+  for (const seg of segments) {
+    const next = pos + seg.text.length;
+    if (seg.kind !== 'equal') ranges.push({ start: pos, end: next });
+    pos = next;
+  }
+  return ranges;
+}
+
+function desktopLineHtml({
+  text,
+  other,
+  language,
+  side,
+  useWordDiff,
+  paintRange,
+  wordSpan,
+  line,
+  runs,
+}: {
+  text: string;
+  other?: string | null;
+  language: string | null;
+  side: 'old' | 'new';
+  useWordDiff: boolean;
+  paintRange?: { start: number; end: number };
+  wordSpan?: number;
+  line?: DiffLine;
+  runs?: readonly HighlightRun[] | null;
+}): string {
+  const shown = displayLineContent(text);
+  const start = paintRange?.start ?? 0;
+  const end = paintRange?.end ?? shown.length;
+  const wholeMarkup =
+    (language === 'xml' || language === 'astro') &&
+    (shown.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(shown));
+  const wordText = wordSpan != null ? text.slice(0, wordSpan) : text;
+  const wordOther = wordSpan != null && other != null ? other.slice(0, wordSpan) : other;
+  let mark: { className: string; ranges: { start: number; end: number }[] } | undefined;
+  if (
+    useWordDiff &&
+    !wholeMarkup &&
+    wordOther != null &&
+    wordOther !== wordText &&
+    wordText.length <= MAX_HIGHLIGHT_LENGTH &&
+    wordOther.length <= MAX_HIGHLIGHT_LENGTH
+  ) {
+    const diff = side === 'old' ? wordDiff(wordText, wordOther) : wordDiff(wordOther, wordText);
+    const segs = side === 'old' ? diff.old : diff.new;
+    mark = { className: wordMarkClass[side], ranges: changedRanges(segs) };
+  }
+  const cached = runs ?? (line ? runsFor(line) : undefined);
+  return htmlFromRuns(text, cached, start, end, mark);
 }
 
 export function segmentsToHtml(
@@ -251,6 +372,12 @@ function sliceSegments(segments: WordSegment[], start: number, count: number): W
   return out;
 }
 
+export function moreCharactersHtml(hidden: number, shown = MAX_HIGHLIGHT_LENGTH): string {
+  const shownLabel = shown.toLocaleString('en-US');
+  const rest = hidden.toLocaleString('en-US');
+  return `<span class="ml-2 rounded-shape-sm bg-surface-raised px-1.5 text-faint" title="Only the first ${shownLabel} characters of this line are shown">… ${rest} more characters</span>`;
+}
+
 export function CodeLine({
   line,
   pair,
@@ -260,6 +387,9 @@ export function CodeLine({
   wrap,
   commentEpoch = 0,
   paint,
+  paintRange,
+  clipHint,
+  runs,
 }: {
   line: DiffLine;
   pair?: DiffLine | null;
@@ -269,20 +399,42 @@ export function CodeLine({
   wrap: boolean;
   commentEpoch?: number;
   paint?: string;
+  paintRange?: { start: number; end: number };
+  /** Virtual rows set this when the chip fits. Wrapped rows show it on the clipped line. */
+  clipHint?: boolean;
+  runs?: readonly HighlightRun[] | null;
 }) {
-  void commentEpoch;
-  const html = highlightedLineHtml({
-    text: line.content,
-    other: pair?.content,
-    language: lineLanguage(line, language),
-    side,
-    inComment: startsInComment(line),
-    useWordDiff: useWordDiff && line.kind !== 'context',
-    paint,
-  });
+  // The compiler caches highlightedLineHtml on the stable line. Runs live in a
+  // WeakMap, so a wrap row kept its first plain HTML until the tree remounted.
+  'use no memo';
+  const shown = displayLineContent(line.content);
+  // Desktop wrap only paints the prefix syntect classifies. A 5000-character
+  // wrapped line is what freezes a minified file, and the tail would be plain.
+  const wrapClip = wrap && isDesktop();
+  const wrapEnd = wrapClip ? Math.min(shown.length, HIGHLIGHT_PARSE_CHARS) : shown.length;
+  const hidden = line.content.length - wrapEnd;
+  const showHint = hidden > 0 && (wrapClip || (clipHint ?? paint == null));
+  const html =
+    highlightedLineHtml({
+      text: line.content,
+      other: pair?.content,
+      language: lineLanguage(line, language),
+      side,
+      inComment: startsInComment(line),
+      useWordDiff: useWordDiff && line.kind !== 'context',
+      paint,
+      paintRange: wrapClip ? { start: 0, end: wrapEnd } : paintRange,
+      wordSpan: wrapClip && shown.length > wrapEnd ? wrapEnd : undefined,
+      line,
+      runs,
+    }) +
+    (showHint
+      ? moreCharactersHtml(hidden, wrapClip ? HIGHLIGHT_PARSE_CHARS : MAX_HIGHLIGHT_LENGTH)
+      : '');
 
   return (
     <span
+      data-hl={commentEpoch}
       className={cn(
         'font-mono text-xs leading-5',
         wrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre',

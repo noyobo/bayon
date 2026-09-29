@@ -12,7 +12,7 @@ import {
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { AlertTriangle, Copy, GitCommitHorizontal, History, UserRoundSearch } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
@@ -23,20 +23,43 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
+import { lineWindow, MORE_CHARACTERS_PAD, stableCharWindow } from '@/features/diff/diffMeasure';
+import { moreCharactersHtml } from '@/features/diff/diffShared';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
 import {
+  displayLineContent,
   embeddedLanguages,
   highlightLine,
+  htmlFromRuns,
+  isDesktop,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
   MONO_CHAR_W,
-  windowedLineContent,
+  runsFor,
 } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
+import { useDesktopHighlight } from '@/shared/rustHighlight';
 
 const ROW_HEIGHT = 22;
+
+function blameLineHtml(
+  full: string,
+  language: string | null,
+  panX: number,
+  viewW: number,
+  runs: ReturnType<typeof runsFor>,
+  epoch: number,
+): string {
+  void epoch;
+  const win = lineWindow(full, panX, viewW);
+  const body = isDesktop()
+    ? htmlFromRuns(full, runs, win.start, win.end)
+    : highlightLine(win.text, language || null);
+  if (!win.hint) return body;
+  return body + moreCharactersHtml(full.length - displayLineContent(full).length);
+}
 
 export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   const path = useRepo((s) => s.repo?.path ?? '');
@@ -105,7 +128,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     if (!blame) return;
     const el = codeScrollRef.current;
     if (!el) return;
-    const maxX = MAX_HIGHLIGHT_LENGTH * MONO_CHAR_W;
+    const maxX = MAX_HIGHLIGHT_LENGTH * MONO_CHAR_W + MORE_CHARACTERS_PAD;
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
@@ -118,6 +141,16 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
 
   const language = target ? languageOf(target.path) : '';
   const lineLangs = blame ? embeddedLanguages(blame.lines, language || null) : null;
+  const desktopLines = useMemo(() => {
+    if (!isDesktop() || !blame) return null;
+    const langs = embeddedLanguages(blame.lines, language || null);
+    return blame.lines.map((text, index) => ({
+      key: {},
+      text,
+      language: (langs?.[index] ?? language) || null,
+      kind: 'context',
+    }));
+  }, [blame, language]);
   const hunkOfLine: (BlameHunk | undefined)[] = [];
   for (const hunk of blame?.hunks ?? []) {
     for (let i = 0; i < hunk.lineCount; i++) hunkOfLine[hunk.startLine - 1 + i] = hunk;
@@ -128,6 +161,12 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     estimateSize: () => ROW_HEIGHT,
     overscan: 24,
   });
+  const blameItems = virtualizer.getVirtualItems();
+  const colorEpoch = useDesktopHighlight(
+    desktopLines,
+    stableCharWindow(panX, viewW),
+    blameItems.map((item) => item.index),
+  );
   const syncScroll = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
     if (!from || !to || syncingScroll.current || to.scrollTop === from.scrollTop) return;
     syncingScroll.current = true;
@@ -362,10 +401,17 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                       </span>
                       <span
                         className="min-w-0 flex-1 overflow-hidden pl-2"
+                        data-hl={colorEpoch}
                         dangerouslySetInnerHTML={{
-                          __html: highlightLine(
-                            windowedLineContent(blame?.lines?.[item.index] ?? '', panX, viewW),
+                          __html: blameLineHtml(
+                            blame?.lines?.[item.index] ?? '',
                             lineLangs?.[item.index] ?? language,
+                            panX,
+                            viewW,
+                            desktopLines?.[item.index]
+                              ? runsFor(desktopLines[item.index].key)
+                              : undefined,
+                            colorEpoch,
                           ),
                         }}
                       />

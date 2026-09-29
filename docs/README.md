@@ -32,6 +32,7 @@
 2. **[WebStorm Diff interaction map](./research/webstorm-diff.md)** — Diff Viewer vs Bayon phases (nav / overview / code lens)
 3. **[Native Swift + system git cost](./research/swift-native-cost.md)** — macOS-only rewrite feasibility / person-month estimate (not an ADR)
 4. **[Rust git libraries](./research/rust-git-libs.md)** — `git2` vs `gix` selection notes for the engine (not an ADR)
+5. **[Syntax highlight](./research/syntax-highlight.md)** — syntect on desktop, highlight.js in the demo; giallo and the tree-sitter wrappers stay out (not an ADR)
 
 ### ⚛️ React 19.x
 

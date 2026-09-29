@@ -6,12 +6,18 @@ import {
   displayLineContent,
   embeddedDiffLanguages,
   embeddedLanguages,
+  HIGHLIGHT_PARSE_CHARS,
   highlightLine,
   highlightLineState,
+  htmlFromRuns,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
   MONO_CHAR_W,
+  rememberLineRuns,
+  runsFor,
+  sliceClassifyRequest,
   supportsBlockComments,
+  uncoveredSpan,
   windowedLineContent,
 } from '@/shared/highlight';
 
@@ -100,6 +106,59 @@ describe('highlightLineState', () => {
     expect(windowedLineContent(code, 0, viewport).length).toBe(14);
     expect(windowedLineContent(code, MONO_CHAR_W * 10, viewport)).toBe(code.slice(10, 24));
     expect(windowedLineContent('short', 0, 960)).toBe('short');
+  });
+
+  it('slices cached runs to the visible columns', () => {
+    const runs = [
+      { start: 0, end: 5, className: 'hljs-keyword' },
+      { start: 6, end: 10, className: 'hljs-title' },
+    ];
+    const html = htmlFromRuns('const name = 1;', runs, 6, 10);
+    expect(text(html)).toBe('name');
+    expect(html).toContain('hljs-title');
+    expect(html).not.toContain('const');
+    const marked = htmlFromRuns('const name = 1;', runs, 0, 15, {
+      className: 'bg-diff-word-add',
+      ranges: [{ start: 6, end: 10 }],
+    });
+    expect(marked).toContain('bg-diff-word-add');
+    expect(text(marked)).toBe('const name = 1;');
+  });
+
+  it('keeps a later horizontal slice beside the prefix', () => {
+    const key = {};
+    rememberLineRuns([key], [[{ start: 0, end: 5, className: 'hljs-keyword' }]], {
+      froms: [0],
+      widths: [240],
+    });
+    expect(uncoveredSpan(key, 0, 240)).toBeNull();
+    expect(uncoveredSpan(key, 200, 400)).toEqual({ start: 240, end: 400 });
+    rememberLineRuns([key], [[{ start: 0, end: 4, className: 'hljs-string' }]], {
+      froms: [300],
+      widths: [4],
+    });
+    const html = htmlFromRuns(`${'const'.padEnd(300, ' ')}name`, runsFor(key), 298, 304);
+    expect(html).toContain('hljs-string');
+    expect(text(html)).toBe('  name');
+  });
+
+  it('requests a fresh slice only past the prefix and only for visible lines', () => {
+    const lines = [{ text: 'a'.repeat(500) }, { text: 'short' }, { text: 'b'.repeat(500) }];
+    const open = (_index: number, from: number, to: number) =>
+      from < to ? { start: from, end: to } : null;
+    expect(
+      sliceClassifyRequest(lines, [0, 1, 2], { from: 0, to: HIGHLIGHT_PARSE_CHARS }, open),
+    ).toEqual([]);
+    const width = 400 - HIGHLIGHT_PARSE_CHARS;
+    expect(sliceClassifyRequest(lines, [0], { from: 200, to: 400 }, open)).toEqual([
+      { index: 0, text: 'a'.repeat(width), from: HIGHLIGHT_PARSE_CHARS, fresh: true },
+    ]);
+    expect(
+      sliceClassifyRequest(lines, [0, 2], { from: 200, to: 400 }, (index, from, to) =>
+        index === 0 ? null : { start: from, end: to },
+      ),
+    ).toEqual([{ index: 2, text: 'b'.repeat(width), from: HIGHLIGHT_PARSE_CHARS, fresh: true }]);
+    expect(sliceClassifyRequest(lines, [1], { from: 200, to: 400 }, open)).toEqual([]);
   });
 
   it('highlights a less variable and selector', () => {

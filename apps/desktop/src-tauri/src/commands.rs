@@ -6,7 +6,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::core::types::*;
 use crate::core::{
-    blame, branch, commit, conflict, diff, history, misc, remote, repo, stage, worktree,
+    blame, branch, commit, conflict, diff, highlight, history, misc, remote, repo, stage, worktree,
 };
 use crate::error::{AppError, AppResult};
 use crate::terminal::TerminalState;
@@ -17,6 +17,29 @@ async fn blocking<T: Send + 'static>(
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| crate::error::AppError::other(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn highlight_lines(
+    app: AppHandle,
+    token: u64,
+    generation: u64,
+    lines: Vec<highlight::HighlightIn>,
+) -> AppResult<highlight::HighlightOut> {
+    blocking(move || {
+        Ok(highlight::highlight_lines(token, lines, |from, chunk| {
+            let _ = app.emit(
+                "highlight-chunk",
+                highlight::HighlightChunk {
+                    token,
+                    generation,
+                    from,
+                    lines: chunk.to_vec(),
+                },
+            );
+        }))
+    })
+    .await
 }
 
 #[tauri::command]

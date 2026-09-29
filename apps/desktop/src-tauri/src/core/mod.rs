@@ -6,6 +6,7 @@ pub mod checkout;
 pub mod commit;
 pub mod conflict;
 pub mod diff;
+pub mod highlight;
 pub mod history;
 pub mod hooks;
 pub mod misc;

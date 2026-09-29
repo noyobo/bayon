@@ -154,7 +154,7 @@ export function DiffMinimap({
   return (
     <div
       ref={railRef}
-      className="group absolute bottom-3 right-1.5 top-3 z-10 w-1.5 cursor-pointer rounded-pill bg-transparent transition-colors hover:bg-chrome-foreground-5 focus-visible:bg-chrome-foreground-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-soft"
+      className="group relative my-1 ml-0.5 mr-1 w-3 shrink-0 cursor-pointer self-stretch overflow-hidden rounded-pill bg-transparent transition-colors hover:bg-chrome-foreground-5 focus-visible:bg-chrome-foreground-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-soft"
       onMouseDown={scrub}
       role="scrollbar"
       aria-orientation="vertical"
@@ -200,9 +200,8 @@ export function DiffMinimap({
           key={`active:${activeIndex}:${pulseKey}`}
           aria-hidden
           className={cn(
-            'pointer-events-none absolute z-[1] min-h-0.5 rounded-pill opacity-100',
+            'pointer-events-none absolute inset-x-0 z-[1] min-h-0.5 rounded-pill opacity-100 brightness-125',
             MARKER_CLASS[activeRegion.kind],
-            'left-[-2px] right-[-2px] brightness-125',
             !reduceMotion && pulseKey > 0 && 'animate-minimap-tick',
           )}
           style={{

@@ -645,11 +645,7 @@ impl AutoStash {
     }
 }
 
-fn finish_with_autostash<T>(
-    path: &str,
-    stash: AutoStash,
-    operation: AppResult<T>,
-) -> AppResult<T> {
+fn finish_with_autostash<T>(path: &str, stash: AutoStash, operation: AppResult<T>) -> AppResult<T> {
     match (operation, stash.restore(path)) {
         (Ok(value), Ok(())) => Ok(value),
         (Err(error), Ok(())) => Err(error),
@@ -1182,7 +1178,10 @@ pub fn unpushed_tags(path: &str, remote_name: &str) -> AppResult<Vec<String>> {
         if name.is_empty() {
             continue;
         }
-        advertised.entry(name.to_string()).or_default().insert(head.oid());
+        advertised
+            .entry(name.to_string())
+            .or_default()
+            .insert(head.oid());
     }
     drop(connection);
 
@@ -1428,10 +1427,7 @@ mod tests {
     #[test]
     fn check_push_rejections_formats_git_style_lines() {
         let store = Mutex::new(vec![
-            (
-                "refs/tags/v1.0.0".to_string(),
-                "already exists".to_string(),
-            ),
+            ("refs/tags/v1.0.0".to_string(), "already exists".to_string()),
             (
                 "refs/heads/main".to_string(),
                 "non-fast-forward".to_string(),

@@ -1,9 +1,10 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { Button, cn, overlayTint, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useUi } from '@/features/ui/store';
-import { languageOf } from '@/shared/highlight';
+import { isDesktop, languageOf, PREFIX_CHAR_WINDOW } from '@/shared/highlight';
+import { useDesktopHighlight } from '@/shared/rustHighlight';
 import { changeBarBlocks, changeBarHunkAt, changeBarMark } from './changeBar';
 import {
   bindExpand,
@@ -19,7 +20,9 @@ import type { DiffExpand } from './diffPaint';
 import { CHROME_BG, DiffGutter, eofRule, HEADER_H, LINE_H, rowStyle } from './diffRow';
 import {
   CodeLine,
+  diffHighlightLines,
   type EmbedFileSides,
+  embedStamp,
   gutter,
   gutterBg,
   inlineGutterEdge,
@@ -452,8 +455,26 @@ export function DiffViewer({
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
   const language = languageOf(diff.path);
+  const embedKey = embedStamp(language, embedSides);
+  const desktopLines = useMemo(
+    () => (isDesktop() ? diffHighlightLines(diff, language, embedSides) : null),
+    [diff, embedKey, language],
+  );
+  const desktopIndexes = useMemo(
+    () => desktopLines?.map((_, index) => index) ?? [],
+    [desktopLines],
+  );
   const [commentEpoch, setCommentEpoch] = useState(0);
+  const wrap = wrapLines && !wrapUnavailable(diff);
+  const paintHere = !scrollRef;
+  const colorEpoch = useDesktopHighlight(
+    paintHere ? desktopLines : null,
+    PREFIX_CHAR_WINDOW,
+    desktopIndexes,
+    false,
+  );
   useEffect(() => {
+    if (isDesktop()) return;
     let cancelled = false;
     const run = () => {
       if (cancelled) return;
@@ -471,15 +492,15 @@ export function DiffViewer({
       cancelled = true;
       clearTimeout(id);
     };
-  }, [diff, language, embedSides]);
+  }, [diff, embedKey, language]);
   const split = diffView === 'split';
-  const wrap = wrapLines && !wrapUnavailable(diff);
+  const paintEpoch = commentEpoch + colorEpoch;
   const chrome: ExpandChrome = expand ? { gaps: expand.gaps, eof: expand.eof } : null;
   const onExpand = expand?.onExpand;
   const gaps = chrome?.gaps ?? [];
   const lastGapAt = gaps.reduce((max, gap) => (gap.at > max ? gap.at : max), -1);
   const showEof = !!chrome?.eof;
-  const rows = rowsProp ?? (!wrap ? buildFlatDiff(diff, diffView, chrome) : undefined);
+  const rows = rowsProp ?? (scrollRef || !wrap ? buildFlatDiff(diff, diffView, chrome) : undefined);
 
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
   const flashLines =
@@ -515,7 +536,7 @@ export function DiffViewer({
     );
   }
 
-  if (!wrap && scrollRef) {
+  if (scrollRef) {
     const props = {
       diff,
       rows,
@@ -530,8 +551,10 @@ export function DiffViewer({
       hoverHunk,
       onHoverHunk: setHoverHunk,
       flashLines,
-      commentEpoch,
+      commentEpoch: paintEpoch,
       closeBottom,
+      desktopLines,
+      wrap,
     };
     return split ? <VirtualSplitDiff {...props} /> : <VirtualInlineDiff {...props} />;
   }
@@ -553,7 +576,7 @@ export function DiffViewer({
             search,
             hovered: hoverHunk === i,
             flashLines,
-            commentEpoch,
+            commentEpoch: paintEpoch,
             flushTop: isChromeFlushTop(i) && !expandFirst,
             expandButtons: headerGap?.buttons,
             onExpand: onExpand && bindExpand(onExpand, headerGap?.staged),

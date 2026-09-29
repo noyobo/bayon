@@ -265,6 +265,7 @@ pub fn run() {
             commands::open_today_log,
             commands::reveal_main_window,
             commands::system_theme,
+            commands::highlight_lines,
             commands::window_chrome_set,
             commands::window_layout_set,
             commands::boot_tabs_set,

@@ -32,6 +32,7 @@
 2. **[WebStorm Diff 交互对照](./research/webstorm-diff-zh.md)** — Diff Viewer vs Bayon 分阶段（导航 / overview / code lens）
 3. **[纯 Swift + 系统 git 成本](./research/swift-native-cost-zh.md)** — 仅 macOS 重写可行性 / 人月粗算（非 ADR）
 4. **[Rust git 库](./research/rust-git-libs-zh.md)** — 引擎的 `git2` / `gix` 选型笔记（非 ADR）
+5. **[语法高亮](./research/syntax-highlight-zh.md)** — 桌面端 syntect，demo 用 highlight.js；giallo 和 tree-sitter 包装不进（非 ADR）
 
 ### React 19.x
 

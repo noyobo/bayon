@@ -157,6 +157,18 @@ export async function saveBootTabs(tabs: string[]): Promise<void> {
   await invoke('boot_tabs_set', { tabs });
 }
 
+export async function highlightLines(
+  token: number,
+  generation: number,
+  lines: { text: string; language: string | null; kind: string; fresh?: boolean }[],
+): Promise<{
+  lines: { start: number; end: number; className: string }[][];
+  cancelled: boolean;
+} | null> {
+  if (!isTauri()) return null;
+  return invoke('highlight_lines', { token, generation, lines });
+}
+
 if (!isTauri()) {
   demo = await import('./demo');
 }

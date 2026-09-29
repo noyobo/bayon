@@ -42,7 +42,14 @@ import { highlightedLineHtml, lineBg } from '@/features/diff/diffShared';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
-import { commentStates, highlightLineState, languageOf } from '@/shared/highlight';
+import {
+  commentStates,
+  isDesktop,
+  languageOf,
+  PREFIX_CHAR_WINDOW,
+  runsFor,
+} from '@/shared/highlight';
+import { useDesktopHighlight } from '@/shared/rustHighlight';
 import { basename, modKey } from '@/shared/utils';
 
 const EMPTY_SIDE = -1;
@@ -158,9 +165,18 @@ function gutterWidth(lastLine: number): number {
 }
 
 /** One rendered code line. `html` comes from highlight.js, which escapes its input. */
-function CodeText({ html, className }: { html: string; className?: string }) {
+function CodeText({
+  html,
+  className,
+  epoch = 0,
+}: {
+  html: string;
+  className?: string;
+  epoch?: number;
+}) {
   return (
     <pre
+      data-hl={epoch}
       className={cn(
         'min-w-0 flex-1 select-text whitespace-pre-wrap break-words font-mono text-xs leading-5',
         className,
@@ -403,12 +419,7 @@ export function ConflictResolver({
 
   const language = useMemo(() => languageOf(file), [file]);
 
-  /**
-   * Block comments run across lines, so each side of the file needs its own walk:
-   * A replays the text blocks plus `current`, B the text blocks plus `incoming`.
-   * Indices line up with `paneModel.lineStart`, which counts the same way.
-   */
-  const sideComments = useMemo(() => {
+  const sideTexts = useMemo(() => {
     const a: string[] = [];
     const b: string[] = [];
     for (const block of blocks ?? []) {
@@ -420,17 +431,61 @@ export function ConflictResolver({
         b.push(...block.incoming);
       }
     }
-    return { a: commentStates(a, language), b: commentStates(b, language) };
-  }, [blocks, language]);
+    return { a, b };
+  }, [blocks]);
+
+  /**
+   * Block comments run across lines, so each side of the file needs its own walk:
+   * A replays the text blocks plus `current`, B the text blocks plus `incoming`.
+   * Indices line up with `paneModel.lineStart`, which counts the same way.
+   * The desktop app classifies those lines in Rust instead of walking them here.
+   */
+  const sideComments = useMemo(() => {
+    if (isDesktop()) return { a: [] as boolean[], b: [] as boolean[] };
+    return { a: commentStates(sideTexts.a, language), b: commentStates(sideTexts.b, language) };
+  }, [sideTexts, language]);
+
+  const outputTexts = useMemo(
+    () => outputModel.rows.map((row) => ('text' in row ? row.text : '')),
+    [outputModel],
+  );
 
   const outputComments = useMemo(
-    () =>
-      commentStates(
-        outputModel.rows.map((row) => ('text' in row ? row.text : '')),
-        language,
-      ),
-    [outputModel, language],
+    () => (isDesktop() ? [] : commentStates(outputTexts, language)),
+    [outputTexts, language],
   );
+
+  const rustALines = useMemo(
+    () =>
+      isDesktop()
+        ? sideTexts.a.map((text) => ({ key: {}, text, language, kind: 'context' }))
+        : null,
+    [sideTexts, language],
+  );
+  const rustBLines = useMemo(
+    () =>
+      isDesktop()
+        ? sideTexts.b.map((text) => ({ key: {}, text, language, kind: 'context' }))
+        : null,
+    [sideTexts, language],
+  );
+  const rustOutLines = useMemo(
+    () =>
+      isDesktop()
+        ? outputTexts.map((text) => ({ key: {}, text, language, kind: 'context' }))
+        : null,
+    [outputTexts, language],
+  );
+  const rustAVisible = useMemo(() => rustALines?.map((_, index) => index) ?? [], [rustALines]);
+  const rustBVisible = useMemo(() => rustBLines?.map((_, index) => index) ?? [], [rustBLines]);
+  const rustOutVisible = useMemo(
+    () => rustOutLines?.map((_, index) => index) ?? [],
+    [rustOutLines],
+  );
+  const rustAEpoch = useDesktopHighlight(rustALines, PREFIX_CHAR_WINDOW, rustAVisible);
+  const rustBEpoch = useDesktopHighlight(rustBLines, PREFIX_CHAR_WINDOW, rustBVisible);
+  const rustOutEpoch = useDesktopHighlight(rustOutLines, PREFIX_CHAR_WINDOW, rustOutVisible);
+  const colorEpoch = rustAEpoch + rustBEpoch + rustOutEpoch;
 
   const topMargin = useOffsetTop(topListRef);
   const outputMargin = useOffsetTop(outputListRef);
@@ -964,13 +1019,7 @@ export function ConflictResolver({
     );
   };
 
-  const renderUnresolvedLine = (
-    index: number,
-    text: string,
-    lineNo: number,
-    first: boolean,
-    inComment: boolean,
-  ) => (
+  const renderUnresolvedLine = (index: number, lineNo: number, first: boolean, html: string) => (
     <div
       data-line={lineNo - (outputStarts.get(index) ?? 1)}
       className="flex cursor-text items-start gap-2 border-l-[length:var(--diff-border-size)] border-danger bg-danger-5 px-2 transition-colors hover:bg-danger-10"
@@ -982,10 +1031,7 @@ export function ConflictResolver({
     >
       <LineNo n={lineNo} />
       <span className="w-3.5 shrink-0" />
-      <CodeText
-        html={highlightLineState(text, language, inComment).html}
-        className="italic opacity-60"
-      />
+      <CodeText html={html} className="italic opacity-60" epoch={colorEpoch} />
       {first && (
         <span className="shrink-0 select-none whitespace-nowrap pl-3 text-[10px] font-medium leading-5 text-danger-80">
           Conflict {conflictIndices.indexOf(index) + 1} · unresolved
@@ -1012,20 +1058,30 @@ export function ConflictResolver({
 
   const renderOutputRow = (row: OutputRow, at: number) => {
     const inComment = outputComments[at] ?? false;
-    const html = 'text' in row ? highlightLineState(row.text, language, inComment).html : '';
+    const html =
+      'text' in row
+        ? highlightedLineHtml({
+            text: row.text,
+            language,
+            side: 'new',
+            inComment,
+            useWordDiff: false,
+            runs: rustOutLines?.[at] ? runsFor(rustOutLines[at].key) : undefined,
+          })
+        : '';
     switch (row.kind) {
       case 'text':
         return (
           <div className="flex items-start px-2">
             <LineNo n={row.lineNo} />
             <span className="w-4 shrink-0" />
-            <CodeText html={html} className="opacity-soft" />
+            <CodeText html={html} className="opacity-soft" epoch={colorEpoch} />
           </div>
         );
       case 'editor':
         return renderBlockEditor(row.block);
       case 'unresolved':
-        return renderUnresolvedLine(row.block, row.text, row.lineNo, row.first, inComment);
+        return renderUnresolvedLine(row.block, row.lineNo, row.first, html);
       case 'deleted':
         return renderDeletedRow(row.block, row.side);
       case 'edited':
@@ -1042,7 +1098,7 @@ export function ConflictResolver({
             <span className="flex w-4 shrink-0 items-center justify-center leading-5">
               <Pencil className="size-3 text-primary" />
             </span>
-            <CodeText html={html} />
+            <CodeText html={html} epoch={colorEpoch} />
             {row.first && renderRevertAction(row.block)}
           </div>
         );
@@ -1068,7 +1124,7 @@ export function ConflictResolver({
                 )}
               />
             </span>
-            <CodeText html={html} />
+            <CodeText html={html} epoch={colorEpoch} />
             {row.first && (
               <span className="shrink-0 select-none whitespace-nowrap pl-3 text-[10px] font-medium leading-5 text-faint">
                 Conflict {conflictIndices.indexOf(row.block) + 1} · {pickOrder(row.block)}
@@ -1151,6 +1207,8 @@ export function ConflictResolver({
     const li = (side === 'current' ? row.a : row.b) as number;
     const inComment = (side === 'current' ? sideComments.a : sideComments.b)[base + li] ?? false;
     const text = (side === 'current' ? block.current : block.incoming)[li];
+    const sideLines = side === 'current' ? rustALines : rustBLines;
+    const runs = sideLines?.[base + li] ? runsFor(sideLines[base + li].key) : undefined;
     const other =
       side === 'current'
         ? row.b === null
@@ -1166,6 +1224,7 @@ export function ConflictResolver({
       side: side === 'current' ? 'old' : 'new',
       inComment,
       useWordDiff: useWord && row.a !== null && row.b !== null,
+      runs,
     });
   };
 
@@ -1217,7 +1276,7 @@ export function ConflictResolver({
         >
           {renderLineControl(index, side, li)}
           <LineNo n={first === null ? null : first + li} />
-          <CodeText html={conflictLineHtml(block, index, side, row)} />
+          <CodeText html={conflictLineHtml(block, index, side, row)} epoch={colorEpoch} />
         </div>
       </div>
     );
@@ -1227,19 +1286,33 @@ export function ConflictResolver({
     const aNo = (paneModel.lineStart.get(block)?.a ?? 1) + li;
     const bNo = (paneModel.lineStart.get(block)?.b ?? 1) + li;
     // Context is identical on both sides, so only the comment state can differ.
-    const aHtml = highlightLineState(text, language, sideComments.a[aNo - 1] ?? false).html;
-    const bHtml = highlightLineState(text, language, sideComments.b[bNo - 1] ?? false).html;
+    const aHtml = highlightedLineHtml({
+      text,
+      language,
+      side: 'old',
+      inComment: sideComments.a[aNo - 1] ?? false,
+      useWordDiff: false,
+      runs: rustALines?.[aNo - 1] ? runsFor(rustALines[aNo - 1].key) : undefined,
+    });
+    const bHtml = highlightedLineHtml({
+      text,
+      language,
+      side: 'new',
+      inComment: sideComments.b[bNo - 1] ?? false,
+      useWordDiff: false,
+      runs: rustBLines?.[bNo - 1] ? runsFor(rustBLines[bNo - 1].key) : undefined,
+    });
     return (
       <div className="grid grid-cols-2">
         <div className="flex min-w-0 items-start gap-2 border-r border-border-subtle px-3">
           <span className="mt-1 w-4 shrink-0" />
           <LineNo n={aNo} />
-          <CodeText html={aHtml} className="opacity-70" />
+          <CodeText html={aHtml} className="opacity-70" epoch={colorEpoch} />
         </div>
         <div className="flex min-w-0 items-start gap-2 px-3">
           <span className="mt-1 w-4 shrink-0" />
           <LineNo n={bNo} />
-          <CodeText html={bHtml} className="opacity-70" />
+          <CodeText html={bHtml} className="opacity-70" epoch={colorEpoch} />
         </div>
       </div>
     );

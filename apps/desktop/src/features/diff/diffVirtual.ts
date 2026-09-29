@@ -1,5 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { wrappedFlatRowHeight } from './diffMeasure';
 import { LINE_H } from './diffRow';
 import { diffRowKey, type FlatRow, flatRowHeight, type SplitFlatRow } from './flatDiff';
 
@@ -65,7 +66,12 @@ export function diffRangeExtractor(rows: FlatRow[], range: DiffVirtualRange): nu
   return [...indexes].sort((a, b) => a - b);
 }
 
-export function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<HTMLDivElement>) {
+export function useDiffVirtualizer(
+  rows: FlatRow[],
+  scrollRef: React.RefObject<HTMLDivElement>,
+  wrap = false,
+  textWidth = 0,
+) {
   // The scrollport is already the dock (the empty state filled it). A 1px
   // initial rect paints nothing, then the real size arrives and the view jumps.
   const el = scrollRef.current;
@@ -74,7 +80,8 @@ export function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<H
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => {
       const row = rows[index];
-      return row ? flatRowHeight(row) : LINE_H;
+      if (!row) return LINE_H;
+      return wrap ? wrappedFlatRowHeight(row, textWidth) : flatRowHeight(row);
     },
     getItemKey: (index) => diffRowKey(rows[index], index),
     rangeExtractor: (range) => diffRangeExtractor(rows, range),
@@ -87,7 +94,7 @@ export function useDiffVirtualizer(rows: FlatRow[], scrollRef: React.RefObject<H
   });
   useLayoutEffect(() => {
     virtualizer.measure();
-  }, [virtualizer, rows]);
+  }, [virtualizer, rows, wrap, textWidth]);
   return virtualizer;
 }
 
@@ -149,7 +156,9 @@ export function usePaneWidth(pane: React.RefObject<HTMLDivElement>) {
   useLayoutEffect(() => {
     const el = pane.current;
     if (!el) return;
-    const update = () => setW(el.clientWidth);
+    const update = () => {
+      if (el.clientWidth > 0) setW(el.clientWidth);
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);

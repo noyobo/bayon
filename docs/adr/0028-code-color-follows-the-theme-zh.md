@@ -2,7 +2,7 @@
 
 [English](./0028-code-color-follows-the-theme.md)
 
-代码视图用 highlight.js 分词，用主题变量上色。切换主题是 `applyTheme` 换文档 class（[0014](./0014-theme-registry-owns-palette-contract.md)）。Diff、Blame 和冲突解决器不重新分词。
+代码视图用主题变量上色。切换主题是 `applyTheme` 换文档 class（[0014](./0014-theme-registry-owns-palette-contract.md)）。Diff、Blame 和冲突解决器不重新分词。哪个库做分类见 [语法高亮](../research/syntax-highlight-zh.md)：桌面端用 syntect，吐出同一套 `hljs-*`；浏览器 demo 仍用 highlight.js。
 
 highlight.js 吐出 `hljs-*`。这些规则在 `tokens/syntax.css`，读 `--syntax-*`。注释读 `--faint-foreground`。Diff 的行底、词标记和 minimap 读 `--diff-add-bg` / `--diff-del-bg`。
 

@@ -190,7 +190,12 @@ mod tests {
         }];
         for case in cases {
             let error = AppError::Git(git2::Error::new(case.code, case.class, raw));
-            assert_eq!(error.code(), case.expected_code, "code() for {:?}", case.code);
+            assert_eq!(
+                error.code(),
+                case.expected_code,
+                "code() for {:?}",
+                case.code
+            );
             let message = error.message();
             for phrase in case.must_say {
                 assert!(

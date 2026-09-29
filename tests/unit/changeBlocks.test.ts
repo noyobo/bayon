@@ -120,7 +120,9 @@ describe('DiffMinimap chrome', () => {
     );
     expect(src).toContain("el.classList.add('scrollbar-none')");
     expect(src).toContain('scrollHeight > el.clientHeight');
-    expect(src).toContain('absolute bottom-3 right-1.5 top-3');
+    expect(src).toContain('relative my-1 ml-0.5 mr-1 w-3 shrink-0');
+    expect(src).toContain('self-stretch');
+    expect(src).not.toContain('absolute bottom-3 right-1.5 top-3');
     expect(src).toContain('rounded-pill');
     expect(src).toContain('bg-chrome-foreground-15');
     expect(src).toContain('group-hover:bg-chrome-foreground-28');

@@ -1,0 +1,91 @@
+# 语法高亮 — 选型笔记
+
+[English](./syntax-highlight.md)
+
+> **目的**：记下 Diff、Blame、冲突解决器用哪个库做代码分类，其它库实际吐出什么，以及什么时候重开这个选择。选型笔记，不是 ADR。
+>
+> **记录日期**：2026-09-29
+>
+> **来源**：桌面端分类器在 `apps/desktop/src-tauri/src/core/highlight.rs`（syntect 5.3，`parsing` + Oniguruma，语法来自 two-face 0.4 的 `extra_newlines`）。浏览器 demo 和单测仍走 `apps/desktop/src/shared/highlight.ts` 里的 highlight.js。上色仍归 [ADR 0028](../adr/0028-code-color-follows-the-theme-zh.md)。下面的耗时是当天对 `apps/desktop/public/demo/yarn-4.12.0.js` 的一次 release 测量：2.99 MB，942 行，最长一行 337,344 字符。
+
+---
+
+## 选型
+
+**桌面端分类器继续用 syntect。** 它一次解析一行，用 `ParseState` 把状态交给下一行，吐出字符区间。Bayon 把这些 TextMate scope 映射成现有的 `hljs-*` class。删除行和新增行各持一份状态。横向切片带 `fresh`，不承接上一行。
+
+**浏览器 demo 和单测继续用 highlight.js。** 它吐出同一套 class 名。`bun run dev` 没有 Rust 侧。
+
+**不再加第二个分类器。** 其它 TextMate 引擎更年轻，吐出的是带主题的 HTML。tree-sitter 以及包在它外面的 crate 解析的是整段 buffer。两边接进来都要新写一张 scope 表，并丢掉按行状态、diff 的两条流，以及切片标志。
+
+## 桌面端路径要什么
+
+| 要求 | syntect |
+| --- | --- |
+| 一行进，区间出 | `ParseState::parse_line` |
+| 块注释或字符串续到下一行 | 同一份 `ParseState` 和 `ScopeStack` |
+| diff 不是一份连续文件 | 删除一条流，新增一条流；context 行两边都喂 |
+| 换主题不重新解析 | 区间带 `hljs-*`；[0028](../adr/0028-code-color-follows-the-theme-zh.md) 负责上色 |
+| 压缩行不能把后面整文件涂成一个字符串 | 送进解析器的是前 240 个字符（`HIGHLIGHT_PARSE_CHARS`）。Rust 在 480 处拒绝（`MAX_HIGHLIGHT_CHARS`），被裁开的行丢掉状态 |
+| 第一屏在文件结束前先画出来 | 每 24 行一块 |
+| 长行横滚只给可见窗口上色 | 那一截自己解析（`fresh`） |
+
+## 同一套文法，别的引擎
+
+syntect 实现的是 TextMate / Sublime 模型：一行、Oniguruma 规则、一个活过换行的栈。它不是那份 TypeScript 分词器的移植。VS Code、Monaco、Cursor 和 Shiki 跑的分词器是 `vscode-textmate`，Oniguruma 编成 WebAssembly（`vscode-oniguruma`）。Cursor 的编辑器是 Monaco，不是 CodeMirror。CodeMirror 6 用 Lezer 解析，那是整篇文档的增量解析，更靠近 tree-sitter，不是这个行栈。
+
+主题里的 `tokenColors` 把 `keyword.control.javascript` 这种 scope 配成颜色。Bayon 把这些 scope 收成 `hljs-*`，所以换主题不用重新解析（[0028](../adr/0028-code-color-follows-the-theme-zh.md)）。
+
+| 库 | 它是什么 | 为什么不进 |
+| --- | --- | --- |
+| giallo 0.2（getzola/giallo；也曾以 zalo 发布） | 对着 `vscode-textmate` 的 token 做的 TextMate 引擎。Zola 0.22 用它换掉了 syntect。语法和主题来自 Shiki 那套。公开的渲染器是 HTML。内置 dump 大约 1.14 MiB，220 多种语言 | 0.2，提交大约 65 个，真正的消费者是 Zola。在 `rust-onig` 追上之前，它 fork 了那份正则库。许可证是 EUPL-1.2。它一开始是 tree-sitter 高亮，大约 50 种语言就要加到 100 MB 量级，所以改了路线。它补的是语法新鲜度，不是 diff 的行接口 |
+| syntaxmate 0.1 | Rust 的 TextMate 分词器，自带语法，不用 Oniguruma。输出用 `vscode-textmate` 对过 | 0.1。打包好的路径是 HTML、ANSI 和主题 |
+| syntect-tmlanguage | 把 `.tmLanguage.json` 改写成 syntect 已经能解析的 YAML | 引擎仍是 syntect。`begin` / `while`、`\G`、按 scope 注入，改写保不住 |
+| neco-syntax-textmate | syntect 的包装，把 scope 收成一个小的 `TokenKind` 枚举 | 同一个引擎，区分比 `hljs-*` 还少 |
+
+syntect 没有实现这些 crate 要补的新语法特性：`begin` / `while`、`\G`、按 scope 注入（trishume/syntect 的 issue 271）。它自带的 Rust 语法已经旧了好几年，不认识 `async` / `await`。Bayon 不用那份自带包。语法来自 two-face，仍是 Sublime 那种格式，所以上面三个特性还是没有。scope 只收成十几档 `hljs-*` 时，新关键字顶多涂得粗一点。diff 不会因此断掉。
+
+## tree-sitter
+
+包装不会比底下的引擎更快。不裁剪的 yarn 文件上，快的是引擎本身（见下）。这些都没有一条能跨过删除行和新增行的行栈。
+
+| 库 | 它返回什么 | 为什么不进 |
+| --- | --- | --- |
+| tree-sitter-highlight | 整段 buffer 上的 capture 名 | 唯一另一个真正的引擎。它没有可以沿着 diff 往下带的行状态 |
+| syntastica，以及 verdant 再发布 | 同上，外加一套语法包 | 成本在语法包。crates.io 上的语法会过期；git 依赖编译很久 |
+| lumis（原 autumnus） | 带 Neovim 主题的 HTML 或 ANSI。`highlight_iter` 也能给出字节区间和 scope 名 | 区间仍然要一张新的 class 表。默认 crate 带上全部语言和主题集 |
+| arborium 0.1 | HTML（`<a-k>`、`<a-f>`）或原始 span | span 比 lumis 的 HTML 更靠近 `HighlightRun`。标签是主题槽，解析仍是整段 buffer。语言按 feature 打开，两个包装里它更轻 |
+| inkjet | — | 已归档。作者指向 lumis |
+
+## 不是高亮器
+
+| 库 | 它是什么 |
+| --- | --- |
+| highlight.js | demo 和单测的分类器。同一套 `hljs-*` 名字。它不会用真正的文法状态跨过换行。桌面端这条路径存在，是因为块注释必须活过换行 |
+| logos | 词法器生成器。你自己写的一份语法变成 token 枚举。不是多语言高亮 |
+
+## yarn-4.12.0.js
+
+Release 构建。耗时是同一天在 syntect 5.2 上测的，依赖随后定为 5.3。5.3.0 没有改 `parse_line`。syntect 的时间含 scope 到 class 的映射。tree-sitter 的时间是 tree-sitter-highlight 0.25 走完 JavaScript 的 highlight 事件。`first` 含语法预热。`median` 是后面几次的中位数。
+
+| 输入 | syntect | tree-sitter-highlight |
+| --- | ---: | ---: |
+| 每行前 240 个字符（约 97 KB），桌面端那一批 | 95 ms | 38 ms |
+| 每行前 5,000 个字符（约 708 KB） | 1.1 s | 238 ms |
+| 整文件，2.99 MB | 59 s | 1.8 s |
+| 语法加载，一次 | 1–6 ms | 12–182 ms |
+
+那条 337,344 字符的行单独看不贵（syntect 19 ms，tree-sitter 2 ms）：它是一个模板字符串。那一分钟来自按顺序解析成百上千个长行。所以被裁开的行要丢状态，解析窗口停在一屏的宽度。不要把 `MAX_HIGHLIGHT_CHARS` 往 5,000 抬。5,000 字符的显示上限（`MAX_HIGHLIGHT_LENGTH`）是绘制，不是解析。
+
+## 维护
+
+syntect 5.x 稳定，也慢。`parse_line` 的形状保持了很多年：5.2 在 2024-02，5.3.0 在 2026-08，中间那次发布是死循环和加载修复。作者把项目写成大体完成。他仍会看补丁。他没有在做下一套文法。2026-09 跟踪器上大约有 124 个未关闭 issue。2026-04 起有一叠未合并的 pull request，目标是 6.0，用来解析更新的 Sublime 语法包，并再修一批挂起。这些不在 5.3 里。Bayon 钉的是 5.3。
+
+真正跟着 VS Code 语法走的是 giallo。它也是 0.2。syntect 的积压意味着不要等 6.0 来修好 `async` / `await`。不意味着用这个 0.2 换掉已经接上的行分类器。
+
+## 何时重开
+
+下面两条有一条成立，就重开这份笔记：
+
+1. 产品要求是一批里给一份不裁剪的数 MB 文件上色。在那份文件上重测 tree-sitter-highlight。不要从 lumis 或 arborium 起步：它们是在同一个解析器上面再加一层主题渲染。
+2. 用户能看出颜色错在「只有当前 VS Code 语法才涂得对」的写法上，而 syntect 6.0 还没带上那些特性。在 Bayon 已经在分类的那些行上重测 giallo。不要从 syntaxmate、syntect-tmlanguage 或 neco-syntax-textmate 起步。

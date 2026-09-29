@@ -85,7 +85,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(content).toContain(') : !blame ? (');
     expect(content).not.toContain('top-10');
     expect(content).not.toContain('Show Blame');
-    expect(content).toContain('windowedLineContent');
+    expect(content).toContain('lineWindow');
   });
 
   it('FileActionsMenu has Blame and File history items', () => {
@@ -634,7 +634,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
     expect(working).toContain('title="Loading changes"');
     expect(working).toContain('description="Reading the working tree…"');
     expect(working).toContain('title="Working tree clean"');
-    expect(working).toContain('description="There are no changes to commit."');
+    expect(working).toContain("cleanNext.note ?? 'There are no changes to commit.'");
     expect(working).not.toContain('Amend…');
     expect(working).not.toContain('Empty commit…');
     expect(working).toContain("from './HeadCommitStrip'");
