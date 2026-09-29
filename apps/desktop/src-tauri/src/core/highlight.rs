@@ -93,6 +93,16 @@ const ROLES: &[(&str, &str)] = &[
     ("comment", "hljs-comment"),
     ("regexp", "hljs-regexp"),
     ("string", "hljs-string"),
+    // Markup grammars (Markdown, AsciiDoc, rst, Org, …) share these scopes.
+    ("entity.name.section", "hljs-section"),
+    ("markup.heading", "hljs-section"),
+    ("markup.bold", "hljs-strong"),
+    ("markup.italic", "hljs-emphasis"),
+    ("markup.raw", "hljs-code"),
+    ("markup.underline.link", "hljs-link"),
+    ("markup.quote", "hljs-quote"),
+    ("meta.link", "hljs-link"),
+    ("punctuation.definition.list_item", "hljs-bullet"),
 ];
 
 fn syntax_set() -> &'static SyntaxSet {
@@ -101,46 +111,17 @@ fn syntax_set() -> &'static SyntaxSet {
 }
 
 fn syntax_for<'a>(set: &'a SyntaxSet, lang: &str) -> Option<&'a SyntaxReference> {
-    let queries: &[(&str, &str)] = match lang {
-        "javascript" => &[("JavaScript", "js")],
-        "typescript" => &[("TypeScript", "ts"), ("TSX", "tsx"), ("JavaScript", "js")],
-        "rust" => &[("Rust", "rs")],
-        "python" => &[("Python", "py")],
-        "go" => &[("Go", "go")],
-        "java" => &[("Java", "java")],
-        "csharp" => &[("C#", "cs")],
-        "cpp" => &[("C++", "cpp")],
-        "css" => &[("CSS", "css")],
-        "less" => &[("LESS", "less"), ("Less", "less")],
-        "scss" => &[("SCSS", "scss")],
-        "xml" | "astro" => &[("HTML", "html"), ("XML", "xml")],
-        "json" => &[("JSON", "json")],
-        "yaml" => &[("YAML", "yaml")],
-        "bash" => &[
-            ("Bourne Again Shell (bash)", "sh"),
-            ("Shell-Unix-Generic", "sh"),
-        ],
-        "markdown" => &[("Markdown", "md")],
-        "sql" => &[("SQL", "sql")],
-        "ruby" => &[("Ruby", "rb")],
-        "php" => &[("PHP", "php")],
-        "kotlin" => &[("Kotlin", "kt")],
-        "swift" => &[("Swift", "swift")],
-        "ini" | "properties" => &[("INI", "ini")],
-        "dockerfile" => &[("Dockerfile", "Dockerfile")],
-        "makefile" => &[("Makefile", "mak")],
-        "cmake" => &[("CMake", "cmake")],
-        _ => return None,
-    };
-    for (name, ext) in queries {
-        if let Some(syntax) = set.find_syntax_by_name(name) {
-            return Some(syntax);
-        }
-        if let Some(syntax) = set.find_syntax_by_extension(ext) {
-            return Some(syntax);
-        }
+    if lang.is_empty() {
+        return None;
     }
-    None
+    // highlight.js ids that are not a syntect file type or syntax name.
+    // Every other id is resolved from the bundled set (name, then extension).
+    let token = match lang {
+        "csharp" => "C#",
+        "xml" | "astro" => "HTML",
+        _ => lang,
+    };
+    set.find_syntax_by_token(token)
 }
 
 fn class_for_scope(scope: &str) -> Option<&'static str> {
@@ -434,6 +415,62 @@ mod tests {
         assert!(out.lines[1]
             .iter()
             .any(|run| run.class_name == "hljs-keyword"));
+    }
+
+    fn has_class(lines: &[HighlightRun], class_name: &str) -> bool {
+        lines.iter().any(|run| run.class_name == class_name)
+    }
+
+    #[test]
+    fn markdown_structure_uses_markup_roles() {
+        let out = paint(
+            31,
+            vec![
+                line("# Title", "markdown", "context"),
+                line("**bold** and `code`", "markdown", "context"),
+                line("> quote", "markdown", "context"),
+                line("- item", "markdown", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[0], "hljs-section"),
+            "{:?}",
+            out.lines[0]
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-strong"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(has_class(&out.lines[1], "hljs-code"), "{:?}", out.lines[1]);
+        assert!(has_class(&out.lines[2], "hljs-quote"), "{:?}", out.lines[2]);
+        assert!(
+            has_class(&out.lines[3], "hljs-bullet"),
+            "{:?}",
+            out.lines[3]
+        );
+    }
+
+    #[test]
+    fn a_bundled_file_type_resolves_without_its_own_alias() {
+        let toml = paint(32, vec![line("name = \"bayon\"", "toml", "context")]);
+        assert!(
+            has_class(&toml.lines[0], "hljs-string"),
+            "{:?}",
+            toml.lines[0]
+        );
+        let zig = paint(33, vec![line("pub fn main() void {}", "zig", "context")]);
+        assert!(
+            has_class(&zig.lines[0], "hljs-keyword"),
+            "{:?}",
+            zig.lines[0]
+        );
+        let sharp = paint(34, vec![line("public class Foo {}", "csharp", "context")]);
+        assert!(
+            has_class(&sharp.lines[0], "hljs-keyword"),
+            "{:?}",
+            sharp.lines[0]
+        );
     }
 
     #[test]

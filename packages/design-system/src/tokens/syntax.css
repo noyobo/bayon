@@ -43,3 +43,27 @@
 .hljs-meta {
   color: hsl(var(--syntax-keyword));
 }
+.hljs-section {
+  color: hsl(var(--syntax-function));
+  font-weight: 600;
+}
+.hljs-strong {
+  font-weight: 600;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-quote {
+  color: hsl(var(--faint-foreground));
+  font-style: italic;
+}
+.hljs-code {
+  color: hsl(var(--syntax-string));
+}
+.hljs-bullet {
+  color: hsl(var(--syntax-keyword));
+}
+.hljs-link,
+.hljs-symbol {
+  color: hsl(var(--syntax-type));
+}

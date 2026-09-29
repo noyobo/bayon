@@ -182,12 +182,22 @@ describe('highlightLineState', () => {
     expect(languageOf('styles/app.scss')).toBe('scss');
     expect(languageOf('config/app.ini')).toBe('ini');
     expect(languageOf('messages.properties')).toBe('properties');
-    expect(languageOf('repo/.gitignore')).toBe('properties');
-    expect(languageOf('.editorconfig')).toBe('properties');
+    expect(languageOf('repo/.gitignore')).toBe('.gitignore');
+    expect(languageOf('.editorconfig')).toBe('.editorconfig');
+    expect(languageOf('src/main.zig')).toBe('zig');
+    expect(languageOf('Gemfile')).toBe('gemfile');
+    expect(languageOf('notes.txt')).toBeNull();
     expect(languageOf('Dockerfile')).toBe('dockerfile');
     expect(languageOf('path/Makefile')).toBe('makefile');
     expect(languageOf('CMakeLists.txt')).toBe('cmake');
     expect(languageOf('tool.cmake')).toBe('cmake');
+  });
+
+  it('paints markdown structure with the shared roles', () => {
+    expect(highlightLine('# Title', 'markdown')).toContain('hljs-section');
+    expect(highlightLine('**bold** and *em*', 'markdown')).toContain('hljs-strong');
+    expect(highlightLine('**bold** and *em*', 'markdown')).toContain('hljs-emphasis');
+    expect(highlightLine('use `code`', 'markdown')).toContain('hljs-code');
   });
 
   it('highlights scss variables and dockerfile keywords', () => {
@@ -202,8 +212,9 @@ describe('highlightLineState', () => {
 
   it('colours astro frontmatter and script or style blocks in markup files', () => {
     expect(languageOf('src/components/Hero.astro')).toBe('astro');
-    expect(languageOf('App.svelte')).toBe('xml');
-    expect(languageOf('Cargo.toml')).toBe('ini');
+    expect(languageOf('App.svelte')).toBe('svelte');
+    expect(languageOf('App.vue')).toBe('vue');
+    expect(languageOf('Cargo.toml')).toBe('toml');
     expect(supportsBlockComments('astro')).toBe(true);
     expect(highlightLineState('<Header title="x" />', 'astro').html).toContain('hljs-tag');
     const syntax = readFileSync(
