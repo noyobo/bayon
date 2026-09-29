@@ -14,7 +14,8 @@ use std::time::Instant;
 use serde::Deserialize;
 use tauri::utils::config::Color;
 use tauri::{
-    App, Manager, PhysicalPosition, PhysicalSize, Theme, WebviewWindow, WebviewWindowBuilder,
+    App, AppHandle, Manager, PhysicalPosition, PhysicalSize, Theme, WebviewWindow,
+    WebviewWindowBuilder,
 };
 use tauri_plugin_window_state::DEFAULT_FILENAME;
 
@@ -395,10 +396,37 @@ pub(crate) fn system_prefers_dark() -> Option<bool> {
     None
 }
 
+/// IPC runs off the main thread, where `MainThreadMarker` is `None` and the
+/// read above returns `None`. Hop first. A caller that is already on the main
+/// thread must read directly — queueing and then waiting would deadlock.
+pub fn system_theme_for_app(app: &AppHandle) -> Option<bool> {
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        return None;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if objc2::MainThreadMarker::new().is_some() {
+            return system_prefers_dark();
+        }
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        if app
+            .run_on_main_thread(move || {
+                let _ = tx.send(system_prefers_dark());
+            })
+            .is_err()
+        {
+            return None;
+        }
+        rx.recv().ok().flatten()
+    }
+}
+
 /// macOS posts `AppleInterfaceThemeChangedNotification` on a live toggle. It does
 /// not deliver that notification for a change that happened while asleep, and
 /// tao only updates its theme cache from that notification. Wake and activate
-/// tell the page to re-read `system_prefers_dark`.
+/// emit the live `system_prefers_dark` value for the page to apply.
 #[cfg(target_os = "macos")]
 mod system_theme_watch {
     use std::sync::OnceLock;
@@ -421,7 +449,9 @@ mod system_theme_watch {
         let Some(app) = THEME_APP.get() else {
             return;
         };
-        let _ = app.emit("system-theme", ());
+        // This observer is main-thread only, so the read is the live OS side.
+        // The page applies this bool; it must not discard it and read again.
+        let _ = app.emit("system-theme", super::system_prefers_dark());
     }
 
     define_class!(

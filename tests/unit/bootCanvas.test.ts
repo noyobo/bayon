@@ -90,6 +90,8 @@ describe('setFollowSystem', () => {
     expect(app).toContain('themeForSystem(latest.theme, latest.themePairId, prefersDark)');
     expect(app).toContain("visibilityState === 'visible'");
     expect(app).toContain("listen('system-theme'");
+    expect(app).toContain("typeof payload === 'boolean'");
+    expect(app).toContain('}, [followSystem, themePairId]');
     expect(app).not.toContain('mediaQuery.matches');
   });
 
@@ -109,14 +111,17 @@ describe('setFollowSystem', () => {
     expect(rust).toContain('NSWorkspaceDidWakeNotification');
     expect(rust).toContain('NSApplicationDidBecomeActiveNotification');
     expect(rust).toContain('AppleInterfaceThemeChangedNotification');
+    expect(rust).toContain('emit("system-theme", super::system_prefers_dark())');
+    expect(rust).toContain('run_on_main_thread');
   });
 
-  it('unlocks the native window theme while following the OS', () => {
+  it('pins the native window only while the theme is locked', () => {
     const boot = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/app/bootTheme.ts'),
       'utf8',
     );
-    expect(boot).toContain('setTheme(followSystem ? null : scheme)');
+    expect(boot).toContain('if (!useSettings.getState().followSystem) await win.setTheme(scheme)');
+    expect(boot).not.toContain('setTheme(null)');
     expect(boot).not.toContain('root.style.background');
   });
 });

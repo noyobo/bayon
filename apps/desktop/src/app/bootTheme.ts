@@ -247,8 +247,9 @@ export async function syncWindowChrome(theme: Theme): Promise<void> {
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
     const win = getCurrentWindow();
     await win.setBackgroundColor(hex);
-    const followSystem = useSettings.getState().followSystem;
-    await win.setTheme(followSystem ? null : scheme);
+    // Follow system stays unpinned. Clearing the window theme on every paint
+    // fires onThemeChanged and the page samples the old pin again.
+    if (!useSettings.getState().followSystem) await win.setTheme(scheme);
   } catch {
     // Capability or older runtime — document paint is enough.
   }

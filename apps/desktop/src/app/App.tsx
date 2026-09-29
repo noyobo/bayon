@@ -21,6 +21,7 @@ import { type ClonePreset, useUi } from '@/features/ui/store';
 import { useAfterPaint } from '@/shared/idle';
 import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { isMac } from '@/shared/utils';
 import { flushBootLayout } from './bootLayout';
 import { logFirstPaint, rememberWindowChrome, syncWindowChrome } from './bootTheme';
 import { releaseToSystemTheme } from './systemScheme';
@@ -248,10 +249,18 @@ export function App() {
       useSettings.setState({ theme: target });
     };
 
+    const applySystem = (prefersDark: boolean) => {
+      if (cancelled || !useSettings.getState().followSystem) return;
+      const latest = useSettings.getState();
+      const target = themeForSystem(latest.theme, latest.themePairId, prefersDark);
+      paint(target, prefersDark);
+    };
+
     const syncTheme = async () => {
       const state = useSettings.getState();
       if (!state.followSystem) {
         paint(state.theme);
+        void syncWindowChrome(state.theme);
         return;
       }
       // A locked theme pins NSApp. Release it, then read effectiveAppearance.
@@ -260,12 +269,11 @@ export function App() {
       const prefersDark = await releaseToSystemTheme(stillFollowing);
       if (!useSettings.getState().followSystem) {
         paint(useSettings.getState().theme);
+        void syncWindowChrome(useSettings.getState().theme);
         return;
       }
       if (cancelled || prefersDark === null) return;
-      const latest = useSettings.getState();
-      const target = themeForSystem(latest.theme, latest.themePairId, prefersDark);
-      paint(target, prefersDark);
+      applySystem(prefersDark);
     };
 
     void syncTheme();
@@ -291,8 +299,11 @@ export function App() {
     let unlistenTheme: (() => void) | undefined;
     let unlistenWindow: (() => void) | undefined;
     if (isTauri()) {
-      void listen('system-theme', () => {
-        void syncTheme();
+      void listen('system-theme', (payload) => {
+        // Watcher already read NSApp on the main thread. Re-reading here
+        // calls setTheme(null), which fires onThemeChanged with the old pin.
+        if (typeof payload === 'boolean') applySystem(payload);
+        else void syncTheme();
       }).then((stop) => {
         if (cancelled) stop();
         else unlistenTheme = stop;
@@ -300,6 +311,9 @@ export function App() {
       void import('@tauri-apps/api/window').then(async ({ getCurrentWindow }) => {
         if (cancelled) return;
         const stop = await getCurrentWindow().onThemeChanged(() => {
+          // macOS: `system-theme` already carried NSApp. This event is tao's
+          // cache, and setTheme(null) fires it again with the previous pin.
+          if (isMac) return;
           void syncTheme();
         });
         if (cancelled) stop();
@@ -314,7 +328,7 @@ export function App() {
       unlistenTheme?.();
       unlistenWindow?.();
     };
-  }, [followSystem, theme, themePairId]);
+  }, [followSystem, themePairId]);
 
   // Flush island geometry when the window hides (macOS close) or the page unloads.
   useEffect(() => {
