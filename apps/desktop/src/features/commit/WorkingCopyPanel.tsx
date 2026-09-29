@@ -1113,7 +1113,8 @@ export function WorkingCopyPanel() {
         <StickyListHeader
           // Before the file-list tab stop. The merge banner, when present, sits between them.
           // relative: the bar is not inside the scroller, so it must not stick to a parent.
-          className="relative normal-case tracking-normal pr-0"
+          // Outside that scroller: px-4 equals its px-2 plus the row's --list-pad-x.
+          className="relative normal-case tracking-normal pr-2 pl-4"
           action={
             <span className="flex items-center gap-1">
               <InspectorFileListTools />
