@@ -172,7 +172,7 @@ export function DiffMinimap({
       setOverflows(canScroll);
       if (el.scrollHeight === 0) return;
       const top = el.scrollTop / el.scrollHeight;
-      const height = Math.max(el.clientHeight / el.scrollHeight, 0.08);
+      const height = el.clientHeight / el.scrollHeight;
       const indicator = indicatorRef.current;
       if (indicator) {
         indicator.style.top = `${top * 100}%`;
@@ -254,13 +254,16 @@ export function DiffMinimap({
         }
       }}
     >
-      <div className="relative min-w-0 flex-1 overflow-hidden bg-accent-10 transition-colors group-hover:bg-accent-20 group-focus-visible:bg-accent-20">
-        <span
-          ref={indicatorRef}
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 z-[2] bg-accent-40 group-hover:bg-accent-70 group-focus-visible:bg-accent-70"
-        />
+      <div
+        ref={indicatorRef}
+        aria-hidden
+        className="diff-minimap-mask pointer-events-none absolute inset-x-0 z-[3] flex gap-px"
+      >
+        <div className="min-w-0 flex-1 bg-accent-30 group-hover:bg-accent-70 group-focus-visible:bg-accent-70" />
+        <div className="min-w-0 flex-1" />
+        <div className="min-w-0 flex-1" />
       </div>
+      <div className="relative min-w-0 flex-1 overflow-hidden bg-accent-10" />
       <OverviewLane
         lane="deletion"
         markers={markers}
