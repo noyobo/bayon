@@ -612,6 +612,14 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 "Show &logs folder"
             },
         )
+        .text(
+            "clear-logs",
+            if IS_MACOS {
+                "Clear Logs"
+            } else {
+                "Clear logs"
+            },
+        )
         .separator()
         .text(
             "report-issue",
@@ -644,6 +652,11 @@ pub fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         "open-logs-folder" => {
             if let Err(e) = crate::logger::open_logs_folder() {
                 eprintln!("Failed to open logs folder: {}", e);
+            }
+        }
+        "clear-logs" => {
+            if let Err(e) = crate::logger::clear_logs() {
+                eprintln!("Failed to clear logs: {}", e);
             }
         }
         "dev-tools" => {

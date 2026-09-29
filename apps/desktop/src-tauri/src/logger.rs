@@ -394,6 +394,28 @@ impl PerfSpan {
     }
 }
 
+/// Remove daily `*.log` files. Leaves the folder and anything that is not a log.
+pub fn clear_logs() -> Result<usize, String> {
+    let dir = LOG_DIR
+        .lock()
+        .unwrap()
+        .as_ref()
+        .cloned()
+        .ok_or("Logger not initialized")?;
+    let entries = std::fs::read_dir(&dir).map_err(|e| format!("Failed to read logs: {e}"))?;
+    let mut removed = 0;
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("Failed to read logs: {e}"))?;
+        let path = entry.path();
+        let is_log = path.extension().and_then(|ext| ext.to_str()) == Some("log");
+        if is_log && path.is_file() {
+            std::fs::remove_file(&path).map_err(|e| format!("Failed to remove log: {e}"))?;
+            removed += 1;
+        }
+    }
+    Ok(removed)
+}
+
 pub fn open_logs_folder() -> Result<(), String> {
     let dir = LOG_DIR.lock().unwrap();
     let dir = dir.as_ref().ok_or("Logger not initialized")?;
@@ -612,6 +634,23 @@ mod tests {
         assert!(body.contains("back-on"), "{body}");
         assert!(!body.contains("should-not-land"));
         assert!(!dir.join("audit-log-off").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn clear_logs_removes_daily_files_only() {
+        let dir = std::env::temp_dir().join(format!("bayon-audit-{}-clear", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        init_logger(dir.clone());
+        let logs = dir.join("logs");
+        std::fs::write(logs.join("2026-01-01.log"), "old").unwrap();
+        std::fs::write(logs.join("notes.txt"), "keep").unwrap();
+
+        assert_eq!(clear_logs().unwrap(), 1);
+        assert!(!logs.join("2026-01-01.log").exists());
+        assert_eq!(std::fs::read_to_string(logs.join("notes.txt")).unwrap(), "keep");
 
         let _ = std::fs::remove_dir_all(&dir);
     }
