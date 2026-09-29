@@ -12,6 +12,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **N and P in file history.** The history diff jumps to the next and previous change with the same keys as the diff view, and shows the same arrows and change count in its header. The jump stops at the first and last change.
 
+- **Cursor CLI as an AI assistant.** Settings → AI lists Cursor's `agent` (and the older `cursor-agent`) next to the other CLIs and runs it in print mode with the local Cursor login.
+
 ### Removed
 
 - **Standard workspace layout.** Graph | Inspector | Diff is gone. The workspace is Changes / History. StatusBar keeps a single Reset layout control. A saved Standard preference and an old boot stamp open on Changes. The Graph no longer paints a WIP row.
