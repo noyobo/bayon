@@ -6,6 +6,7 @@ import {
   cn,
   DropdownMenuItem,
   Hint,
+  Kbd,
   PaneEmpty,
   PaneHeader,
   Separator,
@@ -13,7 +14,15 @@ import {
   ToggleButton,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Copy, FileText, GitCommitHorizontal, History, TextSelect } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  FileText,
+  GitCommitHorizontal,
+  History,
+  TextSelect,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
@@ -24,8 +33,9 @@ import { PathTip } from '@/components/FilePathLabel';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ipc } from '@/core/ipc';
+import { nextChangeIndex } from '@/features/diff/changeJump';
 import { DiffFileSize } from '@/features/diff/DiffFileSize';
-import { DiffMinimap } from '@/features/diff/DiffMinimap';
+import { DiffMinimap, scrollToFraction } from '@/features/diff/DiffMinimap';
 import { DiffOptionsToolbar } from '@/features/diff/DiffOptionsToolbar';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
 import { DiffViewer } from '@/features/diff/DiffViewer';
@@ -35,13 +45,14 @@ import { assembleCommitPaint } from '@/features/diff/diffPaint';
 import { useDiffFind } from '@/features/diff/diffSearch';
 import { diffSelectionText } from '@/features/diff/diffSelection';
 import { wrapUnavailable } from '@/features/diff/diffShared';
-import { buildFlatDiff, type ExpandChrome } from '@/features/diff/flatDiff';
+import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from '@/features/diff/flatDiff';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
+import { useShortcuts } from '@/shared/useShortcuts';
 
 const HISTORY_PAGE = 500;
 const COMMIT_ROW_ESTIMATE = 54;
@@ -114,6 +125,22 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const flatRows =
     paint && !paint.isBinary && !paint.isImage ? buildFlatDiff(paint, diffView, paintChrome) : null;
   const textDiff = paint && !paint.isBinary && !paint.isImage ? paint : null;
+  const blocks = flatRows ? changeBlocksFromRows(flatRows) : [];
+  const [changeIndex, setChangeIndex] = useState(-1);
+  const jumpRef = useRef<(direction: 1 | -1) => void>(() => {});
+  jumpRef.current = (direction) => {
+    const next = nextChangeIndex(changeIndex, direction, blocks.length);
+    const el = scrollRef.current;
+    if (next === null || !el) return;
+    setChangeIndex(next);
+    scrollToFraction(el, blocks[next].fraction);
+  };
+  useShortcuts([
+    { combo: 'p', handler: () => jumpRef.current(-1), skipInInput: true },
+    { combo: 'n', handler: () => jumpRef.current(1), skipInInput: true },
+  ]);
+  const canPrevChange = changeIndex > 0;
+  const canNextChange = changeIndex < blocks.length - 1;
   const { findBar, search } = useDiffFind(textDiff, scrollRef, flatRows);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
   useEffect(() => {
@@ -199,6 +226,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   };
 
   useEffect(() => {
+    setChangeIndex(-1);
     if (!selected) return;
     scrollRef.current?.scrollTo({ top: 0 });
   }, [selected, file]);
@@ -229,6 +257,56 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
             <FileText className="size-3.5" />
           </ToggleButton>
         </Hint>
+        {blocks.length > 0 && (
+          <>
+            <Separator orientation="vertical" className="mx-1 h-4" />
+            <Hint
+              label={
+                !canPrevChange ? (
+                  'At the first change'
+                ) : (
+                  <span className="flex items-center gap-1">
+                    Previous change <Kbd>P</Kbd>
+                  </span>
+                )
+              }
+            >
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Previous change"
+                disabled={!canPrevChange}
+                onClick={() => jumpRef.current(-1)}
+              >
+                <ChevronUp className="size-4" />
+              </Button>
+            </Hint>
+            <Hint
+              label={
+                !canNextChange ? (
+                  'At the last change'
+                ) : (
+                  <span className="flex items-center gap-1">
+                    Next change <Kbd>N</Kbd>
+                  </span>
+                )
+              }
+            >
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Next change"
+                disabled={!canNextChange}
+                onClick={() => jumpRef.current(1)}
+              >
+                <ChevronDown className="size-4" />
+              </Button>
+            </Hint>
+            <span className="shrink-0 text-xs text-faint">
+              {blocks.length} change{blocks.length === 1 ? '' : 's'}
+            </span>
+          </>
+        )}
         <div className="ml-auto flex items-center">
           <BackToDiffButton onBack={closeFileHistory} />
         </div>

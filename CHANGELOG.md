@@ -10,6 +10,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Embedded languages in Astro, Svelte, Vue, and HTML.** An `.astro` file highlights its template as markup and the lines between `---` fences as TypeScript. `<script>` and `<style>` blocks in Astro, Svelte, Vue, and HTML use TypeScript or JavaScript (following `lang="ts"`) and CSS, SCSS, or Less. Blame uses the same split. `.svelte` and `.toml` map onto grammars already registered.
 
+- **N and P in file history.** The history diff jumps to the next and previous change with the same keys as the diff view, and shows the same arrows and change count in its header. The jump stops at the first and last change.
+
 ### Removed
 
 - **Standard workspace layout.** Graph | Inspector | Diff is gone. The workspace is Changes / History. StatusBar keeps a single Reset layout control. A saved Standard preference and an old boot stamp open on Changes. The Graph no longer paints a WIP row.
