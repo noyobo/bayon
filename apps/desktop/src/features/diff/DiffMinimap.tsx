@@ -32,11 +32,71 @@ export function scrollToFraction(
 
 type ChangeKind = 'addition' | 'deletion' | 'mixed';
 
-const MARKER_CLASS: Record<ChangeKind, string> = {
+const MARKER_CLASS: Record<Exclude<ChangeKind, 'mixed'>, string> = {
   addition: 'bg-diff-minimap-add',
   deletion: 'bg-diff-minimap-del',
-  mixed: 'bg-accent-70',
 };
+
+function markBox(startPx: number, endPx: number, totalPx: number) {
+  return {
+    top: `${totalPx > 0 ? (startPx / totalPx) * 100 : 0}%`,
+    height: `max(2px, ${totalPx > 0 ? ((endPx - startPx) / totalPx) * 100 : 0}%)`,
+  };
+}
+
+function OverviewLane({
+  lane,
+  markers,
+  totalPx,
+  activeRegion,
+  activeIndex,
+  pulseKey,
+  reduceMotion,
+}: {
+  lane: 'addition' | 'deletion';
+  markers: ChangeRegion[];
+  totalPx: number;
+  activeRegion: ChangeRegion | null;
+  activeIndex: number;
+  pulseKey: number;
+  reduceMotion: boolean;
+}) {
+  return (
+    <div className="relative min-w-0 flex-1 overflow-hidden">
+      {markers.map(({ kind, startPx, endPx }) =>
+        kind === lane || kind === 'mixed' ? (
+          <span
+            key={`${lane}:${startPx}:${endPx}`}
+            aria-hidden
+            data-mark=""
+            data-start={totalPx > 0 ? startPx / totalPx : 0}
+            data-end={totalPx > 0 ? endPx / totalPx : 0}
+            className={cn(
+              'diff-minimap-mark pointer-events-none absolute inset-x-0 min-h-0.5',
+              MARKER_CLASS[lane],
+            )}
+            style={markBox(startPx, endPx, totalPx)}
+          />
+        ) : null,
+      )}
+      {activeRegion && (activeRegion.kind === lane || activeRegion.kind === 'mixed') && (
+        <span
+          key={`active:${lane}:${activeIndex}:${pulseKey}`}
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-x-0 z-[1] min-h-0.5 opacity-100 brightness-125',
+            MARKER_CLASS[lane],
+            !reduceMotion && pulseKey > 0 && 'animate-minimap-tick',
+          )}
+          style={{
+            ...markBox(activeRegion.startPx, activeRegion.endPx, totalPx),
+            height: `max(3px, ${totalPx > 0 ? ((activeRegion.endPx - activeRegion.startPx) / totalPx) * 100 : 0}%)`,
+          }}
+        />
+      )}
+    </div>
+  );
+}
 
 const MAX_MARKERS = 200;
 
@@ -110,10 +170,23 @@ export function DiffMinimap({
       raf = 0;
       const canScroll = el.scrollHeight > el.clientHeight + 1;
       setOverflows(canScroll);
+      if (el.scrollHeight === 0) return;
+      const top = el.scrollTop / el.scrollHeight;
+      const height = Math.max(el.clientHeight / el.scrollHeight, 0.08);
       const indicator = indicatorRef.current;
-      if (!indicator || el.scrollHeight === 0) return;
-      indicator.style.top = `${(el.scrollTop / el.scrollHeight) * 100}%`;
-      indicator.style.height = `${Math.max((el.clientHeight / el.scrollHeight) * 100, 8)}%`;
+      if (indicator) {
+        indicator.style.top = `${top * 100}%`;
+        indicator.style.height = `${height * 100}%`;
+      }
+      const viewEnd = top + height;
+      const rail = railRef.current;
+      if (!rail) return;
+      for (const mark of rail.querySelectorAll<HTMLElement>('[data-mark]')) {
+        const start = Number(mark.dataset.start);
+        const end = Number(mark.dataset.end);
+        if (end > top && start < viewEnd) mark.dataset.inview = '';
+        else delete mark.dataset.inview;
+      }
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(sync);
@@ -154,7 +227,7 @@ export function DiffMinimap({
   return (
     <div
       ref={railRef}
-      className="group relative my-1 ml-0.5 mr-1 w-3 shrink-0 cursor-pointer self-stretch overflow-hidden rounded-pill bg-transparent transition-colors hover:bg-chrome-foreground-5 focus-visible:bg-chrome-foreground-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-soft"
+      className="group relative my-1 ml-0.5 mr-1 flex w-6 shrink-0 cursor-pointer gap-px self-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-soft"
       onMouseDown={scrub}
       role="scrollbar"
       aria-orientation="vertical"
@@ -181,39 +254,30 @@ export function DiffMinimap({
         }
       }}
     >
-      {markers.map(({ kind, startPx, endPx }) => (
+      <div className="relative min-w-0 flex-1 overflow-hidden bg-accent-10 transition-colors group-hover:bg-accent-20 group-focus-visible:bg-accent-20">
         <span
-          key={`m:${startPx}:${endPx}`}
+          ref={indicatorRef}
           aria-hidden
-          className={cn(
-            'pointer-events-none absolute inset-x-0 min-h-0.5 rounded-pill opacity-soft',
-            MARKER_CLASS[kind],
-          )}
-          style={{
-            top: `${(startPx / totalPx) * 100}%`,
-            height: `max(2px, ${((endPx - startPx) / totalPx) * 100}%)`,
-          }}
+          className="pointer-events-none absolute inset-x-0 z-[2] bg-accent-40 group-hover:bg-accent-70 group-focus-visible:bg-accent-70"
         />
-      ))}
-      {activeRegion && (
-        <span
-          key={`active:${activeIndex}:${pulseKey}`}
-          aria-hidden
-          className={cn(
-            'pointer-events-none absolute inset-x-0 z-[1] min-h-0.5 rounded-pill opacity-100 brightness-125',
-            MARKER_CLASS[activeRegion.kind],
-            !reduceMotion && pulseKey > 0 && 'animate-minimap-tick',
-          )}
-          style={{
-            top: `${(activeRegion.startPx / totalPx) * 100}%`,
-            height: `max(3px, ${((activeRegion.endPx - activeRegion.startPx) / totalPx) * 100}%)`,
-          }}
-        />
-      )}
-      <span
-        ref={indicatorRef}
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 rounded-pill bg-chrome-foreground-15 group-hover:bg-chrome-foreground-28 group-focus-visible:bg-chrome-foreground-28"
+      </div>
+      <OverviewLane
+        lane="deletion"
+        markers={markers}
+        totalPx={totalPx}
+        activeRegion={activeRegion}
+        activeIndex={activeIndex}
+        pulseKey={pulseKey}
+        reduceMotion={reduceMotion}
+      />
+      <OverviewLane
+        lane="addition"
+        markers={markers}
+        totalPx={totalPx}
+        activeRegion={activeRegion}
+        activeIndex={activeIndex}
+        pulseKey={pulseKey}
+        reduceMotion={reduceMotion}
       />
     </div>
   );

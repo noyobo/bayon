@@ -63,7 +63,14 @@
   --diff-chrome-text: var(--status-info);
   --diff-chrome-label: var(--faint-foreground);
   --diff-seam: var(--border-subtle);
-  /* Minimap slabs. Hue follows the theme's diff wash. */
-  --diff-minimap-add: hsl(var(--diff-add-bg) / 0.8);
-  --diff-minimap-del: hsl(var(--diff-del-bg) / 0.8);
+  /* Minimap slabs. Fixed red / green, not the theme accent or the line wash. */
+  --diff-minimap-add: hsl(var(--status-success));
+  --diff-minimap-del: hsl(var(--status-error));
+}
+
+.diff-minimap-mark {
+  opacity: var(--opacity-quiet);
+}
+.diff-minimap-mark[data-inview] {
+  opacity: 1;
 }

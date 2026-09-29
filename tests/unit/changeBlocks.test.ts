@@ -111,7 +111,7 @@ describe('changeBlocks', () => {
 });
 
 describe('DiffMinimap chrome', () => {
-  it('always owns scroll chrome with a borderless macOS overlay thumb', () => {
+  it('always owns scroll chrome with a plate thumb on the overview rail', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
@@ -120,16 +120,24 @@ describe('DiffMinimap chrome', () => {
     );
     expect(src).toContain("el.classList.add('scrollbar-none')");
     expect(src).toContain('scrollHeight > el.clientHeight');
-    expect(src).toContain('relative my-1 ml-0.5 mr-1 w-3 shrink-0');
+    expect(src).toContain('relative my-1 ml-0.5 mr-1 flex w-6 shrink-0 gap-px');
     expect(src).toContain('self-stretch');
+    expect(src.indexOf('ref={indicatorRef}')).toBeLessThan(src.indexOf('lane="deletion"'));
+    expect(src.indexOf('lane="deletion"')).toBeLessThan(src.indexOf('lane="addition"'));
     expect(src).not.toContain('absolute bottom-3 right-1.5 top-3');
-    expect(src).toContain('rounded-pill');
-    expect(src).toContain('bg-chrome-foreground-15');
-    expect(src).toContain('group-hover:bg-chrome-foreground-28');
+    expect(src).not.toContain('rounded-pill');
+    expect(src).toContain('bg-accent-10');
+    expect(src).toContain('bg-accent-40');
+    expect(src).toContain('group-hover:bg-accent-70');
+    expect(src).not.toContain('bg-surface-overlay');
+    expect(src).not.toContain('border-border');
     expect(src).not.toContain('border-l');
     expect(src).not.toContain('ring-1');
     expect(src).toContain('bg-diff-minimap-add');
     expect(src).toContain('bg-diff-minimap-del');
+    expect(src).not.toContain('diff-minimap-mixed');
+    expect(src).not.toContain("addition: 'bg-accent");
+    expect(src).not.toContain("deletion: 'bg-accent");
     expect(src).toContain('role="scrollbar"');
     expect(src).toContain('tabIndex={0}');
     expect(src).toContain('activeIndex');
