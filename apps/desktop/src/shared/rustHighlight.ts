@@ -54,11 +54,16 @@ export function useDesktopHighlight(
     if (!pending) return;
     const gen = ++prefixGeneration.current;
     let cancelled = false;
-    const request = lines.map((line) => ({
-      text: highlightParseText(line.text),
-      language: line.language,
-      kind: line.kind,
-    }));
+    const request = lines.map((line) => {
+      const text = highlightParseText(line.text);
+      const tail = line.text.length > text.length ? line.text.slice(text.length) : '';
+      return {
+        text,
+        ...(tail ? { tail } : {}),
+        language: line.language,
+        kind: line.kind,
+      };
+    });
     void (async () => {
       const stop = await listen('highlight-chunk', (payload) => {
         const chunk = payload as HighlightChunk;

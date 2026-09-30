@@ -160,7 +160,13 @@ export async function saveBootTabs(tabs: string[]): Promise<void> {
 export async function highlightLines(
   token: number,
   generation: number,
-  lines: { text: string; language: string | null; kind: string; fresh?: boolean }[],
+  lines: {
+    text: string;
+    language: string | null;
+    kind: string;
+    fresh?: boolean;
+    tail?: string;
+  }[],
 ): Promise<{
   lines: { start: number; end: number; className: string }[][];
   cancelled: boolean;

@@ -30,6 +30,9 @@ pub struct HighlightIn {
     /// This slice is not a continuation of the previous line. Horizontal windows set it.
     #[serde(default)]
     pub fresh: bool,
+    /// Bytes after `text` on the same line. Scanned for comment and string state, not parsed.
+    #[serde(default)]
+    pub tail: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -56,10 +59,19 @@ pub struct HighlightOut {
     pub cancelled: bool,
 }
 
+/// A multiline token the prefix parser did not see closed. Ordinary quotes end at the newline.
+#[derive(Clone, Copy)]
+enum Hold {
+    Block,
+    Template,
+    Triple(u8),
+}
+
 struct Stream {
     lang: String,
     parse: ParseState,
     stack: ScopeStack,
+    carry: Option<Hold>,
 }
 
 /// Longest prefix wins. TextMate scopes use dots, so `entity.name.tag` beats `entity.name`.
@@ -158,7 +170,257 @@ fn open_stream(set: &SyntaxSet, lang: &str) -> Option<Stream> {
         lang: lang.to_string(),
         parse: ParseState::new(syntax),
         stack: ScopeStack::new(),
+        carry: None,
     })
+}
+
+fn reset_parse(stream: &mut Stream, set: &SyntaxSet) {
+    if let Some(syntax) = syntax_for(set, &stream.lang) {
+        stream.parse = ParseState::new(syntax);
+        stream.stack = ScopeStack::new();
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Frame {
+    Code,
+    Block,
+    Quote(u8),
+    /// Backtick string. The number is how many `${` braces are still open.
+    Tpl(u32),
+    Triple(u8),
+}
+
+struct Scan {
+    /// Byte index where the incoming hold ended. `None` means it covers `text`.
+    closed_at: Option<usize>,
+    end: Option<Hold>,
+}
+
+fn uses_block(lang: &str) -> bool {
+    !matches!(
+        lang,
+        "python"
+            | "yaml"
+            | "toml"
+            | "bash"
+            | "ruby"
+            | "ini"
+            | "properties"
+            | "makefile"
+            | "dockerfile"
+            | "markdown"
+            | "json"
+            | "cmake"
+    )
+}
+
+fn uses_slash(lang: &str) -> bool {
+    uses_block(lang) && !matches!(lang, "css" | "sql" | "xml")
+}
+
+fn uses_hash(lang: &str) -> bool {
+    matches!(
+        lang,
+        "python"
+            | "yaml"
+            | "toml"
+            | "bash"
+            | "ruby"
+            | "ini"
+            | "properties"
+            | "makefile"
+            | "dockerfile"
+            | "cmake"
+    )
+}
+
+fn uses_template(lang: &str) -> bool {
+    matches!(lang, "javascript" | "typescript")
+}
+
+fn holds(stack: &[Frame]) -> bool {
+    stack
+        .iter()
+        .any(|frame| matches!(frame, Frame::Block | Frame::Tpl(_) | Frame::Triple(_)))
+}
+
+/// Byte walk for comment and string state. Not a parser.
+/// ponytail: a template that ends inside `${}` does not carry, and Rust raw strings
+/// are not recognized. Upgrade path is a real grammar, which is the cost this scan avoids.
+fn scan(text: &str, lang: &str, start: Option<Hold>) -> Scan {
+    let bytes = text.as_bytes();
+    let block = uses_block(lang);
+    let slash = uses_slash(lang);
+    let hash = uses_hash(lang);
+    let template = uses_template(lang);
+    let python = lang == "python";
+    let mut stack = match start {
+        Some(Hold::Block) => vec![Frame::Block],
+        Some(Hold::Template) => vec![Frame::Tpl(0)],
+        Some(Hold::Triple(q)) => vec![Frame::Triple(q)],
+        None => vec![Frame::Code],
+    };
+    let mut root_open = start.is_some();
+    let mut closed_at = None;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        match stack.last().copied() {
+            None | Some(Frame::Code) => {
+                if stack.is_empty() {
+                    stack.push(Frame::Code);
+                }
+                if (slash && starts_with(bytes, i, b"//")) || (hash && bytes[i] == b'#') {
+                    break;
+                }
+                if block && starts_with(bytes, i, b"/*") {
+                    stack.push(Frame::Block);
+                    i += 2;
+                    continue;
+                }
+                if template && bytes[i] == b'`' {
+                    stack.push(Frame::Tpl(0));
+                    i += 1;
+                    continue;
+                }
+                if let Some(next) = open_quote(bytes, i, python) {
+                    stack.push(next.0);
+                    i += next.1;
+                    continue;
+                }
+                i += 1;
+            }
+            Some(Frame::Block) => {
+                if starts_with(bytes, i, b"*/") {
+                    i += 2;
+                    pop_frame(&mut stack, &mut root_open, &mut closed_at, i);
+                } else {
+                    i += 1;
+                }
+            }
+            Some(Frame::Quote(quote)) => {
+                if bytes[i] == b'\\' {
+                    i = (i + 2).min(bytes.len());
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    pop_frame(&mut stack, &mut root_open, &mut closed_at, i);
+                } else {
+                    i += 1;
+                }
+            }
+            Some(Frame::Triple(quote)) => {
+                if bytes[i] == b'\\' {
+                    i = (i + 2).min(bytes.len());
+                    continue;
+                }
+                if starts_with(bytes, i, &[quote, quote, quote]) {
+                    i += 3;
+                    pop_frame(&mut stack, &mut root_open, &mut closed_at, i);
+                } else {
+                    i += 1;
+                }
+            }
+            Some(Frame::Tpl(0)) => {
+                if bytes[i] == b'\\' {
+                    i = (i + 2).min(bytes.len());
+                    continue;
+                }
+                if bytes[i] == b'`' {
+                    i += 1;
+                    pop_frame(&mut stack, &mut root_open, &mut closed_at, i);
+                    continue;
+                }
+                if bytes[i] == b'$' && bytes.get(i + 1) == Some(&b'{') {
+                    *stack.last_mut().expect("template") = Frame::Tpl(1);
+                    i += 2;
+                    continue;
+                }
+                i += 1;
+            }
+            Some(Frame::Tpl(depth)) => {
+                if slash && starts_with(bytes, i, b"//") {
+                    break;
+                }
+                if block && starts_with(bytes, i, b"/*") {
+                    stack.push(Frame::Block);
+                    i += 2;
+                    continue;
+                }
+                if template && bytes[i] == b'`' {
+                    stack.push(Frame::Tpl(0));
+                    i += 1;
+                    continue;
+                }
+                if bytes[i] == b'"' || bytes[i] == b'\'' {
+                    stack.push(Frame::Quote(bytes[i]));
+                    i += 1;
+                    continue;
+                }
+                if bytes[i] == b'{' {
+                    *stack.last_mut().expect("template") = Frame::Tpl(depth.saturating_add(1));
+                    i += 1;
+                    continue;
+                }
+                if bytes[i] == b'}' {
+                    *stack.last_mut().expect("template") = Frame::Tpl(depth.saturating_sub(1));
+                    i += 1;
+                    continue;
+                }
+                i += 1;
+            }
+        }
+    }
+    Scan {
+        closed_at,
+        end: match stack.last() {
+            Some(Frame::Block) => Some(Hold::Block),
+            Some(Frame::Tpl(0)) => Some(Hold::Template),
+            Some(Frame::Triple(quote)) => Some(Hold::Triple(*quote)),
+            _ => None,
+        },
+    }
+}
+
+fn pop_frame(stack: &mut Vec<Frame>, root_open: &mut bool, closed_at: &mut Option<usize>, at: usize) {
+    stack.pop();
+    if *root_open && !holds(stack) {
+        *closed_at = Some(at);
+        *root_open = false;
+    }
+}
+
+fn starts_with(bytes: &[u8], index: usize, needle: &[u8]) -> bool {
+    bytes.get(index..index + needle.len()) == Some(needle)
+}
+
+fn open_quote(bytes: &[u8], index: usize, python: bool) -> Option<(Frame, usize)> {
+    let quote = *bytes.get(index)?;
+    if quote != b'"' && quote != b'\'' {
+        return None;
+    }
+    if python && starts_with(bytes, index, &[quote, quote, quote]) {
+        return Some((Frame::Triple(quote), 3));
+    }
+    Some((Frame::Quote(quote), 1))
+}
+
+fn hold_class(hold: Hold) -> &'static str {
+    match hold {
+        Hold::Block => "hljs-comment",
+        Hold::Template | Hold::Triple(_) => "hljs-string",
+    }
+}
+
+fn scan_line(text: &str, tail: &str, lang: &str, start: Option<Hold>) -> Scan {
+    if tail.is_empty() {
+        return scan(text, lang, start);
+    }
+    let mut full = String::with_capacity(text.len() + tail.len());
+    full.push_str(text);
+    full.push_str(tail);
+    scan(&full, lang, start)
 }
 
 fn ensure(stream: &mut Option<Stream>, set: &SyntaxSet, lang: &str) {
@@ -191,15 +453,7 @@ fn still_current(token: u64, job: u64) -> bool {
         == Some(job)
 }
 
-/// Parse `text` and carry block-comment state. Runs cover the line without a trailing newline.
-/// ponytail: only the first 480 chars of a slice are parsed. A clipped line drops comment
-/// state so a minified line cannot paint the rest of the file as one string.
-fn feed(stream: &mut Option<Stream>, set: &SyntaxSet, lang: &str, text: &str) -> Vec<HighlightRun> {
-    ensure(stream, set, lang);
-    if stream.is_none() {
-        return Vec::new();
-    }
-    let (text, truncated) = clip_text(text);
+fn parse_shown(stream: &mut Stream, set: &SyntaxSet, text: &str) -> Vec<HighlightRun> {
     let mut owned = String::new();
     let line: &str = if text.ends_with('\n') {
         text
@@ -208,14 +462,73 @@ fn feed(stream: &mut Option<Stream>, set: &SyntaxSet, lang: &str, text: &str) ->
         owned.push('\n');
         &owned
     };
-    let current = stream.as_mut().expect("stream");
-    let ops = match current.parse.parse_line(line, set) {
+    let ops = match stream.parse.parse_line(line, set) {
         Ok(ops) => ops,
         Err(_) => return Vec::new(),
     };
-    let runs = take_runs(text, &ops, &mut current.stack);
-    if truncated {
-        *stream = open_stream(set, lang);
+    take_runs(text, &ops, &mut stream.stack)
+}
+
+/// Parse the visible prefix. A clipped line keeps only a block comment or a continuing
+/// string, recovered by scanning the tail. Ordinary quotes end at the newline.
+fn feed(
+    stream: &mut Option<Stream>,
+    set: &SyntaxSet,
+    lang: &str,
+    text: &str,
+    tail: &str,
+) -> Vec<HighlightRun> {
+    ensure(stream, set, lang);
+    let Some(current) = stream.as_mut() else {
+        return Vec::new();
+    };
+    let (shown, truncated) = clip_text(text);
+    let clipped = truncated || !tail.is_empty();
+    let incoming = current.carry;
+    if incoming.is_none() && !clipped {
+        return parse_shown(current, set, shown);
+    }
+    let scanned = scan_line(text, tail, lang, incoming);
+    let mut runs = Vec::new();
+    let mut keep_syntect = false;
+    if let Some(hold) = incoming {
+        let cut = scanned.closed_at.filter(|at| *at <= shown.len());
+        match cut {
+            Some(at) => {
+                let chars = shown[..at].chars().count();
+                if chars > 0 {
+                    runs.push(HighlightRun {
+                        start: 0,
+                        end: chars,
+                        class_name: hold_class(hold).to_string(),
+                    });
+                }
+                if at < shown.len() {
+                    let mut more = parse_shown(current, set, &shown[at..]);
+                    for run in &mut more {
+                        run.start += chars;
+                        run.end += chars;
+                    }
+                    runs.append(&mut more);
+                    keep_syntect = !clipped && scanned.end.is_none();
+                }
+            }
+            None => {
+                if !shown.is_empty() {
+                    runs.push(HighlightRun {
+                        start: 0,
+                        end: shown.chars().count(),
+                        class_name: hold_class(hold).to_string(),
+                    });
+                }
+            }
+        }
+    } else {
+        runs = parse_shown(current, set, shown);
+    }
+    current.carry = scanned.end;
+    if !keep_syntect {
+        reset_parse(current, set);
     }
     runs
 }
@@ -308,11 +621,11 @@ pub fn highlight_lines(
             prev_lang.clone_from(&lang);
         }
         let runs = match line.kind.as_str() {
-            "deletion" => feed(&mut old, set, &lang, &line.text),
-            "addition" => feed(&mut new_side, set, &lang, &line.text),
+            "deletion" => feed(&mut old, set, &lang, &line.text, &line.tail),
+            "addition" => feed(&mut new_side, set, &lang, &line.text, &line.tail),
             _ => {
-                let runs = feed(&mut new_side, set, &lang, &line.text);
-                let _ = feed(&mut old, set, &lang, &line.text);
+                let runs = feed(&mut new_side, set, &lang, &line.text, &line.tail);
+                let _ = feed(&mut old, set, &lang, &line.text, &line.tail);
                 runs
             }
         };
@@ -343,7 +656,14 @@ mod tests {
             language: Some(language.to_string()),
             kind: kind.to_string(),
             fresh: false,
+            tail: String::new(),
         }
+    }
+
+    fn lined(text: &str, tail: &str, language: &str, kind: &str) -> HighlightIn {
+        let mut line = line(text, language, kind);
+        line.tail = tail.to_string();
+        line
     }
 
     fn paint(token: u64, lines: Vec<HighlightIn>) -> HighlightOut {
@@ -403,8 +723,8 @@ mod tests {
     }
 
     #[test]
-    fn a_clipped_line_does_not_paint_the_next_line_as_a_comment() {
-        let long = format!("/* {}", "a".repeat(500));
+    fn a_closer_past_the_clip_does_not_paint_the_next_line_as_a_comment() {
+        let long = format!("/* {}*/ const hidden = 1;", "a".repeat(500));
         let out = paint(
             15,
             vec![
@@ -412,9 +732,190 @@ mod tests {
                 line("const x = 1;", "javascript", "context"),
             ],
         );
-        assert!(out.lines[1]
-            .iter()
-            .any(|run| run.class_name == "hljs-keyword"));
+        assert!(
+            has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn a_clipped_unclosed_comment_continues() {
+        let long = format!("/* {}", "a".repeat(500));
+        let out = paint(
+            16,
+            vec![
+                line(&long, "javascript", "context"),
+                line("const x = 1;", "javascript", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            !has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn a_carried_comment_closes_on_the_next_line() {
+        let long = format!("/* {}", "a".repeat(500));
+        let out = paint(
+            17,
+            vec![
+                line(&long, "javascript", "context"),
+                line("still */ const x = 1;", "javascript", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn a_template_closer_in_the_tail_leaves_the_next_line_as_code() {
+        let long = format!("`{}`", "a".repeat(500));
+        let out = paint(
+            18,
+            vec![
+                line(&long, "javascript", "context"),
+                line("const x = 1;", "javascript", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn a_clipped_unclosed_template_continues_as_a_string() {
+        let long = format!("`{}", "a".repeat(500));
+        let out = paint(
+            19,
+            vec![
+                line(&long, "javascript", "context"),
+                line("const x = 1;", "javascript", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-string"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            !has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn a_quote_that_closes_past_the_clip_does_not_continue() {
+        let long = format!("const s = \"/* {}\";", "a".repeat(500));
+        let out = paint(
+            20,
+            vec![
+                line(&long, "javascript", "context"),
+                line("const x = 1;", "javascript", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            !has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn an_unclosed_comment_in_the_desktop_tail_continues() {
+        let body = "a".repeat(200);
+        let out = paint(
+            26,
+            vec![
+                lined(&format!("/* {body}"), &body, "javascript", "context"),
+                line("const x = 1;", "javascript", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            !has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn a_tail_after_the_desktop_prefix_closes_a_comment() {
+        let body = "a".repeat(200);
+        let out = paint(
+            23,
+            vec![
+                lined(&format!("/* {body}"), &format!("{body}*/"), "javascript", "context"),
+                line("const x = 1;", "javascript", "context"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            !has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+    }
+
+    #[test]
+    fn a_python_triple_quote_past_the_clip_continues() {
+        let open = format!("x = \"\"\"{}", "a".repeat(500));
+        let continued = paint(
+            24,
+            vec![
+                line(&open, "python", "context"),
+                line("still", "python", "context"),
+            ],
+        );
+        assert!(
+            has_class(&continued.lines[1], "hljs-string"),
+            "{:?}",
+            continued.lines[1]
+        );
+        let closed = format!("x = \"\"\"{}\"\"\"", "a".repeat(500));
+        let done = paint(
+            25,
+            vec![
+                line(&closed, "python", "context"),
+                line("x = 1", "python", "context"),
+            ],
+        );
+        assert!(
+            !has_class(&done.lines[1], "hljs-string"),
+            "{:?}",
+            done.lines[1]
+        );
     }
 
     fn has_class(lines: &[HighlightRun], class_name: &str) -> bool {
