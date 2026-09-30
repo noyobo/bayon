@@ -1300,6 +1300,12 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     unstaged: null,
   },
   {
+    path: 'assets/wordmark.svg',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
     path: 'vendor/tool.bin',
     origPath: null,
     staged: null,
@@ -2193,6 +2199,28 @@ export const demoAddedImageDiff: FileDiff = {
   oldBytes: null,
 };
 
+/** Modified SVG: 120×80 circle vs 80×96 square, both with a transparent canvas. */
+export const DEMO_SVG_PATH = 'assets/wordmark.svg';
+const DEMO_SVG_BEFORE =
+  'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCAxMjAgODAiPjxjaXJjbGUgY3g9IjM2IiBjeT0iNDAiIHI9IjIyIiBmaWxsPSIjYzI0MTBjIi8+PC9zdmc+';
+const DEMO_SVG_AFTER =
+  'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MCIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDgwIDk2Ij48cmVjdCB4PSIxOCIgeT0iMjQiIHdpZHRoPSI0NCIgaGVpZ2h0PSI0NCIgZmlsbD0iIzE1ODAzZCIvPjwvc3ZnPg==';
+
+export const demoSvgDiff: FileDiff = {
+  path: DEMO_SVG_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: false,
+  isImage: true,
+  oldImage: DEMO_SVG_BEFORE,
+  newImage: DEMO_SVG_AFTER,
+  additions: 0,
+  deletions: 0,
+  oldBytes: 138,
+  newBytes: 148,
+  hunks: [],
+};
+
 /** Opaque binary — Diff shows the binary placeholder, not hunks. */
 export const DEMO_BINARY_PATH = 'vendor/tool.bin';
 
@@ -3032,6 +3060,7 @@ function canonicalWorkingCopyDiff(path: string): FileDiff {
   }
   if (path === DEMO_IMAGE_PATH) return demoImageDiff;
   if (path === DEMO_ADDED_IMAGE_PATH) return demoAddedImageDiff;
+  if (path === DEMO_SVG_PATH) return demoSvgDiff;
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
   if (path === DEMO_RENAME_PATH) {
     return demoStatusDiff(
