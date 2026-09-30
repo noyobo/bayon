@@ -1,8 +1,7 @@
 import type { FileDiff } from '@bayon/core';
-import { MAX_HIGHLIGHT_LENGTH } from '@/shared/highlight';
+import { MAX_HIGHLIGHT_LENGTH, MAX_REASONABLE_DIFF_CHARS } from '@/shared/highlight';
 
-/** Same as GitHub Desktop's `MaxReasonableDiffSize` (70MB / 16). */
-export const MAX_REASONABLE_DIFF_CHARS = Math.floor(70e6 / 16);
+export { MAX_REASONABLE_DIFF_CHARS };
 
 /** Same as GitHub Desktop's `MaxCharactersPerLine`. */
 export const MAX_CHARACTERS_PER_LINE = MAX_HIGHLIGHT_LENGTH;

@@ -3,6 +3,8 @@ import { highlightLines, listen } from '@/core/ipc';
 import {
   type DesktopHighlightLine,
   type HighlightRun,
+  highlightBatchTooLarge,
+  highlightInvokeParts,
   highlightParseText,
   isDesktop,
   rememberLineRuns,
@@ -46,7 +48,7 @@ export function useDesktopHighlight(
   const visibleKey = visible.join(',');
 
   useEffect(() => {
-    if (!isDesktop() || !lines) return;
+    if (!isDesktop() || !lines || highlightBatchTooLarge(lines)) return;
     const pending = lines.some((line) => {
       const width = highlightParseText(line.text).length;
       return width > 0 && uncoveredSpan(line.key, 0, width) != null;
@@ -55,11 +57,10 @@ export function useDesktopHighlight(
     const gen = ++prefixGeneration.current;
     let cancelled = false;
     const request = lines.map((line) => {
-      const text = highlightParseText(line.text);
-      const tail = line.text.length > text.length ? line.text.slice(text.length) : '';
+      const parts = highlightInvokeParts(line.text);
       return {
-        text,
-        ...(tail ? { tail } : {}),
+        text: parts.text,
+        ...(parts.tail ? { tail: parts.tail } : {}),
         language: line.language,
         kind: line.kind,
       };
@@ -103,7 +104,7 @@ export function useDesktopHighlight(
   }, [lines, prefixToken, progressive]);
 
   useEffect(() => {
-    if (!isDesktop() || !lines) return;
+    if (!isDesktop() || !lines || highlightBatchTooLarge(lines)) return;
     const spans = sliceClassifyRequest(lines, visible, charWindow, (index, from, to) => {
       const key = lines[index]?.key;
       return key ? uncoveredSpan(key, from, to) : null;

@@ -7,11 +7,14 @@ import {
   embeddedDiffLanguages,
   embeddedLanguages,
   HIGHLIGHT_PARSE_CHARS,
+  highlightBatchTooLarge,
+  highlightInvokeParts,
   highlightLine,
   highlightLineState,
   htmlFromRuns,
   languageOf,
   MAX_HIGHLIGHT_LENGTH,
+  MAX_REASONABLE_DIFF_CHARS,
   MONO_CHAR_W,
   rememberLineRuns,
   runsFor,
@@ -463,5 +466,24 @@ describe('highlightLineState', () => {
     const line = highlightLineState('x = 1', 'python', true);
     expect(line.html).toContain('x');
     expect(line.endsInComment).toBe(false);
+  });
+});
+
+describe('highlight invoke size', () => {
+  it('sends the tail only while the line stays within the display cap', () => {
+    const under = highlightInvokeParts(`${'a'.repeat(HIGHLIGHT_PARSE_CHARS)}/*`);
+    expect(under.text.length).toBe(HIGHLIGHT_PARSE_CHARS);
+    expect(under.tail).toBe('/*');
+
+    const over = highlightInvokeParts('a'.repeat(MAX_HIGHLIGHT_LENGTH + 1));
+    expect(over.text.length).toBe(HIGHLIGHT_PARSE_CHARS);
+    expect(over.tail).toBe('');
+  });
+
+  it('does not invoke classify once the batch reaches the reasonable diff size', () => {
+    expect(highlightBatchTooLarge([{ text: 'const x = 1;' }])).toBe(false);
+    const line = 'a'.repeat(1000);
+    const n = Math.ceil(MAX_REASONABLE_DIFF_CHARS / line.length);
+    expect(highlightBatchTooLarge(Array.from({ length: n }, () => ({ text: line })))).toBe(true);
   });
 });

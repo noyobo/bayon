@@ -926,11 +926,36 @@ export const MAX_HIGHLIGHT_LENGTH = 5000;
 /** Syntect classifies this prefix. The rest of a long line stays plain. */
 export const HIGHLIGHT_PARSE_CHARS = 240;
 
+/** Same as GitHub Desktop's `MaxReasonableDiffSize` (70MB / 16). Past this, classify is not invoked. */
+export const MAX_REASONABLE_DIFF_CHARS = Math.floor(70e6 / 16);
+
 /** Character window the prefix job already covers. A wider window is a slice. */
 export const PREFIX_CHAR_WINDOW = { from: 0, to: HIGHLIGHT_PARSE_CHARS };
 
 export function highlightParseText(text: string): string {
   return text.length > HIGHLIGHT_PARSE_CHARS ? text.slice(0, HIGHLIGHT_PARSE_CHARS) : text;
+}
+
+/**
+ * What the desktop classify command receives for one line.
+ * A line past the display cap sends the prefix only, so a minified line is not copied whole.
+ */
+export function highlightInvokeParts(text: string): { text: string; tail: string } {
+  const shown = highlightParseText(text);
+  if (text.length > MAX_HIGHLIGHT_LENGTH || text.length <= shown.length) {
+    return { text: shown, tail: '' };
+  }
+  return { text: shown, tail: text.slice(shown.length) };
+}
+
+/** The batch is too large to put on one invoke. Painting still happens. */
+export function highlightBatchTooLarge(lines: readonly { text: string }[]): boolean {
+  let total = 0;
+  for (const line of lines) {
+    total += line.text.length;
+    if (total >= MAX_REASONABLE_DIFF_CHARS) return true;
+  }
+  return false;
 }
 
 export interface DesktopHighlightLine {

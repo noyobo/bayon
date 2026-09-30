@@ -26,7 +26,7 @@
 | A block comment or string continues on the next line | The same `ParseState` and `ScopeStack` |
 | A diff is not one file | One stream for deletions, one for additions; context lines feed both |
 | Theme switch does not re-parse | Ranges carry `hljs-*`; [0028](../adr/0028-code-color-follows-the-theme.md) paints them |
-| A minified line must not paint the rest of the file as one string | The parser sees the first 240 characters (`HIGHLIGHT_PARSE_CHARS`). Rust refuses past 480 (`MAX_HIGHLIGHT_CHARS`). A byte scan of the rest keeps a block comment or a continuing string, and a closer in that tail does not paint the next line. Ordinary quotes end at the newline |
+| A minified line must not paint the rest of the file as one string | The parser sees the first 240 characters (`HIGHLIGHT_PARSE_CHARS`). Rust refuses past 480 (`MAX_HIGHLIGHT_CHARS`). The remainder is scanned only while the line stays within the 5,000-character display cap. A longer line sends no tail. A batch that reaches the reasonable diff cap (~4.37 million characters, `MAX_REASONABLE_DIFF_CHARS`) is not invoked. Ordinary quotes end at the newline |
 | The first screen paints before the file ends | A chunk every 24 lines |
 | Panning a long line colors only the visible window | That slice is its own parse (`fresh`) |
 
@@ -75,7 +75,7 @@ Release build, measured on syntect 5.2 the same day the dependency moved to 5.3.
 | The whole file, 2.99 MB | 59 s | 1.8 s |
 | Load grammars once | 1–6 ms | 12–182 ms |
 
-The 337,344-character line alone is cheap in isolation (syntect 19 ms, tree-sitter 2 ms): it is one template string. The minute is hundreds of long lines parsed in order. That is why the parser does not keep its stack on a clipped line, and why the parse window stays at a screen width. A scan of the cut tail restores only a block comment or a string that actually continues. Do not raise `MAX_HIGHLIGHT_CHARS` toward 5,000. The 5,000-character display cap (`MAX_HIGHLIGHT_LENGTH`) is paint, not parse.
+The 337,344-character line alone is cheap in isolation (syntect 19 ms, tree-sitter 2 ms): it is one template string. The minute is hundreds of long lines parsed in order. That is why the parser does not keep its stack on a clipped line, and why the parse window stays at a screen width. A line past 5,000 characters does not send its tail across IPC. The scan covers only the remainder under that display cap. A batch that reaches about 4.37 million characters is not classified; the view still paints. Do not raise `MAX_HIGHLIGHT_CHARS` toward 5,000. The 5,000-character display cap (`MAX_HIGHLIGHT_LENGTH`) is paint, not parse.
 
 ## Maintenance
 
