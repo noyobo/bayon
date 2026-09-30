@@ -103,11 +103,12 @@ import {
 } from './SettingCard';
 import {
   filterSettings,
-  firstSettingsHit,
   SETTING_SEARCH_ITEMS,
   SETTINGS_SHORTCUTS,
   type SettingsSectionId,
   settingsEscapeClearsFilter,
+  settingsMatchIds,
+  stepSettingsMatch,
 } from './settingsSearch';
 import {
   type ExternalEditor,
@@ -983,10 +984,12 @@ function ReviewStyleCard() {
 }
 
 function flashLocate(el: HTMLElement): void {
-  el.classList.remove('animate-locate');
+  el.classList.remove('animate-locate-settle');
   void el.offsetWidth;
-  el.classList.add('animate-locate');
-  el.addEventListener('animationend', () => el.classList.remove('animate-locate'), { once: true });
+  el.classList.add('animate-locate-settle');
+  el.addEventListener('animationend', () => el.classList.remove('animate-locate-settle'), {
+    once: true,
+  });
 }
 
 function targetFullyVisible(root: HTMLElement, target: HTMLElement): boolean {
@@ -1070,6 +1073,7 @@ export function SettingsDialog() {
 
   const [section, setSection] = useState<SettingsSectionId>('appearance');
   const [query, setQuery] = useState('');
+  const [matchIndex, setMatchIndex] = useState(-1);
   const [locate, setLocate] = useState<{ id: string; seq: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1183,6 +1187,10 @@ export function SettingsDialog() {
   }, [open]);
 
   useEffect(() => {
+    setMatchIndex(-1);
+  }, [query]);
+
+  useEffect(() => {
     if (!open) return;
     const focus = () => searchRef.current?.focus();
     focus();
@@ -1192,6 +1200,18 @@ export function SettingsDialog() {
 
   const preset = AI_PROVIDER_PRESETS[settings.ai.provider];
   const filter = filterSettings(query, SECTIONS);
+  const matchIds = settingsMatchIds(filter, SECTIONS);
+  const landed = matchIndex >= 0 && matchIndex < matchIds.length ? matchIndex : -1;
+  const landMatch = (delta: -1 | 1) => {
+    const current = landed < 0 ? null : matchIds[landed];
+    const id = stepSettingsMatch(matchIds, current, delta);
+    if (!id) return;
+    const index = matchIds.indexOf(id);
+    setMatchIndex(index < 0 ? 0 : index);
+    const item = SETTING_SEARCH_ITEMS.find((entry) => entry.id === id);
+    if (item) setSection(item.section);
+    setLocate((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }));
+  };
   const visibleSection = filter.showSection(section)
     ? section
     : (SECTIONS.find((s) => filter.showSection(s.id))?.id ?? section);
@@ -1251,13 +1271,21 @@ export function SettingsDialog() {
                   aria-label="Search settings"
                   onClose={closeDialog}
                   onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return;
+                    if (matchIds.length === 0) return;
+                    const next =
+                      e.key === 'ArrowDown' ||
+                      (e.key === 'n' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey);
+                    const prev =
+                      e.key === 'ArrowUp' ||
+                      (e.key === 'p' && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey);
+                    if (e.key === 'Enter' || next) {
+                      e.preventDefault();
+                      landMatch(1);
+                      return;
+                    }
+                    if (!prev) return;
                     e.preventDefault();
-                    const id = firstSettingsHit(filter, SECTIONS);
-                    if (!id) return;
-                    const item = SETTING_SEARCH_ITEMS.find((entry) => entry.id === id);
-                    if (item) setSection(item.section);
-                    setLocate((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }));
+                    landMatch(-1);
                   }}
                 />
               </div>

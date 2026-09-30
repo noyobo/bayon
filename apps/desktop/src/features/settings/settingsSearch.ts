@@ -1,3 +1,5 @@
+import Fuse from 'fuse.js';
+
 export type SettingsSectionId =
   | 'appearance'
   | 'general'
@@ -41,6 +43,10 @@ export type SettingSearchItem = {
   title: string;
   keywords?: string;
 };
+
+function itemHaystack(item: SettingSearchItem): string {
+  return [item.title, item.keywords].filter(Boolean).join(' ');
+}
 
 export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
   {
@@ -161,10 +167,35 @@ export function settingsEscapeClearsFilter(query: string): boolean {
   return settingsSearchTerms(query).length > 0;
 }
 
+/** One edit on a word. 0.34 keeps zom→zoom (0.333) and drops git→bit. */
+const TYPO_THRESHOLD = 0.34;
+
+/** `term` is `word` with one character left out (zom → zoom). */
+function droppedOneLetter(term: string, word: string): boolean {
+  if (word.length !== term.length + 1) return false;
+  let index = 0;
+  for (const char of word) {
+    if (index < term.length && char === term[index]) index++;
+  }
+  return index === term.length;
+}
+
+/** Lowercase words in `hay` that are one edit from `term`. */
+function typoWords(hay: string, term: string): string[] {
+  if (term.length < 3) return [];
+  const words = hay.split(/[^a-z0-9]+/).filter((word) => word.length >= 3);
+  // Three letters: only a dropped letter. Fuse scores ssh→show the same as zom→zoom.
+  if (term.length < 4) return [...new Set(words.filter((word) => droppedOneLetter(term, word)))];
+  const close = words.filter((word) => Math.abs(word.length - term.length) <= 1);
+  if (close.length === 0) return [];
+  const fuse = new Fuse(close, { threshold: TYPO_THRESHOLD, ignoreLocation: true });
+  return fuse.search(term).map((hit) => hit.item);
+}
+
 export function matchesSettingsSearch(haystack: string, terms: string[]): boolean {
   if (terms.length === 0) return true;
   const hay = haystack.toLowerCase();
-  return terms.every((term) => hay.includes(term));
+  return terms.every((term) => hay.includes(term) || typoWords(hay, term).length > 0);
 }
 
 function escapeRegExp(value: string): string {
@@ -176,7 +207,15 @@ export function highlightSettingsQuery(
   terms: string[],
 ): Array<{ text: string; hit: boolean }> {
   if (terms.length === 0 || text.length === 0) return [{ text, hit: false }];
-  const unique = [...new Set(terms.filter(Boolean))].sort((a, b) => b.length - a.length);
+  const lower = text.toLowerCase();
+  const needles = new Set<string>();
+  for (const term of terms) {
+    if (!term) continue;
+    if (lower.includes(term)) needles.add(term);
+    else for (const word of typoWords(lower, term)) needles.add(word);
+  }
+  const unique = [...needles].sort((a, b) => b.length - a.length);
+  if (unique.length === 0) return [{ text, hit: false }];
   const re = new RegExp(`(${unique.map(escapeRegExp).join('|')})`, 'gi');
   const parts: Array<{ text: string; hit: boolean }> = [];
   let last = 0;
@@ -212,10 +251,34 @@ export function firstSettingsHit(
   // A title beats a keyword: "ssh" is the SSH card, not Forge hosts listing it.
   const own =
     inSection.find((item) => matchesSettingsSearch(item.title, filter.terms)) ??
-    inSection.find((item) =>
-      matchesSettingsSearch(`${item.title} ${item.keywords ?? ''}`, filter.terms),
-    );
+    inSection.find((item) => matchesSettingsSearch(itemHaystack(item), filter.terms));
   return own?.id ?? inSection[0]?.id ?? null;
+}
+
+/** Visible cards in catalog order, with the Enter target first. Empty query → none. */
+export function settingsMatchIds(
+  filter: SettingsFilter,
+  sections: SettingsSectionMeta[],
+): string[] {
+  if (filter.terms.length === 0) return [];
+  const visible = SETTING_SEARCH_ITEMS.filter((item) => filter.showCard(item.id)).map(
+    (item) => item.id,
+  );
+  const first = firstSettingsHit(filter, sections);
+  if (!first) return visible;
+  return [first, ...visible.filter((id) => id !== first)];
+}
+
+/** Wrap through `ids`. No current match: down lands on the first, up on the last. */
+export function stepSettingsMatch(
+  ids: string[],
+  current: string | null,
+  delta: 1 | -1,
+): string | null {
+  if (ids.length === 0) return null;
+  const index = current == null ? -1 : ids.indexOf(current);
+  if (index < 0) return delta === 1 ? ids[0] : ids[ids.length - 1];
+  return ids[(index + delta + ids.length) % ids.length];
 }
 
 const SHOW_ALL: SettingsFilter = {
@@ -239,7 +302,7 @@ export function filterSettings(query: string, sections: SettingsSectionMeta[]): 
   const cardHit = new Set<string>();
   const sectionHasCard = new Set<SettingsSectionId>();
   for (const item of SETTING_SEARCH_ITEMS) {
-    if (matchesSettingsSearch(`${item.title} ${item.keywords ?? ''}`, terms)) {
+    if (matchesSettingsSearch(itemHaystack(item), terms)) {
       cardHit.add(item.id);
       sectionHasCard.add(item.section);
     }

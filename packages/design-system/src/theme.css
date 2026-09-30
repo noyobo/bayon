@@ -255,6 +255,8 @@
   --z-index-dialog: var(--dialog-z);
 
   --animate-locate: locate 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* Ends on the card's own surface, so removing the class does not pop. */
+  --animate-locate-settle: locate-settle 640ms ease-out both;
   --animate-menu-flash: menu-flash 180ms ease-out;
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-popup-in: popup-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -282,6 +284,19 @@
     box-shadow:
       var(--shadow-locate),
       0 0 0 0 var(--accent-0);
+  }
+}
+
+@keyframes locate-settle {
+  0% {
+    background-color: var(--accent-42);
+    box-shadow:
+      var(--shadow-locate),
+      0 0 0 6px var(--accent-25);
+  }
+  100% {
+    background-color: var(--color-surface);
+    box-shadow: none;
   }
 }
 

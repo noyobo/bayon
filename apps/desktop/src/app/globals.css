@@ -336,6 +336,10 @@ html.switching-theme *::after {
   box-shadow: inset 3px 0 0 hsl(var(--primary));
 }
 
+.reduce-motion .animate-locate-settle {
+  animation: none !important;
+}
+
 .reduce-motion .animate-menu-flash {
   animation: none !important;
 }

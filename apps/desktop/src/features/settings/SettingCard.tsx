@@ -18,8 +18,9 @@ export function SettingsHighlight({ text }: { text: string }) {
   const filter = useContext(SettingsFilterContext);
   const terms = filter?.terms ?? [];
   if (terms.length === 0) return text;
+  // One box. A fragment would let a flex parent gap each piece of the word.
   return (
-    <Fragment>
+    <span>
       {highlightSettingsQuery(text, terms).map((part, index) =>
         part.hit ? (
           <mark key={index} className="rounded-shape-sm bg-accent-25 text-inherit">
@@ -29,7 +30,7 @@ export function SettingsHighlight({ text }: { text: string }) {
           <Fragment key={index}>{part.text}</Fragment>
         ),
       )}
-    </Fragment>
+    </span>
   );
 }
 

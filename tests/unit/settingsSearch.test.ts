@@ -9,6 +9,8 @@ import {
   SETTINGS_SHORTCUTS,
   type SettingsSectionMeta,
   settingsEscapeClearsFilter,
+  settingsMatchIds,
+  stepSettingsMatch,
 } from '../../apps/desktop/src/features/settings/settingsSearch';
 
 const root = join(import.meta.dir, '../..');
@@ -102,6 +104,37 @@ describe('settings search', () => {
     expect(filterSettings('zoom', SECTIONS).showCard('not-a-card')).toBe(false);
   });
 
+  it('matches a typo against one word and highlights that word', () => {
+    const zom = filterSettings('zom', SECTIONS);
+    expect(zom.showCard('zoom')).toBe(true);
+    expect(zom.showCard('theme')).toBe(false);
+    expect(firstSettingsHit(zom, SECTIONS)).toBe('zoom');
+    expect(filterSettings('fech', SECTIONS).showCard('auto-fetch')).toBe(true);
+    const appearance = filterSettings('appearnce', SECTIONS);
+    expect(appearance.showCard('theme')).toBe(true);
+    expect(appearance.showCard('zoom')).toBe(true);
+    expect(appearance.showCard('identity')).toBe(false);
+    expect(filterSettings('for', SECTIONS).showCard('accent')).toBe(false);
+    expect(filterSettings('xyzzy', SECTIONS).showCard('zoom')).toBe(false);
+    expect(highlightSettingsQuery('Zoom', ['zom'])).toEqual([{ text: 'Zoom', hit: true }]);
+    expect(highlightSettingsQuery('Auto fetch', ['fech'])).toEqual([
+      { text: 'Auto ', hit: false },
+      { text: 'fetch', hit: true },
+    ]);
+    expect(highlightSettingsQuery('Appearance', ['appearnce'])).toEqual([
+      { text: 'Appearance', hit: true },
+    ]);
+    expect(highlightSettingsQuery('Accent color', ['for'])).toEqual([
+      { text: 'Accent color', hit: false },
+    ]);
+  });
+
+  it('does not match words that only appear in the card description', () => {
+    expect(filterSettings('syntax', SECTIONS).showCard('theme')).toBe(false);
+    expect(filterSettings('hairline', SECTIONS).showCard('chrome')).toBe(false);
+    expect(filterSettings('teammates', SECTIONS).showCard('auto-fetch')).toBe(false);
+  });
+
   it('clears on Escape only while a filter is typed', () => {
     expect(settingsEscapeClearsFilter('zoom')).toBe(true);
     expect(settingsEscapeClearsFilter('SSH key')).toBe(true);
@@ -130,6 +163,18 @@ describe('settings search', () => {
     expect(firstSettingsHit(filterSettings('xyzzy', SECTIONS), SECTIONS)).toBeNull();
   });
 
+  it('walks visible cards from the Enter target and wraps', () => {
+    const ssh = settingsMatchIds(filterSettings('ssh', SECTIONS), SECTIONS);
+    expect(ssh[0]).toBe('ssh');
+    expect(ssh).toContain('forge-hosts');
+    expect(settingsMatchIds(filterSettings('git', SECTIONS), SECTIONS)[0]).toBe('identity');
+    expect(settingsMatchIds(filterSettings('', SECTIONS), SECTIONS)).toEqual([]);
+    expect(stepSettingsMatch(['a', 'b', 'c'], null, 1)).toBe('a');
+    expect(stepSettingsMatch(['a', 'b', 'c'], null, -1)).toBe('c');
+    expect(stepSettingsMatch(['a', 'b', 'c'], 'c', 1)).toBe('a');
+    expect(stepSettingsMatch(['a', 'b', 'c'], 'a', -1)).toBe('c');
+  });
+
   it('lists every dialog card title in the catalog', () => {
     const dialog = readFileSync(
       join(root, 'apps/desktop/src/features/settings/SettingsDialog.tsx'),
@@ -146,8 +191,13 @@ describe('settings search', () => {
     const cards = [...cardTitles(dialog), ...cardTitles(accounts)];
     expect(dialog).toContain('placeholder="Search settings"');
     expect(dialog).toContain('aria-label="Search settings"');
-    expect(dialog).toContain("e.key !== 'Enter'");
-    expect(dialog).toContain('firstSettingsHit');
+    expect(dialog).toContain("e.key === 'Enter' || next");
+    expect(dialog).toContain("e.key === 'ArrowDown'");
+    expect(dialog).toContain("e.key === 'ArrowUp'");
+    expect(dialog).toContain('e.ctrlKey');
+    expect(dialog).not.toContain('noun="Match"');
+    expect(dialog).toContain('stepSettingsMatch');
+    expect(dialog).toContain('settingsMatchIds');
     expect(dialog).toContain('scrollAndFlash');
     expect(dialog).toContain('targetFullyVisible');
     expect(dialog).toContain('targetLanded');
@@ -156,8 +206,13 @@ describe('settings search', () => {
     expect(dialog).toContain('settingsEscapeClearsFilter');
     expect(dialog).toContain('searchRef.current?.focus()');
     expect(dialog).toContain('PALETTE_EXIT_FOCUS_MS');
-    expect(dialog).toContain('animate-locate');
+    expect(dialog).toContain('animate-locate-settle');
     expect(card).toContain('data-setting-id={settingId}');
+    const highlight = card.slice(
+      card.indexOf('export function SettingsHighlight'),
+      card.indexOf('function highlighted'),
+    );
+    expect(highlight).toContain('<span>');
     expect(cards.map((entry) => entry.id).sort()).toEqual(
       SETTING_SEARCH_ITEMS.map((item) => item.id).sort(),
     );
