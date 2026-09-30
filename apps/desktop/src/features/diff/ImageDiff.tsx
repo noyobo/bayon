@@ -1,6 +1,6 @@
 import { type ByteChangeTone, byteChangeTone, type FileDiff, formatBytes } from '@bayon/core';
 import { cn, PaneEmpty, Tabs, TabsList, TabsTrigger } from '@bayon/design-system';
-import { FileText } from 'lucide-react';
+import { ImageOff } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { type ImageDiffMode, useUi } from '@/features/ui/store';
 
@@ -191,7 +191,7 @@ export function ImageDiff({ diff }: { diff: FileDiff }) {
   if (!diff.oldImage && !diff.newImage) {
     return (
       <PaneEmpty
-        icon={<FileText />}
+        icon={<ImageOff />}
         title="Image unavailable"
         description="The contents could not be loaded."
       />

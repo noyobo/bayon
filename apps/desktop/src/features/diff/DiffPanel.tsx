@@ -15,12 +15,13 @@ import {
 import {
   ChevronDown,
   ChevronUp,
-  Columns2,
   Copy,
   Eraser,
+  FileText,
   History,
   Minus,
   Plus,
+  Space,
   TextSelect,
   UserRoundSearch,
 } from 'lucide-react';
@@ -570,7 +571,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             <div className="h-full" />
           ) : (
             <PaneEmpty
-              icon={<Columns2 />}
+              icon={whitespaceOnly ? <Space /> : <FileText />}
               title={whitespaceOnly ? 'Only whitespace changes found' : 'No diff to show'}
               description={
                 whitespaceOnly
