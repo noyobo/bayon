@@ -64,9 +64,9 @@ import {
   resolveDemoConflict,
   seedDemoConflicts,
 } from '../../apps/desktop/src/core/demo';
+import { isDiffFullyExpanded } from '../../apps/desktop/src/features/diff/flatDiff';
 import {
   expandWholeTextDiff,
-  isDiffFullyExpanded,
   splitFileLines,
 } from '../../apps/desktop/src/features/diff/textDiffExpansion';
 

@@ -71,7 +71,12 @@ import {
 import { SubmoduleDiff } from './SubmoduleDiff';
 import type { LineMenuInfo } from './VirtualDiff';
 
-export function DiffPanel({ target }: { target: CenterDiffTarget }) {
+export function DiffPanel({ target }: { target?: CenterDiffTarget | null }) {
+  if (!target) return null;
+  return <DiffPanelBody target={target} />;
+}
+
+function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
   const statusVersion = useRepo((s) => s.statusVersion);

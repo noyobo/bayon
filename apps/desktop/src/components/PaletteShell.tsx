@@ -118,7 +118,7 @@ export function PaletteShell({
               onKeyDown={onSearchKeyDown}
               className={cn(
                 fieldChromeClass,
-                'h-9 w-full pl-3 text-[15px] font-medium text-foreground placeholder:font-normal',
+                'h-9 w-full pl-3 text-[15px] font-medium text-foreground placeholder:font-normal focus-visible:ring-inset',
                 search ? 'pr-7' : 'pr-3',
               )}
             />

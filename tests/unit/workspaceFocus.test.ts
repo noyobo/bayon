@@ -103,7 +103,9 @@ describe('workspace focus ownership', () => {
     const misc = read('packages/design-system/src/components/misc.tsx');
     const tabs = read('packages/design-system/src/components/TabStrip.tsx');
 
-    expect(palette).toContain('bg-transparent pl-3');
+    expect(palette).toContain('fieldChromeClass');
+    expect(palette).toContain('h-9 w-full pl-3');
+    expect(palette).toContain('focus-visible:ring-inset');
     expect(conflict).toContain('bg-transparent px-1 py-0');
     expect(details).toContain('break-words rounded-shape px-2.5 py-2');
     expect(terminal).toContain('terminal-host h-full min-h-0 p-1.5');
@@ -158,7 +160,7 @@ describe('workspace focus ownership', () => {
     const layout = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
     const diff = read('apps/desktop/src/features/diff/DiffPanel.tsx');
     const viewer = read('apps/desktop/src/features/diff/VirtualDiff.tsx');
-    const diffHost = sliceBetween(layout, 'if (fileView)', 'if (empty)');
+    const diffHost = sliceBetween(layout, 'if (dockTarget)', 'if (empty)');
     expect(diffHost).toContain('fallback={<div className="h-full" />}');
     expect(diffHost).not.toContain('PaneFallback');
     expect(diff).not.toContain('Spinner');

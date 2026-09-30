@@ -346,9 +346,16 @@ describe('Accessibility - Diff panel file identity row', () => {
       'filePath={target.path}',
     );
     // The shared strip keeps the same left-to-right options every diff view gets.
+    const strip = optionsToolbar.slice(
+      optionsToolbar.indexOf('export function DiffOptionsToolbar'),
+    );
+    expectOrder(strip, '<DiffViewToggle', '<DiffViewOptions');
+    const options = optionsToolbar.slice(
+      optionsToolbar.indexOf('export function DiffViewOptions'),
+      optionsToolbar.indexOf('export function DiffOptionsToolbar'),
+    );
     expectOrder(
-      optionsToolbar,
-      '<DiffViewToggle',
+      options,
       'aria-label="View options"',
       'Word diff',
       'Ignore whitespace',

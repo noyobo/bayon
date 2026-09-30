@@ -28,7 +28,7 @@ import {
   type RangeDiffTarget,
   useUi,
 } from './store';
-import { dockEmptyCopy, type FileView, workspaceView } from './workspace';
+import { dockEmptyCopy, dockFileTarget, type FileView, workspaceView } from './workspace';
 
 function loadDiffPanel() {
   return import('@/features/diff/DiffPanel').then((m) => ({ default: m.DiffPanel }));
@@ -154,29 +154,30 @@ function FileViewHost({
         </DockReady>
       </Suspense>
     );
-  if (fileView?.kind === 'history')
+  const dockTarget = dockFileTarget(fileView);
+  if (fileView?.kind === 'history' && dockTarget)
     return (
       <Suspense fallback={<PaneFallback />}>
         <DockReady>
-          <FileHistoryPanel file={fileView.target.path} />
+          <FileHistoryPanel file={dockTarget.path} />
         </DockReady>
       </Suspense>
     );
-  if (fileView?.kind === 'blame')
+  if (fileView?.kind === 'blame' && dockTarget)
     return (
       <Suspense fallback={<PaneFallback />}>
         <DockReady>
-          <BlamePanel target={fileView.target} />
+          <BlamePanel target={dockTarget} />
         </DockReady>
       </Suspense>
     );
-  if (fileView)
+  if (dockTarget)
     // The dock stays full height while the chunk arrives. A null fallback
     // collapsed the empty state, then the diff grew in afterwards.
     // DiffPanel sets data-dock-ready once it has something to paint.
     return (
       <Suspense fallback={<div className="h-full" />}>
-        <DiffPanel target={fileView.target} />
+        <DiffPanel target={dockTarget} />
       </Suspense>
     );
   if (empty) {

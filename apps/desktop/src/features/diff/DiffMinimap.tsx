@@ -138,7 +138,7 @@ export function DiffMinimap({
   chrome?: ExpandChrome;
 }) {
   const railRef = useRef<HTMLDivElement>(null!);
-  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const indicatorRef = useRef<HTMLDivElement>(null);
   const [overflows, setOverflows] = useState(false);
   const [pulseKey, setPulseKey] = useState(0);
   const reduceMotion = useSettings((s) => s.reduceMotion);

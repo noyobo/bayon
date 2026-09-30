@@ -14,6 +14,15 @@ export interface FileView {
   target: FileViewTarget;
 }
 
+/** A dock row with no path is not a file. Startup can hold that shape for a frame. */
+export function dockFileTarget(
+  fileView: { target?: FileViewTarget | null } | null | undefined,
+): FileViewTarget | null {
+  const target = fileView?.target;
+  if (!target?.path) return null;
+  return target;
+}
+
 export interface WorkspaceInput {
   centerEditor: unknown;
 }

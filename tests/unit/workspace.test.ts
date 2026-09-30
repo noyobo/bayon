@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   dockEmptyCopy,
+  dockFileTarget,
   type FileView,
   fileViewOpen,
   followFileSubject,
@@ -28,6 +31,22 @@ describe('workspace view', () => {
       graphCovered: true,
       showDiffDock: false,
     });
+  });
+});
+
+describe('dockFileTarget', () => {
+  it('drops a dock entry that has no file', () => {
+    expect(dockFileTarget(null)).toBeNull();
+    expect(dockFileTarget(undefined)).toBeNull();
+    expect(dockFileTarget({ kind: 'diff' } as FileView)).toBeNull();
+    expect(dockFileTarget({ target: { path: '' } })).toBeNull();
+    expect(dockFileTarget(diff())?.path).toBe('a.ts');
+    const layout = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/ui/WorkspaceLayout.tsx'),
+      'utf8',
+    );
+    expect(layout).toContain('const dockTarget = dockFileTarget(fileView)');
+    expect(layout).toContain('<DiffPanel target={dockTarget} />');
   });
 });
 

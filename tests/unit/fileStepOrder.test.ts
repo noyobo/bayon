@@ -39,11 +39,11 @@ describe('file stepper order', () => {
     row.kind === 'file' ? [row.item.path] : [],
   );
 
-  it('demo working copy lists 24 files in a different order than git returned', () => {
-    expect(engine).toHaveLength(24);
+  it('demo working copy lists files in a different order than git returned', () => {
+    expect(engine).toHaveLength(25);
     expect(engine[0]).toBe('src/features/graph/CommitGraph.tsx');
     expect(listed[0]).toBe('assets/logo.png');
-    expect(engine.indexOf(listed[0])).toBe(19);
+    expect(engine.indexOf(listed[0])).toBe(20);
     expect(grouped[1]).not.toBe(listed[1]);
     expect(tree.join('\n')).not.toBe(listed.join('\n'));
   });
