@@ -1,5 +1,11 @@
 import type { RecentRepository } from '@bayon/core';
-import { cn, InputClearButton, menuItemClass, Spinner } from '@bayon/design-system';
+import {
+  cn,
+  fieldChromeClass,
+  InputClearButton,
+  menuItemClass,
+  Spinner,
+} from '@bayon/design-system';
 import { PopoverContent } from '@bayon/design-system/popover';
 import { Command } from 'cmdk';
 import { AlertTriangle, Check, Search } from 'lucide-react';
@@ -73,7 +79,8 @@ export function SwitchRepositoryMenu({
               placeholder="Filter repositories…"
               aria-label="Filter repositories"
               className={cn(
-                'h-7 w-full rounded-shape border border-field-border bg-field-bg pl-8 text-xs text-foreground shadow-raised outline-none placeholder:text-faint',
+                fieldChromeClass,
+                'h-7 w-full pl-8 text-xs text-foreground',
                 query && 'pr-7',
               )}
             />

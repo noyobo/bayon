@@ -50,6 +50,8 @@ describe('SearchInput / InputClearButton', () => {
     expect(searchAttrs).toContain('autocomplete="off"');
     expect(find).toContain('InputClearButton');
     expect(palette).toContain('InputClearButton');
+    expect(palette).toContain('fieldChromeClass');
+    expect(palette).toContain('absolute right-1.5 top-1/2 -translate-y-1/2');
     expect(palette).toContain("'pr-7' : 'pr-3'");
     expect(palette).toContain('pl-3');
     expect(welcome).toContain('SearchInput');

@@ -1,5 +1,13 @@
 import type { BranchInfo, GraphScope } from '@bayon/core';
-import { Checkbox, cn, Hint, InputClearButton, Kbd, menuItemClass } from '@bayon/design-system';
+import {
+  Checkbox,
+  cn,
+  fieldChromeClass,
+  Hint,
+  InputClearButton,
+  Kbd,
+  menuItemClass,
+} from '@bayon/design-system';
 import { Command } from 'cmdk';
 import { Cloud, Locate, RefreshCw, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -129,7 +137,8 @@ export function GraphScopeMenu({
             placeholder="Filter branches…"
             aria-label="Filter branches"
             className={cn(
-              'h-7 w-full rounded-shape border border-field-border bg-field-bg pl-8 text-xs text-foreground shadow-raised outline-none placeholder:text-faint',
+              fieldChromeClass,
+              'h-7 w-full pl-8 text-xs text-foreground',
               query && 'pr-7',
             )}
           />

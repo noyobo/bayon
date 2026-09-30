@@ -244,6 +244,7 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
                   <div className="relative min-w-0 flex-1">
                     <Command.Input
                       ref={inputRef}
+                      data-escape-clear="off"
                       value={draft}
                       onValueChange={(value) => {
                         setDraft(value);

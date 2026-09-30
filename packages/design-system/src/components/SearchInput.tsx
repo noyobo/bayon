@@ -76,6 +76,8 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
+              // Window capture already cleared a non-empty field and marked the event.
+              if (e.defaultPrevented) return;
               e.preventDefault();
               e.stopPropagation();
               if (value) onChange('');

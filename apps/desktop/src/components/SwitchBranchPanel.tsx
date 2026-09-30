@@ -1,6 +1,6 @@
 import type { BranchInfo, PullRequestInfo } from '@bayon/core';
 import { forgeNoun, pullRequestCheckoutSpec } from '@bayon/core';
-import { cn, InputClearButton, menuItemClass } from '@bayon/design-system';
+import { cn, fieldChromeClass, InputClearButton, menuItemClass } from '@bayon/design-system';
 import { PopoverContent } from '@bayon/design-system/popover';
 import { Command } from 'cmdk';
 import { Check, Cloud, FolderTree, GitBranch, GitPullRequest, Search } from 'lucide-react';
@@ -296,7 +296,8 @@ export function SwitchBranchDropdown({ open, onClose }: { open: boolean; onClose
               placeholder="Filter branches…"
               aria-label="Filter branches"
               className={cn(
-                'h-7 w-full rounded-shape border border-field-border bg-field-bg pl-8 text-xs text-foreground shadow-raised outline-none placeholder:text-faint',
+                fieldChromeClass,
+                'h-7 w-full pl-8 text-xs text-foreground',
                 model.query && 'pr-7',
               )}
             />

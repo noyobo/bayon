@@ -2,6 +2,7 @@ import {
   cn,
   dialogMotionClass,
   dialogScrimClass,
+  fieldChromeClass,
   InputClearButton,
   Kbd,
 } from '@bayon/design-system';
@@ -116,14 +117,15 @@ export function PaletteShell({
               placeholder={searchPlaceholder}
               onKeyDown={onSearchKeyDown}
               className={cn(
-                'h-9 w-full rounded-shape bg-transparent pl-3 text-[15px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
+                fieldChromeClass,
+                'h-9 w-full pl-3 text-[15px] font-medium text-foreground placeholder:font-normal',
                 search ? 'pr-7' : 'pr-3',
               )}
             />
             {search ? (
               <InputClearButton
                 aria-label="Clear search"
-                className="absolute right-0 top-1/2 -translate-y-1/2"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2"
                 onClick={clearSearch}
               />
             ) : null}

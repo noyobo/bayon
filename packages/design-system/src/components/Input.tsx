@@ -2,6 +2,10 @@ import { X } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../lib/cn';
 
+/** 1px field stroke. Cmdk paints its own `<input>`, so it reuses this instead of `<Input>`. */
+export const fieldChromeClass =
+  'rounded-field border-field border-field-border bg-field-bg shadow-raised transition-colors placeholder:text-field-placeholder focus-visible:border-field-focus-border focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-field-focus';
+
 export const Input = React.forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement>
@@ -9,8 +13,8 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'flex h-[var(--field-height)] w-full rounded-field border-field border-field-border bg-field-bg px-[var(--field-pad-x)] py-1 text-[length:var(--field-font)] text-field-fg shadow-raised transition-colors',
-      'placeholder:text-field-placeholder focus-visible:outline-none focus-visible:border-field-focus-border focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-field-focus',
+      'flex h-[var(--field-height)] w-full px-[var(--field-pad-x)] py-1 text-[length:var(--field-font)] text-field-fg',
+      fieldChromeClass,
       'disabled:cursor-not-allowed disabled:opacity-disabled',
       className,
     )}
@@ -51,8 +55,8 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'flex min-h-[64px] w-full rounded-field border-field border-field-border bg-field-bg px-[var(--field-pad-x)] py-2 text-[length:var(--field-font)] text-field-fg shadow-raised transition-colors',
-      'placeholder:text-field-placeholder focus-visible:outline-none focus-visible:border-field-focus-border focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-field-focus',
+      'flex min-h-[64px] w-full px-[var(--field-pad-x)] py-2 text-[length:var(--field-font)] text-field-fg',
+      fieldChromeClass,
       'disabled:cursor-not-allowed disabled:opacity-disabled',
       className,
     )}

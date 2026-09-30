@@ -23,7 +23,10 @@ describe('editable focus interface', () => {
     const input = renderToStaticMarkup(createElement(Input, { 'aria-label': 'Name' }));
     const textarea = renderToStaticMarkup(createElement(Textarea, { 'aria-label': 'Description' }));
 
+    expect(input).toContain('border-field ');
+    expect(input).toContain('border-field-border');
     expect(input).toContain('focus-visible:border-field-focus-border');
+    expect(textarea).toContain('border-field ');
     expect(textarea).toContain('focus-visible:border-field-focus-border');
     expect(input).toContain('focus-visible:ring-[length:var(--focus-ring-width)]');
     expect(input).toContain('focus-visible:ring-field-focus');

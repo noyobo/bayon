@@ -18,6 +18,7 @@ import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
+import { installEscapeClearsField } from '@/shared/escapeClearsField';
 import { useAfterPaint } from '@/shared/idle';
 import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
@@ -32,6 +33,7 @@ const WelcomePage = lazy(() =>
 );
 
 installToastCopy();
+installEscapeClearsField();
 
 type StartupEntry = '/repo' | '/welcome';
 
