@@ -569,7 +569,9 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
               title={whitespaceOnly ? 'Only whitespace changes found' : 'No diff to show'}
               description={
                 whitespaceOnly
-                  ? 'Line and hunk stage are off while whitespace is hidden.'
+                  ? isWorkingCopy && statusFile?.staged
+                    ? 'These whitespace changes are staged and will be committed. Turn off Ignore whitespace to unstage them.'
+                    : 'Line and hunk stage are off while whitespace is hidden.'
                   : 'The change may already be staged or resolved.'
               }
             />

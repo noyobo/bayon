@@ -816,6 +816,10 @@ describe('Accessibility - Pane empty states', () => {
     expect(panel).toContain("'No diff to show'");
     expect(panel).toContain('The change may already be staged or resolved.');
     expect(panel).toContain("'Only whitespace changes found'");
+    expect(panel).toContain('isWorkingCopy && statusFile?.staged');
+    expect(panel).toContain(
+      'These whitespace changes are staged and will be committed. Turn off Ignore whitespace to unstage them.',
+    );
     expect(panel).toContain('Line and hunk stage are off while whitespace is hidden.');
     const layout = read('features/ui/WorkspaceLayout.tsx');
     const workspace = read('features/ui/workspace.ts');

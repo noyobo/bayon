@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { ignoreWhitespaceDiff } from '@bayon/core';
+import { DEMO_WS_STAGED_PATH, demoFileDiffFor, demoStatus } from '../../apps/desktop/src/core/demo';
 
 const file = (lines: DiffLine[]): FileDiff => {
   const hunk: DiffHunk = {
@@ -53,5 +54,19 @@ describe('ignoreWhitespaceDiff', () => {
     expect(next.hunks[0].lines.map((l) => l.content)).toEqual(['alpha', 'beta']);
     expect(next.additions).toBe(1);
     expect(next.deletions).toBe(1);
+  });
+
+  it('demo staged whitespace file is staged, and ignore whitespace empties it', () => {
+    const row = demoStatus.files.find((file) => file.path === DEMO_WS_STAGED_PATH);
+    expect(row).toEqual({
+      path: DEMO_WS_STAGED_PATH,
+      origPath: null,
+      staged: 'modified',
+      unstaged: null,
+    });
+    const staged = demoFileDiffFor(DEMO_WS_STAGED_PATH, true);
+    expect(staged.hunks.length).toBeGreaterThan(0);
+    expect(ignoreWhitespaceDiff(staged).hunks).toHaveLength(0);
+    expect(demoFileDiffFor(DEMO_WS_STAGED_PATH, false).hunks).toHaveLength(0);
   });
 });

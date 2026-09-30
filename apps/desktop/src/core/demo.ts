@@ -1119,6 +1119,8 @@ export const DEMO_SHORT_PATH = 'src/short.ts';
 export const DEMO_PAIR_PATH = 'src/features/diff/pairing-fixture.ts';
 /** Unstaged: indent-only hunk plus one real token change. */
 export const DEMO_WS_PATH = 'src/features/diff/whitespace-fixture.ts';
+/** Staged indent-only change. Ignore whitespace empties the diff; the file stays staged. */
+export const DEMO_WS_STAGED_PATH = 'src/features/diff/whitespace-staged.ts';
 /** Unstaged: many replace / 1-1 / add / del blocks for split-connector paint cost. */
 export const DEMO_CONNECTOR_STRESS_PATH = 'src/features/diff/connector-stress-fixture.ts';
 const CONNECTOR_STRESS_BLOCKS = 80;
@@ -1212,6 +1214,12 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     origPath: null,
     staged: null,
     unstaged: 'modified',
+  },
+  {
+    path: DEMO_WS_STAGED_PATH,
+    origPath: null,
+    staged: 'modified',
+    unstaged: null,
   },
   {
     path: DEMO_CONNECTOR_STRESS_PATH,
@@ -2973,6 +2981,14 @@ function canonicalWorkingCopyDiff(path: string): FileDiff {
       [' ', ''],
       ['-', "  return 'pending';"],
       ['+', "  return 'ready';"],
+      [' ', '}'],
+    ]);
+  }
+  if (path === DEMO_WS_STAGED_PATH) {
+    return demoStatusDiff(path, 'modified', [
+      [' ', 'export function whitespaceStaged(ready: boolean) {'],
+      ['-', '    return ready;'],
+      ['+', '  return ready;'],
       [' ', '}'],
     ]);
   }
