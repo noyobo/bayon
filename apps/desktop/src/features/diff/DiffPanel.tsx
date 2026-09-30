@@ -56,6 +56,12 @@ import {
   wrapUnavailable,
 } from './diffShared';
 import {
+  commitStepScope,
+  fileStepSiblings,
+  useFileStepOrder,
+  WORKING_COPY_STEP,
+} from './fileStepOrder';
+import {
   applyOriginalHunkIndex,
   buildFlatDiff,
   changeBlocksFromRows,
@@ -75,6 +81,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const openFileHistory = useUi((s) => s.openFileHistory);
   const openBlame = useUi((s) => s.openBlame);
   const diffView = useUi((s) => s.diffView);
+  const publishedOrder = useFileStepOrder();
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const scrollRef = useRef<HTMLDivElement>(null!);
@@ -207,7 +214,17 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
     isWorkingCopy && status
       ? status.files.filter((f) => f.staged || f.unstaged).map((f) => f.path)
       : [];
-  const siblings = isWorkingCopy ? workingSiblings : commitFiles;
+  const stepScope = isWorkingCopy
+    ? WORKING_COPY_STEP
+    : target.oid
+      ? commitStepScope(target.oid)
+      : null;
+  const siblings = fileStepSiblings(
+    isWorkingCopy ? workingSiblings : commitFiles,
+    publishedOrder,
+    stepScope,
+    target.path,
+  );
   const fileIndex = siblings.indexOf(target.path);
 
   const goFile = (direction: 1 | -1) => {

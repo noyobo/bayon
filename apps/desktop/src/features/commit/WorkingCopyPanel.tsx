@@ -89,6 +89,11 @@ import { AiText } from '@/features/ai/AiText';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useAiWork } from '@/features/ai/store';
 import { cleanTreeActionLabel, cleanTreeNext } from '@/features/commit/cleanTreeNext';
+import {
+  clearFileStepOrder,
+  publishFileStepOrder,
+  WORKING_COPY_STEP,
+} from '@/features/diff/fileStepOrder';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { fileMenuItemDisabled } from '@/features/file-actions/fileMenu';
 import { useGraph } from '@/features/graph/store';
@@ -846,6 +851,11 @@ export function WorkingCopyPanel() {
     }
     return (grouped ? navFiles : changedFiles).map((file) => file.path);
   };
+
+  useLayoutEffect(() => {
+    publishFileStepOrder(WORKING_COPY_STEP, visiblePaths());
+  });
+  useLayoutEffect(() => () => clearFileStepOrder(WORKING_COPY_STEP), []);
 
   const scrollSelection = () => {
     requestAnimationFrame(() => {

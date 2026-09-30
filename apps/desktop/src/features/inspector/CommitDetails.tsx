@@ -71,6 +71,11 @@ import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { explainKeyFor, useAiWork } from '@/features/ai/store';
 import { openRewordCommitBox } from '@/features/commit/openCommitBox';
+import {
+  clearFileStepOrder,
+  commitStepScope,
+  publishFileStepOrder,
+} from '@/features/diff/fileStepOrder';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
@@ -288,6 +293,25 @@ export function CommitDetails({
   visibleKeysRef.current = (
     grouped ? filesInOpenGroups(listedDiffs, (d) => d.status, collapsed) : listedDiffs
   ).map(diffKey);
+  const stepScope = commitStepScope(commit.oid);
+  useLayoutEffect(() => {
+    if (fileTree) {
+      const items = treeNavRef.current?.visibleItems() as CommitFileInfo[] | undefined;
+      if (items) {
+        publishFileStepOrder(
+          stepScope,
+          items.map((diff) => diff.path),
+        );
+        return;
+      }
+    }
+    const rows = grouped ? filesInOpenGroups(listedDiffs, (d) => d.status, collapsed) : listedDiffs;
+    publishFileStepOrder(
+      stepScope,
+      rows.map((diff) => diff.path),
+    );
+  });
+  useLayoutEffect(() => () => clearFileStepOrder(stepScope), [stepScope]);
   openDiffRef.current = (key, mode) => {
     const diff = listedDiffs.find((item) => diffKey(item) === key);
     if (!diff) return;

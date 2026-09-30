@@ -145,6 +145,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **File stepper follows the file list.** Previous / next file, and the "File N of M" count, walk the rows on screen: path order, change groups, or the folder tree, including a filter and folded sections.
+
 - **Follow system tracks the OS across sleep and the next launch.** The palette reads the same appearance Chromium uses (`NSApp.effectiveAppearance`), not the webview media query and not the cached window theme. A pin from a locked theme is cleared before that read. Wake, activate, and showing the window again re-read it, so a machine that slept through sunrise opens on the light side.
 
 - **Follow system applies the OS appearance immediately.** Checking Follow system while a light or dark theme was locked used the webview's pinned color scheme, so the palette stayed on that side until the OS appearance changed again. The window theme is cleared first, then the current pair switches to the live OS side.
