@@ -13,6 +13,7 @@ import {
   DEMO_IMAGE_PATH,
   DEMO_INI_PATH,
   DEMO_LESS_PATH,
+  DEMO_LIGHT_DIRTY_PATH,
   DEMO_MAKEFILE_PATH,
   DEMO_PROPERTIES_PATH,
   DEMO_RENAME_OLD_PATH,
@@ -57,11 +58,17 @@ import {
   demoTagsAt,
   demoUnpushedTags,
   demoUnstageFile,
+  demoWorld,
   resetDemoPartialHunks,
   resetDemoStatus,
   resolveDemoConflict,
   seedDemoConflicts,
 } from '../../apps/desktop/src/core/demo';
+import {
+  expandWholeTextDiff,
+  isDiffFullyExpanded,
+  splitFileLines,
+} from '../../apps/desktop/src/features/diff/textDiffExpansion';
 
 const BAYON = '/Users/demo/projects/bayon';
 const TEMPLE = '/Users/demo/projects/temple-ui';
@@ -93,6 +100,39 @@ describe('demo fixture coverage', () => {
     expect(demoMergeMessage()).toContain(resolved);
   });
 
+  it('projects each working-copy change onto the side the status row owns', () => {
+    for (const repo of [demoRepo.path, DEMO_SYNTAX_REPO_PATH, DEMO_LIGHT_DIRTY_PATH]) {
+      const world = demoWorld(repo);
+      for (const row of world.files) {
+        const staged = demoFileDiffFor(row.path, true, undefined, world);
+        const unstaged = demoFileDiffFor(row.path, false, undefined, world);
+        if (row.staged == null) {
+          expect(staged.hunks).toEqual([]);
+          expect(staged.isImage).toBe(false);
+          expect(staged.isBinary).toBe(false);
+          expect(demoFileText(row.path, true, world)).toBeNull();
+        }
+        if (row.unstaged == null) {
+          expect(unstaged.hunks).toEqual([]);
+          expect(unstaged.isImage).toBe(false);
+          expect(unstaged.isBinary).toBe(false);
+          expect(demoFileText(row.path, false, world)).toBeNull();
+        }
+        if (row.staged != null && row.unstaged != null) {
+          const stagedHeaders = new Set(staged.hunks.map((hunk) => hunk.header));
+          for (const hunk of unstaged.hunks) expect(stagedHeaders.has(hunk.header)).toBe(false);
+        }
+      }
+    }
+
+    const path = 'src/features/graph/CommitGraph.tsx';
+    const text = demoFileText(path, true);
+    const lines = splitFileLines(text ?? '');
+    const whole = expandWholeTextDiff(demoFileDiffFor(path, true), lines);
+    expect(whole.hunks).toHaveLength(1);
+    expect(isDiffFullyExpanded(whole, lines.length)).toBe(true);
+  });
+
   it('covers status kind matrix and binary/image diffs', () => {
     const kinds = new Set(demoStatus.files.flatMap((f) => [f.staged, f.unstaged]).filter(Boolean));
     expect(kinds.has('conflicted')).toBe(true);
@@ -107,7 +147,7 @@ describe('demo fixture coverage', () => {
     expect(demoFileDiffFor(DEMO_IMAGE_PATH).oldImage).not.toBe(
       demoFileDiffFor(DEMO_IMAGE_PATH).newImage,
     );
-    const added = demoFileDiffFor(DEMO_ADDED_IMAGE_PATH);
+    const added = demoFileDiffFor(DEMO_ADDED_IMAGE_PATH, true);
     expect(added.status).toBe('new');
     expect(added.oldImage).toBeNull();
     expect(added.newImage).toBeTruthy();
@@ -195,10 +235,11 @@ describe('demo fixture coverage', () => {
     expect(vueText).toContain('<template>');
     expect(vueText).toContain('<script lang="ts">');
     expect(vueText).toContain('<style lang="scss">');
-    expect(demoFileDiffFor(DEMO_VUE_PATH, true).hunks).toEqual([]);
-    const less = demoFileDiffFor(DEMO_LESS_PATH);
+    const syntax = demoWorld(DEMO_SYNTAX_REPO_PATH);
+    expect(demoFileDiffFor(DEMO_VUE_PATH, true, undefined, syntax).hunks).toEqual([]);
+    const less = demoFileDiffFor(DEMO_LESS_PATH, false, undefined, syntax);
     expect(less.hunks[0]?.lines.some((l) => l.content.includes('@accent'))).toBe(true);
-    expect(demoFileDiffFor(DEMO_LESS_PATH, true).hunks).toEqual([]);
+    expect(demoFileDiffFor(DEMO_LESS_PATH, true, undefined, syntax).hunks).toEqual([]);
     expect(
       demoFileDiffFor(DEMO_SCSS_PATH).hunks[0]?.lines.some((l) => l.content.includes('$radius')),
     ).toBe(true);

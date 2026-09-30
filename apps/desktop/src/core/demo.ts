@@ -2627,19 +2627,6 @@ function hunkLineCounts(hunks: FileDiff['hunks']): { additions: number; deletion
   return { additions, deletions };
 }
 
-/** One hunk, one status. `new` is additions only; `deleted` is deletions only. */
-function demoPresentSide(
-  world: DemoWorld,
-  path: string,
-  staged: boolean,
-  diff: FileDiff,
-): FileDiff {
-  const row = world.files.find((f) => f.path === path);
-  const present = staged ? row?.staged != null : row?.unstaged != null;
-  if (!present) return { ...diff, additions: 0, deletions: 0, hunks: [] };
-  return diff;
-}
-
 function demoPairDiff(): FileDiff {
   const hunks = [
     packHunk(2, 2, [
@@ -2678,6 +2665,7 @@ function demoPairDiff(): FileDiff {
   };
 }
 
+/** One hunk, one status. `new` is additions only; `deleted` is deletions only. */
 function demoStatusDiff(
   path: string,
   status: FileDiff['status'],
@@ -2870,26 +2858,6 @@ export function demoUnstageHunk(repo: string, file: string, hunkIndex: number): 
   toggleDemoHunk(world, file, hunkIndex, false);
 }
 
-function demoCanonicalDiff(world: DemoWorld, path: string): FileDiff {
-  const row = world.files.find((f) => f.path === path);
-  const snap = row ? { staged: row.staged, unstaged: row.unstaged } : null;
-  const picked = world.stagedHunks.get(path);
-  world.stagedHunks.delete(path);
-  if (row) {
-    row.staged = null;
-    row.unstaged = row.unstaged ?? 'modified';
-  }
-  try {
-    return demoFileDiffFor(path, false, undefined, world);
-  } finally {
-    if (picked) world.stagedHunks.set(path, picked);
-    if (row && snap) {
-      row.staged = snap.staged;
-      row.unstaged = snap.unstaged;
-    }
-  }
-}
-
 function demoHunkSet(
   world: DemoWorld,
   row: { path: string; staged: string | null; unstaged: string | null },
@@ -2931,7 +2899,7 @@ function applyDemoHunkSet(
 function toggleDemoHunk(world: DemoWorld, file: string, hunkIndex: number, stage: boolean): void {
   const row = world.files.find((f) => f.path === file);
   if (!row || row.unstaged === 'conflicted') return;
-  const total = demoCanonicalDiff(world, file).hunks.length;
+  const total = canonicalWorkingCopyDiff(file).hunks.length;
   if (total === 0) return;
   const set = demoHunkSet(world, row, total);
   const side: number[] = [];
@@ -2945,128 +2913,107 @@ function toggleDemoHunk(world: DemoWorld, file: string, hunkIndex: number, stage
   applyDemoHunkSet(world, row, set, total);
 }
 
-function demoPartialFileDiff(world: DemoWorld, staged: boolean): FileDiff {
-  const file = world.files.find((row) => row.path === DEMO_PARTIAL_HUNK_PATH);
-  const fullyIncluded = !!file?.staged && !file.unstaged;
-  const hunks = DEMO_PARTIAL_HUNKS.filter((_, index) => {
-    const held = world.partialStaged.has(index);
-    if (fullyIncluded) return staged && held;
-    if (!file?.staged) return !staged;
-    return staged ? held : !held;
-  });
-  return {
-    path: DEMO_PARTIAL_HUNK_PATH,
-    oldPath: null,
-    status: 'modified',
-    isBinary: false,
-    isImage: false,
-    oldImage: null,
-    newImage: null,
-    oldBytes: 2800,
-    newBytes: 2950,
-    ...hunkLineCounts(hunks),
-    hunks,
-  };
-}
-
 const DEMO_SHORT_TEXT = `/** Whole file fits in the diff. */
 export function shortNote() {
   return 'eof';
 }
 `;
 
-function demoShortFileDiff(world: DemoWorld, staged: boolean): FileDiff {
-  const row = world.files.find((f) => f.path === DEMO_SHORT_PATH);
-  const present = staged ? row?.staged != null : row?.unstaged != null;
-  const diff = demoStatusDiff(
-    DEMO_SHORT_PATH,
-    'new',
-    DEMO_SHORT_TEXT.replace(/\n$/, '')
-      .split('\n')
-      .map((content) => ['+', content] as const),
-  );
-  if (!present) return { ...diff, additions: 0, deletions: 0, hunks: [] };
-  return diff;
+/** Drop a side the status row does not own. Not binary/image, so the diff document treats it as absent. */
+function blankWorkingCopySide(diff: FileDiff): FileDiff {
+  return {
+    ...diff,
+    additions: 0,
+    deletions: 0,
+    hunks: [],
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+  };
 }
 
-/** `world` defaults to the bayon Working Copy — pass the viewing repo's world for the rest. */
-export function demoFileDiffFor(
+/**
+ * One canonical change per path. The status row says which side owns it.
+ * Both sides set means a hunk set splits that change — never a second copy.
+ */
+function projectWorkingCopyDiff(
+  world: DemoWorld,
   path: string,
-  staged = false,
-  oid?: string,
-  world: DemoWorld = demoWorld(demoRepo.path),
+  staged: boolean,
+  full: FileDiff,
 ): FileDiff {
-  if (path === DEMO_LARGE_DELETE_PATH) {
-    return (
-      yarnDeletion ?? {
-        path,
-        oldPath: null,
-        status: 'deleted',
-        isBinary: false,
-        isImage: false,
-        oldImage: null,
-        newImage: null,
-        additions: 0,
-        deletions: 0,
-        oldBytes: 512_000,
-        newBytes: null,
-        hunks: [],
-      }
-    );
-  }
-  if (oid) return generatedHistoryDiff(path, oid);
-  if (world.stagedHunks.has(path)) {
-    const full = demoCanonicalDiff(world, path);
-    const picked = world.stagedHunks.get(path) ?? new Set<number>();
-    const hunks = full.hunks.filter((_, i) => (staged ? picked.has(i) : !picked.has(i)));
-    const { additions, deletions } = hunkLineCounts(hunks);
-    return { ...full, hunks, additions, deletions };
-  }
+  const row = world.files.find((file) => file.path === path);
+  if (!row) return full;
+  const onStaged = row.staged != null;
+  const onUnstaged = row.unstaged != null;
+  if (staged ? !onStaged : !onUnstaged) return blankWorkingCopySide(full);
+  if (!(onStaged && onUnstaged)) return full;
+  const held = path === DEMO_PARTIAL_HUNK_PATH ? world.partialStaged : world.stagedHunks.get(path);
+  if (!held) return staged ? blankWorkingCopySide(full) : full;
+  const hunks = full.hunks.filter((_, index) => (staged ? held.has(index) : !held.has(index)));
+  return { ...full, hunks, ...hunkLineCounts(hunks) };
+}
+
+/** The whole working-copy change for `path`, ignoring which side is staged. */
+function canonicalWorkingCopyDiff(path: string): FileDiff {
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
-  if (path === DEMO_SPLIT_DIFF_PATH) {
-    return staged ? { ...DEMO_SPLIT_DIFF, additions: 0, deletions: 0, hunks: [] } : DEMO_SPLIT_DIFF;
-  }
-  if (path === DEMO_PAIR_PATH) return demoPresentSide(world, path, staged, demoPairDiff());
-  if (path === DEMO_CONNECTOR_STRESS_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoConnectorStressDiff();
-  }
+  if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_DIFF;
+  if (path === DEMO_PAIR_PATH) return demoPairDiff();
+  if (path === DEMO_CONNECTOR_STRESS_PATH) return demoConnectorStressDiff();
   if (path === DEMO_WS_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', 'export function whitespaceFixture(ready: boolean) {'],
-          ['-', '    if (ready) {'],
-          ['+', '  if (ready) {'],
-          ['-', '        return ready;'],
-          ['+', '    return ready;'],
-          ['-', '    }'],
-          ['+', '  }'],
-          [' ', ''],
-          ['-', "  return 'pending';"],
-          ['+', "  return 'ready';"],
-          [' ', '}'],
-        ]);
+    return demoStatusDiff(path, 'modified', [
+      [' ', 'export function whitespaceFixture(ready: boolean) {'],
+      ['-', '    if (ready) {'],
+      ['+', '  if (ready) {'],
+      ['-', '        return ready;'],
+      ['+', '    return ready;'],
+      ['-', '    }'],
+      ['+', '  }'],
+      [' ', ''],
+      ['-', "  return 'pending';"],
+      ['+', "  return 'ready';"],
+      [' ', '}'],
+    ]);
   }
   if (path === DEMO_RESOLVED_CONFLICT_PATH) {
     // The resolution git staged for us: both sides kept, Current's guard first.
-    return staged
-      ? demoStatusDiff(path, 'modified', [
-          [' ', "import { paletteFor } from './palette';"],
-          [' ', ''],
-          [' ', 'export function lanePalette(name: string): string[] {'],
-          ['-', '  return paletteFor(name);'],
-          ['+', '  const base = paletteFor(name);'],
-          ['+', '  const unique = [...new Set(base)];'],
-          ['+', '  if (unique.length === 0) return [FALLBACK];'],
-          ['+', '  return unique;'],
-          [' ', '}'],
-        ])
-      : { ...demoStatusDiff(path, 'modified', []), hunks: [] };
+    return demoStatusDiff(path, 'modified', [
+      [' ', "import { paletteFor } from './palette';"],
+      [' ', ''],
+      [' ', 'export function lanePalette(name: string): string[] {'],
+      ['-', '  return paletteFor(name);'],
+      ['+', '  const base = paletteFor(name);'],
+      ['+', '  const unique = [...new Set(base)];'],
+      ['+', '  if (unique.length === 0) return [FALLBACK];'],
+      ['+', '  return unique;'],
+      [' ', '}'],
+    ]);
   }
-  if (path === DEMO_PARTIAL_HUNK_PATH) return demoPartialFileDiff(world, staged);
-  if (path === DEMO_SHORT_PATH) return demoShortFileDiff(world, staged);
+  if (path === DEMO_PARTIAL_HUNK_PATH) {
+    return {
+      path,
+      oldPath: null,
+      status: 'modified',
+      isBinary: false,
+      isImage: false,
+      oldImage: null,
+      newImage: null,
+      oldBytes: 2800,
+      newBytes: 2950,
+      ...hunkLineCounts(DEMO_PARTIAL_HUNKS),
+      hunks: DEMO_PARTIAL_HUNKS,
+    };
+  }
+  if (path === DEMO_SHORT_PATH) {
+    return demoStatusDiff(
+      path,
+      'new',
+      DEMO_SHORT_TEXT.replace(/\n$/, '')
+        .split('\n')
+        .map((content) => ['+', content] as const),
+    );
+  }
   if (path === DEMO_IMAGE_PATH) return demoImageDiff;
   if (path === DEMO_ADDED_IMAGE_PATH) return demoAddedImageDiff;
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
@@ -3085,22 +3032,17 @@ export function demoFileDiffFor(
     );
   }
   if (path === DEMO_STAGED_RENAME_PATH) {
-    return staged
-      ? demoStatusDiff(
-          DEMO_STAGED_RENAME_PATH,
-          'renamed',
-          [
-            ['-', 'export function pathFormat(path: string) {'],
-            ['+', 'export function formatPath(path: string) {'],
-            [' ', "  return path.split('/').pop() ?? path;"],
-            [' ', '}'],
-          ],
-          DEMO_STAGED_RENAME_OLD_PATH,
-        )
-      : {
-          ...demoStatusDiff(DEMO_STAGED_RENAME_PATH, 'renamed', [], DEMO_STAGED_RENAME_OLD_PATH),
-          hunks: [],
-        };
+    return demoStatusDiff(
+      DEMO_STAGED_RENAME_PATH,
+      'renamed',
+      [
+        ['-', 'export function pathFormat(path: string) {'],
+        ['+', 'export function formatPath(path: string) {'],
+        [' ', "  return path.split('/').pop() ?? path;"],
+        [' ', '}'],
+      ],
+      DEMO_STAGED_RENAME_OLD_PATH,
+    );
   }
   if (path === DEMO_NESTED_RENAME_PATH) {
     return demoStatusDiff(
@@ -3117,16 +3059,14 @@ export function demoFileDiffFor(
     );
   }
   if (path === DEMO_UNSTAGED_DELETE_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'deleted', []), hunks: [] }
-      : demoStatusDiff(path, 'deleted', [
-          ['-', '# Legacy notes'],
-          ['-', ''],
-          ['-', 'Kept for the 0.9 migration. Safe to delete after v1.'],
-          ['-', ''],
-          ['-', '- temple dusk palette'],
-          ['-', '- old sidebar chrome'],
-        ]);
+    return demoStatusDiff(path, 'deleted', [
+      ['-', '# Legacy notes'],
+      ['-', ''],
+      ['-', 'Kept for the 0.9 migration. Safe to delete after v1.'],
+      ['-', ''],
+      ['-', '- temple dusk palette'],
+      ['-', '- old sidebar chrome'],
+    ]);
   }
   if (path === DEMO_TYPECHANGE_PATH) {
     // The engine folds Delta::Typechange into "modified"; the T mark rides on
@@ -3148,22 +3088,19 @@ export function demoFileDiffFor(
     ]);
   }
   if (path === DEMO_ARCHITECTURE_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
-      : demoStatusDiff(path, 'new', [
-          ['+', '# Architecture'],
-          ['+', ''],
-          ['+', 'Bayon is an IDE companion: write code in your editor, manage Git here.'],
-          ['+', ''],
-          ['+', '## Layers'],
-          ['+', ''],
-          ['+', '- React UI → IPC → Rust + libgit2'],
-          ['+', '- Preview layout: Working Copy + Diff (daily)'],
-          ['+', '- History: graph on demand'],
-        ]);
+    return demoStatusDiff(path, 'new', [
+      ['+', '# Architecture'],
+      ['+', ''],
+      ['+', 'Bayon is an IDE companion: write code in your editor, manage Git here.'],
+      ['+', ''],
+      ['+', '## Layers'],
+      ['+', ''],
+      ['+', '- React UI → IPC → Rust + libgit2'],
+      ['+', '- Preview layout: Working Copy + Diff (daily)'],
+      ['+', '- History: graph on demand'],
+    ]);
   }
   if (path === DEMO_VUE_PATH) {
-    if (staged) return { ...demoStatusDiff(path, 'modified', []), hunks: [] };
     const hunks = [
       packHunk(5, 5, [
         [' ', '      v-if="n > 0"'],
@@ -3199,135 +3136,140 @@ export function demoFileDiffFor(
     return { ...demoStatusDiff(path, 'modified', []), hunks, additions, deletions };
   }
   if (path === DEMO_LESS_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', '@accent: #2563eb;'],
-          ['-', '.btn { color: #111; }'],
-          ['+', '.btn {'],
-          ['+', '  color: @accent;'],
-          ['+', '  &:hover { color: darken(@accent, 8%); }'],
-          ['+', '}'],
-        ]);
+    return demoStatusDiff(path, 'modified', [
+      [' ', '@accent: #2563eb;'],
+      ['-', '.btn { color: #111; }'],
+      ['+', '.btn {'],
+      ['+', '  color: @accent;'],
+      ['+', '  &:hover { color: darken(@accent, 8%); }'],
+      ['+', '}'],
+    ]);
   }
   if (path === DEMO_SCSS_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', '$radius: 8px;'],
-          ['-', '.chip { border-radius: 4px; }'],
-          ['+', '.chip {'],
-          ['+', '  border-radius: $radius;'],
-          ['+', '  &--active { font-weight: 600; }'],
-          ['+', '}'],
-        ]);
+    return demoStatusDiff(path, 'modified', [
+      [' ', '$radius: 8px;'],
+      ['-', '.chip { border-radius: 4px; }'],
+      ['+', '.chip {'],
+      ['+', '  border-radius: $radius;'],
+      ['+', '  &--active { font-weight: 600; }'],
+      ['+', '}'],
+    ]);
   }
   if (path === DEMO_DOCKERFILE_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
-      : demoStatusDiff(path, 'new', [
-          ['+', 'FROM node:20-alpine'],
-          ['+', 'WORKDIR /app'],
-          ['+', 'COPY package.json bun.lock ./'],
-          ['+', 'RUN bun install --frozen-lockfile'],
-          ['+', 'COPY . .'],
-          ['+', 'CMD ["bun", "run", "dev"]'],
-        ]);
+    return demoStatusDiff(path, 'new', [
+      ['+', 'FROM node:20-alpine'],
+      ['+', 'WORKDIR /app'],
+      ['+', 'COPY package.json bun.lock ./'],
+      ['+', 'RUN bun install --frozen-lockfile'],
+      ['+', 'COPY . .'],
+      ['+', 'CMD ["bun", "run", "dev"]'],
+    ]);
   }
   if (path === DEMO_MAKEFILE_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
-      : demoStatusDiff(path, 'new', [
-          ['+', '.PHONY: build test'],
-          ['+', ''],
-          ['+', 'build:'],
-          ['+', '\tbun run build'],
-          ['+', ''],
-          ['+', 'test:'],
-          ['+', '\tbun test'],
-        ]);
+    return demoStatusDiff(path, 'new', [
+      ['+', '.PHONY: build test'],
+      ['+', ''],
+      ['+', 'build:'],
+      ['+', '\tbun run build'],
+      ['+', ''],
+      ['+', 'test:'],
+      ['+', '\tbun test'],
+    ]);
   }
   if (path === DEMO_CMAKE_LISTS_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
-      : demoStatusDiff(path, 'new', [
-          ['+', 'cmake_minimum_required(VERSION 3.20)'],
-          ['+', 'project(syntax_lab LANGUAGES CXX)'],
-          ['+', 'add_executable(app main.cpp)'],
-        ]);
+    return demoStatusDiff(path, 'new', [
+      ['+', 'cmake_minimum_required(VERSION 3.20)'],
+      ['+', 'project(syntax_lab LANGUAGES CXX)'],
+      ['+', 'add_executable(app main.cpp)'],
+    ]);
   }
   if (path === DEMO_CMAKE_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', 'option(SYNTAX_LAB_TESTS "Build tests" ON)'],
-          ['-', 'set(SYNTAX_LAB_WARNINGS OFF)'],
-          ['+', 'set(SYNTAX_LAB_WARNINGS ON)'],
-        ]);
+    return demoStatusDiff(path, 'modified', [
+      [' ', 'option(SYNTAX_LAB_TESTS "Build tests" ON)'],
+      ['-', 'set(SYNTAX_LAB_WARNINGS OFF)'],
+      ['+', 'set(SYNTAX_LAB_WARNINGS ON)'],
+    ]);
   }
   if (path === DEMO_GITIGNORE_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', 'node_modules/'],
-          [' ', 'dist/'],
-          ['-', '.env'],
-          ['+', '.env'],
-          ['+', '.env.local'],
-          ['+', '*.log'],
-        ]);
+    return demoStatusDiff(path, 'modified', [
+      [' ', 'node_modules/'],
+      [' ', 'dist/'],
+      ['-', '.env'],
+      ['+', '.env'],
+      ['+', '.env.local'],
+      ['+', '*.log'],
+    ]);
   }
   if (path === DEMO_EDITORCONFIG_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'new', []), hunks: [] }
-      : demoStatusDiff(path, 'new', [
-          ['+', 'root = true'],
-          ['+', ''],
-          ['+', '[*]'],
-          ['+', 'indent_style = space'],
-          ['+', 'indent_size = 2'],
-        ]);
+    return demoStatusDiff(path, 'new', [
+      ['+', 'root = true'],
+      ['+', ''],
+      ['+', '[*]'],
+      ['+', 'indent_style = space'],
+      ['+', 'indent_size = 2'],
+    ]);
   }
   if (path === DEMO_INI_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', '[app]'],
-          ['-', 'theme = dark'],
-          ['+', 'theme = system'],
-          ['+', 'locale = en'],
-        ]);
+    return demoStatusDiff(path, 'modified', [
+      [' ', '[app]'],
+      ['-', 'theme = dark'],
+      ['+', 'theme = system'],
+      ['+', 'locale = en'],
+    ]);
   }
   if (path === DEMO_PROPERTIES_PATH) {
-    return staged
-      ? { ...demoStatusDiff(path, 'modified', []), hunks: [] }
-      : demoStatusDiff(path, 'modified', [
-          [' ', 'app.name=Bayon'],
-          ['-', 'app.tagline=Git client'],
-          ['+', 'app.tagline=Fast Git client'],
-        ]);
+    return demoStatusDiff(path, 'modified', [
+      [' ', 'app.name=Bayon'],
+      ['-', 'app.tagline=Git client'],
+      ['+', 'app.tagline=Fast Git client'],
+    ]);
   }
   if (path === 'src/old-layout.tsx') {
-    return staged
-      ? demoStatusDiff(path, 'deleted', [
-          ['-', 'export function OldLayout() {'],
-          ['-', '  return <ThreeColumnShell />;'],
-          ['-', '}'],
-        ])
-      : { ...demoStatusDiff(path, 'deleted', []), hunks: [] };
+    return demoStatusDiff(path, 'deleted', [
+      ['-', 'export function OldLayout() {'],
+      ['-', '  return <ThreeColumnShell />;'],
+      ['-', '}'],
+    ]);
   }
   if (path === 'src/features/settings/NewThemePanel.tsx') {
-    return staged
-      ? demoStatusDiff(path, 'new', [
-          ['+', "import { ThemeDots } from './ThemeDots';"],
-          ['+', ''],
-          ['+', 'export function NewThemePanel() {'],
-          ['+', '  return <ThemeDots />;'],
-          ['+', '}'],
-        ])
-      : { ...demoStatusDiff(path, 'new', []), hunks: [] };
+    return demoStatusDiff(path, 'new', [
+      ['+', "import { ThemeDots } from './ThemeDots';"],
+      ['+', ''],
+      ['+', 'export function NewThemePanel() {'],
+      ['+', '  return <ThemeDots />;'],
+      ['+', '}'],
+    ]);
   }
   return { ...demoFileDiff, path };
+}
+
+/** `world` defaults to the bayon Working Copy — pass the viewing repo's world for the rest. */
+export function demoFileDiffFor(
+  path: string,
+  staged = false,
+  oid?: string,
+  world: DemoWorld = demoWorld(demoRepo.path),
+): FileDiff {
+  if (path === DEMO_LARGE_DELETE_PATH) {
+    return (
+      yarnDeletion ?? {
+        path,
+        oldPath: null,
+        status: 'deleted',
+        isBinary: false,
+        isImage: false,
+        oldImage: null,
+        newImage: null,
+        additions: 0,
+        deletions: 0,
+        oldBytes: 512_000,
+        newBytes: null,
+        hunks: [],
+      }
+    );
+  }
+  if (oid) return generatedHistoryDiff(path, oid);
+  return projectWorkingCopyDiff(world, path, staged, canonicalWorkingCopyDiff(path));
 }
 
 export function demoFileText(
@@ -3336,14 +3278,12 @@ export function demoFileText(
   world: DemoWorld = demoWorld(demoRepo.path),
 ): string | null {
   if (path === DEMO_LARGE_DELETE_PATH) return null;
+  const row = world.files.find((file) => file.path === path);
+  if (row && (staged ? row.staged == null : row.unstaged == null)) return null;
   if (path === DEMO_VUE_PATH) return DEMO_VUE_TEXT;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
-  if (path === DEMO_SHORT_PATH) {
-    const row = world.files.find((f) => f.path === path);
-    const present = staged ? row?.staged != null : row?.unstaged != null;
-    return present ? DEMO_SHORT_TEXT : null;
-  }
-  const diff = demoFileDiffFor(path, staged, undefined, world);
+  if (path === DEMO_SHORT_PATH) return DEMO_SHORT_TEXT;
+  const diff = canonicalWorkingCopyDiff(path);
   let max = 0;
   for (const hunk of diff.hunks) max = Math.max(max, hunk.newStart + hunk.newLines - 1);
   max += 40;
