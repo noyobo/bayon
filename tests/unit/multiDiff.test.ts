@@ -61,7 +61,6 @@ describe('MultiDiff', () => {
     expect(panel).toContain('}, [path, oid, ignoreWhitespace, reloadKey]);');
     // Expand rides the shared paint seam, and the file text waits for a click.
     expect(panel).toContain('assembleCommitPaint');
-    expect(panel).toContain('diffs.some(couldExpandDiff)');
     expect(panel).toContain("text: 'lazy'");
     expect(panel).toContain('expand={paint?.expand ?? null}');
     // File stepping is the shared Stepper now; it derives both button labels from the noun.
@@ -78,8 +77,10 @@ describe('MultiDiff', () => {
       'utf8',
     );
     expect(optionsToolbar).toContain('DiffViewToggle');
-    expect(optionsToolbar).toContain('Toggle word diff');
-    expect(optionsToolbar).toContain('Toggle line wrapping');
+    expect(optionsToolbar).toContain('aria-label="View options"');
+    expect(optionsToolbar).toContain('Word diff');
+    expect(optionsToolbar).toContain('Wrap long lines');
+    expect(optionsToolbar).toContain('Show whole file');
     expect(panel).toContain('Collapse all');
     expect(panel).toContain('Expand all');
     expect(panel).toContain('flex min-h-0 flex-1 flex-col gap-island overflow-y-auto');

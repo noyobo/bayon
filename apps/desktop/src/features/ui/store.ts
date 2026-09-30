@@ -446,7 +446,6 @@ export const useUi = create<UiState>()(
         return {
           ...current,
           ...saved,
-          fullFileDiff: false,
         };
       },
       partialize: (state) => ({
@@ -455,6 +454,7 @@ export const useUi = create<UiState>()(
         wordDiff: state.wordDiff,
         ignoreWhitespace: state.ignoreWhitespace,
         wrapLines: state.wrapLines,
+        fullFileDiff: state.fullFileDiff,
         repoTabs: state.repoTabs,
         worktreeTabs: state.worktreeTabs,
         pinnedTabs: state.pinnedTabs,

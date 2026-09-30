@@ -183,7 +183,6 @@ describe('Diff document lazy text', () => {
     expect(hookAt).toBeLessThan(closedAt);
     expect(panel).toContain("text: 'lazy'");
     expect(panel).toContain('wholeFile={fullFileDiff && !collapsed.has(key)}');
-    expect(panel).toContain('aria-label="Toggle whole file view"');
     expect(panel).not.toContain('useLazyExpand');
     expect(panel).not.toContain('commitFileDiff');
   });

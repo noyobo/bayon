@@ -334,7 +334,6 @@ describe('Accessibility - Diff panel file identity row', () => {
     expectOrder(
       src,
       '<DiffOptionsToolbar',
-      'aria-label="Toggle whole file view"',
       'aria-label="File history"',
       'aria-label="Blame"',
       'aria-label="Previous change"',
@@ -350,9 +349,11 @@ describe('Accessibility - Diff panel file identity row', () => {
     expectOrder(
       optionsToolbar,
       '<DiffViewToggle',
-      '<DiffIgnoreWhitespaceToggle',
-      'aria-label="Toggle word diff"',
-      'aria-label="Toggle line wrapping"',
+      'aria-label="View options"',
+      'Word diff',
+      'Ignore whitespace',
+      'Wrap long lines',
+      'Show whole file',
     );
     expect(src).not.toContain('DiffSideBadge');
     expect(src).not.toContain('label="staged"');
@@ -812,8 +813,10 @@ describe('Accessibility - Pane empty states', () => {
       expect(read(file)).toContain('<PaneEmpty');
     }
     const panel = read('features/diff/DiffPanel.tsx');
-    expect(panel).toContain('title="No diff to show"');
+    expect(panel).toContain("'No diff to show'");
     expect(panel).toContain('The change may already be staged or resolved.');
+    expect(panel).toContain("'Only whitespace changes found'");
+    expect(panel).toContain('Line and hunk stage are off while whitespace is hidden.');
     const layout = read('features/ui/WorkspaceLayout.tsx');
     const workspace = read('features/ui/workspace.ts');
     expect(layout).toContain('dockEmptyCopy(surface, subjectKind)');

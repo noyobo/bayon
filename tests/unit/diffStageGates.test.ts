@@ -25,8 +25,8 @@ describe('DiffPanel stage gates', () => {
 
   it('keeps ignoreWhitespace as an explicit stage lock with a tip that says why', () => {
     expect(panel).toContain('ignoreWhitespace');
-    const toggle = read('DiffViewToggle.tsx');
-    expect(toggle).toContain('hunk and line stage off (indexes diverge)');
+    const options = read('DiffOptionsToolbar.tsx');
+    expect(options).toContain('Line and hunk stage are off while whitespace is hidden.');
   });
 });
 

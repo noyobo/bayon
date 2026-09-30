@@ -1,5 +1,5 @@
 import type { FileView, FileViewTarget } from './workspace';
-import { fileViewOpen, keepWholeFile } from './workspace';
+import { fileViewOpen } from './workspace';
 
 export type FileListCursor = { path: string; staged: boolean } | null;
 
@@ -25,7 +25,7 @@ export function openDiffInDock(
     selectedFile: { path: target.path, staged: target.staged ?? false },
     browserView: null,
     rangeDiff: null,
-    fullFileDiff: keepWholeFile(current?.target, target, fullFileDiff),
+    fullFileDiff,
   };
 }
 
@@ -47,6 +47,6 @@ export function openFollowViewInDock(
   return {
     ...next,
     browserView: null,
-    fullFileDiff: keepWholeFile(current?.target, next.fileView.target, fullFileDiff),
+    fullFileDiff,
   };
 }

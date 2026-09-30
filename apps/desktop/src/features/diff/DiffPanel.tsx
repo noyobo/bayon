@@ -11,7 +11,6 @@ import {
   PaneHeader,
   Separator,
   Stepper,
-  ToggleButton,
 } from '@bayon/design-system';
 import {
   ChevronDown,
@@ -19,7 +18,6 @@ import {
   Columns2,
   Copy,
   Eraser,
-  FileText,
   History,
   Minus,
   Plus,
@@ -79,7 +77,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
   const diffView = useUi((s) => s.diffView);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
-  const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const [changeIndex, setChangeIndex] = useState(-1);
   const [flashChangeIndex, setFlashChangeIndex] = useState<number | null>(null);
@@ -353,6 +350,7 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
 
   const hasFileStep = siblings.length > 1 && fileIndex >= 0;
   const hasChangeNav = blocks.length > 0;
+  const whitespaceOnly = ignoreWhitespace && !paint && (isWorkingCopy ? !!statusFile : true);
 
   // Hold the island transparent until this commit has a diff, an error, or a
   // settled empty. Switching files keeps the previous paint, so the plate stays.
@@ -367,24 +365,6 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
       <PaneHeader>
         <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
         <Separator orientation="vertical" className="mx-1 h-4" />
-        <Hint
-          label={
-            !expandable
-              ? 'Whole file is unavailable for this diff'
-              : fullFileDiff
-                ? 'Whole file shown — click for changes only'
-                : 'Show whole file'
-          }
-        >
-          <ToggleButton
-            pressed={fullFileDiff}
-            aria-label="Toggle whole file view"
-            disabled={!expandable}
-            onClick={() => setFullFileDiff(!fullFileDiff)}
-          >
-            <FileText className="size-3.5" />
-          </ToggleButton>
-        </Hint>
         <Hint label="File history">
           <Button
             variant="ghost"
@@ -569,8 +549,12 @@ export function DiffPanel({ target }: { target: CenterDiffTarget }) {
           ) : (
             <PaneEmpty
               icon={<Columns2 />}
-              title="No diff to show"
-              description="The change may already be staged or resolved."
+              title={whitespaceOnly ? 'Only whitespace changes found' : 'No diff to show'}
+              description={
+                whitespaceOnly
+                  ? 'Line and hunk stage are off while whitespace is hidden.'
+                  : 'The change may already be staged or resolved.'
+              }
             />
           )}
         </div>

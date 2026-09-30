@@ -16,8 +16,8 @@ import {
 } from '@/components/FileTree';
 import { ChangeSummary } from '@/components/fileStatus';
 import { ipc } from '@/core/ipc';
+import { DiffViewOptions } from '@/features/diff/DiffOptionsToolbar';
 import { DiffLoadError, DiffLoading, PaneCloseButton } from '@/features/diff/DiffViewChrome';
-import { DiffIgnoreWhitespaceToggle } from '@/features/diff/DiffViewToggle';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -201,7 +201,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           {' → '}
           {toLabel ?? toCommit?.shortOid ?? toOid.slice(0, 8)}
         </span>
-        <DiffIgnoreWhitespaceToggle />
+        <DiffViewOptions wrapUnavailable={false} />
         <PaneCloseButton onClose={closeRangeDiff} />
       </PaneHeader>
 

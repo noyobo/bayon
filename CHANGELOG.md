@@ -24,6 +24,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Diff view options are shared.** Word diff, ignore whitespace, wrap, and show whole file live in one View options menu on the diff, stacked commit diff, file history, and range diff. Show whole file stays on when you switch files and after a reload. A whitespace-only diff says so, and says that line and hunk stage are off.
+
 - **Reconnect keeps the account.** Reconnect with a new token names that account, locks provider, host, and username, and its button reads Reconnect.
 
 - **Settings sections match the job.** Appearance keeps theme, chrome, accent, graph authors, zoom, and motion. General holds the commit box, sound, the bayon command, and the audit log. Git leads with identity and profiles, then fetch, pull requests, the clone folder, and the git used for hooks.

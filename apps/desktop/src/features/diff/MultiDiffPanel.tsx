@@ -1,14 +1,5 @@
 import type { FileDiff } from '@bayon/core';
-import {
-  Button,
-  cn,
-  Hint,
-  PaneEmpty,
-  PaneHeader,
-  Separator,
-  Stepper,
-  ToggleButton,
-} from '@bayon/design-system';
+import { Button, cn, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/design-system';
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DiffStat } from '@/components/DiffStat';
@@ -30,7 +21,6 @@ import {
   stackedIndexAt,
   stackedOffsetFromRoot,
 } from './multiDiffScroll';
-import { couldExpandDiff } from './textDiffExpansion';
 
 function fileKey(diff: { path: string; oldPath: string | null }): string {
   return `${diff.path}:${diff.oldPath ?? ''}`;
@@ -128,7 +118,6 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const path = useRepo((s) => s.repo?.path) ?? '';
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
-  const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [fileIndex, setFileIndex] = useState(0);
@@ -136,7 +125,6 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const wholeAvailable = diffs.some(couldExpandDiff);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const jumpRaf = useRef(0);
   const jumpingTo = useRef<number | null>(null);
@@ -270,24 +258,6 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
           <Fragment>
             <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />
             <Separator orientation="vertical" className="mx-1 h-4" />
-            <Hint
-              label={
-                !wholeAvailable
-                  ? 'Whole file is unavailable for this diff'
-                  : fullFileDiff
-                    ? 'Whole file shown — click for changes only'
-                    : 'Show whole file'
-              }
-            >
-              <ToggleButton
-                pressed={fullFileDiff}
-                aria-label="Toggle whole file view"
-                disabled={!wholeAvailable}
-                onClick={() => setFullFileDiff(!fullFileDiff)}
-              >
-                <FileText className="size-3.5" />
-              </ToggleButton>
-            </Hint>
             <Hint label={allCollapsed ? 'Expand all' : 'Collapse all'}>
               <Button
                 variant="ghost"

@@ -90,20 +90,6 @@ export function followFileSubject(
   return { action: 'keep' };
 }
 
-/** Show whole file follows path / oid / staged. Kind can change; identity cannot. */
-export function keepWholeFile(
-  current: FileViewTarget | null | undefined,
-  next: FileViewTarget | null | undefined,
-  fullFileDiff: boolean,
-): boolean {
-  return (
-    fullFileDiff &&
-    current?.path === next?.path &&
-    current?.oid === next?.oid &&
-    current?.staged === next?.staged
-  );
-}
-
 export function fileViewOpen(
   kind: 'blame' | 'history',
   file: string,

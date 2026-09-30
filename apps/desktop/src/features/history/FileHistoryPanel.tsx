@@ -11,14 +11,12 @@ import {
   PaneHeader,
   Separator,
   Spinner,
-  ToggleButton,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ChevronDown,
   ChevronUp,
   Copy,
-  FileText,
   GitCommitHorizontal,
   History,
   TextSelect,
@@ -97,7 +95,6 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const diffView = useUi((s) => s.diffView);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
-  const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const [commits, setCommits] = useState<CommitInfo[] | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [historyAttempt, setHistoryAttempt] = useState(0);
@@ -246,25 +243,6 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
     >
       <PaneHeader>
         <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
-        <Separator orientation="vertical" className="mx-1 h-4" />
-        <Hint
-          label={
-            !expandable
-              ? 'Whole file is unavailable for this diff'
-              : fullFileDiff
-                ? 'Whole file shown — click for changes only'
-                : 'Show whole file'
-          }
-        >
-          <ToggleButton
-            pressed={fullFileDiff}
-            aria-label="Toggle whole file view"
-            disabled={!expandable}
-            onClick={() => setFullFileDiff(!fullFileDiff)}
-          >
-            <FileText className="size-3.5" />
-          </ToggleButton>
-        </Hint>
         {blocks.length > 0 && (
           <>
             <Separator orientation="vertical" className="mx-1 h-4" />

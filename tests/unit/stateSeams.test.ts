@@ -4,7 +4,11 @@ import {
   rehomeAfterProvisional,
   rescopeGraphIfCurrent,
 } from '../../apps/desktop/src/features/repository/repoSession';
-import { closeFileDock, openDiffInDock } from '../../apps/desktop/src/features/ui/fileDock';
+import {
+  closeFileDock,
+  openDiffInDock,
+  openFollowViewInDock,
+} from '../../apps/desktop/src/features/ui/fileDock';
 import {
   consumeFocusRequest,
   focusRequests,
@@ -90,5 +94,20 @@ describe('fileDock', () => {
     const opened = openDiffInDock({ path: 'a.ts', staged: true }, null, false);
     expect(opened.fileView).toEqual({ kind: 'diff', target: { path: 'a.ts', staged: true } });
     expect(opened.selectedFile).toEqual({ path: 'a.ts', staged: true });
+    expect(opened.fullFileDiff).toBe(false);
+    const switched = openDiffInDock(
+      { path: 'b.ts' },
+      { kind: 'diff', target: { path: 'a.ts' } },
+      true,
+    );
+    expect(switched.fullFileDiff).toBe(true);
+    const history = openFollowViewInDock(
+      'history',
+      'b.ts',
+      { kind: 'diff', target: { path: 'a.ts' } },
+      null,
+      true,
+    );
+    expect(history.fullFileDiff).toBe(true);
   });
 });

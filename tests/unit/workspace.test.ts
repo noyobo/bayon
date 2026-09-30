@@ -4,7 +4,6 @@ import {
   type FileView,
   fileViewOpen,
   followFileSubject,
-  keepWholeFile,
   type WorkspaceInput,
   workingCopyPreviewTarget,
   workspaceView,
@@ -143,25 +142,5 @@ describe('fileViewOpen', () => {
       fileView: { kind: 'blame', target: { path: 'a.ts', oid: undefined, staged: true } },
       selectedFile: { path: 'a.ts', staged: true },
     });
-  });
-});
-
-describe('keepWholeFile', () => {
-  const a = { path: 'a.ts', oid: 'abc', staged: true };
-
-  it('keeps Show whole file when path, oid, and staged stay', () => {
-    expect(keepWholeFile(a, { ...a }, true)).toBe(true);
-    expect(keepWholeFile(a, { ...a, oldPath: 'was.ts' }, true)).toBe(true);
-  });
-
-  it('turns it off when the Diff identity changes', () => {
-    expect(keepWholeFile(a, { ...a, path: 'b.ts' }, true)).toBe(false);
-    expect(keepWholeFile(a, { ...a, oid: 'def' }, true)).toBe(false);
-    expect(keepWholeFile(a, { ...a, staged: false }, true)).toBe(false);
-    expect(keepWholeFile(a, { path: 'a.ts' }, true)).toBe(false);
-  });
-
-  it('stays off when it was already off', () => {
-    expect(keepWholeFile(a, { ...a }, false)).toBe(false);
   });
 });
