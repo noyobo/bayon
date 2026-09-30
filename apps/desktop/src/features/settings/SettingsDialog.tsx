@@ -107,6 +107,7 @@ import {
   SETTING_SEARCH_ITEMS,
   SETTINGS_SHORTCUTS,
   type SettingsSectionId,
+  settingsEscapeClearsFilter,
 } from './settingsSearch';
 import {
   type ExternalEditor,
@@ -994,6 +995,17 @@ function targetFullyVisible(root: HTMLElement, target: HTMLElement): boolean {
   return t.top >= r.top - 1 && t.bottom <= r.bottom + 1;
 }
 
+/** Top of the card meets the pane, or the pane is scrolled as far as it goes. */
+function targetLanded(root: HTMLElement, target: HTMLElement): boolean {
+  if (targetFullyVisible(root, target)) return true;
+  const r = root.getBoundingClientRect();
+  const t = target.getBoundingClientRect();
+  const topAligned = Math.abs(t.top - r.top) <= 2;
+  const pinnedToEnd =
+    root.scrollTop + root.clientHeight >= root.scrollHeight - 2 && t.top < r.bottom;
+  return topAligned || pinnedToEnd;
+}
+
 function scrollAndFlash(
   root: HTMLElement,
   target: HTMLElement,
@@ -1001,12 +1013,22 @@ function scrollAndFlash(
   onFlash: () => void,
 ): void {
   cleanup.current?.();
+  let raf = 0;
+  let dead = false;
+  const stop = () => {
+    dead = true;
+    cancelAnimationFrame(raf);
+    cleanup.current = null;
+  };
+  cleanup.current = stop;
   const flash = () => {
+    if (dead) return;
+    stop();
     onFlash();
     flashLocate(target);
   };
-  // Already on screen (ssh after filter): flash now. Waiting for scrollend misses
-  // the highlight when WebKit no-ops a scrollTo that cannot move.
+  // Already on screen: flash now. Measure the rect. A scroll that cannot move
+  // never settles, and WKWebView often never reports the scroll ending.
   if (targetFullyVisible(root, target)) {
     flash();
     return;
@@ -1014,22 +1036,24 @@ function scrollAndFlash(
   const top =
     target.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
   root.scrollTo({ top, behavior: 'smooth' });
-  let done = false;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    root.removeEventListener('scrollend', finish);
-    window.clearTimeout(timer);
-    cleanup.current = null;
-    flash();
+  const started = performance.now();
+  const tick = () => {
+    if (dead) return;
+    if (targetLanded(root, target) || performance.now() - started >= 400) {
+      flash();
+      return;
+    }
+    raf = requestAnimationFrame(tick);
   };
-  const timer = window.setTimeout(finish, 400);
-  root.addEventListener('scrollend', finish);
-  cleanup.current = () => {
-    root.removeEventListener('scrollend', finish);
-    window.clearTimeout(timer);
-  };
+  raf = requestAnimationFrame(tick);
 }
+
+/**
+ * ponytail: cmdk Dialog does not forward onCloseAutoFocus, so the palette's
+ * 150ms dialog-out restore lands after open and steals this field. Refocus
+ * once past that. Upgrade: drop the delay if cmdk spreads the prop onto Content.
+ */
+const PALETTE_EXIT_FOCUS_MS = 180;
 
 export function SettingsDialog() {
   const repo = useRepo((s) => s.repo);
@@ -1048,6 +1072,7 @@ export function SettingsDialog() {
   const [query, setQuery] = useState('');
   const [locate, setLocate] = useState<{ id: string; seq: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const locateCleanup = useRef<(() => void) | null>(null);
   const consumedLocateSeq = useRef(0);
   const [gitName, setGitName] = useState('');
@@ -1157,6 +1182,14 @@ export function SettingsDialog() {
     if (!open) setQuery('');
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const focus = () => searchRef.current?.focus();
+    focus();
+    const timer = window.setTimeout(focus, PALETTE_EXIT_FOCUS_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
   const preset = AI_PROVIDER_PRESETS[settings.ai.provider];
   const filter = filterSettings(query, SECTIONS);
   const visibleSection = filter.showSection(section)
@@ -1189,13 +1222,29 @@ export function SettingsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeDialog()}>
-      <DialogContent chrome="custom" className="max-w-dialog-3xl overflow-hidden">
+      <DialogContent
+        chrome="custom"
+        className="max-w-dialog-3xl overflow-hidden"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          searchRef.current?.focus();
+        }}
+        onEscapeKeyDown={(event) => {
+          // Dismiss runs in the capture phase. Stop the event there: the search
+          // field's own Escape calls onClose once the value has been cleared.
+          if (!settingsEscapeClearsFilter(query)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setQuery('');
+        }}
+      >
         <DialogTitle className="sr-only">Settings</DialogTitle>
         <SettingsFilterProvider value={filter}>
           <div className="flex h-[560px] max-h-[80vh]">
             <nav className="flex w-52 shrink-0 flex-col gap-2 border-r border-border-subtle bg-surface p-2 pt-3">
               <div role="search" className="shrink-0">
                 <SearchInput
+                  ref={searchRef}
                   value={query}
                   onChange={setQuery}
                   placeholder="Search settings"

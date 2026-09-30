@@ -82,7 +82,8 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     id: 'identity',
     section: 'git',
     title: 'Identity',
-    keywords: 'name email author gitconfig global repository',
+    keywords:
+      'name email author gitconfig global repository Identity for this repository Global identity',
   },
   { id: 'profiles', section: 'git', title: 'Profiles', keywords: 'work personal' },
   { id: 'auto-fetch', section: 'git', title: 'Auto fetch', keywords: 'remote sync' },
@@ -153,6 +154,11 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
 
 export function settingsSearchTerms(query: string): string[] {
   return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** Escape clears a typed filter. An empty field leaves the dialog free to close. */
+export function settingsEscapeClearsFilter(query: string): boolean {
+  return settingsSearchTerms(query).length > 0;
 }
 
 export function matchesSettingsSearch(haystack: string, terms: string[]): boolean {
@@ -244,7 +250,9 @@ export function filterSettings(query: string, sections: SettingsSectionMeta[]): 
     showSection: (id) => sectionHit.has(id) || sectionHasCard.has(id),
     showCard: (id) => {
       const item = SETTING_SEARCH_ITEMS.find((entry) => entry.id === id);
-      if (!item) return true;
+      // Missing from the catalog: hide while filtering so a new card cannot
+      // sit on screen and still be unsearchable. Empty query uses SHOW_ALL.
+      if (!item) return false;
       return sectionHit.has(item.section) || cardHit.has(id);
     },
     showShortcut: (label) =>

@@ -8,9 +8,23 @@ import {
   SETTING_SEARCH_ITEMS,
   SETTINGS_SHORTCUTS,
   type SettingsSectionMeta,
+  settingsEscapeClearsFilter,
 } from '../../apps/desktop/src/features/settings/settingsSearch';
 
 const root = join(import.meta.dir, '../..');
+
+/** settingId then title, including a ternary of string literals. */
+function cardTitles(source: string): Array<{ id: string; titles: string[] }> {
+  const found: Array<{ id: string; titles: string[] }> = [];
+  const re = /settingId="([^"]+)"\s+title=(?:"([^"]+)"|\{([^}]+)\})/g;
+  for (const match of source.matchAll(re)) {
+    const literal = match[2];
+    const expr = match[3];
+    const titles = literal ? [literal] : [...expr.matchAll(/'([^']+)'/g)].map((part) => part[1]);
+    found.push({ id: match[1], titles });
+  }
+  return found;
+}
 
 const SECTIONS: SettingsSectionMeta[] = [
   {
@@ -81,6 +95,18 @@ describe('settings search', () => {
     expect(filterSettings('SSH', SECTIONS).showCard('ssh')).toBe(true);
     expect(filterSettings('zoom git', SECTIONS).showCard('zoom')).toBe(false);
     expect(filterSettings('  ', SECTIONS).showCard('zoom')).toBe(true);
+    expect(filterSettings('identity for this repository', SECTIONS).showCard('identity')).toBe(
+      true,
+    );
+    expect(filterSettings('global identity', SECTIONS).showCard('identity')).toBe(true);
+    expect(filterSettings('zoom', SECTIONS).showCard('not-a-card')).toBe(false);
+  });
+
+  it('clears on Escape only while a filter is typed', () => {
+    expect(settingsEscapeClearsFilter('zoom')).toBe(true);
+    expect(settingsEscapeClearsFilter('SSH key')).toBe(true);
+    expect(settingsEscapeClearsFilter('')).toBe(false);
+    expect(settingsEscapeClearsFilter('   ')).toBe(false);
   });
 
   it('highlights the longest match first', () => {
@@ -104,7 +130,7 @@ describe('settings search', () => {
     expect(firstSettingsHit(filterSettings('xyzzy', SECTIONS), SECTIONS)).toBeNull();
   });
 
-  it('wires every catalog id onto a SettingCard', () => {
+  it('lists every dialog card title in the catalog', () => {
     const dialog = readFileSync(
       join(root, 'apps/desktop/src/features/settings/SettingsDialog.tsx'),
       'utf8',
@@ -117,17 +143,28 @@ describe('settings search', () => {
       join(root, 'apps/desktop/src/features/settings/SettingCard.tsx'),
       'utf8',
     );
-    const source = `${dialog}\n${accounts}`;
+    const cards = [...cardTitles(dialog), ...cardTitles(accounts)];
     expect(dialog).toContain('placeholder="Search settings"');
     expect(dialog).toContain('aria-label="Search settings"');
     expect(dialog).toContain("e.key !== 'Enter'");
     expect(dialog).toContain('firstSettingsHit');
     expect(dialog).toContain('scrollAndFlash');
     expect(dialog).toContain('targetFullyVisible');
+    expect(dialog).toContain('targetLanded');
+    expect(dialog).not.toContain('scrollend');
+    expect(dialog).toContain('onEscapeKeyDown');
+    expect(dialog).toContain('settingsEscapeClearsFilter');
+    expect(dialog).toContain('searchRef.current?.focus()');
+    expect(dialog).toContain('PALETTE_EXIT_FOCUS_MS');
     expect(dialog).toContain('animate-locate');
     expect(card).toContain('data-setting-id={settingId}');
-    for (const item of SETTING_SEARCH_ITEMS) {
-      expect(source).toContain(`settingId="${item.id}"`);
+    expect(cards.map((entry) => entry.id).sort()).toEqual(
+      SETTING_SEARCH_ITEMS.map((item) => item.id).sort(),
+    );
+    for (const entry of cards) {
+      const item = SETTING_SEARCH_ITEMS.find((candidate) => candidate.id === entry.id);
+      const hay = `${item?.title ?? ''} ${item?.keywords ?? ''}`;
+      for (const title of entry.titles) expect(hay).toContain(title);
     }
   });
 });
