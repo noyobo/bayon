@@ -162,6 +162,19 @@ function sameEndpoint(a: Endpoint, b: Endpoint): boolean {
   return a.layer === b.layer && a.row === b.row && a.offset === b.offset;
 }
 
+/** Same-line selection lies fully outside the painted window, so the DOM must not keep it. */
+export function rangeOutsideWindow(
+  anchor: number,
+  focus: number,
+  charStart: number,
+  charEnd: number,
+): boolean {
+  const lo = Math.min(anchor, focus);
+  const hi = Math.max(anchor, focus);
+  if (lo === hi) return lo < charStart || lo >= charEnd;
+  return hi <= charStart || lo >= charEnd;
+}
+
 /** Line index of a caret inside a painted character window. */
 export function absoluteLineOffset(windowOffset: number, charStart: number): number {
   return charStart + Math.max(0, windowOffset);
@@ -291,7 +304,12 @@ export function useStableSelection(
   const dragging = useRef(false);
   const pointer = useRef<Point | null>(null);
   const followEdge = useRef(false);
+  const repainting = useRef(false);
+  const applying = useRef(false);
+  const hidden = useRef(false);
   const rowsRef = useRef(rows);
+  // Set before commit so a pan that replaces line text cannot drop the selection.
+  repainting.current = true;
 
   const sync = useCallback(() => {
     let selection = logical.current;
@@ -323,6 +341,35 @@ export function useStableSelection(
         logical.current = selection;
       }
     }
+    if (
+      !followEdge.current &&
+      selection.anchor.row === selection.focus.row &&
+      selection.anchor.layer === selection.focus.layer
+    ) {
+      const rowEl = rowElement(selection.anchor.layer, selection.anchor.row);
+      const charEnd = rowEl ? charEndOf(rowEl) : null;
+      if (
+        rowEl &&
+        charEnd != null &&
+        rangeOutsideWindow(
+          selection.anchor.offset,
+          selection.focus.offset,
+          charStartOf(rowEl),
+          charEnd,
+        )
+      ) {
+        hidden.current = true;
+        applying.current = true;
+        try {
+          if (dom.rangeCount > 0) dom.removeAllRanges();
+        } finally {
+          applying.current = false;
+        }
+        applied.current = null;
+        return;
+      }
+    }
+    hidden.current = false;
     // Split blank gaps have no data-diff-row; the caret snaps to a neighbor and
     // reverses the range. Hold the logical endpoints — do not follow the DOM.
     const inBlankGap =
@@ -349,8 +396,13 @@ export function useStableSelection(
       applied.current = { desired, actual: desired };
       return;
     }
-    dom.setBaseAndExtent(anchor.node, anchor.offset, focus.node, focus.offset);
-    applied.current = { desired, actual: snapshot(dom) ?? desired };
+    applying.current = true;
+    try {
+      dom.setBaseAndExtent(anchor.node, anchor.offset, focus.node, focus.offset);
+      applied.current = { desired, actual: snapshot(dom) ?? desired };
+    } finally {
+      applying.current = false;
+    }
   }, [scrollRef]);
 
   useLayoutEffect(() => {
@@ -358,9 +410,12 @@ export function useStableSelection(
       rowsRef.current = rows;
       logical.current = null;
       applied.current = null;
+      hidden.current = false;
+      repainting.current = false;
       return;
     }
     sync();
+    repainting.current = false;
   });
 
   useEffect(() => {
@@ -397,12 +452,14 @@ export function useStableSelection(
       const root = scrollRef.current;
       const dom = window.getSelection();
       if (!root || !dom) return;
+      if (repainting.current || applying.current) return;
       if (followEdge.current) {
         sync();
         return;
       }
       if (applied.current && matches(dom, applied.current.actual)) return;
       if (dom.rangeCount === 0) {
+        if (hidden.current) return;
         logical.current = null;
         return;
       }
@@ -448,12 +505,18 @@ export function useStableSelection(
     const onMouseDown = (e: MouseEvent) => {
       if (e.button !== 0) return;
       const root = scrollRef.current;
-      if (!root || !(e.target instanceof Node) || !root.contains(e.target)) return;
+      if (!root || !(e.target instanceof Node) || !root.contains(e.target)) {
+        logical.current = null;
+        applied.current = null;
+        hidden.current = false;
+        return;
+      }
       dragging.current = true;
       pointer.current = { x: e.clientX, y: e.clientY };
       if (e.shiftKey) return;
       logical.current = null;
       applied.current = null;
+      hidden.current = false;
     };
     const onMouseMove = (e: MouseEvent) => {
       if (!dragging.current) return;
@@ -476,7 +539,7 @@ export function useStableSelection(
       pointer.current = null;
       stopPan();
       const dom = window.getSelection();
-      if (dom && (dom.rangeCount === 0 || dom.isCollapsed)) {
+      if (dom && !hidden.current && (dom.rangeCount === 0 || dom.isCollapsed)) {
         logical.current = null;
         applied.current = null;
       }

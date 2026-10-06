@@ -6,6 +6,7 @@ import { DEMO_LONG_DIFF_LINE, demoFileDiff } from '../../apps/desktop/src/core/d
 import { diffSelectKey, selectAllAction } from '../../apps/desktop/src/features/diff/diffCopy';
 import {
   absoluteLineOffset,
+  rangeOutsideWindow,
   selectedDiffText,
   selectionEdgePan,
   windowLocalOffset,
@@ -67,8 +68,14 @@ describe('diff selection keep (#144)', () => {
     expect(windowLocalOffset(45, 40, 20)).toBe(5);
     expect(windowLocalOffset(10, 40, 20)).toBe(0);
     expect(windowLocalOffset(90, 40, 20)).toBe(20);
+    expect(rangeOutsideWindow(10, 40, 40, 120)).toBe(true);
+    expect(rangeOutsideWindow(10, 50, 40, 120)).toBe(false);
+    expect(rangeOutsideWindow(0, 0, 0, 80)).toBe(false);
+    expect(rangeOutsideWindow(90, 90, 0, 80)).toBe(true);
 
     const src = readFileSync(join(root, 'apps/desktop/src/features/diff/diffSelection.ts'), 'utf8');
+    expect(src).toContain('if (repainting.current || applying.current) return');
+    expect(src).toContain('if (hidden.current) return');
     expect(src).toContain('panControllers.get(pane)?.(dx)');
     expect(src).toContain('followEdge');
     const view = readFileSync(join(root, 'apps/desktop/src/features/diff/VirtualDiff.tsx'), 'utf8');

@@ -20,7 +20,7 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Create pull request can push the branch.** When the current branch has no upstream, the note includes Push. The push goes to the selected target remote and leaves the title and description in place. Create stays disabled until the branch has an upstream.
 
-- **Dragging a selection past the right edge of a long line pans the diff.** The selection keeps growing with the pointer. Wrapped lines stay wrapped and do not pan. Split view still pans both sides together.
+- **Dragging a selection past the right edge of a long line pans the diff.** The selection keeps growing with the pointer, and it is still there after the line scrolls off screen and back. Wrapped lines stay wrapped and do not pan. Split view still pans both sides together. Word diff uses the same window, so a short line does not stay pinned at the left after you scroll past it.
 
 ### Removed
 

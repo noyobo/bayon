@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { wordDiff } from '@bayon/core';
+import { highlightedLineHtml } from '../../apps/desktop/src/features/diff/diffShared';
 
 describe('wordDiff', () => {
   it('marks identical lines as fully equal', () => {
@@ -39,5 +40,38 @@ describe('wordDiff', () => {
     expect(performance.now() - start).toBeLessThan(200);
     expect(o).toEqual([{ text: a, kind: 'equal' }]);
     expect(n).toEqual([{ text: b, kind: 'equal' }]);
+  });
+});
+
+describe('word diff follows the horizontal window', () => {
+  const line = 'const height = rows.length * ROW_HEIGHT;';
+
+  it('drops a short line once the window has scrolled past it', () => {
+    const html = highlightedLineHtml({
+      text: line,
+      other: 'const height = rows.length * ROW_HEIGHT_OLD;',
+      language: 'typescript',
+      side: 'old',
+      inComment: false,
+      useWordDiff: true,
+      paint: '',
+      paintRange: { start: line.length + 8, end: line.length + 40 },
+    });
+    expect(html).not.toContain('ROW_HEIGHT');
+  });
+
+  it('paints the window, not the start of the line', () => {
+    const html = highlightedLineHtml({
+      text: line,
+      other: 'const height = rows.length * ROW_HEIGHT_OLD;',
+      language: 'typescript',
+      side: 'old',
+      inComment: false,
+      useWordDiff: true,
+      paint: 'ROW_HEIGHT',
+      paintRange: { start: line.indexOf('ROW_HEIGHT'), end: line.length },
+    });
+    expect(html).toContain('ROW_HEIGHT');
+    expect(html).not.toContain('const height');
   });
 });

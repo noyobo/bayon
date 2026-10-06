@@ -270,9 +270,13 @@ export function highlightedLineHtml({
     const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
     let segs = side === 'old' ? diff.old : diff.new;
     const shown = displayLineContent(text);
-    if (paint && paint !== shown && paint !== text) {
-      const start = shown.indexOf(paint);
-      if (start >= 0) segs = sliceSegments(segs, start, paint.length);
+    // Slice by the window, not indexOf(paint). An empty paint (the window has
+    // moved past a short line) is falsy, and indexOf would keep the whole line
+    // pinned at the left edge.
+    if (paintRange && (paintRange.start > 0 || paintRange.end < shown.length)) {
+      const start = Math.min(shown.length, Math.max(0, paintRange.start));
+      const end = Math.min(shown.length, Math.max(start, paintRange.end));
+      segs = sliceSegments(segs, start, end - start);
     }
     return segmentsToHtml(segs, language, wordMarkClass[side], inComment);
   }
