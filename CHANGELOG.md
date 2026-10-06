@@ -16,6 +16,12 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Alt+Up and Alt+Down reach the embedded terminal.** On Linux and Windows those keys never arrived at the shell, so a coding agent's Alt+Up shortcut did nothing. The terminal now sends the Alt sequence itself.
 
+### Fixed
+
+- **Create pull request can push the branch.** When the current branch has no upstream, the note includes Push. The push goes to the selected target remote and leaves the title and description in place. Create stays disabled until the branch has an upstream.
+
+- **Dragging a selection past the right edge of a long line pans the diff.** The selection keeps growing with the pointer. Wrapped lines stay wrapped and do not pan. Split view still pans both sides together.
+
 ### Removed
 
 - **Standard workspace layout.** Graph | Inspector | Diff is gone. The workspace is Changes / History. StatusBar keeps a single Reset layout control. A saved Standard preference and an old boot stamp open on Changes. The Graph no longer paints a WIP row.

@@ -684,10 +684,15 @@ export function demoStatusAt(path: string): StatusSummary {
 export function demoBranchesAt(path: string): BranchInfo[] {
   if (isDemoWithoutGit(path)) return [];
   const head = demoHead(path);
+  const world = demoWorld(path);
   return demoBranches.map((branch) => {
-    const ref = !branch.isRemote ? demoWorld(path).divergence.get(branch.name) : undefined;
+    const ref = !branch.isRemote ? world.divergence.get(branch.name) : undefined;
+    const upstream = !branch.isRemote
+      ? (world.publishedUpstream.get(branch.name) ?? branch.upstream)
+      : branch.upstream;
     return {
       ...branch,
+      upstream,
       isHead: !branch.isRemote && branch.name === head,
       ahead: ref?.ahead ?? branch.ahead,
       behind: ref?.behind ?? branch.behind,
@@ -698,6 +703,7 @@ export function demoBranchesAt(path: string): BranchInfo[] {
 type DemoOutcome = { status: 'ok' | 'up_to_date'; message: string };
 
 /** Demo Push: reconcile the mock remote the way libgit2 would.
+ *  - No upstream yet → publish `remote/branch` (even at ahead 0) so the branch exists on the remote.
  *  - Diverged (ahead AND behind an upstream) without force → non-fast-forward reject.
  *  - Force push → remote adopts local, so the branch lands at 0/0.
  *  - Fast-forward push (ahead only) → ahead clears, behind untouched. */
@@ -709,6 +715,18 @@ export function demoPush(
   const head = opts.branch ?? demoHead(path);
   const info = demoBranches.find((b) => !b.isRemote && b.name === head);
   const ref = demoRefState(path, head);
+  const world = demoWorld(path);
+  const tracked = info?.upstream ?? world.publishedUpstream.get(head) ?? null;
+  if (!tracked && info) {
+    world.publishedUpstream.set(head, `${remote}/${head}`);
+    if (ref.ahead > 0) {
+      world.divergence.set(head, { ahead: 0, behind: opts.force ? 0 : ref.behind });
+    }
+    return {
+      status: 'ok',
+      message: `Pushed ${head} to ${remote}${opts.force ? ' (forced)' : ''} (demo)`,
+    };
+  }
   if (info?.upstream && ref.ahead > 0 && ref.behind > 0 && !opts.force) {
     // Mirror libgit2's NotFastForward rejection, including the `code` the real
     // IPC surfaces, so the guided recovery dialog fires in demo mode too.
@@ -1345,6 +1363,8 @@ export interface DemoWorld {
    *  fixture default. Push/Pull/Sync write here so the mock reconciles like a
    *  real remote (force push → 0/0, pull → behind 0). */
   divergence: Map<string, { ahead: number; behind: number }>;
+  /** Upstream ref written by a demo push of a branch that had none. */
+  publishedUpstream: Map<string, string>;
 }
 
 const demoWorlds = new Map<string, DemoWorld>();
@@ -1374,6 +1394,7 @@ export function demoWorld(path: string): DemoWorld {
       partialStaged: new Set(DEMO_PARTIAL_STAGED_START),
       gitignore: '',
       divergence: new Map(),
+      publishedUpstream: new Map(),
     };
     demoWorlds.set(path, world);
     syncPartialHunkStatus(world);
@@ -2239,6 +2260,9 @@ export const demoBinaryDiff: FileDiff = {
   hunks: [],
 };
 
+/** Unwrapped graph comment wider than a diff pane, so a selection can run off the right edge. */
+export const DEMO_LONG_DIFF_LINE = ` * ${Array.from({ length: 60 }, (_, i) => `lane-${i}`).join(' ')}`;
+
 export const demoFileDiff: FileDiff = {
   path: 'src/features/graph/CommitGraph.tsx',
   oldPath: null,
@@ -2302,7 +2326,7 @@ export const demoFileDiff: FileDiff = {
           kind: 'addition',
           oldLineNo: null,
           newLineNo: 8,
-          content: ' * Virtualized rows keep large graphs smooth for every export and import.',
+          content: DEMO_LONG_DIFF_LINE,
         },
         { kind: 'addition', oldLineNo: null, newLineNo: 9, content: ' */' },
         {

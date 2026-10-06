@@ -39,6 +39,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
+import { pushOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useAccounts } from '@/features/settings/accounts';
 import { useUi } from '@/features/ui/store';
@@ -78,6 +79,7 @@ export function CreatePrDialog() {
   const [accountUsername, setAccountUsername] = useState<string | null>(null);
   const [accountLookupFailed, setAccountLookupFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [pushing, setPushing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [targetName, setTargetName] = useState<string | null>(null);
@@ -114,6 +116,7 @@ export function CreatePrDialog() {
     setDraft(false);
     setError(null);
     setSubmitting(false);
+    setPushing(false);
     setGenerating(false);
     aiRun.current += 1;
     setTargetName(null);
@@ -240,6 +243,22 @@ export function CreatePrDialog() {
   const visibleCandidates = accountUsername
     ? candidates.filter((user) => user.username.toLowerCase() !== accountUsername.toLowerCase())
     : candidates;
+
+  const pushHead = async () => {
+    if (!path || !source || pushing || submitting) return;
+    setPushing(true);
+    setError(null);
+    try {
+      await pushOperation(
+        { path, branches, remotes, source: 'create-pr' },
+        { branch: source, remote: activeTargetName, label: 'Push' },
+      );
+    } catch {
+      // pushOperation already toasts the failure.
+    } finally {
+      setPushing(false);
+    }
+  };
 
   const submit = async () => {
     if (!provider || !title.trim() || !base || !source || notPushed || submitting) return;
@@ -448,9 +467,20 @@ export function CreatePrDialog() {
             </p>
           )}
           {notPushed && (
-            <p className="text-xs text-info">
-              This branch has not been pushed yet — push it first so {provider.label} can see it.
-            </p>
+            <div className="flex items-center gap-2 text-xs text-info">
+              <span className="min-w-0 flex-1">
+                This branch has not been pushed yet — push it first so {provider.label} can see it.
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={pushing || submitting}
+                onClick={() => void pushHead()}
+              >
+                {pushing && <Spinner className="size-3.5" />}
+                Push
+              </Button>
+            </div>
           )}
           {!notPushed && unpushed > 0 && (
             <p className="text-xs text-info">

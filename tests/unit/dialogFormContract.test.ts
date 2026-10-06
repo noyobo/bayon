@@ -135,4 +135,13 @@ describe('dialog form contract', () => {
       /DialogFooter[\s\S]*?variant="ghost"[\s\S]*?Cancel/,
     );
   });
+
+  it('Create PR pushes an unpublished branch to the selected remote and keeps the form', () => {
+    const src = read('apps/desktop/src/features/forge/CreatePrDialog.tsx');
+    const push = src.slice(src.indexOf('const pushHead'), src.indexOf('const submit'));
+    expect(push).toContain('remote: activeTargetName');
+    expect(push).not.toContain('setTitle');
+    expect(push).not.toContain('setBody');
+    expect(src).toMatch(/notPushed && \([\s\S]*variant="secondary"[\s\S]*Push/);
+  });
 });

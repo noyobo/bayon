@@ -431,6 +431,8 @@ export function VirtualInlineDiffView({
               <div
                 key={item.key}
                 data-diff-row={item.index}
+                data-char-start={wrap ? undefined : win.start}
+                data-char-end={wrap ? undefined : win.end}
                 className={cn('absolute left-0', MARKER_PAD, markerBefore(row.line.kind))}
                 style={{
                   ...placedRow(item.start, item.size),
@@ -624,6 +626,8 @@ function SplitHalf({
               <div
                 key={item.key}
                 data-diff-row={item.index}
+                data-char-start={wrap ? undefined : win.start}
+                data-char-end={wrap ? undefined : win.end}
                 className="absolute left-0"
                 style={{
                   ...placedRow(item.start, item.size),

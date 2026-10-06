@@ -214,6 +214,7 @@ export function CommitBoxDialog() {
                       : 'Summary'
                 }
                 aria-label="Commit summary"
+                autoCapitalize="off"
                 spellCheck
                 className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint"
               />
@@ -235,6 +236,8 @@ export function CommitBoxDialog() {
                   : 'Description — what changed and why  ·  ⌘⏎ to commit'
               }
               aria-label="Commit description"
+              autoCapitalize="off"
+              spellCheck
               className="min-h-[72px] resize-none rounded-none border-0 bg-transparent px-3 py-2 text-xs leading-relaxed text-foreground shadow-none focus-visible:border-0 focus-visible:ring-0"
             />
           </EditableShell>

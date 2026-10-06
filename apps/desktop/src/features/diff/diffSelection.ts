@@ -1,5 +1,6 @@
 import type { DiffLine } from '@bayon/core';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { panControllers } from './diffVirtual';
 import type { FlatRow } from './VirtualDiff';
 
 interface Endpoint {
@@ -64,13 +65,17 @@ function locate(node: Node | null, offset: number, root: HTMLElement): Located {
   range.setEnd(node, offset);
   return {
     kind: 'row',
-    endpoint: { layer, row: Number(rowEl.dataset.diffRow), offset: range.toString().length },
+    endpoint: {
+      layer,
+      row: Number(rowEl.dataset.diffRow),
+      offset: absoluteLineOffset(range.toString().length, charStartOf(rowEl)),
+    },
   };
 }
 
 function textPosition(rowEl: HTMLElement, offset: number): Boundary {
   const walker = document.createTreeWalker(rowEl, NodeFilter.SHOW_TEXT);
-  let remaining = offset;
+  let remaining = windowLocalOffset(offset, charStartOf(rowEl), rowEl.textContent?.length ?? 0);
   let last: Text | null = null;
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     if (remaining <= node.length) return { node, offset: remaining };
@@ -157,6 +162,50 @@ function sameEndpoint(a: Endpoint, b: Endpoint): boolean {
   return a.layer === b.layer && a.row === b.row && a.offset === b.offset;
 }
 
+/** Line index of a caret inside a painted character window. */
+export function absoluteLineOffset(windowOffset: number, charStart: number): number {
+  return charStart + Math.max(0, windowOffset);
+}
+
+/** Painted-text index for a line-absolute caret. Clamped into the window. */
+export function windowLocalOffset(
+  lineOffset: number,
+  charStart: number,
+  paintedLength: number,
+): number {
+  const local = lineOffset - charStart;
+  if (local <= 0) return 0;
+  if (local >= paintedLength) return paintedLength;
+  return local;
+}
+
+/**
+ * Pixels to pan one frame while a selection drag sits past the code's right edge.
+ * 0 while the pointer is still inside. Capped so a flick does not skip the line.
+ */
+export function selectionEdgePan(pointerX: number, right: number): number {
+  if (pointerX <= right) return 0;
+  return Math.min(pointerX - right, 48);
+}
+
+function charStartOf(rowEl: HTMLElement): number {
+  const raw = rowEl.dataset.charStart;
+  if (!raw) return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function charEndOf(rowEl: HTMLElement): number | null {
+  const raw = rowEl.dataset.charEnd;
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+function rowElement(layer: HTMLElement, row: number): HTMLElement | null {
+  return layer.querySelector<HTMLElement>(`[data-diff-row="${row}"]`);
+}
+
 function pastEdge(root: HTMLElement, pointer: Point): boolean {
   const box = root.getBoundingClientRect();
   return pointer.y <= box.top || pointer.y >= box.bottom;
@@ -241,6 +290,7 @@ export function useStableSelection(
   const applied = useRef<Applied | null>(null);
   const dragging = useRef(false);
   const pointer = useRef<Point | null>(null);
+  const followEdge = useRef(false);
   const rowsRef = useRef(rows);
 
   const sync = useCallback(() => {
@@ -262,6 +312,17 @@ export function useStableSelection(
         logical.current = selection;
       }
     }
+    if (followEdge.current) {
+      const rowEl = rowElement(selection.focus.layer, selection.focus.row);
+      const end = rowEl ? charEndOf(rowEl) : null;
+      if (end != null && selection.focus.offset !== end) {
+        selection = {
+          anchor: selection.anchor,
+          focus: { layer: selection.focus.layer, row: selection.focus.row, offset: end },
+        };
+        logical.current = selection;
+      }
+    }
     // Split blank gaps have no data-diff-row; the caret snaps to a neighbor and
     // reverses the range. Hold the logical endpoints — do not follow the DOM.
     const inBlankGap =
@@ -272,6 +333,7 @@ export function useStableSelection(
     const { anchor } = resolved;
     if (
       dragging.current &&
+      !followEdge.current &&
       !clamped &&
       !inBlankGap &&
       dom.focusNode &&
@@ -305,10 +367,40 @@ export function useStableSelection(
     const read = () =>
       logical.current ? selectedDiffText(rowsRef.current, logical.current) : null;
 
+    let panRaf = 0;
+    let cancelled = false;
+    const stopPan = () => {
+      if (panRaf) cancelAnimationFrame(panRaf);
+      panRaf = 0;
+    };
+    const stepPan = () => {
+      panRaf = 0;
+      if (cancelled || !dragging.current || !pointer.current) return;
+      const selection = logical.current;
+      if (!selection) return;
+      const pane = selection.anchor.layer.closest<HTMLElement>('[data-diff-pane]');
+      if (!pane?.isConnected) return;
+      const dx = selectionEdgePan(pointer.current.x, pane.getBoundingClientRect().right);
+      const rowEl = rowElement(selection.focus.layer, selection.focus.row);
+      // Wrapped rows omit the window, so a drag past the pane must not pan.
+      if (dx === 0 || !rowEl || rowEl.dataset.charEnd == null) {
+        followEdge.current = false;
+        return;
+      }
+      followEdge.current = true;
+      panControllers.get(pane)?.(dx);
+      sync();
+      panRaf = requestAnimationFrame(stepPan);
+    };
+
     const onSelectionChange = () => {
       const root = scrollRef.current;
       const dom = window.getSelection();
       if (!root || !dom) return;
+      if (followEdge.current) {
+        sync();
+        return;
+      }
       if (applied.current && matches(dom, applied.current.actual)) return;
       if (dom.rangeCount === 0) {
         logical.current = null;
@@ -372,11 +464,17 @@ export function useStableSelection(
       if (pastEdge(root, pointer.current)) sync();
       // Fight caret snap while crossing a split blank gap.
       else if (!rowElAtPointer(selection.anchor.layer, pointer.current)) sync();
+      const pane = selection.anchor.layer.closest<HTMLElement>('[data-diff-pane]');
+      if (!pane) return;
+      const dx = selectionEdgePan(pointer.current.x, pane.getBoundingClientRect().right);
+      if ((dx !== 0 || followEdge.current) && !panRaf) panRaf = requestAnimationFrame(stepPan);
     };
     const endDrag = () => {
       if (!dragging.current) return;
       dragging.current = false;
+      followEdge.current = false;
       pointer.current = null;
+      stopPan();
       const dom = window.getSelection();
       if (dom && (dom.rangeCount === 0 || dom.isCollapsed)) {
         logical.current = null;
@@ -401,6 +499,8 @@ export function useStableSelection(
     window.addEventListener('blur', endDrag);
     document.addEventListener('copy', onCopy);
     return () => {
+      cancelled = true;
+      stopPan();
       if (root && readers.get(root) === read) readers.delete(root);
       document.removeEventListener('selectionchange', onSelectionChange);
       document.removeEventListener('mousedown', onMouseDown, true);

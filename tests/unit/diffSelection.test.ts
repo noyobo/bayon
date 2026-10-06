@@ -2,8 +2,14 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DiffLine } from '@bayon/core';
+import { DEMO_LONG_DIFF_LINE, demoFileDiff } from '../../apps/desktop/src/core/demo';
 import { diffSelectKey, selectAllAction } from '../../apps/desktop/src/features/diff/diffCopy';
-import { selectedDiffText } from '../../apps/desktop/src/features/diff/diffSelection';
+import {
+  absoluteLineOffset,
+  selectedDiffText,
+  selectionEdgePan,
+  windowLocalOffset,
+} from '../../apps/desktop/src/features/diff/diffSelection';
 import { editCommandFromKey } from '../../apps/desktop/src/features/diff/selectAllKey';
 import type { FlatRow } from '../../apps/desktop/src/features/diff/VirtualDiff';
 
@@ -48,6 +54,34 @@ describe('diff selection keep (#144)', () => {
     expect(src).toContain('function edgeEndpoint(');
     expect(src).toContain("addEventListener('mousemove', onMouseMove, true)");
     expect(src).toContain('pastEdge(root, pointer.current)');
+  });
+
+  it('pans a selection that runs past the right edge, and keeps the caret in line coordinates', () => {
+    expect(selectionEdgePan(100, 120)).toBe(0);
+    expect(selectionEdgePan(120, 120)).toBe(0);
+    expect(selectionEdgePan(150, 120)).toBe(30);
+    expect(selectionEdgePan(400, 120)).toBe(48);
+
+    expect(absoluteLineOffset(5, 0)).toBe(5);
+    expect(absoluteLineOffset(5, 40)).toBe(45);
+    expect(windowLocalOffset(45, 40, 20)).toBe(5);
+    expect(windowLocalOffset(10, 40, 20)).toBe(0);
+    expect(windowLocalOffset(90, 40, 20)).toBe(20);
+
+    const src = readFileSync(join(root, 'apps/desktop/src/features/diff/diffSelection.ts'), 'utf8');
+    expect(src).toContain('panControllers.get(pane)?.(dx)');
+    expect(src).toContain('followEdge');
+    const view = readFileSync(join(root, 'apps/desktop/src/features/diff/VirtualDiff.tsx'), 'utf8');
+    const marks = view.split('data-char-end={wrap ? undefined : win.end}').length - 1;
+    expect(marks).toBe(2);
+  });
+
+  it('demo graph diff keeps a line the pane cannot show at once', () => {
+    expect(DEMO_LONG_DIFF_LINE.length).toBeGreaterThan(400);
+    const line = demoFileDiff.hunks
+      .flatMap((hunk) => hunk.lines)
+      .find((row) => row.content === DEMO_LONG_DIFF_LINE);
+    expect(line?.kind).toBe('addition');
   });
 
   it('does not edge-clamp across split blank gaps inside the scroller', () => {

@@ -4,6 +4,8 @@ import {
   DEMO_CLEAN_REPO_PATH,
   DEMO_DIVERGED_CLEAN_PATH,
   DEMO_MISSING_REPO_PATH,
+  DEMO_NO_UPSTREAM_PATH,
+  demoBranchesAt,
   demoDivergedIsLocalRewrite,
   demoPull,
   demoPush,
@@ -63,6 +65,18 @@ describe('push state matrix (ahead × behind)', () => {
     expect(forced).toMatchObject({ status: 'ok' });
     expect(forced.message).toContain('forced');
     expect(demoStatusAt(DIVERGED)).toMatchObject({ ahead: 0, behind: 0 });
+  });
+
+  it('publishes a branch with no upstream to the remote named in the push', () => {
+    const before = demoBranchesAt(DEMO_NO_UPSTREAM_PATH).find(
+      (branch) => !branch.isRemote && branch.name === 'feature/diff-viewer',
+    );
+    expect(before).toMatchObject({ upstream: null, ahead: 0 });
+    expect(demoPush(DEMO_NO_UPSTREAM_PATH, 'upstream')).toMatchObject({ status: 'ok' });
+    const after = demoBranchesAt(DEMO_NO_UPSTREAM_PATH).find(
+      (branch) => !branch.isRemote && branch.name === 'feature/diff-viewer',
+    );
+    expect(after?.upstream).toBe('upstream/feature/diff-viewer');
   });
 });
 
