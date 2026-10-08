@@ -1119,13 +1119,14 @@ fn cherry_pick_conflict_can_continue_or_abort() {
             let outcome = core::operation_continue(repo.path()).unwrap();
             assert_eq!(outcome.status, "ok");
             assert_eq!(repo.read("a.txt"), "resolved\n");
-            assert!(head_message(&repo).contains(&format!(
-                "(cherry picked from commit {picked})"
-            )));
+            assert!(head_message(&repo).contains(&format!("(cherry picked from commit {picked})")));
         } else {
             core::operation_abort(repo.path()).unwrap();
             assert_eq!(repo.read("a.txt"), "master\n");
-            assert_eq!(core::repo_info(repo.path()).unwrap().head_oid.unwrap(), original_head);
+            assert_eq!(
+                core::repo_info(repo.path()).unwrap().head_oid.unwrap(),
+                original_head
+            );
         }
         assert_eq!(core::repo_info(repo.path()).unwrap().state, "clean");
     }
@@ -1149,8 +1150,7 @@ fn cherry_pick_many_continue_applies_the_remaining_commits() {
     repo.write("a.txt", "master\n");
     commit_all(&repo, "feat: master change");
 
-    let outcome =
-        core::cherry_pick_many(repo.path(), &[clean, conflicting, after], false).unwrap();
+    let outcome = core::cherry_pick_many(repo.path(), &[clean, conflicting, after], false).unwrap();
     assert_eq!(outcome.status, "conflicts");
     core::conflict_resolve(repo.path(), "a.txt", "resolved\n").unwrap();
 
@@ -1248,11 +1248,19 @@ fn revert_conflict_can_continue_or_abort() {
             let outcome = core::operation_continue(repo.path()).unwrap();
             assert_eq!(outcome.status, "ok");
             assert_eq!(repo.read("a.txt"), "resolved\n");
-            assert_eq!(head_message(&repo), "Revert \"feat: bad change\"\n\nThis reverts commit ".to_string() + &reverted + ".\n");
+            assert_eq!(
+                head_message(&repo),
+                "Revert \"feat: bad change\"\n\nThis reverts commit ".to_string()
+                    + &reverted
+                    + ".\n"
+            );
         } else {
             core::operation_abort(repo.path()).unwrap();
             assert_eq!(repo.read("a.txt"), "later\n");
-            assert_eq!(core::repo_info(repo.path()).unwrap().head_oid.unwrap(), original_head);
+            assert_eq!(
+                core::repo_info(repo.path()).unwrap().head_oid.unwrap(),
+                original_head
+            );
         }
         assert_eq!(core::repo_info(repo.path()).unwrap().state, "clean");
     }
@@ -1967,7 +1975,10 @@ fn merge_outcome_matrix_covers_every_status() {
         commit_all(&repo, "base");
         setup(&repo);
         let outcome = core::merge(repo.path(), "feature", false, false).unwrap();
-        assert_eq!(&outcome.status, expected, "merge feature into master ({expected})");
+        assert_eq!(
+            &outcome.status, expected,
+            "merge feature into master ({expected})"
+        );
     }
 }
 
@@ -2003,7 +2014,10 @@ fn rebase_outcome_matrix_covers_every_status() {
         commit_all(&repo, "base");
         setup(&repo);
         let outcome = core::rebase(repo.path(), "master").unwrap();
-        assert_eq!(&outcome.status, expected, "rebase feature onto master ({expected})");
+        assert_eq!(
+            &outcome.status, expected,
+            "rebase feature onto master ({expected})"
+        );
     }
 }
 
@@ -2018,7 +2032,9 @@ fn cherry_pick_outcome_matrix_covers_every_status() {
     let picked = commit_all(&clean, "add picked file");
     core::checkout_branch(clean.path(), "master").unwrap();
     assert_eq!(
-        core::cherry_pick(clean.path(), &picked, false).unwrap().status,
+        core::cherry_pick(clean.path(), &picked, false)
+            .unwrap()
+            .status,
         "ok"
     );
 
@@ -2033,7 +2049,9 @@ fn cherry_pick_outcome_matrix_covers_every_status() {
     clash.write("a.txt", "master change\n");
     commit_all(&clash, "master change");
     assert_eq!(
-        core::cherry_pick(clash.path(), &picked, false).unwrap().status,
+        core::cherry_pick(clash.path(), &picked, false)
+            .unwrap()
+            .status,
         "conflicts"
     );
 }
@@ -2730,7 +2748,10 @@ fn history_refs_scope_the_walk() {
         .collect()
     };
 
-    assert_eq!(summaries(vec!["feature".into()]), vec!["feature work", "base"]);
+    assert_eq!(
+        summaries(vec!["feature".into()]),
+        vec!["feature work", "base"]
+    );
     let union = summaries(vec!["feature".into(), "unrelated".into()]);
     assert_eq!(union.len(), 3);
     assert!(union.contains(&"feature work".to_string()));
@@ -3308,8 +3329,7 @@ fn merged_remote_branches_are_ancestors_of_the_default() {
     assert!(listed.names.iter().any(|name| name == "master"));
     assert!(!listed.names.iter().any(|name| name == "wip"));
 
-    let refused =
-        core::branch_delete_remote_branches(local.path(), "origin", &["master".into()]);
+    let refused = core::branch_delete_remote_branches(local.path(), "origin", &["master".into()]);
     assert!(refused.unwrap_err().to_string().contains("default branch"));
 
     core::branch_delete_remote_branches(local.path(), "origin", &["done".into()]).unwrap();
@@ -3328,7 +3348,16 @@ fn push_delete_is_up_to_date_when_ref_already_gone() {
 
     let remote = TempRepo::bare_clone(&local);
     core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
-    core::push(local.path(), "origin", Some("feature"), false, false, true, false).unwrap();
+    core::push(
+        local.path(),
+        "origin",
+        Some("feature"),
+        false,
+        false,
+        true,
+        false,
+    )
+    .unwrap();
 
     core::branch_delete(local.path(), "feature", false).unwrap();
     core::push_delete(local.path(), "origin", "refs/heads/feature").unwrap();
@@ -3346,7 +3375,16 @@ fn delete_local_and_remote_succeeds_when_remote_ref_already_gone() {
 
     let remote = TempRepo::bare_clone(&local);
     core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
-    core::push(local.path(), "origin", Some("feature"), false, false, true, false).unwrap();
+    core::push(
+        local.path(),
+        "origin",
+        Some("feature"),
+        false,
+        false,
+        true,
+        false,
+    )
+    .unwrap();
 
     core::push_delete(local.path(), "origin", "refs/heads/feature").unwrap();
 
@@ -3540,9 +3578,13 @@ fn clone_without_a_branch_uses_the_remote_head() {
     let remote = TempRepo::bare_clone(&source);
     let destination = TempRepo::scratch_dir();
 
-    let root =
-        core::clone_repository(remote.path(), destination.to_str().unwrap(), None, |_, _| true)
-            .unwrap();
+    let root = core::clone_repository(
+        remote.path(),
+        destination.to_str().unwrap(),
+        None,
+        |_, _| true,
+    )
+    .unwrap();
 
     assert_eq!(
         core::repo_info(&root).unwrap().head_branch.as_deref(),
@@ -3588,12 +3630,9 @@ fn cancelled_clone_removes_the_partial_destination() {
     let destination = TempRepo::scratch_dir();
 
     let remote_url = format!("file://{}", remote.path());
-    let error = core::clone_repository(
-        &remote_url,
-        destination.to_str().unwrap(),
-        None,
-        |_, _| false,
-    )
+    let error = core::clone_repository(&remote_url, destination.to_str().unwrap(), None, |_, _| {
+        false
+    })
     .unwrap_err();
 
     assert!(error.to_string().contains("clone cancelled"));
@@ -3731,7 +3770,10 @@ fn advance_origin(remote: &TempRepo, file: &str, content: &str, msg: &str) {
         .output()
         .unwrap();
     other.write(file, content);
-    git().args(["-C", other.path(), "add", "."]).output().unwrap();
+    git()
+        .args(["-C", other.path(), "add", "."])
+        .output()
+        .unwrap();
     git()
         .args(["-C", other.path(), "commit", "-m", msg])
         .output()
@@ -3744,7 +3786,9 @@ fn fetch_outcome_matrix_covers_every_status() {
     // Nothing new on origin -> up_to_date.
     let (local, _remote) = local_with_origin();
     assert_eq!(
-        core::fetch(local.path(), "origin", false, false).unwrap().status,
+        core::fetch(local.path(), "origin", false, false)
+            .unwrap()
+            .status,
         "up_to_date"
     );
 
@@ -3752,7 +3796,9 @@ fn fetch_outcome_matrix_covers_every_status() {
     let (local, remote) = local_with_origin();
     advance_origin(&remote, "remote.txt", "remote\n", "remote work");
     assert_eq!(
-        core::fetch(local.path(), "origin", false, false).unwrap().status,
+        core::fetch(local.path(), "origin", false, false)
+            .unwrap()
+            .status,
         "ok"
     );
 }
@@ -3890,7 +3936,10 @@ fn pull_rebase_flag_overrides_missing_config() {
         .output()
         .unwrap();
     other.write("remote.txt", "remote change\n");
-    git().args(["-C", other.path(), "add", "."]).output().unwrap();
+    git()
+        .args(["-C", other.path(), "add", "."])
+        .output()
+        .unwrap();
     git()
         .args(["-C", other.path(), "commit", "-m", "remote"])
         .output()
@@ -3978,7 +4027,10 @@ fn diverged_is_local_rewrite_false_when_upstream_has_others_work() {
         .output()
         .unwrap();
     other.write("remote.txt", "remote change\n");
-    git().args(["-C", other.path(), "add", "."]).output().unwrap();
+    git()
+        .args(["-C", other.path(), "add", "."])
+        .output()
+        .unwrap();
     // Commit as a teammate. GIT_*_EMAIL env vars override repo config, so the
     // identity must be set on this command, not via `git()` (which forces us).
     Command::new("git")
@@ -4228,7 +4280,16 @@ fn pull_branch_for_non_head_accepts_the_fetch_fast_forward_without_autostash() {
     core::checkout_branch(local.path(), "feature").unwrap();
     local.write("f.txt", "feature\n");
     commit_all(&local, "feature");
-    core::push(local.path(), "origin", Some("feature"), false, false, true, false).unwrap();
+    core::push(
+        local.path(),
+        "origin",
+        Some("feature"),
+        false,
+        false,
+        true,
+        false,
+    )
+    .unwrap();
 
     core::checkout_branch(local.path(), "master").unwrap();
 

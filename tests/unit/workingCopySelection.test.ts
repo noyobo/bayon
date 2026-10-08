@@ -105,7 +105,7 @@ describe('working copy multi-select', () => {
     expect(paths.length).toBeGreaterThanOrEqual(3);
     expect(paths.some((path) => path.includes('/'))).toBe(true);
     expect(demoStatus.files.find((file) => file.staged && file.unstaged)?.path).toBe(
-      'src/core/ipc.ts',
+      'src/features/graph/CommitGraph.tsx',
     );
   });
 

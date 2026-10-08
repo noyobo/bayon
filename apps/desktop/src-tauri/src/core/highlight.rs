@@ -384,7 +384,12 @@ fn scan(text: &str, lang: &str, start: Option<Hold>) -> Scan {
     }
 }
 
-fn pop_frame(stack: &mut Vec<Frame>, root_open: &mut bool, closed_at: &mut Option<usize>, at: usize) {
+fn pop_frame(
+    stack: &mut Vec<Frame>,
+    root_open: &mut bool,
+    closed_at: &mut Option<usize>,
+    at: usize,
+) {
     stack.pop();
     if *root_open && !holds(stack) {
         *closed_at = Some(at);
@@ -700,17 +705,37 @@ mod tests {
                 line("const PAIR_SIMILARITY = 0.6;", "typescript", "addition"),
             ],
         );
-        assert!(has_class(&out.lines[1], "hljs-comment"), "{:?}", out.lines[1]);
+        assert!(
+            has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
         let name = out.lines[2]
             .iter()
             .find(|run| run.class_name == "hljs-variable")
             .expect("link name");
         assert_eq!(&link[name.start..name.end], "MAX_LINE_DISTANCE");
-        assert!(has_class(&out.lines[2], "hljs-keyword"), "{:?}", out.lines[2]);
-        assert!(has_class(&out.lines[4], "hljs-keyword"), "{:?}", out.lines[4]);
-        assert!(!has_class(&out.lines[4], "hljs-comment"), "{:?}", out.lines[4]);
+        assert!(
+            has_class(&out.lines[2], "hljs-keyword"),
+            "{:?}",
+            out.lines[2]
+        );
+        assert!(
+            has_class(&out.lines[4], "hljs-keyword"),
+            "{:?}",
+            out.lines[4]
+        );
+        assert!(
+            !has_class(&out.lines[4], "hljs-comment"),
+            "{:?}",
+            out.lines[4]
+        );
         let slash = paint(92, vec![line("// note", "typescript", "context")]);
-        assert!(has_class(&slash.lines[0], "hljs-comment"), "{:?}", slash.lines[0]);
+        assert!(
+            has_class(&slash.lines[0], "hljs-comment"),
+            "{:?}",
+            slash.lines[0]
+        );
     }
 
     /// Minus and plus each keep a highlighter. A doc comment opened on the
@@ -726,15 +751,33 @@ mod tests {
                 line("const more = 2;", "typescript", "addition"),
             ],
         );
-        assert!(has_class(&out.lines[1], "hljs-keyword"), "{:?}", out.lines[1]);
-        assert!(!has_class(&out.lines[1], "hljs-comment"), "{:?}", out.lines[1]);
         assert!(
-            out.lines[2].iter().all(|run| run.class_name == "hljs-comment"),
+            has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            !has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            out.lines[2]
+                .iter()
+                .all(|run| run.class_name == "hljs-comment"),
             "{:?}",
             out.lines[2]
         );
-        assert!(has_class(&out.lines[3], "hljs-keyword"), "{:?}", out.lines[3]);
-        assert!(!has_class(&out.lines[3], "hljs-comment"), "{:?}", out.lines[3]);
+        assert!(
+            has_class(&out.lines[3], "hljs-keyword"),
+            "{:?}",
+            out.lines[3]
+        );
+        assert!(
+            !has_class(&out.lines[3], "hljs-comment"),
+            "{:?}",
+            out.lines[3]
+        );
     }
 
     /// A context line updates both highlighters, then `*/` ends both.
@@ -752,29 +795,46 @@ mod tests {
             ],
         );
         assert!(
-            out.lines[1].iter().all(|run| run.class_name == "hljs-comment"),
+            out.lines[1]
+                .iter()
+                .all(|run| run.class_name == "hljs-comment"),
             "{:?}",
             out.lines[1]
         );
         assert!(
-            out.lines[2].iter().all(|run| run.class_name == "hljs-comment"),
+            out.lines[2]
+                .iter()
+                .all(|run| run.class_name == "hljs-comment"),
             "{:?}",
             out.lines[2]
         );
-        assert!(has_class(&out.lines[4], "hljs-keyword"), "{:?}", out.lines[4]);
-        assert!(!has_class(&out.lines[4], "hljs-comment"), "{:?}", out.lines[4]);
-        assert!(has_class(&out.lines[5], "hljs-keyword"), "{:?}", out.lines[5]);
-        assert!(!has_class(&out.lines[5], "hljs-comment"), "{:?}", out.lines[5]);
+        assert!(
+            has_class(&out.lines[4], "hljs-keyword"),
+            "{:?}",
+            out.lines[4]
+        );
+        assert!(
+            !has_class(&out.lines[4], "hljs-comment"),
+            "{:?}",
+            out.lines[4]
+        );
+        assert!(
+            has_class(&out.lines[5], "hljs-keyword"),
+            "{:?}",
+            out.lines[5]
+        );
+        assert!(
+            !has_class(&out.lines[5], "hljs-comment"),
+            "{:?}",
+            out.lines[5]
+        );
     }
 
     /// The next hunk starts fresh. An unclosed comment above the fold stays there.
     #[test]
     fn a_fresh_hunk_does_not_keep_the_previous_comment() {
-        let mut code = line(
-            "function tokenDistance(a: readonly string[], b: readonly string[]): number {",
-            "typescript",
-            "deletion",
-        );
+        let text = "function tokenDistance(a: readonly string[], b: readonly string[]): number {";
+        let mut code = line(text, "typescript", "deletion");
         code.fresh = true;
         let out = paint(
             96,
@@ -788,9 +848,137 @@ mod tests {
                 code,
             ],
         );
-        assert!(has_class(&out.lines[1], "hljs-comment"), "{:?}", out.lines[1]);
-        assert!(has_class(&out.lines[2], "hljs-keyword"), "{:?}", out.lines[2]);
-        assert!(!has_class(&out.lines[2], "hljs-comment"), "{:?}", out.lines[2]);
+        assert!(
+            has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            has_class(&out.lines[2], "hljs-keyword"),
+            "{:?}",
+            out.lines[2]
+        );
+        assert!(
+            !has_class(&out.lines[2], "hljs-comment"),
+            "{:?}",
+            out.lines[2]
+        );
+        assert_eq!(
+            covered(&out.lines[2], "hljs-keyword", text),
+            Some("function")
+        );
+        assert_eq!(
+            covered(&out.lines[2], "hljs-title", text),
+            Some("tokenDistance")
+        );
+    }
+
+    /// Without `fresh`, the open comment keeps painting later lines. That is why a hunk sets it.
+    #[test]
+    fn an_unclosed_comment_paints_the_next_line_until_fresh() {
+        let code = "function wordsOf(text: string): Set<string> {";
+        let open = vec![
+            line("/**", "typescript", "context"),
+            line(
+                " * ponytail: past this many candidate pairs the gap zips by position.",
+                "typescript",
+                "context",
+            ),
+            line(code, "typescript", "addition"),
+        ];
+        let carried = paint(98, open);
+        assert!(
+            carried.lines[2]
+                .iter()
+                .all(|run| run.class_name == "hljs-comment"),
+            "{:?}",
+            carried.lines[2]
+        );
+
+        let mut restarted = line(code, "typescript", "addition");
+        restarted.fresh = true;
+        let out = paint(
+            99,
+            vec![
+                line("/**", "typescript", "context"),
+                line(
+                    " * ponytail: past this many candidate pairs the gap zips by position.",
+                    "typescript",
+                    "context",
+                ),
+                restarted,
+            ],
+        );
+        assert_eq!(
+            covered(&out.lines[2], "hljs-keyword", code),
+            Some("function")
+        );
+        assert_eq!(covered(&out.lines[2], "hljs-title", code), Some("wordsOf"));
+        assert!(
+            !has_class(&out.lines[2], "hljs-comment"),
+            "{:?}",
+            out.lines[2]
+        );
+    }
+
+    /// `fresh` clears both streams. The following line of the new hunk stays code.
+    #[test]
+    fn a_fresh_hunk_resets_both_streams() {
+        let added = "function wordsOf(text: string): Set<string> {";
+        let removed =
+            "function tokenDistance(a: readonly string[], b: readonly string[]): number {";
+        let mut first = line(added, "typescript", "addition");
+        first.fresh = true;
+        let out = paint(
+            100,
+            vec![
+                line("/**", "typescript", "context"),
+                line(
+                    " * ponytail: past this many candidate pairs the gap zips by position.",
+                    "typescript",
+                    "context",
+                ),
+                first,
+                line(removed, "typescript", "deletion"),
+            ],
+        );
+        assert_eq!(covered(&out.lines[2], "hljs-title", added), Some("wordsOf"));
+        assert!(
+            !has_class(&out.lines[2], "hljs-comment"),
+            "{:?}",
+            out.lines[2]
+        );
+        assert_eq!(
+            covered(&out.lines[3], "hljs-title", removed),
+            Some("tokenDistance")
+        );
+        assert!(
+            !has_class(&out.lines[3], "hljs-comment"),
+            "{:?}",
+            out.lines[3]
+        );
+    }
+
+    /// A new language is a new highlighter, same as a hunk boundary.
+    #[test]
+    fn a_language_change_drops_an_open_comment() {
+        let out = paint(
+            101,
+            vec![
+                line("/**", "typescript", "context"),
+                line("return 1", "python", "addition"),
+            ],
+        );
+        assert!(
+            has_class(&out.lines[1], "hljs-keyword"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            !has_class(&out.lines[1], "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
     }
 
     /// A line comment ends at the newline, on both `//` and `#`.
@@ -805,17 +993,25 @@ mod tests {
         );
         assert!(has_class(&ts.lines[0], "hljs-comment"), "{:?}", ts.lines[0]);
         assert!(has_class(&ts.lines[1], "hljs-keyword"), "{:?}", ts.lines[1]);
-        assert!(!has_class(&ts.lines[1], "hljs-comment"), "{:?}", ts.lines[1]);
+        assert!(
+            !has_class(&ts.lines[1], "hljs-comment"),
+            "{:?}",
+            ts.lines[1]
+        );
 
         let py = paint(
-            96,
+            97,
             vec![
                 line("# hidden", "python", "context"),
                 line("return 1", "python", "addition"),
             ],
         );
         assert!(has_class(&py.lines[1], "hljs-keyword"), "{:?}", py.lines[1]);
-        assert!(!has_class(&py.lines[1], "hljs-comment"), "{:?}", py.lines[1]);
+        assert!(
+            !has_class(&py.lines[1], "hljs-comment"),
+            "{:?}",
+            py.lines[1]
+        );
     }
 
     #[test]
@@ -1008,7 +1204,12 @@ mod tests {
         let out = paint(
             23,
             vec![
-                lined(&format!("/* {body}"), &format!("{body}*/"), "javascript", "context"),
+                lined(
+                    &format!("/* {body}"),
+                    &format!("{body}*/"),
+                    "javascript",
+                    "context",
+                ),
                 line("const x = 1;", "javascript", "context"),
             ],
         );
@@ -1056,6 +1257,15 @@ mod tests {
 
     fn has_class(lines: &[HighlightRun], class_name: &str) -> bool {
         lines.iter().any(|run| run.class_name == class_name)
+    }
+
+    fn covered<'a>(lines: &[HighlightRun], class_name: &str, text: &'a str) -> Option<&'a str> {
+        lines.iter().find_map(|run| {
+            (run.class_name == class_name).then(|| {
+                let end = run.end.min(text.len());
+                &text[run.start.min(end)..end]
+            })
+        })
     }
 
     #[test]

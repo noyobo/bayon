@@ -112,8 +112,8 @@ describe('split diff rows', () => {
     const splitRows = flattenSplitDiff(diff);
     const splitKeys = splitRows.map(diffRowKey);
 
-    expect(splitRows.filter((row) => row.kind === 'pair')).toHaveLength(2);
-    expect(splitKeys.filter((key) => key.startsWith('p:'))).toHaveLength(2);
+    expect(splitRows.filter((row) => row.kind === 'pair')).toHaveLength(3);
+    expect(splitKeys.filter((key) => key.startsWith('p:'))).toHaveLength(3);
     expect(splitKeys.some((key) => inlineKeys.includes(key) && key.startsWith('l:'))).toBe(false);
     expect(new Set(splitKeys).size).toBe(splitKeys.length);
   });

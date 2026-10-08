@@ -39,9 +39,18 @@ describe('submodule and binary diffs', () => {
     const diff = demoFileDiffFor('lynx-miniapp/pages/home/index.js');
     expect(submoduleCommitEnds(diff)).toEqual({ oldOid: null, newOid: null });
     expect(diff.hunks.length).toBeGreaterThan(0);
-    const view = render(<DiffViewer diff={diff} />);
+    const scroll = document.createElement('div');
+    Object.defineProperties(scroll, {
+      clientWidth: { configurable: true, value: 880 },
+      clientHeight: { configurable: true, value: 500 },
+    });
+    document.body.append(scroll);
+    const view = render(<DiffViewer diff={diff} scrollRef={{ current: scroll }} />, {
+      container: scroll,
+    });
     expect(view.container.textContent).toContain('@@');
     expect(view.queryByRole('button', { name: 'Open submodule' })).toBeNull();
+    scroll.remove();
   });
 
   it('offers Open file for a working-copy binary and not for history', () => {
