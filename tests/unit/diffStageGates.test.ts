@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
  *
  * Combination coverage lives in the workflow (mode axes), not an N×M matrix.
  * Pins: whole-file is paint not a stage lock; ignoreWhitespace may disable
- * stage and must say so; virtual layout needs scrollRef (MultiDiff/History).
+ * stage and must say so; text paint is the virtual list and needs scrollRef.
  */
 const read = (rel: string) =>
   readFileSync(new URL(`../../apps/desktop/src/features/diff/${rel}`, import.meta.url), 'utf8');
@@ -31,10 +31,13 @@ describe('DiffPanel stage gates', () => {
 });
 
 describe('DiffViewer wrap × scrollRef', () => {
-  it('keeps wrap on the virtual path when scrollRef is present', () => {
+  it('paints text only through the virtual list', () => {
     const viewer = read('DiffViewer.tsx');
-    expect(viewer).toContain('if (scrollRef)');
-    expect(viewer).not.toContain('if (!wrap && scrollRef)');
+    expect(viewer).toContain('if (!scrollRef) return null');
+    expect(viewer).toContain('<VirtualInlineDiff');
+    expect(viewer).toContain('<VirtualSplitDiff');
+    expect(viewer).not.toContain('WrappedInlineHunk');
+    expect(viewer).not.toContain('WrappedSplitHunk');
   });
 });
 

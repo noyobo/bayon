@@ -89,7 +89,7 @@ describe('Diff document (#122)', () => {
     expect(viewer).not.toContain('virtualDiffKey');
     expect(viewer).not.toContain('flattenInlineDiff');
     expect(viewer).toContain('<VirtualInlineDiff {...props} />');
-    expect(viewer).toContain('isChromeFlushTop');
+    expect(viewer).not.toContain('isChromeFlushTop');
     expect(virtual).toContain("key={virtualDiffKey('inline', diff)}");
     expect(virtual).toContain("key={virtualDiffKey('split', diff)}");
     expect(virtual).toContain('isChromeFlushTop');

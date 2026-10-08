@@ -341,21 +341,16 @@ describe('split diff rows', () => {
       new URL('../../apps/desktop/src/features/diff/VirtualDiff.tsx', import.meta.url),
       'utf8',
     );
-    const viewer = readFileSync(
-      new URL('../../apps/desktop/src/features/diff/DiffViewer.tsx', import.meta.url),
-      'utf8',
-    );
     const chrome = readFileSync(
       new URL('../../apps/desktop/src/features/diff/diffChrome.tsx', import.meta.url),
       'utf8',
     );
     expect(virtual).toContain('ChangeBarBlocks');
     expect(virtual).toContain('relative w-5 shrink-0');
+    expect(virtual).toContain('flex-row-reverse');
     expect(chrome).toContain('bg-diff-change-bar');
     expect(chrome).toContain('ChangeBarHunkButton');
     expect(chrome).toContain('text-diff-change-bar-check-on');
-    expect(viewer).toContain('ChangeBarCell');
-    expect(viewer).toContain('flex min-w-0 flex-1 flex-row-reverse');
     const tokens = readFileSync(
       new URL('../../packages/design-system/src/tokens/diff.css', import.meta.url),
       'utf8',

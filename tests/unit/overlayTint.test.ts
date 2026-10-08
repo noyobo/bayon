@@ -23,7 +23,6 @@ describe('overlayTint', () => {
     // Hunk hover or a staged hunk lifts the gutter plate to the hover tint via gutterBg,
     // not a border or a row wash.
     expect(virtual).toContain('hunkStage?.isStaged(hunkIndex)');
-    expect(viewer).toContain('!!hovered || staged');
     expect(virtual).not.toContain('gutterHoverEdges');
     expect(viewer).not.toContain('gutterHoverEdges');
     expect(virtual).not.toContain('overlayTint(row.hunkIndex === props.hoverHunk)');

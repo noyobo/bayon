@@ -71,7 +71,7 @@ The gaps + EOF bit a paint hands FlatDiff (`ExpandChrome`). One shape for single
 _Avoid_: passing newLineCount and gaps side by side
 
 **FlatDiff**:
-The ordered row list for one Diff paint — Hunk headers, Expand gaps, lines / pairs, and EOF. Lives in `flatDiff.ts`. DiffPanel builds it once per paint; virtual list, Diff Minimap / N/P, and find scroll take those rows. Fractions use row height so Expand and EOF count. Wrap mode does not use FlatDiff.
+The ordered row list for one Diff paint — Hunk headers, Expand gaps, lines / pairs, and EOF. Lives in `flatDiff.ts`. DiffPanel builds it once per paint; virtual list, Diff Minimap / N/P, and find scroll take those rows. Fractions use row height so Expand and EOF count. Wrap uses those same rows; the virtualizer measures the wrapped height.
 _Avoid_: logicalRows, separate minimap walk, re-flattening per consumer
 
 **Virtual paint**:

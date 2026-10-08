@@ -279,7 +279,7 @@ describe('expandRowHeight', () => {
     );
   });
 
-  it('both painters take row height from diffRow', () => {
+  it('virtual paint takes row height from diffRow', () => {
     const fs = require('fs');
     const path = require('path');
     const root = path.join(__dirname, '../../apps/desktop/src/features/diff');
@@ -288,13 +288,11 @@ describe('expandRowHeight', () => {
     const row = fs.readFileSync(path.join(root, 'diffRow.tsx'), 'utf8');
     expect(row).toContain('HEADER_H');
     expect(virtual).toContain('HEADER_H');
-    expect(viewer).toContain('HEADER_H');
     expect(virtual).toContain('placedRow');
-    expect(viewer).toContain('rowStyle');
+    expect(virtual).toContain('expandChromeClass(lastExpand)');
+    expect(viewer).not.toContain('HEADER_H');
+    expect(viewer).not.toContain('rowStyle');
     expect(viewer).not.toContain('minHeight: expandHeight');
-    expect(viewer).not.toContain('py-1');
-    expect(viewer).toContain('expandChromeClass(!!lastExpand)');
-    expect(viewer).toContain('expandChromeClass(gap.at === lastGapAt)');
   });
 });
 

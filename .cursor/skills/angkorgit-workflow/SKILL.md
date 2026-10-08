@@ -176,7 +176,7 @@ New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
 
 Side-lane Graph commit opens MultiDiff in the File dock. The current branch stays Inspector → single Diff. Both layouts drop the Inspector column while MultiDiff is open (Graph | File dock). The Graph row is the selection. Do not repeat a branch chip, hash, or summary in the dock, and do not add a second header that copies the current file — the stack section (`FileLabel`) is the file. Selected section is `bg-list-selected`.
 
-Toolbar matches Diff, tools only: side-by-side, word diff, wrap, one collapse toggle (icon swaps), `[` / `]` file step, close. Wrap shares `wrapLines`. Each stacked file passes its scroll parent as `scrollRef`; without it `DiffViewer` always takes the wrapped path, so the toggle cannot turn wrap off.
+Toolbar matches Diff, tools only: side-by-side, word diff, wrap, one collapse toggle (icon swaps), `[` / `]` file step, close. Wrap shares `wrapLines`. Each stacked file passes its scroll parent as `scrollRef`. Text diffs paint only through the virtual list, so a section without that parent has nothing to virtualize and the wrap toggle never reaches it.
 
 Sticky file title sits on an opaque `bg-surface` plate. `animate-locate` is translucent and will show the diff through the bar. Line stacks (file sections, hunk headers, expand bars): the first item has no top rule; later items are full-bleed `border-t` + `border-b`, no radius, no side borders.
 

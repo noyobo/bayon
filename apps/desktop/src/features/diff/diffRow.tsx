@@ -2,7 +2,7 @@ import { cn } from '@bayon/design-system';
 
 /**
  * One hunk row. Matches Tailwind `leading-5` (1.25rem at the 16px root).
- * Every painter — virtual, wrapped, inline, split — reads this. A second
+ * Inline and split virtual rows read this. A second
  * number here is what makes switching files jump.
  */
 export const LINE_H = 20;

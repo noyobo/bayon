@@ -553,7 +553,6 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
               rows={flatRows ?? undefined}
               onLineContextMenu={(e, info) => openLineMenu(e, info, lineIsStaged(info))}
               hunkStage={hunkStage}
-              hunkOfLine={hunkOfLine}
               flashChangeIndex={flashChangeIndex}
               onOpenBinary={
                 isWorkingCopy
