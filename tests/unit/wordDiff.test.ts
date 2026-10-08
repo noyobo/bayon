@@ -32,6 +32,26 @@ describe('wordDiff', () => {
     expect(n.map((s) => s.text).join('')).toBe(b);
   });
 
+  it('leaves a shared sliver unmarked', () => {
+    const old = 'const renderRow = (row: Row) => <GraphRow key={row.oid} row={row} />;';
+    const next = '/**';
+    const { old: o, new: n } = wordDiff(old, next);
+    expect(o.every((seg) => seg.kind === 'equal')).toBe(true);
+    expect(n.every((seg) => seg.kind === 'equal')).toBe(true);
+    expect(o.map((seg) => seg.text).join('')).toBe(old);
+    expect(n.map((seg) => seg.text).join('')).toBe(next);
+  });
+
+  it('still marks an insertion on a line that otherwise matches', () => {
+    const { new: n } = wordDiff('alpha', 'alpha beta gamma delta epsilon');
+    expect(
+      n
+        .filter((seg) => seg.kind === 'added')
+        .map((seg) => seg.text)
+        .join(''),
+    ).toContain('beta');
+  });
+
   it('marks both lines fully changed beyond the LCS cell cap', () => {
     const a = Array.from({ length: 1200 }, (_, i) => `col${i}`).join(', ');
     const b = Array.from({ length: 1200 }, (_, i) => `col${i + 1}`).join(', ');
