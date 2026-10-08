@@ -12,6 +12,8 @@ description: >-
 
 # Bayon frontend
 
+This skill is the Bayon tree. A file under `UPSTREAM_CHECKOUT` follows `angkorgit-workflow` → Upstream checkout. Do not apply the rules below there.
+
 UI work in **demo mode** (`bun run dev`) unless the bug is Tauri/libgit2-only.
 
 ## React 19.x

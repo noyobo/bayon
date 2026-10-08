@@ -13,6 +13,8 @@ Upstream is always `cheat2001/angkorgit` (`--repo cheat2001/angkorgit`). `noyobo
 
 On **this** fork (`noyobo/bayon`), tracker issues that should eventually sync or be filed upstream carry the **`upstream`** label (see `angkorgit-workflow`). Intentional fork-only work uses **`fork`**. This skill only files the **upstream** discussion.
 
+A patch in the checkout is not this skill. Follow `angkorgit-workflow` → Upstream checkout. The PR says `Follows #N`. Do not `Fixes` / `Closes` a discussion issue.
+
 The this-repo record (if any) still follows `no-upstream-links`: no foreign URLs in `noyobo/bayon` issues / PRs / comments.
 
 File a **discussion**, not a feature demand. We already did the homework.

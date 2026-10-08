@@ -5,6 +5,8 @@ description: >-
   Do not always create an issue — judge first (bayon-ship-gate). Use when
   working in the Bayon repo on features, bugs, PRs, tests, quality checks,
   or when docs/README/.cursorrules conflict with the actual toolchain.
+  Also the rules for editing the upstream checkout (UPSTREAM_CHECKOUT):
+  their CLAUDE.md, no source comments, pnpm.
 ---
 
 # Bayon workflow
@@ -20,9 +22,21 @@ Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exis
 | Repo docs | Bilingual: English `docs/*.md` + human `docs/*-zh.md` |
 | Commits | English subject: `<type>: <description> (#N)` when there is a ticket. Unpushed corrections omit `(#N)` and rewrite the local commit. |
 
-Upstream **cheat2001/angkorgit** is English only — `angkorgit-issue`.
+Upstream **cheat2001/angkorgit** is English only. Filing a discussion is `angkorgit-issue`. Editing that checkout is **Upstream checkout** below.
 
-`noyobo/angkorgit` is still the GitHub fork of `cheat2001/angkorgit`. This repo is the renamed product (`noyobo/bayon`). The fork checkout path is `UPSTREAM_CHECKOUT` in `.env.local`. Read / compare / PR there. Do **not** use this repo's `upstream-main` (`git show upstream-main:`, branch from it). See [docs/Upstream.md](../../../docs/Upstream.md).
+## Upstream checkout
+
+Path, the trailer ban, and `gh pr create --repo cheat2001/angkorgit` are [docs/Upstream.md](../../../docs/Upstream.md). Do not restate them, and do not recite this section back when you follow it.
+
+That tree is a different product. Do not apply this skill's bun commands, Biome, [AGENT.md](../../../AGENT.md) theme rules, or "English comments are fine". Their spec is `CLAUDE.md` in the checkout. Read the sections you are about to touch (§6, §6.5, the matching §8 gotcha, §9) before editing.
+
+- **No comments in source.** Not `//`, not `/**`, not explainers. Machine directives only (`eslint-disable`, `@ts-expect-error`, `/// <reference>`, Rust `#[allow]`). Name the intent. A fixture string such as `'// cache'` is data.
+- **Context goes in their docs, in the same change.** A new file gets a line in the `CLAUDE.md` layout tree, a sentence in the section that owns the behavior, and a phrase in the §9 testing map. A user-facing change also gets `CHANGELOG.md` `[Unreleased]`.
+- **Their toolchain.** `pnpm`, vitest (`pnpm exec vitest run`), `tsc --noEmit`. Not bun, not Biome.
+- **Pure logic** lives in `packages/core`. If the UI already imports the helper from a feature file, re-export it there. Every caller of the old behavior, including the minimap, uses the new function.
+- **Demo counts** (`additions` / `deletions`) are the real line totals after the fixture. The field is often already stale; do not add your delta to it.
+- **A discussion issue stays open.** PR body says `Follows #N`. Do not write `Fixes` or `Closes`. Fill `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Do not port a Bayon-only behavior** their `CLAUDE.md` already specifies the other way. `wordDiff` past `WORD_DIFF_MAX_CELLS` stays whole-line equal (G11) unless that gotcha is what you are changing.
 
 ## Docs
 
@@ -277,7 +291,7 @@ Style (matches the repo log; no need to check):
 - **No trailers in the commit message** — no `Co-authored-by:`, `Generated with`, or `🤖`. (Co-authored-by belongs only in a new issue's body, not commits.)
 - The pre-commit hook (husky → lint-staged → biome) auto-formats and re-stages, so the commit already holds the formatted bytes. `-F -` heredoc is fine.
 
-`UPSTREAM_CHECKOUT` commits: same trailer ban, enforced by upstream CI. See [docs/Upstream.md](../../../docs/Upstream.md).
+Commits in the upstream checkout follow **Upstream checkout** above. The trailer ban is [docs/Upstream.md](../../../docs/Upstream.md).
 
 ## Git remote (hard)
 

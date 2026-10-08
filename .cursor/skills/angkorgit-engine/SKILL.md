@@ -8,6 +8,8 @@ description: >-
 
 # Bayon git engine
 
+This skill is the Bayon tree. A file under `UPSTREAM_CHECKOUT` follows `angkorgit-workflow` → Upstream checkout. Do not apply the rules below there.
+
 Engine lives in `apps/desktop/src-tauri/src/core/`, one module per domain (`repo`, `branch`, `commit`, `diff`, `history`, `stage`, `remote`, `conflict`, `blame`, `worktree`, `misc`, …).
 
 ## Add a git operation (all of these)
