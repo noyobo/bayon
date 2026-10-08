@@ -239,27 +239,20 @@ export function buildFlatDiff(
   return view === 'split' ? flattenSplitDiff(diff, chrome) : flattenInlineDiff(diff, chrome);
 }
 
-type ChangeKind = 'addition' | 'deletion' | 'mixed';
+type ChangeKind = 'addition' | 'deletion' | 'mixed' | 'moved';
+
+/** Minimap paint. `moved` replaces add/delete; the line kind itself stays. */
+function paintKind(line: DiffLine): ChangeKind | null {
+  if (line.kind === 'context') return null;
+  if (line.moved) return 'moved';
+  return line.kind === 'addition' ? 'addition' : 'deletion';
+}
 
 function changeKindOfRow(row: FlatRow): ChangeKind | null {
-  if (row.kind === 'line') {
-    if (row.line.kind === 'addition') return 'addition';
-    if (row.line.kind === 'deletion') return 'deletion';
-    return null;
-  }
+  if (row.kind === 'line') return paintKind(row.line);
   if (row.kind === 'pair') {
-    const left =
-      row.left && row.left.kind !== 'context'
-        ? row.left.kind === 'deletion'
-          ? 'deletion'
-          : 'addition'
-        : null;
-    const right =
-      row.right && row.right.kind !== 'context'
-        ? row.right.kind === 'addition'
-          ? 'addition'
-          : 'deletion'
-        : null;
+    const left = row.left ? paintKind(row.left) : null;
+    const right = row.right ? paintKind(row.right) : null;
     if (!left && !right) return null;
     if (left && right && left !== right) return 'mixed';
     return left ?? right;

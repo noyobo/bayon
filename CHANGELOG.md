@@ -34,7 +34,7 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Word diff skips a dissimilar neighbor.** Between identical lines, a changed line pairs with a later line only when the tokens still match. An unrelated insertion stays on its own row, in inline and side-by-side. One replaced line still shares a row. A line too long to diff token-by-token takes the word wash on the whole line.
 
-- **Moved blocks read as moved.** An identical run of added and removed lines, long enough to be a block, uses the info wash instead of red and green. The lines stay additions and deletions, so stage and next-change still treat them as changes, and word marks stay off on that block. Inline and side-by-side share one line paint. A merge conflict that includes the ancestor paints those lines once, above the two sides.
+- **Moved blocks read as moved.** An identical run of added and removed lines, long enough to be a block, uses the info wash instead of red and green. The minimap paints that run in the same info color on both lanes. The lines stay additions and deletions, so stage and next-change still treat them as changes, and word marks stay off on that block. Inline and side-by-side share one line paint. A merge conflict that includes the ancestor paints those lines once, above the two sides.
 
 - **Diff view options are shared.** Word diff, ignore whitespace, wrap, and show whole file live in one View options menu on the diff, stacked commit diff, file history, and range diff. Show whole file stays on when you switch files and after a reload. A whitespace-only diff says so, and says that line and hunk stage are off.
 

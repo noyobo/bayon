@@ -167,6 +167,7 @@
 
   --color-diff-minimap-add: var(--diff-minimap-add);
   --color-diff-minimap-del: var(--diff-minimap-del);
+  --color-diff-minimap-move: var(--diff-minimap-move);
   --color-diff-add: hsl(var(--diff-add-bg));
   --color-diff-del: hsl(var(--diff-del-bg));
   --color-diff-line-add: hsl(var(--diff-add-bg) / var(--diff-line-a));

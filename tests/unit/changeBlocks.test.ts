@@ -108,6 +108,32 @@ describe('changeBlocks', () => {
       flatDiffExtent(diff, 'inline', null).totalPx,
     );
   });
+
+  it('classifies a moved run as moved, and a real edit stays add or mixed', () => {
+    const body = 'return count;';
+    const moved = file([
+      hunk([
+        ctx(1, 1, 'a'),
+        { kind: 'deletion', oldLineNo: 2, newLineNo: null, content: body, moved: true },
+        { ...add(2, body), moved: true },
+        ctx(3, 3, 'b'),
+        add(4, 'const extra = true;'),
+      ]),
+    ]);
+    for (const view of ['inline', 'split'] as const) {
+      expect(changeRegions(moved, view).map((region) => region.kind)).toEqual([
+        'moved',
+        'addition',
+      ]);
+    }
+    const replaced = changeRegions(
+      file([
+        hunk([{ kind: 'deletion', oldLineNo: 1, newLineNo: null, content: 'old' }, add(1, 'new')]),
+      ]),
+      'inline',
+    );
+    expect(replaced.map((region) => region.kind)).toEqual(['mixed']);
+  });
 });
 
 describe('DiffMinimap chrome', () => {
@@ -142,6 +168,7 @@ describe('DiffMinimap chrome', () => {
     expect(src).not.toContain('ring-1');
     expect(src).toContain('bg-diff-minimap-add');
     expect(src).toContain('bg-diff-minimap-del');
+    expect(src).toContain('bg-diff-minimap-move');
     expect(src).not.toContain('diff-minimap-mixed');
     expect(src).not.toContain("addition: 'bg-accent");
     expect(src).not.toContain("deletion: 'bg-accent");

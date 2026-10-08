@@ -30,12 +30,19 @@ export function scrollToFraction(
   });
 }
 
-type ChangeKind = 'addition' | 'deletion' | 'mixed';
+type ChangeKind = ChangeRegion['kind'];
 
-const MARKER_CLASS: Record<Exclude<ChangeKind, 'mixed'>, string> = {
+const MARKER_CLASS = {
   addition: 'bg-diff-minimap-add',
   deletion: 'bg-diff-minimap-del',
-};
+} as const;
+
+/** A move lights both lanes in the info color. Add and delete stay on their own lane. */
+function laneMarkClass(kind: ChangeKind, lane: 'addition' | 'deletion'): string | null {
+  if (kind === 'moved') return 'bg-diff-minimap-move';
+  if (kind === lane || kind === 'mixed') return MARKER_CLASS[lane];
+  return null;
+}
 
 function markBox(startPx: number, endPx: number, totalPx: number) {
   return {
@@ -61,10 +68,13 @@ function OverviewLane({
   pulseKey: number;
   reduceMotion: boolean;
 }) {
+  const activeMark = activeRegion ? laneMarkClass(activeRegion.kind, lane) : null;
   return (
     <div className="relative min-w-0 flex-1 overflow-hidden">
-      {markers.map(({ kind, startPx, endPx }) =>
-        kind === lane || kind === 'mixed' ? (
+      {markers.map(({ kind, startPx, endPx }) => {
+        const mark = laneMarkClass(kind, lane);
+        if (!mark) return null;
+        return (
           <span
             key={`${lane}:${startPx}:${endPx}`}
             aria-hidden
@@ -73,19 +83,19 @@ function OverviewLane({
             data-end={totalPx > 0 ? endPx / totalPx : 0}
             className={cn(
               'diff-minimap-mark pointer-events-none absolute inset-x-0 min-h-0.5',
-              MARKER_CLASS[lane],
+              mark,
             )}
             style={markBox(startPx, endPx, totalPx)}
           />
-        ) : null,
-      )}
-      {activeRegion && (activeRegion.kind === lane || activeRegion.kind === 'mixed') && (
+        );
+      })}
+      {activeRegion && activeMark && (
         <span
           key={`active:${lane}:${activeIndex}:${pulseKey}`}
           aria-hidden
           className={cn(
             'pointer-events-none absolute inset-x-0 z-[1] min-h-0.5 opacity-100 brightness-125',
-            MARKER_CLASS[lane],
+            activeMark,
             !reduceMotion && pulseKey > 0 && 'animate-minimap-tick',
           )}
           style={{
