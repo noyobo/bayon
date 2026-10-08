@@ -30,9 +30,11 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Working copy demo shows both hunk check states.** `CommitGraph.tsx` keeps the first hunk staged and the rest open, so one diff paints a checked change bar and an open one.
+
 - **Word diff follows anchored lines.** Identical added and removed lines in one hunk sit on the same row. An insertion between them is its own row, so word marks compare a line with its match instead of the next line down.
 
-- **Word diff skips a dissimilar neighbor.** Between identical lines, a changed line pairs with a later line only when the tokens still match. An unrelated insertion stays on its own row, in inline and side-by-side. One replaced line still shares a row. A line too long to diff token-by-token takes the word wash on the whole line.
+- **Word diff skips a dissimilar neighbor.** Between identical lines, a changed line pairs with a later line only when the words still match. Punctuation and repeated tokens do not count, so two statements that share `=` and `;` stay on their own rows. An unrelated insertion stays on its own row, in inline and side-by-side. One replaced line still shares a row. A line too long to diff token-by-token takes the word wash on the whole line.
 
 - **Word diff ignores a shared sliver.** Two paired lines that barely overlap keep the add or delete wash and get no word marks. A `/` shared by a statement and a comment is not an edit. An edit inside a similar line, and text inserted onto a line that otherwise matches, still get word marks. Inline and side-by-side use the same comparison.
 

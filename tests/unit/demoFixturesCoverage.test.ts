@@ -36,6 +36,7 @@ import {
   demoCreateBranch,
   demoDeleteBranch,
   demoDiscardFile,
+  demoFileDiff,
   demoFileDiffFor,
   demoFileText,
   demoHistory,
@@ -126,9 +127,14 @@ describe('demo fixture coverage', () => {
     }
 
     const path = 'src/features/graph/CommitGraph.tsx';
+    const staged = demoFileDiffFor(path, true);
+    const unstaged = demoFileDiffFor(path, false);
+    expect(staged.hunks).toHaveLength(1);
+    expect(staged.hunks[0]?.header).toBe(demoFileDiff.hunks[0]?.header);
+    expect(unstaged.hunks.length).toBe(demoFileDiff.hunks.length - 1);
     const text = demoFileText(path, true);
     const lines = splitFileLines(text ?? '');
-    const whole = expandWholeTextDiff(demoFileDiffFor(path, true), lines);
+    const whole = expandWholeTextDiff(demoFileDiff, lines);
     expect(whole.hunks).toHaveLength(1);
     expect(isDiffFullyExpanded(whole, lines.length)).toBe(true);
   });

@@ -1208,12 +1208,16 @@ export const DEMO_EDITORCONFIG_PATH = '.editorconfig';
 export const DEMO_INI_PATH = 'config/app.ini';
 export const DEMO_PROPERTIES_PATH = 'config/messages.properties';
 
+const DEMO_GRAPH_PATH = 'src/features/graph/CommitGraph.tsx';
+/** First hunk checked, the rest open, so the change bar shows both states. */
+const DEMO_GRAPH_STAGED_HUNKS = [0];
+
 const DEMO_STATUS_SEED: FileStatus[] = [
   {
-    path: 'src/features/graph/CommitGraph.tsx',
+    path: DEMO_GRAPH_PATH,
     origPath: null,
     staged: 'modified',
-    unstaged: null,
+    unstaged: 'modified',
   },
   {
     path: 'lynx-miniapp/pages/home/index.js',
@@ -1354,7 +1358,8 @@ const DEMO_STATUS_SEED: FileStatus[] = [
  */
 export interface DemoWorld {
   files: FileStatus[];
-  /** Canonical hunk indexes included in the commit, per file. Absent = whole file. */
+  /** Canonical hunk indexes included in the commit, per file. Absent = whole file.
+   *  CommitGraph starts with the first hunk staged. */
   stagedHunks: Map<string, Set<number>>;
   /** Hunk indexes staged on the three-hunk mixed fixture. */
   partialStaged: Set<number>;
@@ -1388,9 +1393,10 @@ function worldSeed(path: string): FileStatus[] {
 export function demoWorld(path: string): DemoWorld {
   let world = demoWorlds.get(path);
   if (!world) {
+    const files = worldSeed(path);
     world = {
-      files: worldSeed(path),
-      stagedHunks: new Map(),
+      files,
+      stagedHunks: seedGraphHunks(files),
       partialStaged: new Set(DEMO_PARTIAL_STAGED_START),
       gitignore: '',
       divergence: new Map(),
@@ -1440,8 +1446,18 @@ export function demoAppendGitignore(repo: string, pattern: string): void {
   }
 }
 
+function seedGraphHunks(files: FileStatus[]): Map<string, Set<number>> {
+  const map = new Map<string, Set<number>>();
+  const row = files.find((file) => file.path === DEMO_GRAPH_PATH);
+  if (row?.staged && row.unstaged) map.set(DEMO_GRAPH_PATH, new Set(DEMO_GRAPH_STAGED_HUNKS));
+  return map;
+}
+
 export function resetDemoHunkStages(repo: string = demoRepo.path): void {
-  demoWorld(repo).stagedHunks.clear();
+  const world = demoWorld(repo);
+  world.stagedHunks.clear();
+  const seeded = seedGraphHunks(world.files);
+  for (const [path, hunks] of seeded) world.stagedHunks.set(path, hunks);
 }
 
 export function demoStageFile(repo: string, file: string): void {
@@ -2271,8 +2287,8 @@ export const demoFileDiff: FileDiff = {
   isImage: false,
   oldImage: null,
   newImage: null,
-  additions: 28,
-  deletions: 13,
+  additions: 30,
+  deletions: 15,
   oldBytes: 4200,
   newBytes: 5100,
   hunks: [
@@ -2542,6 +2558,26 @@ export const demoFileDiff: FileDiff = {
         },
         { kind: 'addition', oldLineNo: null, newLineNo: 151, content: '/**' },
         { kind: 'context', oldLineNo: 142, newLineNo: 152, content: '}' },
+      ],
+    },
+    {
+      header: '@@ -160,4 +170,4 @@ function labelFor(row: Row) {',
+      oldStart: 160,
+      oldLines: 4,
+      newStart: 170,
+      newLines: 4,
+      lines: [
+        {
+          kind: 'context',
+          oldLineNo: 160,
+          newLineNo: 170,
+          content: 'function labelFor(row: Row) {',
+        },
+        { kind: 'deletion', oldLineNo: 161, newLineNo: null, content: 'const label = name;' },
+        { kind: 'deletion', oldLineNo: 162, newLineNo: null, content: 'const extra = true;' },
+        { kind: 'addition', oldLineNo: null, newLineNo: 171, content: 'let title = name;' },
+        { kind: 'addition', oldLineNo: null, newLineNo: 172, content: 'let flag = false;' },
+        { kind: 'context', oldLineNo: 163, newLineNo: 173, content: '}' },
       ],
     },
   ],

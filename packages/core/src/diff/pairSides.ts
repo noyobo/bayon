@@ -41,11 +41,13 @@ export function tokenizeLine(line: string): string[] {
 }
 
 /**
- * Token Dice distance. 0 is the same bag of tokens, 1 shares nothing.
+ * Unique-word Dice similarity. Punctuation and repeated tokens do not count.
  * A single replaced line still pairs (see `alignGap`), so this only decides
  * among several candidates.
  */
-const MAX_LINE_DISTANCE = 0.4;
+const PAIR_SIMILARITY = 0.6;
+
+const WORD = /[\p{L}\p{N}_]+/gu;
 
 /**
  * ponytail: past this many candidate pairs the gap zips by position.
@@ -59,24 +61,24 @@ function zipSides(m: number, n: number): AlignedPair[] {
   return out;
 }
 
-function tokenDistance(a: readonly string[], b: readonly string[]): number {
-  const total = a.length + b.length;
-  if (total === 0) return 0;
-  const counts = new Map<string, number>();
-  for (const token of a) counts.set(token, (counts.get(token) ?? 0) + 1);
+function wordsOf(text: string): Set<string> {
+  WORD.lastIndex = 0;
+  return new Set(text.match(WORD) ?? []);
+}
+
+function lineSimilarity(a: string, b: string): number {
+  const left = wordsOf(a);
+  const right = wordsOf(b);
+  if (left.size === 0 && right.size === 0) return a.trim() === b.trim() ? 1 : 0;
+  if (left.size === 0 || right.size === 0) return 0;
   let shared = 0;
-  for (const token of b) {
-    const n = counts.get(token) ?? 0;
-    if (n === 0) continue;
-    shared += 1;
-    counts.set(token, n - 1);
-  }
-  return 1 - (2 * shared) / total;
+  for (const word of left) if (right.has(word)) shared += 1;
+  return (2 * shared) / (left.size + right.size);
 }
 
 /**
  * Pair a run that had no identical line. One replacement stays one row.
- * Otherwise the first later line under {@link MAX_LINE_DISTANCE} wins, and
+ * Otherwise the first later line at {@link PAIR_SIMILARITY} or above wins, and
  * the lines skipped to reach it stay unpaired.
  *
  * ponytail: first hit, not the best hit. Two similar lines that swapped order
@@ -95,14 +97,12 @@ function alignGap(
     for (let i = 0; i < n; i++) out.push({ a: idxA[i] ?? null, b: idxB[i] ?? null });
     return out;
   }
-  const tokA = idxA.map((i) => tokenizeLine(linesA[i]));
-  const tokB = idxB.map((i) => tokenizeLine(linesB[i]));
   const out: AlignedPair[] = [];
   let j = 0;
   for (let i = 0; i < idxA.length; i++) {
     let match = -1;
     for (let k = j; k < idxB.length; k++) {
-      if (tokenDistance(tokA[i], tokB[k]) <= MAX_LINE_DISTANCE) {
+      if (lineSimilarity(linesA[idxA[i]], linesB[idxB[k]]) >= PAIR_SIMILARITY) {
         match = k;
         break;
       }
@@ -121,8 +121,8 @@ function alignGap(
 
 /**
  * Line up two sides of a conflict or a diff hunk. Identical lines anchor.
- * Between anchors, a line pairs with a later line only when the token distance
- * is small; a dissimilar line stays on its own row. One replaced line still
+ * Between anchors, a line pairs with a later line only when the words still
+ * match; a dissimilar line stays on its own row. One replaced line still
  * shares a row. Past the cell cap the whole pairing degrades to a plain zip.
  */
 export function pairSides(a: string[], b: string[]): AlignedPair[] {

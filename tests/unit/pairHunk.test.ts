@@ -75,6 +75,23 @@ describe('pairHunkLines', () => {
     ]);
   });
 
+  it('does not pair statements that share punctuation but not words', () => {
+    const pairs = pairHunkLines(
+      hunk([
+        del(1, 'const label = name;'),
+        del(2, 'const extra = true;'),
+        add(1, 'let title = name;'),
+        add(2, 'let flag = false;'),
+      ]),
+    );
+    expect(pairs.map((pair) => [pair.left?.content ?? null, pair.right?.content ?? null])).toEqual([
+      ['const label = name;', null],
+      ['const extra = true;', null],
+      [null, 'let title = name;'],
+      [null, 'let flag = false;'],
+    ]);
+  });
+
   it('keeps a single-line edit as one row', () => {
     const pairs = pairHunkLines(hunk([del(1, 'foo'), add(1, 'fooBar')]));
     expect(pairs).toHaveLength(1);
