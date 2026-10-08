@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DiffLine } from '@bayon/core';
+import { type DiffLine, pairHunkLines } from '@bayon/core';
+import { DEMO_PAIR_SIDES_PATH, demoFileDiffFor } from '@/core/demo';
+import {
+  diffHighlightLines,
+  highlightedLineHtml,
+  prepareCommentStates,
+  startsInComment,
+} from '@/features/diff/diffShared';
 import {
   displayLineContent,
   embeddedDiffLanguages,
@@ -39,18 +46,131 @@ describe('highlightLineState', () => {
       true,
     );
     expect(middle.endsInComment).toBe(true);
-    expect(wholeLineIsComment(middle.html)).toBe(true);
+    expect(middle.html).toContain('hljs-comment');
     expect(text(middle.html)).toBe(
       ' * Free Bet funding dimension. Stored and transmitted PascalCase.',
     );
 
     const close = highlightLineState(' */', 'typescript', true);
     expect(close.endsInComment).toBe(false);
-    expect(wholeLineIsComment(close.html)).toBe(true);
+    expect(close.html).toContain('hljs-comment');
 
     const code = highlightLineState('export enum EnumSponsorType {', 'typescript', false);
     expect(code.endsInComment).toBe(false);
     expect(code.html).toContain('hljs-keyword');
+  });
+
+  it('paints the pairSides diff documentation with syntax colors', () => {
+    const diff = demoFileDiffFor(DEMO_PAIR_SIDES_PATH);
+    prepareCommentStates(diff, 'typescript');
+    const paint = (content: string, other: string | null = null) => {
+      const line = diff.hunks
+        .flatMap((hunk) => hunk.lines)
+        .find((item) => item.content === content);
+      expect(line).toBeDefined();
+      return highlightedLineHtml({
+        text: line!.content,
+        other,
+        language: 'typescript',
+        side: line!.kind === 'deletion' ? 'old' : 'new',
+        inComment: startsInComment(line!),
+        useWordDiff: other != null,
+      });
+    };
+
+    const dice = paint(' * Token Dice distance. 0 is the same bag of tokens, 1 shares nothing.');
+    expect(dice).toContain('hljs-comment');
+    expect(text(dice)).toContain('0');
+
+    const gap = paint(
+      ' * A single replaced line still pairs (see `alignGap`), so this only decides',
+    );
+    expect(text(gap)).toContain('alignGap');
+    expect(gap).toContain('hljs-comment');
+
+    const link = paint(
+      ' * Otherwise the first later line under {@link MAX_LINE_DISTANCE} wins, and',
+      ' * Otherwise the first later line at {@link PAIR_SIMILARITY} or above wins, and',
+    );
+    expect(text(link)).toContain('MAX_LINE_DISTANCE');
+    expect(link).toContain('hljs-comment');
+
+    const code = paint('const MAX_LINE_DISTANCE = 0.4;');
+    expect(code).toContain('hljs-keyword');
+    expect(code).not.toContain('hljs-comment');
+  });
+
+  it('keeps function and const tokens on the collapsed pairSides hunk', () => {
+    const diff = demoFileDiffFor(DEMO_PAIR_SIDES_PATH);
+    prepareCommentStates(diff, 'typescript');
+    const desktop = diffHighlightLines(diff, 'typescript');
+    let cursor = 0;
+    const seen = new Set<string>();
+    for (const hunk of diff.hunks) {
+      expect(desktop[cursor]?.fresh).toBe(true);
+      if (hunk.lines.length > 1) expect(desktop[cursor + 1]?.fresh).toBeUndefined();
+      cursor += hunk.lines.length;
+      for (const pair of pairHunkLines(hunk)) {
+        for (const line of [pair.left, pair.right]) {
+          if (!line) continue;
+          const mark = line.content.includes('const WORD')
+            ? 'word'
+            : line.content.includes('function tokenDistance')
+              ? 'tokenDistance'
+              : line.content.includes('function wordsOf')
+                ? 'wordsOf'
+                : line.content.includes('function lineSimilarity')
+                  ? 'lineSimilarity'
+                  : line.content.includes('const total')
+                    ? 'total'
+                    : line.content.includes('return out')
+                      ? 'return'
+                      : '';
+          if (!mark) continue;
+          const html = highlightedLineHtml({
+            text: line.content,
+            other: (line === pair.left ? pair.right : pair.left)?.content,
+            language: 'typescript',
+            side: line.kind === 'deletion' ? 'old' : 'new',
+            inComment: startsInComment(line),
+            useWordDiff: true,
+          });
+          expect(startsInComment(line)).toBe(false);
+          expect(html).toContain('hljs-keyword');
+          expect(html).not.toContain('hljs-comment');
+          if (mark === 'word') expect(html).toContain('hljs-regexp');
+          seen.add(mark);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(
+      ['lineSimilarity', 'return', 'tokenDistance', 'total', 'word', 'wordsOf'].sort(),
+    );
+  });
+
+  it('keeps function and const colors when word diff splits the line', () => {
+    const html = highlightedLineHtml({
+      text: 'function tokenDistance(a: readonly string[], b: readonly string[]): number {',
+      other: 'function wordsOf(text: string): Set<string> {',
+      language: 'typescript',
+      side: 'old',
+      inComment: false,
+      useWordDiff: true,
+    });
+    expect(html).toContain('hljs-keyword">function');
+    expect(html).toContain('hljs-title function_">tokenDistance');
+    expect(html).toContain('bg-diff-word-del');
+
+    const decl = highlightedLineHtml({
+      text: '  const total = a.length + b.length;',
+      other: '  const left = wordsOf(a);',
+      language: 'typescript',
+      side: 'old',
+      inComment: false,
+      useWordDiff: true,
+    });
+    expect(decl).toContain('hljs-keyword">const');
+    expect(decl).toContain('total');
   });
 
   it('does not carry a /* that is glued to a word, such as JSX text like feature/*', () => {

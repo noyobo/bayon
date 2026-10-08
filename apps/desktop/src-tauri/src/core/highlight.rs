@@ -27,7 +27,8 @@ pub struct HighlightIn {
     pub text: String,
     pub language: Option<String>,
     pub kind: String,
-    /// This slice is not a continuation of the previous line. Horizontal windows set it.
+    /// This line is not a continuation of the previous one. A hunk boundary and a
+    /// horizontal window both set it, so a hidden gap cannot leave a comment open.
     #[serde(default)]
     pub fresh: bool,
     /// Bytes after `text` on the same line. Scanned for comment and string state, not parsed.
@@ -680,6 +681,141 @@ mod tests {
             .find(|run| run.class_name == "hljs-keyword")
             .expect("keyword run");
         assert_eq!(&"const name = 1;"[keyword.start..keyword.end], "const");
+    }
+
+    #[test]
+    fn a_jsdoc_body_stays_documentation_and_a_link_keeps_its_name() {
+        let link = " * Otherwise the first later line under {@link MAX_LINE_DISTANCE} wins, and";
+        let out = paint(
+            91,
+            vec![
+                line("/**", "typescript", "context"),
+                line(
+                    " * Token Dice distance. 0 is the same bag of tokens, 1 shares nothing.",
+                    "typescript",
+                    "context",
+                ),
+                line(link, "typescript", "context"),
+                line(" */", "typescript", "context"),
+                line("const PAIR_SIMILARITY = 0.6;", "typescript", "addition"),
+            ],
+        );
+        assert!(has_class(&out.lines[1], "hljs-comment"), "{:?}", out.lines[1]);
+        let name = out.lines[2]
+            .iter()
+            .find(|run| run.class_name == "hljs-variable")
+            .expect("link name");
+        assert_eq!(&link[name.start..name.end], "MAX_LINE_DISTANCE");
+        assert!(has_class(&out.lines[2], "hljs-keyword"), "{:?}", out.lines[2]);
+        assert!(has_class(&out.lines[4], "hljs-keyword"), "{:?}", out.lines[4]);
+        assert!(!has_class(&out.lines[4], "hljs-comment"), "{:?}", out.lines[4]);
+        let slash = paint(92, vec![line("// note", "typescript", "context")]);
+        assert!(has_class(&slash.lines[0], "hljs-comment"), "{:?}", slash.lines[0]);
+    }
+
+    /// Minus and plus each keep a highlighter. A doc comment opened on the
+    /// deletion side must not paint the addition as documentation.
+    #[test]
+    fn a_doc_comment_on_one_side_does_not_paint_the_other() {
+        let out = paint(
+            93,
+            vec![
+                line("/**", "typescript", "deletion"),
+                line("const added = 1;", "typescript", "addition"),
+                line(" * still the old comment", "typescript", "deletion"),
+                line("const more = 2;", "typescript", "addition"),
+            ],
+        );
+        assert!(has_class(&out.lines[1], "hljs-keyword"), "{:?}", out.lines[1]);
+        assert!(!has_class(&out.lines[1], "hljs-comment"), "{:?}", out.lines[1]);
+        assert!(
+            out.lines[2].iter().all(|run| run.class_name == "hljs-comment"),
+            "{:?}",
+            out.lines[2]
+        );
+        assert!(has_class(&out.lines[3], "hljs-keyword"), "{:?}", out.lines[3]);
+        assert!(!has_class(&out.lines[3], "hljs-comment"), "{:?}", out.lines[3]);
+    }
+
+    /// A context line updates both highlighters, then `*/` ends both.
+    #[test]
+    fn a_context_doc_comment_paints_both_sides_and_then_closes() {
+        let out = paint(
+            94,
+            vec![
+                line("/**", "typescript", "context"),
+                line(" * old words", "typescript", "deletion"),
+                line(" * new words", "typescript", "addition"),
+                line(" */", "typescript", "context"),
+                line("const oldName = 1;", "typescript", "deletion"),
+                line("const newName = 2;", "typescript", "addition"),
+            ],
+        );
+        assert!(
+            out.lines[1].iter().all(|run| run.class_name == "hljs-comment"),
+            "{:?}",
+            out.lines[1]
+        );
+        assert!(
+            out.lines[2].iter().all(|run| run.class_name == "hljs-comment"),
+            "{:?}",
+            out.lines[2]
+        );
+        assert!(has_class(&out.lines[4], "hljs-keyword"), "{:?}", out.lines[4]);
+        assert!(!has_class(&out.lines[4], "hljs-comment"), "{:?}", out.lines[4]);
+        assert!(has_class(&out.lines[5], "hljs-keyword"), "{:?}", out.lines[5]);
+        assert!(!has_class(&out.lines[5], "hljs-comment"), "{:?}", out.lines[5]);
+    }
+
+    /// The next hunk starts fresh. An unclosed comment above the fold stays there.
+    #[test]
+    fn a_fresh_hunk_does_not_keep_the_previous_comment() {
+        let mut code = line(
+            "function tokenDistance(a: readonly string[], b: readonly string[]): number {",
+            "typescript",
+            "deletion",
+        );
+        code.fresh = true;
+        let out = paint(
+            96,
+            vec![
+                line("/**", "typescript", "context"),
+                line(
+                    " * ponytail: past this many candidate pairs the gap zips by position.",
+                    "typescript",
+                    "context",
+                ),
+                code,
+            ],
+        );
+        assert!(has_class(&out.lines[1], "hljs-comment"), "{:?}", out.lines[1]);
+        assert!(has_class(&out.lines[2], "hljs-keyword"), "{:?}", out.lines[2]);
+        assert!(!has_class(&out.lines[2], "hljs-comment"), "{:?}", out.lines[2]);
+    }
+
+    /// A line comment ends at the newline, on both `//` and `#`.
+    #[test]
+    fn a_line_comment_ends_so_the_next_line_is_code() {
+        let ts = paint(
+            95,
+            vec![
+                line("// hidden", "typescript", "context"),
+                line("const shown = 1;", "typescript", "context"),
+            ],
+        );
+        assert!(has_class(&ts.lines[0], "hljs-comment"), "{:?}", ts.lines[0]);
+        assert!(has_class(&ts.lines[1], "hljs-keyword"), "{:?}", ts.lines[1]);
+        assert!(!has_class(&ts.lines[1], "hljs-comment"), "{:?}", ts.lines[1]);
+
+        let py = paint(
+            96,
+            vec![
+                line("# hidden", "python", "context"),
+                line("return 1", "python", "addition"),
+            ],
+        );
+        assert!(has_class(&py.lines[1], "hljs-keyword"), "{:?}", py.lines[1]);
+        assert!(!has_class(&py.lines[1], "hljs-comment"), "{:?}", py.lines[1]);
     }
 
     #[test]

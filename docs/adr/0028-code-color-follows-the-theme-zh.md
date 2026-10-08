@@ -4,7 +4,7 @@
 
 代码视图用主题变量上色。切换主题是 `applyTheme` 换文档 class（[0014](./0014-theme-registry-owns-palette-contract.md)）。Diff、Blame 和冲突解决器不重新分词。哪个库做分类见 [语法高亮](../research/syntax-highlight-zh.md)：桌面端用 syntect，吐出同一套 `hljs-*`；浏览器 demo 仍用 highlight.js。
 
-highlight.js 吐出 `hljs-*`。这些规则在 `tokens/syntax.css`，读 `--syntax-*`。注释读 `--faint-foreground`。Diff 的行底、词标记和 minimap 读 `--diff-add-bg` / `--diff-del-bg`。
+highlight.js 吐出 `hljs-*`。这些规则在 `tokens/syntax.css`，读 `--syntax-*`。注释读 `--syntax-comment`。Diff 先按整行分类，每个 hunk 重新开始，所以上一块末尾没闭合的注释不会把下一块涂成注释。词标记和横向窗口只盖住其中一段。Diff 的行底、词标记和 minimap 读 `--diff-add-bg` / `--diff-del-bg`。
 
 冲突的代码行用同一套底色。当前侧是 old，incoming 是 new。`highlightedLineHtml` 是唯一的那个函数。未解决行仍是 danger。Accept 和 Remove 仍是 info 和 success：它们是操作，不是代码。Blame 保留自己的行列表，调用 `highlightLine`。它不是 diff。终端仍把十六进制烤进 xterm，主题变了再重绘。代码视图不这样做。
 

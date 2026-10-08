@@ -117,6 +117,7 @@ describe('theme registry', () => {
         'muted-foreground',
         'syntax-keyword',
         'syntax-string',
+        'syntax-comment',
         'syntax-function',
         'shadow-island',
       ]) {

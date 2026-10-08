@@ -40,7 +40,7 @@ describe('file stepper order', () => {
   );
 
   it('demo working copy lists files in a different order than git returned', () => {
-    expect(engine).toHaveLength(26);
+    expect(engine).toHaveLength(27);
     expect(engine[0]).toBe('src/features/graph/CommitGraph.tsx');
     expect(listed[0]).toBe('assets/logo.png');
     expect(engine.indexOf(listed[0])).toBe(20);

@@ -18,6 +18,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Diff lines keep the grammar's tokens.** A hunk line is classified as a whole line, and each hunk starts a new highlighter. An unclosed comment at the end of the previous hunk does not paint the next one. Word diff and the horizontal window only paint a background or a slice on top of those tokens, so `function` and `const` stay keywords when the hunk is collapsed.
+
 - **Create pull request can push the branch.** When the current branch has no upstream, the note includes Push. The push goes to the selected target remote and leaves the title and description in place. Create stays disabled until the branch has an upstream.
 
 - **Dragging a selection past the right edge of a long line pans the diff.** The selection keeps growing with the pointer, and it is still there after the line scrolls off screen and back. Wrapped lines stay wrapped and do not pan. Split view still pans both sides together. Word diff uses the same window, so a short line does not stay pinned at the left after you scroll past it.
@@ -29,6 +31,8 @@ All notable changes to Bayon are documented here. The format follows
 - **Git operation undo/redo.** Toolbar Undo/Redo, ⌘Z / ⌘⇧Z, command-palette entries, and the in-memory undo stack are gone. Recover with commit context menus (reset/revert/checkout). Native Edit-menu undo for text fields is unchanged (#146).
 
 ### Changed
+
+- **Working copy demo includes the pairSides edit.** `packages/core/src/diff/pairSides.ts` shows that diff, including the comment lines that changed with the code.
 
 - **Working copy demo shows both hunk check states.** `CommitGraph.tsx` keeps the first hunk staged and the rest open, so one diff paints a checked change bar and an open one.
 

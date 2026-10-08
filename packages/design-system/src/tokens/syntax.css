@@ -1,6 +1,6 @@
 /*
  * highlight.js roles. Hue comes from the theme (--syntax-*).
- * Comment stays the chrome faint ink; it is not its own syntax slot.
+ * Comments use --syntax-comment, the same role as a syntax theme's comment color.
  */
 
 .hljs-keyword,
@@ -15,8 +15,9 @@
 .hljs-number {
   color: hsl(var(--syntax-number));
 }
-.hljs-comment {
-  color: hsl(var(--faint-foreground));
+.hljs-comment,
+.hljs-doctag {
+  color: hsl(var(--syntax-comment));
   font-style: italic;
 }
 .hljs-title,

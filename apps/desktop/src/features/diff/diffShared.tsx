@@ -19,6 +19,7 @@ import {
   isDesktop,
   MAX_HIGHLIGHT_LENGTH,
   runsFor,
+  runsFromHtml,
   supportsBlockComments,
 } from '@/shared/highlight';
 
@@ -146,14 +147,15 @@ export function diffHighlightLines(
   assignLineLanguages(diff, language, sides);
   const lines: DesktopHighlightLine[] = [];
   for (const hunk of diff.hunks) {
-    for (const line of hunk.lines) {
+    hunk.lines.forEach((line, index) => {
       lines.push({
         key: line,
         text: line.content,
         language: lineLanguage(line, language),
         kind: line.kind,
+        ...(index === 0 ? { fresh: true } : {}),
       });
-    }
+    });
   }
   return lines;
 }
@@ -212,8 +214,8 @@ export const wordMarkClass = {
 } as const;
 
 /**
- * Highlight one code line. When `useWordDiff` and `other` differ, changed spans take
- * `wordMarkClass`. `paint` is a viewport slice of `text` (Diff only).
+ * Highlight one code line. The grammar sees the whole line. A viewport slice is only
+ * which columns get painted, and a word diff is only a background on top of those tokens.
  * The desktop app paints from syntect runs and does not tokenize here.
  */
 export function highlightedLineHtml({
@@ -223,7 +225,6 @@ export function highlightedLineHtml({
   side,
   inComment,
   useWordDiff,
-  paint,
   paintRange,
   wordSpan,
   line,
@@ -255,10 +256,13 @@ export function highlightedLineHtml({
       runs,
     });
   }
-  const source = paint ?? text;
+  const shown = displayLineContent(text);
+  const start = paintRange ? Math.min(shown.length, Math.max(0, paintRange.start)) : 0;
+  const end = paintRange ? Math.min(shown.length, Math.max(start, paintRange.end)) : shown.length;
   const wholeMarkup =
     (language === 'xml' || language === 'astro') &&
-    (source.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(source));
+    (text.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(text));
+  let mark: { className: string; ranges: { start: number; end: number }[] } | undefined;
   if (
     useWordDiff &&
     !wholeMarkup &&
@@ -268,19 +272,11 @@ export function highlightedLineHtml({
     other.length <= MAX_HIGHLIGHT_LENGTH
   ) {
     const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
-    let segs = side === 'old' ? diff.old : diff.new;
-    const shown = displayLineContent(text);
-    // Slice by the window, not indexOf(paint). An empty paint (the window has
-    // moved past a short line) is falsy, and indexOf would keep the whole line
-    // pinned at the left edge.
-    if (paintRange && (paintRange.start > 0 || paintRange.end < shown.length)) {
-      const start = Math.min(shown.length, Math.max(0, paintRange.start));
-      const end = Math.min(shown.length, Math.max(start, paintRange.end));
-      segs = sliceSegments(segs, start, end - start);
-    }
-    return segmentsToHtml(segs, language, wordMarkClass[side], inComment);
+    const segs = side === 'old' ? diff.old : diff.new;
+    mark = { className: wordMarkClass[side], ranges: changedRanges(segs) };
   }
-  return highlightMarkupLine(source, language, inComment);
+  const syntax = runsFromHtml(highlightMarkupLine(text, language, inComment));
+  return htmlFromRuns(text, syntax, start, end, mark);
 }
 
 function changedRanges(segments: WordSegment[]): { start: number; end: number }[] {
@@ -338,42 +334,6 @@ function desktopLineHtml({
   }
   const cached = runs ?? (line ? runsFor(line) : undefined);
   return htmlFromRuns(text, cached, start, end, mark);
-}
-
-export function segmentsToHtml(
-  segments: WordSegment[],
-  language: string | null,
-  changedClass: string,
-  inComment: boolean,
-): string {
-  let state = inComment;
-  return segments
-    .map((seg) => {
-      const highlighted = highlightLineState(seg.text, language, state);
-      const html = highlightMarkupLine(seg.text, language, state);
-      state = highlighted.endsInComment;
-      if (seg.kind === 'equal') return html;
-      return `<span class="${changedClass}">${html}</span>`;
-    })
-    .join('');
-}
-
-function sliceSegments(segments: WordSegment[], start: number, count: number): WordSegment[] {
-  let pos = 0;
-  const end = start + count;
-  const out: WordSegment[] = [];
-  for (const seg of segments) {
-    const next = pos + seg.text.length;
-    if (next > start && pos < end) {
-      out.push({
-        text: seg.text.slice(Math.max(0, start - pos), Math.min(seg.text.length, end - pos)),
-        kind: seg.kind,
-      });
-    }
-    pos = next;
-    if (pos >= end) break;
-  }
-  return out;
 }
 
 export function moreCharactersHtml(hidden: number, shown = MAX_HIGHLIGHT_LENGTH): string {

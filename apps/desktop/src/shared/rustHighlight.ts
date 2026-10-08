@@ -63,6 +63,7 @@ export function useDesktopHighlight(
         ...(parts.tail ? { tail: parts.tail } : {}),
         language: line.language,
         kind: line.kind,
+        ...(line.fresh ? { fresh: true } : {}),
       };
     });
     void (async () => {

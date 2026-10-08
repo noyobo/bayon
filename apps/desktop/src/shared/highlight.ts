@@ -963,6 +963,8 @@ export interface DesktopHighlightLine {
   text: string;
   language: string | null;
   kind: string;
+  /** First line of a hunk. Do not keep the previous hunk's comment or string. */
+  fresh?: boolean;
 }
 
 export interface SliceRequest {
@@ -1163,6 +1165,64 @@ export function htmlFromRuns(
   return html;
 }
 
+/** Innermost highlight.js span per character, in `displayLineContent` coordinates. */
+export function runsFromHtml(html: string): HighlightRun[] {
+  const runs: HighlightRun[] = [];
+  const stack: string[] = [];
+  let index = 0;
+  let i = 0;
+  const pushText = (text: string) => {
+    if (text.length === 0) return;
+    const className = stack.at(-1);
+    const start = index;
+    index += text.length;
+    if (!className) return;
+    const prev = runs.at(-1);
+    if (prev && prev.className === className && prev.end === start) prev.end = index;
+    else runs.push({ start, end: index, className });
+  };
+  while (i < html.length) {
+    if (html[i] === '<') {
+      const close = html.indexOf('>', i);
+      if (close < 0) break;
+      const tag = html.slice(i + 1, close);
+      if (tag.startsWith('/')) stack.pop();
+      else if (!tag.endsWith('/')) {
+        const cls = /class="([^"]*)"/.exec(tag);
+        stack.push(cls?.[1] ?? '');
+      }
+      i = close + 1;
+      continue;
+    }
+    if (html[i] === '&') {
+      const semi = html.indexOf(';', i);
+      const entity = semi < 0 ? null : html.slice(i, semi + 1);
+      const decoded =
+        entity === '&lt;'
+          ? '<'
+          : entity === '&gt;'
+            ? '>'
+            : entity === '&quot;'
+              ? '"'
+              : entity === '&#x27;' || entity === '&#39;'
+                ? "'"
+                : entity === '&amp;'
+                  ? '&'
+                  : null;
+      if (decoded) {
+        pushText(decoded);
+        i = semi + 1;
+        continue;
+      }
+    }
+    let j = i + 1;
+    while (j < html.length && html[j] !== '<' && html[j] !== '&') j += 1;
+    pushText(html.slice(i, j));
+    i = j;
+  }
+  return runs;
+}
+
 const CACHE_MAX = 4000;
 
 const BLOCK_COMMENT_OPENERS: Record<string, string> = {
@@ -1260,11 +1320,9 @@ export function highlightLineState(
       const index = html.indexOf(escapedOpener);
       if (index >= 0) html = html.slice(0, index) + html.slice(index + escapedOpener.length);
     }
-    result = {
-      html,
-      endsInComment:
-        opener !== undefined && endsInBlockComment(out._top) && !openerGluedToCode(out.value),
-    };
+    const endsInComment =
+      opener !== undefined && endsInBlockComment(out._top) && !openerGluedToCode(out.value);
+    result = { html, endsInComment };
   } catch {
     result = { html: escapeHtml(code), endsInComment: false };
   }

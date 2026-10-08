@@ -1209,6 +1209,8 @@ export const DEMO_INI_PATH = 'config/app.ini';
 export const DEMO_PROPERTIES_PATH = 'config/messages.properties';
 
 const DEMO_GRAPH_PATH = 'src/features/graph/CommitGraph.tsx';
+/** Working-copy copy of the word-pairing edit, comments included. */
+export const DEMO_PAIR_SIDES_PATH = 'packages/core/src/diff/pairSides.ts';
 /** First hunk checked, the rest open, so the change bar shows both states. */
 const DEMO_GRAPH_STAGED_HUNKS = [0];
 
@@ -1348,6 +1350,12 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     origPath: 'packages/design-system/src/components/Tag.tsx',
     staged: null,
     unstaged: 'renamed',
+  },
+  {
+    path: DEMO_PAIR_SIDES_PATH,
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
   },
 ];
 
@@ -3151,8 +3159,138 @@ function projectWorkingCopyDiff(
   return { ...full, hunks, ...hunkLineCounts(hunks) };
 }
 
+/** The pairSides.ts edit: comment lines change next to the code they describe. */
+function demoPairSidesDiff(): FileDiff {
+  const hunks = [
+    packHunk(
+      41,
+      41,
+      [
+        [' ', '}'],
+        [' ', ''],
+        [' ', '/**'],
+        ['-', ' * Token Dice distance. 0 is the same bag of tokens, 1 shares nothing.'],
+        ['+', ' * Unique-word Dice similarity. Punctuation and repeated tokens do not count.'],
+        [' ', ' * A single replaced line still pairs (see `alignGap`), so this only decides'],
+        [' ', ' * among several candidates.'],
+        [' ', ' */'],
+        ['-', 'const MAX_LINE_DISTANCE = 0.4;'],
+        ['+', 'const PAIR_SIMILARITY = 0.6;'],
+        ['+', ''],
+        ['+', 'const WORD = /[\\p{L}\\p{N}_]+/gu;'],
+        [' ', ''],
+        [' ', '/**'],
+        [' ', ' * ponytail: past this many candidate pairs the gap zips by position.'],
+      ],
+      'export function tokenizeLine(line: string): string[] {',
+    ),
+    packHunk(
+      59,
+      61,
+      [
+        [' ', '  return out;'],
+        [' ', '}'],
+        [' ', ''],
+        ['-', 'function tokenDistance(a: readonly string[], b: readonly string[]): number {'],
+        ['-', '  const total = a.length + b.length;'],
+        ['-', '  if (total === 0) return 0;'],
+        ['-', '  const counts = new Map<string, number>();'],
+        ['-', '  for (const token of a) counts.set(token, (counts.get(token) ?? 0) + 1);'],
+        ['+', 'function wordsOf(text: string): Set<string> {'],
+        ['+', '  WORD.lastIndex = 0;'],
+        ['+', '  return new Set(text.match(WORD) ?? []);'],
+        ['+', '}'],
+        ['+', ''],
+        ['+', 'function lineSimilarity(a: string, b: string): number {'],
+        ['+', '  const left = wordsOf(a);'],
+        ['+', '  const right = wordsOf(b);'],
+        ['+', '  if (left.size === 0 && right.size === 0) return a.trim() === b.trim() ? 1 : 0;'],
+        ['+', '  if (left.size === 0 || right.size === 0) return 0;'],
+        [' ', '  let shared = 0;'],
+        ['-', '  for (const token of b) {'],
+        ['-', '    const n = counts.get(token) ?? 0;'],
+        ['-', '    if (n === 0) continue;'],
+        ['-', '    shared += 1;'],
+        ['-', '    counts.set(token, n - 1);'],
+        ['-', '  }'],
+        ['-', '  return 1 - (2 * shared) / total;'],
+        ['+', '  for (const word of left) if (right.has(word)) shared += 1;'],
+        ['+', '  return (2 * shared) / (left.size + right.size);'],
+        [' ', '}'],
+        [' ', ''],
+        [' ', '/**'],
+        [' ', ' * Pair a run that had no identical line. One replacement stays one row.'],
+        ['-', ' * Otherwise the first later line under {@link MAX_LINE_DISTANCE} wins, and'],
+        ['+', ' * Otherwise the first later line at {@link PAIR_SIMILARITY} or above wins, and'],
+        [' ', ' * the lines skipped to reach it stay unpaired.'],
+        [' ', ' *'],
+        [' ', ' * ponytail: first hit, not the best hit. Two similar lines that swapped order'],
+      ],
+      'function zipSides(m: number, n: number): AlignedPair[] {',
+    ),
+    packHunk(
+      95,
+      97,
+      [
+        [
+          ' ',
+          '    for (let i = 0; i < n; i++) out.push({ a: idxA[i] ?? null, b: idxB[i] ?? null });',
+        ],
+        [' ', '    return out;'],
+        [' ', '  }'],
+        ['-', '  const tokA = idxA.map((i) => tokenizeLine(linesA[i]));'],
+        ['-', '  const tokB = idxB.map((i) => tokenizeLine(linesB[i]));'],
+        [' ', '  const out: AlignedPair[] = [];'],
+        [' ', '  let j = 0;'],
+        [' ', '  for (let i = 0; i < idxA.length; i++) {'],
+        [' ', '    let match = -1;'],
+        [' ', '    for (let k = j; k < idxB.length; k++) {'],
+        ['-', '      if (tokenDistance(tokA[i], tokB[k]) <= MAX_LINE_DISTANCE) {'],
+        ['+', '      if (lineSimilarity(linesA[idxA[i]], linesB[idxB[k]]) >= PAIR_SIMILARITY) {'],
+        [' ', '        match = k;'],
+        [' ', '        break;'],
+        [' ', '      }'],
+      ],
+      'function alignGap(',
+    ),
+    packHunk(
+      121,
+      121,
+      [
+        [' ', ''],
+        [' ', '/**'],
+        [' ', ' * Line up two sides of a conflict or a diff hunk. Identical lines anchor.'],
+        ['-', ' * Between anchors, a line pairs with a later line only when the token distance'],
+        ['-', ' * is small; a dissimilar line stays on its own row. One replaced line still'],
+        ['+', ' * Between anchors, a line pairs with a later line only when the words still'],
+        ['+', ' * match; a dissimilar line stays on its own row. One replaced line still'],
+        [' ', ' * shares a row. Past the cell cap the whole pairing degrades to a plain zip.'],
+        [' ', ' */'],
+        [' ', 'export function pairSides(a: string[], b: string[]): AlignedPair[] {'],
+      ],
+      'function alignGap(',
+    ),
+  ];
+  const { additions, deletions } = hunkLineCounts(hunks);
+  return {
+    path: DEMO_PAIR_SIDES_PATH,
+    oldPath: null,
+    status: 'modified',
+    isBinary: false,
+    isImage: false,
+    oldImage: null,
+    newImage: null,
+    additions,
+    deletions,
+    oldBytes: 4200,
+    newBytes: 4300,
+    hunks,
+  };
+}
+
 /** The whole working-copy change for `path`, ignoring which side is staged. */
 function canonicalWorkingCopyDiff(path: string): FileDiff {
+  if (path === DEMO_PAIR_SIDES_PATH) return demoPairSidesDiff();
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_DIFF;
   if (path === DEMO_PAIR_PATH) return demoPairDiff();

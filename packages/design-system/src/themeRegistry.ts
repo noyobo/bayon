@@ -35,6 +35,7 @@ const dark = {
   'syntax-function': '210 90% 70%',
   'syntax-variable': '200 70% 70%',
   'syntax-type': '40 80% 65%',
+  'syntax-comment': '102 28% 55%',
   'shadow-soft': '0 8px 32px -12px rgb(0 0 0 / 0.55)',
   'shadow-island': '0 1px 0 rgb(255 255 255 / 0.04), 0 4px 16px -8px rgb(0 0 0 / 0.45)',
 } as const;
@@ -64,6 +65,7 @@ const light = {
   'syntax-function': '210 90% 40%',
   'syntax-variable': '200 80% 34%',
   'syntax-type': '40 90% 34%',
+  'syntax-comment': '122 55% 26%',
   'shadow-soft': '0 8px 32px -16px rgb(15 23 42 / 0.25)',
   'shadow-island': '0 1px 0 rgb(255 255 255 / 0.7), 0 4px 14px -6px rgb(15 23 42 / 0.12)',
 } as const;
@@ -143,6 +145,7 @@ export const THEME_DEFINITIONS = [
       'syntax-function': '60 41.7% 76.5%',
       'syntax-variable': '201 98% 80.4%',
       'syntax-type': '168 53.2% 54.7%',
+      'syntax-comment': '102 29% 47%',
     },
   },
   {
@@ -165,6 +168,7 @@ export const THEME_DEFINITIONS = [
       'syntax-function': '40 52.2% 31.2%',
       'syntax-variable': '233 100% 25.1%',
       'syntax-type': '194 60.2% 37.5%',
+      'syntax-comment': '120 100% 25%',
     },
   },
   {
@@ -282,6 +286,7 @@ export const THEME_DEFINITIONS = [
       'syntax-function': '168 38% 62%',
       'syntax-variable': '193 55% 55%',
       'syntax-type': '168 73% 81%',
+      'syntax-comment': '100 35% 62%',
     },
   },
   {
@@ -305,6 +310,7 @@ export const THEME_DEFINITIONS = [
       'syntax-function': '186 37% 39%',
       'syntax-variable': '198 94% 35%',
       'syntax-type': '185 45% 25%',
+      'syntax-comment': '120 90% 26%',
     },
   },
 ] as const;
