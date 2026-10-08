@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine } from '@bayon/core';
 import { pairHunkLines } from '@bayon/core';
+import { demoFileDiff } from '../../apps/desktop/src/core/demo';
 
 const del = (n: number, content: string): DiffLine => ({
   kind: 'deletion',
@@ -26,14 +27,34 @@ function hunk(lines: DiffLine[]): DiffHunk {
 }
 
 describe('pairHunkLines', () => {
-  it('zips deletions with additions in order', () => {
+  it('leaves unrelated replacements unpaired', () => {
     const pairs = pairHunkLines(
       hunk([del(1, 'alpha'), del(2, 'beta'), add(1, 'one'), add(2, 'two'), add(3, 'three')]),
     );
+    expect(pairs.map((pair) => [pair.left?.content ?? null, pair.right?.content ?? null])).toEqual([
+      ['alpha', null],
+      ['beta', null],
+      [null, 'one'],
+      [null, 'two'],
+      [null, 'three'],
+    ]);
+  });
+
+  it('pairs the shifted load lines in the demo diff', () => {
+    const hunk = demoFileDiff.hunks.find((item) =>
+      item.lines.some((line) => line.content.includes('logger.info')),
+    );
+    if (!hunk) throw new Error('demo diff is missing the load hunk');
+    const pairs = pairHunkLines(hunk).map((pair) => [
+      pair.left?.content ?? null,
+      pair.right?.content ?? null,
+    ]);
     expect(pairs).toEqual([
-      { left: del(1, 'alpha'), right: add(1, 'one') },
-      { left: del(2, 'beta'), right: add(2, 'two') },
-      { left: null, right: add(3, 'three') },
+      ['// cache', '// cache'],
+      ['function load(id) {', 'function load(userId) {'],
+      [null, '  logger.info(userId);'],
+      ['  return db.get(id);', '  return db.get(userId);'],
+      ['}', '}'],
     ]);
   });
 

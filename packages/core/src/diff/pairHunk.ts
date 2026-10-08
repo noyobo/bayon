@@ -7,8 +7,9 @@ export interface LinePair {
 }
 
 /**
- * Pair a hunk for split view and word diff. Identical lines anchor, and the
- * changed runs between them zip. Extra lines sit opposite an empty cell.
+ * Pair a hunk for split view and word diff. Identical lines anchor. Between
+ * them, a similar line shares a row and a dissimilar line sits opposite an
+ * empty cell. Inline and split both read these pairs.
  */
 export function pairHunkLines(hunk: DiffHunk): LinePair[] {
   const pairs: LinePair[] = [];

@@ -32,14 +32,29 @@ describe('pairSides', () => {
     ]);
   });
 
-  it('zips a changed run pairwise and pads the shorter side', () => {
+  it('pairs a similar line across an unrelated insertion', () => {
+    const ours = ['function load(id) {', '  return db.get(id);'];
+    const theirs = [
+      'function load(userId) {',
+      '  logger.info(userId);',
+      '  return db.get(userId);',
+    ];
+    expect(pairSides(ours, theirs)).toEqual([
+      { a: 0, b: 0 },
+      { a: null, b: 1 },
+      { a: 1, b: 2 },
+    ]);
+  });
+
+  it('leaves a dissimilar run unpaired', () => {
     const ours = ['head', 'x1', 'x2', 'x3', 'tail'];
     const theirs = ['head', 'y1', 'tail'];
     expect(pairSides(ours, theirs)).toEqual([
       { a: 0, b: 0 },
-      { a: 1, b: 1 },
+      { a: 1, b: null },
       { a: 2, b: null },
       { a: 3, b: null },
+      { a: null, b: 1 },
       { a: 4, b: 2 },
     ]);
   });

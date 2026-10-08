@@ -1,12 +1,8 @@
-import { lcsSteps } from './pairSides';
+import { lcsSteps, tokenizeLine } from './pairSides';
 
 export interface WordSegment {
   text: string;
   kind: 'equal' | 'added' | 'removed';
-}
-
-function tokenize(line: string): string[] {
-  return line.match(/\w+|\s+|[^\w\s]/g) ?? [];
 }
 
 export const WORD_DIFF_MAX_CELLS = 500_000;
@@ -18,15 +14,16 @@ export function wordDiff(
   old: WordSegment[];
   new: WordSegment[];
 } {
-  const a = tokenize(oldLine);
-  const b = tokenize(newLine);
+  const a = tokenizeLine(oldLine);
+  const b = tokenizeLine(newLine);
 
   const m = a.length;
   const n = b.length;
+  // Past the cap, skip the edit script and mark the whole line changed.
   if (m * n > WORD_DIFF_MAX_CELLS) {
     return {
-      old: [{ text: oldLine, kind: 'equal' }],
-      new: [{ text: newLine, kind: 'equal' }],
+      old: [{ text: oldLine, kind: 'removed' }],
+      new: [{ text: newLine, kind: 'added' }],
     };
   }
   const oldSegs: WordSegment[] = [];
