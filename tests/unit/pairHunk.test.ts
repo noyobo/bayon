@@ -37,6 +37,23 @@ describe('pairHunkLines', () => {
     ]);
   });
 
+  it('anchors identical lines so an insertion is not paired with them', () => {
+    const pairs = pairHunkLines(
+      hunk([
+        del(1, 'const count = items.length;'),
+        del(2, 'return count;'),
+        add(1, 'const count = items.length;'),
+        add(2, 'const extra = true;'),
+        add(3, 'return count;'),
+      ]),
+    );
+    expect(pairs.map((pair) => [pair.left?.content ?? null, pair.right?.content ?? null])).toEqual([
+      ['const count = items.length;', 'const count = items.length;'],
+      [null, 'const extra = true;'],
+      ['return count;', 'return count;'],
+    ]);
+  });
+
   it('keeps a single-line edit as one row', () => {
     const pairs = pairHunkLines(hunk([del(1, 'foo'), add(1, 'fooBar')]));
     expect(pairs).toHaveLength(1);

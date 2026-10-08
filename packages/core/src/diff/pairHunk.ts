@@ -1,22 +1,28 @@
 import type { DiffHunk, DiffLine } from '../git/types';
+import { pairSides } from './pairSides';
 
 export interface LinePair {
   left: DiffLine | null;
   right: DiffLine | null;
 }
 
-/** Zip deletions with additions in order. Extra lines sit opposite an empty cell. */
+/**
+ * Pair a hunk for split view and word diff. Identical lines anchor, and the
+ * changed runs between them zip. Extra lines sit opposite an empty cell.
+ */
 export function pairHunkLines(hunk: DiffHunk): LinePair[] {
   const pairs: LinePair[] = [];
   let removed: DiffLine[] = [];
   let added: DiffLine[] = [];
 
   const flush = () => {
-    const n = Math.max(removed.length, added.length);
-    for (let i = 0; i < n; i++) {
+    for (const step of pairSides(
+      removed.map((line) => line.content),
+      added.map((line) => line.content),
+    )) {
       pairs.push({
-        left: removed[i] ?? null,
-        right: added[i] ?? null,
+        left: step.a === null ? null : removed[step.a],
+        right: step.b === null ? null : added[step.b],
       });
     }
     removed = [];
