@@ -328,6 +328,12 @@ describe('split diff rows', () => {
     expect(lineBg('deletion')).toBe('bg-diff-line-del');
     expect(lineBg('addition')).toBe('bg-diff-line-add');
     expect(lineBg('context')).toBe('');
+    expect(lineBg('moved')).toBe('bg-diff-line-move');
+    expect(inlineGutterEdge('moved')).toContain('border-diff-move-ink');
+    expect(markerBefore('deletion', 'moved')).toContain('before:text-diff-move-ink');
+    expect(markerBefore('deletion', 'moved')).toContain("before:content-['−']");
+    expect(gutterBg('moved')).toContain('bg-diff-gutter-changed');
+    expect(splitGutterEdge('old', 'moved')).toContain('border-diff-move-ink');
   });
 
   it('paints the 20px split gap with the accent on the taller side', () => {

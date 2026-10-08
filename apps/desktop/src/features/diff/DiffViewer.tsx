@@ -1,4 +1,4 @@
-import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
+import { type DiffHunk, type DiffLine, type FileDiff, markMovedLines } from '@bayon/core';
 import { Button, cn, overlayTint, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -27,6 +27,7 @@ import {
   gutterBg,
   inlineGutterEdge,
   lineBg,
+  linePaint,
   MARKER_PAD,
   markerBefore,
   pairHunkLines,
@@ -214,7 +215,7 @@ function WrappedInlineHunk({
             key={i}
             className={cn(
               'relative flex group',
-              lineBg(line.kind),
+              lineBg(linePaint(line)),
               overlayTint(!!flashLines?.has(line)),
             )}
             style={{ minHeight: LINE_H, ...searchTint(line, search) }}
@@ -228,21 +229,27 @@ function WrappedInlineHunk({
               onHoverHunk={onHoverHunk}
               tabIndex={bar.check ? 0 : -1}
             />
-            <div className={cn('relative flex bg-diff-gutter-bg', inlineGutterEdge(line.kind))}>
+            <div
+              className={cn('relative flex bg-diff-gutter-bg', inlineGutterEdge(linePaint(line)))}
+            >
               <DiffGutter
                 text={gutter(line.oldLineNo)}
                 className={cn(
-                  gutterBg(line.kind, !!hovered || staged),
-                  inlineGutterEdge(line.kind),
+                  gutterBg(linePaint(line), !!hovered || staged),
+                  inlineGutterEdge(linePaint(line)),
                 )}
               />
               <DiffGutter
                 text={gutter(line.newLineNo)}
-                className={gutterBg(line.kind, !!hovered || staged)}
+                className={gutterBg(linePaint(line), !!hovered || staged)}
               />
             </div>
             <div
-              className={cn('relative min-w-0 flex-1 pr-1', MARKER_PAD, markerBefore(line.kind))}
+              className={cn(
+                'relative min-w-0 flex-1 pr-1',
+                MARKER_PAD,
+                markerBefore(line.kind, linePaint(line)),
+              )}
             >
               <CodeLine
                 line={line}
@@ -313,9 +320,7 @@ function WrappedSplitHunk({
             <div
               className={cn(
                 'relative flex min-w-0 flex-1 flex-row-reverse group',
-                pair.left
-                  ? lineBg(pair.left.kind === 'context' ? 'context' : 'deletion')
-                  : 'bg-diff-blank',
+                pair.left ? lineBg(linePaint(pair.left)) : 'bg-diff-blank',
                 overlayTint(
                   !!(pair.left && flashLines?.has(pair.left) && pair.left.kind === 'deletion'),
                 ),
@@ -326,18 +331,13 @@ function WrappedSplitHunk({
               <div
                 className={cn(
                   'relative h-full bg-diff-gutter-bg',
-                  splitGutterEdge('old', pair.left?.kind === 'deletion'),
+                  splitGutterEdge('old', pair.left ? linePaint(pair.left) : false),
                 )}
               >
                 <DiffGutter
                   text={pair.left ? gutter(pair.left.oldLineNo) : ''}
                   className={
-                    pair.left
-                      ? gutterBg(
-                          pair.left.kind === 'context' ? 'context' : 'deletion',
-                          !!hovered || staged,
-                        )
-                      : undefined
+                    pair.left ? gutterBg(linePaint(pair.left), !!hovered || staged) : undefined
                   }
                 />
               </div>
@@ -369,9 +369,7 @@ function WrappedSplitHunk({
             <div
               className={cn(
                 'relative flex min-w-0 flex-1 group',
-                pair.right
-                  ? lineBg(pair.right.kind === 'context' ? 'context' : 'addition')
-                  : 'bg-diff-blank',
+                pair.right ? lineBg(linePaint(pair.right)) : 'bg-diff-blank',
                 overlayTint(
                   !!(pair.right && flashLines?.has(pair.right) && pair.right.kind === 'addition'),
                 ),
@@ -382,18 +380,13 @@ function WrappedSplitHunk({
               <div
                 className={cn(
                   'relative h-full bg-diff-gutter-bg',
-                  splitGutterEdge('new', pair.right?.kind === 'addition'),
+                  splitGutterEdge('new', pair.right ? linePaint(pair.right) : false),
                 )}
               >
                 <DiffGutter
                   text={pair.right ? gutter(pair.right.newLineNo) : ''}
                   className={
-                    pair.right
-                      ? gutterBg(
-                          pair.right.kind === 'context' ? 'context' : 'addition',
-                          !!hovered || staged,
-                        )
-                      : undefined
+                    pair.right ? gutterBg(linePaint(pair.right), !!hovered || staged) : undefined
                   }
                 />
               </div>
@@ -451,6 +444,7 @@ export function DiffViewer({
   /** Full-file lines so a hunk inside script or style keeps the opener's language. */
   embedSides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null;
 }) {
+  markMovedLines(diff);
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);

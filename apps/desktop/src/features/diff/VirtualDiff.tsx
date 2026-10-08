@@ -25,6 +25,7 @@ import {
   gutterBg,
   inlineGutterEdge,
   lineBg,
+  linePaint,
   MARKER_PAD,
   markerBefore,
   type SearchRanges,
@@ -226,8 +227,10 @@ function rowShell(
   if (isExpandChrome(row)) return cn(expandChromeClass(lastExpand), tint);
   if (row.kind === 'header') return CHROME_BG;
   if (row.kind === 'eof') return eofRule(flushBottom);
-  if (row.kind === 'line')
-    return cn(gutter ? gutterBg(row.line.kind, gutterHovered) : lineBg(row.line.kind), tint);
+  if (row.kind === 'line') {
+    const paint = linePaint(row.line);
+    return cn(gutter ? gutterBg(paint, gutterHovered) : lineBg(paint), tint);
+  }
   return tint;
 }
 
@@ -345,7 +348,7 @@ export function VirtualInlineDiffView({
               key={item.key}
               className={cn(
                 'absolute left-0 flex w-full',
-                inlineGutterEdge(row.kind === 'line' ? row.line.kind : 'context'),
+                inlineGutterEdge(row.kind === 'line' ? linePaint(row.line) : 'context'),
                 rowShell(
                   row,
                   flashLines,
@@ -363,13 +366,13 @@ export function VirtualInlineDiffView({
                   <DiffGutter
                     text={row.line.oldLineNo?.toString() ?? ''}
                     className={cn(
-                      gutterBg(row.line.kind, gutterActive(row.hunkIndex)),
-                      inlineGutterEdge(row.line.kind),
+                      gutterBg(linePaint(row.line), gutterActive(row.hunkIndex)),
+                      inlineGutterEdge(linePaint(row.line)),
                     )}
                   />
                   <DiffGutter
                     text={row.line.newLineNo?.toString() ?? ''}
-                    className={gutterBg(row.line.kind, gutterActive(row.hunkIndex))}
+                    className={gutterBg(linePaint(row.line), gutterActive(row.hunkIndex))}
                   />
                 </div>
               )}
@@ -433,7 +436,11 @@ export function VirtualInlineDiffView({
                 data-diff-row={item.index}
                 data-char-start={wrap ? undefined : win.start}
                 data-char-end={wrap ? undefined : win.end}
-                className={cn('absolute left-0', MARKER_PAD, markerBefore(row.line.kind))}
+                className={cn(
+                  'absolute left-0',
+                  MARKER_PAD,
+                  markerBefore(row.line.kind, linePaint(row.line)),
+                )}
                 style={{
                   ...placedRow(item.start, item.size),
                   ...ROW_W,
@@ -533,17 +540,16 @@ function SplitHalf({
     gutter = false,
   ): string => {
     const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
+    const paint = linePaint(line);
     const flashed = !!line && !!flashLines?.has(line);
-    const changed = !!line && line.kind === (side === 'old' ? 'deletion' : 'addition');
-    const tint = overlayTint(!!(flashed && changed));
+    const tint = overlayTint(!!(flashed && paint !== 'context'));
     if (isExpandChrome(row)) return cn(expandChromeClass(lastExpand), tint);
     if (row.kind === 'header') return CHROME_BG;
     if (row.kind === 'eof') return eofRule(flushBottom);
     if (row.kind !== 'pair') return tint;
     if (!line) return 'bg-diff-blank';
-    const kind = line.kind === 'context' ? 'context' : side === 'old' ? 'deletion' : 'addition';
-    const hovered = gutter && kind !== 'context' && gutterActive(row.hunkIndex);
-    return cn(gutter ? gutterBg(kind, hovered) : lineBg(kind), tint);
+    const hovered = gutter && paint !== 'context' && gutterActive(row.hunkIndex);
+    return cn(gutter ? gutterBg(paint, hovered) : lineBg(paint), tint);
   };
   const ruled = (row: FlatRow, index: number, gutter = false) =>
     bgOf(
@@ -566,13 +572,13 @@ function SplitHalf({
           const row = rows[item.index];
           if (!row) return null;
           const line = row.kind === 'pair' ? (side === 'old' ? row.left : row.right) : null;
-          const changed = !!line && line.kind === (side === 'old' ? 'deletion' : 'addition');
+          const paint = linePaint(line);
           return (
             <div
               key={item.key}
               className={cn(
                 'absolute left-0 w-full',
-                splitGutterEdge(side, changed),
+                splitGutterEdge(side, line ? paint : false),
                 ruled(row, item.index, true),
               )}
               style={placedRow(item.start, item.size)}
@@ -580,10 +586,7 @@ function SplitHalf({
               {line && (
                 <DiffGutter
                   text={(side === 'old' ? line.oldLineNo : line.newLineNo)?.toString() ?? ''}
-                  className={gutterBg(
-                    line.kind === 'context' ? 'context' : side === 'old' ? 'deletion' : 'addition',
-                    changed && gutterActive(row.hunkIndex),
-                  )}
+                  className={gutterBg(paint, paint !== 'context' && gutterActive(row.hunkIndex))}
                 />
               )}
             </div>

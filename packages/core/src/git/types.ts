@@ -133,6 +133,8 @@ export interface DiffLine {
   oldLineNo: number | null;
   newLineNo: number | null;
   content: string;
+  /** Paint only. Set by `markMovedLines`. Kind stays addition or deletion. */
+  moved?: boolean;
 }
 
 export interface DiffHunk {

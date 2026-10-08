@@ -148,6 +148,15 @@ describe('demo conflict fixtures', () => {
       expect(conflicts.some((b) => b.current.length > 0 && b.incoming.length > 0)).toBe(true);
     }
   });
+
+  it('carries a diff3 base so the ancestor is visible above the two sides', () => {
+    const blocks = parseConflicts(demoConflictFile('src/features/graph/laneColors.ts'));
+    const withBase = blocks.filter(
+      (b): b is ConflictBlock => b.kind === 'conflict' && !!b.base && b.base.length > 0,
+    );
+    expect(withBase.length).toBeGreaterThan(0);
+    expect(withBase[0]?.base?.[0]).toContain('palette[lane.index');
+  });
 });
 
 describe('conflict view wiring', () => {
@@ -164,6 +173,8 @@ describe('conflict view wiring', () => {
     expect(src).toContain('highlightedLineHtml(');
     expect(src).toContain("side: side === 'current' ? 'old' : 'new'");
     expect(src).toContain('lineBg(');
+    expect(src).toContain('block.base');
+    expect(src).toContain('>Base</div>');
     expect(src).toContain('border-l-diff-del-ink');
     expect(src).toContain('border-l-diff-add-ink');
     expect(src).not.toContain('segmentsToHtml(');

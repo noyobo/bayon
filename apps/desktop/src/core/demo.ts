@@ -2271,8 +2271,8 @@ export const demoFileDiff: FileDiff = {
   isImage: false,
   oldImage: null,
   newImage: null,
-  additions: 16,
-  deletions: 8,
+  additions: 18,
+  deletions: 10,
   oldBytes: 4200,
   newBytes: 5100,
   hunks: [
@@ -2442,6 +2442,36 @@ export const demoFileDiff: FileDiff = {
           content: "  useShortcut('End', () => select(rows.length - 1));",
         },
         { kind: 'context', oldLineNo: 44, newLineNo: 53, content: '}' },
+      ],
+    },
+    {
+      header: '@@ -70,4 +80,4 @@ function laneColor(index: number) {',
+      oldStart: 70,
+      oldLines: 4,
+      newStart: 80,
+      newLines: 4,
+      lines: [
+        {
+          kind: 'context',
+          oldLineNo: 70,
+          newLineNo: 80,
+          content: 'function laneColor(index: number) {',
+        },
+        {
+          kind: 'deletion',
+          oldLineNo: 71,
+          newLineNo: null,
+          content: '  return LANES[index % LANES.length];',
+        },
+        { kind: 'deletion', oldLineNo: 72, newLineNo: null, content: '}' },
+        { kind: 'context', oldLineNo: 73, newLineNo: 81, content: '' },
+        {
+          kind: 'addition',
+          oldLineNo: null,
+          newLineNo: 82,
+          content: '  return LANES[index % LANES.length];',
+        },
+        { kind: 'addition', oldLineNo: null, newLineNo: 83, content: '}' },
       ],
     },
   ],
@@ -3540,6 +3570,8 @@ const FALLBACK = '#888888';
 export function laneColor(lane: Lane, palette: string[]): string {
 <<<<<<< HEAD
   if (palette.length === 0) return FALLBACK;
+  return palette[lane.index % palette.length];
+||||||| parent
   return palette[lane.index % palette.length];
 =======
   const index = lane.index % Math.max(palette.length, 1);

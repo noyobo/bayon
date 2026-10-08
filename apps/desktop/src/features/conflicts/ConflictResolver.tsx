@@ -1363,6 +1363,27 @@ export function ConflictResolver({
                 </span>
               )}
             </div>
+            {block.base && block.base.length > 0 && (
+              <div className="border-t border-border-subtle px-3 py-1">
+                <div className="text-[10px] font-semibold uppercase text-muted">Base</div>
+                {block.base.map((text, i) => (
+                  <div key={i} className="flex min-w-0 items-start gap-2">
+                    <span className="mt-1 w-4 shrink-0" />
+                    <LineNo n={i + 1} />
+                    <CodeText
+                      html={highlightedLineHtml({
+                        text,
+                        language,
+                        side: 'old',
+                        inComment: false,
+                        useWordDiff: false,
+                      })}
+                      epoch={colorEpoch}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
             {(aiReady || aiBusy) && (
               <Hint label="Explain this conflict with AI">
                 <Button

@@ -10,6 +10,7 @@
  *   └──────┴────────────────┴────────────────────────────────────────────┘
  *      │            │                    │
  *      │            │                    ├─ --diff-line-*  (line wash; hue in themes)
+ *      │            │                    ├─ --diff-line-move (moved block; info wash)
  *      │            │                    ├─ --diff-word-*  (intra-line highlight)
  *      │            │                    └─ --diff-*-ink   (+/− marker + gutter edge)
  *      │            ├─ --diff-gutter-bg / -text / -border
