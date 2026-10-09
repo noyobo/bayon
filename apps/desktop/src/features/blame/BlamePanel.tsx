@@ -25,6 +25,8 @@ import { ipc } from '@/core/ipc';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
 import { lineWindow, MORE_CHARACTERS_PAD, stableCharWindow } from '@/features/diff/diffMeasure';
 import { moreCharactersHtml } from '@/features/diff/diffShared';
+import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
+import { useViewScrollPosition } from '@/features/file-view/useViewScrollPosition';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
@@ -41,7 +43,6 @@ import {
 } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { useDesktopHighlight } from '@/shared/rustHighlight';
-import { useViewScrollPosition } from '@/shared/viewReadingSession';
 
 const ROW_HEIGHT = 22;
 
@@ -91,9 +92,17 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
 
   const file = target?.path;
   const targetRev = target?.oid ?? null;
-  const readingKey = JSON.stringify([path, 'blame', file, targetRev]);
-  useViewScrollPosition(`${readingKey}:code`, codeScrollRef, !!blame);
-  useViewScrollPosition(`${readingKey}:meta`, metaScrollRef, !!blame);
+  const readingTarget = { path: file ?? '', oid: targetRev ?? undefined };
+  useViewScrollPosition(
+    fileViewSessionKey(path, 'blame', readingTarget, 'code'),
+    codeScrollRef,
+    !!blame,
+  );
+  useViewScrollPosition(
+    fileViewSessionKey(path, 'blame', readingTarget, 'meta'),
+    metaScrollRef,
+    !!blame,
+  );
   useEffect(() => {
     if (!path || !file || empty) {
       setBlame(null);

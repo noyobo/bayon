@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
+import { createViewSession } from './viewSession';
 
-const scrollPositions = new Map<string, { top: number; left: number }>();
+const scrollPositions = createViewSession<{ top: number; left: number }>();
 
 /** Session-only reading state, scoped to a repository, view, file and revision. */
 export function useViewScrollPosition(
@@ -17,9 +18,7 @@ export function useViewScrollPosition(
       root.scrollLeft = saved.left;
     }
     const remember = () => {
-      scrollPositions.delete(key);
       scrollPositions.set(key, { top: root.scrollTop, left: root.scrollLeft });
-      if (scrollPositions.size > 100) scrollPositions.delete(scrollPositions.keys().next().value!);
     };
     root.addEventListener('scroll', remember, { passive: true });
     return () => root.removeEventListener('scroll', remember);

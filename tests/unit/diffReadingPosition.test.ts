@@ -7,8 +7,8 @@ import {
   readingOffset,
   useDiffReadingPosition,
 } from '../../apps/desktop/src/features/diff/diffReadingPosition';
-import { diffViewChrome } from '../../apps/desktop/src/features/diff/diffViewPurpose';
 import { buildFlatDiff } from '../../apps/desktop/src/features/diff/flatDiff';
+import { diffViewChrome } from '../../apps/desktop/src/features/file-view/fileViewContext';
 
 const diff: FileDiff = {
   path: 'example.ts',

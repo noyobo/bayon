@@ -123,3 +123,12 @@ Use `bun run dev` for manual demo checks; automated browser checks use a product
 | Reading options | Enable Ignore whitespace. Keep a visible Whitespace hidden badge after closing the menu. Review menus omit the staging warning; working-copy menus include it. |
 | View round trips | Scroll a Diff, open History, select an older revision and scroll, then return to Diff. Restore the original reading line. Reopen History: restore the selected revision and positions. Repeat a Blame round trip on a long file. Another repository or revision has its own state. |
 | Purpose | Inspect a working-copy text file in split mode: inner gutters, change bar and hunk checks remain. Inspect a commit, range, history and multi-diff: no change bar, gutters on each side's left. Stage/unstage a hunk in working mode; enable whitespace filtering and verify those actions are unavailable. |
+
+## View module ownership
+
+- `features/file-view/fileViewContext.ts` owns working/review purpose and session identity (repository, view, file, revisions, staging area and optional scroll pane). `DiffViewer` and `DiffOptionsToolbar` consume the same context; layout is a separate preference.
+- `features/file-view/viewSession.ts` owns bounded session storage. Diff anchors, horizontal pan, History selection and ordinary scroll positions each keep their own cache, capped at 100 entries. `useViewScrollPosition.ts` restores ordinary scroll panes after their content is ready; diff anchors remain in `diffReadingPosition.ts` because they depend on diff row geometry.
+- `DiffPanel`, `FileHistoryPanel` and `BlamePanel` own their data requests and view-specific actions. They share context and reading sessions without sharing working-copy editing state.
+- `MultiDiffPanel` owns commit loading and toolbar composition. `MultiDiffFile` owns each file's lazy document, header and diff rendering; the document remains mounted when folded. `useMultiDiffNavigation` owns folding, file/change navigation, shortcuts and shared viewport geometry. `multiDiffScroll.ts` contains the pure stack calculations.
+
+For regression, use the table above and check working-copy hunk staging, review gutters, multi-file collapse/expand and N/P navigation, and returning from History/Blame to the same reading position.

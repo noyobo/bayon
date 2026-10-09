@@ -1,10 +1,11 @@
 import type { DiffLine } from '@bayon/core';
 import { useLayoutEffect, useRef } from 'react';
+import { createViewSession } from '@/features/file-view/viewSession';
 import { wrappedFlatRowHeight } from './diffMeasure';
 import { changeRegionsFromRows, type FlatRow, flatRowHeight } from './flatDiff';
 
 export type ReadingAnchor = { side: 'old' | 'new'; line: number; fraction: number };
-const positions = new Map<string, ReadingAnchor>();
+const positions = createViewSession<ReadingAnchor>();
 const activeFiles = new WeakMap<HTMLElement, string>();
 
 function identifier(row: FlatRow, side?: 'old' | 'new'): Omit<ReadingAnchor, 'fraction'> | null {
@@ -102,9 +103,7 @@ export function useDiffReadingPosition(
       const anchor = readingAnchor(rows, top, heightOf);
       if (!anchor) return;
       activeFiles.set(root, key);
-      positions.delete(key);
       positions.set(key, anchor);
-      if (positions.size > 100) positions.delete(positions.keys().next().value!);
     };
     root.addEventListener('scroll', remember, { passive: true });
     return () => root.removeEventListener('scroll', remember);

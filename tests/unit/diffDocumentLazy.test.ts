@@ -174,7 +174,7 @@ describe('Diff document lazy text', () => {
 
   it('keeps the lazy document mounted while a stacked section is collapsed', () => {
     const panel = readFileSync(
-      join(__dirname, '../../apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
+      join(__dirname, '../../apps/desktop/src/features/diff/MultiDiffFile.tsx'),
       'utf8',
     );
     const hookAt = panel.indexOf('useDiffDocument');
@@ -182,7 +182,11 @@ describe('Diff document lazy text', () => {
     expect(hookAt).toBeGreaterThan(-1);
     expect(hookAt).toBeLessThan(closedAt);
     expect(panel).toContain("text: 'lazy'");
-    expect(panel).toContain('wholeFile={fullFileDiff && !collapsed.has(key)}');
+    const stack = readFileSync(
+      join(__dirname, '../../apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
+      'utf8',
+    );
+    expect(stack).toContain('wholeFile={fullFileDiff && !collapsed.has(key)}');
     expect(panel).not.toContain('useLazyExpand');
     expect(panel).not.toContain('commitFileDiff');
   });

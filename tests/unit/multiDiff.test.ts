@@ -41,10 +41,10 @@ describe('MultiDiff', () => {
       expect(multi).toContain('bg-diff-gutter-bg');
     }
     const panel = readFileSync(
-      join(root, 'apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
+      join(root, 'apps/desktop/src/features/diff/MultiDiffFile.tsx'),
       'utf8',
     );
-    expect(panel).toContain('purpose="review"');
+    expect(panel).toContain("diffViewContext(repoPath, 'multi'");
   });
 
   it('places both split gutters on the left in multi view and keeps single-file gutters inside', () => {
@@ -65,10 +65,10 @@ describe('MultiDiff', () => {
     expect(single).toContain('flex-row-reverse');
     expect(multi).not.toContain('flex-row-reverse');
     const panel = readFileSync(
-      join(root, 'apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
+      join(root, 'apps/desktop/src/features/diff/MultiDiffFile.tsx'),
       'utf8',
     );
-    expect(panel).toContain('purpose="review"');
+    expect(panel).toContain("diffViewContext(repoPath, 'multi'");
   });
 
   it('opens only for side-lane commits; current branch keeps Inspector → Diff', () => {
@@ -106,24 +106,34 @@ describe('MultiDiff', () => {
     expect(inspector).not.toContain('Changes are in MultiDiff');
     expect(inspector).not.toContain('inMultiDiff');
     expect(panel).toContain('.diffCommit(path, oid,');
-    expect(panel).toContain('<DiffViewer');
+    const file = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/MultiDiffFile.tsx'),
+      'utf8',
+    );
+    const navigation = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/useMultiDiffNavigation.ts'),
+      'utf8',
+    );
+    expect(panel).toContain('<MultiDiffFile');
+    expect(panel).toContain('useMultiDiffNavigation(diffs, targetKey, !loading)');
+    expect(file).toContain('<DiffViewer');
     // Each file scopes selection locally and virtualizes against the shared vertical viewport.
-    expect(panel).toContain('scrollRef={scrollRef}');
-    expect(panel).toContain('viewportRef={viewportRef}');
+    expect(file).toContain('scrollRef={scrollRef}');
+    expect(file).toContain('viewportRef={viewportRef}');
     expect(panel).not.toContain('max-h-[min(70vh,28rem)]');
     // Ignore-whitespace reloads the commit stack (same rule as DiffPanel).
     expect(panel).toContain('.diffCommit(path, oid, undefined, ignoreWhitespace)');
     expect(panel).toContain('}, [path, oid, ignoreWhitespace, reloadKey]);');
     // Expand rides the shared paint seam, and the file text waits for a click.
-    expect(panel).toContain('assembleCommitPaint');
-    expect(panel).toContain("text: 'lazy'");
-    expect(panel).toContain('expand={paint?.expand ?? null}');
+    expect(file).toContain('assembleCommitPaint');
+    expect(file).toContain("text: 'lazy'");
+    expect(file).toContain('expand={paint?.expand ?? null}');
     // File stepping is the shared Stepper now; it derives both button labels from the noun.
     expect(panel).toContain('<Stepper');
     expect(panel).toContain('noun="File"');
-    expect(panel).toContain("combo: '['");
-    expect(panel).toContain("combo: ']'");
-    expect(panel).toContain('animate-locate');
+    expect(navigation).toContain("combo: '['");
+    expect(navigation).toContain("combo: ']'");
+    expect(navigation).toContain('animate-locate');
     // The view/word/wrap controls live in the shared DiffOptionsToolbar now, so
     // the single-file and multi-file toolbars cannot drift apart.
     expect(panel).toContain('<DiffOptionsToolbar');
@@ -139,11 +149,11 @@ describe('MultiDiff', () => {
     expect(panel).toContain('Collapse all');
     expect(panel).toContain('Expand all');
     expect(panel).toContain('flex min-h-0 flex-1 flex-col gap-island overflow-y-auto');
-    expect(panel).toContain('stackedOffsetFromRoot');
-    expect(panel).toContain('stackedEndPad');
-    expect(panel).toContain('<FileLabel');
-    expect(panel).not.toContain('<FileTypeIcon');
-    expect(panel).not.toContain('<FilePathLabel');
+    expect(navigation).toContain('stackedOffsetFromRoot');
+    expect(navigation).toContain('stackedEndPad');
+    expect(file).toContain('<FileLabel');
+    expect(file).not.toContain('<FileTypeIcon');
+    expect(file).not.toContain('<FilePathLabel');
   });
 
   it('RangeDiff reloads when ignore-whitespace flips (same rule as MultiDiff)', () => {

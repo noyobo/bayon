@@ -1,0 +1,45 @@
+import type { FileViewTarget } from '@/features/ui/workspace';
+
+export type FileViewSessionKind = 'diff' | 'history' | 'blame' | 'multi';
+export type DiffViewPurpose = 'working' | 'review';
+export type DiffViewContext = { purpose: DiffViewPurpose; readingKey: string };
+
+/** One identity scheme for all reading-state families; layout does not change identity. */
+export function fileViewSessionKey(
+  repoPath: string,
+  view: FileViewSessionKind,
+  target: FileViewTarget,
+  part?: string,
+): string {
+  return JSON.stringify([
+    repoPath,
+    view,
+    target.path,
+    target.oid ?? null,
+    target.fromOid ?? null,
+    target.toOid ?? null,
+    target.staged ?? false,
+    part ?? null,
+  ]);
+}
+
+/** Only an uncommitted file in Diff has working-copy editing chrome. */
+export function diffViewContext(
+  repoPath: string,
+  view: Exclude<FileViewSessionKind, 'blame'>,
+  target: FileViewTarget,
+): DiffViewContext {
+  return {
+    purpose:
+      view === 'diff' && !target.oid && !target.fromOid && !target.toOid ? 'working' : 'review',
+    readingKey: fileViewSessionKey(repoPath, view, target),
+  };
+}
+
+export function diffViewChrome(purpose: DiffViewPurpose) {
+  return {
+    showChangeBar: purpose === 'working',
+    splitGutterPosition: purpose === 'working' ? ('inner' as const) : ('left' as const),
+    staging: purpose === 'working',
+  };
+}

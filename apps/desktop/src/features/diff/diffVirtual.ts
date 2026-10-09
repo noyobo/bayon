@@ -1,5 +1,6 @@
 import { elementScroll, observeElementOffset, useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createViewSession } from '@/features/file-view/viewSession';
 import { wrappedFlatRowHeight } from './diffMeasure';
 import { LINE_H } from './diffRow';
 import { diffRowKey, type FlatRow, flatRowHeight, type SplitFlatRow } from './flatDiff';
@@ -142,7 +143,7 @@ export function useDiffVirtualizer(
 
 export const panControllers = new WeakMap<HTMLElement, (dx: number) => void>();
 
-const horizontalPositions = new Map<string, number>();
+const horizontalPositions = createViewSession<number>();
 
 export function useHorizontalPan(
   panes: React.RefObject<HTMLDivElement>[],
@@ -170,10 +171,7 @@ export function useHorizontalPan(
     };
     const remember = () => {
       if (!readingKey || width === 0) return;
-      horizontalPositions.delete(readingKey);
       horizontalPositions.set(readingKey, x.current);
-      if (horizontalPositions.size > 100)
-        horizontalPositions.delete(horizontalPositions.keys().next().value!);
     };
     const panBy = (dx: number) => {
       x.current = Math.min(Math.max(0, x.current + dx), maxX());

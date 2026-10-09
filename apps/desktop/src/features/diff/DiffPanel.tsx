@@ -35,6 +35,7 @@ import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { ipc } from '@/core/ipc';
 import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
 import { openWithDefaultAction } from '@/features/file-actions/operations';
+import { diffViewContext } from '@/features/file-view/fileViewContext';
 import { useRepo } from '@/features/repository/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
 import { copyToClipboard, playSystemSound } from '@/shared/opFeedback';
@@ -112,16 +113,9 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   useKeepSelection(lineMenu?.ranges ?? null);
   const submodules = useRepo((s) => s.submodules);
   const path = repo?.path ?? '';
-  const readingKey = JSON.stringify([
-    path,
-    'diff',
-    target.path,
-    target.oid,
-    target.fromOid,
-    target.toOid,
-    target.staged ?? false,
-  ]);
-  const isWorkingCopy = target.oid === undefined && !target.fromOid;
+  const viewContext = diffViewContext(path, 'diff', target);
+  const readingKey = viewContext.readingKey;
+  const isWorkingCopy = viewContext.purpose === 'working';
   const isRange = !!(target.fromOid && target.toOid);
   const statusFile = status?.files.find((f) => f.path === target.path);
   const fileIncluded = statusFile ? commitInclusionState([statusFile]) : false;
@@ -398,7 +392,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     >
       <PaneHeader className="flex-wrap">
         <DiffOptionsToolbar
-          purpose={isWorkingCopy ? 'working' : 'review'}
+          context={viewContext}
           wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)}
         />
         <Separator orientation="vertical" className="mx-1 h-4" />
@@ -551,8 +545,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             />
           ) : paint ? (
             <DiffViewer
-              purpose={isWorkingCopy ? 'working' : 'review'}
-              readingKey={readingKey}
+              context={viewContext}
               diff={paint}
               embedSides={
                 isWorkingCopy

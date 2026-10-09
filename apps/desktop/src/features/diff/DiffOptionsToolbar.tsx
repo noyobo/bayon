@@ -10,9 +10,9 @@ import {
 } from '@bayon/design-system';
 import { FileText, SlidersHorizontal, Space, WholeWord, WrapText } from 'lucide-react';
 import { Fragment } from 'react';
+import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
 import { useUi } from '@/features/ui/store';
 import { DiffViewToggle } from './DiffViewToggle';
-import { type DiffViewPurpose, diffViewChrome } from './diffViewPurpose';
 
 const STAGE_OFF = 'Line and hunk stage are off while whitespace is hidden.';
 
@@ -112,10 +112,10 @@ export function DiffViewOptions({
  */
 export function DiffOptionsToolbar({
   wrapUnavailable,
-  purpose = 'review',
+  context,
 }: {
   wrapUnavailable: boolean;
-  purpose?: DiffViewPurpose;
+  context?: DiffViewContext;
 }) {
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   return (
@@ -123,7 +123,7 @@ export function DiffOptionsToolbar({
       <DiffViewToggle />
       <DiffViewOptions
         wrapUnavailable={wrapUnavailable}
-        staging={diffViewChrome(purpose).staging}
+        staging={diffViewChrome(context?.purpose ?? 'review').staging}
       />
       {ignoreWhitespace && <Badge tone="info">Whitespace hidden</Badge>}
     </Fragment>

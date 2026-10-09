@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { useViewScrollPosition } from '../../apps/desktop/src/shared/viewReadingSession';
+import { useViewScrollPosition } from '../../apps/desktop/src/features/file-view/useViewScrollPosition';
 
 afterEach(cleanup);
 

@@ -123,3 +123,12 @@ Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，
 | 显示选项 | 开启忽略空白，关闭菜单后 Whitespace hidden 提示仍可见。review 菜单不显示暂存说明，working-copy 菜单显示。 |
 | 视图往返 | 滚动 Diff，进入 History，选择较旧提交并滚动，再返回 Diff，应恢复原阅读行。重新进入 History，提交与位置保留。长文件中重复 Blame 往返；其他仓库和版本单独记忆。 |
 | 视图用途 | working-copy 的 split 文件保留中间行号、change bar 和 hunk 勾选。commit、range、history、multi-diff 都没有 change bar，两栏行号各自靠左。working 中暂存/取消暂存 hunk 仍有效；忽略空白时不能执行这些操作。 |
+
+## 视图模块职责
+
+- `features/file-view/fileViewContext.ts` 管理 working/review 用途及会话标识（仓库、视图、文件、版本、暂存区和可选滚动区域）。`DiffViewer` 与 `DiffOptionsToolbar` 消费同一份上下文；布局仍是独立偏好。
+- `features/file-view/viewSession.ts` 管理有容量上限的会话缓存。Diff 行锚点、水平位置、History 选择和普通滚动位置各自使用独立缓存，每类最多 100 项。`useViewScrollPosition.ts` 在内容就绪后恢复普通滚动区域；Diff 行锚点依赖行几何，仍由 `diffReadingPosition.ts` 管理。
+- `DiffPanel`、`FileHistoryPanel` 和 `BlamePanel` 管理各自的数据请求和操作，共享上下文与阅读会话。
+- `MultiDiffPanel` 管理 commit 加载和工具栏组合。`MultiDiffFile` 管理单文件的懒加载文档、标题和 Diff 渲染，折叠时保留文档状态。`useMultiDiffNavigation` 管理折叠、文件/变更导航、快捷键和共享视口几何；`multiDiffScroll.ts` 保留纯计算。
+
+回归时使用上方表格，重点检查 working-copy 的 hunk 暂存、review 行号位置、MultiDiff 折叠/展开与 N/P 导航，以及从 History/Blame 返回后的阅读位置。

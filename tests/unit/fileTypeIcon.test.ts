@@ -45,7 +45,7 @@ describe('File type icon chrome', () => {
     const root = join(import.meta.dir, '../../apps/desktop/src');
     const labeled = [
       'features/diff/DiffPanel.tsx',
-      'features/diff/MultiDiffPanel.tsx',
+      'features/diff/MultiDiffFile.tsx',
       'features/blame/BlamePanel.tsx',
       'features/history/FileHistoryPanel.tsx',
       'features/conflicts/ConflictResolver.tsx',

@@ -2,6 +2,7 @@ import { type FileDiff, markMovedLines } from '@bayon/core';
 import { Button, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
 import { useUi } from '@/features/ui/store';
 import { isDesktop, languageOf } from '@/shared/highlight';
 import type { HunkStage } from './diffChrome';
@@ -14,7 +15,6 @@ import {
   type SearchRanges,
   wrapUnavailable,
 } from './diffShared';
-import { type DiffViewPurpose, diffViewChrome } from './diffViewPurpose';
 import {
   buildFlatDiff,
   changeRegionLinesFromRows,
@@ -28,12 +28,11 @@ export type { HunkStage };
 
 export function DiffViewer({
   diff,
-  readingKey,
+  context,
   onChangeOffsets,
   scrollRef,
   viewportRef,
   hunkStage,
-  purpose = 'review',
   onLineContextMenu,
   search,
   expand = null,
@@ -44,14 +43,13 @@ export function DiffViewer({
   embedSides = null,
 }: {
   diff: FileDiff;
-  readingKey?: string;
+  context?: DiffViewContext;
   onChangeOffsets?: (offsets: number[]) => void;
   /** Scroll parent. Text diffs virtualize against it; without one there is nothing to paint. */
   scrollRef?: React.RefObject<HTMLDivElement>;
   /** Shared vertical viewport when this file is a section in a continuous stack. */
   viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
-  purpose?: DiffViewPurpose;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
   /** One Expand paint interface — gaps + eof + handler. */
@@ -134,7 +132,7 @@ export function DiffViewer({
     flashChangeIndex != null ? changeRegionLinesFromRows(rows, flashChangeIndex) : null;
   const props = {
     diff,
-    readingKey,
+    readingKey: context?.readingKey,
     onChangeOffsets,
     rows,
     chrome,
@@ -143,7 +141,7 @@ export function DiffViewer({
     scrollRef,
     viewportRef,
     hunkStage,
-    ...diffViewChrome(purpose),
+    ...diffViewChrome(context?.purpose ?? 'review'),
     onLineContextMenu,
     search,
     onExpand: expand?.onExpand,

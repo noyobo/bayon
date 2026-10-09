@@ -45,13 +45,15 @@ import { diffSelectionText } from '@/features/diff/diffSelection';
 import { commitEmbedSides, wrapUnavailable } from '@/features/diff/diffShared';
 import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from '@/features/diff/flatDiff';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
+import { diffViewContext, fileViewSessionKey } from '@/features/file-view/fileViewContext';
+import { useViewScrollPosition } from '@/features/file-view/useViewScrollPosition';
+import { createViewSession } from '@/features/file-view/viewSession';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
-import { useViewScrollPosition } from '@/shared/viewReadingSession';
 
 const HISTORY_PAGE = 500;
 const COMMIT_ROW_ESTIMATE = 54;
@@ -90,7 +92,7 @@ function VirtualCommitList({
   );
 }
 
-const historySessions = new Map<string, { selected: string | null; count: number }>();
+const historySessions = createViewSession<{ selected: string | null; count: number }>();
 
 export function FileHistoryPanel({ file }: { file: string | null }) {
   const repo = useRepo((s) => s.repo);
@@ -108,15 +110,21 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
   const listScrollRef = useRef<HTMLDivElement>(null!);
   const path = repo?.path ?? '';
-  const sessionKey = JSON.stringify([path, file]);
+  const sessionKey = fileViewSessionKey(path, 'history', { path: file ?? '' });
   const loadedSession = useRef('');
-  useViewScrollPosition(`${sessionKey}:history-list`, listScrollRef, commits !== null);
+  useViewScrollPosition(
+    fileViewSessionKey(path, 'history', { path: file ?? '' }, 'list'),
+    listScrollRef,
+    commits !== null,
+  );
   useEffect(() => {
     if (!commits || loadedSession.current !== sessionKey) return;
-    historySessions.delete(sessionKey);
     historySessions.set(sessionKey, { selected, count: commits.length });
-    if (historySessions.size > 100) historySessions.delete(historySessions.keys().next().value!);
   }, [sessionKey, commits, selected]);
+  const viewContext = diffViewContext(path, 'history', {
+    path: file ?? '',
+    oid: selected ?? undefined,
+  });
   const doc = useDiffDocument({
     repoPath: path,
     target: file && selected ? { path: file, oid: selected } : null,
@@ -260,7 +268,10 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       aria-label={file ? `History of ${file}` : 'File history'}
     >
       <PaneHeader className="flex-wrap">
-        <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
+        <DiffOptionsToolbar
+          context={viewContext}
+          wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)}
+        />
         {blocks.length > 0 && (
           <>
             <Separator orientation="vertical" className="mx-1 h-4" />
@@ -450,7 +461,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                 </div>
               ) : paint ? (
                 <DiffViewer
-                  readingKey={JSON.stringify([path, 'history', file, selected])}
+                  context={viewContext}
                   diff={paint}
                   embedSides={commitEmbedSides(lines)}
                   scrollRef={scrollRef}
