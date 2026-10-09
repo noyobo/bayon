@@ -198,7 +198,7 @@ fn sign_with_ssh(config: &SigningConfig, content: &str) -> AppResult<String> {
         file
     };
 
-    let buffer_file = temp_file(".buf");
+    let buffer_file = temp_file("");
     std::fs::write(&buffer_file, content)?;
     let mut sig_name = buffer_file.clone().into_os_string();
     sig_name.push(".sig");
@@ -367,6 +367,45 @@ mod tests {
         let err = signing_config(&repo).unwrap_err();
         assert!(err.to_string().contains("x509"));
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ssh_signers_can_append_or_replace_the_buffer_extension() {
+        use std::os::unix::fs::PermissionsExt;
+
+        for replace_extension in [false, true] {
+            let dir = temp_file("-signer");
+            std::fs::create_dir_all(&dir).unwrap();
+            let _cleanup = TempFiles(vec![dir.join("signer"), dir.join("key")]);
+            let key = dir.join("key");
+            std::fs::write(&key, "test key").unwrap();
+            let program = dir.join("signer");
+            let destination = if replace_extension {
+                "${buffer%.*}.sig"
+            } else {
+                "${buffer}.sig"
+            };
+            std::fs::write(
+                &program,
+                format!(
+                    "#!/bin/sh\nfor buffer do :; done\nprintf 'test signature' > \"{destination}\"\n"
+                ),
+            )
+            .unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let config = SigningConfig {
+                format: SigningFormat::Ssh,
+                key: key.to_string_lossy().into_owned(),
+                program: program.to_string_lossy().into_owned(),
+            };
+            assert_eq!(
+                sign_buffer(&config, "commit buffer").unwrap(),
+                "test signature"
+            );
+            drop(_cleanup);
+            std::fs::remove_dir(dir).unwrap();
+        }
     }
 
     #[test]

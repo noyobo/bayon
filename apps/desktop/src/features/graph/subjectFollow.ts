@@ -114,17 +114,20 @@ type SelectionGet = () => {
  * this module is the sole implementation behind `select` / `setSelection`.
  */
 export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
+  let selectionVersion = 0;
   const setSelection = (
     selectedOid: string | null,
     selectedOids: string[],
     mode: FileViewFollowMode = 'now',
   ) => {
+    selectionVersion += 1;
     set({ selectedOid, selectedOids, locatedOid: null });
     syncMultiDiffForSelection(get, selectedOid);
     trailInspector(get, set, selectedOid, mode);
   };
 
   const select = (oid: string | null, mode: FileViewFollowMode = 'now') => {
+    selectionVersion += 1;
     set((s: { find: { matches: { oid: string }[]; active: number } | null }) => {
       const base = {
         selectedOid: oid,
@@ -145,6 +148,7 @@ export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
   };
 
   return {
+    selectionEpoch: () => selectionVersion,
     setSelection,
     select,
     selectHome: () => {

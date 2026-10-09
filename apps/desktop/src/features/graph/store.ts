@@ -70,7 +70,8 @@ interface GraphState {
   selectPickedScope: (path: string, names: string[]) => void;
   toggleIncoming: (path: string) => void;
   retargetBranchFilter: (from: string, to: string) => void;
-  setFind: (path: string, query: FindQuery) => Promise<string | null>;
+  setFind: (path: string, query: FindQuery, since?: number) => Promise<string | null>;
+  selectionEpoch: () => number;
   goToMatch: (path: string, index: number) => Promise<string | null>;
   stepFind: (path: string, direction: 1 | -1) => Promise<string | null>;
   revealCommit: (path: string, oid: string) => Promise<boolean>;
@@ -334,7 +335,7 @@ export const useGraph = create<GraphState>((set, get) => {
       if (get().lastPath === path && scopeUsesIncoming(get().scope)) void get().reload(path);
     },
 
-    setFind: async (path, query) => {
+    setFind: async (path, query, since) => {
       const text = query.text.trim();
       const author = query.author.trim();
       findSeq += 1;
@@ -343,6 +344,7 @@ export const useGraph = create<GraphState>((set, get) => {
         return null;
       }
       const seq = findSeq;
+      const selectedAt = since ?? follow.selectionEpoch();
       const { scope } = get();
       const wanted = { text, author };
       set((s) => ({
@@ -361,15 +363,18 @@ export const useGraph = create<GraphState>((set, get) => {
           refs: historyRefs(scope),
         });
         if (seq !== findSeq || get().lastPath !== path) return null;
+        const selectionChanged = follow.selectionEpoch() !== selectedAt;
+        const active = result.matches.findIndex((match) => match.oid === get().selectedOid);
         set({
           find: {
             ...wanted,
             matches: result.matches,
             truncated: result.truncated,
-            active: 0,
+            active: selectionChanged && active >= 0 ? active : 0,
             loading: false,
           },
         });
+        if (selectionChanged) return null;
         if (result.matches.length === 0) return null;
         return get().goToMatch(path, 0);
       } catch {
@@ -383,8 +388,16 @@ export const useGraph = create<GraphState>((set, get) => {
       const target = find?.matches[index];
       if (!find || !target) return null;
       set({ find: { ...find, active: index } });
+      const selectedAt = follow.selectionEpoch();
+      const queryAt = findSeq;
       const ok = await ensureLoaded(path, target.index);
-      if (!ok || get().lastPath !== path) return null;
+      if (
+        !ok ||
+        get().lastPath !== path ||
+        queryAt !== findSeq ||
+        selectedAt !== follow.selectionEpoch()
+      )
+        return null;
       const commits = get().commits;
       const at =
         commits[target.index]?.oid === target.oid
@@ -427,6 +440,7 @@ export const useGraph = create<GraphState>((set, get) => {
       );
     },
 
+    selectionEpoch: follow.selectionEpoch,
     setSelection: follow.setSelection,
     select: follow.select,
     selectHome: follow.selectHome,

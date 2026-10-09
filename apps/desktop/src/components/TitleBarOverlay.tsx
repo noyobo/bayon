@@ -1,3 +1,4 @@
+import { tabLabels } from '@bayon/core';
 import {
   Button,
   ContextMenu,
@@ -177,7 +178,7 @@ export function TitleBarOverlay() {
     })();
   };
 
-  const label = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+  const labels = tabLabels(tabs);
 
   if (!repo) return null;
 
@@ -214,12 +215,12 @@ export function TitleBarOverlay() {
             <div ref={stripRef} className="h-full min-w-0">
               <TabStrip
                 items={tabs.map((path) => {
-                  const name = label(path);
+                  const { name, hint } = labels.get(path)!;
                   const pinned = pinnedTabs.includes(path);
                   const worktree = worktreeTabs.includes(path);
                   return {
                     id: path,
-                    label: name,
+                    label: hint ? `${name} · ${hint}` : name,
                     pinned,
                     title: worktree ? `${path} (worktree)` : path,
                     icon: worktree ? (

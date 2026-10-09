@@ -19,11 +19,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from 'react';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ScrollView } from '@/components/ScrollView';
+import { useGraph } from './store';
 
 export type GraphFindMode = 'search' | 'author';
 
@@ -47,7 +49,7 @@ type Props = {
   find: FindNav;
   authors: readonly GraphFindAuthor[];
   inputRef: RefObject<HTMLInputElement | null>;
-  onQueryChange: (query: { text: string; author: string }) => void;
+  onQueryChange: (query: { text: string; author: string }, since?: number) => void;
   onStep: (delta: -1 | 1) => void;
 };
 
@@ -74,6 +76,10 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
     authorFromFind(authors, find?.author),
   );
   const [authorOpen, setAuthorOpen] = useState(false);
+  const draftSelection = useRef(useGraph.getState().selectionEpoch());
+  const publishQuery = useEffectEvent((text: string, since: number) =>
+    onQueryChange({ text, author: '' }, since),
+  );
 
   const filteredAuthors = (() => {
     const q = draft.trim().toLowerCase();
@@ -88,9 +94,10 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
   useEffect(() => {
     if (mode !== 'search') return;
     const text = draft.trim();
-    const timer = setTimeout(() => onQueryChange({ text, author: '' }), 300);
+    const since = draftSelection.current;
+    const timer = setTimeout(() => publishQuery(text, since), 300);
     return () => clearTimeout(timer);
-  }, [draft, mode, onQueryChange]);
+  }, [draft, mode]);
 
   const closeAuthorList = () => {
     setAuthorOpen(false);
@@ -210,7 +217,10 @@ export function GraphFindBar({ find, authors, inputRef, onQueryChange, onStep }:
             <Input
               ref={inputRef}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                draftSelection.current = useGraph.getState().selectionEpoch();
+                setDraft(e.target.value);
+              }}
               onKeyDown={onSearchKeyDown}
               placeholder="Search commits…"
               className={cn(

@@ -635,10 +635,10 @@ export function CommitGraph() {
     return [...map.values()].sort((a, b) => b.lastCommitTime - a.lastCommitTime);
   })();
 
-  const onFindQueryChange = (query: { text: string; author: string }) => {
+  const onFindQueryChange = (query: { text: string; author: string }, since?: number) => {
     const current = useGraph.getState().find;
     if ((current?.text ?? '') === query.text && (current?.author ?? '') === query.author) return;
-    void setFind(path, query);
+    void setFind(path, query, since);
   };
 
   useEffect(() => {

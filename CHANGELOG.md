@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Same-named repository tabs show their parent path.** Tabs add the nearest parent path that distinguishes open clones or worktrees, and return to the short name when it is unique.
+
 - **Embedded languages in Astro, Svelte, Vue, and HTML.** An `.astro` file highlights its template as markup and the lines between `---` fences as TypeScript. `<script>` and `<style>` blocks in Astro, Svelte, Vue, and HTML use TypeScript or JavaScript (following `lang="ts"` or `lang="tsx"`) and CSS, SCSS, or Less. In a Vue template, `{{ }}` and the values of `v-` / `:` / `@` attributes highlight as JavaScript. A diff hunk uses the loaded file text, so a change inside a script keeps that language even when the tags are outside the hunk. A `</script>` inside a string does not end the block. Blame uses the same split. Tag names such as `template` and `style` use the type color. `.svelte` and `.toml` map onto grammars already registered.
 
 - **N and P in file history.** The history diff jumps to the next and previous change with the same keys as the diff view, and shows the same arrows and change count in its header. The jump stops at the first and last change.
@@ -17,6 +19,10 @@ All notable changes to Bayon are documented here. The format follows
 - **Alt+Up and Alt+Down reach the embedded terminal.** On Linux and Windows those keys never arrived at the shell, so a coding agent's Alt+Up shortcut did nothing. The terminal now sends the Alt sequence itself.
 
 ### Fixed
+
+- **SSH signing works with 1Password.** The signing buffer has no extension, so both ssh-keygen and op-ssh-sign write the signature to the path the app reads.
+
+- **History search preserves a manual selection.** Clicking a commit while a query is debouncing, searching, or loading its first match keeps that commit selected. Matching selections update the search counter.
 
 - **Diff lines keep the grammar's tokens.** A hunk line is classified as a whole line, and each hunk starts a new highlighter. An unclosed comment at the end of the previous hunk does not paint the next one. Word diff and the horizontal window only paint a background or a slice on top of those tokens, so `function` and `const` stay keywords when the hunk is collapsed.
 
