@@ -192,6 +192,7 @@ interface CommonProps<TRow extends FlatRow = FlatRow> {
   viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
   showChangeBar?: boolean;
+  splitGutterPosition?: 'inner' | 'left';
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
   onExpand?: (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => void;
@@ -520,6 +521,7 @@ function SplitHalf({
   layerRef,
   search,
   hunkStage,
+  splitGutterPosition = 'inner',
   hoverHunk = null,
   flashLines = null,
   commentEpoch,
@@ -534,6 +536,7 @@ function SplitHalf({
   layerRef: React.RefObject<HTMLDivElement>;
   paintOf: (content: string) => { text: string; start: number; end: number; hint: boolean };
 }) {
+  const gutterOnRight = side === 'old' && splitGutterPosition === 'inner';
   const lastExpandAt = lastExpandChromeIndex(rows);
   // A changed gutter lifts to the hover tint while its hunk is hovered or staged.
   const gutterActive = (hunkIndex?: number) =>
@@ -570,7 +573,7 @@ function SplitHalf({
     <div
       className={cn(
         'relative flex min-w-0 flex-1 items-start',
-        side === 'old' && 'flex-row-reverse',
+        gutterOnRight && 'flex-row-reverse',
       )}
     >
       <div className="relative w-10 shrink-0 bg-diff-gutter-bg" style={{ height: total }}>
@@ -584,7 +587,7 @@ function SplitHalf({
               key={item.key}
               className={cn(
                 'absolute left-0 w-full',
-                splitGutterEdge(side, line ? paint : false),
+                splitGutterEdge(gutterOnRight ? 'old' : 'new', line ? paint : false),
                 ruled(row, item.index, true),
               )}
               style={placedRow(item.start, item.size)}

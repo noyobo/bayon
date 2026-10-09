@@ -101,4 +101,4 @@ flowchart TD
 
 Multi-diff and Browser replace the dock. Range diff and the in-app editor cover the middle. The terminal sits below. The conflict resolver is fullscreen.
 
-Multi-diff hides the change-bar column and its background in inline and split views, including wrapped and whole-file diffs. Line numbers and added/deleted line colors remain; single-file diffs retain change bars and staging controls.
+Multi-diff hides the change-bar column and its background in inline and split views, including wrapped and whole-file diffs. In split view, each side keeps its line numbers on its own left edge. Line numbers and added/deleted line colors remain; single-file diffs retain change bars and staging controls.

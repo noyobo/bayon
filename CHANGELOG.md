@@ -38,6 +38,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Multi-diff split views put each side’s line numbers on its left edge.** Single-file diffs keep their inner gutters beside the hunk staging bar.
+
 - **Multi-diff omits the change bar and its background.** Inline and split stacks use that space for the diff; single-file views keep their change bars and staging controls.
 
 - **Welcome uses the available window space.** Recent repositories fill the remaining height and width, with a compact header, responsive search, and keyboard navigation that scrolls the selected row into view. Recent history keeps up to 1,000 repositories instead of 30.

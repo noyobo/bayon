@@ -108,6 +108,7 @@ function StackedFile({
             scrollRef={scrollRef}
             viewportRef={viewportRef}
             showChangeBar={false}
+            splitGutterPosition="left"
           />
         </div>
       )}

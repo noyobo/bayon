@@ -47,6 +47,30 @@ describe('MultiDiff', () => {
     expect(panel).toContain('showChangeBar={false}');
   });
 
+  it('places both split gutters on the left in multi view and keeps single-file gutters inside', () => {
+    const props = {
+      rows: [],
+      language: null,
+      useWordDiff: false,
+      scrollRef: { current: null! },
+    };
+    const single = renderToStaticMarkup(createElement(VirtualSplitDiffView, props));
+    const multi = renderToStaticMarkup(
+      createElement(VirtualSplitDiffView, {
+        ...props,
+        showChangeBar: false,
+        splitGutterPosition: 'left',
+      }),
+    );
+    expect(single).toContain('flex-row-reverse');
+    expect(multi).not.toContain('flex-row-reverse');
+    const panel = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
+      'utf8',
+    );
+    expect(panel).toContain('splitGutterPosition="left"');
+  });
+
   it('opens only for side-lane commits; current branch keeps Inspector → Diff', () => {
     const store = readFileSync(join(root, 'apps/desktop/src/features/graph/store.ts'), 'utf8');
     const follow = readFileSync(

@@ -101,4 +101,4 @@ flowchart TD
 
 Multi-diff 和 Browser 会整块换掉 dock。Range diff 和编辑器盖住中间。终端在底下。冲突解决是全屏。
 
-Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，换行和全文展开模式也遵循同样规则。行号与增删行底色保留；单文件 diff 继续显示 change bar 和暂存操作。
+Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，换行和全文展开模式也遵循同样规则。split 视图两栏的行号分别放在各栏左侧。行号与增删行底色保留；单文件 diff 继续显示 change bar 和暂存操作。

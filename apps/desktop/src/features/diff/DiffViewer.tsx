@@ -31,6 +31,7 @@ export function DiffViewer({
   viewportRef,
   hunkStage,
   showChangeBar = true,
+  splitGutterPosition = 'inner',
   onLineContextMenu,
   search,
   expand = null,
@@ -47,6 +48,7 @@ export function DiffViewer({
   viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
   showChangeBar?: boolean;
+  splitGutterPosition?: 'inner' | 'left';
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
   /** One Expand paint interface — gaps + eof + handler. */
@@ -137,6 +139,7 @@ export function DiffViewer({
     viewportRef,
     hunkStage,
     showChangeBar,
+    splitGutterPosition,
     onLineContextMenu,
     search,
     onExpand: expand?.onExpand,
