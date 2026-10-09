@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { commitBlockReason, commitButtonHint } from '@bayon/core';
 import { Stepper } from '@bayon/design-system';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { CommitScopeToggle } from '../../apps/desktop/src/features/diff/CommitScopeToggle';
 import { DiffOptionsToolbar } from '../../apps/desktop/src/features/diff/DiffOptionsToolbar';
+import { FileViewHeader } from '../../apps/desktop/src/features/file-view/FileViewHeader';
 import { FileViewIdentity } from '../../apps/desktop/src/features/file-view/FileViewIdentity';
 import { useUi } from '../../apps/desktop/src/features/ui/store';
 
@@ -129,5 +130,100 @@ describe('commit availability', () => {
     expect(
       commitBlockReason({ ...ready, isMerge: false, amend: true, amendReady: true, summary: '' }),
     ).toBeNull();
+  });
+});
+
+describe('shared diff file header', () => {
+  it('keeps file actions independent of card folding', () => {
+    let folds = 0;
+    const opened: string[] = [];
+    const view = render(
+      <FileViewHeader
+        path="src/main.ts"
+        oid="commit-a"
+        collapse={{
+          closed: false,
+          selected: true,
+          onToggle: () => {
+            folds++;
+          },
+        }}
+        onOpenFollow={(kind) => opened.push(kind)}
+      />,
+    );
+    fireEvent.click(view.getByRole('button', { name: 'File history' }));
+    fireEvent.click(view.getByRole('button', { name: 'Blame' }));
+    expect(opened).toEqual(['history', 'blame']);
+    expect(folds).toBe(0);
+    fireEvent.click(view.getByRole('button', { name: 'Collapse src/main.ts' }));
+    expect(folds).toBe(1);
+  });
+  it('blames the displayed commit and leaves unavailable blame disabled', () => {
+    const original = {
+      fileView: useUi.getState().fileView,
+      selectedFile: useUi.getState().selectedFile,
+    };
+    const view = render(<FileViewHeader path="src/main.ts" oid="commit-a" />);
+    fireEvent.click(view.getByRole('button', { name: 'Blame' }));
+    expect(useUi.getState().fileView).toEqual({
+      kind: 'blame',
+      target: { path: 'src/main.ts', oid: 'commit-a', staged: undefined },
+    });
+    view.rerender(<FileViewHeader path="new.ts" canBlame={false} />);
+    expect((view.getByRole('button', { name: 'Blame' }) as HTMLButtonElement).disabled).toBe(true);
+    useUi.setState(original);
+  });
+});
+
+describe('file header context menu', () => {
+  it('copies the exact relative path without folding the card', async () => {
+    const clipboard = spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    let folds = 0;
+    try {
+      const view = render(
+        <FileViewHeader
+          path="src/a file.ts"
+          collapse={{
+            closed: false,
+            selected: false,
+            onToggle: () => {
+              folds++;
+            },
+          }}
+        />,
+      );
+      fireEvent.contextMenu(view.getByRole('button', { name: 'Collapse src/a file.ts' }), {
+        clientX: 20,
+        clientY: 30,
+      });
+      fireEvent.click(view.getByRole('menuitem', { name: 'Copy Relative File Path', exact: true }));
+      expect(clipboard).toHaveBeenCalledWith('src/a file.ts');
+      expect(folds).toBe(0);
+    } finally {
+      clipboard.mockRestore();
+    }
+  });
+  it('routes menu follow actions through the same multi-file navigation as the icons', () => {
+    const opened: Array<[string, string | null | undefined]> = [];
+    const view = render(
+      <FileViewHeader
+        path="src/main.ts"
+        oid="commit-a"
+        collapse={{ closed: true, selected: false, onToggle: () => {} }}
+        onOpenFollow={(kind, rev) => opened.push([kind, rev])}
+      />,
+    );
+    const expand = view.getByRole('button', { name: 'Expand src/main.ts' });
+    fireEvent.keyDown(expand, { key: 'F10', shiftKey: true });
+    fireEvent.click(view.getByRole('menuitem', { name: 'Blame at this commit', exact: true }));
+    expect(opened).toEqual([['blame', 'commit-a']]);
+  });
+  it('omits the current follow view action from header icons', () => {
+    const view = render(<FileViewHeader path="main.ts" kind="history" />);
+    expect(view.queryByRole('button', { name: 'File history' })).toBeNull();
+    expect(view.getByRole('button', { name: 'Blame' })).toBeTruthy();
+    view.rerender(<FileViewHeader path="main.ts" kind="blame" />);
+    expect(view.queryByRole('button', { name: 'Blame' })).toBeNull();
+    expect(view.getByRole('button', { name: 'File history' })).toBeTruthy();
   });
 });

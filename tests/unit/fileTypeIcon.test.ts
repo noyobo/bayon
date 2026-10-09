@@ -44,15 +44,18 @@ describe('File type icon chrome', () => {
   it('pairs icon + path via FileLabel on file views; lists keep FileListRow', () => {
     const root = join(import.meta.dir, '../../apps/desktop/src');
     const labeled = [
-      'features/diff/DiffPanel.tsx',
-      'features/diff/MultiDiffFile.tsx',
+      'features/file-view/FileViewHeader.tsx',
       'features/blame/BlamePanel.tsx',
       'features/history/FileHistoryPanel.tsx',
       'features/conflicts/ConflictResolver.tsx',
     ];
     for (const file of labeled) {
       const source = readFileSync(join(root, file), 'utf8');
-      expect(source.includes('<FileLabel') || source.includes('<FileViewIdentity')).toBe(true);
+      expect(
+        source.includes('<FileLabel') ||
+          source.includes('<FileViewIdentity') ||
+          source.includes('<FileViewHeader'),
+      ).toBe(true);
     }
     const lists = [
       'features/commit/WorkingCopyPanel.tsx',
@@ -74,7 +77,7 @@ describe('File type icon chrome', () => {
     expect(label).toContain('DropdownMenuSubject');
     const blame = readFileSync(join(root, 'features/blame/BlamePanel.tsx'), 'utf8');
     expect(blame).toContain('UserRoundSearch');
-    expect(blame).toContain('<FileViewIdentity');
+    expect(blame).toContain('<FileViewHeader');
     expect(readFileSync(join(root, 'features/file-view/FileViewIdentity.tsx'), 'utf8')).toContain(
       '<FileLabel',
     );

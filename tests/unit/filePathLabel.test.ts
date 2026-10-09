@@ -60,12 +60,16 @@ describe('FilePathLabel (#80)', () => {
     expect(menu).not.toContain('scrollLeft');
 
     for (const rel of [
-      'features/diff/DiffPanel.tsx',
+      'features/file-view/FileViewHeader.tsx',
       'features/blame/BlamePanel.tsx',
       'features/conflicts/ConflictResolver.tsx',
     ]) {
       const src = readFileSync(join(desktop, rel), 'utf8');
-      expect(src.includes('<FileLabel') || src.includes('<FileViewIdentity')).toBe(true);
+      expect(
+        src.includes('<FileLabel') ||
+          src.includes('<FileViewIdentity') ||
+          src.includes('<FileViewHeader'),
+      ).toBe(true);
       expect(src).toContain('Hint');
     }
     expect(readFileSync(join(desktop, 'features/repository/RepoDialogs.tsx'), 'utf8')).toContain(
@@ -121,7 +125,7 @@ describe('FilePathLabel (#80)', () => {
 
     for (const rel of [
       'features/commit/WorkingCopyPanel.tsx',
-      'features/diff/DiffPanel.tsx',
+      'features/file-view/FileViewHeader.tsx',
       'features/diff/RangeDiffPanel.tsx',
       'features/blame/BlamePanel.tsx',
       'features/conflicts/ConflictResolver.tsx',
@@ -130,7 +134,11 @@ describe('FilePathLabel (#80)', () => {
       'features/repository/RepoDialogs.tsx',
     ]) {
       const src = readFileSync(join(desktop, rel), 'utf8');
-      expect(src.includes('PathTip') || src.includes('<FileViewIdentity')).toBe(true);
+      expect(
+        src.includes('PathTip') ||
+          src.includes('<FileViewIdentity') ||
+          src.includes('<FileViewHeader'),
+      ).toBe(true);
       // Leading space, so a legitimate `aria-label={file.path}` is not read as a Hint label.
       expect(src).not.toMatch(/\slabel=\{(?:file|target|diff)\.path\}/);
       expect(src).not.toMatch(/\slabel=\{file\}/);

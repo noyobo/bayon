@@ -106,12 +106,6 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
       requestAnimationFrame(() => {
         jumpingTo.current = null;
       });
-      header.classList.remove('animate-locate');
-      void header.offsetWidth;
-      header.classList.add('animate-locate');
-      header.addEventListener('animationend', () => header.classList.remove('animate-locate'), {
-        once: true,
-      });
     });
   };
 
@@ -231,6 +225,7 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
     toggleFile,
     toggleAll,
     jumpTo,
+    locateFile,
     goFile,
     goChange,
   };

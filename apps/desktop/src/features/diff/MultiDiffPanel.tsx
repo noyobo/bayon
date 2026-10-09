@@ -3,9 +3,9 @@ import { Button, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/
 import { ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
-import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { createViewSession } from '@/features/file-view/viewSession';
+import { CommitDetailsPopover } from '@/features/inspector/CommitDetailsPopover';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { CommitScopeToggle } from './CommitScopeToggle';
@@ -80,6 +80,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     toggleFile,
     toggleAll,
     jumpTo,
+    locateFile,
     goFile,
     goChange,
   } = useMultiDiffNavigation(diffs, targetKey, !loading && all);
@@ -95,7 +96,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     if (!root || index < 0) return;
     const saved = savedStack.current;
     const offset = saved && saved.path === picked ? saved.offset : 0;
-    jumpTo(index);
+    locateFile(index);
     // Whole-file text loads lazily. Keep the file-relative anchor while earlier
     // files change height, until the reader takes over.
     const restore = () => {
@@ -117,17 +118,32 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     return stop;
   }, [all, loading, diffs]);
 
-  const showOne = () => {
-    if (!current) return;
+  const rememberPosition = (index: number) => {
+    const diff = diffs[index];
+    if (!diff) return null;
     const root = scrollRef.current;
-    savedStack.current = {
-      path: current?.path,
-      offset: root ? root.scrollTop - stackedOffsetFromRoot(root, fileIndex) : 0,
-    };
-    stackPositions.set(targetKey, savedStack.current);
+    stackPositions.set(targetKey, {
+      path: diff.path,
+      offset: root ? root.scrollTop - stackedOffsetFromRoot(root, index) : 0,
+    });
+    return { path: diff.path, oldPath: diff.oldPath, oid };
+  };
+  const showOne = () => {
+    const target = rememberPosition(fileIndex);
+    if (!target) return;
     setCommitDiffScope('file');
-    useUi.getState().closeMultiDiff();
-    useUi.getState().openCenterDiff({ path: current.path, oldPath: current.oldPath, oid });
+    const ui = useUi.getState();
+    ui.closeMultiDiff();
+    ui.openCenterDiff(target);
+  };
+  const openFollow = (index: number, kind: 'history' | 'blame', rev?: string | null) => {
+    const target = rememberPosition(index);
+    if (!target) return;
+    const ui = useUi.getState();
+    ui.openMultiDiff({ oid, path: target.path });
+    ui.openCenterDiff(target);
+    if (kind === 'history') ui.openFileHistory(target.path);
+    else ui.openBlame(target.path, rev ?? null);
   };
 
   return (
@@ -154,7 +170,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
             </Hint>
           </Fragment>
         )}
-        <FileViewIdentity mode="Commit" revision={oid.slice(0, 7)} />
+        <CommitDetailsPopover repoPath={path} oid={oid} />
         {!loading && !error && fileCount > 0 && (
           <div className="ml-auto flex items-center gap-2 flex-wrap">
             {changeCount > 0 && (
@@ -208,6 +224,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
                 selected={index === fileIndex}
                 closed={collapsed.has(key)}
                 onToggle={() => toggleFile(key, index)}
+                onOpenFollow={(kind, rev) => openFollow(index, kind, rev)}
                 repoPath={path}
                 oid={oid}
                 ignoreWhitespace={ignoreWhitespace}

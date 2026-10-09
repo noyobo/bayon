@@ -34,6 +34,8 @@ export interface FileActionsMenuProps {
   blameDisabled?: boolean;
   /** Directory row: file-only actions stay visible and disabled. */
   folder?: boolean;
+  onOpenHistory?: () => void;
+  onOpenBlame?: (oid?: string) => void;
 }
 
 /**
@@ -50,6 +52,8 @@ export function FileActionsMenu({
   blameAtOid,
   blameDisabled = false,
   folder = false,
+  onOpenHistory,
+  onOpenBlame,
 }: FileActionsMenuProps) {
   const ctx: FileActionContext = { repoPath, filePath, source };
   const forgeFileUrl = buildFileRemoteUrl(filePath, remotes, headBranch);
@@ -59,20 +63,24 @@ export function FileActionsMenu({
       {blameAtOid && (
         <DropdownMenuItem
           disabled={fileMenuItemDisabled('blame', folder)}
-          onClick={() => useUi.getState().openBlame(filePath, blameAtOid)}
+          onClick={() =>
+            onOpenBlame ? onOpenBlame(blameAtOid) : useUi.getState().openBlame(filePath, blameAtOid)
+          }
         >
           <UserRoundSearch /> Blame at this commit
         </DropdownMenuItem>
       )}
       <DropdownMenuItem
         disabled={fileMenuItemDisabled('blame', folder, blameDisabled)}
-        onClick={() => useUi.getState().openBlame(filePath)}
+        onClick={() => (onOpenBlame ? onOpenBlame() : useUi.getState().openBlame(filePath))}
       >
         <UserRoundSearch /> Blame
       </DropdownMenuItem>
       <DropdownMenuItem
         disabled={fileMenuItemDisabled('history', folder)}
-        onClick={() => useUi.getState().openFileHistory(filePath)}
+        onClick={() =>
+          onOpenHistory ? onOpenHistory() : useUi.getState().openFileHistory(filePath)
+        }
       >
         <Clock /> File history
       </DropdownMenuItem>

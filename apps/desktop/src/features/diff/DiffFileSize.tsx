@@ -1,5 +1,12 @@
-import { byteChangeTone, formatByteChange, formatByteChangeTitle } from '@bayon/core';
+import {
+  byteChangeTone,
+  type FileDiff,
+  formatByteChange,
+  formatByteChangeTitle,
+} from '@bayon/core';
 import { cn } from '@bayon/design-system';
+import { Fragment } from 'react';
+import { DiffStat } from '@/components/DiffStat';
 
 const TONE_CLASS = {
   muted: 'text-muted',
@@ -30,5 +37,22 @@ export function DiffFileSize({
     >
       {label}
     </span>
+  );
+}
+
+/** File identity statistics shared by single-file Diff and File History. */
+export function DiffFileMetadata({ diff }: { diff: FileDiff | null }) {
+  if (!diff) return null;
+  return (
+    <Fragment>
+      <DiffFileSize oldBytes={diff.oldBytes} newBytes={diff.newBytes} />
+      {!diff.isBinary && !diff.isImage && (
+        <DiffStat
+          additions={diff.additions}
+          deletions={diff.deletions}
+          className="shrink-0 text-xs"
+        />
+      )}
+    </Fragment>
   );
 }

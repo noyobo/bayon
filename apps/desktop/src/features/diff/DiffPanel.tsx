@@ -1,44 +1,30 @@
 import { type CommitFileInfo, canBlameWorkingCopy, commitInclusionState } from '@bayon/core';
 import {
-  Button,
   Checkbox,
   ContextMenu,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  Hint,
   PaneEmpty,
   PaneHeader,
-  Separator,
   Stepper,
 } from '@bayon/design-system';
-import {
-  Copy,
-  Eraser,
-  FileText,
-  History,
-  Minus,
-  Plus,
-  Space,
-  TextSelect,
-  UserRoundSearch,
-} from 'lucide-react';
+import { Eraser, FileText, Minus, Plus, Space } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
-import { DiffStat } from '@/components/DiffStat';
-import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { ipc } from '@/core/ipc';
 import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
 import { openWithDefaultAction } from '@/features/file-actions/operations';
-import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
+import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { diffViewContext } from '@/features/file-view/fileViewContext';
 import { useRepo } from '@/features/repository/store';
 import { type CenterDiffTarget, useUi } from '@/features/ui/store';
-import { copyToClipboard, playSystemSound } from '@/shared/opFeedback';
+import { playSystemSound } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { CommitScopeToggle } from './CommitScopeToggle';
-import { DiffFileSize } from './DiffFileSize';
+import { DiffFileMetadata } from './DiffFileSize';
+import { DiffLineCopyItems } from './DiffLineCopyItems';
 import { DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
 import { DiffLoadError } from './DiffViewChrome';
@@ -83,8 +69,6 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
-  const openFileHistory = useUi((s) => s.openFileHistory);
-  const openBlame = useUi((s) => s.openBlame);
   const diffView = useUi((s) => s.diffView);
   const publishedOrder = useFileStepOrder();
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
@@ -401,38 +385,6 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
           context={viewContext}
           wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)}
         />
-        <Separator orientation="vertical" className="mx-1 h-4" />
-        <div role="group" aria-label="File tools" className="flex shrink-0 items-center gap-1">
-          <Hint label="File history">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="File history"
-              onClick={() => {
-                openFileHistory(target.path);
-              }}
-            >
-              <History className="size-3.5" />
-            </Button>
-          </Hint>
-          <Hint
-            label={
-              !canBlame ? 'No commits to blame yet' : target.oid ? 'Blame at this commit' : 'Blame'
-            }
-          >
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Blame"
-              disabled={!canBlame}
-              onClick={() => {
-                openBlame(target.path, target.oid ?? null);
-              }}
-            >
-              <UserRoundSearch className="size-3.5" />
-            </Button>
-          </Hint>
-        </div>
         {/* Navigation pins to the right: a fixed edge so repeat clicks never lose the
             button. Change-nav sits left of the file stepper, so a file with no hunks
             only trims the left of this cluster, never the anchored steps. */}
@@ -459,56 +411,44 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
           )}
         </div>
       </PaneHeader>
-      <PaneHeader className="flex-wrap">
-        <FileViewIdentity
-          path={target.path}
-          mode={isWorkingCopy ? undefined : isRange ? 'Range' : 'Commit'}
-          revision={
-            isWorkingCopy
-              ? undefined
-              : isRange
-                ? `${target.fromOid!.slice(0, 7)} → ${target.toOid!.slice(0, 7)}`
-                : target.oid?.slice(0, 7)
-          }
-        />
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {paint && !submoduleFile && (
-            <DiffFileSize oldBytes={paint.oldBytes} newBytes={paint.newBytes} />
-          )}
-          {paint && !paint.isBinary && !paint.isImage && !submoduleFile && (
-            <DiffStat
-              additions={paint.additions}
-              deletions={paint.deletions}
-              className="shrink-0 text-xs"
-            />
-          )}
-          {isWorkingCopy && (
-            <Checkbox
-              checked={fileIncluded}
-              aria-label={
-                fileIncluded === true
-                  ? `Exclude ${target.path} from commit`
-                  : `Include ${target.path} in commit`
-              }
-              onCheckedChange={() => {
-                const included = fileIncluded === true;
-                void runStage(
-                  () =>
-                    included
-                      ? ipc.unstageFile(path, target.path)
-                      : ipc.stageFile(path, target.path),
-                  included ? 'Unstage' : 'Stage',
-                );
-              }}
-            />
-          )}
-          <OpenInEditorButton
-            filePath={target.path}
-            source="diff-panel"
-            leading={<Separator orientation="vertical" className="mx-1 h-4" />}
-          />
-        </div>
-      </PaneHeader>
+      <FileViewHeader
+        path={target.path}
+        mode={isWorkingCopy ? undefined : isRange ? 'Range' : 'Commit'}
+        oid={target.oid}
+        canBlame={canBlame}
+        revision={
+          isWorkingCopy
+            ? undefined
+            : isRange
+              ? `${target.fromOid!.slice(0, 7)} → ${target.toOid!.slice(0, 7)}`
+              : target.oid?.slice(0, 7)
+        }
+        metadata={<DiffFileMetadata diff={submoduleFile ? null : paint} />}
+        inclusion={
+          <Fragment>
+            {isWorkingCopy && (
+              <Checkbox
+                checked={fileIncluded}
+                aria-label={
+                  fileIncluded === true
+                    ? `Exclude ${target.path} from commit`
+                    : `Include ${target.path} in commit`
+                }
+                onCheckedChange={() => {
+                  const included = fileIncluded === true;
+                  void runStage(
+                    () =>
+                      included
+                        ? ipc.unstageFile(path, target.path)
+                        : ipc.stageFile(path, target.path),
+                    included ? 'Unstage' : 'Stage',
+                  );
+                }}
+              />
+            )}
+          </Fragment>
+        }
+      />
 
       <div className="relative flex min-h-0 flex-1">
         {findBar}
@@ -668,25 +608,11 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
               <DropdownMenuSeparator />
             </Fragment>
           )}
-          {lineMenu.selection && (
-            <DropdownMenuItem
-              onClick={() => {
-                void copyToClipboard(lineMenu.selection, 'Copied');
-              }}
-            >
-              <Copy /> Copy
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onClick={() => {
-              void copyToClipboard(lineMenu.info.line.content, 'Line copied');
-            }}
-          >
-            <Copy /> Copy line
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => selectSide(lineMenu.info.side ?? 'new')}>
-            <TextSelect /> Select all
-          </DropdownMenuItem>
+          <DiffLineCopyItems
+            selection={lineMenu.selection}
+            content={lineMenu.info.line.content}
+            onSelectAll={() => selectSide(lineMenu.info.side ?? 'new')}
+          />
         </ContextMenu>
       )}
     </section>

@@ -98,7 +98,7 @@ describe('MultiDiff', () => {
     expect(layout).toContain('MultiDiffPanel');
     // Both layouts drop Inspector while MultiDiff owns the File dock.
     expect(layout).toContain("previewSurface === 'history' && !multiDiff");
-    expect(layout).toContain('if (multiDiff)');
+    expect(layout).toContain("if (multiDiff && (!fileView || fileView.kind === 'diff'))");
     const nav = readFileSync(
       join(root, 'apps/desktop/src/features/ui/workspaceNavigation.ts'),
       'utf8',
@@ -134,7 +134,9 @@ describe('MultiDiff', () => {
     expect(panel).toContain('noun="File"');
     expect(navigation).toContain("combo: '['");
     expect(navigation).toContain("combo: ']'");
-    expect(navigation).toContain('animate-locate');
+    // The selected file header supplies quiet feedback without restarting a flash.
+    expect(navigation).not.toContain('animate-locate');
+    expect(navigation).not.toContain('void header.offsetWidth');
     // The view/word/wrap controls live in the shared DiffOptionsToolbar now, so
     // the single-file and multi-file toolbars cannot drift apart.
     expect(panel).toContain('<DiffOptionsToolbar');
@@ -152,7 +154,7 @@ describe('MultiDiff', () => {
     expect(panel).toContain('gap-panel-gap overflow-y-auto bg-surface-raised p-panel');
     expect(navigation).toContain('stackedOffsetFromRoot');
     expect(navigation).toContain('stackedEndPad');
-    expect(file).toContain('<FileLabel');
+    expect(file).toContain('<FileViewHeader');
     expect(file).not.toContain('<FileTypeIcon');
     expect(file).not.toContain('<FilePathLabel');
   });

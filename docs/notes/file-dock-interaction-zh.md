@@ -152,3 +152,9 @@ Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，
 多文件 commit review 通过分段图标组切换单文件／全部文件；Inline／Side-by-side 使用相同样式。文件范围作为全局偏好持久保存，默认单文件，跨提交和分支共用；切换保留当前文件，返回同一文件时恢复之前的全部文件滚动位置，并保留折叠状态。working-copy、Range 和 stash 不提供文件范围切换。
 
 回归：将多文件提交切到单文件，用方括号切换文件，再返回全部文件并检查当前文件定位。切换单栏／双栏，检查选中分段与 review 行号。未换文件时往返两种模式，检查全部文件滚动位置恢复。只有一个文件的提交不显示范围切换组。
+
+`FileViewHeader` 在单文件、多文件 Diff、History 与 Blame 中复用文件信息、统计、纳入勾选及查看、编辑器操作。右键菜单复用 `FileActionsMenu`，提供相对/绝对路径复制等文件操作；聚焦文件头控件后可用 Shift+F10 打开。History/Blame 图标组省略当前视图自身的入口。卡片折叠使用独立按钮，文件操作不会触发折叠。History/Blame 临时替换多文件内容，保留全文件模式；返回时恢复文件内滚动位置与折叠状态。
+
+多文件工具栏的短 hash 打开 `CommitDetailsPopover`，显示标题/描述、作者/时间及完整 hash 复制。按需加载，点击外部或 Esc 关闭；仓库或 commit 变化时重置。提交消息复用 Inspector 使用的 `IssueText` 与 `CommitBody`。
+
+共享阅读片段：`DiffFileMetadata` 统一 Diff/History 的大小与文本统计，`DiffLineCopyItems` 统一复制选区、复制行与全选，暂存仍由 Diff 管理。多文件切换单文件和打开跟随视图共用阅读位置保存逻辑；恢复仅定位，不展开卡片，主动切换文件仍会展开目标。

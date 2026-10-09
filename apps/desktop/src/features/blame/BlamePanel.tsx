@@ -11,7 +11,7 @@ import {
   Spinner,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { AlertTriangle, Copy, GitCommitHorizontal, History, UserRoundSearch } from 'lucide-react';
+import { AlertTriangle, Copy, GitCommitHorizontal, UserRoundSearch } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
@@ -23,7 +23,7 @@ import { ipc } from '@/core/ipc';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
 import { lineWindow, MORE_CHARACTERS_PAD, stableCharWindow } from '@/features/diff/diffMeasure';
 import { moreCharactersHtml } from '@/features/diff/diffShared';
-import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
+import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { useViewScrollPosition } from '@/features/file-view/useViewScrollPosition';
 import { useGraph } from '@/features/graph/store';
@@ -68,7 +68,6 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     target ? (s.status?.files.find((f) => f.path === target.path) ?? undefined) : undefined,
   );
   const closeBlame = useUi((s) => s.closeBlame);
-  const openFileHistory = useUi((s) => s.openFileHistory);
   const [blame, setBlame] = useState<FileBlame | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panX, setPanX] = useState(0);
@@ -230,29 +229,17 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
           ) : (
             <Badge>Working copy</Badge>
           ))}
-        {target && (
-          <Hint label="File history">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="File history"
-              onClick={() => openFileHistory(target.path)}
-            >
-              <History className="size-3.5" />
-            </Button>
-          </Hint>
-        )}
         <div className="ml-auto flex items-center">
           <BackToDiffButton onBack={closeBlame} />
         </div>
       </PaneHeader>
-      <PaneHeader className="flex-wrap">
-        {target ? (
-          <FileViewIdentity path={target.path} />
-        ) : (
+      {target ? (
+        <FileViewHeader path={target.path} kind="blame" oid={rev ?? undefined} />
+      ) : (
+        <PaneHeader>
           <span className="text-muted">No file selected</span>
-        )}
-      </PaneHeader>
+        </PaneHeader>
+      )}
       {empty ? (
         <PaneEmpty
           icon={<UserRoundSearch />}

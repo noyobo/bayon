@@ -12,19 +12,19 @@ import {
   Stepper,
 } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Copy, GitCommitHorizontal, History, TextSelect } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { GitCommitHorizontal, History } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Group, Panel, useDefaultLayout, usePanelRef } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
-import { DiffStat } from '@/components/DiffStat';
 import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { nextChangeIndex } from '@/features/diff/changeJump';
-import { DiffFileSize } from '@/features/diff/DiffFileSize';
+import { DiffFileMetadata } from '@/features/diff/DiffFileSize';
+import { DiffLineCopyItems } from '@/features/diff/DiffLineCopyItems';
 import { DiffMinimap, scrollToFraction } from '@/features/diff/DiffMinimap';
 import { DiffOptionsToolbar } from '@/features/diff/DiffOptionsToolbar';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
@@ -37,14 +37,13 @@ import { diffSelectionText } from '@/features/diff/diffSelection';
 import { commitEmbedSides, wrapUnavailable } from '@/features/diff/diffShared';
 import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from '@/features/diff/flatDiff';
 import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
-import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
+import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { diffViewContext, fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { useViewScrollPosition } from '@/features/file-view/useViewScrollPosition';
 import { createViewSession } from '@/features/file-view/viewSession';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
-import { copyToClipboard } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
 
@@ -284,34 +283,25 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
           <BackToDiffButton onBack={closeFileHistory} />
         </div>
       </PaneHeader>
-      <PaneHeader className="flex-wrap">
-        {file ? (
-          <FileViewIdentity
-            path={file}
-            mode="History"
-            revision={selected?.slice(0, 7)}
-            description={
-              selected
-                ? `${commits?.find((commit) => commit.oid === selected)?.parents[0]?.slice(0, 7) ?? 'Empty tree'} → ${selected.slice(0, 7)} · ${commits?.find((commit) => commit.oid === selected)?.summary ?? ''}`
-                : undefined
-            }
-          />
-        ) : (
-          <span className="min-w-0 flex-1 select-none truncate font-mono text-xs text-muted">
-            Select a file
-          </span>
-        )}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {shown && <DiffFileSize oldBytes={shown.oldBytes} newBytes={shown.newBytes} />}
-          {shown && !shown.isBinary && !shown.isImage && (
-            <DiffStat
-              additions={shown.additions}
-              deletions={shown.deletions}
-              className="shrink-0 text-xs"
-            />
-          )}
-        </div>
-      </PaneHeader>
+      {file ? (
+        <FileViewHeader
+          path={file}
+          kind="history"
+          oid={selected ?? undefined}
+          mode="History"
+          revision={selected?.slice(0, 7)}
+          description={
+            selected
+              ? `${commits?.find((commit) => commit.oid === selected)?.parents[0]?.slice(0, 7) ?? 'Empty tree'} → ${selected.slice(0, 7)} · ${commits?.find((commit) => commit.oid === selected)?.summary ?? ''}`
+              : undefined
+          }
+          metadata={<DiffFileMetadata diff={shown} />}
+        />
+      ) : (
+        <PaneHeader>
+          <span className="text-muted">Select a file</span>
+        </PaneHeader>
+      )}
 
       {!file ? (
         <PaneEmpty
@@ -353,7 +343,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                   description="No commits touch this file on the current branch."
                 />
               ) : (
-                <>
+                <Fragment>
                   <VirtualCommitList
                     commits={commits}
                     scrollRef={listScrollRef}
@@ -427,7 +417,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                       </Button>
                     </div>
                   )}
-                </>
+                </Fragment>
               )}
             </div>
           </Panel>
@@ -508,25 +498,11 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
           onClose={() => setLineMenu(null)}
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
-          {lineMenu.selection && (
-            <DropdownMenuItem
-              onClick={() => {
-                void copyToClipboard(lineMenu.selection, 'Copied');
-              }}
-            >
-              <Copy /> Copy
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onClick={() => {
-              void copyToClipboard(lineMenu.info.line.content, 'Line copied');
-            }}
-          >
-            <Copy /> Copy line
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => selectSide(lineMenu.info.side ?? 'new')}>
-            <TextSelect /> Select all
-          </DropdownMenuItem>
+          <DiffLineCopyItems
+            selection={lineMenu.selection}
+            content={lineMenu.info.line.content}
+            onSelectAll={() => selectSide(lineMenu.info.side ?? 'new')}
+          />
         </ContextMenu>
       )}
     </section>

@@ -76,7 +76,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     const content = fs.readFileSync(blamePanelPath, 'utf8');
 
     expect(content).toContain('`Blame of ${target.path}`');
-    expect(content).toContain('<FileViewIdentity path={target.path} />');
+    expect(content).toContain('<FileViewHeader path={target.path}');
     expect(content).toContain('select-text');
     expect(content).toContain('aria-label="Copy error"');
     expect(content).toContain('aria-label="Resize blame columns"');
@@ -303,7 +303,7 @@ describe('Accessibility - FilePathLabel truncated paths (#80)', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(diff).toContain('<FileViewIdentity');
+    expect(diff).toContain('<FileViewHeader');
     const identity = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/file-view/FileViewIdentity.tsx'),
       'utf8',
@@ -332,23 +332,29 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /<FileViewIdentity[\s\S]*path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*<Checkbox/,
+      /<FileViewHeader[\s\S]*path=\{target\.path\}[\s\S]*DiffFileMetadata[\s\S]*<Checkbox/,
     );
-    // One toolbar order, left to right. Reading options ride the shared strip first,
-    // then this view's tools; file/change navigation pins to the right. Diff has no
-    // close — a file stays selected while the list has one.
     expectOrder(
       src,
       '<DiffOptionsToolbar',
-      'aria-label="File history"',
-      'aria-label="Blame"',
       'noun="Change"',
       'noun="File"',
-      '<FileViewIdentity',
-      '<DiffFileSize',
+      '<FileViewHeader',
+      '<DiffFileMetadata',
       '<Checkbox',
+    );
+    const header = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/file-view/FileViewHeader.tsx'),
+      'utf8',
+    );
+    expectOrder(
+      header,
+      '<FileViewIdentity path={path}',
+      '{metadata}',
+      '{inclusion}',
+      'aria-label="File history"',
+      'aria-label="Blame"',
       '<OpenInEditorButton',
-      'filePath={target.path}',
     );
     // The shared strip keeps the same left-to-right options every diff view gets.
     const strip = optionsToolbar.slice(
@@ -390,8 +396,8 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(blame.split('<PaneHeader').length - 1).toBe(2);
     expect(history.split('<PaneHeader').length - 1).toBe(2);
-    expectOrder(blame, 'aria-label="File history"', '<BackToDiffButton', '<FileViewIdentity');
-    expectOrder(history, '<DiffOptionsToolbar', '<BackToDiffButton', '<FileViewIdentity');
+    expectOrder(blame, '<BackToDiffButton', '<FileViewHeader');
+    expectOrder(history, '<DiffOptionsToolbar', '<BackToDiffButton', '<FileViewHeader');
     const chrome = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewChrome.tsx'),
       'utf8',

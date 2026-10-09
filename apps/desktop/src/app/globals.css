@@ -412,3 +412,7 @@ html.switching-theme *::after {
 [data-graph-lanes][data-emphasize="35"] :is(line, path, circle)[data-lane-color="35"] {
   stroke-width: 2.75;
 }
+
+.reduce-motion [data-file-view-header] {
+  transition: none;
+}

@@ -146,7 +146,7 @@ function FileViewHost({
         </DockReady>
       </Suspense>
     );
-  if (multiDiff)
+  if (multiDiff && (!fileView || fileView.kind === 'diff'))
     return (
       <Suspense fallback={<PaneFallback />}>
         <DockReady>

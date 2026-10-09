@@ -1,9 +1,7 @@
 import type { FileDiff } from '@bayon/core';
-import { cn } from '@bayon/design-system';
-import { ChevronRight } from 'lucide-react';
 import { useCallback, useRef } from 'react';
 import { DiffStat } from '@/components/DiffStat';
-import { FileLabel } from '@/components/FileMenuLabel';
+import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { diffViewContext } from '@/features/file-view/fileViewContext';
 import { DiffViewer } from './DiffViewer';
 import { useDiffDocument } from './diffDocument';
@@ -16,6 +14,7 @@ export function MultiDiffFile({
   selected,
   closed,
   onToggle,
+  onOpenFollow,
   repoPath,
   oid,
   ignoreWhitespace,
@@ -29,6 +28,7 @@ export function MultiDiffFile({
   selected: boolean;
   closed: boolean;
   onToggle: () => void;
+  onOpenFollow: (kind: 'history' | 'blame', rev?: string | null) => void;
   repoPath: string;
   oid: string;
   ignoreWhitespace: boolean;
@@ -63,32 +63,19 @@ export function MultiDiffFile({
       className="min-w-0 shrink-0 overflow-clip rounded-shape-sm border border-border-subtle bg-surface"
     >
       <div className="sticky top-[calc(-1*var(--panel-pad))] z-[1] bg-surface">
-        <button
-          type="button"
-          data-multi-header
-          aria-expanded={!closed}
-          aria-label={`${closed ? 'Expand' : 'Collapse'} ${diff.path}`}
-          className={cn(
-            'flex w-full items-center gap-2 px-3 py-1.5 text-left',
-            selected ? 'bg-list-selected' : 'hover:bg-list-hover',
-            !closed && 'border-b border-border-subtle',
-          )}
-          onClick={onToggle}
-        >
-          <ChevronRight
-            aria-hidden
-            className={cn(
-              'size-3.5 shrink-0 text-faint transition-transform',
-              !closed && 'rotate-90',
-            )}
-          />
-          <FileLabel path={diff.path} />
-          <DiffStat
-            additions={diff.additions}
-            deletions={diff.deletions}
-            className="shrink-0 font-mono text-[11px] text-faint"
-          />
-        </button>
+        <FileViewHeader
+          path={diff.path}
+          oid={oid}
+          collapse={{ closed, selected, onToggle }}
+          onOpenFollow={onOpenFollow}
+          metadata={
+            <DiffStat
+              additions={diff.additions}
+              deletions={diff.deletions}
+              className="shrink-0 text-xs"
+            />
+          }
+        />
       </div>
       {!closed && (
         <div ref={scrollRef} className="isolate">
