@@ -515,7 +515,9 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             />
           )}
         </div>
-        {paint && !loading && flatRows && (
+        {/* Keep the overview mounted with the retained paint during refresh so
+            staging does not change the viewport width or scrollbar ownership. */}
+        {paint && flatRows && (
           <DiffMinimap
             diff={paint}
             view={diffView}

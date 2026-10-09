@@ -1046,6 +1046,48 @@ export function isDesktop(): boolean {
 const lineRuns = new WeakMap<object, readonly HighlightRun[]>();
 const lineCover = new WeakMap<object, { start: number; end: number }[]>();
 
+/**
+ * Carry colors across a diff refresh before its first paint. A whole hunk must
+ * match: the desktop parser carries separate old/new comment and string state
+ * until `fresh` resets both streams. Line numbers and staging are not syntax.
+ * Only the previous paint is retained by the caller; this adds no global cache.
+ */
+export function reuseHighlightRuns(
+  previous: readonly DesktopHighlightLine[],
+  next: readonly DesktopHighlightLine[],
+): void {
+  const groups = (lines: readonly DesktopHighlightLine[]) => {
+    const result: DesktopHighlightLine[][] = [];
+    for (const line of lines) {
+      if (line.fresh || result.length === 0) result.push([]);
+      result[result.length - 1].push(line);
+    }
+    return result;
+  };
+  const signature = (lines: readonly DesktopHighlightLine[]) =>
+    JSON.stringify(lines.map((line) => [line.text, line.language, line.kind, !!line.fresh]));
+  const cached = new Map(
+    groups(previous).map((group) => [
+      signature(group),
+      group.map((line) => ({ runs: lineRuns.get(line.key), cover: lineCover.get(line.key) })),
+    ]),
+  );
+  for (const group of groups(next)) {
+    const match = cached.get(signature(group));
+    group.forEach((line, index) => {
+      const saved = match?.[index];
+      if (saved?.runs) lineRuns.set(line.key, saved.runs);
+      else lineRuns.delete(line.key);
+      if (saved?.cover)
+        lineCover.set(
+          line.key,
+          saved.cover.map((span) => ({ ...span })),
+        );
+      else lineCover.delete(line.key);
+    });
+  }
+}
+
 function addCover(key: object, start: number, end: number) {
   if (end <= start) return;
   const covers = lineCover.get(key) ?? [];

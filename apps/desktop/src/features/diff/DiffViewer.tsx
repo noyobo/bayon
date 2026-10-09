@@ -1,10 +1,15 @@
 import { type FileDiff, markMovedLines } from '@bayon/core';
 import { Button, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
 import { useUi } from '@/features/ui/store';
-import { isDesktop, languageOf } from '@/shared/highlight';
+import {
+  type DesktopHighlightLine,
+  isDesktop,
+  languageOf,
+  reuseHighlightRuns,
+} from '@/shared/highlight';
 import type { HunkStage } from './diffChrome';
 import type { DiffExpand } from './diffPaint';
 import {
@@ -70,10 +75,14 @@ export function DiffViewer({
   const wrapLines = useUi((s) => s.wrapLines);
   const language = languageOf(diff.path);
   const embedKey = embedStamp(language, embedSides);
-  const desktopLines = useMemo(
-    () => (isDesktop() ? diffHighlightLines(diff, language, embedSides) : null),
-    [diff, embedKey, language],
-  );
+  const previousHighlight = useRef<readonly DesktopHighlightLine[]>([]);
+  const desktopLines = useMemo(() => {
+    if (!isDesktop()) return null;
+    const next = diffHighlightLines(diff, language, embedSides);
+    reuseHighlightRuns(previousHighlight.current, next);
+    previousHighlight.current = next;
+    return next;
+  }, [diff, embedKey, language]);
   const [commentEpoch, setCommentEpoch] = useState(0);
   const wrap = wrapLines && !wrapUnavailable(diff);
   useEffect(() => {
