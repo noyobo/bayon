@@ -65,9 +65,9 @@
   --diff-chrome-label: var(--faint-foreground);
   --diff-seam: var(--border-subtle);
   /* Minimap slabs. Fixed red / green / info, not the theme accent or the line wash. */
-  --diff-minimap-add: hsl(var(--status-success));
-  --diff-minimap-del: hsl(var(--status-error));
-  --diff-minimap-move: hsl(var(--status-info));
+  --diff-minimap-add: hsl(var(--status-success) / 0.7);
+  --diff-minimap-del: hsl(var(--status-error) / 0.7);
+  --diff-minimap-move: hsl(var(--status-info) / 0.7);
 }
 
 .diff-minimap-mark {
