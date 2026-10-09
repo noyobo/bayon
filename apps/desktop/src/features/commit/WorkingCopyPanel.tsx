@@ -4,6 +4,7 @@ import {
   amendHasWork,
   buildStagedReviewSignature,
   canBlameWorkingCopy,
+  commitBlockReason,
   commitButtonHint,
   commitInclusionState,
   filesInOpenGroups,
@@ -61,7 +62,7 @@ import {
   SearchCheck,
   X,
 } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { FILE_ROW_STRIDE, FileListRow, fileRowActionClass } from '@/components/FileListRow';
@@ -483,6 +484,23 @@ export function WorkingCopyPanel() {
   const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
+  const blockedReasonId = useId();
+  const commitOptions = {
+    committing,
+    summary,
+    amend,
+    amendReady,
+    stagedCount: stagedFiles.length,
+    isMerge: repo?.state === 'merge',
+    allowEmpty,
+    hasConflicts: conflicts.length > 0,
+  };
+  const commitBlocked = sequencerInProgress
+    ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
+    : commitBlockReason(commitOptions);
+  const showCommitBlocked =
+    !!commitBlocked && !committing && (conflicts.length > 0 || sequencerInProgress);
+
   // Grouping shares the Inspector's toggle; the tree view owns its own ordering.
   const grouped = fileGroup && !fileTree;
   const changedFiles = listFilesByPath(
@@ -1649,7 +1667,7 @@ export function WorkingCopyPanel() {
                 )}
               />
             </EditableShell>
-            <div className="flex items-center gap-panel-gap">
+            <div className="flex flex-wrap items-center gap-panel-gap">
               <div className="mr-auto flex min-w-0 items-center gap-panel-gap">
                 <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
                   <Checkbox
@@ -1706,35 +1724,11 @@ export function WorkingCopyPanel() {
                     </Button>
                   </Hint>
                 )}
-                <Hint
-                  label={
-                    sequencerInProgress
-                      ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
-                      : commitButtonHint({
-                          committing,
-                          summary,
-                          amend,
-                          amendReady,
-                          stagedCount: stagedFiles.length,
-                          isMerge: repo?.state === 'merge',
-                          allowEmpty,
-                          hasConflicts: conflicts.length > 0,
-                        })
-                  }
-                >
+                <Hint label={commitBlocked ?? commitButtonHint(commitOptions)}>
                   <Button
                     size="sm"
-                    disabled={
-                      conflicts.length > 0 ||
-                      sequencerInProgress ||
-                      committing ||
-                      (!summary.trim() && !amend) ||
-                      (stagedFiles.length === 0 &&
-                        !amend &&
-                        !allowEmpty &&
-                        repo?.state !== 'merge') ||
-                      (amend && !amendReady)
-                    }
+                    disabled={commitBlocked !== null}
+                    aria-describedby={showCommitBlocked ? blockedReasonId : undefined}
                     onClick={() => void commit()}
                   >
                     {committing ? (
@@ -1751,6 +1745,15 @@ export function WorkingCopyPanel() {
                 </Hint>
               </div>
             </div>
+            {showCommitBlocked && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span id={blockedReasonId} role="status">
+                  {conflicts.length > 0
+                    ? `${conflicts.length} conflict${conflicts.length === 1 ? '' : 's'} to resolve before committing`
+                    : commitBlocked}
+                </span>
+              </div>
+            )}
           </div>
           {amend && headCommit?.isHead && (
             <HeadCommitStrip

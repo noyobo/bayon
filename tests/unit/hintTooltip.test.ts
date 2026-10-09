@@ -131,10 +131,10 @@ describe('Hint tooltip precision', () => {
     const tip = readFileSync(join(root, 'apps/desktop/src/components/FilePathLabel.tsx'), 'utf8');
     expect(tip).toContain("align = 'start'");
     const diffPanel = readFileSync(
-      join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'),
+      join(root, 'apps/desktop/src/features/file-view/FileViewIdentity.tsx'),
       'utf8',
     );
-    expect(diffPanel).toMatch(/<PathTip path=\{target\.path\} side="left"/);
+    expect(diffPanel).toMatch(/<PathTip\s+path=\{path\}\s+side="left"/);
   });
 
   it('places inspector file-list path tips right/start so they do not fall back over sibling rows', () => {

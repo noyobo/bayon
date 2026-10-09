@@ -17,14 +17,13 @@ import { Group, Panel, useDefaultLayout } from 'react-resizable-panels';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/Avatar';
 import { CommitMenuLabel, CopyCommitHashItem } from '@/components/CommitMenuLabel';
-import { FileLabel } from '@/components/FileMenuLabel';
-import { PathTip } from '@/components/FilePathLabel';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
 import { lineWindow, MORE_CHARACTERS_PAD, stableCharWindow } from '@/features/diff/diffMeasure';
 import { moreCharactersHtml } from '@/features/diff/diffShared';
+import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { useViewScrollPosition } from '@/features/file-view/useViewScrollPosition';
 import { useGraph } from '@/features/graph/store';
@@ -212,7 +211,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
       className="relative flex h-full flex-col bg-transparent"
       aria-label={target ? `Blame of ${target.path}` : 'Blame'}
     >
-      <PaneHeader>
+      <PaneHeader className="flex-wrap">
         {target &&
           (rev ? (
             <Hint
@@ -247,18 +246,12 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
           <BackToDiffButton onBack={closeBlame} />
         </div>
       </PaneHeader>
-      <PaneHeader>
-        <UserRoundSearch className="size-4 shrink-0 text-muted" />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
-          <span className="text-muted">Blame:</span>
-          {target ? (
-            <PathTip path={target.path} side="left" triggerClassName="min-w-0 flex-1">
-              <FileLabel path={target.path} />
-            </PathTip>
-          ) : (
-            <span className="text-muted">no file selected</span>
-          )}
-        </span>
+      <PaneHeader className="flex-wrap">
+        {target ? (
+          <FileViewIdentity path={target.path} />
+        ) : (
+          <span className="text-muted">No file selected</span>
+        )}
       </PaneHeader>
       {empty ? (
         <PaneEmpty

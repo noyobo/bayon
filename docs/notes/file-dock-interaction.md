@@ -105,7 +105,7 @@ Multi-diff hides the change-bar column and its background in inline and split vi
 
 ## Working and review purposes
 
-`DiffViewPurpose` is independent of the inline/split layout. `working` belongs to working-copy files: change bars and hunk staging are shown, and split gutters face the center. `review` belongs to commits, ranges, file history and multi-diff: bars are absent and each gutter is on the left of its code. DiffViewer defaults to review; DiffPanel opts into working only for a working-copy target. Ignore-whitespace status is always visible while enabled. Staging warnings appear only in working views.
+`DiffViewPurpose` is independent of the inline/split layout. `working` belongs to working-copy files: change bars and hunk staging are shown, and split gutters face the center. `review` belongs to commits, ranges, file history and multi-diff: bars are absent and each gutter is on the left of its code. DiffViewer defaults to review; DiffPanel opts into working only for a working-copy target. Ignore-whitespace status stays in the options menu and its description, without a separate toolbar badge that moves neighbouring controls. Staging warnings appear only in working views.
 
 Reading positions use a code-line anchor and an offset within that line, rather than a pixel fraction of the whole file. A removed/hidden line uses the nearest available line on the same side. Geometry changes restore the anchor; an ordinary repaint must not undo an intentional jump. Session caches hold at most 100 entries per family and are scoped by repository, file and revision. File history also remembers its selected revision and the loaded page depth. New commits in multi-diff reset folds; toggling whitespace in the same commit keeps them.
 
@@ -120,7 +120,7 @@ Use `bun run dev` for manual demo checks; automated browser checks use a product
 | Reading anchor | Scroll partway through reviewRows.ts, note a visible code line, then toggle inline/split, wrap, whole file and ignore whitespace. Stay near that line; whitespace-hidden lines fall back to a nearby line. Fold another file and toggle whitespace: folds remain. |
 | File picker | Click File X of Y, search a path, press arrows and Enter. The picked file expands and its title aligns at the top. Search an unknown path: show an empty result; Escape dismisses and returns focus. |
 | Change navigation | From the top press N repeatedly, then P. Traverse blocks and cross file boundaries; active file/readout follows. Buttons stop at the first/last change. Brackets still step files; typing N/P in the picker must type text. |
-| Reading options | Enable Ignore whitespace. Keep a visible Whitespace hidden badge after closing the menu. Review menus omit the staging warning; working-copy menus include it. |
+| Reading options | Enable Ignore whitespace. The options description includes Whitespace hidden; no standalone badge appears and neighbouring controls stay in place. Review menus omit the staging warning; working-copy menus include it. |
 | View round trips | Scroll a Diff, open History, select an older revision and scroll, then return to Diff. Restore the original reading line. Reopen History: restore the selected revision and positions. Repeat a Blame round trip on a long file. Another repository or revision has its own state. |
 | Purpose | Inspect a working-copy text file in split mode: inner gutters, change bar and hunk checks remain. Inspect a commit, range, history and multi-diff: no change bar, gutters on each side's left. Stage/unstage a hunk in working mode; enable whitespace filtering and verify those actions are unavailable. |
 
@@ -132,3 +132,19 @@ Use `bun run dev` for manual demo checks; automated browser checks use a product
 - `MultiDiffPanel` owns commit loading and toolbar composition. `MultiDiffFile` owns each file's lazy document, header and diff rendering; the document remains mounted when folded. `useMultiDiffNavigation` owns folding, file/change navigation, shortcuts and shared viewport geometry. `multiDiffScroll.ts` contains the pure stack calculations.
 
 For regression, use the table above and check working-copy hunk staging, review gutters, multi-file collapse/expand and N/P navigation, and returning from History/Blame to the same reading position.
+
+## File-view visual and interaction regression
+
+`FileViewIdentity` shares the path and optional revision chrome without repeating view names. Working-copy headers show only the file identity; existing file and hunk checkboxes communicate inclusion state without extra comparison labels. History shows the selected short hash; its tooltip describes first-parent → selected commit (Empty tree for a root commit). Blame keeps its existing revision badge. The icon-only View options button describes the mode and enabled options in its tooltip and menu. Change navigation uses the shared Stepper in Diff, History and MultiDiff; an em dash means no change has been visited yet.
+
+Identity and actions wrap as groups at narrow widths. The path has a token-backed minimum reading width. Directory text uses the secondary text role and becomes primary on selected file rows; filenames remain primary. History selection uses the selected-list plate and keyboard focus has an inset ring. Checkbox pointer targets extend beyond their visual boxes; Stepper arrows have larger hit areas.
+
+| Check | Expected result |
+| --- | --- |
+| Open a partially staged file, then a staged-only file | The header keeps the file path without an extra working-copy comparison label. File and hunk checkboxes still work in both layouts. |
+| Open History, choose a different commit, press N/P | Short hash and comparison tooltip update; Change readout follows navigation and stops at both ends. Review bars stay hidden and split gutters stay left. |
+| Drag the History separator, return to Diff and reopen History | Width is restored; double-click resets to 288px subject to pane minimums. Arrow keys on the separator resize it. |
+| Toggle Whole file, whitespace and wrapping | The options button stays icon-only; its tooltip and menu describe the mode and enabled options. Wrapping unavailable is described for large files; staging warning remains working-only. |
+| View a conflicted working copy | Disabled Commit shows a conflict or sequencer blocker nearby. The existing operation banner owns Resolve conflicts. Routine missing-file/message reasons appear only in the button tooltip. |
+| Use a 900px window and compare light/dark themes | File identity stays visible; statistics/actions wrap together. Selected rows and keyboard focus remain distinct. |
+| Open a side-lane commit, collapse/expand and use bracket/N/P keys | File and change readouts remain coherent; review bars and inner gutters stay absent. |

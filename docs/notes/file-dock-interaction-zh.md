@@ -105,7 +105,7 @@ Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，
 
 ## Working 与 review 用途
 
-`DiffViewPurpose` 和 inline/split 布局独立。`working` 用于 working-copy 文件：显示 change bar、hunk 暂存操作，split 行号靠中间。`review` 用于 commit、range、文件历史和 multi-diff：不显示 change bar，两栏行号各自靠左。DiffViewer 默认 review，DiffPanel 只有 working-copy 目标才启用 working。忽略空白开启时保持可见提示，暂存说明仅在 working 视图出现。
+`DiffViewPurpose` 和 inline/split 布局独立。`working` 用于 working-copy 文件：显示 change bar、hunk 暂存操作，split 行号靠中间。`review` 用于 commit、range、文件历史和 multi-diff：不显示 change bar，两栏行号各自靠左。DiffViewer 默认 review，DiffPanel 只有 working-copy 目标才启用 working。忽略空白状态保留在选项菜单及描述中，不单独添加会挤动相邻控件的提示，暂存说明仅在 working 视图出现。
 
 阅读位置保存代码行和行内偏移，不使用整份文件的像素比例。原行被隐藏或删除时，回到同一侧最近的可见行。只有布局几何变化才恢复位置，普通重绘不能覆盖主动跳转。各类会话缓存最多保存 100 项，按仓库、文件、版本隔离。文件历史还保留选中的提交和已加载的分页深度。multi-diff 换提交会重置折叠，同一提交切换忽略空白会保留折叠。
 
@@ -120,7 +120,7 @@ Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，
 | 阅读位置 | 滚动到 reviewRows.ts 中部，记住一行代码，依次切换 inline/split、换行、全文、忽略空白。仍在同一行附近；空白行被过滤时回到附近可见行。折叠其他文件后切换忽略空白，折叠状态保留。 |
 | 文件定位 | 点击 File X of Y，搜索路径，用方向键和 Enter 选择。目标文件展开，标题对齐顶部。搜索不存在的路径显示空结果；Esc 关闭并恢复焦点。 |
 | 改动导航 | 从顶部连续按 N，再按 P，跨改动块和文件移动，文件计数跟随。首尾按钮禁用，不循环。方括号仍切换文件；搜索框里 N/P 只输入文字。 |
-| 显示选项 | 开启忽略空白，关闭菜单后 Whitespace hidden 提示仍可见。review 菜单不显示暂存说明，working-copy 菜单显示。 |
+| 显示选项 | 开启忽略空白，选项描述包含 Whitespace hidden，不出现独立徽标，相邻控件位置不变。review 菜单不显示暂存说明，working-copy 菜单显示。 |
 | 视图往返 | 滚动 Diff，进入 History，选择较旧提交并滚动，再返回 Diff，应恢复原阅读行。重新进入 History，提交与位置保留。长文件中重复 Blame 往返；其他仓库和版本单独记忆。 |
 | 视图用途 | working-copy 的 split 文件保留中间行号、change bar 和 hunk 勾选。commit、range、history、multi-diff 都没有 change bar，两栏行号各自靠左。working 中暂存/取消暂存 hunk 仍有效；忽略空白时不能执行这些操作。 |
 
@@ -132,3 +132,19 @@ Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，
 - `MultiDiffPanel` 管理 commit 加载和工具栏组合。`MultiDiffFile` 管理单文件的懒加载文档、标题和 Diff 渲染，折叠时保留文档状态。`useMultiDiffNavigation` 管理折叠、文件/变更导航、快捷键和共享视口几何；`multiDiffScroll.ts` 保留纯计算。
 
 回归时使用上方表格，重点检查 working-copy 的 hunk 暂存、review 行号位置、MultiDiff 折叠/展开与 N/P 导航，以及从 History/Blame 返回后的阅读位置。
+
+## 文件视图视觉与交互回归
+
+`FileViewIdentity` 统一文件路径和可选的版本上下文，不重复展示视图名称。working-copy 标题只展示文件信息，通过已有文件与 hunk 勾选表达纳入状态，不增加比较说明。History 只显示选中提交的短 hash，悬浮提示展示第一个父提交 → 当前提交，根提交以 Empty tree 标记。Blame 保留已有版本标记。查看选项保持图标按钮，阅读模式与启用选项在悬浮提示和菜单中说明。Diff、History、MultiDiff 的变更导航统一使用 Stepper；破折号表示尚未跳转到某个变更。
+
+窄窗口按身份与操作组换行，路径通过 token 保留最小阅读宽度。目录使用次级文字，选中文件行时提升为主文字；文件名始终使用主文字。History 选中行使用列表选中底色，键盘焦点显示内圈。勾选框扩大实际点击区域但保持视觉尺寸；Stepper 箭头也扩大命中区域。
+
+| 回归操作 | 预期结果 |
+| --- | --- |
+| 打开部分暂存文件，再打开仅暂存文件 | 标题保留文件路径，不出现额外的 working-copy 比较说明。两种布局的文件与 hunk 勾选操作均可用。 |
+| 打开 History，选择另一提交，按 N/P | 短 hash 与比较版本悬浮提示更新，Change 读数随导航更新并在首尾停止。review 无 change bar，双栏行号仍各自靠左。 |
+| 拖动 History 分隔条，返回 Diff 后重新打开 | 恢复宽度；双击在最小宽度约束内复位至 288px。聚焦分隔条后可用方向键调整。 |
+| 切换全文件、忽略空白和换行 | 按钮保持纯图标，悬浮提示和菜单说明阅读模式与启用选项。大文件提示换行不可用；暂存限制提示仅在 working 视图出现。 |
+| 查看存在冲突的 working-copy | Commit 按钮附近只展示冲突或 sequencer 阻塞原因；解决冲突沿用已有操作提示区入口。未选择文件或缺少提交信息时，仅在按钮悬浮提示说明原因。 |
+| 窗口缩至 900px，并检查深浅主题 | 文件身份持续可见，统计与操作成组换行；选中态与键盘焦点可区分。 |
+| 选择侧分支提交，折叠/展开并使用方括号、N/P | 文件和变更读数保持正确，review 不出现 change bar 或内侧行号。 |

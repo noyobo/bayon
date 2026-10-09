@@ -15,7 +15,7 @@ const CALLERS = [
 
 describe('Stepper', () => {
   it('derives the readout and both button labels from one noun', () => {
-    expect(stepper).toContain("`${noun} ${index + 1} of ${count}${truncated ? '+' : ''}`");
+    expect(stepper).toContain("`${noun} ${position} of ${count}${truncated ? '+' : ''}`");
     expect(stepper).toContain('aria-label={`Previous ${noun.toLowerCase()}`}');
     expect(stepper).toContain('aria-label={`Next ${noun.toLowerCase()}`}');
     // A bare span with an aria-label is ignored; the pill has to be a group to be announced.

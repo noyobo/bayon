@@ -131,7 +131,8 @@ describe('showCommitBox setting', () => {
     expect(working).toContain('hasConflicts: conflicts.length > 0');
     // Conflicted tree: open box / inline Commit / ⌘Enter must stay capability-locked.
     expect(working).toContain('disabled={conflicts.length > 0}');
-    expect(working).toContain('conflicts.length > 0 ||');
+    expect(working).toContain('disabled={commitBlocked !== null}');
+    expect(working).toContain('commitBlockReason(commitOptions)');
     expect(working).toContain('if (conflicts.length > 0) return;');
   });
 

@@ -66,7 +66,7 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     expect(welcome).toContain('h-[38px]');
   });
 
-  it('BlamePanel header includes "Blame:" text for visibility', () => {
+  it('BlamePanel identifies its mode accessibly without repeating revision chrome', () => {
     const fs = require('fs');
     const path = require('path');
     const blamePanelPath = path.join(
@@ -75,8 +75,8 @@ describe('Accessibility - Interactive elements must have proper ARIA roles', () 
     );
     const content = fs.readFileSync(blamePanelPath, 'utf8');
 
-    // Verify header contains "Blame:" text
-    expect(content).toContain('Blame:');
+    expect(content).toContain('`Blame of ${target.path}`');
+    expect(content).toContain('<FileViewIdentity path={target.path} />');
     expect(content).toContain('select-text');
     expect(content).toContain('aria-label="Copy error"');
     expect(content).toContain('aria-label="Resize blame columns"');
@@ -303,9 +303,15 @@ describe('Accessibility - FilePathLabel truncated paths (#80)', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
       'utf8',
     );
-    expect(diff).toContain('<PathTip path={target.path} side="left"');
-    expect(diff).toContain("from '@/components/FilePathLabel'");
-    expect(diff).toContain('triggerClassName="min-w-0 flex-1"');
+    expect(diff).toContain('<FileViewIdentity');
+    const identity = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/file-view/FileViewIdentity.tsx'),
+      'utf8',
+    );
+    expect(identity).toMatch(/<PathTip\s+path=\{path\}\s+side="left"/);
+    expect(identity).toContain(
+      'triggerClassName="min-w-[min(100%,var(--file-view-path-min))] flex-1"',
+    );
   });
 });
 
@@ -326,7 +332,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /<FileLabel path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*\{blocks\.length\} change[\s\S]*<Checkbox/,
+      /<FileViewIdentity[\s\S]*path=\{target\.path\}[\s\S]*DiffFileSize[\s\S]*<DiffStat[\s\S]*<Checkbox/,
     );
     // One toolbar order, left to right. Reading options ride the shared strip first,
     // then this view's tools; file/change navigation pins to the right. Diff has no
@@ -336,10 +342,9 @@ describe('Accessibility - Diff panel file identity row', () => {
       '<DiffOptionsToolbar',
       'aria-label="File history"',
       'aria-label="Blame"',
-      'aria-label="Previous change"',
-      'aria-label="Next change"',
-      '<Stepper',
-      '<FileLabel',
+      'noun="Change"',
+      'noun="File"',
+      '<FileViewIdentity',
       '<DiffFileSize',
       '<Checkbox',
       '<OpenInEditorButton',
@@ -385,15 +390,15 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(blame.split('<PaneHeader').length - 1).toBe(2);
     expect(history.split('<PaneHeader').length - 1).toBe(2);
-    expectOrder(blame, 'aria-label="File history"', '<BackToDiffButton', '<FileLabel');
-    expectOrder(history, '<DiffOptionsToolbar', '<BackToDiffButton', '<FileLabel');
+    expectOrder(blame, 'aria-label="File history"', '<BackToDiffButton', '<FileViewIdentity');
+    expectOrder(history, '<DiffOptionsToolbar', '<BackToDiffButton', '<FileViewIdentity');
     const chrome = fs.readFileSync(
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewChrome.tsx'),
       'utf8',
     );
     expect(chrome).toContain('aria-label="Back to diff"');
     expect(blame).toContain('className="ml-auto flex items-center"');
-    expect(history).toContain('className="ml-auto flex items-center"');
+    expect(history).toContain('className="ml-auto flex items-center gap-2 flex-wrap"');
   });
 
   it('working copy diff is one scroll; a hunk check is the staged mark', () => {
@@ -456,8 +461,14 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/DiffViewer.tsx'),
       'utf8',
     );
-    expect(panel).toContain('disabled={!canPrevChange}');
-    expect(panel).toContain('disabled={!canNextChange}');
+    expect(panel).toContain('noun="Change"');
+    expect(panel).toContain('index={changeIndex}');
+    const stepper = fs.readFileSync(
+      path.join(__dirname, '../../packages/design-system/src/components/Stepper.tsx'),
+      'utf8',
+    );
+    expect(stepper).toContain('disabled={atStart}');
+    expect(stepper).toContain('disabled={atEnd}');
     expect(panel).toContain('activeIndex={changeIndex}');
     expect(panel).toContain('setFlashChangeIndex(next)');
     expect(panel).toContain('setTimeout(() => setFlashChangeIndex(null), 450)');

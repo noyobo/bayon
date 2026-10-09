@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   cn,
   DropdownMenu,
@@ -8,8 +7,8 @@ import {
   DropdownMenuTrigger,
   Hint,
 } from '@bayon/design-system';
-import { FileText, SlidersHorizontal, Space, WholeWord, WrapText } from 'lucide-react';
-import { Fragment } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { useId } from 'react';
 import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
 import { useUi } from '@/features/ui/store';
 import { DiffViewToggle } from './DiffViewToggle';
@@ -40,18 +39,22 @@ export function DiffViewOptions({
   const setWrapLines = useUi((s) => s.setWrapLines);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const setFullFileDiff = useUi((s) => s.setFullFileDiff);
-  const active = wordDiff || ignoreWhitespace || wrapLines || fullFileDiff;
+  const stateId = useId();
+  const active = wordDiff || ignoreWhitespace || (wrapLines && !wrapUnavailable) || fullFileDiff;
   const enabled = [
     wordDiff && 'Word diff',
     ignoreWhitespace && 'Whitespace hidden',
-    wrapLines && 'Wrap long lines',
-    fullFileDiff && 'Whole file',
+    wrapLines && (wrapUnavailable ? 'Wrapping unavailable' : 'Wrap long lines'),
+    fullFileDiff ? 'Whole file' : 'Changes only',
   ]
     .filter(Boolean)
     .join(', ');
 
   return (
     <DropdownMenu>
+      <span id={stateId} className="sr-only">
+        View options: {enabled}
+      </span>
       <Hint
         label={
           ignoreWhitespace && staging
@@ -62,40 +65,54 @@ export function DiffViewOptions({
         }
       >
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="View options">
-            <SlidersHorizontal className={cn('size-3.5', active && 'text-primary')} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="View options"
+            aria-describedby={stateId}
+            className={cn(active && 'text-button-toggle')}
+          >
+            <SlidersHorizontal className="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="start">
         <DropdownMenuCheckboxItem
+          indicator="checkbox"
           className="gap-2"
           checked={wordDiff}
+          onSelect={(event) => event.preventDefault()}
           onCheckedChange={(v) => setWordDiff(v === true)}
         >
-          <WholeWord className="size-4" /> Word diff
+          Word diff
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
+          indicator="checkbox"
           className="gap-2"
           checked={ignoreWhitespace}
+          onSelect={(event) => event.preventDefault()}
           onCheckedChange={(v) => setIgnoreWhitespace(v === true)}
         >
-          <Space className="size-4" /> Ignore whitespace
+          Ignore whitespace
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
+          indicator="checkbox"
           className="gap-2"
           checked={wrapLines}
+          onSelect={(event) => event.preventDefault()}
           disabled={wrapUnavailable}
           onCheckedChange={(v) => setWrapLines(v === true)}
         >
-          <WrapText className="size-4" /> Wrap long lines
+          Wrap long lines
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
+          indicator="checkbox"
           className="gap-2"
           checked={fullFileDiff}
+          onSelect={(event) => event.preventDefault()}
           onCheckedChange={(v) => setFullFileDiff(v === true)}
         >
-          <FileText className="size-4" /> Show whole file
+          Show whole file
         </DropdownMenuCheckboxItem>
         {ignoreWhitespace && staging ? optionNote(STAGE_OFF) : null}
         {wrapUnavailable
@@ -117,15 +134,13 @@ export function DiffOptionsToolbar({
   wrapUnavailable: boolean;
   context?: DiffViewContext;
 }) {
-  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   return (
-    <Fragment>
+    <div role="group" aria-label="Diff display" className="flex shrink-0 items-center gap-1">
       <DiffViewToggle />
       <DiffViewOptions
         wrapUnavailable={wrapUnavailable}
         staging={diffViewChrome(context?.purpose ?? 'review').staging}
       />
-      {ignoreWhitespace && <Badge tone="info">Whitespace hidden</Badge>}
-    </Fragment>
+    </div>
   );
 }

@@ -50,7 +50,8 @@ export function Stepper({
   const Next = axis === 'x' ? ChevronRight : ChevronDown;
   const atStart = !wrap && index <= 0;
   const atEnd = !wrap && index >= count - 1;
-  const readout = `${noun} ${index + 1} of ${count}${truncated ? '+' : ''}`;
+  const position = index < 0 ? '—' : index + 1;
+  const readout = `${noun} ${position} of ${count}${truncated ? '+' : ''}`;
 
   return (
     <span
@@ -66,7 +67,7 @@ export function Stepper({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="size-5"
+          className="size-6"
           aria-label={`Previous ${noun.toLowerCase()}`}
           disabled={atStart}
           onClick={() => onStep(-1)}
@@ -84,7 +85,7 @@ export function Stepper({
             className="inline-block text-right"
             style={{ minWidth: `${String(count).length}ch` }}
           >
-            {index + 1}
+            {position}
           </span>{' '}
           of {count}
           {truncated ? '+' : ''}
@@ -94,7 +95,7 @@ export function Stepper({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="size-5"
+          className="size-6"
           aria-label={`Next ${noun.toLowerCase()}`}
           disabled={atEnd}
           onClick={() => onStep(1)}

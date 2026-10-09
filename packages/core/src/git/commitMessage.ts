@@ -42,8 +42,7 @@ export function amendHasWork(
   return next !== headMessage.trim();
 }
 
-/** Hover guidance for the Working Copy Commit button — mirrors its disabled reasons. */
-export function commitButtonHint(opts: {
+export interface CommitButtonOptions {
   committing: boolean;
   summary: string;
   amend: boolean;
@@ -52,7 +51,10 @@ export function commitButtonHint(opts: {
   isMerge: boolean;
   allowEmpty?: boolean;
   hasConflicts?: boolean;
-}): string {
+}
+
+/** One source for disabled state and the action that unlocks committing. */
+export function commitBlockReason(opts: CommitButtonOptions): string | null {
   if (opts.committing) return 'Committing…';
   // Same guards as the Commit button `disabled` expression, in the same spirit:
   // tell the user the action that unlocks the button.
@@ -61,6 +63,13 @@ export function commitButtonHint(opts: {
   if (opts.stagedCount === 0 && !opts.amend && !opts.isMerge && !opts.allowEmpty)
     return 'Select files to commit';
   if (!opts.summary.trim() && !opts.amend) return 'Enter a commit message';
+  return null;
+}
+
+/** Hover guidance includes the same reason shown beside a blocked button. */
+export function commitButtonHint(opts: CommitButtonOptions): string {
+  const blocked = commitBlockReason(opts);
+  if (blocked) return blocked;
   if (opts.amend) return 'Amend the tip commit';
   if (opts.isMerge) return 'Complete the merge';
   if (opts.allowEmpty) return 'Create empty commit';

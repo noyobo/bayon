@@ -3,6 +3,7 @@ import { Button, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/
 import { ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
+import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
@@ -79,6 +80,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   return (
     <div className="flex h-full flex-col bg-transparent">
       <PaneHeader className="flex-wrap">
+        <FileViewIdentity mode="Commit" revision={oid.slice(0, 7)} />
         {!loading && !error && fileCount > 0 && (
           <Fragment>
             <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />

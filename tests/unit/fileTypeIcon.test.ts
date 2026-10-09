@@ -51,7 +51,8 @@ describe('File type icon chrome', () => {
       'features/conflicts/ConflictResolver.tsx',
     ];
     for (const file of labeled) {
-      expect(readFileSync(join(root, file), 'utf8')).toContain('<FileLabel');
+      const source = readFileSync(join(root, file), 'utf8');
+      expect(source.includes('<FileLabel') || source.includes('<FileViewIdentity')).toBe(true);
     }
     const lists = [
       'features/commit/WorkingCopyPanel.tsx',
@@ -73,6 +74,9 @@ describe('File type icon chrome', () => {
     expect(label).toContain('DropdownMenuSubject');
     const blame = readFileSync(join(root, 'features/blame/BlamePanel.tsx'), 'utf8');
     expect(blame).toContain('UserRoundSearch');
-    expect(blame.indexOf('UserRoundSearch')).toBeLessThan(blame.indexOf('<FileLabel'));
+    expect(blame).toContain('<FileViewIdentity');
+    expect(readFileSync(join(root, 'features/file-view/FileViewIdentity.tsx'), 'utf8')).toContain(
+      '<FileLabel',
+    );
   });
 });

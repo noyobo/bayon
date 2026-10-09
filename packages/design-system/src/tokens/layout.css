@@ -12,6 +12,8 @@
   --island-gap: 0.375rem;
   /* Pane title inset. Separate from the seam so a flush seam does not stick titles to the edge. */
   --header-inset: 0.375rem;
+  --file-view-identity-min: 18rem;
+  --file-view-path-min: 8rem;
   /* Strip between islands. Default is the old 6px transparent gutter. */
   --seam-size: 0.375rem;
   --seam-color: transparent;

@@ -65,7 +65,7 @@ describe('FilePathLabel (#80)', () => {
       'features/conflicts/ConflictResolver.tsx',
     ]) {
       const src = readFileSync(join(desktop, rel), 'utf8');
-      expect(src).toContain('<FileLabel');
+      expect(src.includes('<FileLabel') || src.includes('<FileViewIdentity')).toBe(true);
       expect(src).toContain('Hint');
     }
     expect(readFileSync(join(desktop, 'features/repository/RepoDialogs.tsx'), 'utf8')).toContain(
@@ -76,7 +76,7 @@ describe('FilePathLabel (#80)', () => {
   it('keeps basename visible when the directory must shrink (#86)', () => {
     const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
     // Directory flex item must accept shrink; otherwise overflow clips the name.
-    expect(label).toMatch(/min-w-0 overflow-hidden text-faint/);
+    expect(label).toMatch(/min-w-0 overflow-hidden text-muted/);
     expect(label).toContain('shrink-0 text-foreground');
     // WebKit often returns "" for the font shorthand — measure with faces.
     expect(label).toContain('probe.style.fontFamily');
@@ -130,7 +130,7 @@ describe('FilePathLabel (#80)', () => {
       'features/repository/RepoDialogs.tsx',
     ]) {
       const src = readFileSync(join(desktop, rel), 'utf8');
-      expect(src).toContain('PathTip');
+      expect(src.includes('PathTip') || src.includes('<FileViewIdentity')).toBe(true);
       // Leading space, so a legitimate `aria-label={file.path}` is not read as a Hint label.
       expect(src).not.toMatch(/\slabel=\{(?:file|target|diff)\.path\}/);
       expect(src).not.toMatch(/\slabel=\{file\}/);

@@ -8,6 +8,7 @@ import {
   menuPlateClass,
   popupMotionClass,
 } from './menuChrome';
+import { Checkbox } from './misc';
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
@@ -69,8 +70,8 @@ DropdownMenuItem.displayName = 'DropdownMenuItem';
 
 export const DropdownMenuCheckboxItem = React.forwardRef<
   React.ElementRef<typeof Menu.CheckboxItem>,
-  React.ComponentPropsWithoutRef<typeof Menu.CheckboxItem>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof Menu.CheckboxItem> & { indicator?: 'check' | 'checkbox' }
+>(({ className, children, indicator = 'check', ...props }, ref) => (
   <Menu.CheckboxItem
     ref={ref}
     className={cn(
@@ -80,10 +81,25 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
     )}
     {...props}
   >
-    <span className="absolute left-2 flex size-3.5 items-center justify-center">
-      <Menu.ItemIndicator>
-        <Check className="size-3.5" />
-      </Menu.ItemIndicator>
+    <span
+      className="pointer-events-none absolute left-2 flex items-center justify-center"
+      aria-hidden="true"
+    >
+      {indicator === 'checkbox' ? (
+        <Checkbox
+          asChild
+          checked={props.checked}
+          disabled={props.disabled}
+          tabIndex={-1}
+          role={undefined}
+        >
+          <span />
+        </Checkbox>
+      ) : (
+        <Menu.ItemIndicator>
+          <Check className="size-3.5" />
+        </Menu.ItemIndicator>
+      )}
     </span>
     {children}
   </Menu.CheckboxItem>

@@ -188,7 +188,9 @@ export const FilePathLabel = forwardRef<HTMLSpanElement, FilePathLabelProps>(fun
         className="flex min-w-0 w-full select-text overflow-hidden font-mono whitespace-nowrap"
       >
         {showDir && dirText ? (
-          <span className="min-w-0 overflow-hidden text-faint">{dirText}</span>
+          <span className="min-w-0 overflow-hidden text-muted group-data-[selected-file-row]:text-foreground">
+            {dirText}
+          </span>
         ) : null}
         <span ref={nameRef} className="shrink-0 text-foreground">
           {nameText}
