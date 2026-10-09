@@ -1,7 +1,7 @@
 import type { FileDiff } from '@bayon/core';
 import { Button, cn, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/design-system';
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DiffStat } from '@/components/DiffStat';
 import { FileLabel } from '@/components/FileMenuLabel';
 import { ipc } from '@/core/ipc';
@@ -14,6 +14,7 @@ import { DiffViewer } from './DiffViewer';
 import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint } from './diffPaint';
 import { commitEmbedSides, fileStepHints, wrapUnavailable } from './diffShared';
+import { MultiDiffFilePicker } from './MultiDiffFilePicker';
 import {
   DIFF_STACK_LAYOUT_EVENT,
   stackedEndPad,
@@ -38,6 +39,8 @@ function StackedFile({
   ignoreWhitespace,
   wholeFile,
   viewportRef,
+  onChangeOffsets,
+  flashChangeIndex,
 }: {
   diff: FileDiff;
   index: number;
@@ -49,7 +52,13 @@ function StackedFile({
   ignoreWhitespace: boolean;
   wholeFile: boolean;
   viewportRef: React.RefObject<HTMLDivElement>;
+  onChangeOffsets: (index: number, offsets: number[]) => void;
+  flashChangeIndex: number | null;
 }) {
+  const reportOffsets = useCallback(
+    (offsets: number[]) => onChangeOffsets(index, offsets),
+    [index, onChangeOffsets],
+  );
   const scrollRef = useRef<HTMLDivElement>(null!);
   const doc = useDiffDocument({
     repoPath,
@@ -103,12 +112,14 @@ function StackedFile({
         <div ref={scrollRef} className="isolate">
           <DiffViewer
             diff={paint?.diff ?? diff}
+            readingKey={JSON.stringify([repoPath, oid, diff.path, diff.oldPath])}
             embedSides={commitEmbedSides(doc.lines)}
             expand={paint?.expand ?? null}
             scrollRef={scrollRef}
             viewportRef={viewportRef}
-            showChangeBar={false}
-            splitGutterPosition="left"
+            purpose="review"
+            onChangeOffsets={reportOffsets}
+            flashChangeIndex={flashChangeIndex}
           />
         </div>
       )}
@@ -127,6 +138,23 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const [diffs, setDiffs] = useState<FileDiff[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [fileIndex, setFileIndex] = useState(0);
+  const [offsets, setOffsets] = useState<Record<number, number[]>>({});
+  const [changeIndex, setChangeIndex] = useState(-1);
+  const [flashChange, setFlashChange] = useState<{ file: number; change: number } | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reportOffsets = useCallback((index: number, next: number[]) => {
+    setOffsets((prev) =>
+      prev[index]?.length === next.length && prev[index]?.every((n, i) => n === next[i])
+        ? prev
+        : { ...prev, [index]: next },
+    );
+  }, []);
+  useEffect(
+    () => () => {
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+    },
+    [],
+  );
   const [endPad, setEndPad] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,20 +162,29 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
   const jumpRaf = useRef(0);
   const jumpingTo = useRef<number | null>(null);
+  const loadedTarget = useRef('');
   const fileIndexRef = useRef(0);
   fileIndexRef.current = fileIndex;
 
   useEffect(() => {
     if (!path || !oid) return;
     let cancelled = false;
-    setLoading(true);
+    const targetKey = JSON.stringify([path, oid]);
+    const changedTarget = loadedTarget.current !== targetKey;
+    if (changedTarget) {
+      setLoading(true);
+      setCollapsed(new Set());
+      setFileIndex(0);
+      setOffsets({});
+      setChangeIndex(-1);
+    }
     setError(null);
-    setCollapsed(new Set());
-    setFileIndex(0);
+
     void ipc
       .diffCommit(path, oid, undefined, ignoreWhitespace)
       .then((result) => {
         if (cancelled) return;
+        loadedTarget.current = targetKey;
         setDiffs(result);
         setLoading(false);
       })
@@ -221,11 +258,41 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
     });
   };
 
+  const changes = diffs.flatMap((_, file) =>
+    (offsets[file] ?? []).map((offset, change) => ({ file, change, offset })),
+  );
+  const changesRef = useRef(changes);
+  changesRef.current = changes;
+  const goChange = (direction: 1 | -1) => {
+    const next = changeIndex + direction;
+    const target = changes[next];
+    if (!target) return;
+    setChangeIndex(next);
+    jumpTo(target.file);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const root = scrollRef.current;
+        const section = root?.querySelector<HTMLElement>(`[data-multi-index="${target.file}"]`);
+        const header = section?.querySelector<HTMLElement>('[data-multi-header]');
+        if (!root || !header) return;
+        root.scrollTop =
+          stackedOffsetFromRoot(root, target.file) +
+          (offsets[target.file]?.[target.change] ?? target.offset);
+        setFlashChange({ file: target.file, change: target.change });
+        if (flashTimer.current) clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setFlashChange(null), 450);
+      }),
+    );
+  };
+  const goChangeRef = useRef(goChange);
+  goChangeRef.current = goChange;
   const goFile = (direction: 1 | -1) =>
     jumpTo((jumpingTo.current ?? fileIndexRef.current) + direction);
   const goFileRef = useRef(goFile);
   goFileRef.current = goFile;
   useShortcuts([
+    { combo: 'n', handler: () => goChangeRef.current(1), skipInInput: true },
+    { combo: 'p', handler: () => goChangeRef.current(-1), skipInInput: true },
     { combo: '[', handler: () => goFileRef.current(-1), skipInInput: true },
     { combo: ']', handler: () => goFileRef.current(1), skipInInput: true },
   ]);
@@ -235,21 +302,35 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
     if (!root || fileCount === 0) return;
     const sync = () => {
       if (jumpingTo.current != null) return;
+      const heights = stackedHeights(root);
+      const gap = stackedGap(root);
       const current = stackedIndexAt(
-        stackedHeights(root),
-        stackedGap(root),
+        heights,
+        gap,
         root.scrollTop,
         root.scrollHeight - root.clientHeight,
       );
       setFileIndex((prev) => (prev === current ? prev : current));
+      let top = 0;
+      const tops = heights.map((height) => {
+        const offset = top;
+        top += height + gap;
+        return offset;
+      });
+      let active = -1;
+      changesRef.current.forEach((target, index) => {
+        if ((tops[target.file] ?? 0) + target.offset <= root.scrollTop + 1) active = index;
+      });
+      setChangeIndex(active);
     };
+    sync();
     root.addEventListener('scroll', sync, { passive: true });
     return () => {
       root.removeEventListener('scroll', sync);
       cancelAnimationFrame(jumpRaf.current);
       jumpingTo.current = null;
     };
-  }, [fileCount, oid]);
+  }, [fileCount, oid, offsets]);
 
   useLayoutEffect(() => {
     const root = scrollRef.current;
@@ -272,7 +353,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
 
   return (
     <div className="flex h-full flex-col bg-transparent">
-      <PaneHeader>
+      <PaneHeader className="flex-wrap">
         {!loading && !error && fileCount > 0 && (
           <Fragment>
             <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />
@@ -297,9 +378,23 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
           </Fragment>
         )}
         {!loading && !error && fileCount > 0 && (
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 flex-wrap">
+            {changes.length > 0 && (
+              <Stepper
+                noun="Change"
+                axis="y"
+                index={changeIndex}
+                count={changes.length}
+                onStep={goChange}
+                prevHint="Previous change (P)"
+                nextHint="Next change (N)"
+              />
+            )}
             <Stepper
               noun="File"
+              readoutContent={
+                <MultiDiffFilePicker files={diffs} index={fileIndex} onPick={jumpTo} />
+              }
               index={fileIndex}
               count={fileCount}
               onStep={goFile}
@@ -340,6 +435,8 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
                 ignoreWhitespace={ignoreWhitespace}
                 wholeFile={fullFileDiff && !collapsed.has(key)}
                 viewportRef={scrollRef}
+                onChangeOffsets={reportOffsets}
+                flashChangeIndex={flashChange?.file === index ? flashChange.change : null}
               />
             );
           })}

@@ -48,6 +48,7 @@ import { DiffViewer, type HunkStage } from './DiffViewer';
 import { useDiffSelectAll } from './diffCopy';
 import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
+import { hasDiffReadingPosition } from './diffReadingPosition';
 import { useDiffFind } from './diffSearch';
 import { diffSelectionText } from './diffSelection';
 import {
@@ -111,6 +112,15 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   useKeepSelection(lineMenu?.ranges ?? null);
   const submodules = useRepo((s) => s.submodules);
   const path = repo?.path ?? '';
+  const readingKey = JSON.stringify([
+    path,
+    'diff',
+    target.path,
+    target.oid,
+    target.fromOid,
+    target.toOid,
+    target.staged ?? false,
+  ]);
   const isWorkingCopy = target.oid === undefined && !target.fromOid;
   const isRange = !!(target.fromOid && target.toOid);
   const statusFile = status?.files.find((f) => f.path === target.path);
@@ -279,6 +289,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     const el = scrollRef.current;
     if (!el) return;
     autoJumpKey.current = key;
+    if (hasDiffReadingPosition(readingKey)) return;
     const apply = () => {
       setChangeIndex(-1);
       setFlashChangeIndex(null);
@@ -385,8 +396,11 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
       className="flex h-full flex-col bg-transparent"
       aria-label={`Diff for ${target.path}`}
     >
-      <PaneHeader>
-        <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
+      <PaneHeader className="flex-wrap">
+        <DiffOptionsToolbar
+          purpose={isWorkingCopy ? 'working' : 'review'}
+          wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)}
+        />
         <Separator orientation="vertical" className="mx-1 h-4" />
         <Hint label="File history">
           <Button
@@ -537,6 +551,8 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             />
           ) : paint ? (
             <DiffViewer
+              purpose={isWorkingCopy ? 'working' : 'review'}
+              readingKey={readingKey}
               diff={paint}
               embedSides={
                 isWorkingCopy

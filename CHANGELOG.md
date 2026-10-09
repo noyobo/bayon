@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Multi-diff file search and cross-file change navigation.** Click the file counter to search paths and jump to a file. N/P and the Change stepper traverse changed blocks across files; bracket keys still step through files.
+
 - **Same-named repository tabs show their parent path.** Tabs add the nearest parent path that distinguishes open clones or worktrees, and return to the short name when it is unique.
 
 - **Embedded languages in Astro, Svelte, Vue, and HTML.** An `.astro` file highlights its template as markup and the lines between `---` fences as TypeScript. `<script>` and `<style>` blocks in Astro, Svelte, Vue, and HTML use TypeScript or JavaScript (following `lang="ts"` or `lang="tsx"`) and CSS, SCSS, or Less. In a Vue template, `{{ }}` and the values of `v-` / `:` / `@` attributes highlight as JavaScript. A diff hunk uses the loaded file text, so a change inside a script keeps that language even when the tags are outside the hunk. A `</script>` inside a string does not end the block. Blame uses the same split. Tag names such as `template` and `style` use the type color. `.svelte` and `.toml` map onto grammars already registered.
@@ -38,9 +40,13 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
-- **Multi-diff split views put each side’s line numbers on its left edge.** Single-file diffs keep their inner gutters beside the hunk staging bar.
+- **Working and review diffs use different chrome.** Only working-copy diffs show change bars, hunk staging controls and inner split gutters. Commit, range, history and multi-file reviews put each gutter on its own left edge. Whitespace filtering stays visible, with staging warnings limited to working views.
 
-- **Multi-diff omits the change bar and its background.** Inline and split stacks use that space for the diff; single-file views keep their change bars and staging controls.
+- **Diff reading positions survive layout changes and view round trips.** Inline/split, wrapping, whole-file and whitespace changes restore a code-line anchor. History restores its selected revision and list position; Blame restores its scroll positions. Reading state is scoped to the repository, file and revision for the current app session.
+
+- **Multi-diff split views put each side’s line numbers on its left edge.** Working-copy diffs keep their inner gutters beside the hunk staging bar.
+
+- **Multi-diff omits the change bar and its background.** Inline and split stacks use that space for the diff; working-copy views keep their change bars and staging controls.
 
 - **Welcome uses the available window space.** Recent repositories fill the remaining height and width, with a compact header, responsive search, and keyboard navigation that scrolls the selected row into view. Recent history keeps up to 1,000 repositories instead of 30.
 

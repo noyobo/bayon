@@ -41,6 +41,7 @@ import {
 } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { useDesktopHighlight } from '@/shared/rustHighlight';
+import { useViewScrollPosition } from '@/shared/viewReadingSession';
 
 const ROW_HEIGHT = 22;
 
@@ -90,6 +91,9 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
 
   const file = target?.path;
   const targetRev = target?.oid ?? null;
+  const readingKey = JSON.stringify([path, 'blame', file, targetRev]);
+  useViewScrollPosition(`${readingKey}:code`, codeScrollRef, !!blame);
+  useViewScrollPosition(`${readingKey}:meta`, metaScrollRef, !!blame);
   useEffect(() => {
     if (!path || !file || empty) {
       setBlame(null);

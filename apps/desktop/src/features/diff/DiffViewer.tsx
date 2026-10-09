@@ -14,6 +14,7 @@ import {
   type SearchRanges,
   wrapUnavailable,
 } from './diffShared';
+import { type DiffViewPurpose, diffViewChrome } from './diffViewPurpose';
 import {
   buildFlatDiff,
   changeRegionLinesFromRows,
@@ -27,11 +28,12 @@ export type { HunkStage };
 
 export function DiffViewer({
   diff,
+  readingKey,
+  onChangeOffsets,
   scrollRef,
   viewportRef,
   hunkStage,
-  showChangeBar = true,
-  splitGutterPosition = 'inner',
+  purpose = 'review',
   onLineContextMenu,
   search,
   expand = null,
@@ -42,13 +44,14 @@ export function DiffViewer({
   embedSides = null,
 }: {
   diff: FileDiff;
+  readingKey?: string;
+  onChangeOffsets?: (offsets: number[]) => void;
   /** Scroll parent. Text diffs virtualize against it; without one there is nothing to paint. */
   scrollRef?: React.RefObject<HTMLDivElement>;
   /** Shared vertical viewport when this file is a section in a continuous stack. */
   viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
-  showChangeBar?: boolean;
-  splitGutterPosition?: 'inner' | 'left';
+  purpose?: DiffViewPurpose;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
   /** One Expand paint interface — gaps + eof + handler. */
@@ -131,6 +134,8 @@ export function DiffViewer({
     flashChangeIndex != null ? changeRegionLinesFromRows(rows, flashChangeIndex) : null;
   const props = {
     diff,
+    readingKey,
+    onChangeOffsets,
     rows,
     chrome,
     language,
@@ -138,8 +143,7 @@ export function DiffViewer({
     scrollRef,
     viewportRef,
     hunkStage,
-    showChangeBar,
-    splitGutterPosition,
+    ...diffViewChrome(purpose),
     onLineContextMenu,
     search,
     onExpand: expand?.onExpand,

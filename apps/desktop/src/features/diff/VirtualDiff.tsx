@@ -18,6 +18,7 @@ import {
 } from './diffChrome';
 import { LineContent } from './diffMarks';
 import { contentWidth, lineWindow, stableCharWindow, wrappedFlatRowHeight } from './diffMeasure';
+import { useDiffChangeOffsets, useDiffReadingPosition } from './diffReadingPosition';
 import { CHROME_BG, DiffGutter, eofRule, frameStyle, HEADER_H, LINE_H, placedRow } from './diffRow';
 import { useStableSelection } from './diffSelection';
 import {
@@ -186,6 +187,8 @@ export interface LineMenuInfo {
 
 interface CommonProps<TRow extends FlatRow = FlatRow> {
   rows: TRow[];
+  readingKey?: string;
+  onChangeOffsets?: (offsets: number[]) => void;
   language: string | null;
   useWordDiff: boolean;
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -280,6 +283,8 @@ export function isChromeFlushTop(index: number): boolean {
 // so a long file stays on the first window (~viewport + overscan).
 export function VirtualInlineDiffView({
   rows,
+  readingKey,
+  onChangeOffsets,
   language,
   useWordDiff,
   scrollRef,
@@ -302,6 +307,8 @@ export function VirtualInlineDiffView({
   const viewW = usePaneWidth(paneRef);
   const textWidth = Math.max(1, viewW - 20);
   const virtualizer = useDiffVirtualizer(rows, scrollRef, wrap, textWidth, viewportRef);
+  useDiffReadingPosition(readingKey, rows, scrollRef, viewportRef, wrap, textWidth);
+  useDiffChangeOffsets(rows, wrap, textWidth, onChangeOffsets);
   const items = virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(rows));
 
@@ -318,7 +325,7 @@ export function VirtualInlineDiffView({
   const layerRef = useRef<HTMLDivElement>(null!);
   const panes = [paneRef];
   const [panX, setPanX] = useState(0);
-  useHorizontalPan(panes, wrap ? 0 : width, setPanX);
+  useHorizontalPan(panes, wrap ? 0 : width, setPanX, readingKey);
   const paintOf = (content: string) => lineWindow(content, panX, viewW);
   const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
   const barHeight = wrap ? wrapHeights(rows, textWidth) : undefined;
@@ -739,6 +746,15 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
     textWidth,
     props.viewportRef,
   );
+  useDiffReadingPosition(
+    props.readingKey,
+    props.rows,
+    props.scrollRef,
+    props.viewportRef,
+    wrap,
+    textWidth,
+  );
+  useDiffChangeOffsets(props.rows, wrap, textWidth, props.onChangeOffsets);
   const items =
     !props.viewportRef && !wrap && props.rows.length <= EAGER_SPLIT_ROW_LIMIT
       ? materializeRows(props.rows)
@@ -753,7 +769,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
     width: 0,
   });
   const width = wrap ? 0 : cachedContentWidth(widthCache.current, props.rows);
-  useHorizontalPan(panes, wrap ? 0 : width, setPanX);
+  useHorizontalPan(panes, wrap ? 0 : width, setPanX, props.readingKey);
   const paintOf = (content: string) => lineWindow(content, panX, viewW);
   const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
   const barHeight = wrap ? wrapHeights(props.rows, textWidth) : undefined;

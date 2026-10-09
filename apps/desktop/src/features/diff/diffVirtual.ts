@@ -142,17 +142,21 @@ export function useDiffVirtualizer(
 
 export const panControllers = new WeakMap<HTMLElement, (dx: number) => void>();
 
+const horizontalPositions = new Map<string, number>();
+
 export function useHorizontalPan(
   panes: React.RefObject<HTMLDivElement>[],
   width: number,
   onX: (x: number) => void,
+  readingKey?: string,
 ) {
-  const x = useRef(0);
+  const x = useRef(readingKey ? (horizontalPositions.get(readingKey) ?? 0) : 0);
   const onXRef = useRef(onX);
   onXRef.current = onX;
   const panesRef = useRef(panes);
   panesRef.current = panes;
   useEffect(() => {
+    if (readingKey && width > 0) x.current = horizontalPositions.get(readingKey) ?? 0;
     let raf = 0;
     const maxX = () => {
       const pane = panesRef.current.find((p) => p.current)?.current;
@@ -164,9 +168,17 @@ export function useHorizontalPan(
       x.current = Math.min(x.current, maxX());
       onXRef.current(x.current);
     };
+    const remember = () => {
+      if (!readingKey || width === 0) return;
+      horizontalPositions.delete(readingKey);
+      horizontalPositions.set(readingKey, x.current);
+      if (horizontalPositions.size > 100)
+        horizontalPositions.delete(horizontalPositions.keys().next().value!);
+    };
     const panBy = (dx: number) => {
       x.current = Math.min(Math.max(0, x.current + dx), maxX());
       apply();
+      remember();
     };
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
@@ -175,6 +187,7 @@ export function useHorizontalPan(
       e.preventDefault();
       if (next === x.current) return;
       x.current = next;
+      remember();
       if (!raf) raf = requestAnimationFrame(apply);
     };
     const els = panesRef.current.flatMap((p) => (p.current ? [p.current] : []));
@@ -190,7 +203,7 @@ export function useHorizontalPan(
         panControllers.delete(el);
       }
     };
-  }, [width]);
+  }, [width, readingKey]);
 }
 
 export function usePaneWidth(pane: React.RefObject<HTMLDivElement>) {

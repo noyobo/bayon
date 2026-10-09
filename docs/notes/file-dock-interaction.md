@@ -101,4 +101,25 @@ flowchart TD
 
 Multi-diff and Browser replace the dock. Range diff and the in-app editor cover the middle. The terminal sits below. The conflict resolver is fullscreen.
 
-Multi-diff hides the change-bar column and its background in inline and split views, including wrapped and whole-file diffs. In split view, each side keeps its line numbers on its own left edge. Line numbers and added/deleted line colors remain; single-file diffs retain change bars and staging controls.
+Multi-diff hides the change-bar column and its background in inline and split views, including wrapped and whole-file diffs. In split view, each side keeps its line numbers on its own left edge. Line numbers and added/deleted line colors remain; working-copy diffs retain change bars and staging controls.
+
+## Working and review purposes
+
+`DiffViewPurpose` is independent of the inline/split layout. `working` belongs to working-copy files: change bars and hunk staging are shown, and split gutters face the center. `review` belongs to commits, ranges, file history and multi-diff: bars are absent and each gutter is on the left of its code. DiffViewer defaults to review; DiffPanel opts into working only for a working-copy target. Ignore-whitespace status is always visible while enabled. Staging warnings appear only in working views.
+
+Reading positions use a code-line anchor and an offset within that line, rather than a pixel fraction of the whole file. A removed/hidden line uses the nearest available line on the same side. Geometry changes restore the anchor; an ordinary repaint must not undo an intentional jump. Session caches hold at most 100 entries per family and are scoped by repository, file and revision. File history also remembers its selected revision and the loaded page depth. New commits in multi-diff reset folds; toggling whitespace in the same commit keeps them.
+
+Click the Multi-diff file readout to search paths, including renamed paths, and choose with arrows and Enter. A separate Change stepper and N/P walk the changed blocks across files. Binary and image files have no text-change targets. Brackets still step through files. First/last change stops at the boundary.
+
+## Regression walkthrough
+
+Use `bun run dev` for manual demo checks; automated browser checks use a production build. Open bayon → History → the feature/lanes side-branch tip for multi-diff.
+
+| Check | Steps and expected result |
+| --- | --- |
+| Reading anchor | Scroll partway through reviewRows.ts, note a visible code line, then toggle inline/split, wrap, whole file and ignore whitespace. Stay near that line; whitespace-hidden lines fall back to a nearby line. Fold another file and toggle whitespace: folds remain. |
+| File picker | Click File X of Y, search a path, press arrows and Enter. The picked file expands and its title aligns at the top. Search an unknown path: show an empty result; Escape dismisses and returns focus. |
+| Change navigation | From the top press N repeatedly, then P. Traverse blocks and cross file boundaries; active file/readout follows. Buttons stop at the first/last change. Brackets still step files; typing N/P in the picker must type text. |
+| Reading options | Enable Ignore whitespace. Keep a visible Whitespace hidden badge after closing the menu. Review menus omit the staging warning; working-copy menus include it. |
+| View round trips | Scroll a Diff, open History, select an older revision and scroll, then return to Diff. Restore the original reading line. Reopen History: restore the selected revision and positions. Repeat a Blame round trip on a long file. Another repository or revision has its own state. |
+| Purpose | Inspect a working-copy text file in split mode: inner gutters, change bar and hunk checks remain. Inspect a commit, range, history and multi-diff: no change bar, gutters on each side's left. Stage/unstage a hunk in working mode; enable whitespace filtering and verify those actions are unavailable. |

@@ -44,7 +44,7 @@ describe('MultiDiff', () => {
       join(root, 'apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
       'utf8',
     );
-    expect(panel).toContain('showChangeBar={false}');
+    expect(panel).toContain('purpose="review"');
   });
 
   it('places both split gutters on the left in multi view and keeps single-file gutters inside', () => {
@@ -68,7 +68,7 @@ describe('MultiDiff', () => {
       join(root, 'apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
       'utf8',
     );
-    expect(panel).toContain('splitGutterPosition="left"');
+    expect(panel).toContain('purpose="review"');
   });
 
   it('opens only for side-lane commits; current branch keeps Inspector → Diff', () => {

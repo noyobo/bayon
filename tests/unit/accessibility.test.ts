@@ -355,7 +355,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       optionsToolbar.indexOf('export function DiffOptionsToolbar'),
     );
     expectOrder(
-      options,
+      options.slice(options.indexOf('return (')),
       'aria-label="View options"',
       'Word diff',
       'Ignore whitespace',

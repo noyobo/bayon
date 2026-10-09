@@ -51,6 +51,7 @@ import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { captureSelectionRanges, useKeepSelection } from '@/shared/useKeepSelection';
 import { useShortcuts } from '@/shared/useShortcuts';
+import { useViewScrollPosition } from '@/shared/viewReadingSession';
 
 const HISTORY_PAGE = 500;
 const COMMIT_ROW_ESTIMATE = 54;
@@ -89,6 +90,8 @@ function VirtualCommitList({
   );
 }
 
+const historySessions = new Map<string, { selected: string | null; count: number }>();
+
 export function FileHistoryPanel({ file }: { file: string | null }) {
   const repo = useRepo((s) => s.repo);
   const closeFileHistory = useUi((s) => s.closeFileHistory);
@@ -105,6 +108,15 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
   const listScrollRef = useRef<HTMLDivElement>(null!);
   const path = repo?.path ?? '';
+  const sessionKey = JSON.stringify([path, file]);
+  const loadedSession = useRef('');
+  useViewScrollPosition(`${sessionKey}:history-list`, listScrollRef, commits !== null);
+  useEffect(() => {
+    if (!commits || loadedSession.current !== sessionKey) return;
+    historySessions.delete(sessionKey);
+    historySessions.set(sessionKey, { selected, count: commits.length });
+    if (historySessions.size > 100) historySessions.delete(historySessions.keys().next().value!);
+  }, [sessionKey, commits, selected]);
   const doc = useDiffDocument({
     repoPath: path,
     target: file && selected ? { path: file, oid: selected } : null,
@@ -194,12 +206,18 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
     setHasMore(false);
     setLoadingMore(false);
     void ipc
-      .fileHistory(path, file, HISTORY_PAGE)
+      .fileHistory(path, file, Math.max(HISTORY_PAGE, historySessions.get(sessionKey)?.count ?? 0))
       .then((page) => {
         if (seq !== historySeq.current) return;
+        loadedSession.current = sessionKey;
         setCommits(page.commits);
         setHasMore(page.hasMore);
-        setSelected(page.commits[0]?.oid ?? null);
+        const previous = historySessions.get(sessionKey)?.selected;
+        setSelected(
+          page.commits.some((commit) => commit.oid === previous)
+            ? previous!
+            : (page.commits[0]?.oid ?? null),
+        );
       })
       .catch((error) => {
         if (seq !== historySeq.current) return;
@@ -241,7 +259,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
       className="flex h-full flex-col bg-transparent"
       aria-label={file ? `History of ${file}` : 'File history'}
     >
-      <PaneHeader>
+      <PaneHeader className="flex-wrap">
         <DiffOptionsToolbar wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)} />
         {blocks.length > 0 && (
           <>
@@ -432,6 +450,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                 </div>
               ) : paint ? (
                 <DiffViewer
+                  readingKey={JSON.stringify([path, 'history', file, selected])}
                   diff={paint}
                   embedSides={commitEmbedSides(lines)}
                   scrollRef={scrollRef}

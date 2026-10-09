@@ -101,4 +101,25 @@ flowchart TD
 
 Multi-diff 和 Browser 会整块换掉 dock。Range diff 和编辑器盖住中间。终端在底下。冲突解决是全屏。
 
-Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，换行和全文展开模式也遵循同样规则。split 视图两栏的行号分别放在各栏左侧。行号与增删行底色保留；单文件 diff 继续显示 change bar 和暂存操作。
+Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，换行和全文展开模式也遵循同样规则。split 视图两栏的行号分别放在各栏左侧。行号与增删行底色保留；working-copy diff 继续显示 change bar 和暂存操作。
+
+## Working 与 review 用途
+
+`DiffViewPurpose` 和 inline/split 布局独立。`working` 用于 working-copy 文件：显示 change bar、hunk 暂存操作，split 行号靠中间。`review` 用于 commit、range、文件历史和 multi-diff：不显示 change bar，两栏行号各自靠左。DiffViewer 默认 review，DiffPanel 只有 working-copy 目标才启用 working。忽略空白开启时保持可见提示，暂存说明仅在 working 视图出现。
+
+阅读位置保存代码行和行内偏移，不使用整份文件的像素比例。原行被隐藏或删除时，回到同一侧最近的可见行。只有布局几何变化才恢复位置，普通重绘不能覆盖主动跳转。各类会话缓存最多保存 100 项，按仓库、文件、版本隔离。文件历史还保留选中的提交和已加载的分页深度。multi-diff 换提交会重置折叠，同一提交切换忽略空白会保留折叠。
+
+点击 Multi-diff 的文件计数可以按路径搜索（包括重命名前路径），用方向键和 Enter 选择。独立的 Change 导航和 N/P 跨文件浏览改动块。图片、二进制文件不参与文本改动导航。方括号继续切换文件，改动导航到首尾停止。
+
+## 回归操作
+
+手动用 `bun run dev`，自动化浏览器使用生产构建。打开 bayon → History → feature/lanes 支线顶部提交，进入 multi-diff。
+
+| 检查项 | 操作与预期 |
+| --- | --- |
+| 阅读位置 | 滚动到 reviewRows.ts 中部，记住一行代码，依次切换 inline/split、换行、全文、忽略空白。仍在同一行附近；空白行被过滤时回到附近可见行。折叠其他文件后切换忽略空白，折叠状态保留。 |
+| 文件定位 | 点击 File X of Y，搜索路径，用方向键和 Enter 选择。目标文件展开，标题对齐顶部。搜索不存在的路径显示空结果；Esc 关闭并恢复焦点。 |
+| 改动导航 | 从顶部连续按 N，再按 P，跨改动块和文件移动，文件计数跟随。首尾按钮禁用，不循环。方括号仍切换文件；搜索框里 N/P 只输入文字。 |
+| 显示选项 | 开启忽略空白，关闭菜单后 Whitespace hidden 提示仍可见。review 菜单不显示暂存说明，working-copy 菜单显示。 |
+| 视图往返 | 滚动 Diff，进入 History，选择较旧提交并滚动，再返回 Diff，应恢复原阅读行。重新进入 History，提交与位置保留。长文件中重复 Blame 往返；其他仓库和版本单独记忆。 |
+| 视图用途 | working-copy 的 split 文件保留中间行号、change bar 和 hunk 勾选。commit、range、history、multi-diff 都没有 change bar，两栏行号各自靠左。working 中暂存/取消暂存 hunk 仍有效；忽略空白时不能执行这些操作。 |

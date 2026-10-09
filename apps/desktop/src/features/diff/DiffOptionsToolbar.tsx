@@ -1,4 +1,5 @@
 import {
+  Badge,
   Button,
   cn,
   DropdownMenu,
@@ -8,8 +9,10 @@ import {
   Hint,
 } from '@bayon/design-system';
 import { FileText, SlidersHorizontal, Space, WholeWord, WrapText } from 'lucide-react';
+import { Fragment } from 'react';
 import { useUi } from '@/features/ui/store';
 import { DiffViewToggle } from './DiffViewToggle';
+import { type DiffViewPurpose, diffViewChrome } from './diffViewPurpose';
 
 const STAGE_OFF = 'Line and hunk stage are off while whitespace is hidden.';
 
@@ -22,7 +25,13 @@ function optionNote(text: string) {
 }
 
 /** Word diff, ignore whitespace, wrap, and whole file. One menu, one store. */
-export function DiffViewOptions({ wrapUnavailable }: { wrapUnavailable: boolean }) {
+export function DiffViewOptions({
+  wrapUnavailable,
+  staging = false,
+}: {
+  wrapUnavailable: boolean;
+  staging?: boolean;
+}) {
   const wordDiff = useUi((s) => s.wordDiff);
   const setWordDiff = useUi((s) => s.setWordDiff);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
@@ -32,10 +41,26 @@ export function DiffViewOptions({ wrapUnavailable }: { wrapUnavailable: boolean 
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const active = wordDiff || ignoreWhitespace || wrapLines || fullFileDiff;
+  const enabled = [
+    wordDiff && 'Word diff',
+    ignoreWhitespace && 'Whitespace hidden',
+    wrapLines && 'Wrap long lines',
+    fullFileDiff && 'Whole file',
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <DropdownMenu>
-      <Hint label={ignoreWhitespace ? STAGE_OFF : 'View options'}>
+      <Hint
+        label={
+          ignoreWhitespace && staging
+            ? STAGE_OFF
+            : enabled
+              ? `View options: ${enabled}`
+              : 'View options'
+        }
+      >
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon-sm" aria-label="View options">
             <SlidersHorizontal className={cn('size-3.5', active && 'text-primary')} />
@@ -72,7 +97,7 @@ export function DiffViewOptions({ wrapUnavailable }: { wrapUnavailable: boolean 
         >
           <FileText className="size-4" /> Show whole file
         </DropdownMenuCheckboxItem>
-        {ignoreWhitespace ? optionNote(STAGE_OFF) : null}
+        {ignoreWhitespace && staging ? optionNote(STAGE_OFF) : null}
         {wrapUnavailable
           ? optionNote('Wrapping stays off for large files so scrolling stays smooth.')
           : null}
@@ -85,11 +110,22 @@ export function DiffViewOptions({ wrapUnavailable }: { wrapUnavailable: boolean 
  * Split/inline stays a layout toggle. The reading options live in View options
  * so every diff view shares one set.
  */
-export function DiffOptionsToolbar({ wrapUnavailable }: { wrapUnavailable: boolean }) {
+export function DiffOptionsToolbar({
+  wrapUnavailable,
+  purpose = 'review',
+}: {
+  wrapUnavailable: boolean;
+  purpose?: DiffViewPurpose;
+}) {
+  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   return (
-    <>
+    <Fragment>
       <DiffViewToggle />
-      <DiffViewOptions wrapUnavailable={wrapUnavailable} />
-    </>
+      <DiffViewOptions
+        wrapUnavailable={wrapUnavailable}
+        staging={diffViewChrome(purpose).staging}
+      />
+      {ignoreWhitespace && <Badge tone="info">Whitespace hidden</Badge>}
+    </Fragment>
   );
 }

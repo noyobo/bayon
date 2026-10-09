@@ -1,0 +1,136 @@
+import type { DiffLine } from '@bayon/core';
+import { useLayoutEffect, useRef } from 'react';
+import { wrappedFlatRowHeight } from './diffMeasure';
+import { changeRegionsFromRows, type FlatRow, flatRowHeight } from './flatDiff';
+
+export type ReadingAnchor = { side: 'old' | 'new'; line: number; fraction: number };
+const positions = new Map<string, ReadingAnchor>();
+const activeFiles = new WeakMap<HTMLElement, string>();
+
+function identifier(row: FlatRow, side?: 'old' | 'new'): Omit<ReadingAnchor, 'fraction'> | null {
+  const line: DiffLine | null =
+    row.kind === 'line'
+      ? row.line
+      : row.kind === 'pair'
+        ? side === 'old'
+          ? row.left
+          : (row.right ?? row.left)
+        : null;
+  if (!line) return null;
+  if (side) {
+    const number = side === 'old' ? line.oldLineNo : line.newLineNo;
+    return number == null ? null : { side, line: number };
+  }
+  if (line.newLineNo != null) return { side: 'new', line: line.newLineNo };
+  return line.oldLineNo != null ? { side: 'old', line: line.oldLineNo } : null;
+}
+
+export function readingAnchor(
+  rows: readonly FlatRow[],
+  top: number,
+  heightOf = flatRowHeight,
+): ReadingAnchor | null {
+  let y = 0;
+  for (const row of rows) {
+    const height = heightOf(row);
+    const id = identifier(row);
+    if (id && y + height > top) return { ...id, fraction: Math.max(0, (top - y) / height) };
+    y += height;
+  }
+  return null;
+}
+
+export function readingOffset(
+  rows: readonly FlatRow[],
+  anchor: ReadingAnchor,
+  heightOf = flatRowHeight,
+): number {
+  let y = 0;
+  let best = 0;
+  let distance = Infinity;
+  for (const row of rows) {
+    const height = heightOf(row);
+    const id = identifier(row, anchor.side);
+    if (id?.side === anchor.side && Math.abs(id.line - anchor.line) < distance) {
+      distance = Math.abs(id.line - anchor.line);
+      best = y + anchor.fraction * height;
+      if (distance === 0) return best;
+    }
+    y += height;
+  }
+  return best;
+}
+
+export function hasDiffReadingPosition(key: string): boolean {
+  return positions.has(key);
+}
+
+export function useDiffReadingPosition(
+  key: string | undefined,
+  rows: readonly FlatRow[],
+  contentRef: React.RefObject<HTMLDivElement>,
+  viewportRef: React.RefObject<HTMLDivElement> | undefined,
+  wrap: boolean,
+  width: number,
+) {
+  const previousLayout = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    const root = viewportRef?.current ?? content;
+    if (!key || !content || !root || rows.length === 0) return;
+    const heightOf = (row: FlatRow) =>
+      wrap ? wrappedFlatRowHeight(row, width) : flatRowHeight(row);
+    const origin = () =>
+      viewportRef
+        ? content.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop
+        : 0;
+    const layout = JSON.stringify([
+      key,
+      wrap ? width : 0,
+      rows.map((row) => [row.kind, identifier(row), heightOf(row)]),
+    ]);
+    const changedLayout = previousLayout.current !== layout;
+    previousLayout.current = layout;
+    const saved = positions.get(key);
+    if (changedLayout && saved && (!viewportRef || activeFiles.get(root) === key)) {
+      root.scrollTop = origin() + readingOffset(rows, saved, heightOf);
+    }
+    const total = rows.reduce((n, row) => n + heightOf(row), 0);
+    const remember = () => {
+      const top = root.scrollTop - origin();
+      if (viewportRef && (top < 0 || top >= total)) return;
+      const anchor = readingAnchor(rows, top, heightOf);
+      if (!anchor) return;
+      activeFiles.set(root, key);
+      positions.delete(key);
+      positions.set(key, anchor);
+      if (positions.size > 100) positions.delete(positions.keys().next().value!);
+    };
+    root.addEventListener('scroll', remember, { passive: true });
+    return () => root.removeEventListener('scroll', remember);
+  }, [key, rows, contentRef, viewportRef, wrap, width]);
+}
+
+export function changeOffsets(rows: readonly FlatRow[], heightOf = flatRowHeight): number[] {
+  const starts = new Set(changeRegionsFromRows(rows).map((region) => region.start));
+  const offsets: number[] = [];
+  let y = 0;
+  rows.forEach((row, index) => {
+    if (starts.has(index)) offsets.push(y);
+    y += heightOf(row);
+  });
+  return offsets;
+}
+
+export function useDiffChangeOffsets(
+  rows: readonly FlatRow[],
+  wrap: boolean,
+  width: number,
+  onOffsets?: (offsets: number[]) => void,
+) {
+  useLayoutEffect(() => {
+    onOffsets?.(
+      changeOffsets(rows, wrap ? (row) => wrappedFlatRowHeight(row, width) : flatRowHeight),
+    );
+  }, [rows, wrap, width, onOffsets]);
+}
