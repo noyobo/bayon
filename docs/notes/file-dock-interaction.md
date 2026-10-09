@@ -35,7 +35,7 @@ flowchart TD
   graph["Left: a commit on the graph"]
   graph --> picked{"A commit selected?"}
   picked -->|no| none["Middle and right: No commit selected"]
-  picked -->|yes| lane{"Another branch?"}
+  picked -->|yes| lane{"All-files preference and not a stash?"}
   lane -->|yes| multi["Right floor: Multi-diff / middle collapsed"]
   lane -->|"no, including stash"| files{"This commit has files?"}
   files -->|no| nofiles["Middle has no row / right: No files"]
@@ -46,7 +46,7 @@ flowchart TD
   over -->|"Back or Esc"| diff
 ```
 
-Multi-diff has no close. Esc stops on it. Leaving it means changing the left selection: pick a commit on the current branch and the right column becomes that commit's single-file Diff; switch to Working copy and the right column follows the selected change.
+Multi-diff has no close button; Esc stops on it. Switching to One file restores the commit files column and opens the current file in Diff. All-files scope follows commit selection on any branch; Working copy uses its selected change. Returning to All files restores the file-relative reading position and collapsed cards.
 
 ## One file, three poses
 
@@ -137,7 +137,7 @@ For regression, use the table above and check working-copy hunk staging, review 
 
 `FileViewIdentity` shares the path and optional revision chrome without repeating view names. Working-copy headers show only the file identity; existing file and hunk checkboxes communicate inclusion state without extra comparison labels. History shows the selected short hash; its tooltip describes first-parent → selected commit (Empty tree for a root commit). Blame keeps its existing revision badge. The icon-only View options button describes the mode and enabled options in its tooltip and menu. Change navigation uses the shared Stepper in Diff, History and MultiDiff; an em dash means no change has been visited yet.
 
-Identity and actions wrap as groups at narrow widths. The path has a token-backed minimum reading width. Directory text uses the secondary text role and becomes primary on selected file rows; filenames remain primary. History selection uses the selected-list plate and keyboard focus has an inset ring. Checkbox pointer targets extend beyond their visual boxes; Stepper arrows have larger hit areas.
+Identity and actions wrap as groups at narrow widths. The path has a token-backed minimum reading width. Directory text stays faint even on selected rows; filenames use the primary text role. History selection uses the selected-list plate and keyboard focus has an inset ring. Checkbox pointer targets extend beyond their visual boxes; Stepper arrows have larger hit areas.
 
 | Check | Expected result |
 | --- | --- |

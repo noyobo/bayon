@@ -60,9 +60,9 @@ export function MultiDiffFile({
   return (
     <section
       data-multi-index={index}
-      className={cn('min-w-0 shrink-0 border-b border-border-subtle', index > 0 && 'border-t')}
+      className="min-w-0 shrink-0 overflow-clip rounded-shape-sm border border-border-subtle bg-surface"
     >
-      <div className="sticky top-0 z-[1] bg-surface">
+      <div className="sticky top-[calc(-1*var(--panel-pad))] z-[1] bg-surface">
         <button
           type="button"
           data-multi-header

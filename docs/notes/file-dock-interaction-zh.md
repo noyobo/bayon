@@ -35,7 +35,7 @@ flowchart TD
   graph["左列: 图上的 commit"]
   graph --> picked{"有选中的 commit?"}
   picked -->|没有| none["中列和右列: No commit selected"]
-  picked -->|有| lane{"其他分支?"}
+  picked -->|有| lane{"全文件偏好且不是 stash?"}
   lane -->|是| multi["右列地板: Multi-diff / 中列收起"]
   lane -->|"否, 含 stash"| files{"这个 commit 有文件?"}
   files -->|没有| nofiles["中列没有行 / 右列: No files"]
@@ -46,7 +46,7 @@ flowchart TD
   over -->|"Back 或 Esc"| diff
 ```
 
-Multi-diff 没有关闭。Esc 在它上面停住。离开它只能换左列的选中：点回当前分支，右列变成那个 commit 的单文件 Diff；切到 Working copy，右列跟着改动列表里的那一行。
+Multi-diff 没有关闭按钮，Esc 在它上面停住。切换到单文件会恢复 commit files 列，并打开当前文件的 Diff。全文件模式跟随任意分支的 commit 选择；切到 Working copy，右列跟随选中的改动。返回全文件时恢复文件内阅读位置和卡片折叠状态。
 
 ## 一份文件的三种姿态
 
@@ -137,7 +137,7 @@ Multi-diff 在 inline 和 split 视图中隐藏 change bar 整列及其底色，
 
 `FileViewIdentity` 统一文件路径和可选的版本上下文，不重复展示视图名称。working-copy 标题只展示文件信息，通过已有文件与 hunk 勾选表达纳入状态，不增加比较说明。History 只显示选中提交的短 hash，悬浮提示展示第一个父提交 → 当前提交，根提交以 Empty tree 标记。Blame 保留已有版本标记。查看选项保持图标按钮，阅读模式与启用选项在悬浮提示和菜单中说明。Diff、History、MultiDiff 的变更导航统一使用 Stepper；破折号表示尚未跳转到某个变更。
 
-窄窗口按身份与操作组换行，路径通过 token 保留最小阅读宽度。目录使用次级文字，选中文件行时提升为主文字；文件名始终使用主文字。History 选中行使用列表选中底色，键盘焦点显示内圈。勾选框扩大实际点击区域但保持视觉尺寸；Stepper 箭头也扩大命中区域。
+窄窗口按身份与操作组换行，路径通过 token 保留最小阅读宽度。目录始终使用弱化文字，选中行也保留层次；文件名使用主文字。History 选中行使用列表选中底色，键盘焦点显示内圈。勾选框扩大实际点击区域但保持视觉尺寸；Stepper 箭头也扩大命中区域。
 
 | 回归操作 | 预期结果 |
 | --- | --- |

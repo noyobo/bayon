@@ -1,5 +1,6 @@
 import type { FileDiff } from '@bayon/core';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createViewSession } from '@/features/file-view/viewSession';
 import { useShortcuts } from '@/shared/useShortcuts';
 import {
   DIFF_STACK_LAYOUT_EVENT,
@@ -7,15 +8,22 @@ import {
   stackedGap,
   stackedHeights,
   stackedIndexAt,
+  stackedInset,
   stackedOffsetFromRoot,
 } from './multiDiffScroll';
+
+const collapsedFiles = createViewSession<Set<string>>();
 
 export function fileKey(diff: { path: string; oldPath: string | null }): string {
   return `${diff.path}:${diff.oldPath ?? ''}`;
 }
 
 export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, ready: boolean) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [collapsed, setCollapsed] = useState<Set<string>>(
+    () => collapsedFiles.get(targetKey) ?? new Set(),
+  );
+  const collapsedRef = useRef(collapsed);
+  collapsedRef.current = collapsed;
   const [fileIndex, setFileIndex] = useState(0);
   const [offsets, setOffsets] = useState<Record<number, number[]>>({});
   const [changeIndex, setChangeIndex] = useState(-1);
@@ -43,10 +51,11 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
   fileIndexRef.current = fileIndex;
 
   useEffect(() => {
-    setCollapsed(new Set());
+    setCollapsed(collapsedFiles.get(targetKey) ?? new Set());
     setFileIndex(0);
     setOffsets({});
     setChangeIndex(-1);
+    return () => collapsedFiles.set(targetKey, collapsedRef.current);
   }, [targetKey]);
   const fileCount = diffs.length;
   const allCollapsed = fileCount > 0 && collapsed.size >= fileCount;
@@ -156,14 +165,15 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
       if (jumpingTo.current != null) return;
       const heights = stackedHeights(root);
       const gap = stackedGap(root);
+      const inset = stackedInset(root);
       const current = stackedIndexAt(
         heights,
         gap,
-        root.scrollTop,
-        root.scrollHeight - root.clientHeight,
+        root.scrollTop - inset,
+        root.scrollHeight - root.clientHeight - inset,
       );
       setFileIndex((prev) => (prev === current ? prev : current));
-      let top = 0;
+      let top = inset;
       const tops = heights.map((height) => {
         const offset = top;
         top += height + gap;
@@ -191,7 +201,9 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
       setEndPad(stackedEndPad(root.clientHeight, last, stackedGap(root)));
       root.dispatchEvent(new Event(DIFF_STACK_LAYOUT_EVENT));
       if (jumpingTo.current == null) {
-        setFileIndex(stackedIndexAt(heights, stackedGap(root), root.scrollTop));
+        setFileIndex(
+          stackedIndexAt(heights, stackedGap(root), root.scrollTop - stackedInset(root)),
+        );
       }
     };
     update();

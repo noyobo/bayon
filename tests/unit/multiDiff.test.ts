@@ -16,6 +16,7 @@ import {
   stackedEndPad,
   stackedIndexAt,
   stackedOffset,
+  stackedOffsetFromRoot,
 } from '../../apps/desktop/src/features/diff/multiDiffScroll';
 import {
   VirtualInlineDiffView,
@@ -71,7 +72,7 @@ describe('MultiDiff', () => {
     expect(panel).toContain("diffViewContext(repoPath, 'multi'");
   });
 
-  it('opens only for side-lane commits; current branch keeps Inspector → Diff', () => {
+  it('uses the all-files dock only when requested; single-file reading keeps Inspector → Diff', () => {
     const store = readFileSync(join(root, 'apps/desktop/src/features/graph/store.ts'), 'utf8');
     const follow = readFileSync(
       join(root, 'apps/desktop/src/features/graph/subjectFollow.ts'),
@@ -91,7 +92,7 @@ describe('MultiDiff', () => {
     );
 
     expect(follow).toContain('syncMultiDiffForSelection');
-    expect(follow).toContain('isSideLaneOid');
+    expect(follow).toContain("ui.commitDiffScope !== 'all'");
     expect(follow).toContain('openMultiDiff');
     expect(store).toContain('createSubjectFollowActions');
     expect(layout).toContain('MultiDiffPanel');
@@ -148,7 +149,7 @@ describe('MultiDiff', () => {
     expect(optionsToolbar).toContain('Show whole file');
     expect(panel).toContain('Collapse all');
     expect(panel).toContain('Expand all');
-    expect(panel).toContain('flex min-h-0 flex-1 flex-col gap-island overflow-y-auto');
+    expect(panel).toContain('gap-panel-gap overflow-y-auto bg-surface-raised p-panel');
     expect(navigation).toContain('stackedOffsetFromRoot');
     expect(navigation).toContain('stackedEndPad');
     expect(file).toContain('<FileLabel');
@@ -238,6 +239,24 @@ describe('MultiDiff', () => {
 });
 
 describe('MultiDiff stack offset', () => {
+  it('includes scrollport padding when locating file cards', () => {
+    const root = document.createElement('div');
+    root.style.paddingTop = '12px';
+    root.style.rowGap = '6px';
+    for (const [index, height] of [100, 40].entries()) {
+      const card = document.createElement('section');
+      card.dataset.multiIndex = String(index);
+      Object.defineProperty(card, 'offsetHeight', { value: height });
+      root.append(card);
+    }
+    document.body.append(root);
+    try {
+      expect(stackedOffsetFromRoot(root, 0)).toBe(12);
+      expect(stackedOffsetFromRoot(root, 1)).toBe(118);
+    } finally {
+      root.remove();
+    }
+  });
   const gap = 6;
 
   it('adds each previous file height plus the stack gap', () => {

@@ -76,7 +76,7 @@ describe('FilePathLabel (#80)', () => {
   it('keeps basename visible when the directory must shrink (#86)', () => {
     const label = readFileSync(join(desktop, 'components/FilePathLabel.tsx'), 'utf8');
     // Directory flex item must accept shrink; otherwise overflow clips the name.
-    expect(label).toMatch(/min-w-0 overflow-hidden text-muted/);
+    expect(label).toMatch(/min-w-0 overflow-hidden text-faint/);
     expect(label).toContain('shrink-0 text-foreground');
     // WebKit often returns "" for the font shorthand — measure with faces.
     expect(label).toContain('probe.style.fontFamily');

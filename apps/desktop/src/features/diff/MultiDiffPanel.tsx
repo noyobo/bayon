@@ -5,17 +5,19 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
 import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
+import { createViewSession } from '@/features/file-view/viewSession';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { CommitScopeToggle } from './CommitScopeToggle';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
-import { DiffPanel } from './DiffPanel';
 import { DiffLoadError, DiffLoading } from './DiffViewChrome';
 import { fileStepHints, wrapUnavailable } from './diffShared';
 import { MultiDiffFile } from './MultiDiffFile';
 import { MultiDiffFilePicker } from './MultiDiffFilePicker';
 import { DIFF_STACK_LAYOUT_EVENT, stackedOffsetFromRoot } from './multiDiffScroll';
 import { fileKey, useMultiDiffNavigation } from './useMultiDiffNavigation';
+
+const stackPositions = createViewSession<{ path?: string; offset: number }>();
 
 /**
  * Cursor-style stacked diffs for one commit (parent → commit).
@@ -30,11 +32,11 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const loadedTarget = useRef('');
+  const targetKey = fileViewSessionKey(path, 'multi', { path: '', oid });
   const all = useUi((s) => s.commitDiffScope === 'all');
   const setCommitDiffScope = useUi((s) => s.setCommitDiffScope);
-  const [selectedPath, setSelectedPath] = useState(initialPath);
-  const savedStack = useRef<{ path?: string; offset: number } | null>(null);
-  const pendingPath = useRef(initialPath);
+  const savedStack = useRef(stackPositions.get(targetKey));
+  const pendingPath = useRef(initialPath ?? savedStack.current?.path);
 
   useEffect(() => {
     if (!path || !oid) return;
@@ -64,7 +66,6 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     };
   }, [path, oid, ignoreWhitespace, reloadKey]);
 
-  const targetKey = fileViewSessionKey(path, 'multi', { path: '', oid });
   const {
     scrollRef,
     collapsed,
@@ -117,27 +118,17 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
   }, [all, loading, diffs]);
 
   const showOne = () => {
-    setSelectedPath(current?.path);
+    if (!current) return;
     const root = scrollRef.current;
     savedStack.current = {
       path: current?.path,
       offset: root ? root.scrollTop - stackedOffsetFromRoot(root, fileIndex) : 0,
     };
+    stackPositions.set(targetKey, savedStack.current);
     setCommitDiffScope('file');
+    useUi.getState().closeMultiDiff();
+    useUi.getState().openCenterDiff({ path: current.path, oldPath: current.oldPath, oid });
   };
-  const showAll = () => {
-    pendingPath.current = selectedPath;
-    setCommitDiffScope('all');
-  };
-  const selected = diffs.find((diff) => diff.path === selectedPath) ?? diffs[0];
-  if (!all && selected) {
-    return (
-      <DiffPanel
-        target={{ path: selected.path, oldPath: selected.oldPath, oid }}
-        commitReading={{ files: diffs, onFile: setSelectedPath, onShowAll: showAll }}
-      />
-    );
-  }
 
   return (
     <div className="flex h-full flex-col bg-transparent">
@@ -205,7 +196,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
         <div
           ref={scrollRef}
           data-multi-scroll
-          className="flex min-h-0 flex-1 flex-col gap-island overflow-y-auto"
+          className="flex min-h-0 flex-1 flex-col gap-panel-gap overflow-y-auto bg-surface-raised p-panel"
         >
           {diffs.map((diff, index) => {
             const key = fileKey(diff);

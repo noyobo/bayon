@@ -43,6 +43,11 @@ export function stackedGap(root: HTMLElement): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+export function stackedInset(root: HTMLElement): number {
+  const n = Number.parseFloat(getComputedStyle(root).paddingTop);
+  return Number.isFinite(n) ? n : 0;
+}
+
 export function stackedHeights(root: HTMLElement): number[] {
   return Array.from(
     root.querySelectorAll<HTMLElement>(':scope > [data-multi-index]'),
@@ -51,7 +56,7 @@ export function stackedHeights(root: HTMLElement): number[] {
 }
 
 export function stackedOffsetFromRoot(root: HTMLElement, index: number): number {
-  return stackedOffset(stackedHeights(root), index, stackedGap(root));
+  return stackedInset(root) + stackedOffset(stackedHeights(root), index, stackedGap(root));
 }
 
 export const DIFF_STACK_LAYOUT_EVENT = 'diff-stack-layout';

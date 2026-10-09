@@ -71,30 +71,12 @@ import {
 import { SubmoduleDiff } from './SubmoduleDiff';
 import type { LineMenuInfo } from './VirtualDiff';
 
-type CommitReading = {
-  files: readonly { path: string; oldPath: string | null }[];
-  onFile: (path: string) => void;
-  onShowAll: () => void;
-};
-
-export function DiffPanel({
-  target,
-  commitReading,
-}: {
-  target?: CenterDiffTarget | null;
-  commitReading?: CommitReading;
-}) {
+export function DiffPanel({ target }: { target?: CenterDiffTarget | null }) {
   if (!target) return null;
-  return <DiffPanelBody target={target} commitReading={commitReading} />;
+  return <DiffPanelBody target={target} />;
 }
 
-function DiffPanelBody({
-  target,
-  commitReading,
-}: {
-  target: CenterDiffTarget;
-  commitReading?: CommitReading;
-}) {
+function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
   const statusVersion = useRepo((s) => s.statusVersion);
@@ -244,24 +226,18 @@ function DiffPanelBody({
     : target.oid
       ? commitStepScope(target.oid)
       : null;
-  const siblings = commitReading
-    ? commitReading.files.map((file) => file.path)
-    : fileStepSiblings(
-        isWorkingCopy ? workingSiblings : commitFiles,
-        publishedOrder,
-        stepScope,
-        target.path,
-      );
+  const siblings = fileStepSiblings(
+    isWorkingCopy ? workingSiblings : commitFiles,
+    publishedOrder,
+    stepScope,
+    target.path,
+  );
   const fileIndex = siblings.indexOf(target.path);
 
   const goFile = (direction: 1 | -1) => {
     if (fileIndex < 0) return;
     const next = siblings[fileIndex + direction];
     if (!next) return;
-    if (commitReading) {
-      commitReading.onFile(next);
-      return;
-    }
     if (target.oid) {
       openCenterDiff({
         path: next,
@@ -415,13 +391,10 @@ function DiffPanelBody({
           !useRepo.getState().stashes.some((stash) => stash.oid === target.oid) && (
             <CommitScopeToggle
               all={false}
-              onToggle={
-                commitReading?.onShowAll ??
-                (() => {
-                  useUi.getState().setCommitDiffScope('all');
-                  useUi.getState().openMultiDiff({ oid: target.oid!, path: target.path });
-                })
-              }
+              onToggle={() => {
+                useUi.getState().setCommitDiffScope('all');
+                useUi.getState().openMultiDiff({ oid: target.oid!, path: target.path });
+              }}
             />
           )}
         <DiffOptionsToolbar
@@ -436,7 +409,6 @@ function DiffPanelBody({
               size="icon-sm"
               aria-label="File history"
               onClick={() => {
-                if (commitReading) useUi.getState().closeMultiDiff();
                 openFileHistory(target.path);
               }}
             >
@@ -454,7 +426,6 @@ function DiffPanelBody({
               aria-label="Blame"
               disabled={!canBlame}
               onClick={() => {
-                if (commitReading) useUi.getState().closeMultiDiff();
                 openBlame(target.path, target.oid ?? null);
               }}
             >

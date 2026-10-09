@@ -31,6 +31,10 @@ describe('commit review demo consistency', () => {
       useUi.getState().setCommitDiffScope('file');
       syncMultiDiffForSelection(get, head.oid);
       expect(useUi.getState().multiDiff).toBeNull();
+      const sideOid = demoSideLaneMultiDiffOid();
+      expect(commits.some((commit) => commit.oid === sideOid)).toBe(true);
+      syncMultiDiffForSelection(get, sideOid);
+      expect(useUi.getState().multiDiff).toBeNull();
     } finally {
       useUi.setState(previous);
     }

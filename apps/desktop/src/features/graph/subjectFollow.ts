@@ -1,5 +1,5 @@
 import type { CommitInfo, GraphRow } from '@bayon/core';
-import { GraphLayout, isSideLaneOid } from '@bayon/core';
+import { GraphLayout } from '@bayon/core';
 import { useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import {
@@ -17,9 +17,8 @@ export function subjectPlace() {
 export const isStashOid = (oid: string) => useRepo.getState().stashes.some((s) => s.oid === oid);
 
 /**
- * All-files preference opens the commit review dock on any branch. Side-lane
- * commits also use that dock in one-file mode; main-line one-file reading
- * keeps Inspector → Diff.
+ * All-files preference opens the commit review dock on any branch.
+ * One-file reading keeps Inspector → Diff, including side-lane commits.
  */
 export function syncMultiDiffForSelection(
   get: () => {
@@ -33,14 +32,13 @@ export function syncMultiDiffForSelection(
     ui.closeMultiDiff();
     return;
   }
-  const { commits, rows } = get();
+  const { commits } = get();
   const commit = commits.find((c) => c.oid === oid);
   if (!commit || commit.refs.some((r) => r.kind === 'stash')) {
     ui.closeMultiDiff();
     return;
   }
-  const headOid = commits.find((c) => c.isHead)?.oid;
-  if (ui.commitDiffScope !== 'all' && !isSideLaneOid(oid, rows, headOid)) {
+  if (ui.commitDiffScope !== 'all') {
     ui.closeMultiDiff();
     return;
   }
