@@ -39,6 +39,7 @@ pub struct HighlightIn {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HighlightRun {
+    /// UTF-16 code-unit offsets, matching JavaScript string slicing in the UI.
     pub start: usize,
     pub end: usize,
     pub class_name: String,
@@ -501,7 +502,7 @@ fn feed(
         let cut = scanned.closed_at.filter(|at| *at <= shown.len());
         match cut {
             Some(at) => {
-                let chars = shown[..at].chars().count();
+                let chars = shown[..at].encode_utf16().count();
                 if chars > 0 {
                     runs.push(HighlightRun {
                         start: 0,
@@ -523,7 +524,7 @@ fn feed(
                 if !shown.is_empty() {
                     runs.push(HighlightRun {
                         start: 0,
-                        end: shown.chars().count(),
+                        end: shown.encode_utf16().count(),
                         class_name: hold_class(hold).to_string(),
                     });
                 }
@@ -562,7 +563,7 @@ fn take_runs(
             break;
         }
         let start_char = char_pos;
-        char_pos += text[byte_pos..next_byte].chars().count();
+        char_pos += text[byte_pos..next_byte].encode_utf16().count();
         if let Some(class_name) = class_for(stack) {
             if let Some(last) = runs.last_mut() {
                 if last.class_name == class_name && last.end == start_char {
@@ -655,6 +656,53 @@ pub fn highlight_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn markdown_heading_keeps_emoji_inside_the_highlight_run() {
+        let text = "## 1. 资源包管理 🧩";
+        let mut stream = open_stream(syntax_set(), "markdown").expect("markdown syntax");
+        let runs = parse_shown(&mut stream, syntax_set(), text);
+        let heading = runs
+            .iter()
+            .find(|run| run.class_name == "hljs-section")
+            .expect("heading run");
+        assert_eq!(heading.start, 0);
+        assert_eq!(heading.end, text.encode_utf16().count());
+    }
+
+    #[test]
+    fn emoji_before_code_keeps_utf16_highlight_offsets() {
+        let text = "\"🧩\"; const x = 1;";
+        let mut stream = open_stream(syntax_set(), "javascript").expect("javascript syntax");
+        let runs = parse_shown(&mut stream, syntax_set(), text);
+        let keyword = runs
+            .iter()
+            .find(|run| run.class_name == "hljs-keyword")
+            .expect("keyword run");
+        let prefix = text.split("const").next().unwrap();
+        assert_eq!(keyword.start, prefix.encode_utf16().count());
+        assert_eq!(keyword.end, keyword.start + "const".len());
+    }
+
+    #[test]
+    fn carried_comment_with_emoji_uses_utf16_offsets() {
+        let set = syntax_set();
+        let mut stream = open_stream(set, "javascript");
+        stream.as_mut().unwrap().carry = Some(Hold::Block);
+        let text = "🧩 still open";
+        let runs = feed(&mut stream, set, "javascript", text, "");
+        assert_eq!(runs[0].end, text.encode_utf16().count());
+
+        let text = "🧩 */ const x = 1;";
+        let runs = feed(&mut stream, set, "javascript", text, "");
+        assert_eq!(runs[0].end, "🧩 */".encode_utf16().count());
+        let keyword = runs
+            .iter()
+            .find(|run| run.class_name == "hljs-keyword")
+            .expect("keyword after comment");
+        assert_eq!(keyword.start, "🧩 */ ".encode_utf16().count());
+        assert_eq!(keyword.end, keyword.start + "const".len());
+    }
 
     fn line(text: &str, language: &str, kind: &str) -> HighlightIn {
         HighlightIn {

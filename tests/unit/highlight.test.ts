@@ -248,6 +248,17 @@ describe('highlightLineState', () => {
     expect(text(marked)).toBe('const name = 1;');
   });
 
+  it('keeps the heading emoji intact with desktop UTF-16 run offsets', () => {
+    const line = '## 1. 资源包管理 🧩';
+    const html = htmlFromRuns(
+      line,
+      [{ start: 0, end: 14, className: 'hljs-section' }],
+      0,
+      line.length,
+    );
+    expect(html).toBe(`<span class="hljs-section">${line}</span>`);
+  });
+
   it('keeps a later horizontal slice beside the prefix', () => {
     const key = {};
     rememberLineRuns([key], [[{ start: 0, end: 5, className: 'hljs-keyword' }]], {
