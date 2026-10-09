@@ -191,6 +191,7 @@ interface CommonProps<TRow extends FlatRow = FlatRow> {
   scrollRef: React.RefObject<HTMLDivElement>;
   viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
+  showChangeBar?: boolean;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
   onExpand?: (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => void;
@@ -283,6 +284,7 @@ export function VirtualInlineDiffView({
   scrollRef,
   viewportRef,
   hunkStage,
+  showChangeBar = true,
   onLineContextMenu,
   search,
   onExpand,
@@ -333,13 +335,15 @@ export function VirtualInlineDiffView({
       data-diff-content-h={total}
       data-wrap-col={wrap ? textWidth : undefined}
     >
-      <InlineChangeBar
-        rows={rows}
-        total={total}
-        hunkStage={hunkStage}
-        onHoverHunk={onHoverHunk}
-        heightOf={barHeight}
-      />
+      {showChangeBar && (
+        <InlineChangeBar
+          rows={rows}
+          total={total}
+          hunkStage={hunkStage}
+          onHoverHunk={onHoverHunk}
+          heightOf={barHeight}
+        />
+      )}
       <div className="relative w-[82px] shrink-0 bg-diff-gutter-bg" style={{ height: total }}>
         {items.map((item) => {
           const row = rows[item.index];
@@ -775,15 +779,17 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
         paintOf={paintOf}
         commentEpoch={(props.commentEpoch ?? 0) + colorEpoch}
       />
-      <SplitGapColumn
-        rows={props.rows}
-        items={items}
-        total={total}
-        closeBottom={props.closeBottom}
-        hunkStage={props.hunkStage}
-        onHoverHunk={props.onHoverHunk}
-        heightOf={barHeight}
-      />
+      {props.showChangeBar !== false && (
+        <SplitGapColumn
+          rows={props.rows}
+          items={items}
+          total={total}
+          closeBottom={props.closeBottom}
+          hunkStage={props.hunkStage}
+          onHoverHunk={props.onHoverHunk}
+          heightOf={barHeight}
+        />
+      )}
       <SplitHalf
         {...props}
         items={items}

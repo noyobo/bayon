@@ -30,6 +30,7 @@ export function DiffViewer({
   scrollRef,
   viewportRef,
   hunkStage,
+  showChangeBar = true,
   onLineContextMenu,
   search,
   expand = null,
@@ -45,6 +46,7 @@ export function DiffViewer({
   /** Shared vertical viewport when this file is a section in a continuous stack. */
   viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
+  showChangeBar?: boolean;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
   /** One Expand paint interface — gaps + eof + handler. */
@@ -134,6 +136,7 @@ export function DiffViewer({
     scrollRef,
     viewportRef,
     hunkStage,
+    showChangeBar,
     onLineContextMenu,
     search,
     onExpand: expand?.onExpand,

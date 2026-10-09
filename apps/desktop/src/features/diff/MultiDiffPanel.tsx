@@ -107,6 +107,7 @@ function StackedFile({
             expand={paint?.expand ?? null}
             scrollRef={scrollRef}
             viewportRef={viewportRef}
+            showChangeBar={false}
           />
         </div>
       )}

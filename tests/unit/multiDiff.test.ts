@@ -2,6 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { graphScopeRefs, isSideLaneOid, layoutGraph } from '@bayon/core';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   demoBranches,
   demoCommitDiff,
@@ -15,10 +17,36 @@ import {
   stackedIndexAt,
   stackedOffset,
 } from '../../apps/desktop/src/features/diff/multiDiffScroll';
+import {
+  VirtualInlineDiffView,
+  VirtualSplitDiffView,
+} from '../../apps/desktop/src/features/diff/VirtualDiff';
 
 const root = join(import.meta.dir, '../..');
 
 describe('MultiDiff', () => {
+  it('omits the change-bar column and its background in both multi-file modes', () => {
+    const props = {
+      rows: [],
+      language: null,
+      useWordDiff: false,
+      scrollRef: { current: null! },
+    };
+    for (const View of [VirtualInlineDiffView, VirtualSplitDiffView]) {
+      const single = renderToStaticMarkup(createElement(View, props));
+      const multi = renderToStaticMarkup(createElement(View, { ...props, showChangeBar: false }));
+      expect(single).toContain('bg-diff-change-bg');
+      expect(multi).not.toContain('bg-diff-change-bg');
+      expect(multi).not.toContain('bg-diff-change-bar');
+      expect(multi).toContain('bg-diff-gutter-bg');
+    }
+    const panel = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/MultiDiffPanel.tsx'),
+      'utf8',
+    );
+    expect(panel).toContain('showChangeBar={false}');
+  });
+
   it('opens only for side-lane commits; current branch keeps Inspector → Diff', () => {
     const store = readFileSync(join(root, 'apps/desktop/src/features/graph/store.ts'), 'utf8');
     const follow = readFileSync(
