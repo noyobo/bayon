@@ -334,11 +334,13 @@ export function useExpandedDiff(
   const lines = fileText == null ? null : splitFileLines(fileText);
   const expandable = canExpandDiff(original, fileText);
 
+  // Whole-file fill is derived immediately, including the first render of a
+  // refreshed original. Waiting for the source effect would paint folded hunks.
   const shown =
-    !original || source.current !== original
-      ? original
-      : wholeFile && expandable && lines
-        ? expandWholeTextDiff(original, lines)
+    wholeFile && expandable && original && lines
+      ? expandWholeTextDiff(original, lines)
+      : !original || source.current !== original
+        ? original
         : (live ?? original);
 
   const expand = (hunkIndex: number, kind: ExpansionKind) => {

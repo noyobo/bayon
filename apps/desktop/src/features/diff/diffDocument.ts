@@ -181,12 +181,29 @@ export function useDiffDocument({
     const run = async () => {
       try {
         if (isWorkingCopy) {
+          const nextTexts = Promise.all([
+            ipc.diffFileText(repoPath, t.path, null, false),
+            ipc.diffFileText(repoPath, t.path, null, true),
+          ]).catch(() => [null, null] as const);
           const [unstaged, nextStaged] = await Promise.all([
             ipc.diffFile(repoPath, t.path, false, undefined, ignoreWhitespace).then(nonemptyDiff),
             ipc.diffFile(repoPath, t.path, true, undefined, ignoreWhitespace).then(nonemptyDiff),
           ]);
+          // Refresh the diff and its text together. Whole-file fill must not
+          // combine a new index diff with the previous index's line count/text.
+          // The first open still paints the diff before file text is available.
+          const readyTexts = painted?.workingCopy ? await nextTexts : null;
           if (cancelled || seq !== requestSeq.current) return;
           setPainted({ key, workingCopy: true, unstaged, staged: nextStaged, commit: null });
+          const publishTexts = ([unstagedText, stagedText]: readonly [
+            string | null,
+            string | null,
+          ]) => {
+            if (cancelled || seq !== requestSeq.current) return;
+            setTexts({ key, unstaged: unstagedText, staged: stagedText, commit: null });
+          };
+          if (readyTexts) publishTexts(readyTexts);
+          else void nextTexts.then(publishTexts);
         } else {
           let next: FileDiff | null = null;
           if (isRange && t.fromOid && t.toOid) {
@@ -259,28 +276,11 @@ export function useDiffDocument({
 
   useEffect(() => {
     if (lazy || !key || !target) return;
+    // Working-copy text is published with its matching diff by the load above.
+    if (target.oid === undefined && !target.fromOid) return;
     let cancelled = false;
     const seq = ++textSeq.current;
-    const isWorkingCopy = target.oid === undefined && !target.fromOid;
     const t = target;
-
-    if (isWorkingCopy) {
-      void Promise.all([
-        ipc.diffFileText(repoPath, t.path, null, false),
-        ipc.diffFileText(repoPath, t.path, null, true),
-      ])
-        .then(([unstaged, nextStaged]) => {
-          if (cancelled || seq !== textSeq.current) return;
-          setTexts({ key, unstaged, staged: nextStaged, commit: null });
-        })
-        .catch(() => {
-          if (cancelled || seq !== textSeq.current) return;
-          setTexts({ key, unstaged: null, staged: null, commit: null });
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
 
     const rev = t.oid ?? t.toOid ?? null;
     void ipc
