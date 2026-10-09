@@ -147,6 +147,8 @@ fn unstaged_paths(repo: &git2::Repository) -> AppResult<Vec<String>> {
 }
 
 fn restore_unstaged(repo: &Repository, file: &str) -> AppResult<bool> {
+    // filters: repaired by the caller — discard_file and discard_files call
+    // checkout::finish after restoring, once for the whole batch.
     let tracked = {
         let index = repo.index()?;
         index.get_path(Path::new(file), 0).is_some()

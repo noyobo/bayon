@@ -54,9 +54,9 @@ pub mod test_api {
         cleanup_state, discover, info as repo_info, init, ref_fingerprint, set_config, status,
     };
     pub use crate::core::stage::{
-        discard_all, discard_files, discard_line, discard_staged_all, discard_staged_file,
-        stage_all, stage_file, stage_hunk, stage_line, unstage_all, unstage_file, unstage_hunk,
-        unstage_line, DiscardFileRequest,
+        discard_all, discard_file, discard_files, discard_line, discard_staged_all,
+        discard_staged_file, stage_all, stage_file, stage_hunk, stage_line, unstage_all,
+        unstage_file, unstage_hunk, unstage_line, DiscardFileRequest,
     };
     pub use crate::core::types::HistoryQuery;
     pub use crate::core::types::HistorySearchQuery;

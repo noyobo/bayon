@@ -4960,6 +4960,72 @@ fn make_executable(hook: &std::path::Path) {
 
 #[cfg(unix)]
 #[test]
+fn discard_unstaged_files_restores_smudged_index_content() {
+    let repo = TempRepo::new();
+    install_pointer_filter(&repo);
+    repo.write("asset.bin", "REAL committed\n");
+    repo.write("other.bin", "REAL other\n");
+    repo.write("keep.txt", "keep\n");
+    cli_commit_all(&repo, "filtered assets");
+
+    // Discard must restore the staged version, rather than the HEAD version.
+    repo.write("asset.bin", "REAL staged\n");
+    let staged = git()
+        .args(["add", "asset.bin"])
+        .current_dir(&repo.dir)
+        .status()
+        .unwrap();
+    assert!(staged.success());
+    let index = git2::Repository::open(repo.path())
+        .unwrap()
+        .index()
+        .unwrap();
+    let entry = index
+        .get_path(std::path::Path::new("asset.bin"), 0)
+        .unwrap();
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    assert_eq!(
+        git_repo.find_blob(entry.id).unwrap().content(),
+        b"PTR staged\n"
+    );
+
+    repo.write("asset.bin", "REAL unstaged edit\n");
+    assert!(core::discard_file(repo.path(), "asset.bin").unwrap());
+    assert_eq!(repo.read("asset.bin"), "REAL staged\n");
+
+    repo.write("asset.bin", "REAL another edit\n");
+    repo.write("other.bin", "REAL other edit\n");
+    repo.write("keep.txt", "keep my edit\n");
+    let leftovers = core::discard_files(
+        repo.path(),
+        &[
+            core::DiscardFileRequest {
+                file: "asset.bin".into(),
+                staged: false,
+            },
+            core::DiscardFileRequest {
+                file: "other.bin".into(),
+                staged: false,
+            },
+        ],
+    )
+    .unwrap();
+    assert!(leftovers.is_empty());
+    assert_eq!(repo.read("asset.bin"), "REAL staged\n");
+    assert_eq!(repo.read("other.bin"), "REAL other\n");
+    assert_eq!(repo.read("keep.txt"), "keep my edit\n");
+    let status = core::status(repo.path()).unwrap();
+    let asset = status
+        .files
+        .iter()
+        .find(|file| file.path == "asset.bin")
+        .unwrap();
+    assert!(asset.staged.is_some());
+    assert!(asset.unstaged.is_none());
+}
+
+#[cfg(unix)]
+#[test]
 fn checkout_runs_the_smudge_filter_libgit2_cannot() {
     let repo = TempRepo::new();
     install_pointer_filter(&repo);

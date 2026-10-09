@@ -305,7 +305,12 @@ pub fn restore_filtered(repo: &Repository) -> AppResult<()> {
         let _ = std::fs::remove_file(workdir.join(path));
     }
     match checkout_index(workdir, &stale) {
-        Ok(()) => Ok(()),
+        Ok(()) => {
+            // checkout-index refreshes the on-disk stat cache after smudging;
+            // libgit2 may still hold the index from before the external write.
+            repo.index()?.read(true)?;
+            Ok(())
+        }
         Err(error) => {
             for (path, oid) in &stale {
                 if let Ok(blob) = repo.find_blob(*oid) {
@@ -319,7 +324,7 @@ pub fn restore_filtered(repo: &Repository) -> AppResult<()> {
 
 fn checkout_index(workdir: &Path, stale: &[(String, Oid)]) -> AppResult<()> {
     let mut child = crate::proc::git()
-        .args(["checkout-index", "--force", "-z", "--stdin"])
+        .args(["checkout-index", "--force", "--index", "-z", "--stdin"])
         .current_dir(workdir)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
