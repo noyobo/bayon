@@ -1936,9 +1936,11 @@ fn rebase_linearizes_history() {
 // focused tests above; a new status, or a real merge/rebase reported as the wrong
 // one, turns these red before a user meets it.
 
+type OutcomeCase = (&'static str, fn(&TempRepo));
+
 #[test]
 fn merge_outcome_matrix_covers_every_status() {
-    let cases: &[(&str, fn(&TempRepo))] = &[
+    let cases: &[OutcomeCase] = &[
         // feature has nothing master lacks.
         ("up_to_date", |repo| {
             core::branch_create(repo.path(), "feature", None, false).unwrap();
@@ -1986,7 +1988,7 @@ fn merge_outcome_matrix_covers_every_status() {
 fn rebase_outcome_matrix_covers_every_status() {
     // rebase() has no `up_to_date` branch — a no-op rebase still reports `ok`
     // ("Rebased onto …"), unlike merge. Its whole space is {ok, conflicts}.
-    let cases: &[(&str, fn(&TempRepo))] = &[
+    let cases: &[OutcomeCase] = &[
         // master advanced on a different file -> replay cleanly.
         ("ok", |repo| {
             core::branch_create(repo.path(), "feature", None, true).unwrap();

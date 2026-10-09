@@ -1317,8 +1317,9 @@ pub fn reveal_main_window(app: AppHandle) -> AppResult<()> {
 
 /// Remember the theme canvas so the next launch paints its first frame in that
 /// color. Follow system also stores both pair canvases; Rust picks the live side.
+// Keep the named IPC arguments compatible with the frontend's chrome payload.
 #[tauri::command]
-#[allow(non_snake_case)]
+#[allow(non_snake_case, clippy::too_many_arguments)]
 pub fn window_chrome_set(
     app: AppHandle,
     background: String,

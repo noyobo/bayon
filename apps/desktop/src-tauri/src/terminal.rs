@@ -435,8 +435,8 @@ mod tests {
         );
         assert_eq!(env.get("LANG").map(String::as_str), Some("zh_CN.UTF-8"));
         assert_eq!(env.get("FOO").map(String::as_str), Some("bar=baz"));
-        assert!(env.get("TERM").is_none());
-        assert!(env.get("welcome").is_none());
+        assert!(!env.contains_key("TERM"));
+        assert!(!env.contains_key("welcome"));
     }
 
     #[test]

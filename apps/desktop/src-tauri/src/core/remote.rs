@@ -381,10 +381,13 @@ pub(crate) fn make_callbacks<'a>() -> RemoteCallbacks<'a> {
     callbacks
 }
 
+type PushRejections = Vec<(String, String)>;
+type SharedPushRejections = Arc<Mutex<PushRejections>>;
+
 /// Credentials plus a `push_update_reference` collector. libgit2 can return `Ok`
 /// from `Remote::push` even when the server rejected one or more refs — without
 /// this callback those rejections look like a successful push.
-fn make_push_callbacks<'a>() -> (RemoteCallbacks<'a>, Arc<Mutex<Vec<(String, String)>>>) {
+fn make_push_callbacks<'a>() -> (RemoteCallbacks<'a>, SharedPushRejections) {
     let rejections = Arc::new(Mutex::new(Vec::new()));
     let mut callbacks = make_callbacks();
     let store = Arc::clone(&rejections);
@@ -399,7 +402,7 @@ fn make_push_callbacks<'a>() -> (RemoteCallbacks<'a>, Arc<Mutex<Vec<(String, Str
     (callbacks, rejections)
 }
 
-fn check_push_rejections(rejections: &Mutex<Vec<(String, String)>>) -> AppResult<()> {
+fn check_push_rejections(rejections: &Mutex<PushRejections>) -> AppResult<()> {
     let list = rejections
         .lock()
         .map_err(|_| AppError::other("push rejection lock poisoned"))?;
