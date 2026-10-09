@@ -75,7 +75,9 @@ export function useDiffReadingPosition(
   width: number,
 ) {
   const previousLayout = useRef<string | null>(null);
+  const rememberOnUnmount = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
+    rememberOnUnmount.current = null;
     const content = contentRef.current;
     const root = viewportRef?.current ?? content;
     if (!key || !content || !root || rows.length === 0) return;
@@ -105,10 +107,23 @@ export function useDiffReadingPosition(
       activeFiles.set(root, key);
       positions.set(key, anchor);
     };
+    rememberOnUnmount.current = () => {
+      if (activeFiles.get(root) === key) remember();
+    };
     if (changedLayout) remember();
     root.addEventListener('scroll', remember, { passive: true });
-    return () => root.removeEventListener('scroll', remember);
+    return () => {
+      root.removeEventListener('scroll', remember);
+    };
   }, [key, rows, contentRef, viewportRef, wrap, width]);
+  useLayoutEffect(
+    () => () => {
+      // Capture before expansion remounts the view, even if the browser has not
+      // delivered its latest scroll event. Ordinary repaints do not resave it.
+      rememberOnUnmount.current?.();
+    },
+    [key, contentRef, viewportRef],
+  );
 }
 
 export function changeOffsets(rows: readonly FlatRow[], heightOf = flatRowHeight): number[] {

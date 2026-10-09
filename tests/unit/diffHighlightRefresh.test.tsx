@@ -5,6 +5,7 @@ import * as ipc from '../../apps/desktop/src/core/ipc';
 import { DiffViewer } from '../../apps/desktop/src/features/diff/DiffViewer';
 import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/diffDocument';
 import { diffHighlightLines } from '../../apps/desktop/src/features/diff/diffShared';
+import { expandTextDiffHunk } from '../../apps/desktop/src/features/diff/textDiffExpansion';
 import {
   htmlFromRuns,
   rememberLineRuns,
@@ -40,6 +41,71 @@ function sample(): FileDiff {
 }
 
 afterEach(cleanup);
+
+for (const direction of ['up', 'down'] as const) {
+  it(`keeps existing colors during ${direction} expansion until syntect replaces them`, async () => {
+    const desktop = Object.getOwnPropertyDescriptor(window, '__TAURI_INTERNALS__');
+    Object.defineProperty(window, '__TAURI_INTERNALS__', { configurable: true, value: {} });
+    const listen = spyOn(ipc, 'listen').mockResolvedValue(() => {});
+    const finish: Array<() => void> = [];
+    let calls = 0;
+    const classify = spyOn(ipc, 'highlightLines').mockImplementation(
+      async (_token, _gen, lines) => {
+        const first = ++calls === 1;
+        if (!first) await new Promise<void>((resolve) => finish.push(resolve));
+        return {
+          cancelled: false,
+          lines: lines.map(() => [
+            { start: 0, end: 5, className: first ? 'hljs-keyword' : 'hljs-string' },
+          ]),
+        };
+      },
+    );
+    try {
+      const original = sample();
+      if (direction === 'up') {
+        const hunk = original.hunks[0]!;
+        hunk.oldStart = 2;
+        hunk.newStart = 2;
+        hunk.lines.forEach((line) => {
+          if (line.oldLineNo != null) line.oldLineNo++;
+          if (line.newLineNo != null) line.newLineNo++;
+        });
+      }
+      const scrollRef = { current: document.createElement('div') };
+      const view = render(<DiffViewer diff={original} scrollRef={scrollRef} />);
+      await act(async () => {});
+      const keyword = () =>
+        Array.from(view.container.querySelectorAll('[data-hl]')).find(
+          (node) => node.textContent === 'const value = 1;',
+        )!;
+      expect(keyword().innerHTML).toContain('hljs-keyword');
+      const contents =
+        direction === 'up'
+          ? ['/*', '/* comment */', 'const value = 1;']
+          : ['/* comment */', 'const value = 1;', 'const more = 2;'];
+      const expanded = expandTextDiffHunk(original, 0, direction, contents)!;
+      view.rerender(<DiffViewer diff={expanded} scrollRef={scrollRef} />);
+      expect(keyword().innerHTML).toContain('hljs-keyword');
+      const pending = uncoveredSpan(original.hunks[0]!.lines[1]!, 0, 'const value = 1;'.length);
+      if (direction === 'down') expect(pending).toBeNull();
+      else expect(pending).not.toBeNull();
+      await act(async () => {});
+      expect(calls).toBe(2);
+      await act(async () => {
+        finish.forEach((resolve) => resolve());
+      });
+      expect(keyword().innerHTML).toContain('hljs-string');
+    } finally {
+      finish.forEach((resolve) => resolve());
+      cleanup();
+      listen.mockRestore();
+      classify.mockRestore();
+      if (desktop) Object.defineProperty(window, '__TAURI_INTERNALS__', desktop);
+      else Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+    }
+  });
+}
 
 it('retains colors on the first paint after staging replaces diff objects', async () => {
   const desktop = Object.getOwnPropertyDescriptor(window, '__TAURI_INTERNALS__');

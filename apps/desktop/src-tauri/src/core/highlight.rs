@@ -9,8 +9,8 @@ use syntect::parsing::{ParseState, Scope, ScopeStack, ScopeStackOp, SyntaxRefere
 
 static JOB: AtomicU64 = AtomicU64::new(0);
 
-fn latest_jobs() -> &'static Mutex<HashMap<u64, u64>> {
-    static MAP: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
+fn latest_jobs() -> &'static Mutex<HashMap<u64, (u64, u64)>> {
+    static MAP: OnceLock<Mutex<HashMap<u64, (u64, u64)>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -457,7 +457,7 @@ fn still_current(token: u64, job: u64) -> bool {
         .expect("highlight jobs")
         .get(&token)
         .copied()
-        == Some(job)
+        .is_some_and(|(_, current_job)| current_job == job)
 }
 
 fn parse_shown(stream: &mut Stream, set: &SyntaxSet, text: &str) -> Vec<HighlightRun> {
@@ -595,18 +595,29 @@ fn take_runs(
     runs
 }
 
-/// Classify `lines` in order. A newer call with the same `token` stops this one between lines.
+/// Classify `lines` in order. Higher generations supersede older work for the same token,
+/// even when listener registration or blocking task scheduling reverses arrival order.
 /// `on_chunk` fires every [`CHUNK_LINES`] so the first screen can paint before the file ends.
 pub fn highlight_lines(
     token: u64,
+    generation: u64,
     lines: Vec<HighlightIn>,
     mut on_chunk: impl FnMut(usize, &[Vec<HighlightRun>]),
 ) -> HighlightOut {
     let job = JOB.fetch_add(1, Ordering::SeqCst) + 1;
-    latest_jobs()
-        .lock()
-        .expect("highlight jobs")
-        .insert(token, job);
+    {
+        let mut jobs = latest_jobs().lock().expect("highlight jobs");
+        if jobs
+            .get(&token)
+            .is_some_and(|(latest, _)| generation < *latest)
+        {
+            return HighlightOut {
+                lines: Vec::new(),
+                cancelled: true,
+            };
+        }
+        jobs.insert(token, (generation, job));
+    }
     let set = syntax_set();
     let mut old: Option<Stream> = None;
     let mut new_side: Option<Stream> = None;
@@ -656,6 +667,25 @@ pub fn highlight_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn older_generation_cannot_replace_a_newer_request() {
+        let token = 9_000_001;
+        let mut emitted = Vec::new();
+        let mut request = |generation| {
+            highlight_lines(
+                token,
+                generation,
+                vec![line("const x = 1;", "javascript", "context")],
+                |_, _| {
+                    emitted.push(generation);
+                },
+            )
+        };
+        assert!(!request(2).cancelled);
+        assert!(request(1).cancelled);
+        assert_eq!(emitted, vec![2]);
+    }
 
     #[test]
     fn markdown_heading_keeps_emoji_inside_the_highlight_run() {
@@ -721,7 +751,7 @@ mod tests {
     }
 
     fn paint(token: u64, lines: Vec<HighlightIn>) -> HighlightOut {
-        highlight_lines(token, lines, |_, _| {})
+        highlight_lines(token, 1, lines, |_, _| {})
     }
 
     #[test]

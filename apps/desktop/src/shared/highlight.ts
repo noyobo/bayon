@@ -1047,9 +1047,11 @@ const lineRuns = new WeakMap<object, readonly HighlightRun[]>();
 const lineCover = new WeakMap<object, { start: number; end: number }[]>();
 
 /**
- * Carry colors across a diff refresh before its first paint. A whole hunk must
- * match: the desktop parser carries separate old/new comment and string state
+ * Carry colors across a diff refresh before its first paint. Valid coverage needs
+ * matching hunk state: the desktop parser carries separate old/new comment and string state
  * until `fresh` resets both streams. Line numbers and staging are not syntax.
+ * Expansion retains the old paint while newly exposed context is parsed. Only
+ * an unchanged prefix keeps coverage; prepended context must be classified again.
  * Only the previous paint is retained by the caller; this adds no global cache.
  */
 export function reuseHighlightRuns(
@@ -1066,17 +1068,58 @@ export function reuseHighlightRuns(
   };
   const signature = (lines: readonly DesktopHighlightLine[]) =>
     JSON.stringify(lines.map((line) => [line.text, line.language, line.kind, !!line.fresh]));
+  const previousGroups = groups(previous);
+  const previousKeys = new Set(previous.map((line) => line.key));
+  const retainedLines = next.filter((line) => previousKeys.has(line.key));
+  const expansion =
+    previous.length > 0 &&
+    next.length > previous.length &&
+    retainedLines.length === previous.length &&
+    retainedLines.every((line, index) => {
+      const before = previous[index]!;
+      return (
+        line.key === before.key &&
+        line.text === before.text &&
+        line.language === before.language &&
+        line.kind === before.kind
+      );
+    }) &&
+    next.every((line) => previousKeys.has(line.key) || line.kind === 'context');
+  // Snapshot before invalidation: expansion shares line objects with the old diff.
+  const retained = new Map(
+    expansion
+      ? previous.map(
+          (line) =>
+            [
+              line.key,
+              {
+                runs: lineRuns.get(line.key),
+                cover: lineCover.get(line.key),
+              },
+            ] as const,
+        )
+      : [],
+  );
+  const prefixes = new Map(previousGroups.map((group) => [group[0]!.key, group]));
   const cached = new Map(
-    groups(previous).map((group) => [
+    previousGroups.map((group) => [
       signature(group),
       group.map((line) => ({ runs: lineRuns.get(line.key), cover: lineCover.get(line.key) })),
     ]),
   );
   for (const group of groups(next)) {
     const match = cached.get(signature(group));
+    const prefix = expansion ? prefixes.get(group[0]!.key) : undefined;
+    const prefixMatches =
+      prefix &&
+      prefix.length < group.length &&
+      signature(group.slice(0, prefix.length)) === signature(prefix);
     group.forEach((line, index) => {
-      const saved = match?.[index];
-      if (saved?.runs) lineRuns.set(line.key, saved.runs);
+      const saved =
+        match?.[index] ??
+        (prefixMatches && index < prefix.length ? retained.get(line.key) : undefined);
+      const runs = saved?.runs ?? retained.get(line.key)?.runs;
+      if (runs) lineRuns.set(line.key, runs);
       else lineRuns.delete(line.key);
       if (saved?.cover)
         lineCover.set(

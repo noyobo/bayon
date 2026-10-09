@@ -12,7 +12,9 @@ import {
   uncoveredSpan,
 } from '@/shared/highlight';
 
-let nextToken = 1;
+// The native generation registry outlives a webview reload. Each JS session gets
+// a distinct namespace so reset generations cannot collide with an earlier view.
+let nextToken = Math.floor(Math.random() * 2 ** 48);
 
 interface HighlightChunk {
   token: number;
@@ -84,6 +86,9 @@ export function useDesktopHighlight(
         if (progressive) setEpoch((n) => n + 1);
       });
       try {
+        // Registration may finish after this effect has been replaced. An obsolete
+        // invoke must not supersede the current native job.
+        if (cancelled) return;
         const batch = await highlightLines(prefixToken, gen, request);
         if (cancelled || !batch || batch.cancelled) return;
         rememberLineRuns(

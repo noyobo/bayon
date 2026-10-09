@@ -116,6 +116,9 @@ export function useDiffVirtualizer(
     getItemKey: (index) => diffRowKey(rows[index], index),
     rangeExtractor: (range) => diffRangeExtractor(rows, range),
     overscan: 8,
+    // Expansion remounts the painter while retaining its scrollport. Begin at
+    // the live offset instead of writing the virtualizer's default zero to it.
+    initialOffset: () => (viewportRef ? 0 : (scrollRef.current?.scrollTop ?? 0)),
     initialRect:
       el && el.clientWidth > 0 && el.clientHeight > 0
         ? { width: el.clientWidth, height: el.clientHeight }

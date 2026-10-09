@@ -27,17 +27,22 @@ pub async fn highlight_lines(
     lines: Vec<highlight::HighlightIn>,
 ) -> AppResult<highlight::HighlightOut> {
     blocking(move || {
-        Ok(highlight::highlight_lines(token, lines, |from, chunk| {
-            let _ = app.emit(
-                "highlight-chunk",
-                highlight::HighlightChunk {
-                    token,
-                    generation,
-                    from,
-                    lines: chunk.to_vec(),
-                },
-            );
-        }))
+        Ok(highlight::highlight_lines(
+            token,
+            generation,
+            lines,
+            |from, chunk| {
+                let _ = app.emit(
+                    "highlight-chunk",
+                    highlight::HighlightChunk {
+                        token,
+                        generation,
+                        from,
+                        lines: chunk.to_vec(),
+                    },
+                );
+            },
+        ))
     })
     .await
 }
