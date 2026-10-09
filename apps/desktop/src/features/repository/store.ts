@@ -1,13 +1,14 @@
-import type {
-  BranchInfo,
-  RecentRepository,
-  RemoteInfo,
-  RepositoryInfo,
-  StashInfo,
-  StatusSummary,
-  SubmoduleInfo,
-  TagInfo,
-  WorktreeInfo,
+import {
+  type BranchInfo,
+  pickRemote,
+  type RecentRepository,
+  type RemoteInfo,
+  type RepositoryInfo,
+  type StashInfo,
+  type StatusSummary,
+  type SubmoduleInfo,
+  type TagInfo,
+  type WorktreeInfo,
 } from '@bayon/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
@@ -214,7 +215,8 @@ export const useRepo = create<RepoState>((set, get) => ({
         rescopeGraphIfCurrent(path, current, (p) => useGraph.getState().rescopeIfStale(p));
       });
       // Network: offline / auth failure → empty list.
-      const remote = remotes[0]?.name ?? 'origin';
+      const head = branches.find((item) => !item.isRemote && item.isHead);
+      const remote = pickRemote(remotes, head?.upstream)?.name ?? 'origin';
       await ipc.unpushedTags(path, remote).then(
         (unpushedTags) => {
           if (current()) set({ unpushedTags });

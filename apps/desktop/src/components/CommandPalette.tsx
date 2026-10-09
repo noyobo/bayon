@@ -1,4 +1,4 @@
-import { defaultBranchName, forgeNoun, pickForgeRemote, webUrl } from '@bayon/core';
+import { defaultBranchName, forgeNoun, pickForgeRemote, pickRemote, webUrl } from '@bayon/core';
 import {
   applyTheme,
   oppositeTheme,
@@ -181,6 +181,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
   const onDefaultBranch = !!defaultName && repo?.headBranch === defaultName;
   const otherRepos = recents.filter((r) => r.path !== path).slice(0, 8);
   const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+  const defaultRemote = pickRemote(remotes, headUpstream)?.name ?? null;
   const unpublished = Boolean(repo && !repo.isDetached && repo.headBranch && !headUpstream);
   const forgeCurrent = forgeRepoPath !== null && forgeRepoPath === repo?.path;
   const prNoun = forgeNoun(forgeCurrent ? forgeKind : null);
@@ -897,6 +898,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   key={`pull-${remote.name}`}
                   icon={<ArrowDownToLine />}
                   label={`Pull from ${remote.name}`}
+                  active={remote.name === defaultRemote}
                   onSelect={() => {
                     if (busy) {
                       toast.info('Pull already in progress');
@@ -929,6 +931,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   key={`push-${remote.name}`}
                   icon={<ArrowUpFromLine />}
                   label={`Push to ${remote.name}`}
+                  active={remote.name === defaultRemote}
                   onSelect={() => {
                     if (busy) {
                       toast.info('Push already in progress');
@@ -1017,6 +1020,7 @@ export function CommandPalette({ onRefresh }: { onRefresh: () => Promise<void> }
                   key={`fetch-${remote.name}`}
                   icon={<CloudDownload />}
                   label={`Fetch from ${remote.name}`}
+                  active={remote.name === defaultRemote}
                   onSelect={() => {
                     close();
                     void fetchOperation(makeContext(), {

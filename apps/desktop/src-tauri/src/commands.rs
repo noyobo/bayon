@@ -689,8 +689,16 @@ pub async fn remote_fetch(
 }
 
 #[tauri::command]
-pub async fn remote_pull(path: String, remote: String, rebase: bool) -> AppResult<OpOutcome> {
-    blocking(move || remote::pull(&path, &remote, rebase)).await
+pub async fn remote_pull(
+    path: String,
+    remote: String,
+    rebase: bool,
+    explicitRemote: Option<bool>,
+) -> AppResult<OpOutcome> {
+    blocking(move || {
+        remote::pull_with_remote(&path, &remote, rebase, explicitRemote.unwrap_or(false))
+    })
+    .await
 }
 
 #[tauri::command]

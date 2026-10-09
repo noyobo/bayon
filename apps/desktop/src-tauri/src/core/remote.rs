@@ -695,6 +695,15 @@ fn apply_pull_policy(
 }
 
 pub fn pull(path: &str, remote_name: &str, rebase: bool) -> AppResult<OpOutcome> {
+    pull_with_remote(path, remote_name, rebase, false)
+}
+
+pub fn pull_with_remote(
+    path: &str,
+    remote_name: &str,
+    rebase: bool,
+    explicit_remote: bool,
+) -> AppResult<OpOutcome> {
     let mut repo = super::repo::open(path)?;
     let mut policy = PullPolicy::from_config(&repo)?;
     // Explicit "Pull (rebase)" overrides config; rebase also enables autostash so
@@ -717,14 +726,8 @@ pub fn pull(path: &str, remote_name: &str, rebase: bool) -> AppResult<OpOutcome>
             .ok_or_else(|| AppError::other("HEAD is detached; cannot pull"))?
             .to_string();
         let branch = repo.find_branch(&branch_name, git2::BranchType::Local)?;
-        let upstream = branch
-            .upstream()
-            .map_err(|_| AppError::other(format!("branch {branch_name} has no upstream")))?;
-        let upstream_name = upstream
-            .name()?
-            .ok_or_else(|| AppError::other("invalid upstream name"))?
-            .to_string();
-        drop(upstream);
+        let upstream_name =
+            pull_source(&repo, &branch, &branch_name, remote_name, explicit_remote)?;
         drop(branch);
         drop(head);
         drop(repo);
@@ -733,6 +736,40 @@ pub fn pull(path: &str, remote_name: &str, rebase: bool) -> AppResult<OpOutcome>
     })();
 
     finish_with_autostash(path, stash, result)
+}
+
+/// Default pull uses the configured upstream on this remote. An explicit remote
+/// always uses its branch of the same name (`git pull <remote> <branch>`).
+fn pull_source(
+    repo: &Repository,
+    branch: &git2::Branch,
+    branch_name: &str,
+    remote_name: &str,
+    explicit_remote: bool,
+) -> AppResult<String> {
+    if let Ok(upstream) = branch.upstream() {
+        let tracked_remote = branch
+            .get()
+            .name()
+            .and_then(|refname| repo.branch_upstream_remote(refname).ok())
+            .and_then(|buf| buf.as_str().map(str::to_string));
+        if !explicit_remote && tracked_remote.as_deref() == Some(remote_name) {
+            return Ok(upstream
+                .name()?
+                .ok_or_else(|| AppError::other("invalid upstream name"))?
+                .to_string());
+        }
+    }
+    let same_name = format!("{remote_name}/{branch_name}");
+    if repo
+        .find_branch(&same_name, git2::BranchType::Remote)
+        .is_ok()
+    {
+        return Ok(same_name);
+    }
+    Err(AppError::other(format!(
+        "{remote_name} has no branch {branch_name}"
+    )))
 }
 
 fn find_stash_index(repo: &mut Repository, oid: git2::Oid) -> Option<usize> {
@@ -879,10 +916,10 @@ pub fn push(
             }
 
             if force {
-                let expected_remote = {
-                    let branch = repo.find_branch(&branch_name, git2::BranchType::Local)?;
-                    branch.upstream().ok().and_then(|up| up.get().target())
-                };
+                let expected_remote = repo
+                    .find_reference(&format!("refs/remotes/{remote_name}/{branch_name}"))
+                    .ok()
+                    .and_then(|reference| reference.target());
 
                 if let Some(expected) = expected_remote {
                     if remote_oid != expected {

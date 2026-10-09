@@ -746,13 +746,18 @@ export const ipc = {
     noteFetched(path);
     return result;
   },
-  async pull(path: string, remote: string, rebase = false): Promise<OpOutcome> {
+  async pull(
+    path: string,
+    remote: string,
+    rebase = false,
+    explicitRemote = false,
+  ): Promise<OpOutcome> {
     let result: OpOutcome;
     if (!isTauri()) {
       await delay(400);
-      result = demo.demoPull(path, remote, { rebase });
+      result = demo.demoPull(path, remote, { rebase, explicitRemote });
     } else {
-      result = await invoke<OpOutcome>('remote_pull', { path, remote, rebase });
+      result = await invoke<OpOutcome>('remote_pull', { path, remote, rebase, explicitRemote });
     }
     noteFetched(path);
     return result;
@@ -783,7 +788,7 @@ export const ipc = {
       let result: OpOutcome;
       try {
         // The mock repo reconciles ahead/behind; diverged non-force throws (reject).
-        result = demo.demoPush(path, remote, { branch, force });
+        result = demo.demoPush(path, remote, { branch, force, setUpstream });
       } catch (error) {
         await logger.push(attemptId, source ?? 'unknown', {
           ...meta,

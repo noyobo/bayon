@@ -12,7 +12,7 @@ describe('force push confirm', () => {
     expect(ask).toBeGreaterThan(-1);
     expect(run).toBeGreaterThan(ask);
     expect(ops).toContain('if (!ok) return;');
-    expect(ops).toContain('ipc.push(path, remote, force, tags, true, branch, source)');
+    expect(ops).toContain('ipc.push(path, remote, force, tags, setUpstream, branch, source)');
     const onForce = ops.indexOf('onForce:');
     const recovery = ops.slice(onForce, ops.indexOf('onRebase:'));
     expect(recovery).toContain('ipc.push(path, remote, true');

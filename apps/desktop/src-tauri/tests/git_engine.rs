@@ -3639,6 +3639,201 @@ fn cancelled_clone_removes_the_partial_destination() {
     assert!(!destination.exists());
 }
 
+fn tracking_upstream(path: &str, branch: &str) -> Option<String> {
+    core::branches(path)
+        .unwrap()
+        .into_iter()
+        .find(|item| !item.is_remote && item.name == branch)
+        .and_then(|item| item.upstream)
+}
+
+#[test]
+fn pull_from_another_remote_merges_that_branch_and_keeps_upstream() {
+    let origin_src = TempRepo::new();
+    origin_src.write("a.txt", "base\n");
+    commit_all(&origin_src, "base");
+    let origin = TempRepo::bare_clone(&origin_src);
+
+    let local_dir = TempRepo::scratch_dir();
+    let cloned = git()
+        .args(["clone", origin.path(), local_dir.to_str().unwrap()])
+        .status()
+        .expect("git CLI available");
+    assert!(cloned.success());
+    let local = TempRepo { dir: local_dir };
+
+    let upstream_dir = TempRepo::scratch_dir();
+    let upstream_clone = git()
+        .args(["clone", origin.path(), upstream_dir.to_str().unwrap()])
+        .status()
+        .expect("git CLI available");
+    assert!(upstream_clone.success());
+    let upstream_work = TempRepo { dir: upstream_dir };
+    upstream_work.write("extra.txt", "from upstream\n");
+    let added = git()
+        .args(["-C", upstream_work.path(), "add", "."])
+        .status()
+        .unwrap();
+    assert!(added.success());
+    let committed = git()
+        .args(["-C", upstream_work.path(), "commit", "-m", "upstream only"])
+        .status()
+        .unwrap();
+    assert!(committed.success());
+    let upstream = TempRepo::bare_clone(&upstream_work);
+
+    let added_remote = git()
+        .args(["remote", "add", "upstream", upstream.path()])
+        .current_dir(&local.dir)
+        .status()
+        .unwrap();
+    assert!(added_remote.success());
+    assert_eq!(
+        tracking_upstream(local.path(), "master").as_deref(),
+        Some("origin/master")
+    );
+
+    let outcome = core::pull(local.path(), "upstream", false).unwrap();
+    assert!(outcome.status == "ok" || outcome.status == "fast_forward");
+    assert_eq!(local.read("extra.txt"), "from upstream\n");
+    assert_eq!(
+        tracking_upstream(local.path(), "master").as_deref(),
+        Some("origin/master")
+    );
+
+    let pushed = core::push(local.path(), "upstream", None, false, false, false, false).unwrap();
+    assert!(pushed.status == "ok" || pushed.status == "up_to_date");
+    assert_eq!(
+        tracking_upstream(local.path(), "master").as_deref(),
+        Some("origin/master")
+    );
+}
+
+#[test]
+fn force_push_to_another_remote_uses_its_lease_and_keeps_tracking() {
+    let local = TempRepo::new();
+    local.write("base.txt", "origin\n");
+    commit_all(&local, "base");
+    let origin = TempRepo::bare_clone(&local);
+    let other_source = TempRepo::new();
+    other_source.write("other.txt", "other remote\n");
+    commit_all(&other_source, "other history");
+    let other = TempRepo::bare_clone(&other_source);
+    let repo = git2::Repository::open(local.path()).unwrap();
+    repo.remote("origin", origin.path()).unwrap();
+    repo.remote("backup", other.path()).unwrap();
+    drop(repo);
+    core::fetch(local.path(), "origin", false, false).unwrap();
+    core::fetch(local.path(), "backup", false, false).unwrap();
+    core::set_config(Some(local.path()), "branch.master.remote", "origin", false).unwrap();
+    core::set_config(
+        Some(local.path()),
+        "branch.master.merge",
+        "refs/heads/master",
+        false,
+    )
+    .unwrap();
+    local.write("local.txt", "local change\n");
+    commit_all(&local, "local change");
+
+    core::push(local.path(), "backup", None, true, false, false, false).unwrap();
+    assert_eq!(
+        tracking_upstream(local.path(), "master").as_deref(),
+        Some("origin/master")
+    );
+    let local_repo = git2::Repository::open(local.path()).unwrap();
+    let other_repo = git2::Repository::open_bare(other.path()).unwrap();
+    assert_eq!(
+        local_repo.head().unwrap().target(),
+        other_repo.head().unwrap().target()
+    );
+}
+
+#[test]
+fn pull_default_tracks_renamed_upstream_but_explicit_remote_uses_same_name() {
+    let source = TempRepo::new();
+    source.write("base.txt", "base\n");
+    commit_all(&source, "base");
+    core::branch_create(source.path(), "tracked", None, true).unwrap();
+    source.write("tracked.txt", "tracked branch\n");
+    commit_all(&source, "tracked commit");
+    let remote = TempRepo::bare_clone(&source);
+    let local = TempRepo::new();
+    git2::Repository::open(local.path())
+        .unwrap()
+        .remote("origin", remote.path())
+        .unwrap();
+    core::fetch(local.path(), "origin", false, false).unwrap();
+    core::set_config(Some(local.path()), "branch.master.remote", "origin", false).unwrap();
+    core::set_config(
+        Some(local.path()),
+        "branch.master.merge",
+        "refs/heads/tracked",
+        false,
+    )
+    .unwrap();
+
+    // Start master at the common base so either pull source can fast-forward.
+    let repo = git2::Repository::open(local.path()).unwrap();
+    let base = repo
+        .find_reference("refs/remotes/origin/master")
+        .unwrap()
+        .target()
+        .unwrap();
+    repo.reference("refs/heads/master", base, true, "test base")
+        .unwrap();
+    repo.set_head("refs/heads/master").unwrap();
+    repo.checkout_head(Some(git2::build::CheckoutBuilder::new().force()))
+        .unwrap();
+    drop(repo);
+
+    core::pull_with_remote(local.path(), "origin", false, true).unwrap();
+    assert!(!local.dir.join("tracked.txt").exists());
+    assert_eq!(
+        tracking_upstream(local.path(), "master").as_deref(),
+        Some("origin/tracked")
+    );
+    core::pull(local.path(), "origin", false).unwrap();
+    assert_eq!(local.read("tracked.txt"), "tracked branch\n");
+    assert_eq!(
+        tracking_upstream(local.path(), "master").as_deref(),
+        Some("origin/tracked")
+    );
+}
+
+#[test]
+fn pull_without_upstream_uses_same_name_and_reports_missing_branch() {
+    let source = TempRepo::new();
+    source.write("base.txt", "base\n");
+    commit_all(&source, "base");
+    let remote = TempRepo::bare_clone(&source);
+    let local = TempRepo::new();
+    git2::Repository::open(local.path())
+        .unwrap()
+        .remote("other", remote.path())
+        .unwrap();
+    core::fetch(local.path(), "other", false, false).unwrap();
+    let repo = git2::Repository::open(local.path()).unwrap();
+    let base = repo
+        .find_reference("refs/remotes/other/master")
+        .unwrap()
+        .target()
+        .unwrap();
+    repo.reference("refs/heads/master", base, true, "test base")
+        .unwrap();
+    repo.set_head("refs/heads/master").unwrap();
+    repo.checkout_head(Some(git2::build::CheckoutBuilder::new().force()))
+        .unwrap();
+    drop(repo);
+    core::pull(local.path(), "other", false).unwrap();
+    assert_eq!(local.read("base.txt"), "base\n");
+    assert_eq!(tracking_upstream(local.path(), "master"), None);
+    core::branch_create(local.path(), "missing", None, true).unwrap();
+    let error = core::pull(local.path(), "other", false).unwrap_err();
+    assert!(error.to_string().contains("other has no branch missing"));
+    assert_eq!(tracking_upstream(local.path(), "missing"), None);
+}
+
 #[test]
 fn pull_respects_pull_rebase_config() {
     let local = TempRepo::new();

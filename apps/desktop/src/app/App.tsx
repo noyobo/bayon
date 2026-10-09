@@ -18,6 +18,7 @@ import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { type ClonePreset, useUi } from '@/features/ui/store';
+import { useMissingRepoTabs } from '@/features/ui/useMissingRepoTabs';
 import { installEscapeClearsField } from '@/shared/escapeClearsField';
 import { useAfterPaint } from '@/shared/idle';
 import { installToastCopy } from '@/shared/toastCopy';
@@ -61,6 +62,7 @@ async function openRepository(path: string): Promise<boolean> {
 function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
   const page = useNav((s) => s.page);
   const navigate = useNav((s) => s.go);
+  useMissingRepoTabs();
 
   useEffect(() => {
     if (!pendingClone) return;

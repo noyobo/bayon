@@ -29,6 +29,24 @@ const AHEAD_ONLY = '/Users/demo/projects/temple-ui'; // beta: 4 ahead, 0 behind
 const BEHIND_ONLY = DEMO_BEHIND_REPO_PATH; // develop: 0 ahead, 4 behind
 const CLEAN = DEMO_CLEAN_REPO_PATH; // notes main, force-synced: 0/0
 
+describe('multiple demo remotes', () => {
+  it('pushes to another remote without changing upstream tracking or divergence', () => {
+    const beforeStatus = demoStatusAt(DIVERGED_ISOLATED);
+    const beforeBranch = demoBranchesAt(DIVERGED_ISOLATED).find((branch) => branch.isHead);
+    expect(demoPush(DIVERGED_ISOLATED, 'upstream', { setUpstream: false }).status).toBe('ok');
+    expect(demoStatusAt(DIVERGED_ISOLATED)).toEqual(beforeStatus);
+    expect(demoBranchesAt(DIVERGED_ISOLATED).find((branch) => branch.isHead)?.upstream).toBe(
+      beforeBranch?.upstream,
+    );
+  });
+
+  it('reports a missing same-name branch for an explicit pull', () => {
+    expect(() => demoPull(DEMO_NO_UPSTREAM_PATH, 'upstream', { explicitRemote: true })).toThrow(
+      'upstream has no branch feature/diff-viewer',
+    );
+  });
+});
+
 describe('push state matrix (ahead × behind)', () => {
   it('clean (0/0) reports up to date without touching the remote', () => {
     expect(demoStatusAt(CLEAN)).toMatchObject({ ahead: 0, behind: 0 });
@@ -93,7 +111,9 @@ describe('pull state matrix (ahead × behind)', () => {
 
   it('behind only integrates and clears behind', () => {
     expect(demoStatusAt(BEHIND_ONLY)).toMatchObject({ ahead: 0, behind: 4 });
-    expect(demoPull(BEHIND_ONLY, 'origin')).toMatchObject({ status: 'ok' });
+    expect(demoPull(BEHIND_ONLY, 'origin', { explicitRemote: true })).toMatchObject({
+      status: 'ok',
+    });
     expect(demoStatusAt(BEHIND_ONLY)).toMatchObject({ ahead: 0, behind: 0 });
     expect(demoPull(BEHIND_ONLY, 'origin')).toMatchObject({ status: 'up_to_date' });
   });

@@ -113,3 +113,14 @@ export function clampMove(
   next.splice(toIdx, 0, from);
   return next;
 }
+
+/** Only an explicit missing result closes a tab; incomplete checks keep it open. */
+export function missingRepoTabs(tabs: readonly string[], exists: readonly boolean[]): string[] {
+  return tabs.filter((_, index) => exists[index] === false);
+}
+
+export function missingRepoTabsNotice(paths: readonly string[]): string {
+  const names = paths.map((path) => path.split(/[\\/]/).filter(Boolean).pop() ?? path);
+  if (paths.length === 1) return `Closed the ${names[0]} tab: its folder no longer exists`;
+  return `Closed tabs whose folders no longer exist: ${names.join(', ')}`;
+}

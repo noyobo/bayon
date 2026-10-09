@@ -37,21 +37,21 @@ describe('push-rejected recovery wiring', () => {
     expect(content).toContain('divergedIsLocalRewrite');
     expect(content).toContain('pushRejectedDialog');
     // Force retry and rebase retry both go straight through ipc (no re-locking).
-    expect(content).toContain('ipc.push(path, remote, true, tags, true, branch, source)');
-    expect(content).toContain('ipc.pull(path, remote, true)');
+    expect(content).toContain('ipc.push(path, remote, true, tags, setUpstream, branch, source)');
+    expect(content).toContain('ipc.pull(path, remote, true, true)');
   });
 
   it('recovery force and rebase close over the same remote the push selected', () => {
     const content = src('features/repository/operations.ts');
     // Selected once (toolbar / upstream-aware), then captured by both handlers.
     expect(content).toContain(
-      'const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);',
+      'const remote = options.remote ?? defaultRemoteName(branches, remotes, branch);',
     );
     const dialog = content.indexOf('pushRejectedDialog({');
     const onForce = content.indexOf('onForce:', dialog);
     const onRebase = content.indexOf('onRebase:', dialog);
     const forcePush = content.indexOf('ipc.push(path, remote, true', onForce);
-    const rebasePull = content.indexOf('ipc.pull(path, remote, true)', onRebase);
+    const rebasePull = content.indexOf('ipc.pull(path, remote, true, true)', onRebase);
     expect(dialog).toBeGreaterThan(-1);
     expect(forcePush).toBeGreaterThan(onForce);
     expect(rebasePull).toBeGreaterThan(onRebase);
@@ -75,6 +75,8 @@ describe('push-rejected recovery wiring', () => {
   it('the IPC boundary carries the rebase flag and the detection command', () => {
     const content = src('core/ipc.ts');
     expect(content).toContain('branch_diverged_is_local_rewrite');
-    expect(content).toContain("invoke<OpOutcome>('remote_pull', { path, remote, rebase })");
+    expect(content).toContain(
+      "invoke<OpOutcome>('remote_pull', { path, remote, rebase, explicitRemote })",
+    );
   });
 });

@@ -6,6 +6,8 @@ import {
   closeOtherRepoTabs,
   closeTabsToTheRight,
   dropRepoTab,
+  missingRepoTabs,
+  missingRepoTabsNotice,
   pinPath,
   replaceRepoTabPaths,
   unpinPath,
@@ -83,5 +85,20 @@ describe('pinned repo tabs', () => {
     expect(store).toContain('pinnedTabs: state.pinnedTabs');
     expect(store).toContain('pinTab:');
     expect(store).toContain('unpinTab:');
+  });
+});
+
+describe('missing repository tabs', () => {
+  it('closes all missing folders, including the active folder, but keeps unchecked tabs', () => {
+    expect(
+      missingRepoTabs(['/active', '/existing', '/missing', '/unchecked'], [false, true, false]),
+    ).toEqual(['/active', '/missing']);
+  });
+
+  it('names every closed repository in the notice', () => {
+    expect(missingRepoTabsNotice(['/repos/bayon'])).toContain('bayon');
+    const notice = missingRepoTabsNotice(['/repos/bayon', 'C:\\repos\\temple']);
+    expect(notice).toContain('bayon');
+    expect(notice).toContain('temple');
   });
 });

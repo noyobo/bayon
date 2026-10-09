@@ -1,8 +1,10 @@
+import { pickRemote } from '@bayon/core';
 import {
   Badge,
   Button,
   cn,
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -322,6 +324,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   if (!repo) return null;
   const latestStash = stashes[0];
   const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+  const defaultRemote = pickRemote(remotes, headUpstream)?.name ?? 'origin';
   const unpublished = Boolean(!repo.isDetached && repo.headBranch && !headUpstream);
   // Upstream ahead, or unpublished local commits (`HEAD --not --remotes`) — same set as Graph ↑.
   const pushCount = unpublished ? unpushedOids.length : (status?.ahead ?? 0);
@@ -406,9 +409,10 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
             {remotes.length > 1 && (
               <Fragment>
                 {remotes.map((remote) => (
-                  <DropdownMenuItem
+                  <DropdownMenuCheckboxItem
                     key={remote.name}
-                    onClick={() => {
+                    checked={remote.name === defaultRemote}
+                    onSelect={() => {
                       void fetchOperation(makeContext(), {
                         remote: remote.name,
                         label: `Fetch from ${remote.name}`,
@@ -416,7 +420,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
                     }}
                   >
                     Fetch from {remote.name}
-                  </DropdownMenuItem>
+                  </DropdownMenuCheckboxItem>
                 ))}
                 <DropdownMenuSeparator />
               </Fragment>
@@ -497,9 +501,10 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
               <Fragment>
                 <DropdownMenuSeparator />
                 {remotes.map((remote) => (
-                  <DropdownMenuItem
+                  <DropdownMenuCheckboxItem
                     key={remote.name}
-                    onClick={() => {
+                    checked={remote.name === defaultRemote}
+                    onSelect={() => {
                       void pullOperation(makeContext(), {
                         remote: remote.name,
                         label: `Pull from ${remote.name}`,
@@ -507,7 +512,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
                     }}
                   >
                     Pull from {remote.name}
-                  </DropdownMenuItem>
+                  </DropdownMenuCheckboxItem>
                 ))}
               </Fragment>
             )}
@@ -569,9 +574,10 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
               <Fragment>
                 <DropdownMenuSeparator />
                 {remotes.map((remote) => (
-                  <DropdownMenuItem
+                  <DropdownMenuCheckboxItem
                     key={remote.name}
-                    onClick={() => {
+                    checked={remote.name === defaultRemote}
+                    onSelect={() => {
                       void pushOperation(makeContext(), {
                         remote: remote.name,
                         label: `Push to ${remote.name}`,
@@ -579,7 +585,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
                     }}
                   >
                     Push to {remote.name}
-                  </DropdownMenuItem>
+                  </DropdownMenuCheckboxItem>
                 ))}
               </Fragment>
             )}

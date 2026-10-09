@@ -710,7 +710,7 @@ type DemoOutcome = { status: 'ok' | 'up_to_date'; message: string };
 export function demoPush(
   path: string,
   remote: string,
-  opts: { branch?: string; force?: boolean } = {},
+  opts: { branch?: string; force?: boolean; setUpstream?: boolean } = {},
 ): DemoOutcome {
   const head = opts.branch ?? demoHead(path);
   const info = demoBranches.find((b) => !b.isRemote && b.name === head);
@@ -718,10 +718,17 @@ export function demoPush(
   const world = demoWorld(path);
   const tracked = info?.upstream ?? world.publishedUpstream.get(head) ?? null;
   if (!tracked && info) {
-    world.publishedUpstream.set(head, `${remote}/${head}`);
+    if (opts.setUpstream !== false) world.publishedUpstream.set(head, `${remote}/${head}`);
     if (ref.ahead > 0) {
       world.divergence.set(head, { ahead: 0, behind: opts.force ? 0 : ref.behind });
     }
+    return {
+      status: 'ok',
+      message: `Pushed ${head} to ${remote}${opts.force ? ' (forced)' : ''} (demo)`,
+    };
+  }
+  if (tracked && tracked.split('/')[0] !== remote) {
+    // A push to another remote cannot clear divergence against the upstream.
     return {
       status: 'ok',
       message: `Pushed ${head} to ${remote}${opts.force ? ' (forced)' : ''} (demo)`,
@@ -753,9 +760,20 @@ export function demoPush(
 export function demoPull(
   path: string,
   remote: string,
-  opts: { rebase?: boolean } = {},
+  opts: { rebase?: boolean; explicitRemote?: boolean } = {},
 ): DemoOutcome {
   const head = demoHead(path);
+  const info = demoBranches.find((branch) => !branch.isRemote && branch.name === head);
+  const tracked = info?.upstream ?? demoWorld(path).publishedUpstream.get(head) ?? null;
+  const trackedRemote = tracked?.split('/')[0] ?? null;
+  if ((opts.explicitRemote && tracked !== `${remote}/${head}`) || trackedRemote !== remote) {
+    const same = `${remote}/${head}`;
+    if (!demoBranches.some((branch) => branch.isRemote && branch.name === same)) {
+      throw new Error(`${remote} has no branch ${head}`);
+    }
+    const how = opts.rebase ? ' (rebase)' : '';
+    return { status: 'ok', message: `Pulled ${same}${how} (demo)` };
+  }
   const ref = demoRefState(path, head);
   if (ref.behind === 0) {
     return { status: 'up_to_date', message: `${head} is already up to date (demo)` };

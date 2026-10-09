@@ -1,6 +1,8 @@
 import {
   type BranchInfo,
   commitsUpstreamNotHead,
+  pickRemote,
+  pushSetsUpstream,
   type RemoteInfo,
   upstreamTipOid,
 } from '@bayon/core';
@@ -41,34 +43,19 @@ export interface OperationContext {
   source: string; // For logger.click (e.g., 'toolbar-button', 'command-palette')
 }
 
-/**
- * Remote selection policy
- *
- * For push operations: Use the branch's configured upstream remote if it exists,
- * otherwise fall back to the first remote (or 'origin').
- *
- * For pull/fetch operations: Use the first remote (or 'origin').
- *
- * This unifies the remote selection that was scattered and disagreed across
- * Toolbar, Palette, Menu, and Graph.
- */
-export function selectRemoteForPush(
-  branch: string | undefined,
-  branches: BranchInfo[],
-  remotes: RemoteInfo[],
-): string {
-  if (branch) {
-    const upstream = branches.find((b) => !b.isRemote && b.name === branch)?.upstream;
-    if (upstream) {
-      const remoteName = upstream.split('/')[0];
-      if (remotes.some((r) => r.name === remoteName)) return remoteName;
-    }
-  }
-  return remotes[0]?.name ?? 'origin';
+function branchUpstream(branches: BranchInfo[], branch: string | undefined): string | null {
+  const name = branch ?? branches.find((item) => !item.isRemote && item.isHead)?.name;
+  if (!name) return null;
+  return branches.find((item) => !item.isRemote && item.name === name)?.upstream ?? null;
 }
 
-export function selectRemoteForFetch(remotes: RemoteInfo[]): string {
-  return remotes[0]?.name ?? 'origin';
+/** Upstream remote of `branch` (or HEAD), then origin, then the first remote. */
+export function defaultRemoteName(
+  branches: BranchInfo[],
+  remotes: RemoteInfo[],
+  branch?: string,
+): string {
+  return pickRemote(remotes, branchUpstream(branches, branch))?.name ?? 'origin';
 }
 
 export async function runRepositoryNetworkOperation<T>(
@@ -96,16 +83,18 @@ export async function runRepositoryNetworkOperation<T>(
   );
 }
 
-function forcePushPicture(branch: string): ForcePushPicture {
+function forcePushPicture(branch: string, remote: string): ForcePushPicture {
   const branches = useRepo.getState().branches;
   const local = branches.find((item) => !item.isRemote && item.name === branch);
+  const target = `${remote}/${branch}`;
+  const dropped = commitsUpstreamNotHead(
+    useGraph.getState().commits,
+    local?.targetOid,
+    upstreamTipOid(branches, target),
+  );
   return {
-    behind: local?.behind ?? 0,
-    dropped: commitsUpstreamNotHead(
-      useGraph.getState().commits,
-      local?.targetOid,
-      upstreamTipOid(branches, local?.upstream),
-    ),
+    behind: local?.upstream === target ? (local.behind ?? 0) : dropped.length,
+    dropped,
   };
 }
 
@@ -128,7 +117,7 @@ async function fetchForForcePush(
     return true;
   });
   if (!ran) return null;
-  return forcePushPicture(branch);
+  return forcePushPicture(branch, remote);
 }
 
 /**
@@ -159,7 +148,7 @@ export async function pushOperation(
 ): Promise<void> {
   const { path, branches, remotes, source } = ctx;
   const { branch, force = false, tags = false, label = 'Push' } = options;
-  const remote = options.remote ?? selectRemoteForPush(branch, branches, remotes);
+  const remote = options.remote ?? defaultRemoteName(branches, remotes, branch);
   const targetBranch = branch ?? branches.find((item) => !item.isRemote && item.isHead)?.name;
 
   if (force) {
@@ -205,9 +194,11 @@ async function completePush(args: {
   branches: BranchInfo[];
 }): Promise<void> {
   const { path, remote, force, tags, branch, source, label, branches } = args;
+  const tracked = branchUpstream(branches, branch);
+  const setUpstream = pushSetsUpstream(tracked);
   await ensureRepoProfile(path);
   try {
-    const result = await ipc.push(path, remote, force, tags, true, branch, source);
+    const result = await ipc.push(path, remote, force, tags, setUpstream, branch, source);
     toastOutcome(result, `${label} complete`);
   } catch (error) {
     const code = (error as { code?: string }).code;
@@ -224,11 +215,11 @@ async function completePush(args: {
       branch: targetBranch,
       likelyRewrite,
       onForce: async () => {
-        const forced = await ipc.push(path, remote, true, tags, true, branch, source);
+        const forced = await ipc.push(path, remote, true, tags, setUpstream, branch, source);
         toastOutcome(forced, 'Push (force) complete');
       },
       onRebase: async () => {
-        const pulled = await ipc.pull(path, remote, true);
+        const pulled = await ipc.pull(path, remote, true, true);
         toastOutcome(pulled, 'Pull (rebase) complete');
       },
     });
@@ -291,10 +282,15 @@ export async function pullOperation(
   await runRepositoryNetworkOperation(path, label, async () => {
     void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
-    const remote = options.remote ?? selectRemoteForFetch(remotes);
+    const remote = options.remote ?? defaultRemoteName(ctx.branches, remotes);
 
     try {
-      const result = await ipc.pull(path, remote, options.rebase ?? false);
+      const result = await ipc.pull(
+        path,
+        remote,
+        options.rebase ?? false,
+        options.remote !== undefined,
+      );
       toastOutcome(result, `${label} complete`);
     } catch (error) {
       toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
@@ -332,7 +328,7 @@ export async function fetchOperation(
   await runRepositoryNetworkOperation(path, label, async () => {
     void logger.click(label.toLowerCase().replace(/\s+/g, '-'), source);
 
-    const remote = options.remote ?? selectRemoteForFetch(remotes);
+    const remote = options.remote ?? defaultRemoteName(ctx.branches, remotes);
 
     try {
       await ipc.fetch(path, remote, tags, prune);
@@ -393,7 +389,7 @@ export async function syncOperation(ctx: OperationContext): Promise<void> {
     toast.error('This branch has no upstream to sync');
     return;
   }
-  const remote = selectRemoteForPush(head.name, branches, remotes);
+  const remote = defaultRemoteName(branches, remotes, head.name);
 
   await runRepositoryNetworkOperation(path, label, async () => {
     void logger.click('sync', source);
