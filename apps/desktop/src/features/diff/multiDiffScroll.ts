@@ -53,3 +53,22 @@ export function stackedHeights(root: HTMLElement): number[] {
 export function stackedOffsetFromRoot(root: HTMLElement, index: number): number {
   return stackedOffset(stackedHeights(root), index, stackedGap(root));
 }
+
+export const DIFF_STACK_LAYOUT_EVENT = 'diff-stack-layout';
+
+/** Translate the shared scrollport into the visible slice of one file. */
+export function stackedViewport(
+  viewportTop: number,
+  viewportHeight: number,
+  contentTop: number,
+  contentHeight: number,
+): { offset: number; height: number } {
+  return {
+    offset: Math.max(0, viewportTop - contentTop),
+    height: Math.max(
+      0,
+      Math.min(viewportTop + viewportHeight, contentTop + contentHeight) -
+        Math.max(viewportTop, contentTop),
+    ),
+  };
+}

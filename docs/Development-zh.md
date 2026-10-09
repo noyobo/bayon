@@ -39,6 +39,8 @@
 
 `apps/desktop/src/core/ipc.ts` 用 `isTauri()` 判断是否在桌面里。浏览器里每一条 IPC 都由 `demo.ts` 回答：一份确定的合成仓库（约 400 commit、分支、合并、脏工作区默认 **merge** 冲突两文件 + Continue/Abort、可变更的 stage/discard、image/binary Diff、多 stash、两条 remote：`origin` 为 HTTPS、`upstream` 为 SSH，用来看 Edit remotes 和 Push to / Pull from）。**做 UI 用这个**；CI 的 Playwright 也走这条路。完整对照表见 `.cursor/skills/angkorgit-workflow/SKILL.md` Demo fixtures。
 
+连续 Multi-diff 验证：在浏览器 demo 中打开 Bayon，切到 History，点击 `feature/lanes` 分支尖端。第一个文件高于视口；在代码上滚动到下一个文件，再检查左右对比、换行、整文件模式、折叠吸顶标题，以及首尾文件的 `[` / `]` 跳转。整个文件栈负责纵向滚动；`DiffViewer.viewportRef` 提供共享视口，`scrollRef` 限定各文件的文本选择范围。文件布局变化时，会刷新所有文件的可见行范围。
+
 ## 改 Rust 引擎
 
 代码在 `apps/desktop/src-tauri/src/core/`，一个领域一个模块。

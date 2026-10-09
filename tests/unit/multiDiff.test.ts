@@ -5,6 +5,7 @@ import { graphScopeRefs, isSideLaneOid, layoutGraph } from '@bayon/core';
 import {
   demoBranches,
   demoCommitDiff,
+  demoFileText,
   demoHistory,
   demoSideLaneMultiDiffOid,
   resetDemoHistory,
@@ -54,8 +55,10 @@ describe('MultiDiff', () => {
     expect(inspector).not.toContain('inMultiDiff');
     expect(panel).toContain('.diffCommit(path, oid,');
     expect(panel).toContain('<DiffViewer');
-    // Each stacked file passes its own scroll parent — without it wrap cannot turn off.
+    // Each file scopes selection locally and virtualizes against the shared vertical viewport.
     expect(panel).toContain('scrollRef={scrollRef}');
+    expect(panel).toContain('viewportRef={viewportRef}');
+    expect(panel).not.toContain('max-h-[min(70vh,28rem)]');
     // Ignore-whitespace reloads the commit stack (same rule as DiffPanel).
     expect(panel).toContain('.diffCommit(path, oid, undefined, ignoreWhitespace)');
     expect(panel).toContain('}, [path, oid, ignoreWhitespace, reloadKey]);');
@@ -148,6 +151,14 @@ describe('MultiDiff', () => {
     expect(isSideLaneOid(headOnMain.oid, rows, headOid)).toBe(false);
 
     const stacked = demoCommitDiff(sideOid);
+    const continuous = stacked.find((diff) => diff.path === 'src/shared/reviewRows.ts')!;
+    expect(continuous.hunks[0].lines.length).toBeGreaterThan(100);
+    expect(demoFileText(continuous.path)?.split('\n').length).toBeGreaterThan(100);
+    expect(demoFileText(continuous.path)).toContain("reviewMode = 'continuous'");
+    expect(demoFileText(continuous.path)).not.toContain("reviewMode = 'nested'");
+    expect(continuous.hunks[0].lines.some((line) => line.content.includes('reviewMode'))).toBe(
+      true,
+    );
     expect(stacked.length).toBeGreaterThanOrEqual(5);
     expect(stacked.some((d) => d.path.includes('MultiDiffPanel') && d.status === 'new')).toBe(true);
     expect(stacked.some((d) => d.status === 'deleted' && d.additions === 0)).toBe(true);

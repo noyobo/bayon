@@ -3633,11 +3633,31 @@ export function demoFileDiffFor(
   return projectWorkingCopyDiff(world, path, staged, canonicalWorkingCopyDiff(path));
 }
 
+const demoContinuousReviewDiff = demoStatusDiff('src/shared/reviewRows.ts', 'modified', [
+  ...Array.from({ length: 80 }, (_, index): [' ', string] => [
+    ' ',
+    `export const reviewRow${index} = 'Continuous review row ${index}';`,
+  ]),
+  ['-', "export const reviewMode = 'nested';"],
+  ['+', "export const reviewMode = 'continuous';"],
+  ...Array.from({ length: 40 }, (_, index): [' ', string] => [
+    ' ',
+    `export const reviewTail${index} = 'Review context after the change ${index}';`,
+  ]),
+]);
+
 export function demoFileText(
   path: string,
   staged = false,
   world: DemoWorld = demoWorld(demoRepo.path),
 ): string | null {
+  if (path === demoContinuousReviewDiff.path) {
+    return `${demoContinuousReviewDiff.hunks
+      .flatMap((hunk) =>
+        hunk.lines.filter((line) => line.kind !== 'deletion').map((line) => line.content),
+      )
+      .join('\n')}\n`;
+  }
   if (path === DEMO_LARGE_DELETE_PATH) return null;
   const row = world.files.find((file) => file.path === path);
   if (row && (staged ? row.staged == null : row.unstaged == null)) return null;
@@ -3674,6 +3694,7 @@ export function demoCommitDiff(oid?: string): FileDiff[] {
   // Side-lane commits open MultiDiff — seed a stacked set so the File dock is non-empty.
   if (isDemoMultiDiffCommit(oid)) {
     return [
+      demoContinuousReviewDiff,
       demoFileDiff,
       demoStatusDiff('src/features/diff/MultiDiffPanel.tsx', 'new', [
         ['+', "import type { FileDiff } from '@bayon/core';"],

@@ -1,8 +1,9 @@
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { elementScroll, observeElementOffset, useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { wrappedFlatRowHeight } from './diffMeasure';
 import { LINE_H } from './diffRow';
 import { diffRowKey, type FlatRow, flatRowHeight, type SplitFlatRow } from './flatDiff';
+import { DIFF_STACK_LAYOUT_EVENT, stackedViewport } from './multiDiffScroll';
 
 export interface DiffVirtualItem {
   key: React.Key;
@@ -47,6 +48,33 @@ function observeDiffScrollRect(
   };
 }
 
+/** Section geometry changes when another file folds or its wrapped lines grow. */
+function observeStackedViewport(
+  root: HTMLDivElement,
+  contentRef: React.RefObject<HTMLDivElement>,
+  cb: (viewport: { offset: number; height: number; width: number }) => void,
+): () => void {
+  const update = () => {
+    const content = contentRef.current;
+    if (!content) return;
+    const rootTop = root.getBoundingClientRect().top + root.clientTop;
+    const bounds = content.getBoundingClientRect();
+    cb({
+      ...stackedViewport(rootTop, root.clientHeight, bounds.top, bounds.height),
+      width: content.clientWidth || root.clientWidth,
+    });
+  };
+  update();
+  const raf = requestAnimationFrame(update);
+  root.addEventListener('scroll', update, { passive: true });
+  root.addEventListener(DIFF_STACK_LAYOUT_EVENT, update);
+  return () => {
+    cancelAnimationFrame(raf);
+    root.removeEventListener('scroll', update);
+    root.removeEventListener(DIFF_STACK_LAYOUT_EVENT, update);
+  };
+}
+
 interface DiffVirtualRange {
   startIndex: number;
   endIndex: number;
@@ -71,13 +99,14 @@ export function useDiffVirtualizer(
   scrollRef: React.RefObject<HTMLDivElement>,
   wrap = false,
   textWidth = 0,
+  viewportRef?: React.RefObject<HTMLDivElement>,
 ) {
   // The scrollport is already the dock (the empty state filled it). A 1px
   // initial rect paints nothing, then the real size arrives and the view jumps.
-  const el = scrollRef.current;
+  const el = (viewportRef ?? scrollRef).current;
   const virtualizer = useVirtualizer({
     count: rows.length,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => (viewportRef ?? scrollRef).current,
     estimateSize: (index) => {
       const row = rows[index];
       if (!row) return LINE_H;
@@ -90,7 +119,20 @@ export function useDiffVirtualizer(
       el && el.clientWidth > 0 && el.clientHeight > 0
         ? { width: el.clientWidth, height: el.clientHeight }
         : { width: 960, height: 720 },
-    observeElementRect: observeDiffScrollRect,
+    observeElementRect: (instance, cb) => {
+      if (!viewportRef) return observeDiffScrollRect(instance, cb);
+      const root = instance.scrollElement;
+      if (!root) return;
+      return observeStackedViewport(root, scrollRef, ({ width, height }) => cb({ width, height }));
+    },
+    observeElementOffset: (instance, cb) => {
+      if (!viewportRef) return observeElementOffset(instance, cb);
+      const root = instance.scrollElement;
+      if (!root) return;
+      return observeStackedViewport(root, scrollRef, ({ offset }) => cb(offset, false));
+    },
+    // Only the stack moves its scroll position. A section must never scroll on mount or measure.
+    scrollToFn: viewportRef ? () => {} : elementScroll,
   });
   useLayoutEffect(() => {
     virtualizer.measure();

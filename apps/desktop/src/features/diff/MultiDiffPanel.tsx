@@ -15,6 +15,7 @@ import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint } from './diffPaint';
 import { commitEmbedSides, fileStepHints, wrapUnavailable } from './diffShared';
 import {
+  DIFF_STACK_LAYOUT_EVENT,
   stackedEndPad,
   stackedGap,
   stackedHeights,
@@ -36,6 +37,7 @@ function StackedFile({
   oid,
   ignoreWhitespace,
   wholeFile,
+  viewportRef,
 }: {
   diff: FileDiff;
   index: number;
@@ -46,6 +48,7 @@ function StackedFile({
   oid: string;
   ignoreWhitespace: boolean;
   wholeFile: boolean;
+  viewportRef: React.RefObject<HTMLDivElement>;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null!);
   const doc = useDiffDocument({
@@ -97,12 +100,13 @@ function StackedFile({
         </button>
       </div>
       {!closed && (
-        <div ref={scrollRef} className="isolate max-h-[min(70vh,28rem)] overflow-auto">
+        <div ref={scrollRef} className="isolate">
           <DiffViewer
             diff={paint?.diff ?? diff}
             embedSides={commitEmbedSides(doc.lines)}
             expand={paint?.expand ?? null}
             scrollRef={scrollRef}
+            viewportRef={viewportRef}
           />
         </div>
       )}
@@ -160,19 +164,22 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const current = diffs[fileIndex];
   const currentText = current && !current.isBinary && !current.isImage ? current : null;
 
-  const toggleFile = (key: string) => {
+  const toggleFile = (key: string, index: number) => {
+    const root = scrollRef.current;
+    const closing = !collapsed.has(key);
     setCollapsed((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
       else next.add(key);
       return next;
     });
+    if (closing && root && root.scrollTop >= stackedOffsetFromRoot(root, index)) {
+      locateFile(index);
+    }
   };
 
   const jumpTo = (index: number) => {
     if (index < 0 || index >= diffs.length) return;
-    jumpingTo.current = index;
-    setFileIndex(index);
     const picked = diffs[index];
     if (picked) {
       const key = fileKey(picked);
@@ -183,6 +190,12 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
         return next;
       });
     }
+    locateFile(index);
+  };
+
+  const locateFile = (index: number) => {
+    jumpingTo.current = index;
+    setFileIndex(index);
     cancelAnimationFrame(jumpRaf.current);
     jumpRaf.current = requestAnimationFrame(() => {
       const root = scrollRef.current;
@@ -243,6 +256,10 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
       const heights = stackedHeights(root);
       const last = heights[heights.length - 1] ?? 0;
       setEndPad(stackedEndPad(root.clientHeight, last, stackedGap(root)));
+      root.dispatchEvent(new Event(DIFF_STACK_LAYOUT_EVENT));
+      if (jumpingTo.current == null) {
+        setFileIndex(stackedIndexAt(heights, stackedGap(root), root.scrollTop));
+      }
     };
     update();
     const ro = new ResizeObserver(update);
@@ -263,7 +280,10 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label={allCollapsed ? 'Expand all' : 'Collapse all'}
-                onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(diffs.map(fileKey)))}
+                onClick={() => {
+                  setCollapsed(allCollapsed ? new Set() : new Set(diffs.map(fileKey)));
+                  locateFile(0);
+                }}
               >
                 {allCollapsed ? (
                   <ChevronsUpDown className="size-3.5" />
@@ -298,7 +318,11 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
           description="This commit did not change any files."
         />
       ) : (
-        <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-island overflow-y-auto">
+        <div
+          ref={scrollRef}
+          data-multi-scroll
+          className="flex min-h-0 flex-1 flex-col gap-island overflow-y-auto"
+        >
           {diffs.map((diff, index) => {
             const key = fileKey(diff);
             return (
@@ -308,11 +332,12 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
                 index={index}
                 selected={index === fileIndex}
                 closed={collapsed.has(key)}
-                onToggle={() => toggleFile(key)}
+                onToggle={() => toggleFile(key, index)}
                 repoPath={path}
                 oid={oid}
                 ignoreWhitespace={ignoreWhitespace}
                 wholeFile={fullFileDiff && !collapsed.has(key)}
+                viewportRef={scrollRef}
               />
             );
           })}

@@ -45,6 +45,8 @@
 
 `src/core/ipc.ts` detects whether it runs inside Tauri. Outside (plain browser), every command is answered by `src/core/demo.ts` — a deterministic 400-commit synthetic repository with branches, merges, a dirty working copy seeded in **merge** state (two conflicted files + Continue/Abort; Abort or resolve-all clears it), mutating stage/discard, image/binary Diff paths, multi-stash, and two remotes (`origin` over HTTPS, `upstream` over SSH) so Edit remotes and Push to / Pull from are visible. Use it for all UI work; it is also what CI's Playwright job tests. See the Demo fixtures table in `.cursor/skills/angkorgit-workflow/SKILL.md`.
 
+To exercise continuous Multi-diff, open Bayon in the browser demo, choose History, and select the `feature/lanes` tip. Its first file is taller than the viewport. Scroll over its code into the next file, then check split view, wrapping, whole-file mode, folding the sticky title, and `[` / `]` at the first and last files. The stack owns vertical scrolling; `DiffViewer.viewportRef` supplies that viewport while `scrollRef` scopes each file’s selection. Section layout changes refresh every file’s visible slice.
+
 ## Working on the Rust engine
 
 The engine lives in `apps/desktop/src-tauri/src/core/`, one module per domain area. Conventions:

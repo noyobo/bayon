@@ -38,6 +38,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Multi-diff scrolls as one page.** Expanded files flow into the next file without an inner vertical scrollbar. File titles stay sticky, file stepping and folding keep their positions, and inline, split, wrapped, and whole-file diffs render only the visible slice of each file.
+
 - **Working copy demo includes the pairSides edit.** `packages/core/src/diff/pairSides.ts` shows that diff, including the comment lines that changed with the code.
 
 - **Working copy demo shows both hunk check states.** `CommitGraph.tsx` keeps the first hunk staged and the rest open, so one diff paints a checked change bar and an open one.

@@ -28,6 +28,7 @@ export type { HunkStage };
 export function DiffViewer({
   diff,
   scrollRef,
+  viewportRef,
   hunkStage,
   onLineContextMenu,
   search,
@@ -41,6 +42,8 @@ export function DiffViewer({
   diff: FileDiff;
   /** Scroll parent. Text diffs virtualize against it; without one there is nothing to paint. */
   scrollRef?: React.RefObject<HTMLDivElement>;
+  /** Shared vertical viewport when this file is a section in a continuous stack. */
+  viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
@@ -129,6 +132,7 @@ export function DiffViewer({
     language,
     useWordDiff: useWord,
     scrollRef,
+    viewportRef,
     hunkStage,
     onLineContextMenu,
     search,

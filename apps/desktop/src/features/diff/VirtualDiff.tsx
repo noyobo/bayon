@@ -189,6 +189,7 @@ interface CommonProps<TRow extends FlatRow = FlatRow> {
   language: string | null;
   useWordDiff: boolean;
   scrollRef: React.RefObject<HTMLDivElement>;
+  viewportRef?: React.RefObject<HTMLDivElement>;
   hunkStage?: HunkStage;
   onLineContextMenu?: (event: React.MouseEvent, info: LineMenuInfo) => void;
   search?: SearchRanges;
@@ -280,6 +281,7 @@ export function VirtualInlineDiffView({
   language,
   useWordDiff,
   scrollRef,
+  viewportRef,
   hunkStage,
   onLineContextMenu,
   search,
@@ -296,7 +298,7 @@ export function VirtualInlineDiffView({
   const paneRef = useRef<HTMLDivElement>(null!);
   const viewW = usePaneWidth(paneRef);
   const textWidth = Math.max(1, viewW - 20);
-  const virtualizer = useDiffVirtualizer(rows, scrollRef, wrap, textWidth);
+  const virtualizer = useDiffVirtualizer(rows, scrollRef, wrap, textWidth, viewportRef);
   const items = virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(rows));
 
@@ -723,9 +725,15 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const paneR = useRef<HTMLDivElement>(null!);
   const viewW = usePaneWidth(paneL);
   const textWidth = Math.max(1, viewW);
-  const virtualizer = useDiffVirtualizer(props.rows, props.scrollRef, wrap, textWidth);
+  const virtualizer = useDiffVirtualizer(
+    props.rows,
+    props.scrollRef,
+    wrap,
+    textWidth,
+    props.viewportRef,
+  );
   const items =
-    !wrap && props.rows.length <= EAGER_SPLIT_ROW_LIMIT
+    !props.viewportRef && !wrap && props.rows.length <= EAGER_SPLIT_ROW_LIMIT
       ? materializeRows(props.rows)
       : virtualizer.getVirtualItems();
   const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(props.rows));
