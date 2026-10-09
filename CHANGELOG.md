@@ -38,6 +38,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Welcome uses the available window space.** Recent repositories fill the remaining height and width, with a compact header, responsive search, and keyboard navigation that scrolls the selected row into view. Recent history keeps up to 1,000 repositories instead of 30.
+
 - **Multi-diff scrolls as one page.** Expanded files flow into the next file without an inner vertical scrollbar. File titles stay sticky, file stepping and folding keep their positions, and inline, split, wrapped, and whole-file diffs render only the visible slice of each file.
 
 - **Working copy demo includes the pairSides edit.** `packages/core/src/diff/pairSides.ts` shows that diff, including the comment lines that changed with the code.

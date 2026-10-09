@@ -117,7 +117,7 @@ export function WelcomePage() {
   const openMenuAt = (x: number, y: number, repo: RecentRepository) => setMenu({ x, y, repo });
 
   return (
-    <div className="relative flex h-full items-center justify-center p-8">
+    <div className="relative flex h-full min-h-0 flex-col p-4 pt-12 sm:px-6 sm:pb-5">
       {isMac && (
         <div
           data-tauri-drag-region
@@ -125,10 +125,10 @@ export function WelcomePage() {
           onPointerDown={startWindowDrag}
         />
       )}
-      <div className="no-drag relative w-full max-w-3xl">
-        <div className="mb-10 flex items-center gap-4">
+      <div className="no-drag relative flex min-h-0 w-full flex-1 flex-col">
+        <div className="mb-4 flex shrink-0 items-center gap-3">
           <div className="text-foreground">
-            <Logo size={56} />
+            <Logo size={40} />
           </div>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Bayon</h1>
@@ -148,10 +148,10 @@ export function WelcomePage() {
           </div>
         </div>
 
-        <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="mb-4 grid shrink-0 grid-cols-2 gap-3">
           <button
             onClick={browse}
-            className="group flex items-center gap-4 rounded-shape-lg border border-border bg-surface p-4 text-left shadow-soft transition-colors hover:border-accent-50 hover:bg-surface-raised"
+            className="group flex items-center gap-3 rounded-shape-lg border border-border bg-surface p-3 text-left shadow-soft transition-colors hover:border-accent-50 hover:bg-surface-raised"
           >
             <span className="rounded-shape-lg bg-plate p-2.5 text-primary">
               <FolderOpen className="size-5" />
@@ -163,7 +163,7 @@ export function WelcomePage() {
           </button>
           <button
             onClick={() => openDialog('clone')}
-            className="group flex items-center gap-4 rounded-shape-lg border border-border bg-surface p-4 text-left shadow-soft transition-colors hover:border-accent-50 hover:bg-surface-raised"
+            className="group flex items-center gap-3 rounded-shape-lg border border-border bg-surface p-3 text-left shadow-soft transition-colors hover:border-accent-50 hover:bg-surface-raised"
           >
             <span className="rounded-shape-lg bg-info-wash p-2.5 text-info">
               <FolderGit2 className="size-5" />
@@ -175,8 +175,8 @@ export function WelcomePage() {
           </button>
         </div>
 
-        <div className="rounded-shape-lg border border-border bg-surface shadow-soft">
-          <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-3">
+        <div className="flex min-h-0 flex-1 flex-col rounded-shape-lg border border-border bg-surface shadow-soft">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-3">
             <Clock className="size-4 text-muted" />
             <span className="text-sm font-medium">Recent repositories</span>
             {recents.length > 0 && <span className="text-xs text-faint">{recents.length}</span>}
@@ -189,11 +189,14 @@ export function WelcomePage() {
                 onKeyDown={listFocus.handleInputKeyDown}
                 placeholder="Search, ↑↓⇥ to choose, ⏎ to open"
                 aria-label="Search recent repositories"
-                className="ml-auto w-80 shrink-0"
+                className="w-full sm:ml-auto sm:w-80"
               />
             )}
           </div>
-          <div className="max-h-72 overflow-y-auto p-2">
+          <div
+            ref={listFocus.listRef}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
+          >
             {recents.length === 0 ? (
               <SettingEmpty
                 icon={<FolderGit2 className="size-4" />}
@@ -286,7 +289,7 @@ export function WelcomePage() {
           </div>
         </div>
 
-        <p className="mt-6 flex items-center justify-center gap-2 text-[11px] text-faint">
+        <p className="mt-3 flex shrink-0 items-center justify-center gap-2 text-[11px] text-faint">
           <span>{version ? `Bayon v${version}` : 'Bayon'}</span>
           <span aria-hidden>·</span>
           <button

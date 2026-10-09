@@ -6,6 +6,8 @@ use tauri::Manager;
 use crate::core::types::RecentRepository;
 use crate::error::{AppError, AppResult};
 
+const RECENT_REPOSITORY_LIMIT: usize = 1_000;
+
 fn store_path(app: &tauri::AppHandle) -> AppResult<PathBuf> {
     let dir = app
         .path()
@@ -39,7 +41,7 @@ pub fn recent_add(app: &tauri::AppHandle, repo_path: &str) -> AppResult<Vec<Rece
             last_opened_at: now,
         },
     );
-    list.truncate(30);
+    list.truncate(RECENT_REPOSITORY_LIMIT);
     let path = store_path(app)?;
     std::fs::write(
         path,

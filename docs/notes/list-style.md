@@ -31,3 +31,7 @@ Selection and hover are `bg-list-selected` and `bg-list-hover` on the row. They 
 - A wash that runs to the island edge.
 - A square row where `--list-radius` is not 0.
 - A frame on each row.
+
+## Welcome repository list
+
+Welcome keeps a compact brand and action area above a recent-repository panel that fills the remaining window width and height. Only the rows scroll; search stays visible and moves below the title on narrow windows. The list connects `useListFocus.listRef` so arrow navigation scrolls the active row into view and Tab enters the rows. Recent history retains up to 1,000 unique repository paths, ordered by the latest open.
