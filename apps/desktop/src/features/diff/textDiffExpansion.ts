@@ -6,7 +6,7 @@ export const DEFAULT_EXPAND_STEP = 20;
 /** GitHub Desktop `MaxHighlightContentLength`. */
 export const MAX_EXPAND_BYTES = 1024 * 1024;
 
-export type ExpansionKind = 'up' | 'down';
+export type ExpansionKind = 'up' | 'down' | 'all-up' | 'all-down';
 export type ExpansionType = 'none' | 'up' | 'down' | 'both' | 'short';
 export type ExpandButton = 'up' | 'down' | 'all';
 
@@ -29,6 +29,12 @@ export function expandClickTarget(
   button: ExpandButton,
   buttons: ExpandButton[],
 ): { hunkIndex: number; kind: ExpansionKind } {
+  if (button === 'all') {
+    return {
+      hunkIndex,
+      kind: buttons.length === 1 && buttons[0] === 'down' ? 'all-down' : 'all-up',
+    };
+  }
   const kind: ExpansionKind = button === 'down' ? 'down' : 'up';
   if (button === 'down' && buttons.includes('up')) {
     return { hunkIndex: hunkIndex - 1, kind };
@@ -226,7 +232,8 @@ export function expandTextDiffHunk(
   const hunk = diff.hunks[hunkIndex];
   if (!hunk) return undefined;
 
-  const isUp = kind === 'up';
+  const isUp = kind === 'up' || kind === 'all-up';
+  if (kind === 'all-up' || kind === 'all-down') step = newContentLines.length;
   const adjacentIndex = isUp
     ? hunkIndex > 0
       ? hunkIndex - 1

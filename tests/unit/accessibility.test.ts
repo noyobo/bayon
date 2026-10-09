@@ -486,26 +486,6 @@ describe('Accessibility - Diff panel file identity row', () => {
   });
 });
 
-describe('Accessibility - Diff hunk expand bars', () => {
-  it('expand control is a labeled button', () => {
-    const fs = require('fs');
-    const path = require('path');
-    const src = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
-      'utf8',
-    );
-    expect(src).toContain('type="button"');
-    expect(src).toContain('Expand Up');
-    expect(src).toContain('Expand Down');
-    expect(src).toContain('Expand All');
-    expect(src).toContain('ChevronDown');
-    expect(src).toContain('ChevronUp');
-    expect(src).toContain('ChevronsUpDown');
-    expect(src).toContain('unmodified');
-    expect(src).toContain('aria-label={labeled ? label : undefined}');
-  });
-});
-
 describe('Accessibility - Commit inspector footer and AI status', () => {
   it('opens the first file when a commit is selected', () => {
     const fs = require('fs');

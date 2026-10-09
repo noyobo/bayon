@@ -88,7 +88,7 @@ describe('changeBlocks', () => {
     expect([...second]).toEqual([e]);
   });
 
-  it('keeps change offsets steady across an Expand gap; the tail bar only grows the extent', () => {
+  it('includes stacked expansion controls in change offsets and file extent', () => {
     const gapStart = 1 + 2 + DEFAULT_EXPAND_STEP + 5;
     const diff = file([
       hunk([ctx(1, 1, 'a'), add(2, 'b')], 1, 1),
@@ -99,10 +99,11 @@ describe('changeBlocks', () => {
       gaps: expansionRows(diff, lineCount),
       eof: isDiffFullyExpanded(diff, lineCount),
     };
-    // A mid-file gap rides the hunk header, so it adds no row and no offset.
+    // Two stacked controls make the later hunk header one row taller.
     const without = changeRegions(diff, 'inline', null);
     const withExpand = changeRegions(diff, 'inline', chrome);
-    expect(withExpand.map((r) => r.startPx)).toEqual(without.map((r) => r.startPx));
+    expect(withExpand[0].startPx).toBe(without[0].startPx);
+    expect(withExpand[1].startPx).toBe(without[1].startPx + 20);
     // The trailing Expand Down is its own bar, so the painted extent grows.
     expect(flatDiffExtent(diff, 'inline', chrome).totalPx).toBeGreaterThan(
       flatDiffExtent(diff, 'inline', null).totalPx,

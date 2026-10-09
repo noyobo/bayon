@@ -57,6 +57,35 @@ describe('diff reading context', () => {
     expect(root.scrollTop).toBeGreaterThan(0);
   });
 
+  it('keeps the first visible code at the same screen position on expansion before scrolling', () => {
+    const root = document.createElement('div');
+    const ref = { current: root };
+    const rows = buildFlatDiff(diff, 'inline');
+    const hook = renderHook(
+      ({ rows }) => useDiffReadingPosition('first-expand-test', rows, ref, undefined, false, 500),
+      { initialProps: { rows } },
+    );
+    const anchor = readingAnchor(rows, 0)!;
+    expect(anchor.fraction).toBe(-1);
+    const added = {
+      kind: 'line' as const,
+      hunkIndex: 0,
+      lineIndex: 0,
+      pair: null,
+      line: { kind: 'context' as const, content: 'revealed', oldLineNo: 0, newLineNo: 0 },
+    };
+    const expanded = [rows[0], added, ...rows.slice(1)];
+    hook.rerender({ rows: expanded });
+    expect(root.scrollTop).toBe(20);
+    expect(readingOffset(expanded, anchor) - root.scrollTop).toBe(0);
+    const expandedDiff = {
+      ...diff,
+      hunks: [{ ...diff.hunks[0], lines: [added.line, ...diff.hunks[0].lines] }],
+    };
+    hook.rerender({ rows: buildFlatDiff(expandedDiff, 'split') });
+    expect(root.scrollTop).toBe(20);
+  });
+
   it('reserves staging chrome only for working views', () => {
     expect(diffViewChrome('working')).toEqual({
       showChangeBar: true,

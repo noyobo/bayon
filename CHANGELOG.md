@@ -43,6 +43,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Consistent diff context controls.** Inline and side-by-side views use GitHub Desktop-style expansion controls in the left hunk-header gutter. Long gaps stack Expand Down above Expand Up; short gaps show Expand All. Trailing context has its own Expand Down row. Each direction reveals up to 20 lines. Multi-file controls explicitly say Expand/Collapse all files. The first expansion preserves the reading position even before scrolling.
+
 - **Working and review diffs use different chrome.** Only working-copy diffs show change bars, hunk staging controls and inner split gutters. Commit, range, history and multi-file reviews put each gutter on its own left edge. Whitespace filtering stays visible, with staging warnings limited to working views.
 
 - **Diff reading positions survive layout changes and view round trips.** Inline/split, wrapping, whole-file and whitespace changes restore a code-line anchor. History restores its selected revision and list position; Blame restores its scroll positions. Reading state is scoped to the repository, file and revision for the current app session.

@@ -23,6 +23,7 @@ export interface HeaderRow {
   /** Side-local hunk Expand grows. Omitted when it matches `hunkIndex`. */
   expandHunk?: number;
   staged?: boolean;
+  hidden?: number;
 }
 export interface LineRow {
   kind: 'line';
@@ -54,12 +55,12 @@ export type InlineFlatRow = HeaderRow | LineRow | ExpandRow | EofRow;
 export type SplitFlatRow = HeaderRow | PairRow | ExpandRow | EofRow;
 
 export function expandRowHeight(_buttons: ExpandButton[]): number {
-  return HEADER_H;
+  return HEADER_H * Math.max(1, _buttons.length);
 }
 
 export function flatRowHeight(row: FlatRow): number {
   if (row.kind === 'expand') return expandRowHeight(row.buttons);
-  if (row.kind === 'header') return HEADER_H;
+  if (row.kind === 'header') return expandRowHeight(row.buttons ?? []);
   return LINE_H;
 }
 
@@ -160,6 +161,7 @@ function flattenDiffRows<TRow extends LineRow | PairRow>(
       buttons: header?.buttons,
       expandHunk: header && header.hunkIndex !== hunkIndex ? header.hunkIndex : undefined,
       staged: header?.staged,
+      hidden: header?.hidden,
     });
     rows.push(...hunkRows(hunk, hunkIndex));
   });

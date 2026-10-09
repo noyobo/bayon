@@ -1,8 +1,8 @@
 import { cn, Hint } from '@bayon/design-system';
 import { Check, ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
-import { Fragment } from 'react';
 import { hunkHeaderTextClass, placedRow } from './diffRow';
 import {
+  DEFAULT_EXPAND_STEP,
   type ExpandButton,
   type ExpansionKind,
   expandClickTarget,
@@ -14,11 +14,6 @@ export type HunkStage = {
   onToggle: (hunkIndex: number) => void;
 };
 
-/** Inline Expand sits on the line-number columns. Split Expand sits on the left of the span. */
-export function expandPlace(split: boolean): 'span' | 'gutter' {
-  return split ? 'span' : 'gutter';
-}
-
 /** Mixed rows carry a side bit so Expand grows that side, not the combined index. */
 export function bindExpand(
   onExpand: (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => void,
@@ -26,15 +21,6 @@ export function bindExpand(
 ): (hunkIndex: number, kind: ExpansionKind) => void {
   if (staged == null) return onExpand;
   return (hunkIndex, kind) => onExpand(hunkIndex, kind, staged);
-}
-
-export function gutterExpandButtons(
-  split: boolean,
-  row: { kind: string; buttons?: ExpandButton[] },
-): ExpandButton[] | undefined {
-  if (expandPlace(split) !== 'gutter') return undefined;
-  if ((row.kind === 'header' || row.kind === 'expand') && row.buttons?.length) return row.buttons;
-  return undefined;
 }
 
 export function ChangeBarHunkButton({
@@ -167,63 +153,50 @@ export function ChangeBarCell({
   );
 }
 
-const EXPAND_LABEL: Record<ExpandButton, string> = {
-  up: 'Expand Up',
-  down: 'Expand Down',
-  all: 'Expand All',
-};
-
-function ExpandIcon({ button }: { button: ExpandButton }) {
-  if (button === 'down') return <ChevronDown className="size-3" />;
-  if (button === 'up') return <ChevronUp className="size-3" />;
-  return <ChevronsUpDown className="size-3" />;
-}
-
-const EXPAND_ORDER: Record<ExpandButton, number> = { up: 0, all: 1, down: 2 };
-
+/** GitHub Desktop layout: directional controls stack in the header gutter. */
 export function ExpandBar({
   hunkIndex,
   buttons,
+  hidden,
   onExpand,
-  labeled = true,
 }: {
   hunkIndex: number;
   buttons: ExpandButton[];
+  hidden: number;
   onExpand: (hunkIndex: number, kind: ExpansionKind) => void;
-  labeled?: boolean;
 }) {
-  const ordered = [...buttons].sort((a, b) => EXPAND_ORDER[a] - EXPAND_ORDER[b]);
+  const count = Math.min(hidden, DEFAULT_EXPAND_STEP);
+  const ordered =
+    buttons.includes('down') && buttons.includes('up') ? (['down', 'up'] as const) : buttons;
   return (
-    <div className="flex h-full shrink-0 select-none">
+    <div className="flex h-full w-full flex-col select-none" data-diff-expand>
       {ordered.map((button) => {
-        const label = EXPAND_LABEL[button];
-        const handle = () => {
-          const target = expandClickTarget(hunkIndex, button, buttons);
-          onExpand(target.hunkIndex, target.kind);
-        };
-        const control = (
-          <button
-            type="button"
-            aria-label={labeled ? label : undefined}
-            aria-hidden={labeled ? undefined : true}
-            tabIndex={labeled ? undefined : -1}
-            onClick={handle}
-            className={cn(
-              'relative flex h-full w-10 items-center justify-center text-faint hover:text-muted',
-              "hover:before:pointer-events-none hover:before:absolute hover:before:inset-x-0 hover:before:top-px hover:before:bottom-px hover:before:bg-surface-overlay hover:before:content-['']",
-            )}
-          >
-            <span className="relative z-[1]">
-              <ExpandIcon button={button} />
-            </span>
-          </button>
-        );
-        return labeled ? (
-          <Hint key={button} label={label} side="right" triggerClassName="flex h-full w-10">
-            {control}
+        const label =
+          button === 'up' ? 'Expand Up' : button === 'down' ? 'Expand Down' : 'Expand All';
+        const hint =
+          button === 'all'
+            ? `Expand all ${hidden} unchanged ${hidden === 1 ? 'line' : 'lines'} in this gap`
+            : `${label} · ${count} ${count === 1 ? 'line' : 'lines'}`;
+        return (
+          <Hint key={button} label={hint} side="bottom" triggerClassName="flex h-5 w-full shrink-0">
+            <button
+              type="button"
+              aria-label={label}
+              onClick={() => {
+                const target = expandClickTarget(hunkIndex, button, buttons);
+                onExpand(target.hunkIndex, target.kind);
+              }}
+              className="flex h-full w-full items-center justify-center text-muted hover:bg-surface-overlay hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent"
+            >
+              {button === 'up' ? (
+                <ChevronUp className="size-3" aria-hidden />
+              ) : button === 'down' ? (
+                <ChevronDown className="size-3" aria-hidden />
+              ) : (
+                <ChevronsUpDown className="size-3" aria-hidden />
+              )}
+            </button>
           </Hint>
-        ) : (
-          <Fragment key={button}>{control}</Fragment>
         );
       })}
     </div>
@@ -259,41 +232,35 @@ export function UnmodifiedCaption({ hidden }: { hidden: number }) {
   return <DiffSpanLabel>{unmodifiedLabel(hidden)}</DiffSpanLabel>;
 }
 
-/**
- * One span bar. Split paints Expand on the bar. Inline paints Expand only when
- * `lead` reserves the change-bar column (wrap). Virtual inline leaves Expand to the gutter.
- */
+/** Full-width chrome stays outside the horizontally panned code layer. */
 export function DiffChromeBar({
   split,
+  lead = false,
   buttons,
+  hidden = 0,
   hunkIndex = 0,
   onExpand,
-  labeled = true,
-  lead = false,
   className,
   style,
   children,
 }: {
   split: boolean;
+  lead?: boolean;
   buttons?: ExpandButton[];
+  hidden?: number;
   hunkIndex?: number;
   onExpand?: (hunkIndex: number, kind: ExpansionKind) => void;
-  labeled?: boolean;
-  lead?: boolean;
   className?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode;
 }) {
-  const expand =
-    buttons?.length && onExpand ? (
-      <ExpandBar hunkIndex={hunkIndex} buttons={buttons} onExpand={onExpand} labeled={labeled} />
-    ) : null;
-  const place = expandPlace(split);
-  const showExpand = place === 'span' || (lead && place === 'gutter');
   return (
     <div className={cn('flex min-w-0', className)} style={style}>
-      {lead ? <div className="w-5 shrink-0" aria-hidden /> : null}
-      {showExpand ? expand : null}
+      <div className="shrink-0" style={{ width: (split ? 40 : 82) + (lead ? 20 : 0) }}>
+        {buttons?.length && onExpand ? (
+          <ExpandBar hunkIndex={hunkIndex} buttons={buttons} hidden={hidden} onExpand={onExpand} />
+        ) : null}
+      </div>
       {children}
     </div>
   );

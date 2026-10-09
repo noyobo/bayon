@@ -154,11 +154,11 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
             {fileCount > 1 && <CommitScopeToggle all onToggle={showOne} />}
             <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />
             <Separator orientation="vertical" className="mx-1 h-4" />
-            <Hint label={allCollapsed ? 'Expand all' : 'Collapse all'}>
+            <Hint label={allCollapsed ? 'Expand all files' : 'Collapse all files'}>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={allCollapsed ? 'Expand all' : 'Collapse all'}
+                aria-label={allCollapsed ? 'Expand all files' : 'Collapse all files'}
                 onClick={toggleAll}
               >
                 {allCollapsed ? (

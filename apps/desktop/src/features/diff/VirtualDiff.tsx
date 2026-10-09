@@ -11,8 +11,6 @@ import {
   DiffHunkHeaderText,
   DiffSpanLabel,
   EofGutterLabel,
-  ExpandBar,
-  gutterExpandButtons,
   type HunkStage,
   UnmodifiedCaption,
 } from './diffChrome';
@@ -75,7 +73,7 @@ export {
   isDiffFullyExpanded,
 } from './flatDiff';
 export type { HunkStage };
-/** Expand / unmodified chrome matches hunk header height. Buttons sit side by side. */
+/** One expansion control takes a hunk-header row; long gaps stack two controls. */
 export const EXPAND_H = HEADER_H;
 
 function SelectionSentinel({ edge }: { edge: 'start' | 'end' }) {
@@ -356,7 +354,6 @@ export function VirtualInlineDiffView({
         {items.map((item) => {
           const row = rows[item.index];
           if (!row) return null;
-          const gutterButtons = gutterExpandButtons(false, row);
           return (
             <div
               key={item.key}
@@ -391,15 +388,6 @@ export function VirtualInlineDiffView({
                 </div>
               )}
               {row.kind === 'eof' && <EofGutterLabel />}
-              {gutterButtons && onExpand && (row.kind === 'header' || row.kind === 'expand') && (
-                <ExpandBar
-                  hunkIndex={
-                    row.kind === 'header' ? (row.expandHunk ?? row.hunkIndex) : row.hunkIndex
-                  }
-                  buttons={gutterButtons}
-                  onExpand={bindExpand(onExpand, row.staged)}
-                />
-              )}
             </div>
           );
         })}
@@ -482,36 +470,33 @@ export function VirtualInlineDiffView({
           })}
           <SelectionSentinel edge="end" />
         </div>
-        {items.map((item) => {
-          const row = rows[item.index];
-          if (!row) return null;
-          if (row.kind === 'header') {
-            return (
-              <DiffChromeBar
-                key={item.key}
-                split={false}
-                className="absolute left-0 w-full"
-                style={placedRow(item.start, item.size)}
-              >
-                <DiffHunkHeaderText header={row.header} />
-              </DiffChromeBar>
-            );
-          }
-          if (row.kind === 'expand') {
-            return (
-              <DiffChromeBar
-                key={item.key}
-                split={false}
-                className="absolute left-0 w-full"
-                style={placedRow(item.start, item.size)}
-              >
-                <UnmodifiedCaption hidden={row.hidden} />
-              </DiffChromeBar>
-            );
-          }
-          return null;
-        })}
       </div>
+      {items.map((item) => {
+        const row = rows[item.index];
+        if (!row || (row.kind !== 'header' && row.kind !== 'expand')) return null;
+        return (
+          <DiffChromeBar
+            key={item.key}
+            split={false}
+            lead={showChangeBar}
+            buttons={row.kind === 'header' || row.kind === 'expand' ? row.buttons : undefined}
+            hidden={row.kind === 'header' || row.kind === 'expand' ? row.hidden : undefined}
+            hunkIndex={row.kind === 'header' ? (row.expandHunk ?? row.hunkIndex) : row.hunkIndex}
+            onExpand={onExpand && bindExpand(onExpand, row.staged)}
+            className={cn(
+              'absolute inset-x-0 z-20',
+              row.kind === 'expand' ? expandChromeClass(item.index === lastExpandAt) : CHROME_BG,
+            )}
+            style={placedRow(item.start, item.size)}
+          >
+            {row.kind === 'header' ? (
+              <DiffHunkHeaderText header={row.header} />
+            ) : (
+              <UnmodifiedCaption hidden={row.hidden} />
+            )}
+          </DiffChromeBar>
+        );
+      })}
     </div>
   );
 }
@@ -833,7 +818,9 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
           <DiffChromeBar
             key={item.key}
             split
+            lead={props.showChangeBar !== false}
             buttons={row.kind === 'header' || row.kind === 'expand' ? row.buttons : undefined}
+            hidden={row.kind === 'header' || row.kind === 'expand' ? row.hidden : undefined}
             hunkIndex={expandHunk}
             onExpand={props.onExpand && bindExpand(props.onExpand, expandStaged)}
             className={cn(

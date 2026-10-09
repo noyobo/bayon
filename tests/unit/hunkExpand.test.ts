@@ -179,7 +179,7 @@ describe('expandClickTarget', () => {
   });
 
   it('Expand All on a short gap grows the later hunk up', () => {
-    expect(expandClickTarget(1, 'all', ['all'])).toEqual({ hunkIndex: 1, kind: 'up' });
+    expect(expandClickTarget(1, 'all', ['all'])).toEqual({ hunkIndex: 1, kind: 'all-up' });
   });
 
   it('maps expansionRows long-gap Down through the hunk above', () => {
@@ -191,31 +191,6 @@ describe('expandClickTarget', () => {
     expect(gap).toBeDefined();
     expect(expandClickTarget(gap!.hunkIndex, 'down', gap!.buttons).hunkIndex).toBe(0);
     expect(expandClickTarget(gap!.hunkIndex, 'up', gap!.buttons).hunkIndex).toBe(1);
-  });
-
-  it('ExpandBar routes clicks through expandClickTarget', () => {
-    const fs = require('fs');
-    const path = require('path');
-    const chrome = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
-      'utf8',
-    );
-    const virtual = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/VirtualDiff.tsx'),
-      'utf8',
-    );
-    expect(chrome).toContain('expandClickTarget(hunkIndex, button, buttons)');
-    expect(chrome).toContain('triggerClassName="flex h-full w-10"');
-    expect(chrome).toContain('hover:before:top-px');
-    expect(chrome).toContain('hover:before:bottom-px');
-    expect(chrome).toContain('hover:before:bg-surface-overlay');
-    expect(chrome).not.toContain('hover:bg-surface-overlay hover:text-muted');
-    expect(chrome).toContain('ChevronDown');
-    expect(chrome).toContain('ChevronUp');
-    expect(chrome).toContain('ChevronsUpDown');
-    expect(chrome).toContain('expandPlace(split)');
-    expect(virtual).toContain('lastExpandChromeIndex');
-    expect(virtual).not.toContain("i === buttons.length - 1 && 'border-b border-border-subtle'");
   });
 });
 
@@ -248,12 +223,12 @@ describe('lastExpandChromeIndex', () => {
 });
 
 describe('expandRowHeight', () => {
-  it('matches hunk header height for solo and stacked expand rows', () => {
+  it('gives each stacked expansion control one full code-row height', () => {
     expect(EXPAND_H).toBe(HEADER_H);
     expect(expandRowHeight(['down'])).toBe(HEADER_H);
     expect(expandRowHeight(['up'])).toBe(HEADER_H);
     expect(expandRowHeight(['all'])).toBe(HEADER_H);
-    expect(expandRowHeight(['down', 'up'])).toBe(HEADER_H);
+    expect(expandRowHeight(['down', 'up'])).toBe(HEADER_H * 2);
   });
 
   it('keeps code lines on LINE_H and chrome (header / expand) on HEADER_H', () => {
@@ -268,7 +243,7 @@ describe('expandRowHeight', () => {
     );
     expect(
       flatRowHeight({ kind: 'header', hunkIndex: 0, header: '@@', buttons: ['down', 'up'] }),
-    ).toBe(HEADER_H);
+    ).toBe(HEADER_H * 2);
     expect(
       flatRowHeight({ kind: 'line', line: sample, pair: null, hunkIndex: 0, lineIndex: 0 }),
     ).toBe(LINE_H);
@@ -297,6 +272,25 @@ describe('expandRowHeight', () => {
 });
 
 describe('expandTextDiffHunk', () => {
+  it('Show all expands only the selected long gap', () => {
+    const hunks = [10, 50, 75].map((n) => hunk(n, 1, n, 1, [line(n, n, `L${n}`)]));
+    const next = expandTextDiffHunk(file(hunks), 1, 'all-up', numbered)!;
+    expect(next.hunks).toHaveLength(2);
+    expect(next.hunks[0].newStart).toBe(10);
+    expect(next.hunks[0].newLines).toBe(41);
+    expect(next.hunks[1]).toBe(hunks[2]);
+    expect(next.hunks[0].lines.map((l) => l.content)).toEqual(numbered.slice(9, 50));
+  });
+
+  it('Show all at EOF fills only the tail', () => {
+    const diff = file([hunk(40, 1, 40, 1, [line(40, 40, 'L40')])]);
+    const target = expandClickTarget(0, 'all', ['down']);
+    expect(target.kind).toBe('all-down');
+    const next = expandTextDiffHunk(diff, target.hunkIndex, target.kind, numbered)!;
+    expect(next.hunks[0].newStart).toBe(40);
+    expect(next.hunks[0].lines.at(-1)?.newLineNo).toBe(80);
+  });
+
   it('splices 20 new-file lines above a hunk', () => {
     const start = hunk(21, 3, 21, 3, [
       line(21, 21, 'L21'),

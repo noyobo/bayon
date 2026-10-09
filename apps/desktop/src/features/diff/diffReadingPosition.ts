@@ -35,7 +35,7 @@ export function readingAnchor(
   for (const row of rows) {
     const height = heightOf(row);
     const id = identifier(row);
-    if (id && y + height > top) return { ...id, fraction: Math.max(0, (top - y) / height) };
+    if (id && y + height > top) return { ...id, fraction: (top - y) / height };
     y += height;
   }
   return null;
@@ -105,6 +105,7 @@ export function useDiffReadingPosition(
       activeFiles.set(root, key);
       positions.set(key, anchor);
     };
+    if (changedLayout) remember();
     root.addEventListener('scroll', remember, { passive: true });
     return () => root.removeEventListener('scroll', remember);
   }, [key, rows, contentRef, viewportRef, wrap, width]);

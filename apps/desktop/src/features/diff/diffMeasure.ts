@@ -5,8 +5,8 @@ import {
   MONO_CHAR_W,
   windowedLineSpan,
 } from '@/shared/highlight';
-import { HEADER_H, LINE_H } from './diffRow';
-import type { FlatRow } from './flatDiff';
+import { LINE_H } from './diffRow';
+import { type FlatRow, flatRowHeight } from './flatDiff';
 
 /** Room so the "N more characters" chip can scroll fully into the pane. */
 export const MORE_CHARACTERS_PAD = 220;
@@ -87,7 +87,7 @@ export function wrappedLineHeight(content: string, textWidth: number): number {
 }
 
 export function wrappedFlatRowHeight(row: FlatRow, textWidth: number): number {
-  if (row.kind === 'header' || row.kind === 'expand') return HEADER_H;
+  if (row.kind === 'header' || row.kind === 'expand') return flatRowHeight(row);
   if (row.kind === 'eof') return LINE_H;
   if (row.kind === 'line') return wrappedLineHeight(row.line.content, textWidth);
   const left = row.left ? wrappedLineHeight(row.left.content, textWidth) : LINE_H;
