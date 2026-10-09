@@ -17,10 +17,9 @@ export function subjectPlace() {
 export const isStashOid = (oid: string) => useRepo.getState().stashes.some((s) => s.oid === oid);
 
 /**
- * Side-lane commits (not on HEAD's line) open MultiDiff and keep it. That is
- * their dock, the way Diff is the dock for the current branch. It clears only
- * when the selection leaves the side lane. The current branch keeps
- * Inspector → single-file Diff.
+ * All-files preference opens the commit review dock on any branch. Side-lane
+ * commits also use that dock in one-file mode; main-line one-file reading
+ * keeps Inspector → Diff.
  */
 export function syncMultiDiffForSelection(
   get: () => {
@@ -41,7 +40,7 @@ export function syncMultiDiffForSelection(
     return;
   }
   const headOid = commits.find((c) => c.isHead)?.oid;
-  if (!isSideLaneOid(oid, rows, headOid)) {
+  if (ui.commitDiffScope !== 'all' && !isSideLaneOid(oid, rows, headOid)) {
     ui.closeMultiDiff();
     return;
   }

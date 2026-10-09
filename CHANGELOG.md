@@ -8,6 +8,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Commit review scope and segmented controls.** Multi-file commits can switch between one-file and all-files reading while keeping the current file. Scope and inline/side-by-side controls share compact segmented icon buttons.
 - **Consistent file-view context and navigation.** Diff, History and Blame identify the file and reading context; Diff and History share the Change stepper with MultiDiff. File history has a resizable, remembered list width. View options describe the reading mode in their tooltip and menu; conflict and sequencer blockers remain visible beside Commit. File paths have stronger directory contrast and dense controls have larger pointer targets.
 
 - **Multi-diff file search and cross-file change navigation.** Click the file counter to search paths and jump to a file. N/P and the Change stepper traverse changed blocks across files; bracket keys still step through files.

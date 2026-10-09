@@ -983,7 +983,14 @@ export const ipc = {
     ignoreWhitespace?: boolean,
   ): Promise<FileDiff[]> {
     if (!isTauri()) {
-      const diffs = demo.demoCommitDiff(oid);
+      const seeded = demo.demoCommitDiff(oid);
+      const diffs = demo
+        .demoCommitFiles(oid)
+        .map(
+          (file) =>
+            seeded.find((diff) => diff.path === file.path) ??
+            demo.demoFileDiffFor(file.path, false, oid),
+        );
       return ignoreWhitespace ? diffs.map(ignoreWhitespaceDiff) : diffs;
     }
     return invoke('diff_commit', {
@@ -1008,7 +1015,8 @@ export const ipc = {
     if (!isTauri()) {
       const diff = await (file === demo.DEMO_LARGE_DELETE_PATH
         ? demo.demoYarnDeletionDiff()
-        : demo.demoFileDiffFor(file, false, oid));
+        : (demo.demoCommitDiff(oid).find((diff) => diff.path === file) ??
+          demo.demoFileDiffFor(file, false, oid)));
       return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
     }
     return invoke('diff_commit_file', {

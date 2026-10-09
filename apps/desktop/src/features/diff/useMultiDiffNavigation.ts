@@ -38,6 +38,7 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
   const scrollRef = useRef<HTMLDivElement>(null!);
   const jumpRaf = useRef(0);
   const jumpingTo = useRef<number | null>(null);
+  useEffect(() => () => cancelAnimationFrame(jumpRaf.current), []);
   const fileIndexRef = useRef(0);
   fileIndexRef.current = fileIndex;
 
@@ -137,12 +138,16 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
     jumpTo((jumpingTo.current ?? fileIndexRef.current) + direction);
   const goFileRef = useRef(goFile);
   goFileRef.current = goFile;
-  useShortcuts([
-    { combo: 'n', handler: () => goChangeRef.current(1), skipInInput: true },
-    { combo: 'p', handler: () => goChangeRef.current(-1), skipInInput: true },
-    { combo: '[', handler: () => goFileRef.current(-1), skipInInput: true },
-    { combo: ']', handler: () => goFileRef.current(1), skipInInput: true },
-  ]);
+  useShortcuts(
+    ready
+      ? [
+          { combo: 'n', handler: () => goChangeRef.current(1), skipInInput: true },
+          { combo: 'p', handler: () => goChangeRef.current(-1), skipInInput: true },
+          { combo: '[', handler: () => goFileRef.current(-1), skipInInput: true },
+          { combo: ']', handler: () => goFileRef.current(1), skipInInput: true },
+        ]
+      : [],
+  );
 
   useEffect(() => {
     const root = scrollRef.current;
@@ -174,10 +179,8 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
     root.addEventListener('scroll', sync, { passive: true });
     return () => {
       root.removeEventListener('scroll', sync);
-      cancelAnimationFrame(jumpRaf.current);
-      jumpingTo.current = null;
     };
-  }, [fileCount, targetKey, offsets]);
+  }, [fileCount, targetKey, offsets, ready]);
 
   useLayoutEffect(() => {
     const root = scrollRef.current;

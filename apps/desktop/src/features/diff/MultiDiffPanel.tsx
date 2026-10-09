@@ -1,24 +1,27 @@
 import type { FileDiff } from '@bayon/core';
 import { Button, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/design-system';
 import { ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
 import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
+import { CommitScopeToggle } from './CommitScopeToggle';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
+import { DiffPanel } from './DiffPanel';
 import { DiffLoadError, DiffLoading } from './DiffViewChrome';
 import { fileStepHints, wrapUnavailable } from './diffShared';
 import { MultiDiffFile } from './MultiDiffFile';
 import { MultiDiffFilePicker } from './MultiDiffFilePicker';
+import { DIFF_STACK_LAYOUT_EVENT, stackedOffsetFromRoot } from './multiDiffScroll';
 import { fileKey, useMultiDiffNavigation } from './useMultiDiffNavigation';
 
 /**
  * Cursor-style stacked diffs for one commit (parent → commit).
  * Lives in the File dock so the Graph selection stays visible.
  */
-export function MultiDiffPanel({ oid }: { oid: string }) {
+export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?: string }) {
   const path = useRepo((s) => s.repo?.path) ?? '';
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
@@ -27,6 +30,11 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const loadedTarget = useRef('');
+  const all = useUi((s) => s.commitDiffScope === 'all');
+  const setCommitDiffScope = useUi((s) => s.setCommitDiffScope);
+  const [selectedPath, setSelectedPath] = useState(initialPath);
+  const savedStack = useRef<{ path?: string; offset: number } | null>(null);
+  const pendingPath = useRef(initialPath);
 
   useEffect(() => {
     if (!path || !oid) return;
@@ -73,16 +81,70 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
     jumpTo,
     goFile,
     goChange,
-  } = useMultiDiffNavigation(diffs, targetKey, !loading);
+  } = useMultiDiffNavigation(diffs, targetKey, !loading && all);
   const current = diffs[fileIndex];
   const currentText = current && !current.isBinary && !current.isImage ? current : null;
+
+  useLayoutEffect(() => {
+    if (!all || loading || !diffs.length) return;
+    const picked = pendingPath.current;
+    pendingPath.current = undefined;
+    const root = scrollRef.current;
+    const index = diffs.findIndex((diff) => diff.path === picked);
+    if (!root || index < 0) return;
+    const saved = savedStack.current;
+    const offset = saved && saved.path === picked ? saved.offset : 0;
+    jumpTo(index);
+    // Whole-file text loads lazily. Keep the file-relative anchor while earlier
+    // files change height, until the reader takes over.
+    const restore = () => {
+      root.scrollTop = stackedOffsetFromRoot(root, index) + offset;
+    };
+    const frame = requestAnimationFrame(restore);
+    const host = root.parentElement;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener(DIFF_STACK_LAYOUT_EVENT, restore);
+      host?.removeEventListener('wheel', stop);
+      host?.removeEventListener('pointerdown', stop);
+      host?.removeEventListener('keydown', stop);
+    };
+    root.addEventListener(DIFF_STACK_LAYOUT_EVENT, restore);
+    host?.addEventListener('wheel', stop, { passive: true });
+    host?.addEventListener('pointerdown', stop);
+    host?.addEventListener('keydown', stop);
+    return stop;
+  }, [all, loading, diffs]);
+
+  const showOne = () => {
+    setSelectedPath(current?.path);
+    const root = scrollRef.current;
+    savedStack.current = {
+      path: current?.path,
+      offset: root ? root.scrollTop - stackedOffsetFromRoot(root, fileIndex) : 0,
+    };
+    setCommitDiffScope('file');
+  };
+  const showAll = () => {
+    pendingPath.current = selectedPath;
+    setCommitDiffScope('all');
+  };
+  const selected = diffs.find((diff) => diff.path === selectedPath) ?? diffs[0];
+  if (!all && selected) {
+    return (
+      <DiffPanel
+        target={{ path: selected.path, oldPath: selected.oldPath, oid }}
+        commitReading={{ files: diffs, onFile: setSelectedPath, onShowAll: showAll }}
+      />
+    );
+  }
 
   return (
     <div className="flex h-full flex-col bg-transparent">
       <PaneHeader className="flex-wrap">
-        <FileViewIdentity mode="Commit" revision={oid.slice(0, 7)} />
         {!loading && !error && fileCount > 0 && (
           <Fragment>
+            {fileCount > 1 && <CommitScopeToggle all onToggle={showOne} />}
             <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />
             <Separator orientation="vertical" className="mx-1 h-4" />
             <Hint label={allCollapsed ? 'Expand all' : 'Collapse all'}>
@@ -101,6 +163,7 @@ export function MultiDiffPanel({ oid }: { oid: string }) {
             </Hint>
           </Fragment>
         )}
+        <FileViewIdentity mode="Commit" revision={oid.slice(0, 7)} />
         {!loading && !error && fileCount > 0 && (
           <div className="ml-auto flex items-center gap-2 flex-wrap">
             {changeCount > 0 && (

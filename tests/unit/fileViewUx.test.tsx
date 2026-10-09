@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { commitBlockReason, commitButtonHint } from '@bayon/core';
 import { Stepper } from '@bayon/design-system';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { CommitScopeToggle } from '../../apps/desktop/src/features/diff/CommitScopeToggle';
 import { DiffOptionsToolbar } from '../../apps/desktop/src/features/diff/DiffOptionsToolbar';
 import { FileViewIdentity } from '../../apps/desktop/src/features/file-view/FileViewIdentity';
 import { useUi } from '../../apps/desktop/src/features/ui/store';
@@ -11,6 +12,7 @@ const preferences = {
   ignoreWhitespace: useUi.getState().ignoreWhitespace,
   wrapLines: useUi.getState().wrapLines,
   fullFileDiff: useUi.getState().fullFileDiff,
+  diffView: useUi.getState().diffView,
 };
 afterEach(() => {
   cleanup();
@@ -18,6 +20,37 @@ afterEach(() => {
 });
 
 describe('file view reading chrome', () => {
+  it('selects the requested layout without toggling an already selected option', () => {
+    useUi.setState({ diffView: 'inline' });
+    const view = render(<DiffOptionsToolbar wrapUnavailable={false} />);
+    const inline = view.getByRole('button', { name: 'Show inline diff' });
+    const split = view.getByRole('button', { name: 'Show side-by-side diff' });
+    expect(inline.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(split);
+    expect(useUi.getState().diffView).toBe('split');
+    expect(split.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(split);
+    expect(useUi.getState().diffView).toBe('split');
+    fireEvent.click(inline);
+    expect(useUi.getState().diffView).toBe('inline');
+  });
+  it('only requests a scope change when choosing the other segment', () => {
+    let calls = 0;
+    const onToggle = () => {
+      calls += 1;
+    };
+    const view = render(<CommitScopeToggle all onToggle={onToggle} />);
+    fireEvent.click(view.getByRole('button', { name: 'Show all files' }));
+    expect(calls).toBe(0);
+    fireEvent.click(view.getByRole('button', { name: 'Show one file' }));
+    expect(calls).toBe(1);
+    view.rerender(<CommitScopeToggle all={false} onToggle={onToggle} />);
+    expect(view.getByRole('button', { name: 'Show one file' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(view.getByRole('button', { name: 'Show all files' }));
+    expect(calls).toBe(2);
+  });
   it('keeps revision context without a redundant view label', () => {
     const view = render(
       <FileViewIdentity path="src/deep/file.ts" mode="History" revision="abc1234 → def5678" />,

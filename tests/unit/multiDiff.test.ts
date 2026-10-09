@@ -115,7 +115,7 @@ describe('MultiDiff', () => {
       'utf8',
     );
     expect(panel).toContain('<MultiDiffFile');
-    expect(panel).toContain('useMultiDiffNavigation(diffs, targetKey, !loading)');
+    expect(panel).toContain('useMultiDiffNavigation(diffs, targetKey, !loading && all)');
     expect(file).toContain('<DiffViewer');
     // Each file scopes selection locally and virtualizes against the shared vertical viewport.
     expect(file).toContain('scrollRef={scrollRef}');

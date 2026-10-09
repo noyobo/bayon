@@ -148,3 +148,7 @@ Identity and actions wrap as groups at narrow widths. The path has a token-backe
 | View a conflicted working copy | Disabled Commit shows a conflict or sequencer blocker nearby. The existing operation banner owns Resolve conflicts. Routine missing-file/message reasons appear only in the button tooltip. |
 | Use a 900px window and compare light/dark themes | File identity stays visible; statistics/actions wrap together. Selected rows and keyboard focus remain distinct. |
 | Open a side-lane commit, collapse/expand and use bracket/N/P keys | File and change readouts remain coherent; review bars and inner gutters stay absent. |
+
+Commit review offers One file / All files as a segmented icon group when more than one file changed. Inline / Side-by-side uses the same chrome. The scope is a global persisted preference (default: one file), shared across commits and branches; switching keeps the current file, restores the previous file-relative stack position when returning to that file, and retains collapsed files. Working copy, range and stash views do not offer the scope switch.
+
+Regression: switch a multi-file commit to one file, navigate with brackets, then return to all files and check the active file. Toggle inline/split and verify the selected segment and review gutters. Return to the same stack after switching without changing files and verify its scroll offset. A one-file commit should have no scope group.

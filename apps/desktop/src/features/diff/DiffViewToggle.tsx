@@ -1,20 +1,20 @@
-import { Hint, ToggleButton } from '@bayon/design-system';
-import { Columns2 } from 'lucide-react';
+import { Columns2, Rows3 } from 'lucide-react';
 import { useUi } from '@/features/ui/store';
+import { DiffModeGroup } from './DiffModeGroup';
+
+const options = [
+  { value: 'inline', label: 'Show inline diff', icon: Rows3 },
+  { value: 'split', label: 'Show side-by-side diff', icon: Columns2 },
+] as const;
 
 export function DiffViewToggle() {
-  const split = useUi((state) => state.diffView === 'split');
-  const label = split ? 'Show inline diff' : 'Show side-by-side diff';
-
+  const view = useUi((state) => state.diffView);
   return (
-    <Hint label={label}>
-      <ToggleButton
-        pressed={split}
-        aria-label={label}
-        onClick={() => useUi.getState().setDiffView(split ? 'inline' : 'split')}
-      >
-        <Columns2 className="size-3.5" />
-      </ToggleButton>
-    </Hint>
+    <DiffModeGroup
+      label="Diff layout"
+      value={view}
+      options={options}
+      onChange={(next) => useUi.getState().setDiffView(next)}
+    />
   );
 }

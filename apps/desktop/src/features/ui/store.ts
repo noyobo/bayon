@@ -82,6 +82,7 @@ export interface RangeDiffTarget {
 export interface MultiDiffTarget {
   oid: string;
   label?: string;
+  path?: string;
 }
 
 export interface BrowserViewTab {
@@ -152,6 +153,7 @@ interface UiState {
   dialog: DialogKind;
   dialogContext: DialogContext;
   diffView: DiffViewMode;
+  commitDiffScope: 'file' | 'all';
   imageDiffMode: ImageDiffMode;
   wordDiff: boolean;
   ignoreWhitespace: boolean;
@@ -210,6 +212,7 @@ interface UiState {
   openDialog: (dialog: DialogKind, context?: DialogContext) => void;
   closeDialog: () => void;
   setDiffView: (mode: DiffViewMode) => void;
+  setCommitDiffScope: (scope: 'file' | 'all') => void;
   setImageDiffMode: (mode: ImageDiffMode) => void;
   setWordDiff: (on: boolean) => void;
   setIgnoreWhitespace: (on: boolean) => void;
@@ -281,6 +284,7 @@ export const useUi = create<UiState>()(
       dialog: null,
       dialogContext: null,
       diffView: 'inline',
+      commitDiffScope: 'file',
       imageDiffMode: 'two-up',
       wordDiff: true,
       ignoreWhitespace: false,
@@ -335,6 +339,7 @@ export const useUi = create<UiState>()(
         restoreDialogFocus();
       },
       setDiffView: (diffView) => set({ diffView }),
+      setCommitDiffScope: (commitDiffScope) => set({ commitDiffScope }),
       setImageDiffMode: (imageDiffMode) => set({ imageDiffMode }),
       setWordDiff: (wordDiff) => set({ wordDiff }),
       setIgnoreWhitespace: (ignoreWhitespace) => set({ ignoreWhitespace }),
@@ -450,6 +455,7 @@ export const useUi = create<UiState>()(
       },
       partialize: (state) => ({
         diffView: state.diffView,
+        commitDiffScope: state.commitDiffScope,
         imageDiffMode: state.imageDiffMode,
         wordDiff: state.wordDiff,
         ignoreWhitespace: state.ignoreWhitespace,

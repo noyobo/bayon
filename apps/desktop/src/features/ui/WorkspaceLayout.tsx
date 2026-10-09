@@ -150,7 +150,7 @@ function FileViewHost({
     return (
       <Suspense fallback={<PaneFallback />}>
         <DockReady>
-          <MultiDiffPanel oid={multiDiff.oid} />
+          <MultiDiffPanel key={multiDiff.oid} oid={multiDiff.oid} initialPath={multiDiff.path} />
         </DockReady>
       </Suspense>
     );

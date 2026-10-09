@@ -370,7 +370,7 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(src).not.toContain('DiffSideBadge');
     expect(src).not.toContain('label="staged"');
     expect(src).not.toContain('label="modified"');
-    expect(viewToggle).toContain('pressed={split}');
+    expect(viewToggle).toContain('<DiffModeGroup');
     expect(viewToggle).toContain("'Show inline diff'");
     expect(viewToggle).toContain("'Show side-by-side diff'");
     expect(src).not.toContain('label="Close diff"');
