@@ -82,3 +82,5 @@ Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 
 ## 发版
 
 打 `v*` tag 并 push：`.github/workflows/release.yml` 用 `tauri-action` 打 macOS 通用包、Windows、Linux，挂到 GitHub draft release。
+
+Diff 布局使用单按钮循环切换：自动 → 单列 → 双列；图标与提示展示当前模式和下一步操作。自动模式在面板宽度至少为 900 CSS 像素时使用双列，否则使用单列；手动选择保持固定并持久化。可用 demo 的配对示例拖动 diff 面板宽度，交叉检查换行和搜索；图片比较模式仍独立。

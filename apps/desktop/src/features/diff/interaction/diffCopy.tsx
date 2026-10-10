@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
+import { useDiffView } from '../layout/useDiffView';
 import { onEditCopy, onSelectAllDiffSide } from './selectAllKey';
 
 export type { SelectAllAction, SelectAllFocus, SelectAllPointer } from './selectAllKey';
@@ -56,7 +57,7 @@ export function useDiffSelectAll(
   diff: FileDiff | null,
   scrollRef: React.RefObject<HTMLDivElement>,
 ) {
-  const diffView = useUi((s) => s.diffView);
+  const diffView = useDiffView(scrollRef);
   const wrapLines = useUi((s) => s.wrapLines);
   const diffKey = diffSelectKey(diff);
   const [selectedSide, setSelectedSide] = useState<DiffSide | null>(null);

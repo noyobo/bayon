@@ -21,6 +21,7 @@ import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
 import { EMPTY_COMMIT_CHOICES, useCommitSelection } from '@/features/commit/selectionStore';
 import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
+import { useDiffView } from '@/features/diff/layout/useDiffView';
 import { openWithDefaultAction } from '@/features/file-actions/operations';
 import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { diffViewContext } from '@/features/file-view/fileViewContext';
@@ -77,10 +78,10 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const refreshStatus = useRepo((s) => s.refreshStatus);
   const closeCenterDiff = useUi((s) => s.closeCenterDiff);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
-  const diffView = useUi((s) => s.diffView);
   const publishedOrder = useFileStepOrder();
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const scrollRef = useRef<HTMLDivElement>(null!);
+  const diffView = useDiffView(scrollRef);
   const [changeIndex, setChangeIndex] = useState(-1);
   const [flashChangeIndex, setFlashChangeIndex] = useState<number | null>(null);
   const flashClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -482,6 +483,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             />
           ) : paint ? (
             <DiffViewer
+              view={diffView}
               context={viewContext}
               diff={paint}
               gutterDigitsHint={diffGutterDigits(original, lineCount ?? 0)}

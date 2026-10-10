@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Automatic diff layout.** One shared toolbar button cycles through automatic, inline, and side-by-side modes with colored layout icons. Automatic follows the diff pane width; explicit choices stay fixed and existing preferences are preserved.
+
 - **Desktop-style commit selection.** File, hunk and line checks select changes for the next commit without modifying Git's index. Working diffs compare HEAD with the complete worktree; commit counts and AI previews use the same choices. Changing whitespace filtering clears partial choices and preserves whole-file choices. Filtered views hide line/hunk selection controls. Commit and amend rebuild the index from the selected changes, restoring the previous index if the commit fails. The demo leaves unselected hunks available after a partial commit.
 
 - **Visible whitespace in code views.** Diff, History, Blame and Conflict show subtle space dots and tab arrows while copying the original source. View options remembers Show whitespace independently of Ignore whitespace. Side-by-side diffs hatch missing-line placeholders; actual empty lines keep their normal background. Inline change markers reserve a narrower column.

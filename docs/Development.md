@@ -88,3 +88,5 @@ binary to the allowlist in `apps/desktop/src-tauri/src/ai_cli.rs`.
 ## Release
 
 Tag `v*` and push: `.github/workflows/release.yml` builds macOS (universal), Windows and Linux bundles via `tauri-action` and attaches them to a draft GitHub release.
+
+One diff layout button cycles Auto → Inline → Split; its icon and tooltip identify the current mode and next action. Auto uses side-by-side at pane widths of at least 900 CSS pixels, otherwise inline; explicit choices persist. Review with the demo pairing fixture while resizing the diff pane, including wrap and search. Image comparison modes remain independent.

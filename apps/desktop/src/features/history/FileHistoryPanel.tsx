@@ -33,6 +33,7 @@ import { assembleCommitPaint } from '@/features/diff/document/diffPaint';
 import { useDiffSelectAll } from '@/features/diff/interaction/diffCopy';
 import { useDiffFind } from '@/features/diff/interaction/diffSearch';
 import { diffSelectionText } from '@/features/diff/interaction/diffSelection';
+import { useDiffView } from '@/features/diff/layout/useDiffView';
 import { nextChangeIndex } from '@/features/diff/model/changeJump';
 import {
   buildFlatDiff,
@@ -93,7 +94,6 @@ const historySessions = createViewSession<{ selected: string | null; count: numb
 export function FileHistoryPanel({ file }: { file: string | null }) {
   const repo = useRepo((s) => s.repo);
   const closeFileHistory = useUi((s) => s.closeFileHistory);
-  const diffView = useUi((s) => s.diffView);
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const [commits, setCommits] = useState<CommitInfo[] | null>(null);
@@ -104,6 +104,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const historySeq = useRef(0);
   const [selected, setSelected] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null!);
+  const diffView = useDiffView(scrollRef);
   const listScrollRef = useRef<HTMLDivElement>(null!);
   const historyListPanel = usePanelRef();
   const historyLayout = useDefaultLayout({
@@ -441,6 +442,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                   </div>
                 ) : paint ? (
                   <DiffViewer
+                    view={diffView}
                     context={viewContext}
                     diff={paint}
                     embedSides={commitEmbedSides(lines)}

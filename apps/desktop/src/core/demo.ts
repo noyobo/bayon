@@ -1166,6 +1166,7 @@ export function demoCommitInfo(oid: string): CommitInfo {
 /** Untracked file short enough that the diff is the whole file. */
 export const DEMO_SHORT_PATH = 'src/short.ts';
 /** Unstaged: 3 deletes vs 5 adds, then one 1-1 edit. */
+/** Unequal edits also exercise Auto layout when the diff pane is resized, with wrap and Find. */
 export const DEMO_PAIR_PATH = 'src/features/diff/pairing-fixture.ts';
 /** Unstaged: indent-only hunk plus one real token change. */
 export const DEMO_WS_PATH = 'src/features/diff/whitespace-fixture.ts';

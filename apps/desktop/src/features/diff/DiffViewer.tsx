@@ -3,6 +3,7 @@ import { Button, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
+import type { DiffViewMode } from '@/features/ui/store';
 import { useUi } from '@/features/ui/store';
 import {
   type DesktopHighlightLine,
@@ -12,6 +13,7 @@ import {
 } from '@/shared/highlight';
 import type { DiffExpand } from './document/diffPaint';
 import { ImageDiff } from './ImageDiff';
+import { useDiffView } from './layout/useDiffView';
 import {
   buildFlatDiff,
   changeRegionLinesFromRows,
@@ -43,6 +45,7 @@ export function DiffViewer({
   search,
   expand = null,
   rows: rowsProp,
+  view,
   flashChangeIndex = null,
   closeBottom = false,
   onOpenBinary,
@@ -61,6 +64,8 @@ export function DiffViewer({
   search?: SearchRanges;
   /** One Expand paint interface — gaps + eof + handler. */
   expand?: DiffExpand | null;
+  /** Resolved layout from the caller that projects rows and paints the minimap. */
+  view?: DiffViewMode;
   /** Prebuilt FlatDiff from the paint seam (virtual path). */
   rows?: FlatRow[];
   flashChangeIndex?: number | null;
@@ -79,7 +84,8 @@ export function DiffViewer({
   );
   const viewChrome = diffViewChrome(purpose, comparison);
   markMovedLines(diff);
-  const diffView = useUi((s) => s.diffView);
+  const resolvedView = useDiffView(scrollRef);
+  const diffView = view ?? resolvedView;
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
   const language = languageOf(diff.path);

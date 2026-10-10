@@ -35,6 +35,8 @@
  */
 
 :root {
+  --diff-layout-add: color-mix(in srgb, hsl(var(--diff-add-bg)) 55%, hsl(var(--surface)));
+  --diff-layout-del: color-mix(in srgb, hsl(var(--diff-del-bg)) 55%, hsl(var(--surface)));
   /* Change-bar column + slab. Hue follows accent; checked = included in commit. */
   --diff-change-bg: color-mix(in srgb, hsl(var(--surface-raised)) 96%, hsl(var(--foreground)));
   --diff-change-bar: var(--primary);

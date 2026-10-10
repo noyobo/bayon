@@ -376,9 +376,9 @@ describe('Accessibility - Diff panel file identity row', () => {
     expect(src).not.toContain('DiffSideBadge');
     expect(src).not.toContain('label="staged"');
     expect(src).not.toContain('label="modified"');
-    expect(viewToggle).toContain('<DiffModeGroup');
-    expect(viewToggle).toContain("'Show inline diff'");
-    expect(viewToggle).toContain("'Show side-by-side diff'");
+    expect(viewToggle).toContain('aria-label={label}');
+    expect(viewToggle).toContain("'Inline'");
+    expect(viewToggle).toContain("'Side-by-side'");
     expect(src).not.toContain('label="Close diff"');
     expect(src).toContain('f.path !== target.path && (f.staged || f.unstaged)');
   });

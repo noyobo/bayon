@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
 import { wrappedFlatRowHeight } from '../layout/diffMeasure';
 import { panControllers } from '../layout/diffVirtual';
+import { useDiffView } from '../layout/useDiffView';
 import { buildFlatDiff, type ExpandChrome, type FlatRow, flatRowHeight } from '../model/flatDiff';
 import type { SearchRange, SearchRanges } from '../render/diffShared';
 
@@ -37,7 +38,7 @@ export function useDiffFind(
   rows?: readonly FlatRow[] | null,
   chrome: ExpandChrome = null,
 ) {
-  const diffView = useUi((s) => s.diffView);
+  const diffView = useDiffView(scrollRef);
   const wrapLines = useUi((s) => s.wrapLines);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');

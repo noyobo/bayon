@@ -21,19 +21,22 @@ afterEach(() => {
 });
 
 describe('file view reading chrome', () => {
-  it('selects the requested layout without toggling an already selected option', () => {
-    useUi.setState({ diffView: 'inline' });
+  it('cycles one layout button through automatic, inline, and side-by-side', () => {
+    useUi.setState({ diffView: 'auto' });
     const view = render(<DiffOptionsToolbar wrapUnavailable={false} />);
-    const inline = view.getByRole('button', { name: 'Show inline diff' });
-    const split = view.getByRole('button', { name: 'Show side-by-side diff' });
-    expect(inline.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(split);
-    expect(useUi.getState().diffView).toBe('split');
-    expect(split.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(split);
-    expect(useUi.getState().diffView).toBe('split');
-    fireEvent.click(inline);
+    const button = () => view.getByRole('button', { name: /^Diff layout:/ });
+    expect(view.getAllByRole('button', { name: /^Diff layout:/ })).toHaveLength(1);
+    expect(button().getAttribute('aria-label')).toBe('Diff layout: Automatic. Switch to Inline');
+    fireEvent.click(button());
     expect(useUi.getState().diffView).toBe('inline');
+    expect(button().getAttribute('aria-label')).toBe('Diff layout: Inline. Switch to Side-by-side');
+    fireEvent.click(button());
+    expect(useUi.getState().diffView).toBe('split');
+    expect(button().getAttribute('aria-label')).toBe(
+      'Diff layout: Side-by-side. Switch to Automatic',
+    );
+    fireEvent.click(button());
+    expect(useUi.getState().diffView).toBe('auto');
   });
   it('only requests a scope change when choosing the other segment', () => {
     let calls = 0;

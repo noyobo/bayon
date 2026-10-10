@@ -20,6 +20,7 @@ export type CenterDiffTarget = FileViewTarget;
 export { consumeFocusRequest, focusRequests } from './focusRequest';
 
 export type DiffViewMode = 'inline' | 'split';
+export type DiffViewPreference = DiffViewMode | 'auto';
 
 /** How a modified image is painted. Added and deleted images ignore this. */
 export type ImageDiffMode = 'two-up' | 'swipe' | 'onion' | 'difference';
@@ -152,7 +153,7 @@ interface UiState {
   panelsOpen: boolean;
   dialog: DialogKind;
   dialogContext: DialogContext;
-  diffView: DiffViewMode;
+  diffView: DiffViewPreference;
   commitDiffScope: 'file' | 'all';
   imageDiffMode: ImageDiffMode;
   wordDiff: boolean;
@@ -213,7 +214,7 @@ interface UiState {
   setPanelsOpen: (open: boolean) => void;
   openDialog: (dialog: DialogKind, context?: DialogContext) => void;
   closeDialog: () => void;
-  setDiffView: (mode: DiffViewMode) => void;
+  setDiffView: (mode: DiffViewPreference) => void;
   setCommitDiffScope: (scope: 'file' | 'all') => void;
   setImageDiffMode: (mode: ImageDiffMode) => void;
   setWordDiff: (on: boolean) => void;
@@ -287,7 +288,7 @@ export const useUi = create<UiState>()(
       panelsOpen: false,
       dialog: null,
       dialogContext: null,
-      diffView: 'inline',
+      diffView: 'auto',
       commitDiffScope: 'file',
       imageDiffMode: 'two-up',
       wordDiff: true,
