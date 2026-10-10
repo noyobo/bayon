@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'bun:test';
-import { wordDiff } from '@bayon/core';
+import { pairHunkLines, wordDiff } from '@bayon/core';
+import { demoFileDiff } from '@/core/demo';
 import { highlightedLineHtml } from '../../apps/desktop/src/features/diff/diffShared';
 
 describe('wordDiff', () => {
+  it('pairs the demo subword, Chinese and long-line edits across the insertion', () => {
+    const hunk = demoFileDiff.hunks.find((item) => item.oldStart === 11000)!;
+    const pairs = pairHunkLines(hunk);
+    expect(
+      pairs.filter((pair) => pair.left?.kind === 'deletion' && pair.right?.kind === 'addition'),
+    ).toHaveLength(3);
+    expect(
+      pairs.some((pair) => pair.left === null && pair.right?.content.includes('an inserted line')),
+    ).toBe(true);
+    expect(hunk.lines.some((line) => line.content.length > 5000)).toBe(true);
+  });
   it('marks identical lines as fully equal', () => {
     const { old: o, new: n } = wordDiff('const a = 1;', 'const a = 1;');
     expect(o).toEqual([{ text: 'const a = 1;', kind: 'equal' }]);
@@ -52,14 +64,78 @@ describe('wordDiff', () => {
     ).toContain('beta');
   });
 
-  it('marks both lines fully changed beyond the LCS cell cap', () => {
+  it('retains only line paint beyond the LCS cell cap', () => {
     const a = Array.from({ length: 1200 }, (_, i) => `col${i}`).join(', ');
     const b = Array.from({ length: 1200 }, (_, i) => `col${i + 1}`).join(', ');
     const start = performance.now();
     const { old: o, new: n } = wordDiff(a, b);
     expect(performance.now() - start).toBeLessThan(200);
-    expect(o).toEqual([{ text: a, kind: 'removed' }]);
-    expect(n).toEqual([{ text: b, kind: 'added' }]);
+    expect(o).toEqual([{ text: a, kind: 'equal' }]);
+    expect(n).toEqual([{ text: b, kind: 'equal' }]);
+  });
+
+  it('refines camelCase subwords and keeps separated edits separated', () => {
+    const result = wordDiff(
+      'const getUserName = format(oldLabel);',
+      'const getAccountName = format(newLabel);',
+    );
+    expect(
+      result.old.filter((segment) => segment.kind === 'removed').map((segment) => segment.text),
+    ).toEqual(['User', 'old']);
+    expect(
+      result.new.filter((segment) => segment.kind === 'added').map((segment) => segment.text),
+    ).toEqual(['Account', 'new']);
+  });
+
+  it('preserves Chinese, combining marks, emoji and literal null characters', () => {
+    const a = 'const label = "用户名称 café 😀\u0000";';
+    const b = 'const label = "用户昵称 café 😃\u0000";';
+    const result = wordDiff(a, b);
+    expect(result.old.map((segment) => segment.text).join('')).toBe(a);
+    expect(result.new.map((segment) => segment.text).join('')).toBe(b);
+    expect(
+      result.new.some((segment) => segment.kind === 'added' && segment.text.includes('昵')),
+    ).toBe(true);
+  });
+
+  it('ignores indentation and shared punctuation when judging unrelated replacements', () => {
+    const result = wordDiff(
+      '                return first(arg);',
+      '                throw other(err);',
+    );
+    expect(result.old.every((segment) => segment.kind === 'equal')).toBe(true);
+    expect(result.new.every((segment) => segment.kind === 'equal')).toBe(true);
+  });
+
+  it('refines a small edit on a long line after removing its shared tail', () => {
+    const tail = ` = "${'unchanged '.repeat(2000)}";`;
+    const result = wordDiff(`const userName${tail}`, `const accountName${tail}`);
+    expect(
+      result.new.filter((segment) => segment.kind === 'added').map((segment) => segment.text),
+    ).toEqual(['account']);
+    const html = highlightedLineHtml({
+      text: `const accountName${tail}`,
+      other: `const userName${tail}`,
+      language: 'typescript',
+      side: 'new',
+      inComment: false,
+      useWordDiff: true,
+      paintRange: { start: 0, end: 30 },
+    });
+    expect(html).toContain('bg-diff-word-add');
+  });
+
+  it('allows template expression word marks while preserving syntax', () => {
+    const html = highlightedLineHtml({
+      text: '<span>{{ accountName }}</span>',
+      other: '<span>{{ userName }}</span>',
+      language: 'xml',
+      side: 'new',
+      inComment: false,
+      useWordDiff: true,
+    });
+    expect(html).toContain('bg-diff-word-add');
+    expect(html).toContain('account');
   });
 });
 

@@ -29,6 +29,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **More readable word diffs.** Changed runs use an optimal ordered line pairing instead of the first similar candidate. Unicode and identifier subwords refine separate edits; shared prefixes and suffixes keep small changes on long lines affordable. Unrelated or over-budget replacements retain only line paint. Templates use the same inner-diff path, and inline/split/wrapped views share full-line ranges. The demo includes inserted lines, camelCase, Chinese and long-line edits.
+
 - **Line-number gutters fit large files.** Inline and split diffs reserve width from the largest old/new coordinate and loaded file length, keeping checks clear of four- and five-digit numbers. Width does not shrink while filtering or scrolling the same file. The demo includes a 9999-to-10000 boundary.
 
 - **Softer change-bar backgrounds.** A subtle neutral tint separates the column from the gutter; lighter accent steps distinguish unselected, partial, selected and hovered blocks, with check contrast following the new plates.

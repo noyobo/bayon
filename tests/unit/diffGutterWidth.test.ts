@@ -4,7 +4,7 @@ import { demoFileDiff } from '@/core/demo';
 import { diffGutterDigits } from '@/features/diff/diffRow';
 
 it('reserves both old and new line numbers before rendering a digit boundary', () => {
-  const boundary = demoFileDiff.hunks.at(-1)!;
+  const boundary = demoFileDiff.hunks.find((hunk) => hunk.oldStart === 9998)!;
   expect(boundary.lines.some((line) => line.oldLineNo === 9999)).toBe(true);
   expect(boundary.lines.some((line) => line.newLineNo === 10000)).toBe(true);
   expect(diffGutterDigits(demoFileDiff)).toBe(5);

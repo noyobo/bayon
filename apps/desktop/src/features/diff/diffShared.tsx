@@ -228,7 +228,6 @@ export function highlightedLineHtml({
   inComment,
   useWordDiff,
   paintRange,
-  wordSpan,
   line,
   runs,
 }: {
@@ -240,8 +239,6 @@ export function highlightedLineHtml({
   useWordDiff: boolean;
   paint?: string;
   paintRange?: { start: number; end: number };
-  /** When set, word diff compares only this prefix. Ranges stay in full-line coordinates. */
-  wordSpan?: number;
   line?: DiffLine;
   runs?: readonly HighlightRun[] | null;
 }): string {
@@ -253,7 +250,6 @@ export function highlightedLineHtml({
       side,
       useWordDiff,
       paintRange,
-      wordSpan,
       line,
       runs,
     });
@@ -261,18 +257,8 @@ export function highlightedLineHtml({
   const shown = displayLineContent(text);
   const start = paintRange ? Math.min(shown.length, Math.max(0, paintRange.start)) : 0;
   const end = paintRange ? Math.min(shown.length, Math.max(start, paintRange.end)) : shown.length;
-  const wholeMarkup =
-    (language === 'xml' || language === 'astro') &&
-    (text.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(text));
   let mark: { className: string; ranges: { start: number; end: number }[] } | undefined;
-  if (
-    useWordDiff &&
-    !wholeMarkup &&
-    other != null &&
-    other !== text &&
-    text.length <= MAX_HIGHLIGHT_LENGTH &&
-    other.length <= MAX_HIGHLIGHT_LENGTH
-  ) {
+  if (useWordDiff && other != null && other !== text) {
     const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
     const segs = side === 'old' ? diff.old : diff.new;
     mark = { className: wordMarkClass[side], ranges: changedRanges(segs) };
@@ -299,7 +285,6 @@ function desktopLineHtml({
   side,
   useWordDiff,
   paintRange,
-  wordSpan,
   line,
   runs,
 }: {
@@ -309,28 +294,15 @@ function desktopLineHtml({
   side: 'old' | 'new';
   useWordDiff: boolean;
   paintRange?: { start: number; end: number };
-  wordSpan?: number;
   line?: DiffLine;
   runs?: readonly HighlightRun[] | null;
 }): string {
   const shown = displayLineContent(text);
   const start = paintRange?.start ?? 0;
   const end = paintRange?.end ?? shown.length;
-  const wholeMarkup =
-    (language === 'xml' || language === 'astro') &&
-    (shown.includes('{{') || /(?:v-[\w:.-]*|[:@][\w:.-]*)\s*=/.test(shown));
-  const wordText = wordSpan != null ? text.slice(0, wordSpan) : text;
-  const wordOther = wordSpan != null && other != null ? other.slice(0, wordSpan) : other;
   let mark: { className: string; ranges: { start: number; end: number }[] } | undefined;
-  if (
-    useWordDiff &&
-    !wholeMarkup &&
-    wordOther != null &&
-    wordOther !== wordText &&
-    wordText.length <= MAX_HIGHLIGHT_LENGTH &&
-    wordOther.length <= MAX_HIGHLIGHT_LENGTH
-  ) {
-    const diff = side === 'old' ? wordDiff(wordText, wordOther) : wordDiff(wordOther, wordText);
+  if (useWordDiff && other != null && other !== text) {
+    const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
     const segs = side === 'old' ? diff.old : diff.new;
     mark = { className: wordMarkClass[side], ranges: changedRanges(segs) };
   }
@@ -392,7 +364,6 @@ export function CodeLine({
         useWordDiff: useWordDiff && line.kind !== 'context' && !line.moved && !pair?.moved,
         paint,
         paintRange: wrapClip ? { start: 0, end: wrapEnd } : paintRange,
-        wordSpan: wrapClip && shown.length > wrapEnd ? wrapEnd : undefined,
         line,
         runs,
       }),

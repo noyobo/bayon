@@ -16,6 +16,19 @@ import { COMMENT_STATE_LINE_CAP, commentStates } from '@/shared/highlight';
 const read = (rel: string) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
 describe('pairSides', () => {
+  it('uses a stronger later match instead of the first plausible line', () => {
+    expect(
+      pairSides(
+        ['return cache.get(userId);', 'flush queue task();'],
+        ['return cache.set(userId);', 'return cache.get(userId, fallback);', 'render frame now();'],
+      ),
+    ).toEqual([
+      { a: null, b: 0 },
+      { a: 0, b: 1 },
+      { a: 1, b: null },
+      { a: null, b: 2 },
+    ]);
+  });
   it('keeps changed lines side by side so a word diff has something to compare', () => {
     // The old model was a plain index zip; one changed line still has to stay one row.
     expect(pairSides(['const a = 1;'], ['const a = 2;'])).toEqual([{ a: 0, b: 0 }]);

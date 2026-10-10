@@ -35,9 +35,11 @@ export function lcsSteps(a: string[], b: string[]): AlignedPair[] {
 
 export const PAIR_SIDES_MAX_CELLS = 250_000;
 
-/** Same split as `wordDiff`. A word stays one token; everything else is one character. */
+/** Unicode words, identifier subwords and complete code points share one token model. */
 export function tokenizeLine(line: string): string[] {
-  return line.match(/\w+|\s+|[^\w\s]/g) ?? [];
+  return (line.match(/\p{Script=Han}|[\p{L}\p{M}\p{N}]+|_+|\s+|[^\s]/gu) ?? []).flatMap((token) =>
+    token.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/u),
+  );
 }
 
 /**
@@ -46,8 +48,6 @@ export function tokenizeLine(line: string): string[] {
  * among several candidates.
  */
 const PAIR_SIMILARITY = 0.6;
-
-const WORD = /[\p{L}\p{N}_]+/gu;
 
 /**
  * ponytail: past this many candidate pairs the gap zips by position.
@@ -62,13 +62,14 @@ function zipSides(m: number, n: number): AlignedPair[] {
 }
 
 function wordsOf(text: string): Set<string> {
-  WORD.lastIndex = 0;
-  return new Set(text.match(WORD) ?? []);
+  return new Set(
+    tokenizeLine(text)
+      .filter((token) => /[\p{L}\p{N}]/u.test(token))
+      .map((token) => token.toLowerCase()),
+  );
 }
 
-function lineSimilarity(a: string, b: string): number {
-  const left = wordsOf(a);
-  const right = wordsOf(b);
+function lineSimilarity(a: string, b: string, left: Set<string>, right: Set<string>): number {
   if (left.size === 0 && right.size === 0) return a.trim() === b.trim() ? 1 : 0;
   if (left.size === 0 || right.size === 0) return 0;
   let shared = 0;
@@ -77,12 +78,8 @@ function lineSimilarity(a: string, b: string): number {
 }
 
 /**
- * Pair a run that had no identical line. One replacement stays one row.
- * Otherwise the first later line at {@link PAIR_SIMILARITY} or above wins, and
- * the lines skipped to reach it stay unpaired.
- *
- * ponytail: first hit, not the best hit. Two similar lines that swapped order
- * can miss. Upgrade path: pick the closest line in the gap.
+ * Pair a run globally in order, maximizing similarity instead of taking the
+ * first plausible candidate. Skipped lines remain one-sided.
  */
 function alignGap(
   linesA: readonly string[],
@@ -97,25 +94,36 @@ function alignGap(
     for (let i = 0; i < n; i++) out.push({ a: idxA[i] ?? null, b: idxB[i] ?? null });
     return out;
   }
-  const out: AlignedPair[] = [];
-  let j = 0;
-  for (let i = 0; i < idxA.length; i++) {
-    let match = -1;
-    for (let k = j; k < idxB.length; k++) {
-      if (lineSimilarity(linesA[idxA[i]], linesB[idxB[k]]) >= PAIR_SIMILARITY) {
-        match = k;
-        break;
-      }
+  const m = idxA.length;
+  const n = idxB.length;
+  const scores = new Float64Array((m + 1) * (n + 1));
+  const similarity = new Float64Array(m * n);
+  const wordsA = idxA.map((index) => wordsOf(linesA[index]));
+  const wordsB = idxB.map((index) => wordsOf(linesB[index]));
+  const at = (i: number, j: number) => scores[i * (n + 1) + j];
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      const score = lineSimilarity(linesA[idxA[i]], linesB[idxB[j]], wordsA[i], wordsB[j]);
+      similarity[i * n + j] = score;
+      scores[i * (n + 1) + j] = Math.max(
+        at(i + 1, j),
+        at(i, j + 1),
+        score >= PAIR_SIMILARITY ? score + at(i + 1, j + 1) : -1,
+      );
     }
-    if (match < 0) {
-      out.push({ a: idxA[i], b: null });
-      continue;
-    }
-    for (let k = j; k < match; k++) out.push({ a: null, b: idxB[k] });
-    out.push({ a: idxA[i], b: idxB[match] });
-    j = match + 1;
   }
-  for (; j < idxB.length; j++) out.push({ a: null, b: idxB[j] });
+  const out: AlignedPair[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    const score = similarity[i * n + j];
+    if (score >= PAIR_SIMILARITY && at(i, j) === score + at(i + 1, j + 1)) {
+      out.push({ a: idxA[i++], b: idxB[j++] });
+    } else if (at(i + 1, j) >= at(i, j + 1)) out.push({ a: idxA[i++], b: null });
+    else out.push({ a: null, b: idxB[j++] });
+  }
+  while (i < m) out.push({ a: idxA[i++], b: null });
+  while (j < n) out.push({ a: null, b: idxB[j++] });
   return out;
 }
 
