@@ -1,3 +1,32 @@
+:root {
+  --code-whitespace-ink: var(--faint-foreground);
+  --code-whitespace-alpha: 0.4;
+}
+
+.code-space,
+.code-tab {
+  position: relative;
+}
+
+.code-space::before,
+.code-tab::before {
+  position: absolute;
+  left: 0;
+  color: hsl(var(--code-whitespace-ink) / var(--code-whitespace-alpha));
+  pointer-events: none;
+  user-select: none;
+  font-style: normal;
+  font-weight: normal;
+}
+
+.code-space::before {
+  content: "·" / "";
+}
+
+.code-tab::before {
+  content: "→" / "";
+}
+
 /*
  * highlight.js roles. Hue comes from the theme (--syntax-*).
  * Comments use --syntax-comment, the same role as a syntax theme's comment color.

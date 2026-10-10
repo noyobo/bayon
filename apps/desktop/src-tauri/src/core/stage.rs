@@ -415,7 +415,7 @@ fn file_diff_workdir_to_index<'a>(repo: &'a Repository, file: &str) -> AppResult
     Ok(repo.diff_index_to_workdir(None, Some(&mut opts))?)
 }
 
-fn single_line_patch(
+pub(crate) fn single_line_patch(
     diff: &git2::Diff,
     hunk_index: usize,
     selected: &[usize],
@@ -536,7 +536,7 @@ fn single_line_patch(
     ))
 }
 
-fn pair_partner(
+pub(crate) fn pair_partner(
     patch: &git2::Patch,
     hunk_index: usize,
     line_count: usize,
@@ -566,7 +566,11 @@ fn pair_partner(
     Ok(partner)
 }
 
-fn locate_line(diff: &git2::Diff, kind: &str, line_no: u32) -> AppResult<(usize, usize)> {
+pub(crate) fn locate_line(
+    diff: &git2::Diff,
+    kind: &str,
+    line_no: u32,
+) -> AppResult<(usize, usize)> {
     let patch = git2::Patch::from_diff(diff, 0)?
         .ok_or_else(|| AppError::other("no textual diff for this file"))?;
     let want_origin = match kind {

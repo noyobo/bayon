@@ -35,15 +35,24 @@
  */
 
 :root {
-  /* Change-bar column + slab. Hue follows accent; checked = staged. */
-  --diff-change-bg: color-mix(in srgb, hsl(var(--surface-raised)) 90%, #000);
+  /* Change-bar column + slab. Hue follows accent; checked = included in commit. */
+  --diff-change-bg: color-mix(in srgb, hsl(var(--surface-raised)) 96%, hsl(var(--foreground)));
   --diff-change-bar: var(--primary);
-  --diff-change-bar-a: 0.35;
-  --diff-change-bar-checked-a: 0.55;
-  --diff-change-bar-check: 0 0% 100%;
-  --diff-change-bar-check-a: 0.75;
+  --diff-change-bar-a: 0.08;
+  --diff-change-bar-partial-a: 0.12;
+  --diff-change-bar-hover-a: 0.14;
+  --diff-change-bar-checked-a: 0.16;
+  --diff-change-bar-checked-hover-a: 0.2;
+  --diff-change-bar-check: var(--foreground);
+  --diff-change-bar-check-a: 1;
+  --diff-change-bar-check-on: var(--foreground);
   --diff-change-bar-check-on-a: 1;
+  --diff-line-check: var(--foreground);
   /* Line-number plate. */
+  --diff-selection-slot: 20px;
+  --diff-gutter-padding: 6px;
+  --diff-gutter-min-width: 40px;
+  --diff-gutter-digits: 2;
   --diff-gutter-bg: var(--surface-raised);
   --diff-gutter-border: var(--border-subtle);
   --diff-gutter-text: var(--foreground);
@@ -51,6 +60,7 @@
   --diff-gutter-changed-a: 0.15;
   --diff-gutter-changed-hover-a: 0.1;
   --diff-border-size: 2px;
+  --diff-marker-width: 12px;
   /* Gutter → code edge + marker ink (addition / deletion). */
   --diff-add-ink: var(--status-success);
   --diff-del-ink: var(--status-error);
@@ -59,6 +69,11 @@
   --diff-word-a: 0.4;
   /* Empty split half (no line on that side). */
   --diff-blank: var(--surface-raised);
+  --diff-empty-stripe: var(--border-subtle);
+  --diff-empty-stripe-a: 0.45;
+  --diff-empty-stripe-width: 2px;
+  --diff-empty-stripe-period: 8px;
+  --diff-empty-stripe-tile: calc(var(--diff-empty-stripe-period) * 1.41421356237);
   /* Full-bleed @@ / EOF / expand plate + labels + seam hairline. */
   --diff-chrome: color-mix(in srgb, hsl(var(--primary)) 5%, hsl(var(--surface-raised)));
   --diff-chrome-text: var(--status-info);
@@ -68,6 +83,32 @@
   --diff-minimap-add: hsl(var(--status-success) / 0.7);
   --diff-minimap-del: hsl(var(--status-error) / 0.7);
   --diff-minimap-move: hsl(var(--status-info) / 0.7);
+}
+
+:root,
+.diff-gutter-sizing {
+  --diff-gutter-width: max(
+    var(--diff-gutter-min-width),
+    calc(
+      var(--diff-selection-slot) +
+      var(--diff-gutter-digits) *
+      1ch +
+      var(--diff-gutter-padding) +
+      var(--diff-border-size)
+    )
+  );
+  --diff-inline-gutter-width: calc(var(--diff-gutter-width) * 2 + var(--diff-border-size));
+}
+
+.diff-empty {
+  background-size: var(--diff-empty-stripe-tile) var(--diff-empty-stripe-tile);
+  background-image: repeating-linear-gradient(
+    135deg,
+    hsl(var(--diff-empty-stripe) / var(--diff-empty-stripe-a)) 0,
+    hsl(var(--diff-empty-stripe) / var(--diff-empty-stripe-a)) var(--diff-empty-stripe-width),
+    transparent var(--diff-empty-stripe-width),
+    transparent var(--diff-empty-stripe-period)
+  );
 }
 
 .diff-minimap-mark {

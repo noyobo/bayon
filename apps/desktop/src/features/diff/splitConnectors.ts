@@ -1,5 +1,5 @@
 import type { DiffLine } from '@bayon/core';
-import { HEADER_H, LINE_H } from './diffRow';
+import { diffRowHeight } from './diffRow';
 import type { ExpandButton } from './textDiffExpansion';
 
 /** Matches Tailwind `w-10` (the right line-number strip between the two code panes). */
@@ -14,8 +14,7 @@ interface SplitRow {
 }
 
 export function connectorRowHeight(row: SplitRow): number {
-  if (row.kind === 'expand' || row.kind === 'header') return HEADER_H;
-  return LINE_H;
+  return diffRowHeight(row);
 }
 
 export type SplitConnectorKind = 'addition' | 'deletion' | 'change';

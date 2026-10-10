@@ -181,6 +181,12 @@
   --color-diff-change-bg: var(--diff-change-bg);
   --color-diff-change-bar: hsl(var(--diff-change-bar) / var(--diff-change-bar-a));
   --color-diff-change-bar-checked: hsl(var(--diff-change-bar) / var(--diff-change-bar-checked-a));
+  --color-diff-change-bar-partial: hsl(var(--diff-change-bar) / var(--diff-change-bar-partial-a));
+  --color-diff-change-bar-hover: hsl(var(--diff-change-bar) / var(--diff-change-bar-hover-a));
+  --color-diff-change-bar-checked-hover: hsl(
+    var(--diff-change-bar) /
+    var(--diff-change-bar-checked-hover-a)
+  );
   --color-diff-gutter-changed: hsl(var(--diff-gutter-changed) / var(--diff-gutter-changed-a));
   --color-diff-gutter-changed-hover: hsl(
     var(--diff-gutter-changed) /
@@ -190,15 +196,18 @@
   --color-diff-gutter-bg: hsl(var(--diff-gutter-bg));
   --color-diff-gutter-border: hsl(var(--diff-gutter-border));
   --color-diff-blank: hsl(var(--diff-blank));
+  --color-diff-empty-stripe: hsl(var(--diff-empty-stripe));
+  --color-code-whitespace: hsl(var(--code-whitespace-ink) / var(--code-whitespace-alpha));
   --color-diff-chrome: var(--diff-chrome);
   --color-diff-chrome-text: hsl(var(--diff-chrome-text));
   --color-diff-chrome-label: hsl(var(--diff-chrome-label));
   --color-diff-seam: hsl(var(--diff-seam));
   --color-diff-change-bar-check: hsl(var(--diff-change-bar-check) / var(--diff-change-bar-check-a));
   --color-diff-change-bar-check-on: hsl(
-    var(--diff-change-bar-check) /
+    var(--diff-change-bar-check-on) /
     var(--diff-change-bar-check-on-a)
   );
+  --color-diff-line-check: hsl(var(--diff-line-check));
 
   --spacing-island: var(--island-gap);
   --spacing-header: var(--header-inset);

@@ -17,11 +17,21 @@ import {
 import { LineContent } from './diffMarks';
 import { contentWidth, lineWindow, stableCharWindow, wrappedFlatRowHeight } from './diffMeasure';
 import { useDiffChangeOffsets, useDiffReadingPosition } from './diffReadingPosition';
-import { CHROME_BG, DiffGutter, eofRule, frameStyle, HEADER_H, LINE_H, placedRow } from './diffRow';
+import {
+  CHROME_BG,
+  DiffGutter,
+  diffGutterDigits,
+  eofRule,
+  frameStyle,
+  HEADER_H,
+  LINE_H,
+  placedRow,
+} from './diffRow';
 import { useStableSelection } from './diffSelection';
 import {
   CodeLine,
   gutterBg,
+  INLINE_MARKER_WIDTH,
   inlineGutterEdge,
   lineBg,
   linePaint,
@@ -184,6 +194,7 @@ export interface LineMenuInfo {
 }
 
 interface CommonProps<TRow extends FlatRow = FlatRow> {
+  gutterDigits?: number;
   rows: TRow[];
   readingKey?: string;
   onChangeOffsets?: (offsets: number[]) => void;
@@ -277,6 +288,23 @@ export function isChromeFlushTop(index: number): boolean {
   return index === 0;
 }
 
+function lineSelection(
+  hunkStage: HunkStage | undefined,
+  line: DiffLine | null | undefined,
+  side?: 'old' | 'new',
+) {
+  if (!line || line.kind === 'context' || !hunkStage?.onLineToggle || !hunkStage.isLineSelected)
+    return undefined;
+  if (side && side !== (line.kind === 'addition' ? 'new' : 'old')) return undefined;
+  const checked = hunkStage.isLineSelected(line);
+  const number = line.kind === 'addition' ? line.newLineNo : line.oldLineNo;
+  return {
+    checked,
+    label: `${checked ? 'Exclude' : 'Include'} ${line.kind === 'addition' ? 'added' : 'removed'} line ${number} ${checked ? 'from' : 'in'} commit`,
+    onToggle: () => hunkStage.onLineToggle?.(line),
+  };
+}
+
 // 'use no memo': the compiler caches getVirtualItems() on the stable virtualizer,
 // so a long file stays on the first window (~viewport + overscan).
 export function VirtualInlineDiffView({
@@ -299,11 +327,12 @@ export function VirtualInlineDiffView({
   desktopLines = null,
   closeBottom = false,
   wrap = false,
+  gutterDigits = 2,
 }: CommonProps<InlineFlatRow>) {
   'use no memo';
   const paneRef = useRef<HTMLDivElement>(null!);
   const viewW = usePaneWidth(paneRef);
-  const textWidth = Math.max(1, viewW - 20);
+  const textWidth = Math.max(1, viewW - INLINE_MARKER_WIDTH);
   const virtualizer = useDiffVirtualizer(rows, scrollRef, wrap, textWidth, viewportRef);
   useDiffReadingPosition(readingKey, rows, scrollRef, viewportRef, wrap, textWidth);
   useDiffChangeOffsets(rows, wrap, textWidth, onChangeOffsets);
@@ -336,8 +365,8 @@ export function VirtualInlineDiffView({
 
   return (
     <div
-      className="relative flex items-start"
-      style={frameStyle(total)}
+      className="diff-gutter-sizing relative flex items-start"
+      style={{ ...frameStyle(total), '--diff-gutter-digits': gutterDigits } as React.CSSProperties}
       data-diff-content-h={total}
       data-wrap-col={wrap ? textWidth : undefined}
     >
@@ -350,7 +379,10 @@ export function VirtualInlineDiffView({
           heightOf={barHeight}
         />
       )}
-      <div className="relative w-[82px] shrink-0 bg-diff-gutter-bg" style={{ height: total }}>
+      <div
+        className="relative w-[var(--diff-inline-gutter-width)] shrink-0 bg-diff-gutter-bg font-mono text-[10px]"
+        style={{ height: total }}
+      >
         {items.map((item) => {
           const row = rows[item.index];
           if (!row) return null;
@@ -376,6 +408,7 @@ export function VirtualInlineDiffView({
                 <div className="relative flex h-full">
                   <DiffGutter
                     text={row.line.oldLineNo?.toString() ?? ''}
+                    selection={lineSelection(hunkStage, row.line, 'old')}
                     className={cn(
                       gutterBg(linePaint(row.line), gutterActive(row.hunkIndex)),
                       inlineGutterEdge(linePaint(row.line)),
@@ -383,6 +416,7 @@ export function VirtualInlineDiffView({
                   />
                   <DiffGutter
                     text={row.line.newLineNo?.toString() ?? ''}
+                    selection={lineSelection(hunkStage, row.line, 'new')}
                     className={gutterBg(linePaint(row.line), gutterActive(row.hunkIndex))}
                   />
                 </div>
@@ -548,7 +582,7 @@ function SplitHalf({
     if (row.kind === 'header') return CHROME_BG;
     if (row.kind === 'eof') return eofRule(flushBottom);
     if (row.kind !== 'pair') return tint;
-    if (!line) return 'bg-diff-blank';
+    if (!line) return gutter ? 'bg-diff-blank' : 'bg-diff-blank diff-empty';
     const hovered = gutter && paint !== 'context' && gutterActive(row.hunkIndex);
     return cn(gutter ? gutterBg(paint, hovered) : lineBg(paint), tint);
   };
@@ -568,7 +602,10 @@ function SplitHalf({
         gutterOnRight && 'flex-row-reverse',
       )}
     >
-      <div className="relative w-10 shrink-0 bg-diff-gutter-bg" style={{ height: total }}>
+      <div
+        className="relative w-[var(--diff-gutter-width)] shrink-0 bg-diff-gutter-bg font-mono text-[10px]"
+        style={{ height: total }}
+      >
         {items.map((item) => {
           const row = rows[item.index];
           if (!row) return null;
@@ -587,6 +624,7 @@ function SplitHalf({
               {line && (
                 <DiffGutter
                   text={(side === 'old' ? line.oldLineNo : line.newLineNo)?.toString() ?? ''}
+                  selection={lineSelection(hunkStage, line, side)}
                   className={gutterBg(paint, paint !== 'context' && gutterActive(row.hunkIndex))}
                 />
               )}
@@ -608,7 +646,10 @@ function SplitHalf({
               <div
                 key={item.key}
                 className={cn('absolute left-0 w-full', ruled(row, item.index))}
-                style={placedRow(item.start, item.size)}
+                style={{
+                  ...placedRow(item.start, item.size),
+                  backgroundPositionY: -item.start,
+                }}
               />
             );
           })}
@@ -768,8 +809,13 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
 
   return (
     <div
-      className="relative flex items-start"
-      style={frameStyle(total)}
+      className="diff-gutter-sizing relative flex items-start"
+      style={
+        {
+          ...frameStyle(total),
+          '--diff-gutter-digits': props.gutterDigits ?? 2,
+        } as React.CSSProperties
+      }
       data-diff-content-h={total}
       data-wrap-col={wrap ? textWidth : undefined}
     >
@@ -851,10 +897,24 @@ type VirtualDiffProps = Omit<CommonProps, 'rows'> & {
 /** Owns remount key. Prefer a FlatDiff from the paint seam; else flatten here. */
 export function VirtualInlineDiff({ diff, rows, chrome = null, ...props }: VirtualDiffProps) {
   const resolved = (rows as InlineFlatRow[] | undefined) ?? flattenInlineDiff(diff, chrome);
-  return <VirtualInlineDiffView key={virtualDiffKey('inline', diff)} rows={resolved} {...props} />;
+  return (
+    <VirtualInlineDiffView
+      key={virtualDiffKey('inline', diff)}
+      rows={resolved}
+      {...props}
+      gutterDigits={Math.max(props.gutterDigits ?? 2, diffGutterDigits(diff))}
+    />
+  );
 }
 
 export function VirtualSplitDiff({ diff, rows, chrome = null, ...props }: VirtualDiffProps) {
   const resolved = (rows as SplitFlatRow[] | undefined) ?? flattenSplitDiff(diff, chrome);
-  return <VirtualSplitDiffView key={virtualDiffKey('split', diff)} rows={resolved} {...props} />;
+  return (
+    <VirtualSplitDiffView
+      key={virtualDiffKey('split', diff)}
+      rows={resolved}
+      {...props}
+      gutterDigits={Math.max(props.gutterDigits ?? 2, diffGutterDigits(diff))}
+    />
+  );
 }

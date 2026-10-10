@@ -13,7 +13,8 @@ import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileV
 import { useUi } from '@/features/ui/store';
 import { DiffViewToggle } from './DiffViewToggle';
 
-const STAGE_OFF = 'Line and hunk stage are off while whitespace is hidden.';
+const STAGE_OFF =
+  'Line and hunk selection is off while whitespace is hidden. Changing this option clears partial selections.';
 
 function optionNote(text: string) {
   return (
@@ -23,7 +24,7 @@ function optionNote(text: string) {
   );
 }
 
-/** Word diff, ignore whitespace, wrap, and whole file. One menu, one store. */
+/** Code paint, whitespace comparison, wrap, and whole file. One menu, one store. */
 export function DiffViewOptions({
   wrapUnavailable,
   staging = false,
@@ -33,16 +34,26 @@ export function DiffViewOptions({
 }) {
   const wordDiff = useUi((s) => s.wordDiff);
   const setWordDiff = useUi((s) => s.setWordDiff);
-  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
-  const setIgnoreWhitespace = useUi((s) => s.setIgnoreWhitespace);
+  const showWhitespace = useUi((s) => s.showWhitespace);
+  const setShowWhitespace = useUi((s) => s.setShowWhitespace);
+  const ignoreWhitespace = useUi((s) => (staging ? s.ignoreWhitespaceWorking : s.ignoreWhitespace));
+  const setIgnoreWhitespace = useUi((s) =>
+    staging ? s.setIgnoreWhitespaceWorking : s.setIgnoreWhitespace,
+  );
   const wrapLines = useUi((s) => s.wrapLines);
   const setWrapLines = useUi((s) => s.setWrapLines);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const stateId = useId();
-  const active = wordDiff || ignoreWhitespace || (wrapLines && !wrapUnavailable) || fullFileDiff;
+  const active =
+    wordDiff ||
+    showWhitespace ||
+    ignoreWhitespace ||
+    (wrapLines && !wrapUnavailable) ||
+    fullFileDiff;
   const enabled = [
     wordDiff && 'Word diff',
+    showWhitespace && 'Show whitespace',
     ignoreWhitespace && 'Whitespace hidden',
     wrapLines && (wrapUnavailable ? 'Wrapping unavailable' : 'Wrap long lines'),
     fullFileDiff ? 'Whole file' : 'Changes only',
@@ -85,6 +96,15 @@ export function DiffViewOptions({
           onCheckedChange={(v) => setWordDiff(v === true)}
         >
           Word diff
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          indicator="checkbox"
+          className="gap-2"
+          checked={showWhitespace}
+          onSelect={(event) => event.preventDefault()}
+          onCheckedChange={(v) => setShowWhitespace(v === true)}
+        >
+          Show whitespace
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           indicator="checkbox"

@@ -5,6 +5,8 @@ export type { LinePair } from '@bayon/core';
 export { pairHunkLines } from '@bayon/core';
 
 import { cn, Kbd } from '@bayon/design-system';
+import { useUi } from '@/features/ui/store';
+import { codeWhitespaceHtml } from '@/shared/codeWhitespace';
 import {
   COMMENT_STATE_LINE_CAP,
   type DesktopHighlightLine,
@@ -371,6 +373,7 @@ export function CodeLine({
   // The compiler caches highlightedLineHtml on the stable line. Runs live in a
   // WeakMap, so a wrap row kept its first plain HTML until the tree remounted.
   'use no memo';
+  const showWhitespace = useUi((s) => s.showWhitespace);
   const shown = displayLineContent(line.content);
   // Desktop wrap only paints the prefix syntect classifies. A 5000-character
   // wrapped line is what freezes a minified file, and the tail would be plain.
@@ -379,19 +382,22 @@ export function CodeLine({
   const hidden = line.content.length - wrapEnd;
   const showHint = hidden > 0 && (wrapClip || (clipHint ?? paint == null));
   const html =
-    highlightedLineHtml({
-      text: line.content,
-      other: pair?.content,
-      language: lineLanguage(line, language),
-      side,
-      inComment: startsInComment(line),
-      useWordDiff: useWordDiff && line.kind !== 'context' && !line.moved && !pair?.moved,
-      paint,
-      paintRange: wrapClip ? { start: 0, end: wrapEnd } : paintRange,
-      wordSpan: wrapClip && shown.length > wrapEnd ? wrapEnd : undefined,
-      line,
-      runs,
-    }) +
+    codeWhitespaceHtml(
+      highlightedLineHtml({
+        text: line.content,
+        other: pair?.content,
+        language: lineLanguage(line, language),
+        side,
+        inComment: startsInComment(line),
+        useWordDiff: useWordDiff && line.kind !== 'context' && !line.moved && !pair?.moved,
+        paint,
+        paintRange: wrapClip ? { start: 0, end: wrapEnd } : paintRange,
+        wordSpan: wrapClip && shown.length > wrapEnd ? wrapEnd : undefined,
+        line,
+        runs,
+      }),
+      showWhitespace,
+    ) +
     (showHint
       ? moreCharactersHtml(hidden, wrapClip ? HIGHLIGHT_PARSE_CHARS : MAX_HIGHLIGHT_LENGTH)
       : '');
@@ -488,10 +494,11 @@ export function inlineGutterEdge(kind: LinePaint): string {
 }
 
 /** Marker column reserved in the code's left padding, so `markerBefore` has room to draw. */
-export const MARKER_PAD = 'pl-5';
+export const INLINE_MARKER_WIDTH = 12;
+export const MARKER_PAD = 'pl-[var(--diff-marker-width)]';
 
 const MARKER_BASE =
-  'before:pointer-events-none before:absolute before:left-0 before:top-0 before:w-5 before:select-none before:text-center before:font-mono before:text-xs before:leading-5';
+  'before:pointer-events-none before:absolute before:left-0 before:top-0 before:w-[var(--diff-marker-width)] before:select-none before:text-center before:font-mono before:text-xs before:leading-5';
 
 /**
  * `+` / `−` change marker painted as a ::before glyph in the code's left padding. The row
@@ -505,8 +512,8 @@ export function markerBefore(kind: DiffLine['kind'], paint: LinePaint = kind): s
       : kind === 'addition'
         ? 'before:text-diff-add-ink'
         : 'before:text-diff-del-ink';
-  const glyph = kind === 'addition' ? '+' : '−';
-  return `${MARKER_BASE} ${ink} before:content-['${glyph}']`;
+  const glyph = kind === 'addition' ? "before:content-['+']" : "before:content-['−']";
+  return `${MARKER_BASE} ${ink} ${glyph}`;
 }
 
 export function gutter(no: number | null): string {

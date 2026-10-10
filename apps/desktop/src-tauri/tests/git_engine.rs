@@ -12,6 +12,295 @@ fn git() -> Command {
     cmd
 }
 
+fn selection_keys(diff: &core::FileDiff) -> Vec<String> {
+    diff.hunks
+        .iter()
+        .flat_map(|hunk| hunk.lines.iter())
+        .filter_map(|line| {
+            let number = match line.kind.as_str() {
+                "addition" => line.new_line_no?,
+                "deletion" => line.old_line_no?,
+                _ => return None,
+            };
+            Some(format!("{}:{number}:{}", line.kind, line.content))
+        })
+        .collect()
+}
+
+#[test]
+fn discarding_a_commit_line_uses_head_coordinates_and_rejects_stale_content() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\ntwo\n");
+    commit_all(&repo, "base");
+    repo.write("a.txt", "INDEX\ntwo\n");
+    core::stage_file(repo.path(), "a.txt").unwrap();
+    let index_before = std::fs::read(repo.dir.join(".git/index")).unwrap();
+    repo.write("a.txt", "ONE\nTWO\n");
+    assert!(
+        core::discard_commit_line(repo.path(), "a.txt", "addition", 1, "addition:1:old view")
+            .is_err()
+    );
+    core::discard_commit_line(repo.path(), "a.txt", "addition", 1, "addition:1:ONE").unwrap();
+    assert_eq!(
+        std::fs::read(repo.dir.join("a.txt")).unwrap(),
+        b"one\nTWO\n"
+    );
+    assert_eq!(
+        std::fs::read(repo.dir.join(".git/index")).unwrap(),
+        index_before
+    );
+}
+
+#[test]
+fn commit_choices_preview_without_staging_and_commit_only_selected_lines() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\ntwo\nthree\n");
+    repo.write("b.txt", "base\n");
+    commit_all(&repo, "base");
+    repo.write("a.txt", "ONE\ntwo\nTHREE\n");
+    repo.write("b.txt", "external staged change\n");
+    core::stage_file(repo.path(), "b.txt").unwrap();
+    let before = std::fs::read(repo.dir.join(".git/index")).unwrap();
+    let diff = core::commit_selection_diff(repo.path(), "a.txt", false).unwrap();
+    let expected_lines = selection_keys(&diff);
+    let selected_lines = expected_lines
+        .iter()
+        .filter(|key| key.starts_with("addition:1:") || key.starts_with("deletion:1:"))
+        .cloned()
+        .collect();
+    let files = vec![core::SelectionFile {
+        file: "a.txt".into(),
+        old_path: None,
+        all: false,
+        expected_lines,
+        selected_lines,
+    }];
+    let patch = core::commit_selection_patch(repo.path(), &files).unwrap();
+    assert!(patch.contains("+ONE"));
+    assert!(!patch.contains("+THREE"));
+    assert_eq!(std::fs::read(repo.dir.join(".git/index")).unwrap(), before);
+    core::commit_selected(repo.path(), Some("selected"), false, &files, false).unwrap();
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let tree = git_repo.head().unwrap().peel_to_tree().unwrap();
+    assert_eq!(
+        git_repo
+            .find_blob(tree.get_path(std::path::Path::new("a.txt")).unwrap().id())
+            .unwrap()
+            .content(),
+        b"ONE\ntwo\nthree\n"
+    );
+    assert_eq!(
+        git_repo
+            .find_blob(tree.get_path(std::path::Path::new("b.txt")).unwrap().id())
+            .unwrap()
+            .content(),
+        b"base\n"
+    );
+    assert_eq!(
+        std::fs::read(repo.dir.join("a.txt")).unwrap(),
+        b"ONE\ntwo\nTHREE\n"
+    );
+    let status = core::status(repo.path()).unwrap();
+    assert!(status.files.iter().all(|file| file.staged.is_none()));
+    assert_eq!(status.files.len(), 2);
+}
+
+#[test]
+fn stale_partial_choices_fail_before_changing_the_index() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "old\n");
+    commit_all(&repo, "base");
+    repo.write("a.txt", "first\n");
+    let expected_lines =
+        selection_keys(&core::commit_selection_diff(repo.path(), "a.txt", false).unwrap());
+    let files = vec![core::SelectionFile {
+        file: "a.txt".into(),
+        old_path: None,
+        all: false,
+        selected_lines: expected_lines.clone(),
+        expected_lines,
+    }];
+    let before = std::fs::read(repo.dir.join(".git/index")).unwrap();
+    repo.write("a.txt", "changed again\n");
+    assert!(core::commit_selected(repo.path(), Some("stale"), false, &files, false).is_err());
+    assert_eq!(std::fs::read(repo.dir.join(".git/index")).unwrap(), before);
+}
+
+#[test]
+fn partial_new_files_preserve_crlf_and_worktree_bytes() {
+    let repo = TempRepo::new();
+    repo.write("base.txt", "base\n");
+    commit_all(&repo, "base");
+    repo.write("new.txt", "first\r\nsecond\r\nthird");
+    let expected_lines =
+        selection_keys(&core::commit_selection_diff(repo.path(), "new.txt", false).unwrap());
+    let selected_lines = expected_lines
+        .iter()
+        .filter(|key| key.starts_with("addition:2:"))
+        .cloned()
+        .collect();
+    let files = vec![core::SelectionFile {
+        file: "new.txt".into(),
+        old_path: None,
+        all: false,
+        expected_lines,
+        selected_lines,
+    }];
+    core::commit_selected(repo.path(), Some("one new line"), false, &files, false).unwrap();
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let tree = git_repo.head().unwrap().peel_to_tree().unwrap();
+    assert_eq!(
+        git_repo
+            .find_blob(tree.get_path(std::path::Path::new("new.txt")).unwrap().id())
+            .unwrap()
+            .content(),
+        b"second\r\n"
+    );
+    assert_eq!(
+        std::fs::read(repo.dir.join("new.txt")).unwrap(),
+        b"first\r\nsecond\r\nthird"
+    );
+}
+
+#[test]
+fn selected_later_hunks_ignore_unselected_earlier_insertions() {
+    let repo = TempRepo::new();
+    let original: Vec<_> = (1..=30).map(|line| format!("line {line}")).collect();
+    repo.write("a.txt", &format!("{}\n", original.join("\n")));
+    commit_all(&repo, "base");
+    let mut changed = original.clone();
+    changed[25] = "UPDATED".into();
+    changed.insert(0, "INSERTED".into());
+    repo.write("a.txt", &format!("{}\n", changed.join("\n")));
+    let diff = core::commit_selection_diff(repo.path(), "a.txt", false).unwrap();
+    assert!(diff.hunks.len() > 1);
+    let expected_lines = selection_keys(&diff);
+    let selected_lines = expected_lines
+        .iter()
+        .filter(|key| key.ends_with(":UPDATED") || key.as_str() == "deletion:26:line 26")
+        .cloned()
+        .collect();
+    let files = vec![core::SelectionFile {
+        file: "a.txt".into(),
+        old_path: None,
+        all: false,
+        expected_lines,
+        selected_lines,
+    }];
+    core::commit_selected(repo.path(), Some("later change"), false, &files, false).unwrap();
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let tree = git_repo.head().unwrap().peel_to_tree().unwrap();
+    let mut expected = original;
+    expected[25] = "UPDATED".into();
+    assert_eq!(
+        git_repo
+            .find_blob(tree.get_path(std::path::Path::new("a.txt")).unwrap().id())
+            .unwrap()
+            .content(),
+        format!("{}\n", expected.join("\n")).as_bytes()
+    );
+    assert_eq!(
+        std::fs::read(repo.dir.join("a.txt")).unwrap(),
+        format!("{}\n", changed.join("\n")).as_bytes()
+    );
+}
+
+#[test]
+fn whole_choices_handle_renames_deletions_binary_and_initial_commits() {
+    let repo = TempRepo::new();
+    repo.write("old.txt", "renamed\n");
+    repo.write("deleted.txt", "delete\n");
+    repo.write("binary.bin", "\0old");
+    commit_all(&repo, "base");
+    std::fs::rename(repo.dir.join("old.txt"), repo.dir.join("new.txt")).unwrap();
+    std::fs::remove_file(repo.dir.join("deleted.txt")).unwrap();
+    repo.write("binary.bin", "\0new");
+    let files = vec![
+        core::SelectionFile {
+            file: "new.txt".into(),
+            old_path: Some("old.txt".into()),
+            all: true,
+            expected_lines: vec![],
+            selected_lines: vec![],
+        },
+        core::SelectionFile {
+            file: "deleted.txt".into(),
+            old_path: None,
+            all: true,
+            expected_lines: vec![],
+            selected_lines: vec![],
+        },
+        core::SelectionFile {
+            file: "binary.bin".into(),
+            old_path: None,
+            all: true,
+            expected_lines: vec![],
+            selected_lines: vec![],
+        },
+    ];
+    core::commit_selected(repo.path(), Some("whole choices"), false, &files, false).unwrap();
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let tree = git_repo.head().unwrap().peel_to_tree().unwrap();
+    assert!(tree.get_path(std::path::Path::new("old.txt")).is_err());
+    assert!(tree.get_path(std::path::Path::new("deleted.txt")).is_err());
+    assert!(tree.get_path(std::path::Path::new("new.txt")).is_ok());
+    assert_eq!(
+        git_repo
+            .find_blob(
+                tree.get_path(std::path::Path::new("binary.bin"))
+                    .unwrap()
+                    .id()
+            )
+            .unwrap()
+            .content(),
+        b"\0new"
+    );
+    let initial = TempRepo::new();
+    initial.write("a.txt", "initial\n");
+    let files = vec![core::SelectionFile {
+        file: "a.txt".into(),
+        old_path: None,
+        all: true,
+        expected_lines: vec![],
+        selected_lines: vec![],
+    }];
+    core::commit_selected(initial.path(), Some("first"), false, &files, false).unwrap();
+    assert!(core::status(initial.path()).unwrap().files.is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn failed_selected_commit_restores_the_original_index() {
+    use std::os::unix::fs::PermissionsExt;
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+    repo.write("a.txt", "externally staged\n");
+    core::stage_file(repo.path(), "a.txt").unwrap();
+    repo.write("a.txt", "worktree selection\n");
+    let before = std::fs::read(repo.dir.join(".git/index")).unwrap();
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let head_before = git_repo.head().unwrap().target();
+    let hook = repo.dir.join(".git/hooks/pre-commit");
+    core::set_config(Some(repo.path()), "core.hooksPath", ".git/hooks", false).unwrap();
+    std::fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let files = vec![core::SelectionFile {
+        file: "a.txt".into(),
+        old_path: None,
+        all: true,
+        expected_lines: vec![],
+        selected_lines: vec![],
+    }];
+    assert!(core::commit_selected(repo.path(), Some("blocked"), false, &files, false).is_err());
+    assert_eq!(std::fs::read(repo.dir.join(".git/index")).unwrap(), before);
+    assert_eq!(git_repo.head().unwrap().target(), head_before);
+    assert_eq!(
+        std::fs::read(repo.dir.join("a.txt")).unwrap(),
+        b"worktree selection\n"
+    );
+}
+
 struct TempRepo {
     dir: PathBuf,
 }

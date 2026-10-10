@@ -4,6 +4,7 @@ pub mod blame;
 pub mod branch;
 pub mod checkout;
 pub mod commit;
+pub mod commit_selection;
 pub mod conflict;
 pub mod diff;
 pub mod highlight;

@@ -1,6 +1,7 @@
+import type { DiffLine } from '@bayon/core';
 import { cn, Hint } from '@bayon/design-system';
-import { Check, ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
-import { hunkHeaderTextClass, placedRow } from './diffRow';
+import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
+import { DiffSelectionMark, hunkHeaderTextClass, placedRow } from './diffRow';
 import {
   DEFAULT_EXPAND_STEP,
   type ExpandButton,
@@ -9,8 +10,12 @@ import {
   unmodifiedLabel,
 } from './textDiffExpansion';
 
+/** Chrome's legacy stage names describe commit choices, not writes to Git's index. */
 export type HunkStage = {
   isStaged: (hunkIndex: number) => boolean;
+  isPartial?: (hunkIndex: number) => boolean;
+  isLineSelected?: (line: DiffLine) => boolean;
+  onLineToggle?: (line: DiffLine) => void;
   onToggle: (hunkIndex: number) => void;
 };
 
@@ -25,6 +30,7 @@ export function bindExpand(
 
 export function ChangeBarHunkButton({
   staged,
+  partial = false,
   hunkIndex,
   onToggle,
   onHoverHunk,
@@ -34,6 +40,7 @@ export function ChangeBarHunkButton({
   style,
 }: {
   staged: boolean;
+  partial?: boolean;
   hunkIndex: number;
   onToggle: (hunkIndex: number) => void;
   onHoverHunk?: (hunkIndex: number | null) => void;
@@ -45,12 +52,16 @@ export function ChangeBarHunkButton({
   return (
     <button
       type="button"
-      aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}
-      aria-pressed={staged}
+      aria-label={staged ? 'Exclude hunk from commit' : 'Include hunk in commit'}
+      aria-pressed={partial ? 'mixed' : staged}
       tabIndex={tabIndex}
       className={cn(
         'group flex cursor-pointer',
-        staged ? 'bg-diff-change-bar-checked' : 'bg-diff-change-bar',
+        staged
+          ? 'bg-diff-change-bar-checked hover:bg-diff-change-bar-checked-hover focus-visible:bg-diff-change-bar-checked-hover'
+          : partial
+            ? 'bg-diff-change-bar-partial hover:bg-diff-change-bar-hover focus-visible:bg-diff-change-bar-hover'
+            : 'bg-diff-change-bar hover:bg-diff-change-bar-hover focus-visible:bg-diff-change-bar-hover',
         className,
       )}
       style={style}
@@ -65,17 +76,13 @@ export function ChangeBarHunkButton({
       onBlur={() => onHoverHunk?.(null)}
     >
       {showCheck ? (
-        <span className="pointer-events-none absolute left-0 top-0 flex size-5 items-center justify-center">
-          <Check
-            className={cn(
-              'size-3',
-              staged
-                ? 'text-diff-change-bar-check-on'
-                : 'text-diff-change-bar-check opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
-            )}
-            aria-hidden
-          />
-        </span>
+        <DiffSelectionMark
+          checked={staged}
+          partial={partial}
+          className={
+            staged || partial ? 'text-diff-change-bar-check-on' : 'text-diff-change-bar-check'
+          }
+        />
       ) : null}
     </button>
   );
@@ -95,6 +102,7 @@ export function ChangeBarBlocks({
       <ChangeBarHunkButton
         key={`${block.start}-${block.end}`}
         staged={hunkStage.isStaged(block.hunkIndex)}
+        partial={hunkStage.isPartial?.(block.hunkIndex)}
         hunkIndex={block.hunkIndex}
         onToggle={hunkStage.onToggle}
         onHoverHunk={onHoverHunk}
@@ -143,6 +151,7 @@ export function ChangeBarCell({
   return (
     <ChangeBarHunkButton
       staged={hunkStage.isStaged(hunkIndex)}
+      partial={hunkStage.isPartial?.(hunkIndex)}
       hunkIndex={hunkIndex}
       onToggle={hunkStage.onToggle}
       onHoverHunk={onHoverHunk}

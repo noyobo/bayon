@@ -5,6 +5,7 @@ import type {
   CliRunResult,
   CommitFileInfo,
   CommitInfo,
+  CommitSelectionFile,
   FileBlame,
   FileDiff,
   FileStatus,
@@ -24,7 +25,14 @@ import type {
   TagInfo,
   WorktreeInfo,
 } from '@bayon/core';
-import { appendGitignoreRule, pathMatchesGitignorePattern } from '@bayon/core';
+import {
+  appendGitignoreRule,
+  commitDiffLines,
+  commitDiscardKeys,
+  commitLineKey,
+  partitionCommitDiff,
+  pathMatchesGitignorePattern,
+} from '@bayon/core';
 
 const AUTHORS = [
   { name: 'Sokha Chan', email: 'sokha@bayon.dev' },
@@ -1390,6 +1398,7 @@ const DEMO_STATUS_SEED: FileStatus[] = [
  */
 export interface DemoWorld {
   files: FileStatus[];
+  selectionDiffs: Map<string, FileDiff>;
   /** Canonical hunk indexes included in the commit, per file. Absent = whole file.
    *  CommitGraph starts with the first hunk staged. */
   stagedHunks: Map<string, Set<number>>;
@@ -1428,6 +1437,7 @@ export function demoWorld(path: string): DemoWorld {
     const files = worldSeed(path);
     world = {
       files,
+      selectionDiffs: new Map(),
       stagedHunks: seedGraphHunks(files),
       partialStaged: new Set(DEMO_PARTIAL_STAGED_START),
       gitignore: '',
@@ -2319,8 +2329,8 @@ export const demoFileDiff: FileDiff = {
   isImage: false,
   oldImage: null,
   newImage: null,
-  additions: 30,
-  deletions: 15,
+  additions: 32,
+  deletions: 16,
   oldBytes: 4200,
   newBytes: 5100,
   hunks: [
@@ -2387,7 +2397,7 @@ export const demoFileDiff: FileDiff = {
           kind: 'addition',
           oldLineNo: null,
           newLineNo: 11,
-          content: '  <GraphRow key={row.oid} row={row} start={item.start} />',
+          content: '\t<GraphRow key={row.oid} row={row} start={item.start} />',
         },
         { kind: 'addition', oldLineNo: null, newLineNo: 12, content: ');' },
       ],
@@ -2417,7 +2427,7 @@ export const demoFileDiff: FileDiff = {
           kind: 'addition',
           oldLineNo: null,
           newLineNo: 28,
-          content: '  estimateSize: () => ROW_HEIGHT,',
+          content: '\t  estimateSize: () => ROW_HEIGHT,',
         },
         { kind: 'addition', oldLineNo: null, newLineNo: 29, content: '  overscan: OVERSCAN,' },
         { kind: 'addition', oldLineNo: null, newLineNo: 30, content: '});' },
@@ -2610,6 +2620,36 @@ export const demoFileDiff: FileDiff = {
         { kind: 'addition', oldLineNo: null, newLineNo: 171, content: 'let title = name;' },
         { kind: 'addition', oldLineNo: null, newLineNo: 172, content: 'let flag = false;' },
         { kind: 'context', oldLineNo: 163, newLineNo: 173, content: '}' },
+      ],
+    },
+    {
+      header: '@@ -9998,4 +9998,5 @@ function lineNumberBoundary() {',
+      oldStart: 9998,
+      oldLines: 4,
+      newStart: 9998,
+      newLines: 5,
+      lines: [
+        {
+          kind: 'context',
+          oldLineNo: 9998,
+          newLineNo: 9998,
+          content: 'function lineNumberBoundary() {',
+        },
+        {
+          kind: 'context',
+          oldLineNo: 9999,
+          newLineNo: 9999,
+          content: '  const count = rows.length;',
+        },
+        { kind: 'deletion', oldLineNo: 10000, newLineNo: null, content: '  return count;' },
+        {
+          kind: 'addition',
+          oldLineNo: null,
+          newLineNo: 10000,
+          content: '  const last = Math.max(0, count - 1);',
+        },
+        { kind: 'addition', oldLineNo: null, newLineNo: 10001, content: '  return last;' },
+        { kind: 'context', oldLineNo: 10001, newLineNo: 10002, content: '}' },
       ],
     },
   ],
@@ -3639,6 +3679,104 @@ export function demoFileDiffFor(
   return projectWorkingCopyDiff(world, path, staged, canonicalWorkingCopyDiff(path));
 }
 
+export function demoCommitSelectionDiff(repo: string, file: string): FileDiff {
+  const world = demoWorld(repo);
+  return world.selectionDiffs.get(file) ?? canonicalWorkingCopyDiff(file);
+}
+
+export function demoCommitSelectionPatch(repo: string, files: CommitSelectionFile[]): string {
+  return files
+    .map((file) => {
+      const diff = demoCommitSelectionDiff(repo, file.file);
+      if (
+        !file.all &&
+        JSON.stringify(commitDiffLines(diff)) !== JSON.stringify(file.expectedLines)
+      ) {
+        throw new Error(`${file.file} changed; select its changes again`);
+      }
+      const { selected } = partitionCommitDiff(diff, file);
+      return [
+        `diff --git a/${file.file} b/${file.file}`,
+        `--- a/${file.file}`,
+        `+++ b/${file.file}`,
+        ...selected.hunks.flatMap((hunk) => [
+          hunk.header,
+          ...hunk.lines.map(
+            (line) =>
+              `${line.kind === 'addition' ? '+' : line.kind === 'deletion' ? '-' : ' '}${line.content}`,
+          ),
+        ]),
+        '',
+      ].join('\n');
+    })
+    .join('\n');
+}
+
+export function demoCommitSelected(repo: string, files: CommitSelectionFile[]): string {
+  demoCommitSelectionPatch(repo, files);
+  const world = demoWorld(repo);
+  // Desktop rebuilds the index at commit time, so excluded files return to unstaged.
+  demoUnstageAll(repo);
+  for (const file of files) {
+    const row = world.files.find((entry) => entry.path === file.file);
+    if (!row) continue;
+    if (file.all) {
+      world.files = world.files.filter((entry) => entry.path !== file.file);
+      world.selectionDiffs.delete(file.file);
+    } else {
+      const { remaining } = partitionCommitDiff(demoCommitSelectionDiff(repo, file.file), file);
+      world.selectionDiffs.set(file.file, remaining);
+      row.staged = null;
+      row.unstaged = 'modified';
+    }
+  }
+  if (repo === demoRepo.path) demoCompleteOperation();
+  return 'demo-selected-commit-oid';
+}
+
+export function demoDiscardCommitLine(
+  repo: string,
+  file: string,
+  kind: string,
+  lineNo: number,
+  expectedKey: string,
+): void {
+  const diff = demoCommitSelectionDiff(repo, file);
+  const selectedLines = diff.hunks
+    .flatMap((hunk) => hunk.lines)
+    .filter(
+      (line) =>
+        line.kind === kind && (kind === 'addition' ? line.newLineNo : line.oldLineNo) === lineNo,
+    )
+    .map((line) => `${line.kind}:${lineNo}:${line.content}`);
+  if (!selectedLines.includes(expectedKey))
+    throw new Error('The line changed; select it again before discarding');
+  const discarded = new Set(commitDiscardKeys(diff, expectedKey));
+  let correction = 0;
+  const hunks = diff.hunks.flatMap((hunk) => {
+    const newStart = hunk.newStart + correction;
+    let number = Math.max(1, newStart);
+    const lines = hunk.lines.flatMap((line): typeof hunk.lines => {
+      const drop = discarded.has(commitLineKey(line));
+      if (line.kind === 'addition' && drop) {
+        correction--;
+        return [];
+      }
+      if (line.kind === 'deletion' && drop) {
+        correction++;
+        return [{ ...line, kind: 'context', newLineNo: number++ }];
+      }
+      return [{ ...line, newLineNo: line.kind === 'deletion' ? null : number++ }];
+    });
+    if (!lines.some((line) => line.kind !== 'context')) return [];
+    const newLines = lines.filter((line) => line.kind !== 'deletion').length;
+    return [{ ...hunk, newStart: newLines ? Math.max(1, newStart) : newStart, newLines, lines }];
+  });
+  const world = demoWorld(repo);
+  if (!hunks.length) world.files = world.files.filter((row) => row.path !== file);
+  world.selectionDiffs.set(file, { ...diff, hunks, ...hunkLineCounts(hunks) });
+}
+
 const demoContinuousReviewDiff = demoStatusDiff('src/shared/reviewRows.ts', 'modified', [
   ...Array.from({ length: 80 }, (_, index): [' ', string] => [
     ' ',
@@ -3656,6 +3794,7 @@ export function demoFileText(
   path: string,
   staged = false,
   world: DemoWorld = demoWorld(demoRepo.path),
+  selection = false,
 ): string | null {
   if (path === demoContinuousReviewDiff.path) {
     return `${demoContinuousReviewDiff.hunks
@@ -3666,7 +3805,7 @@ export function demoFileText(
   }
   if (path === DEMO_LARGE_DELETE_PATH) return null;
   const row = world.files.find((file) => file.path === path);
-  if (row && (staged ? row.staged == null : row.unstaged == null)) return null;
+  if (!selection && row && (staged ? row.staged == null : row.unstaged == null)) return null;
   if (path === DEMO_VUE_PATH) return DEMO_VUE_TEXT;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   if (path === DEMO_SHORT_PATH) return DEMO_SHORT_TEXT;
@@ -4343,7 +4482,7 @@ INSERT INTO palette (id, hex) VALUES (23, '#c73e1d');`,
   const rows = useGraph((s) => s.rows);
   const virtualizer = useVirtualizer({
     count: rows.length,
-    estimateSize: () => 36,
+\t  estimateSize: () => 36,
     overscan: 12,
   });
 

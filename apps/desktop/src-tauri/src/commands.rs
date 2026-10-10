@@ -6,7 +6,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::core::types::*;
 use crate::core::{
-    blame, branch, commit, conflict, diff, highlight, history, misc, remote, repo, stage, worktree,
+    blame, branch, commit, commit_selection, conflict, diff, highlight, history, misc, remote,
+    repo, stage, worktree,
 };
 use crate::error::{AppError, AppResult};
 use crate::terminal::TerminalState;
@@ -404,6 +405,47 @@ pub async fn commit_create(
     noVerify: Option<bool>,
 ) -> AppResult<String> {
     blocking(move || commit::commit(&path, &message, noVerify.unwrap_or(false))).await
+}
+
+#[tauri::command]
+pub async fn commit_selection_diff(
+    path: String,
+    file: String,
+    ignoreWhitespace: bool,
+) -> AppResult<FileDiff> {
+    blocking(move || commit_selection::file_diff(&path, &file, ignoreWhitespace)).await
+}
+
+#[tauri::command]
+pub async fn commit_selection_discard_line(
+    path: String,
+    file: String,
+    kind: String,
+    lineNo: u32,
+    expectedKey: String,
+) -> AppResult<()> {
+    blocking(move || commit_selection::discard_line(&path, &file, &kind, lineNo, &expectedKey))
+        .await
+}
+
+#[tauri::command]
+pub async fn commit_selection_patch(
+    path: String,
+    files: Vec<commit_selection::SelectionFile>,
+) -> AppResult<String> {
+    blocking(move || commit_selection::patch(&path, &files)).await
+}
+
+#[tauri::command]
+pub async fn commit_selected(
+    path: String,
+    message: Option<String>,
+    amend: bool,
+    files: Vec<commit_selection::SelectionFile>,
+    allowEmpty: bool,
+) -> AppResult<String> {
+    blocking(move || commit_selection::commit(&path, message.as_deref(), amend, &files, allowEmpty))
+        .await
 }
 
 #[tauri::command]

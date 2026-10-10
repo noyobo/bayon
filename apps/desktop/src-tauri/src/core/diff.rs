@@ -22,7 +22,11 @@ pub enum DiffTarget {
     Staged,
 }
 
-fn base_opts(file: Option<&str>, context_lines: u32, ignore_whitespace: bool) -> DiffOptions {
+pub(crate) fn base_opts(
+    file: Option<&str>,
+    context_lines: u32,
+    ignore_whitespace: bool,
+) -> DiffOptions {
     let mut opts = DiffOptions::new();
     let context_lines = context_lines.min(10_000_000);
     opts.context_lines(context_lines)
@@ -164,7 +168,7 @@ fn side_bytes(repo: &Repository, file: &git2::DiffFile, from_workdir: bool) -> O
     repo.find_blob(file.id()).ok().map(|b| b.size() as u64)
 }
 
-fn file_diff_from(
+pub(crate) fn file_diff_from(
     repo: &Repository,
     diff: &Diff,
     delta_index: usize,

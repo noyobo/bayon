@@ -424,7 +424,9 @@ describe('Accessibility - Diff panel file identity row', () => {
     );
     expect(paint).not.toContain('onlySide');
     expect(src).not.toContain('onlySide');
-    expect(chrome).toContain("aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}");
+    expect(chrome).toContain(
+      "aria-label={staged ? 'Exclude hunk from commit' : 'Include hunk in commit'}",
+    );
   });
 
   it('Stage hunk hover highlights the matching hunk', () => {
@@ -438,7 +440,9 @@ describe('Accessibility - Diff panel file identity row', () => {
       path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
       'utf8',
     );
-    expect(chrome).toContain("aria-label={staged ? 'Unstage hunk' : 'Stage hunk'}");
+    expect(chrome).toContain(
+      "aria-label={staged ? 'Exclude hunk from commit' : 'Include hunk in commit'}",
+    );
     expect(chrome).toContain('onHoverHunk?.(hunkIndex)');
     expect(viewer).toContain('onHoverHunk: setHoverHunk');
     expect(viewer).toContain('hoverHunk');
@@ -820,11 +824,11 @@ describe('Accessibility - Pane empty states', () => {
     expect(panel).toContain("'No diff to show'");
     expect(panel).toContain('The change may already be staged or resolved.');
     expect(panel).toContain("'Only whitespace changes found'");
-    expect(panel).toContain('isWorkingCopy && statusFile?.staged');
+    expect(panel).toContain('isWorkingCopy && fileIncluded === true');
     expect(panel).toContain(
-      'These whitespace changes are staged and will be committed. Turn off Ignore whitespace to unstage them.',
+      'Whitespace changes are selected for this commit. Turn off Ignore whitespace to inspect them.',
     );
-    expect(panel).toContain('Line and hunk stage are off while whitespace is hidden.');
+    expect(panel).toContain('Line and hunk selection is off while whitespace is hidden.');
     const layout = read('features/ui/WorkspaceLayout.tsx');
     const workspace = read('features/ui/workspace.ts');
     expect(layout).toContain('dockEmptyCopy(surface, subjectKind)');

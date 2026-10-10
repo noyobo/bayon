@@ -6,7 +6,9 @@ import {
   canBlameWorkingCopy,
   commitBlockReason,
   commitButtonHint,
-  commitInclusionState,
+  commitSelectionFiles,
+  commitSelectionState,
+  fileCommitSelection,
   filesInOpenGroups,
   filterFiles,
   gitignoreFileMenu,
@@ -121,6 +123,7 @@ import { trashLabel } from '@/shared/utils';
 import { commitShortcut } from './commitShortcut';
 import { HeadCommitStrip } from './HeadCommitStrip';
 import { openCommitBox, undoLastLocalCommit } from './openCommitBox';
+import { EMPTY_COMMIT_CHOICES, useCommitSelection } from './selectionStore';
 import { useCommitDraft } from './store';
 import { useWorkingCopySelection } from './useWorkingCopySelection';
 import { WorkingCopyOpBanner } from './WorkingCopyOpBanner';
@@ -159,15 +162,7 @@ function FileRow({
       kind={file.unstaged ?? file.staged}
       showDir={!treeMode}
       role="button"
-      aria-label={
-        file.staged && file.unstaged
-          ? `${file.path}, partially staged`
-          : file.staged && !file.unstaged
-            ? `${file.path}, staged`
-            : file.unstaged && !file.staged
-              ? `${file.path}, unstaged`
-              : file.path
-      }
+      aria-label={`${file.path}, ${checked === 'indeterminate' ? 'partially selected for commit' : checked ? 'selected for commit' : 'excluded from commit'}`}
       data-selected-file-row={selected || undefined}
       data-selection-edge={edge || undefined}
       aria-selected={selected}
@@ -312,6 +307,7 @@ function VirtualFileList<T>({
 export function WorkingCopyPanel() {
   const repo = useRepo((s) => s.repo);
   const status = useRepo((s) => s.status);
+  const statusVersion = useRepo((s) => s.statusVersion);
   const conflicts = useRepo((s) => s.conflicts);
   const remotes = useRepo((s) => s.remotes);
   const branches = useRepo((s) => s.branches);
@@ -351,6 +347,18 @@ export function WorkingCopyPanel() {
   const externalEditor = useSettings((s) => s.externalEditor);
   const showCommitBox = useSettings((s) => s.showCommitBox);
   const path = repo?.path ?? '';
+  const choices = useCommitSelection((s) => s.repos[path] ?? EMPTY_COMMIT_CHOICES);
+  const choicesState = (targets: readonly FileStatus[]) => {
+    if (!targets.length) return false;
+    const states = targets.map((file) =>
+      commitSelectionState(fileCommitSelection(choices, file.path)),
+    );
+    return states.every((state) => state === true)
+      ? true
+      : states.some((state) => state !== false)
+        ? ('indeterminate' as const)
+        : false;
+  };
   const sequencerInProgress = repo?.state === 'cherrypick' || repo?.state === 'revert';
   const message = useCommitDraft((s) => (path ? (s.drafts[path] ?? '') : ''));
   const amend = useCommitDraft((s) => !!path && s.amendFor === path);
@@ -466,9 +474,32 @@ export function WorkingCopyPanel() {
   useEffect(() => {
     if (status == null) return;
     selection.prune(files.map((file) => file.path));
+    useCommitSelection.getState().prune(
+      path,
+      files.map((file) => file.path),
+    );
     // Prune follows paths that still exist, not the filtered list. Skip the loading null.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
+  useEffect(() => {
+    let cancelled = false;
+    const held = useCommitSelection.getState().repos[path] ?? {};
+    for (const [file, choice] of Object.entries(held)) {
+      if (choice.kind !== 'partial') continue;
+      void ipc
+        .commitSelectionDiff(path, file)
+        .then((diff) => {
+          if (!cancelled && useCommitSelection.getState().repos[path]?.[file] === choice)
+            useCommitSelection.getState().reconcile(path, diff);
+        })
+        .catch(() => {
+          if (!cancelled) useCommitSelection.getState().setFiles(path, [file], false);
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [path, statusVersion]);
   const conflictedPaths = new Set(conflicts);
   // Conflicted earlier in this operation, not any more: git staged the resolution, which
   // otherwise looks exactly like a file it merged cleanly.
@@ -480,7 +511,9 @@ export function WorkingCopyPanel() {
     if (!fileFilterOpen) setFileQuery('');
   }, [fileFilterOpen]);
   const filtering = fileQuery.trim().length > 0;
-  const allStaged = files.filter((f) => f.staged);
+  const selectionFiles = commitSelectionFiles(choices, files);
+  const selectedPaths = new Set(selectionFiles.map((file) => file.file));
+  const allStaged = files.filter((file) => selectedPaths.has(file.path));
   const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedFiles.length);
@@ -531,9 +564,13 @@ export function WorkingCopyPanel() {
   const navFiles = grouped ? filesInOpenGroups(changedFiles, fileBucket, collapsed) : changedFiles;
   visibleKeysRef.current = navFiles.map(fileStatusPath);
   const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
-  const allChecked = commitInclusionState(selectableFiles);
+  const allChecked = choicesState(selectableFiles);
   const allIncluded = allChecked === true;
-  const stagedSignature = buildStagedReviewSignature(files);
+  const stagedSignature = JSON.stringify([
+    buildStagedReviewSignature(files),
+    choices,
+    statusVersion,
+  ]);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
   const showAi = aiReady || aiBusy || reviewBusy;
@@ -560,7 +597,7 @@ export function WorkingCopyPanel() {
     if (!reviewCurrent || !review) return;
     let cancelled = false;
     void ipc
-      .stagedPatch(path)
+      .commitSelectionPatch(path, selectionFiles)
       .then((patch) => {
         if (cancelled || useRepo.getState().repo?.path !== path) return;
         if (hashText(patch) !== review.patchHash) useAiWork.getState().setReview(path, null);
@@ -631,7 +668,7 @@ export function WorkingCopyPanel() {
     }
   };
 
-  const inclusionState = (file: FileStatus) => commitInclusionState([file]);
+  const inclusionState = (file: FileStatus) => choicesState([file]);
   const isFullyIncluded = (file: FileStatus) => inclusionState(file) === true;
   const menuTargets =
     fileMenu == null ? [] : fileMenu.kind === 'folder' ? fileMenu.files : fileMenu.targets;
@@ -651,17 +688,17 @@ export function WorkingCopyPanel() {
     : menuFolder
       ? gitignoreFolderMenu(menuPath)
       : gitignoreFileMenu(menuPath);
-  const menuIncluded = commitInclusionState(menuTargets) === true;
+  const menuIncluded = choicesState(menuTargets) === true;
   const submodulePath =
     fileMenu?.kind === 'file' && fileMenu.file.isSubmodule ? fileMenu.file.path : null;
 
-  const includeTargets = (targets: FileStatus[], include: boolean, errorLabel: string) => {
-    void run(async () => {
-      for (const file of targets) {
-        if (include) await ipc.stageFile(path, file.path);
-        else await ipc.unstageFile(path, file.path);
-      }
-    }, errorLabel);
+  const includeTargets = (targets: FileStatus[], include: boolean, _errorLabel: string) => {
+    if (committing) return;
+    useCommitSelection.getState().setFiles(
+      path,
+      targets.map((file) => file.path),
+      include,
+    );
   };
 
   const toggleStage = (file: FileStatus) => {
@@ -723,7 +760,7 @@ export function WorkingCopyPanel() {
     const stillRunning = () => aiRunRef.current === run;
     setAiBusy(true);
     try {
-      const patch = await ipc.stagedPatch(path);
+      const patch = await ipc.commitSelectionPatch(path, selectionFiles);
       if (!stillRunning()) return;
       const generated = await aiCapabilities.generateCommitMessage(getAiProvider(), patch, {
         style: useSettings.getState().aiStyle.commit,
@@ -753,7 +790,7 @@ export function WorkingCopyPanel() {
     const run = useAiWork.getState().startReview(target);
     const stillRunning = () => useAiWork.getState().isReviewRun(target, run);
     try {
-      const patch = await ipc.stagedPatch(target);
+      const patch = await ipc.commitSelectionPatch(target, selectionFiles);
       if (!stillRunning()) return;
       if (!patch.trim()) {
         toast.info('The selected changes have no reviewable text diff');
@@ -780,7 +817,13 @@ export function WorkingCopyPanel() {
       }
       const state = useRepo.getState();
       if (state.repo?.path !== target) return;
-      if (buildStagedReviewSignature(state.status?.files ?? []) !== signature) {
+      if (
+        JSON.stringify([
+          buildStagedReviewSignature(state.status?.files ?? []),
+          useCommitSelection.getState().repos[target] ?? EMPTY_COMMIT_CHOICES,
+          state.statusVersion,
+        ]) !== signature
+      ) {
         toast.info('The selected changes changed during the review — run it again');
         return;
       }
@@ -830,17 +873,27 @@ export function WorkingCopyPanel() {
     if (amend && !amendReady) return;
     if (!amend && !allowEmpty && stagedFiles.length === 0 && repo?.state !== 'merge') return;
     if (committingRef.current) return;
+    if (!useCommitSelection.getState().begin(path)) return;
     committingRef.current = true;
     setCommitting(true);
     try {
       await ensureRepoProfile(path);
       if (amend) {
-        await ipc.amend(path, message.trim() ? message.trim() : null);
+        await ipc.commitSelected(
+          path,
+          message.trim() ? message.trim() : null,
+          true,
+          selectionFiles,
+        );
         toast.success('Commit amended');
       } else {
-        await ipc.commit(path, message.trim());
+        await ipc.commitSelected(path, message.trim(), false, selectionFiles, allowEmpty);
         toast.success(allowEmpty ? 'Created empty commit' : 'Committed');
       }
+      useCommitSelection.getState().finish(
+        path,
+        selectionFiles.map((file) => file.file),
+      );
       setMessage('');
       setAmend(false);
       setAllowEmpty(false);
@@ -850,6 +903,7 @@ export function WorkingCopyPanel() {
     } catch (error) {
       toast.error(`Commit failed: ${(error as { message?: string }).message ?? error}`);
     } finally {
+      useCommitSelection.getState().finish(path);
       committingRef.current = false;
       setCommitting(false);
     }
@@ -1003,7 +1057,7 @@ export function WorkingCopyPanel() {
     );
     const targets = paths.length > 1 ? filesForPaths(paths) : [entry];
     if (targets.length === 0) return;
-    const included = commitInclusionState(targets) === true;
+    const included = choicesState(targets) === true;
     if (targets.length > 1) {
       includeTargets(targets, !included, included ? 'Exclude failed' : 'Include failed');
     } else {
@@ -1025,7 +1079,7 @@ export function WorkingCopyPanel() {
       selectable.push(file);
     }
     if (selectable.length === 0) return;
-    const included = commitInclusionState(selectable) === true;
+    const included = choicesState(selectable) === true;
     includeTargets(
       selectable,
       !included,
@@ -1037,7 +1091,7 @@ export function WorkingCopyPanel() {
   const toggleFolder = (folderPath: string) => {
     const selectable = filesInFolder(folderPath);
     if (selectable.length === 0) return;
-    const included = commitInclusionState(selectable) === true;
+    const included = choicesState(selectable) === true;
     includeTargets(
       selectable,
       !included,
@@ -1047,7 +1101,7 @@ export function WorkingCopyPanel() {
 
   const renderFolderLeading = (folder: FileTreeFolder<FileStatus>) => {
     const selectable = filesInFolder(folder.path);
-    const checked = commitInclusionState(selectable);
+    const checked = choicesState(selectable);
     const included = checked === true;
     return (
       <Checkbox
@@ -1182,14 +1236,15 @@ export function WorkingCopyPanel() {
         >
           <Checkbox
             checked={allChecked}
-            disabled={selectableFiles.length === 0}
+            disabled={committing || selectableFiles.length === 0}
             aria-label={
               allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
             }
             onCheckedChange={() =>
-              void run(
-                () => (allIncluded ? ipc.unstageAll(path) : ipc.stageAll(path)),
-                allIncluded ? 'Exclude all failed' : 'Include all failed',
+              useCommitSelection.getState().setFiles(
+                path,
+                selectableFiles.map((file) => file.path),
+                !allIncluded,
               )
             }
           />

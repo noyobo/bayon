@@ -1,4 +1,4 @@
-import { HEADER_H, LINE_H } from './diffRow';
+import { diffRowHeight } from './diffRow';
 import { pairConnectorKind } from './splitConnectors';
 
 /** Pixel span (virtual) or row indexes when `heightOf` is unit. */
@@ -10,12 +10,8 @@ type ChangeBarRow = {
   line?: { kind: string };
   left?: { kind: string } | null;
   right?: { kind: string } | null;
+  buttons?: readonly unknown[];
 };
-
-function rowHeight(row: ChangeBarRow): number {
-  if (row.kind === 'expand' || row.kind === 'header') return HEADER_H;
-  return LINE_H;
-}
 
 /**
  * Where the change bar covers. `inline` is consecutive changed lines.
@@ -24,7 +20,7 @@ function rowHeight(row: ChangeBarRow): number {
 export function changeBarBlocks(
   rows: readonly ChangeBarRow[],
   view: 'inline' | 'split',
-  heightOf: (row: ChangeBarRow) => number = rowHeight,
+  heightOf: (row: ChangeBarRow) => number = diffRowHeight,
 ): ChangeBarBlock[] {
   return view === 'inline' ? inlineBlocks(rows, heightOf) : splitBlocks(rows, heightOf);
 }

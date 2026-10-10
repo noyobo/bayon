@@ -1,6 +1,6 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import type { DiffViewMode } from '@/features/ui/store';
-import { HEADER_H, LINE_H } from './diffRow';
+import { diffRowHeight } from './diffRow';
 import { pairHunkLines } from './diffShared';
 import {
   type ExpandButton,
@@ -55,13 +55,11 @@ export type InlineFlatRow = HeaderRow | LineRow | ExpandRow | EofRow;
 export type SplitFlatRow = HeaderRow | PairRow | ExpandRow | EofRow;
 
 export function expandRowHeight(_buttons: ExpandButton[]): number {
-  return HEADER_H * Math.max(1, _buttons.length);
+  return diffRowHeight({ kind: 'expand', buttons: _buttons });
 }
 
 export function flatRowHeight(row: FlatRow): number {
-  if (row.kind === 'expand') return expandRowHeight(row.buttons);
-  if (row.kind === 'header') return expandRowHeight(row.buttons ?? []);
-  return LINE_H;
+  return diffRowHeight(row);
 }
 
 export function flatRowsHeight(rows: readonly FlatRow[]): number {

@@ -1,4 +1,10 @@
-import { type CommitFileInfo, canBlameWorkingCopy, commitInclusionState } from '@bayon/core';
+import {
+  type CommitFileInfo,
+  canBlameWorkingCopy,
+  commitLineKey,
+  commitSelectionState,
+  fileCommitSelection,
+} from '@bayon/core';
 import {
   Checkbox,
   ContextMenu,
@@ -13,6 +19,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
+import { EMPTY_COMMIT_CHOICES, useCommitSelection } from '@/features/commit/selectionStore';
 import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
 import { openWithDefaultAction } from '@/features/file-actions/operations';
 import { FileViewHeader } from '@/features/file-view/FileViewHeader';
@@ -33,6 +40,7 @@ import { useDiffSelectAll } from './diffCopy';
 import { useDiffDocument } from './diffDocument';
 import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
 import { hasDiffReadingPosition } from './diffReadingPosition';
+import { diffGutterDigits } from './diffRow';
 import { useDiffFind } from './diffSearch';
 import { diffSelectionText } from './diffSelection';
 import {
@@ -71,7 +79,6 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const diffView = useUi((s) => s.diffView);
   const publishedOrder = useFileStepOrder();
-  const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const scrollRef = useRef<HTMLDivElement>(null!);
   const [changeIndex, setChangeIndex] = useState(-1);
@@ -97,9 +104,15 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const viewContext = diffViewContext(path, 'diff', target);
   const readingKey = viewContext.readingKey;
   const isWorkingCopy = viewContext.purpose === 'working';
+  const ignoreWhitespace = useUi((s) =>
+    isWorkingCopy ? s.ignoreWhitespaceWorking : s.ignoreWhitespace,
+  );
   const isRange = !!(target.fromOid && target.toOid);
   const statusFile = status?.files.find((f) => f.path === target.path);
-  const fileIncluded = statusFile ? commitInclusionState([statusFile]) : false;
+  const selectionBusy = useCommitSelection((s) => s.busyRepo === path);
+  const choices = useCommitSelection((s) => s.repos[path] ?? EMPTY_COMMIT_CHOICES);
+  const fileChoice = fileCommitSelection(choices, target.path);
+  const fileIncluded = commitSelectionState(fileChoice);
   const canBlame = !isWorkingCopy || !statusFile || canBlameWorkingCopy(statusFile);
   const statusEntry = isWorkingCopy ? statusFile : undefined;
   const statusSignature = isWorkingCopy
@@ -111,6 +124,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     wholeFile: fullFileDiff,
     ignoreWhitespace,
     refreshKey: statusSignature,
+    workingSelection: isWorkingCopy,
   });
   const {
     shown,
@@ -121,9 +135,13 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     lines,
     sides,
     loading,
+    actionsReady,
     error: loadError,
     reload,
   } = doc;
+  useEffect(() => {
+    if (!actionsReady || ignoreWhitespace) setLineMenu(null);
+  }, [actionsReady, ignoreWhitespace]);
   const paintSession = isWorkingCopy
     ? assembleWorkingCopyPaint({
         shown,
@@ -136,7 +154,6 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     : assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
   const paint = paintSession?.diff ?? null;
   const paintExpand = paintSession?.expand ?? null;
-  const paintOrigin = paintSession?.origin ?? null;
   const paintChrome: ExpandChrome = paintExpand
     ? { gaps: paintExpand.gaps, eof: paintExpand.eof }
     : null;
@@ -147,7 +164,9 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
       ? buildFlatDiff(paint, diffView, paintChrome)
       : null;
   // Whole-file merge collapses hunks; map changed lines back to the pre-expand list.
-  const stageSource = paintSession?.stageSource ?? (fullFileDiff ? original : null);
+  const stageSource = isWorkingCopy
+    ? original
+    : (paintSession?.stageSource ?? (fullFileDiff ? original : null));
   const hunkOfLine = stageSource ? originalHunkIndexes(stageSource) : null;
   if (flatRows && hunkOfLine) applyOriginalHunkIndex(flatRows, hunkOfLine);
   const textDiff = paint && !paint.isBinary && !paint.isImage && !submoduleFile ? paint : null;
@@ -314,45 +333,59 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     });
   };
 
-  const hunkStage: HunkStage | undefined = (() => {
-    if (!isWorkingCopy || ignoreWhitespace) return undefined;
-    if (paintOrigin) {
-      return {
-        isStaged: (hunkIndex) => paintOrigin[hunkIndex]?.staged ?? false,
-        onToggle: (hunkIndex) => {
-          const origin = paintOrigin[hunkIndex];
-          if (!origin) return;
-          void runStage(
-            () =>
-              origin.staged
-                ? ipc.unstageHunk(path, target.path, origin.index)
-                : ipc.stageHunk(path, target.path, origin.index),
-            'Hunk operation',
-          );
-        },
-      };
+  useEffect(() => {
+    if (isWorkingCopy && actionsReady && !ignoreWhitespace && original) {
+      useCommitSelection.getState().reconcile(path, original);
     }
-    if (!shown) return undefined;
-    const staged = !!statusFile?.staged && !statusFile.unstaged;
-    return {
-      isStaged: () => staged,
-      onToggle: (hunkIndex) =>
-        void runStage(
-          () =>
-            staged
-              ? ipc.unstageHunk(path, target.path, hunkIndex)
-              : ipc.stageHunk(path, target.path, hunkIndex),
-          'Hunk operation',
-        ),
-    };
-  })();
+  }, [isWorkingCopy, actionsReady, ignoreWhitespace, original, path]);
 
-  const lineIsStaged = (info: LineMenuInfo) => {
-    if (!paint) return !!statusFile?.staged && !statusFile.unstaged;
-    const hunkIndex = paint.hunks.findIndex((hunk) => hunk.lines.includes(info.line));
-    if (paintOrigin && hunkIndex >= 0) return paintOrigin[hunkIndex]?.staged ?? false;
-    return !!statusFile?.staged && !statusFile.unstaged;
+  const showWhitespaceForSelection = async () => {
+    const show = await confirmDialog({
+      title: 'Show whitespace changes?',
+      description: 'Selecting lines and hunks is disabled while whitespace changes are hidden.',
+      confirmLabel: 'Show whitespace',
+    });
+    if (show) useUi.getState().setIgnoreWhitespaceWorking(false);
   };
+  const lineSelected = (key: string) =>
+    fileChoice.kind === 'all' ||
+    (fileChoice.kind === 'partial' && fileChoice.selectedLines.includes(key));
+  const hunkKeys = (index: number) =>
+    original?.hunks[index]?.lines.filter((line) => line.kind !== 'context').map(commitLineKey) ??
+    [];
+  const hunkStage: HunkStage | undefined =
+    !isWorkingCopy ||
+    selectionBusy ||
+    !actionsReady ||
+    !original ||
+    original.isBinary ||
+    original.isImage ||
+    original.status === 'renamed' ||
+    statusFile?.origPath ||
+    statusFile?.isSubmodule
+      ? undefined
+      : {
+          isStaged: (index) => hunkKeys(index).length > 0 && hunkKeys(index).every(lineSelected),
+          isPartial: (index) =>
+            hunkKeys(index).some(lineSelected) && !hunkKeys(index).every(lineSelected),
+          isLineSelected: (line) => lineSelected(commitLineKey(line)),
+          onLineToggle: (line) => {
+            if (ignoreWhitespace) {
+              void showWhitespaceForSelection();
+              return;
+            }
+            useCommitSelection.getState().toggleLines(path, original, [commitLineKey(line)]);
+          },
+          onToggle: (index) => {
+            if (ignoreWhitespace) {
+              void showWhitespaceForSelection();
+              return;
+            }
+            useCommitSelection.getState().toggleLines(path, original, hunkKeys(index));
+          },
+        };
+
+  const lineIsStaged = (info: LineMenuInfo) => lineSelected(commitLineKey(info.line));
 
   const hasFileStep = siblings.length > 1 && fileIndex >= 0;
   const hasChangeNav = blocks.length > 0;
@@ -429,6 +462,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             {isWorkingCopy && (
               <Checkbox
                 checked={fileIncluded}
+                disabled={selectionBusy}
                 aria-label={
                   fileIncluded === true
                     ? `Exclude ${target.path} from commit`
@@ -436,13 +470,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
                 }
                 onCheckedChange={() => {
                   const included = fileIncluded === true;
-                  void runStage(
-                    () =>
-                      included
-                        ? ipc.unstageFile(path, target.path)
-                        : ipc.stageFile(path, target.path),
-                    included ? 'Unstage' : 'Stage',
-                  );
+                  useCommitSelection.getState().setFiles(path, [target.path], !included);
                 }}
               />
             )}
@@ -471,12 +499,13 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             <DiffViewer
               context={viewContext}
               diff={paint}
+              gutterDigitsHint={diffGutterDigits(original, lineCount ?? 0)}
               embedSides={
-                isWorkingCopy
+                isWorkingCopy && sides
                   ? workingCopyEmbedSides(
-                      paintOrigin,
-                      sides?.unstaged.lines ?? null,
-                      sides?.staged.lines ?? null,
+                      paintSession?.origin ?? null,
+                      sides.unstaged.lines,
+                      sides.staged.lines,
                     )
                   : commitEmbedSides(lines)
               }
@@ -507,9 +536,9 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
               title={whitespaceOnly ? 'Only whitespace changes found' : 'No diff to show'}
               description={
                 whitespaceOnly
-                  ? isWorkingCopy && statusFile?.staged
-                    ? 'These whitespace changes are staged and will be committed. Turn off Ignore whitespace to unstage them.'
-                    : 'Line and hunk stage are off while whitespace is hidden.'
+                  ? isWorkingCopy && fileIncluded === true
+                    ? 'Whitespace changes are selected for this commit. Turn off Ignore whitespace to inspect them.'
+                    : 'Line and hunk selection is off while whitespace is hidden.'
                   : 'The change may already be staged or resolved.'
               }
             />
@@ -535,81 +564,69 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
           onClose={() => setLineMenu(null)}
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
-          {isWorkingCopy && !ignoreWhitespace && lineMenu.info.line.kind !== 'context' && (
-            <Fragment>
-              {lineMenu.staged ? (
-                <DropdownMenuItem
-                  onClick={() =>
-                    void runStage(
-                      () =>
-                        ipc.unstageLine(
-                          path,
-                          target.path,
-                          lineMenu.info.line.kind,
-                          (lineMenu.info.line.kind === 'addition'
-                            ? lineMenu.info.line.newLineNo
-                            : lineMenu.info.line.oldLineNo) ?? 0,
-                        ),
-                      'Unstage line',
-                    )
-                  }
-                >
-                  <Minus /> Unstage this line
-                </DropdownMenuItem>
-              ) : (
-                <Fragment>
-                  <DropdownMenuItem
-                    onClick={() =>
-                      void runStage(
-                        () =>
-                          ipc.stageLine(
-                            path,
-                            target.path,
-                            lineMenu.info.line.kind,
-                            (lineMenu.info.line.kind === 'addition'
-                              ? lineMenu.info.line.newLineNo
-                              : lineMenu.info.line.oldLineNo) ?? 0,
-                          ),
-                        'Stage line',
-                      )
-                    }
-                  >
-                    <Plus /> Stage this line
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    destructive
-                    onClick={() => {
-                      const info = lineMenu.info;
-                      void confirmDialog({
-                        title: 'Discard this line?',
-                        description:
-                          'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
-                        confirmLabel: 'Discard line',
-                        destructive: true,
-                      }).then((ok) => {
-                        if (ok)
-                          void runStage(
-                            () =>
-                              ipc.discardLine(
-                                path,
-                                target.path,
-                                info.line.kind,
-                                (info.line.kind === 'addition'
-                                  ? info.line.newLineNo
-                                  : info.line.oldLineNo) ?? 0,
-                              ),
-                            'Discard line',
-                          );
-                      });
-                    }}
-                  >
-                    <Eraser /> Discard this line…
-                  </DropdownMenuItem>
-                </Fragment>
-              )}
-              <DropdownMenuSeparator />
-            </Fragment>
+          {isWorkingCopy && ignoreWhitespace && actionsReady && (
+            <DropdownMenuItem onClick={() => void showWhitespaceForSelection()}>
+              <Space /> Show whitespace to select lines
+            </DropdownMenuItem>
           )}
+          {isWorkingCopy &&
+            !ignoreWhitespace &&
+            actionsReady &&
+            !selectionBusy &&
+            !!hunkStage &&
+            lineMenu.info.line.kind !== 'context' && (
+              <Fragment>
+                <DropdownMenuItem
+                  onClick={() => {
+                    if (original)
+                      useCommitSelection
+                        .getState()
+                        .toggleLines(
+                          path,
+                          original,
+                          [commitLineKey(lineMenu.info.line)],
+                          !lineIsStaged(lineMenu.info),
+                        );
+                  }}
+                >
+                  {lineIsStaged(lineMenu.info) ? <Minus /> : <Plus />}
+                  {lineIsStaged(lineMenu.info)
+                    ? 'Exclude this line from commit'
+                    : 'Include this line in commit'}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  destructive
+                  onClick={() => {
+                    const info = lineMenu.info;
+                    void confirmDialog({
+                      title: 'Discard this line?',
+                      description:
+                        'The change on this line will be reverted in your working tree (modified lines are restored to their original text). This cannot be undone.',
+                      confirmLabel: 'Discard line',
+                      destructive: true,
+                    }).then((ok) => {
+                      if (ok)
+                        void runStage(
+                          () =>
+                            ipc.discardCommitLine(
+                              path,
+                              target.path,
+                              info.line.kind,
+                              (info.line.kind === 'addition'
+                                ? info.line.newLineNo
+                                : info.line.oldLineNo) ?? 0,
+                              commitLineKey(info.line),
+                            ),
+                          'Discard line',
+                        );
+                    });
+                  }}
+                >
+                  <Eraser /> Discard this line…
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </Fragment>
+            )}
           <DiffLineCopyItems
             selection={lineMenu.selection}
             content={lineMenu.info.line.content}

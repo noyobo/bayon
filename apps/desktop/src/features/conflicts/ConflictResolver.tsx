@@ -42,6 +42,7 @@ import { highlightedLineHtml, lineBg } from '@/features/diff/diffShared';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
+import { codeWhitespaceHtml } from '@/shared/codeWhitespace';
 import {
   commentStates,
   isDesktop,
@@ -174,14 +175,16 @@ function CodeText({
   className?: string;
   epoch?: number;
 }) {
+  const showWhitespace = useUi((s) => s.showWhitespace);
   return (
     <pre
       data-hl={epoch}
+      style={{ tabSize: 4 }}
       className={cn(
         'min-w-0 flex-1 select-text whitespace-pre-wrap break-words font-mono text-xs leading-5',
         className,
       )}
-      dangerouslySetInnerHTML={{ __html: html || ' ' }}
+      dangerouslySetInnerHTML={{ __html: codeWhitespaceHtml(html, showWhitespace) || ' ' }}
     />
   );
 }
@@ -1260,7 +1263,7 @@ export function ConflictResolver({
         </div>
       );
     }
-    if (li === null) return <div className={cn('min-w-0', paneCls)} />;
+    if (li === null) return <div className={cn('min-w-0 bg-diff-blank diff-empty', paneCls)} />;
     return (
       <div className={cn('min-w-0', paneCls)}>
         <div

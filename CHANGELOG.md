@@ -8,6 +8,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Desktop-style commit selection.** File, hunk and line checks select changes for the next commit without modifying Git's index. Working diffs compare HEAD with the complete worktree; commit counts and AI previews use the same choices. Changing whitespace filtering clears partial choices and preserves whole-file choices. Filtered selection controls offer to show whitespace. Commit and amend rebuild the index from the selected changes, restoring the previous index if the commit fails. The demo leaves unselected hunks available after a partial commit.
+
+- **Visible whitespace in code views.** Diff, History, Blame and Conflict show subtle space dots and tab arrows while copying the original source. View options remembers Show whitespace independently of Ignore whitespace. Side-by-side diffs hatch missing-line placeholders; actual empty lines keep their normal background. Inline change markers reserve a narrower column.
+
 - **Commit review scope and segmented controls.** Multi-file commits can switch between one-file and all-files reading while keeping the current file. Scope and inline/side-by-side controls share compact segmented icon buttons.
 - **Consistent file-view context and navigation.** Diff, History and Blame identify the file and reading context; Diff and History share the Change stepper with MultiDiff. File history has a resizable, remembered list width. View options describe the reading mode in their tooltip and menu; conflict and sequencer blockers remain visible beside Commit. File paths have stronger directory contrast and dense controls have larger pointer targets.
 
@@ -24,6 +28,28 @@ All notable changes to Bayon are documented here. The format follows
 - **Alt+Up and Alt+Down reach the embedded terminal.** On Linux and Windows those keys never arrived at the shell, so a coding agent's Alt+Up shortcut did nothing. The terminal now sends the Alt sequence itself.
 
 ### Fixed
+
+- **Line-number gutters fit large files.** Inline and split diffs reserve width from the largest old/new coordinate and loaded file length, keeping checks clear of four- and five-digit numbers. Width does not shrink while filtering or scrolling the same file. The demo includes a 9999-to-10000 boundary.
+
+- **Softer change-bar backgrounds.** A subtle neutral tint separates the column from the gutter; lighter accent steps distinguish unselected, partial, selected and hovered blocks, with check contrast following the new plates.
+
+- **Quieter empty-line placeholders.** Diagonal stripes use a softer theme-aware stroke while retaining continuous alignment across split rows.
+
+- **Continuous split-diff empty stripes.** Missing-line placeholders share a fixed stripe tile and align its phase to their virtual content position, joining across consecutive rows and wrapped heights.
+
+- **Accent diff selection steps.** Change bars use lighter, distinct unselected, partial and selected washes. Line and hunk checks share accent ink whose lightness adapts to their backgrounds; hover adds a separate wash step.
+
+- **Diff check contrast across themes.** Theme and accent changes choose check ink from the composited line and hunk backgrounds, retaining theme foreground where readable and using dark or light ink otherwise. Hover checks remain opaque.
+
+- **Diff line selection alignment.** Line and hunk checks share the same centered icon slot, theme-aware ink and hover/focus behavior instead of placing line checks against the row's top edge.
+
+- **Working-copy diffs render with commit selection.** The viewer uses the complete worktree text for highlighting and no longer references a removed staged/unstaged paint variable.
+
+- **Diff selection waits for the current document.** Line and hunk actions wait for the current diff after whitespace toggles or status refreshes; stale line menus close. Changed files invalidate partial choices instead of reusing old line coordinates.
+
+- **Diff change bars stay aligned after expand controls.** Headers and gaps with two expand actions contribute their full height to change bars and split connectors, keeping later change blocks beside their code rows.
+
+- **Inline diff change markers render reliably.** Addition and deletion glyphs use complete CSS utility names so the stylesheet includes their `+` and `−` content.
 
 - **Syntax highlighting reuses parser sessions across Diff, Blame and Conflict.** Reopening unchanged content reuses cached runs; downward expansion parses only added context, and edits or upward expansion reuse later lines only after both diff-side states converge. Existing colors stay visible during expansion, shared native listeners prevent stale requests, and progressive paints are coalesced per frame.
 

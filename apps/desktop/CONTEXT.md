@@ -39,7 +39,7 @@ The commit history drawn as a compact multi-lane graph. **Scope** picks the refs
 _Avoid_: commit list（提交列表）, CommitGraph, calling Graph the Changes tab
 
 **Working copy**:
-The Inspector's uncommitted side: Conflicts, Changes, and the commit box. One path is one row. Staged is that row's checkbox: included, not included, or partial. The diff is one scroll; each hunk's check is staged. After that paint, a check does not move the view (ADR-0027). In Preview layout this is the Changes tab body.
+The Inspector's uncommitted side: Conflicts, Changes, and the commit box. One path is one row. The row's checkbox is a session commit choice: included, excluded, or partial. It does not change Git's index. The diff compares HEAD with the complete worktree; line and hunk checks edit the same choice. Commit/amend rebuild the index from those choices. Changing whitespace filtering clears partial choices and keeps whole-file choices. After that paint, a check does not move the view (ADR-0027). In Preview layout this is the Changes tab body.
 _Avoid_: a Staged section, a second row for the staged side, a staged / unstaged diff switch, status（状态）, WorkingCopyPanel, calling Working copy the History tab
 
 **Working copy selection**:
@@ -59,7 +59,7 @@ A File view: a comparison of the selected file. A large text Diff paints immedia
 _Avoid_: DiffPanel, center view（中间视图）
 
 **Diff document**:
-The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy mixed exposes unstaged and staged sides, and Expand on that paint stays on the side that owns the Hunk. A MultiDiff file brings its own FileDiff. Text for that file waits until the first Expand, or until Whole file is on and that section is open.
+The load + file text + Expand session for one Diff target. Keeps the previous FileDiff on screen until the next arrives; Expand only uses text that matches the painted Diff. Working copy commit selection uses one HEAD-to-worktree diff. Legacy staged/unstaged consumers may still expose both sides; Expand stays on the side that owns the Hunk. Retained paint cannot supply selection coordinates until its request key matches the current request. A MultiDiff file brings its own FileDiff. Text for that file waits until the first Expand, or until Whole file is on and that section is open.
 _Avoid_: a second Expand session beside it, fetching that file's diff again, clearing fileText to remount
 
 **Diff paint**:

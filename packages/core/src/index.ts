@@ -27,6 +27,7 @@ export * from './forge/webUrl';
 export * from './git/blame';
 export * from './git/branchEligibility';
 export * from './git/commitMessage';
+export * from './git/commitSelection';
 export * from './git/fastForward';
 export * from './git/fileFilter';
 export * from './git/fileList';

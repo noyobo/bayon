@@ -156,7 +156,9 @@ interface UiState {
   commitDiffScope: 'file' | 'all';
   imageDiffMode: ImageDiffMode;
   wordDiff: boolean;
+  showWhitespace: boolean;
   ignoreWhitespace: boolean;
+  ignoreWhitespaceWorking: boolean;
   fullFileDiff: boolean;
   wrapLines: boolean;
   selectedFile: { path: string; staged: boolean } | null;
@@ -215,7 +217,9 @@ interface UiState {
   setCommitDiffScope: (scope: 'file' | 'all') => void;
   setImageDiffMode: (mode: ImageDiffMode) => void;
   setWordDiff: (on: boolean) => void;
+  setShowWhitespace: (on: boolean) => void;
   setIgnoreWhitespace: (on: boolean) => void;
+  setIgnoreWhitespaceWorking: (on: boolean) => void;
   setFullFileDiff: (on: boolean) => void;
   setWrapLines: (on: boolean) => void;
   selectFile: (file: { path: string; staged: boolean } | null) => void;
@@ -287,7 +291,9 @@ export const useUi = create<UiState>()(
       commitDiffScope: 'file',
       imageDiffMode: 'two-up',
       wordDiff: true,
+      showWhitespace: true,
       ignoreWhitespace: false,
+      ignoreWhitespaceWorking: false,
       fullFileDiff: false,
       wrapLines: false,
       selectedFile: null,
@@ -342,7 +348,9 @@ export const useUi = create<UiState>()(
       setCommitDiffScope: (commitDiffScope) => set({ commitDiffScope }),
       setImageDiffMode: (imageDiffMode) => set({ imageDiffMode }),
       setWordDiff: (wordDiff) => set({ wordDiff }),
+      setShowWhitespace: (showWhitespace) => set({ showWhitespace }),
       setIgnoreWhitespace: (ignoreWhitespace) => set({ ignoreWhitespace }),
+      setIgnoreWhitespaceWorking: (ignoreWhitespaceWorking) => set({ ignoreWhitespaceWorking }),
       setFullFileDiff: (fullFileDiff) => set({ fullFileDiff }),
       setWrapLines: (wrapLines) => set({ wrapLines }),
       selectFile: (selectedFile) => set({ selectedFile }),
@@ -458,7 +466,9 @@ export const useUi = create<UiState>()(
         commitDiffScope: state.commitDiffScope,
         imageDiffMode: state.imageDiffMode,
         wordDiff: state.wordDiff,
+        showWhitespace: state.showWhitespace,
         ignoreWhitespace: state.ignoreWhitespace,
+        ignoreWhitespaceWorking: state.ignoreWhitespaceWorking,
         wrapLines: state.wrapLines,
         fullFileDiff: state.fullFileDiff,
         repoTabs: state.repoTabs,

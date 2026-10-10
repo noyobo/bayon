@@ -57,6 +57,8 @@ export interface DiffDocumentSide {
 
 export interface DiffDocument {
   loading: boolean;
+  /** Retained paint cannot supply mutation coordinates until the current request settles. */
+  actionsReady: boolean;
   error: string | null;
   reload: () => void;
   shown: FileDiff | null;
@@ -89,6 +91,7 @@ function documentKey(
   target: FileViewTarget,
   reloadToken: number,
   ignoreWhitespace: boolean,
+  refreshKey: string,
 ): string {
   return [
     repoPath,
@@ -100,6 +103,7 @@ function documentKey(
     target.staged ?? false,
     ignoreWhitespace,
     reloadToken,
+    refreshKey,
   ].join('|');
 }
 
@@ -118,6 +122,7 @@ export function useDiffDocument({
   enabled = true,
   text = 'eager',
   source = null,
+  workingSelection = false,
 }: {
   repoPath: string;
   target: FileViewTarget | null;
@@ -130,6 +135,8 @@ export function useDiffDocument({
   text?: 'eager' | 'lazy';
   /** Already-painted FileDiff for lazy text. The document does not fetch it again. */
   source?: FileDiff | null;
+  /** Desktop-style working diff compares HEAD with the complete worktree. */
+  workingSelection?: boolean;
 }): DiffDocument {
   const lazy = text === 'lazy';
   const [reloadToken, setReloadToken] = useState(0);
@@ -153,7 +160,13 @@ export function useDiffDocument({
 
   const key =
     enabled && repoPath && target
-      ? documentKey(repoPath, target, reloadToken, ignoreWhitespace)
+      ? documentKey(
+          repoPath,
+          target,
+          reloadToken,
+          ignoreWhitespace,
+          `${refreshKey}|${workingSelection}`,
+        )
       : null;
   const filePath = target?.path ?? '';
   const oid = target?.oid;
@@ -180,7 +193,15 @@ export function useDiffDocument({
 
     const run = async () => {
       try {
-        if (isWorkingCopy) {
+        if (isWorkingCopy && workingSelection) {
+          const [next, text] = await Promise.all([
+            ipc.commitSelectionDiff(repoPath, t.path, ignoreWhitespace).then(nonemptyDiff),
+            ipc.commitSelectionText(repoPath, t.path).catch(() => null),
+          ]);
+          if (cancelled || seq !== requestSeq.current) return;
+          setPainted({ key, workingCopy: false, unstaged: null, staged: null, commit: next });
+          setTexts({ key, unstaged: null, staged: null, commit: text });
+        } else if (isWorkingCopy) {
           const nextTexts = Promise.all([
             ipc.diffFileText(repoPath, t.path, null, false),
             ipc.diffFileText(repoPath, t.path, null, true),
@@ -439,6 +460,7 @@ export function useDiffDocument({
 
   return {
     loading,
+    actionsReady: !!key && resolved?.key === key && !loading && !error,
     error,
     reload: () => setReloadToken((n) => n + 1),
     shown: primaryExp.shown,

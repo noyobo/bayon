@@ -2,6 +2,7 @@ import {
   ACCENTS,
   accentPrimary,
   customAccentTokens,
+  diffSelectionInk,
   effectiveThemePalette,
   normalizeAccent,
   PRIMARY_FOREGROUND_STEPS,
@@ -75,11 +76,23 @@ function activePrimary(root: HTMLElement): string | null {
 
 function paintPrimaryForeground(root: HTMLElement): void {
   const primary = activePrimary(root);
-  const surface = effectiveThemePalette(activeThemeId(root)).surface ?? null;
+  const palette = effectiveThemePalette(activeThemeId(root));
+  const surface = palette.surface ?? null;
   const scale = primary && surface ? primaryForegroundScale(primary, surface) : null;
   for (const step of PRIMARY_FOREGROUND_STEPS) {
     const name = `--primary-foreground-${step}`;
     if (scale) root.style.setProperty(name, scale[step]);
+    else root.style.removeProperty(name);
+  }
+  const diffInk = primary
+    ? diffSelectionInk(primary, palette['surface-raised'], palette.foreground)
+    : null;
+  for (const name of [
+    '--diff-change-bar-check',
+    '--diff-change-bar-check-on',
+    '--diff-line-check',
+  ] as const) {
+    if (diffInk) root.style.setProperty(name, diffInk[name]);
     else root.style.removeProperty(name);
   }
 }

@@ -6,6 +6,7 @@ import type {
   CliRunResult,
   CommitFileInfo,
   CommitInfo,
+  CommitSelectionFile,
   ConflictFile,
   FileBlame,
   FileDiff,
@@ -473,6 +474,51 @@ export const ipc = {
       return 'demo-commit-oid';
     }
     return invoke('commit_create', { path, message });
+  },
+  async commitSelectionDiff(
+    path: string,
+    file: string,
+    ignoreWhitespace = false,
+  ): Promise<FileDiff> {
+    if (!isTauri()) {
+      const diff = demo.demoCommitSelectionDiff(path, file);
+      return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
+    }
+    return invoke('commit_selection_diff', { path, file, ignoreWhitespace });
+  },
+  async commitSelectionText(path: string, file: string): Promise<string | null> {
+    if (!isTauri()) return demo.demoFileText(file, false, demo.demoWorld(path), true);
+    return invoke('diff_file_text', { path, file, rev: null, staged: false });
+  },
+  async discardCommitLine(
+    path: string,
+    file: string,
+    kind: string,
+    lineNo: number,
+    expectedKey: string,
+  ): Promise<void> {
+    if (!isTauri()) {
+      demo.demoDiscardCommitLine(path, file, kind, lineNo, expectedKey);
+      return;
+    }
+    return invoke('commit_selection_discard_line', { path, file, kind, lineNo, expectedKey });
+  },
+  async commitSelectionPatch(path: string, files: CommitSelectionFile[]): Promise<string> {
+    if (!isTauri()) return demo.demoCommitSelectionPatch(path, files);
+    return invoke('commit_selection_patch', { path, files });
+  },
+  async commitSelected(
+    path: string,
+    message: string | null,
+    amend: boolean,
+    files: CommitSelectionFile[],
+    allowEmpty = false,
+  ): Promise<string> {
+    if (!isTauri()) {
+      await delay(200);
+      return demo.demoCommitSelected(path, files);
+    }
+    return invoke('commit_selected', { path, message, amend, files, allowEmpty });
   },
   async amend(path: string, message: string | null): Promise<string> {
     if (!isTauri()) return 'demo-amend-oid';

@@ -1,4 +1,10 @@
-import { amendHasWork, commitButtonHint, joinCommitMessage, splitCommitMessage } from '@bayon/core';
+import {
+  amendHasWork,
+  commitButtonHint,
+  commitSelectionFiles,
+  joinCommitMessage,
+  splitCommitMessage,
+} from '@bayon/core';
 import {
   Button,
   Checkbox,
@@ -29,6 +35,7 @@ import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useUi } from '@/features/ui/store';
 import { HeadCommitStrip } from './HeadCommitStrip';
+import { EMPTY_COMMIT_CHOICES, useCommitSelection } from './selectionStore';
 import { useCommitDraft } from './store';
 
 export function CommitBoxDialog() {
@@ -72,7 +79,9 @@ export function CommitBoxDialog() {
   const [committing, setCommitting] = useState(false);
   const committingRef = useRef(false);
 
-  const stagedCount = status?.files.filter((f) => f.staged).length ?? 0;
+  const choices = useCommitSelection((s) => s.repos[path] ?? EMPTY_COMMIT_CHOICES);
+  const selectionFiles = commitSelectionFiles(choices, status?.files ?? []);
+  const stagedCount = selectionFiles.length;
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedCount);
   const isMerge = repo?.state === 'merge';
@@ -127,17 +136,27 @@ export function CommitBoxDialog() {
     if (amend && !amendReady) return;
     if (!amend && !allowEmpty && stagedCount === 0 && !isMerge) return;
     if (committingRef.current) return;
+    if (!useCommitSelection.getState().begin(path)) return;
     committingRef.current = true;
     setCommitting(true);
     try {
       await ensureRepoProfile(path);
       if (amend) {
-        await ipc.amend(path, message.trim() ? message.trim() : null);
+        await ipc.commitSelected(
+          path,
+          message.trim() ? message.trim() : null,
+          true,
+          selectionFiles,
+        );
         toast.success('Commit amended');
       } else {
-        await ipc.commit(path, message.trim());
+        await ipc.commitSelected(path, message.trim(), false, selectionFiles, allowEmpty);
         toast.success(allowEmpty ? 'Created empty commit' : 'Committed');
       }
+      useCommitSelection.getState().finish(
+        path,
+        selectionFiles.map((file) => file.file),
+      );
       setMessage('');
       setAmend(false);
       setAllowEmpty(false);
@@ -147,6 +166,7 @@ export function CommitBoxDialog() {
     } catch (error) {
       toast.error(`Commit failed: ${(error as { message?: string }).message ?? error}`);
     } finally {
+      useCommitSelection.getState().finish(path);
       committingRef.current = false;
       setCommitting(false);
     }

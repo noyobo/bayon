@@ -1,4 +1,6 @@
+import type { FileDiff } from '@bayon/core';
 import { cn } from '@bayon/design-system';
+import { Check, Minus } from 'lucide-react';
 
 /**
  * One hunk row. Matches Tailwind `leading-5` (1.25rem at the 16px root).
@@ -9,6 +11,14 @@ export const LINE_H = 20;
 
 /** Hunk chrome (@@ header, expand / unmodified). Taller than a code line for actions. */
 export const HEADER_H = 20;
+
+/** Chrome stacks one row per expand action; every painter uses the same geometry. */
+export function diffRowHeight(row: { kind: string; buttons?: readonly unknown[] }): number {
+  if (row.kind === 'expand' || row.kind === 'header') {
+    return HEADER_H * Math.max(1, row.buttons?.length ?? 0);
+  }
+  return LINE_H;
+}
 
 export function rowStyle(height: number = LINE_H): React.CSSProperties {
   return { height, overflow: 'hidden' };
@@ -75,13 +85,79 @@ export function contentReachesBottom(scroll: HTMLElement): boolean {
 }
 
 export const gutterClass = [
-  'block w-10 shrink-0 select-none overflow-hidden pr-1.5',
+  'block w-[var(--diff-gutter-width)] shrink-0 select-none overflow-hidden pr-[var(--diff-gutter-padding)]',
   'text-right font-mono text-[10px] leading-5 text-diff-gutter-text',
 ].join(' ');
+
+export function diffGutterDigits(diff: FileDiff | null, lineCount = 0): number {
+  let maximum = lineCount;
+  for (const hunk of diff?.hunks ?? []) {
+    maximum = Math.max(
+      maximum,
+      hunk.oldStart + Math.max(0, hunk.oldLines - 1),
+      hunk.newStart + Math.max(0, hunk.newLines - 1),
+    );
+    for (const line of hunk.lines) {
+      maximum = Math.max(maximum, line.oldLineNo ?? 0, line.newLineNo ?? 0);
+    }
+  }
+  return Math.max(2, Math.floor(Math.log10(Math.max(1, maximum))) + 1);
+}
 
 export const hunkHeaderTextClass =
   'min-w-0 flex-1 truncate font-mono text-[10px] leading-5 text-diff-chrome-text';
 
-export function DiffGutter({ text, className }: { text: string; className?: string }) {
+export function DiffSelectionMark({
+  checked,
+  partial = false,
+  className,
+}: {
+  checked: boolean;
+  partial?: boolean;
+  className: string;
+}) {
+  const Icon = partial ? Minus : Check;
+  return (
+    <span className="pointer-events-none absolute left-0 top-0 flex size-[var(--diff-selection-slot)] items-center justify-center">
+      <Icon
+        aria-hidden
+        className={cn(
+          'size-3',
+          className,
+          !checked &&
+            !partial &&
+            'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+        )}
+      />
+    </span>
+  );
+}
+
+export function DiffGutter({
+  text,
+  className,
+  selection,
+}: {
+  text: string;
+  className?: string;
+  selection?: { checked: boolean; label: string; onToggle: () => void };
+}) {
+  if (selection)
+    return (
+      <button
+        type="button"
+        aria-label={selection.label}
+        aria-pressed={selection.checked}
+        className={cn(
+          gutterClass,
+          'group relative cursor-pointer hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+          className,
+        )}
+        onClick={selection.onToggle}
+      >
+        <DiffSelectionMark checked={selection.checked} className="text-diff-line-check" />
+        {text}
+      </button>
+    );
   return <span className={cn(gutterClass, className)}>{text}</span>;
 }

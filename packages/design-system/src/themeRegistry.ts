@@ -531,6 +531,56 @@ function relativeLuminance(rgb: [number, number, number]): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** One accent ink for all diff checks, adjusted against their composited plates. */
+export function diffSelectionInk(primary: string, raised: string, foreground: string) {
+  const accent = tripletToRgb(primary);
+  const surface = tripletToRgb(raised);
+  const neutral = tripletToRgb(foreground);
+  if (!accent || !surface || !neutral) return null;
+  const blend = (base: [number, number, number], alpha: number) =>
+    accent.map((channel, i) => channel * alpha + base[i] * (1 - alpha)) as [number, number, number];
+  const choose = (backgrounds: [number, number, number][]) => {
+    const contrast = (ink: string) => {
+      const luminance = relativeLuminance(tripletToRgb(ink)!);
+      return Math.min(
+        ...backgrounds.map((background) => {
+          const bg = relativeLuminance(background);
+          return (Math.max(luminance, bg) + 0.05) / (Math.min(luminance, bg) + 0.05);
+        }),
+      );
+    };
+    if (contrast(primary) >= 4.5) return primary;
+    const [hue, saturation, rawLightness] = primary.split(' ');
+    const lightness = Number.parseFloat(rawLightness);
+    const steps = Array.from({ length: 101 }, (_, step) => step).sort(
+      (a, b) => Math.abs(a - lightness) - Math.abs(b - lightness),
+    );
+    let best = primary;
+    for (const step of steps) {
+      const candidate = `${hue} ${saturation} ${step}%`;
+      if (contrast(candidate) >= 4.5) return candidate;
+      if (contrast(candidate) > contrast(best)) best = candidate;
+    }
+    return best;
+  };
+  const barBase = surface.map((channel, i) => channel * 0.96 + neutral[i] * 0.04) as [
+    number,
+    number,
+    number,
+  ];
+  const ink = choose([
+    blend(barBase, 0.08),
+    blend(barBase, 0.2),
+    blend(surface, 0.15),
+    blend(surface, 0.1),
+  ]);
+  return {
+    '--diff-change-bar-check': ink,
+    '--diff-change-bar-check-on': ink,
+    '--diff-line-check': ink,
+  };
+}
+
 /**
  * Ink for `hsl(primary / step%)` painted on `surface`.
  * Each step is mixed in sRGB, then chosen by relative luminance.

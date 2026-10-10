@@ -29,6 +29,7 @@ import { useViewScrollPosition } from '@/features/file-view/useViewScrollPositio
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { type FileViewTarget, useUi } from '@/features/ui/store';
+import { codeWhitespaceHtml } from '@/shared/codeWhitespace';
 import {
   displayLineContent,
   embeddedLanguages,
@@ -52,14 +53,16 @@ function blameLineHtml(
   viewW: number,
   runs: ReturnType<typeof runsFor>,
   epoch: number,
+  showWhitespace: boolean,
 ): string {
   void epoch;
   const win = lineWindow(full, panX, viewW);
   const body = isDesktop()
     ? htmlFromRuns(full, runs, win.start, win.end)
     : highlightLine(win.text, language || null);
-  if (!win.hint) return body;
-  return body + moreCharactersHtml(full.length - displayLineContent(full).length);
+  const decorated = codeWhitespaceHtml(body, showWhitespace);
+  if (!win.hint) return decorated;
+  return decorated + moreCharactersHtml(full.length - displayLineContent(full).length);
 }
 
 export function BlamePanel({ target }: { target: FileViewTarget | null }) {
@@ -68,6 +71,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     target ? (s.status?.files.find((f) => f.path === target.path) ?? undefined) : undefined,
   );
   const closeBlame = useUi((s) => s.closeBlame);
+  const showWhitespace = useUi((s) => s.showWhitespace);
   const [blame, setBlame] = useState<FileBlame | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panX, setPanX] = useState(0);
@@ -364,6 +368,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
             <div
               ref={codeScrollRef}
               className="h-full overflow-auto font-mono text-xs"
+              style={{ tabSize: 4 }}
               onScroll={() => syncScroll(codeScrollRef.current, metaScrollRef.current)}
             >
               <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
@@ -405,6 +410,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
                               ? runsFor(desktopLines[item.index].key)
                               : undefined,
                             colorEpoch,
+                            showWhitespace,
                           ),
                         }}
                       />

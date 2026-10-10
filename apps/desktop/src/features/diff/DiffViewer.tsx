@@ -12,6 +12,7 @@ import {
 } from '@/shared/highlight';
 import type { HunkStage } from './diffChrome';
 import type { DiffExpand } from './diffPaint';
+import { diffGutterDigits } from './diffRow';
 import {
   diffHighlightLines,
   type EmbedFileSides,
@@ -46,6 +47,7 @@ export function DiffViewer({
   closeBottom = false,
   onOpenBinary,
   embedSides = null,
+  gutterDigitsHint = 2,
 }: {
   diff: FileDiff;
   context?: DiffViewContext;
@@ -68,6 +70,8 @@ export function DiffViewer({
   onOpenBinary?: () => void;
   /** Full-file lines so a hunk inside script or style keeps the opener's language. */
   embedSides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null;
+  /** Original coordinates keep filtered and expanded views from narrowing the gutter. */
+  gutterDigitsHint?: number;
 }) {
   markMovedLines(diff);
   const diffView = useUi((s) => s.diffView);
@@ -108,6 +112,21 @@ export function DiffViewer({
   const split = diffView === 'split';
   const chrome: ExpandChrome = expand ? { gaps: expand.gaps, eof: expand.eof } : null;
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);
+  const embedList: readonly (EmbedFileSides | null)[] = !embedSides
+    ? []
+    : Array.isArray(embedSides)
+      ? embedSides
+      : [embedSides as EmbedFileSides];
+  const fullLineCount = Math.max(
+    0,
+    ...embedList.map((side) => Math.max(side?.oldLines?.length ?? 0, side?.newLines?.length ?? 0)),
+  );
+  const digitCount = Math.max(gutterDigitsHint, diffGutterDigits(diff, fullLineCount));
+  const gutterKey = context?.readingKey ?? diff.path;
+  const reservedGutter = useRef({ key: gutterKey, digits: digitCount });
+  if (reservedGutter.current.key !== gutterKey)
+    reservedGutter.current = { key: gutterKey, digits: digitCount };
+  else reservedGutter.current.digits = Math.max(reservedGutter.current.digits, digitCount);
 
   if (diff.isImage) return <ImageDiff diff={diff} />;
   if (diff.isBinary) {
@@ -140,6 +159,7 @@ export function DiffViewer({
   const flashLines =
     flashChangeIndex != null ? changeRegionLinesFromRows(rows, flashChangeIndex) : null;
   const props = {
+    gutterDigits: reservedGutter.current.digits,
     diff,
     readingKey: context?.readingKey,
     onChangeOffsets,

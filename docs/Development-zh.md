@@ -41,6 +41,18 @@
 
 连续 Multi-diff 验证：在浏览器 demo 中打开 Bayon，切到 History，点击 `feature/lanes` 分支尖端。第一个文件高于视口；在代码上滚动到下一个文件，再检查左右对比、换行、整文件模式、折叠吸顶标题，以及首尾文件的 `[` / `]` 跳转。整个文件栈负责纵向滚动；`DiffViewer.viewportRef` 提供共享视口，`scrollRef` 限定各文件的文本选择范围。文件布局变化时，会刷新所有文件的可见行范围。
 
+## 提交选择与 Git 暂存区
+
+行号栏根据 diff 两侧、原始 hunk 坐标和已加载的完整文件行数预留统一位数。CSS 用实际等宽字体的 `ch` 计算宽度，另留勾选区、边距和边框空间；inline 总宽度由两个行号栏推导。同一阅读会话在过滤、展开、切换视图时保留最大宽度。Demo 中打开 `CommitGraph.tsx`，查看最后一个跨 9999／10000 的 hunk；inline、左右对比、换行模式下勾选和行号都应保持分离。
+
+Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 raised surface 合成，保留 accent 色相与饱和度，通过调整亮度保证勾可读；所有勾共用结果。Change bar 整列在行号栏底色中混入 4% 前景色形成轻微的中性区分，勾选对比计算使用相同底色；未选中、部分选中、全选分别使用 8%、12%、16% 色阶；悬停使用 14%，全选悬停使用 20%。对比计算覆盖这些背景及行号栏的 10%／15% 色阶。可在现有 demo 的 `CommitGraph.tsx` 中切换 light/dark，以及亮黄色和蓝色自定义 accent，对比三种选择状态。
+
+工作区的勾选表示本次提交选择，按仓库保存在 `features/commit/selectionStore.ts`，新文件默认选中。文件、hunk 和行的勾选不会改 Git 暂存区。工作区 diff 比较 HEAD 与完整工作目录。切换工作区 Ignore whitespace 会清除当前仓库的部分选择，保留全选／不选，并提示重置；过滤后的选择入口可引导显示空白。历史／审阅视图使用独立的空白过滤设置，不会重置提交选择。整文件展开继续使用原始 hunk 坐标。文件内容变化时，部分选择失效，不会把旧坐标套到新补丁上。
+
+两个提交入口和 AI 预览共用 `CommitSelectionFile`。`core/commit_selection.rs` 从 HEAD 构造选中的暂存内容；预览不写暂存区，提交／amend 才写入并执行已有 hooks 和签名流程，失败时恢复原暂存区。成功后，未选中的修改留在工作目录并处于未暂存状态，包括此前从终端暂存的内容。这与 Desktop 重建暂存区的策略一致。二进制、图片、改名和子模块只支持整文件选择；完成 merge 必须选中所有已暂存的冲突解决结果。
+
+手工验证：运行 `bun run dev`，先 Abort 预置的 merge，再进入 Changes → `src/features/graph/CommitGraph.tsx`，取消全部文件选择，再选一个 hunk 或行。切换空白过滤，应清除部分选择；重新选择并提交后，只剩未选中的修改。在 `bun tauri:dev` 中准备两个修改文件，并从终端提前暂存其中一个。提交前，界面的选择不应改变 `git diff --cached`；提交后，HEAD 只包含所选修改。让 pre-commit hook 返回失败时，HEAD、原暂存区和工作目录应保持原状。
+
 ## 改 Rust 引擎
 
 代码在 `apps/desktop/src-tauri/src/core/`，一个领域一个模块。

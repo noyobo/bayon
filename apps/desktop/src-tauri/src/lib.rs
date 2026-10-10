@@ -29,6 +29,10 @@ pub mod test_api {
         rebase_interactive, recent as branch_recent, reset, squash_merge,
     };
     pub use crate::core::commit::{amend, commit, merge_message, revert, reword};
+    pub use crate::core::commit_selection::{
+        commit as commit_selected, discard_line as discard_commit_line,
+        file_diff as commit_selection_diff, patch as commit_selection_patch, SelectionFile,
+    };
     pub use crate::core::conflict::{
         list as conflict_list, read as conflict_read, resolve as conflict_resolve,
     };
@@ -58,6 +62,7 @@ pub mod test_api {
         discard_staged_file, stage_all, stage_file, stage_hunk, stage_line, unstage_all,
         unstage_file, unstage_hunk, unstage_line, DiscardFileRequest,
     };
+    pub use crate::core::types::FileDiff;
     pub use crate::core::types::HistoryQuery;
     pub use crate::core::types::HistorySearchQuery;
     pub use crate::core::types::RebaseTodoEntry;
@@ -152,6 +157,10 @@ pub fn run() {
             commands::paths_exist,
             commands::delete_file,
             commands::commit_create,
+            commands::commit_selection_diff,
+            commands::commit_selection_discard_line,
+            commands::commit_selection_patch,
+            commands::commit_selected,
             commands::commit_amend,
             commands::commit_reword,
             commands::merge_message,
