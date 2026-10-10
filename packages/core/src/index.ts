@@ -48,6 +48,7 @@ export * from './git/tags';
 export * from './git/types';
 export * from './git/unpushed';
 export * from './git/worktree';
+export * from './graph/colors';
 export * from './graph/layout';
 export * from './graph/scope';
 export * from './graph/sideLane';

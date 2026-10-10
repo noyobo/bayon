@@ -185,6 +185,7 @@ type DemoRef = CommitInfo['refs'][number];
  * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer, origin/experiment
  * 8  feature/lanes tip          →10    (merge side parent)                ↑ side ● MultiDiff under auto
  * 9  beta tip (ahead)           →12    refs: beta                         ↑
+ *     All branches: main, lanes, diff and beta coexist here to expose lane-color separation.
  *10  feature/lanes mid          →11                                       ↑ side ● MultiDiff under auto
  *11  join                       →14
  *12–19 beta / feature mid commits with exclusive parents                  ↑

@@ -81,6 +81,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **More distinct graph lane colors.** Successive lanes jump across the hue palette instead of using neighboring reds and oranges. Nodes, merge lines, ref chips, hover emphasis and tail gradients share the same stable color mapping in light and dark themes.
+
 - **Welcome search prioritizes repository names.** Exact names, name prefixes, and name substrings rank ahead of path-only matches; each tier uses the last-opened time. Clearing search restores the recent list (#162).
 
 - **Consistent diff context controls.** Inline and side-by-side views use GitHub Desktop-style expansion controls in the left hunk-header gutter. Long gaps stack Expand Down above Expand Up; short gaps show Expand All. Trailing context has its own Expand Down row. Each direction reveals up to 20 lines. Multi-file controls explicitly say Expand/Collapse all files. The first expansion preserves the reading position even before scrolling.

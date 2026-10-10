@@ -2,9 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type CommitInfo, layoutGraph } from '@bayon/core';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   contentInsetFor,
   contentInsetForRow,
+  GraphTailDefs,
   GUTTER_BASE,
   GUTTER_GAP,
   GUTTER_MAX_WIDTH,
@@ -127,8 +130,8 @@ describe('contentInsetFor (Cursor wrap)', () => {
   });
 
   it('paints end-of-row ref chips in their lane color', () => {
-    expect(laneColor(3)).toBe('hsl(var(--graph-3))');
-    expect(laneColor(39, 0.15)).toBe('hsl(var(--graph-3) / 0.15)');
+    expect(laneColor(1)).toBe('hsl(var(--graph-13))');
+    expect(laneColor(37, 0.15)).toBe('hsl(var(--graph-13) / 0.15)');
     const row = readFileSync(
       join(import.meta.dir, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
       'utf8',
@@ -137,5 +140,21 @@ describe('contentInsetFor (Cursor wrap)', () => {
     expect(row).toContain("color: 'hsl(var(--background))'"); // remote filled stays readable
     expect(row).not.toContain('border-success bg-success');
     expect(row).not.toContain('REF_COL_WIDTH');
+  });
+
+  it('matches tail gradient colors to their palette IDs after lane remapping', () => {
+    const html = renderToStaticMarkup(createElement(GraphTailDefs));
+    const gradients = [
+      ...html.matchAll(
+        /<linearGradient id="(graph-tail-(?:edge-)?(\d+))"[^>]*>(.*?)<\/linearGradient>/g,
+      ),
+    ];
+    expect(gradients).toHaveLength(72);
+    expect(new Set(gradients.map((gradient) => gradient[1])).size).toBe(72);
+    for (const gradient of gradients) {
+      const stops = [...gradient[3].matchAll(/stop-color="([^"]+)"/g)];
+      expect(stops).toHaveLength(3);
+      expect(stops.every((stop) => stop[1] === `hsl(var(--graph-${gradient[2]}))`)).toBe(true);
+    }
   });
 });

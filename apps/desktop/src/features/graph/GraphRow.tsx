@@ -3,6 +3,7 @@ import {
   GRAPH_LANE_COUNT,
   type GraphRow as GraphRowData,
   issueNumbers,
+  laneColorIndex,
   type RefInfo,
   sortCommitTags,
   stripTrailingIssueParens,
@@ -55,10 +56,7 @@ const TAIL_HEIGHT = 22;
 export const NODE_RING = 1.5;
 export const NODE_HALO = 1;
 
-export function laneColorIndex(color: number): number {
-  const n = GRAPH_LANE_COUNT;
-  return ((color % n) + n) % n;
-}
+export { laneColorIndex } from '@bayon/core';
 
 export function laneColor(color: number, alpha?: number): string {
   const hsl = `var(--graph-${laneColorIndex(color)})`;
@@ -73,14 +71,28 @@ export function GraphTailDefs() {
     <svg width={0} height={0} className="absolute" aria-hidden>
       <defs>
         {Array.from({ length: GRAPH_LANE_COUNT }, (_, i) => (
-          <linearGradient key={i} id={`graph-tail-${i}`} x1="0" x2="1" y1="0" y2="0">
+          <linearGradient
+            key={i}
+            id={`graph-tail-${laneColorIndex(i)}`}
+            x1="0"
+            x2="1"
+            y1="0"
+            y2="0"
+          >
             <stop offset="0" stopColor={laneColor(i)} stopOpacity={0.18} />
             <stop offset="0.55" stopColor={laneColor(i)} stopOpacity={0.07} />
             <stop offset="1" stopColor={laneColor(i)} stopOpacity={0.03} />
           </linearGradient>
         ))}
         {Array.from({ length: GRAPH_LANE_COUNT }, (_, i) => (
-          <linearGradient key={`edge-${i}`} id={`graph-tail-edge-${i}`} x1="0" x2="1" y1="0" y2="0">
+          <linearGradient
+            key={`edge-${i}`}
+            id={`graph-tail-edge-${laneColorIndex(i)}`}
+            x1="0"
+            x2="1"
+            y1="0"
+            y2="0"
+          >
             <stop offset="0" stopColor={laneColor(i)} stopOpacity={0} />
             <stop offset="0.6" stopColor={laneColor(i)} stopOpacity={0} />
             <stop offset="1" stopColor={laneColor(i)} stopOpacity={0.32} />
