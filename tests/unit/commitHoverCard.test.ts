@@ -24,6 +24,10 @@ describe('Graph commit hover card', () => {
     expect(tip).toContain('IssueText');
     expect(tip).toContain('issueNumbers(commit.summary, commit.body)');
     expect(tip).toContain('CommitBody');
+    expect(tip).toContain('{refChips}');
+    expect(tip).toContain('refChips={refChips}');
+    expect(row).toContain('refChips={');
+    expect(row).toContain('compact={false}');
     expect(tip).toContain('overflow-y-auto overscroll-contain');
     expect(tip).toContain('onWheel={(event) => event.stopPropagation()}');
     expect(tip).toMatch(

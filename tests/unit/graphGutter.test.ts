@@ -137,7 +137,7 @@ describe('contentInsetFor (Cursor wrap)', () => {
       'utf8',
     );
     expect(row).toContain('borderColor: laneColor(color)');
-    expect(row).toContain("color: 'hsl(var(--background))'"); // remote filled stays readable
+    expect(row).toContain('color: `hsl(var(--graph-${laneColorIndex(color)}-foreground))`');
     expect(row).not.toContain('border-success bg-success');
     expect(row).not.toContain('REF_COL_WIDTH');
   });

@@ -182,11 +182,11 @@ type DemoRef = CommitInfo['refs'][number];
  * 4                             →5     refs: upstream/main
  * 5  stash                      →6     refs: stash
  * 6  empty commit (no files)    →11
- * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer, origin/experiment
+ * 7  feature/diff-viewer tip    →13    refs: feature/diff-viewer, origin/experiment (stacked; both in hover card)
  * 8  feature/lanes tip          →10    (merge side parent)                ↑ side ● MultiDiff under auto
  * 9  beta tip (ahead)           →12    refs: beta                         ↑
  *     All branches: main, lanes, diff and beta coexist here to expose lane-color separation.
- *10  feature/lanes mid          →11                                       ↑ side ● MultiDiff under auto
+ *10  feature/lanes mid          →11    refs: origin/ui (bright filled chip) ↑ side ● MultiDiff under auto
  *11  join                       →14
  *12–19 beta / feature mid commits with exclusive parents                  ↑
  *16  origin/develop             →18    refs: origin/develop
@@ -272,6 +272,9 @@ function tipRefs(i: number): DemoRef[] {
     return [{ kind: 'localBranch', name: 'refs/heads/feature/lanes', shorthand: 'feature/lanes' }];
   }
   if (i === 9) return [{ kind: 'localBranch', name: 'refs/heads/beta', shorthand: 'beta' }];
+  if (i === 10) {
+    return [{ kind: 'remoteBranch', name: 'refs/remotes/origin/ui', shorthand: 'origin/ui' }];
+  }
   if (i === 16) {
     return [
       { kind: 'remoteBranch', name: 'refs/remotes/origin/develop', shorthand: 'origin/develop' },
@@ -1750,6 +1753,16 @@ export const demoBranches: BranchInfo[] = [
     behind: 0,
     targetOid: ALL_COMMITS[16].oid,
     targetTime: ALL_COMMITS[16].author.time,
+  },
+  {
+    name: 'origin/ui',
+    isHead: false,
+    isRemote: true,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    targetOid: ALL_COMMITS[10].oid,
+    targetTime: ALL_COMMITS[10].author.time,
   },
   {
     name: 'origin/beta',

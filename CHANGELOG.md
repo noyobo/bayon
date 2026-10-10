@@ -81,6 +81,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Stacked graph refs and complete commit cards.** Multiple branch refs share a stacked chip on the row, matching the multi-tag shape and replacing +N. The commit card shows every branch chip in a bottom row below the hash and remote link, with lane colors, local outlines and remote fills; long names wrap. Hash and remote actions use quiet inline styling with hover feedback. Ref chips no longer open a second tooltip.
+
+- **Readable filled graph ref chips.** Filled remote chips choose dark or light text from their lane fill's luminance, including bright green, yellow and cyan lanes in both themes. Outlined local chips retain lane-colored text, icons and borders.
+
 - **More distinct graph lane colors.** Successive lanes jump across the hue palette instead of using neighboring reds and oranges. Nodes, merge lines, ref chips, hover emphasis and tail gradients share the same stable color mapping in light and dark themes.
 
 - **Welcome search prioritizes repository names.** Exact names, name prefixes, and name substrings rank ahead of path-only matches; each tier uses the last-opened time. Clearing search restores the recent list (#162).

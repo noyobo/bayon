@@ -36,14 +36,8 @@ export const REORDER_HANDLE_WIDTH = 40;
 
 export const ROW_HEIGHT = 32;
 export const GRAPH_ROW_INSET_CLASS = 'px-1.5';
-/** Max width for end-of-row branch chips before +N overflow. */
-export const REF_CHIPS_MAX = 168;
 export const GUTTER_GAP = 8;
 export const AUTHOR_COL_WIDTH = 112;
-const OVERFLOW_BADGE_WIDTH = 34;
-const CHAR_WIDTH = 6.4;
-const CHIP_PADDING = 18;
-const CHIP_ICON = 14;
 /** Cursor-tight lane pitch; compresses further when maxLane is high. */
 export const LANE_WIDTH = 12;
 export const LANE_WIDTH_MIN = 8;
@@ -414,39 +408,14 @@ export function chipLabel(group: RefGroup): string {
   return group.label;
 }
 
-export function estimateChipWidth(group: RefGroup, head: boolean): number {
-  const label = chipLabel(group);
-  const icons =
-    (group.local ? 1 : 0) +
-    (group.remote ? 1 : 0) +
-    (group.tag ? 1 : 0) +
-    (group.stash ? 1 : 0) +
-    (head || group.detachedHead ? 1 : 0);
-  return Math.round(label.length * CHAR_WIDTH + CHIP_PADDING + icons * CHIP_ICON);
-}
-
-export function fitGroups(groups: RefGroup[], available: number, isHead: boolean): RefGroup[] {
-  if (groups.length <= 1) return groups;
-  const shown: RefGroup[] = [];
-  let used = 0;
-  for (let i = 0; i < groups.length; i += 1) {
-    const width = estimateChipWidth(groups[i], isHead && shown.length === 0 && groups[i].local);
-    const remainingAfter = groups.length - (i + 1);
-    const reserve = remainingAfter > 0 ? OVERFLOW_BADGE_WIDTH : 0;
-    if (shown.length > 0 && used + 4 + width + reserve > available) break;
-    shown.push(groups[i]);
-    used += (shown.length > 1 ? 4 : 0) + width;
-  }
-  return shown;
-}
-
-function RefChips({
+export function RefChips({
   refs,
   isHead,
   color,
   worktrees,
   onCompareRef,
   onRefMenu,
+  compact = true,
 }: {
   refs: RefInfo[];
   isHead: boolean;
@@ -454,14 +423,22 @@ function RefChips({
   worktrees?: ReadonlyMap<string, string>;
   onCompareRef: (ref: RefInfo) => void;
   onRefMenu: (event: React.MouseEvent, ref: RefInfo) => void;
+  compact?: boolean;
 }) {
   const groups = groupRefs(refs);
   if (groups.length === 0) return null;
   let headMarked = false;
-  const shown = fitGroups(groups, REF_CHIPS_MAX, isHead);
-  const hidden = groups.slice(shown.length);
+  const shown = compact ? groups.slice(0, 1) : groups;
+  const extra = compact ? Math.min(groups.length - 1, 2) : 0;
   return (
-    <span className="flex max-w-[12rem] shrink-0 items-center gap-1">
+    <span
+      role="group"
+      aria-label={`Commit refs: ${groups.map((group) => group.primary.shorthand).join(', ')}`}
+      className={cn(
+        'flex items-center gap-1',
+        compact ? 'max-w-[12rem] shrink-0' : 'min-w-0 flex-wrap',
+      )}
+    >
       {shown.map((group) => {
         const head = (isHead && group.local && !headMarked) || group.detachedHead;
         if (head) headMarked = true;
@@ -470,73 +447,92 @@ function RefChips({
         const comparable = !group.tag && !group.stash && !group.detachedHead && !head;
         const label = chipLabel(group);
         return (
-          <Badge
+          <span
             key={group.primary.name}
-            tone="neutral"
-            // Chip wears its lane color so a tip reads back to its line.
-            style={
-              group.stash
-                ? undefined
-                : filled
-                  ? {
-                      background: laneColor(color),
-                      borderColor: laneColor(color),
-                      color: 'hsl(var(--background))',
-                    }
-                  : {
-                      background: 'hsl(var(--surface))',
-                      borderColor: laneColor(color),
-                      color: laneColor(color),
-                    }
-            }
-            className={cn(
-              'min-w-0 shrink whitespace-nowrap',
-              comparable && 'cursor-pointer hover:z-20 hover:shrink-0 hover:shadow-soft',
-              group.stash && 'max-w-[11rem] cursor-pointer border-dashed hover:!bg-surface-overlay',
-            )}
-            title={
-              group.stash
-                ? `${label}\nStash — click the row to see its files, right-click to apply, pop or drop`
-                : group.tag || group.detachedHead
-                  ? group.detachedHead
-                    ? 'HEAD is detached at this commit'
-                    : label
-                  : head
-                    ? `${label} — current branch`
-                    : `${label}${group.local ? ' · local' : ''}${group.remote ? ' · origin' : ''}${worktree ? ` · in worktree ${worktree}` : ''} — click to compare with current branch, right-click for actions`
-            }
-            onMouseEnter={(e) => {
-              if (group.stash) return;
-              emphasizeLane(e.currentTarget, color);
-            }}
-            onMouseLeave={(e) => emphasizeLane(e.currentTarget, null)}
-            onClick={(e) => {
-              if (!comparable) return;
-              e.stopPropagation();
-              onCompareRef(group.primary);
-            }}
-            onContextMenu={(e) => {
-              if (group.detachedHead) return;
-              e.preventDefault();
-              e.stopPropagation();
-              onRefMenu(e, group.primary);
-            }}
+            className={cn('relative inline-flex min-w-0', extra > 0 && 'mr-0.5 pr-1')}
           >
-            {head && <CircleDot className="size-2.5 shrink-0" />}
-            {group.tag && <TagIcon className="size-2.5 shrink-0" />}
-            {group.stash && <Archive className="size-2.5 shrink-0" />}
-            <span className="truncate font-mono">{label}</span>
-            {group.local && !worktree && !head && <Monitor className="size-2.5 shrink-0" />}
-            {worktree && <FolderTree className="size-2.5 shrink-0" />}
-            {group.remote && <Cloud className="size-2.5 shrink-0" />}
-          </Badge>
+            {extra >= 2 && (
+              <span
+                data-ref-stack
+                aria-hidden
+                className="absolute inset-0 translate-x-1 translate-y-0.5 rounded-pill border bg-surface"
+                style={{ borderColor: laneColor(color) }}
+              />
+            )}
+            {extra >= 1 && (
+              <span
+                data-ref-stack
+                aria-hidden
+                className="absolute inset-0 translate-x-0.5 translate-y-px rounded-pill border bg-surface"
+                style={{ borderColor: laneColor(color) }}
+              />
+            )}
+            <Badge
+              tone="neutral"
+              // Chip wears its lane color so a tip reads back to its line.
+              style={
+                group.stash
+                  ? undefined
+                  : filled
+                    ? {
+                        background: laneColor(color),
+                        borderColor: laneColor(color),
+                        color: `hsl(var(--graph-${laneColorIndex(color)}-foreground))`,
+                      }
+                    : {
+                        background: 'hsl(var(--surface))',
+                        borderColor: laneColor(color),
+                        color: laneColor(color),
+                      }
+              }
+              className={cn(
+                'relative min-w-0 shrink',
+                compact ? 'whitespace-nowrap' : 'max-w-full whitespace-normal',
+                comparable && 'cursor-pointer hover:z-20 hover:shrink-0 hover:shadow-soft',
+                group.stash && 'cursor-pointer border-dashed hover:!bg-surface-overlay',
+                group.stash && compact && 'max-w-[11rem]',
+              )}
+              aria-label={
+                group.stash
+                  ? `${label}\nStash — click the row to see its files, right-click to apply, pop or drop`
+                  : group.tag || group.detachedHead
+                    ? group.detachedHead
+                      ? 'HEAD is detached at this commit'
+                      : label
+                    : head
+                      ? `${label} — current branch`
+                      : `${label}${group.local ? ' · local' : ''}${group.remote ? ' · origin' : ''}${worktree ? ` · in worktree ${worktree}` : ''} — click to compare with current branch, right-click for actions`
+              }
+              onMouseEnter={(e) => {
+                if (group.stash) return;
+                emphasizeLane(e.currentTarget, color);
+              }}
+              onMouseLeave={(e) => emphasizeLane(e.currentTarget, null)}
+              onClick={(e) => {
+                if (!comparable) return;
+                e.stopPropagation();
+                onCompareRef(group.primary);
+              }}
+              onContextMenu={(e) => {
+                if (group.detachedHead) return;
+                e.preventDefault();
+                e.stopPropagation();
+                onRefMenu(e, group.primary);
+              }}
+            >
+              {head && <CircleDot className="size-2.5 shrink-0" />}
+              {group.tag && <TagIcon className="size-2.5 shrink-0" />}
+              {group.stash && <Archive className="size-2.5 shrink-0" />}
+              <span className={cn('font-mono', compact ? 'truncate' : '[overflow-wrap:anywhere]')}>
+                {label}
+              </span>
+              {group.local && !worktree && !head && <Monitor className="size-2.5 shrink-0" />}
+              {worktree && <FolderTree className="size-2.5 shrink-0" />}
+              {group.remote && <Cloud className="size-2.5 shrink-0" />}
+            </Badge>
+          </span>
         );
       })}
-      {hidden.length > 0 && (
-        <Badge className="shrink-0" title={hidden.map((g) => chipLabel(g)).join(', ')}>
-          +{hidden.length}
-        </Badge>
-      )}
     </span>
   );
 }
@@ -704,7 +700,22 @@ export function CommitRow({
             unpushed={unpushed}
           />
         )}
-        <CommitHoverTip commit={commit} disabled={rowInactive || reorderMode} side="right">
+        <CommitHoverTip
+          commit={commit}
+          disabled={rowInactive || reorderMode}
+          side="right"
+          refChips={
+            <RefChips
+              refs={commit.refs}
+              isHead={commit.isHead}
+              color={row.node.color}
+              worktrees={worktrees}
+              onCompareRef={(ref) => onCompareRef(ref, commit)}
+              onRefMenu={(e, ref) => onRefMenu(e, ref, commit)}
+              compact={false}
+            />
+          }
+        >
           <div
             data-graph-wrap
             className="relative flex h-full min-w-0 flex-1 items-center gap-1.5"

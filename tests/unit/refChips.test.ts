@@ -2,13 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RefInfo } from '@bayon/core';
-import {
-  chipLabel,
-  fitGroups,
-  groupRefs,
-  REF_CHIPS_MAX,
-  type RefGroup,
-} from '../../apps/desktop/src/features/graph/GraphRow';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { demoHistory, resetDemoHistory } from '../../apps/desktop/src/core/demo';
+import { chipLabel, groupRefs, RefChips } from '../../apps/desktop/src/features/graph/GraphRow';
 
 const local = (name: string): RefInfo => ({
   kind: 'localBranch',
@@ -23,6 +20,50 @@ const remote = (shorthand: string): RefInfo => ({
 });
 
 describe('ref chips', () => {
+  it('keeps the demo feature tip stacked with its remote ref in the card', () => {
+    resetDemoHistory();
+    const { commits } = demoHistory({ skip: 0, limit: 8, refs: [] });
+    const groups = groupRefs(commits[7].refs);
+    expect(groups.map((group) => group.primary.shorthand)).toEqual([
+      'feature/diff-viewer',
+      'origin/experiment',
+    ]);
+  });
+
+  it('shows every ref as a wrapping chip in the card without another tooltip', () => {
+    const refs = [
+      local('feature/a-very-long-branch-name'),
+      remote('upstream/feature/another-long-branch-name'),
+    ];
+    const props = {
+      refs,
+      isHead: false,
+      color: 1,
+      onCompareRef: () => {},
+      onRefMenu: () => {},
+    };
+    const rowHtml = renderToStaticMarkup(createElement(RefChips, props));
+    expect(rowHtml.match(/data-ref-stack/g)).toHaveLength(1);
+    expect(rowHtml).not.toContain('+1');
+    const html = renderToStaticMarkup(createElement(RefChips, { ...props, compact: false }));
+    expect(html).toContain('feature/a-very-long-branch-name');
+    expect(html).toContain('feature/another-long-branch-name');
+    expect(html).toContain('flex-wrap');
+    expect(html).toContain('color:hsl(var(--graph-13-foreground))');
+    expect(html).toContain('color:hsl(var(--graph-13))');
+    expect(html).not.toContain('+1');
+    expect(html).not.toContain('data-ref-stack');
+    expect(html).not.toContain(' title=');
+    expect(html).not.toContain('truncate');
+    const row = readFileSync(
+      join(import.meta.dir, '../../apps/desktop/src/features/graph/GraphRow.tsx'),
+      'utf8',
+    );
+    expect(row).toContain('compact={false}');
+    expect(row).not.toContain('RefOverflowLabel');
+    expect(row).not.toContain("title={hidden.map((g) => chipLabel(g)).join(', ')}");
+  });
+
   it('merges local+remote onto one bare label, and remote-only drops the remote prefix', () => {
     const merged = groupRefs([local('next'), remote('origin/next')]);
     expect(merged).toHaveLength(1);
@@ -38,18 +79,22 @@ describe('ref chips', () => {
     expect(chipLabel(nested[0]!)).toBe('feature/lanes');
   });
 
-  it('caps a long ref list and leaves a +N overflow', () => {
-    const groups: RefGroup[] = Array.from({ length: 8 }, (_, i) => ({
-      label: `very-long-branch-name-${i}`,
-      primary: local(`very-long-branch-name-${i}`),
-      local: true,
-      remote: false,
-      tag: false,
-      detachedHead: false,
-    }));
-    const shown = fitGroups(groups, REF_CHIPS_MAX, false);
-    expect(shown.length).toBeGreaterThan(0);
-    expect(shown.length).toBeLessThan(groups.length);
+  it('caps the stack at two rear plates and keeps a paired local/remote ref as one chip', () => {
+    const render = (refs: RefInfo[]) =>
+      renderToStaticMarkup(
+        createElement(RefChips, {
+          refs,
+          isHead: false,
+          color: 0,
+          onCompareRef: () => {},
+          onRefMenu: () => {},
+        }),
+      );
+    const many = render(Array.from({ length: 8 }, (_, i) => local(`branch-${i}`)));
+    expect(many.match(/data-ref-stack/g)).toHaveLength(2);
+    expect(many).not.toContain('+7');
+    const paired = render([local('main'), remote('origin/main')]);
+    expect(paired).not.toContain('data-ref-stack');
   });
 
   it('renders RefChips at the row end with Cursor-style lane colors and compare click', () => {
@@ -62,6 +107,9 @@ describe('ref chips', () => {
     expect(row).toContain("background: 'hsl(var(--surface))'");
     expect(row).toContain('borderColor: laneColor(color)');
     expect(row).toContain('background: laneColor(color)');
+    expect(row).toContain('color: `hsl(var(--graph-${laneColorIndex(color)}-foreground))`');
+    expect(row).toContain('color: laneColor(color)');
+    expect(row).toContain("compact ? 'truncate' : '[overflow-wrap:anywhere]'");
     expect(row).toContain('onCompareRef');
     expect(row).toContain('CircleDot');
     expect(row).toContain('tone="primary"'); // tags follow the accent

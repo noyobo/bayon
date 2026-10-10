@@ -531,6 +531,16 @@ function relativeLuminance(rgb: [number, number, number]): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** Choose the stronger neutral ink against an opaque color plate. */
+export function foregroundOnColor(color: string): string | null {
+  const rgb = tripletToRgb(color);
+  if (!rgb) return null;
+  const background = relativeLuminance(rgb);
+  const lightContrast = 1.05 / (background + 0.05);
+  const darkContrast = (background + 0.05) / 0.05;
+  return lightContrast >= darkContrast ? INK_ON_DARK : '0 0% 0%';
+}
+
 /** One accent ink for all diff checks, adjusted against their composited plates. */
 export function diffSelectionInk(primary: string, raised: string, foreground: string) {
   const accent = tripletToRgb(primary);

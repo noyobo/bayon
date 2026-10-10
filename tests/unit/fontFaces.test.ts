@@ -19,7 +19,7 @@ describe('ADR 0010 — identifier faces (#76)', () => {
 
     const graph = read('apps/desktop/src/features/graph/GraphRow.tsx');
     // chipLabel picks the shorthand for remote-only chips; the span renders its result.
-    expect(graph).toContain('truncate font-mono">{label}');
+    expect(graph).toContain("cn('font-mono', compact ? 'truncate' : '[overflow-wrap:anywhere]')");
     expect(graph).toContain('truncate font-mono">{top.shorthand}');
 
     const inspector = read('apps/desktop/src/features/inspector/CommitDetails.tsx');

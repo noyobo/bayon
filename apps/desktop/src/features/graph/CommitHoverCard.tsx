@@ -1,6 +1,8 @@
 import type { CommitInfo } from '@bayon/core';
 import { issueNumbers, parseForgeRemote, pickForgeRemote, webUrl } from '@bayon/core';
 import {
+  cn,
+  compactActionClass,
   Tooltip,
   TooltipArrow,
   TooltipContent,
@@ -41,10 +43,12 @@ function CommitHoverCard({
   commit,
   stats,
   remoteUrl,
+  refChips,
 }: {
   commit: CommitInfo;
   stats: CommitStats | null;
   remoteUrl: string | null;
+  refChips?: ReactNode;
 }) {
   const forge = remoteUrl ? parseForgeRemote(remoteUrl) : null;
   const commitUrl =
@@ -103,10 +107,13 @@ function CommitHoverCard({
           )}
         </p>
       </div>
-      <div className="flex items-center gap-3 border-t border-border-subtle bg-chrome-surface-raised-80 px-3 py-2">
+      <div className="flex items-center gap-3 px-2 pb-2 text-[11px] text-muted">
         <button
           type="button"
-          className="inline-flex min-w-0 items-center gap-1.5 text-primary hover:underline"
+          className={cn(
+            compactActionClass,
+            'min-w-0 gap-1.5 py-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
+          )}
           onClick={(e) => {
             e.stopPropagation();
             if (window.getSelection()?.isCollapsed === false) return;
@@ -119,7 +126,10 @@ function CommitHoverCard({
         {commitUrl && (
           <button
             type="button"
-            className="ml-auto inline-flex min-w-0 items-center gap-1.5 text-primary hover:underline"
+            className={cn(
+              compactActionClass,
+              'ml-auto min-w-0 gap-1.5 py-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring',
+            )}
             onClick={(e) => {
               e.stopPropagation();
               openRemote();
@@ -130,6 +140,9 @@ function CommitHoverCard({
           </button>
         )}
       </div>
+      {refChips && commit.refs.some((ref) => ref.kind !== 'tag') && (
+        <div className="border-t border-border-subtle px-3 py-2">{refChips}</div>
+      )}
     </div>
   );
 }
@@ -138,11 +151,13 @@ function CommitHoverCard({
 export function CommitHoverTip({
   commit,
   children,
+  refChips,
   disabled = false,
   side = 'right',
 }: {
   commit: CommitInfo;
   children: ReactNode;
+  refChips?: ReactNode;
   disabled?: boolean;
   side?: 'top' | 'bottom' | 'left' | 'right';
 }) {
@@ -200,7 +215,12 @@ export function CommitHoverTip({
       >
         {/* overflow on an inner shell — Content stays overflow-visible for the arrow */}
         <div className="overflow-hidden rounded-shape-lg">
-          <CommitHoverCard commit={commit} stats={stats} remoteUrl={remoteUrl} />
+          <CommitHoverCard
+            commit={commit}
+            stats={stats}
+            remoteUrl={remoteUrl}
+            refChips={refChips}
+          />
         </div>
         <TooltipArrow />
       </TooltipContent>

@@ -5,6 +5,7 @@ import { whenIdle } from '@/shared/idle';
 type TipProps = {
   commit: CommitInfo;
   children: ReactNode;
+  refChips?: ReactNode;
   disabled?: boolean;
   side?: 'top' | 'bottom' | 'left' | 'right';
 };
