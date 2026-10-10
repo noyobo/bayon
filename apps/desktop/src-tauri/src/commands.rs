@@ -31,7 +31,7 @@ pub async fn highlight_lines(
             token,
             generation,
             lines,
-            |from, chunk| {
+            move |from, chunk| {
                 let _ = app.emit(
                     "highlight-chunk",
                     highlight::HighlightChunk {

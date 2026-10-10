@@ -10,6 +10,26 @@
 
 ---
 
+## 交互式解析会话（2026-10-09）
+
+保留 **syntect + Oniguruma + two-face**。[delta 的依赖清单](https://github.com/dandavison/delta/blob/main/Cargo.toml)通过 bat 提供语法、syntect 执行解析；[two-face 0.4.5](https://docs.rs/crate/two-face/0.4.5)也打包 bat 维护的语法。它们属于同一套语法生态，但不代表语法修订版本完全一致。更换为 bat 不能解决请求顺序和重复解析。
+
+借鉴 delta 的持续逐行解析、语法与布局分离：[Painter](https://github.com/dandavison/delta/blob/main/src/paint.rs)保留 `HighlightLines`，[hunk 处理](https://github.com/dandavison/delta/blob/main/src/handlers/hunk_header.rs)在边界重置。Bayon 直接保存 `ParseState` 和 `ScopeStack`，输出与主题无关的 class，并独立维护 old/new 两侧状态。交互式展开还需要取消、检查点和缓存；delta 的顺序分页管线没有提供这些策略。
+
+`highlight/engine.rs` 在专用后台线程持有会话，因为 Oniguruma 解析状态不能在线程间传递。跨线程只传文本、区间和取消标识。`fresh` 或语言变化划分独立段；内容、语言、diff 行类型和长行尾部决定复用，文件名、行号、布局和主题不参与。
+
+- 相同内容跨视图和请求标识复用全部区间。
+- 每 32 行及段末保存检查点；向下展开只解析追加上下文。
+- 修改从前一个检查点解析；向上展开从新起点解析。只有 old/new 两侧解析器、scope 栈和长行尾部状态都与旧检查点相等，才复用相同后缀，不能只比较文本。
+- LRU 按 32 MiB **估算容量**、最多 64 条目、每条目最多 8192 行限制。解析器私有分配按每检查点 4 KiB 估算，因此不是进程内存的精确上限。超限段仍解析，只是不缓存。
+- 入队前登记取消标识，过期任务在行间停止，不发布半成品段缓存。已结束任务的代次历史限制为 4096 个标识，活跃任务不被淘汰。
+
+`highlightClient.ts` 共享一个原生监听，过滤 token/generation；监听失败时仍使用最终批次结果。`rustHighlight.ts` 在行对象替换后保留有效前缀覆盖，展开期间保留旧颜色，只写未覆盖区间，并按动画帧合并绘制。Diff、Blame、Conflict 共用策略。横向切片仍独立解析，长行裁剪与尾部扫描限制继续生效。
+
+结果提供 `parsedLines` 和 `reusedLines`，通过 `syntax-highlight` 性能日志记录数量，不记录源码。回归测试将增量结果与冷解析比较，覆盖注释、old/new 分歧、嵌入语言、长行尾部、取消和淘汰。基准显式运行（`cargo test --lib benchmark_ -- --ignored --nocapture`），只测引擎，不含 IPC 和渲染，不以耗时做测试断言。
+
+本机 debug 构建的一次诊断：2000 行样本冷解析约 1345 ms，再次打开约 2.2 ms（解析 0 行），追加 20 行约 22.7 ms（解析 20 行、复用 2000 行）。实际 yarn 样本按现有裁剪策略发送 942 行：冷解析约 1282 ms，再次打开约 1.1 ms，全部复用。冷解析包含语法首次加载，数值不是 release 或端到端指标。
+
 ## 选型
 
 **桌面端分类器继续用 syntect。** 它一次解析一行，用 `ParseState` 把状态交给下一行，吐出字符区间。Bayon 把这些 TextMate scope 映射成现有的 `hljs-*` class。删除行和新增行各持一份状态。横向切片带 `fresh`，不承接上一行。

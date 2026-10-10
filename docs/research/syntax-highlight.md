@@ -10,6 +10,26 @@
 
 ---
 
+## Interactive sessions (2026-10-09)
+
+Keep **syntect + Oniguruma + two-face**. [Delta's dependency manifest](https://github.com/dandavison/delta/blob/main/Cargo.toml) uses bat for grammar assets and syntect for parsing; [two-face 0.4.5](https://docs.rs/crate/two-face/0.4.5) also packages grammars curated by bat. This is the same grammar ecosystem, not a second parser. It does not establish identical grammar revisions. Pulling bat's application/pager dependencies into the desktop client would not fix request ordering or repeated classification.
+
+Adopt delta's persistent line parsing and separation of syntax from diff layout. Its [Painter](https://github.com/dandavison/delta/blob/main/src/paint.rs) retains a `HighlightLines` instance, and [hunk handling](https://github.com/dandavison/delta/blob/main/src/handlers/hunk_header.rs) resets it at hunk boundaries. Bayon keeps `ParseState` and `ScopeStack` directly to emit theme-neutral classes and to retain separate old/new streams. Interactive expansion additionally needs cancellation, checkpoints and a bounded cache; delta's sequential pager pipeline does not supply those policies.
+
+The native `highlight/engine.rs` owns sessions on one dedicated background thread: Oniguruma parser state cannot be sent between threads. Only owned input, runs and cancellation identities cross threads. Segments reset at `fresh` or a language change. Content, language, diff kind and long-line tail determine reuse; file names, line numbers, layout and theme do not.
+
+- Exact content hits reuse all runs across view/request tokens.
+- Checkpoints every 32 lines and at segment end allow downward expansion to parse only appended context.
+- Edits restart at the preceding checkpoint. Prepending starts at the new beginning. A matching suffix is reused only when both old/new parser, scope and tail states equal a cached checkpoint; matching text alone is insufficient.
+- LRU eviction uses a 32 MiB **accounting budget**, at most 64 entries, and at most 8192 lines per entry. Private parser allocations are estimated at 4 KiB per checkpoint, so the budget is not an exact process-memory ceiling. Oversized segments still classify without caching.
+- Cancellation is registered before queueing; superseded jobs stop between lines and never publish partial segment entries. Finished generation history is bounded to 4096 identities, while active jobs remain protected.
+
+`highlightClient.ts` shares one native chunk subscription among active views, filters token/generation, and falls back to final batch results if event registration fails. `rustHighlight.ts` carries valid prefix coverage across line-object replacement, retains old colors during expansion, writes only uncovered ranges and coalesces progressive painting by animation frame. Diff, Blame and Conflict use the same policy. Horizontal slices remain independent fresh parses, and existing long-line clipping/tail safeguards remain in force.
+
+Native results report `parsedLines` and `reusedLines`; the frontend records those counts in `syntax-highlight` performance logs without source text. Regression tests compare incremental results with cold parsing, including comments, old/new divergence, embedded languages, long-line tails, cancellation and eviction. Diagnostic benchmarks are opt-in (`cargo test --lib benchmark_ -- --ignored --nocapture`); they measure engine work, excluding IPC and rendering, and are not timing assertions.
+
+A local debug diagnostic measured 2000 lines at ~1345 ms cold, ~2.2 ms warm (0 parsed), and ~22.7 ms for appending 20 lines (20 parsed, 2000 reused). The real yarn fixture, sent with the existing clipping policy, measured 942 lines at ~1282 ms cold and ~1.1 ms warm (all reused). Cold includes initial grammar loading; these are neither release nor end-to-end measurements.
+
 ## Selection
 
 **Keep syntect for the desktop classifier.** It parses one line, keeps a `ParseState` for the next line, and emits character ranges. Bayon maps those TextMate scopes onto the existing `hljs-*` classes. Deletions and additions each keep their own state. A horizontal slice starts with `fresh` and does not continue the previous line.

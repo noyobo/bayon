@@ -1,18 +1,11 @@
 //! Batch TextMate classify. The UI thread only slices these runs.
 
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 use syntect::parsing::{ParseState, Scope, ScopeStack, ScopeStackOp, SyntaxReference, SyntaxSet};
 
-static JOB: AtomicU64 = AtomicU64::new(0);
-
-fn latest_jobs() -> &'static Mutex<HashMap<u64, (u64, u64)>> {
-    static MAP: OnceLock<Mutex<HashMap<u64, (u64, u64)>>> = OnceLock::new();
-    MAP.get_or_init(|| Mutex::new(HashMap::new()))
-}
+mod engine;
 
 /// Safety cap for one slice. The file batch only sends the first screen; a horizontal
 /// pan sends the visible window, which can be wider than that screen.
@@ -21,7 +14,7 @@ const MAX_HIGHLIGHT_CHARS: usize = 480;
 const MAX_RUNS: usize = 400;
 const CHUNK_LINES: usize = 24;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HighlightIn {
     pub text: String,
@@ -59,16 +52,19 @@ pub struct HighlightChunk {
 pub struct HighlightOut {
     pub lines: Vec<Vec<HighlightRun>>,
     pub cancelled: bool,
+    pub parsed_lines: usize,
+    pub reused_lines: usize,
 }
 
 /// A multiline token the prefix parser did not see closed. Ordinary quotes end at the newline.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Hold {
     Block,
     Template,
     Triple(u8),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Stream {
     lang: String,
     parse: ParseState,
@@ -451,15 +447,6 @@ fn clip_text(text: &str) -> (&str, bool) {
     }
 }
 
-fn still_current(token: u64, job: u64) -> bool {
-    latest_jobs()
-        .lock()
-        .expect("highlight jobs")
-        .get(&token)
-        .copied()
-        .is_some_and(|(_, current_job)| current_job == job)
-}
-
 fn parse_shown(stream: &mut Stream, set: &SyntaxSet, text: &str) -> Vec<HighlightRun> {
     let mut owned = String::new();
     let line: &str = if text.ends_with('\n') {
@@ -602,66 +589,12 @@ pub fn highlight_lines(
     token: u64,
     generation: u64,
     lines: Vec<HighlightIn>,
-    mut on_chunk: impl FnMut(usize, &[Vec<HighlightRun>]),
+    on_chunk: impl FnMut(usize, &[Vec<HighlightRun>]) + Send + 'static,
 ) -> HighlightOut {
-    let job = JOB.fetch_add(1, Ordering::SeqCst) + 1;
-    {
-        let mut jobs = latest_jobs().lock().expect("highlight jobs");
-        if jobs
-            .get(&token)
-            .is_some_and(|(latest, _)| generation < *latest)
-        {
-            return HighlightOut {
-                lines: Vec::new(),
-                cancelled: true,
-            };
-        }
-        jobs.insert(token, (generation, job));
-    }
-    let set = syntax_set();
-    let mut old: Option<Stream> = None;
-    let mut new_side: Option<Stream> = None;
-    let mut prev_lang = String::new();
-    let mut out = Vec::with_capacity(lines.len());
-    for line in lines {
-        if !still_current(token, job) {
-            return HighlightOut {
-                lines: Vec::new(),
-                cancelled: true,
-            };
-        }
-        let lang = line.language.unwrap_or_default();
-        if line.fresh || lang != prev_lang {
-            old = None;
-            new_side = None;
-        }
-        if lang != prev_lang {
-            prev_lang.clone_from(&lang);
-        }
-        let runs = match line.kind.as_str() {
-            "deletion" => feed(&mut old, set, &lang, &line.text, &line.tail),
-            "addition" => feed(&mut new_side, set, &lang, &line.text, &line.tail),
-            _ => {
-                let runs = feed(&mut new_side, set, &lang, &line.text, &line.tail);
-                let _ = feed(&mut old, set, &lang, &line.text, &line.tail);
-                runs
-            }
-        };
-        out.push(runs);
-        if out.len() % CHUNK_LINES == 0 {
-            let from = out.len() - CHUNK_LINES;
-            on_chunk(from, &out[from..]);
-        }
-    }
-    let rest = out.len() % CHUNK_LINES;
-    if rest != 0 && still_current(token, job) {
-        let from = out.len() - rest;
-        on_chunk(from, &out[from..]);
-    }
-    HighlightOut {
-        lines: out,
-        cancelled: false,
-    }
+    static ENGINE: OnceLock<engine::HighlightWorker> = OnceLock::new();
+    ENGINE
+        .get_or_init(engine::HighlightWorker::default)
+        .classify(token, generation, lines, on_chunk)
 }
 
 #[cfg(test)]
@@ -671,20 +604,21 @@ mod tests {
     #[test]
     fn older_generation_cannot_replace_a_newer_request() {
         let token = 9_000_001;
-        let mut emitted = Vec::new();
-        let mut request = |generation| {
+        let emitted = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let request = |generation| {
+            let emitted = std::sync::Arc::clone(&emitted);
             highlight_lines(
                 token,
                 generation,
                 vec![line("const x = 1;", "javascript", "context")],
-                |_, _| {
-                    emitted.push(generation);
+                move |_, _| {
+                    emitted.lock().unwrap().push(generation);
                 },
             )
         };
         assert!(!request(2).cancelled);
         assert!(request(1).cancelled);
-        assert_eq!(emitted, vec![2]);
+        assert_eq!(*emitted.lock().unwrap(), vec![2]);
     }
 
     #[test]

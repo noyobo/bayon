@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { highlightLines, listen } from '@/core/ipc';
 import {
   type DesktopHighlightLine,
   type HighlightRun,
@@ -8,46 +7,71 @@ import {
   highlightParseText,
   isDesktop,
   rememberLineRuns,
+  reuseHighlightRuns,
   sliceClassifyRequest,
   uncoveredSpan,
 } from '@/shared/highlight';
+import { startHighlightJob } from './highlightClient';
 
-// The native generation registry outlives a webview reload. Each JS session gets
-// a distinct namespace so reset generations cannot collide with an earlier view.
+// Native cancellation identities survive a webview reload; each JS session gets
+// a distinct namespace. Prefix and horizontal requests have separate identities.
 let nextToken = Math.floor(Math.random() * 2 ** 48);
 
-interface HighlightChunk {
-  token: number;
-  generation: number;
-  from: number;
-  lines: HighlightRun[][];
-}
-
-/** Stable id so one diff pane does not cancel another pane's batch. */
 function useHighlightToken(): number {
   const ref = useRef(0);
   if (ref.current === 0) ref.current = nextToken++;
   return ref.current;
 }
 
-/**
- * One desktop classify for a file view.
- * The prefix walks every line. A wider window fresh-parses only the uncovered
- * columns of the on-screen lines, and does not cancel the prefix.
- */
+/** Only write uncovered ranges. Cached chunks need neither a WeakMap rewrite nor
+ * a React update; prepend/edit invalidation clears coverage before reaching here. */
+function storeRuns(
+  lines: readonly DesktopHighlightLine[],
+  runs: HighlightRun[][],
+  froms: readonly number[],
+  widths: readonly number[],
+): boolean {
+  const keys: object[] = [];
+  const missing: HighlightRun[][] = [];
+  const starts: number[] = [];
+  const sizes: number[] = [];
+  lines.forEach((line, index) => {
+    const row = runs[index];
+    const from = froms[index] ?? 0;
+    const width = widths[index] ?? 0;
+    if (!row || width === 0 || uncoveredSpan(line.key, from, from + width) == null) return;
+    keys.push(line.key);
+    missing.push(row);
+    starts.push(from);
+    sizes.push(width);
+  });
+  if (keys.length === 0) return false;
+  rememberLineRuns(keys, missing, { froms: starts, widths: sizes });
+  return true;
+}
+
+/** Shared native policy for Diff, Blame and Conflict. Syntax coverage is separate
+ * from layout, and progressive paints coalesce within a frame. */
 export function useDesktopHighlight(
   lines: readonly DesktopHighlightLine[] | null,
   charWindow: { from: number; to: number },
   visible: readonly number[],
-  /** False paints the whole file (wrap). Chunk updates would re-render every line. */
   progressive = true,
 ): number {
+  'use no memo';
   const prefixToken = useHighlightToken();
   const sliceToken = useHighlightToken();
   const prefixGeneration = useRef(0);
   const sliceGeneration = useRef(0);
+  const previousLines = useRef<readonly DesktopHighlightLine[] | null>(null);
   const [epoch, setEpoch] = useState(0);
   const visibleKey = visible.join(',');
+  // Prepare before child paint, including Blame/Conflict replacing line objects.
+  // Diff also carries its previous paint across virtual-list remounts upstream.
+  if (lines && previousLines.current && lines !== previousLines.current) {
+    reuseHighlightRuns(previousLines.current, lines);
+  }
+  previousLines.current = lines;
 
   useEffect(() => {
     if (!isDesktop() || !lines || highlightBatchTooLarge(lines)) return;
@@ -57,7 +81,6 @@ export function useDesktopHighlight(
     });
     if (!pending) return;
     const gen = ++prefixGeneration.current;
-    let cancelled = false;
     const request = lines.map((line) => {
       const parts = highlightInvokeParts(line.text);
       return {
@@ -68,44 +91,49 @@ export function useDesktopHighlight(
         ...(line.fresh ? { fresh: true } : {}),
       };
     });
-    void (async () => {
-      const stop = await listen('highlight-chunk', (payload) => {
-        const chunk = payload as HighlightChunk;
-        if (cancelled || chunk.token !== prefixToken || chunk.generation !== gen) return;
+    let frame = 0;
+    let changed = false;
+    const cancel = startHighlightJob({
+      token: prefixToken,
+      generation: gen,
+      lines: request,
+      onChunk(chunk) {
         const slice = lines.slice(chunk.from, chunk.from + chunk.lines.length);
-        rememberLineRuns(
-          slice.map((line) => line.key),
+        const wrote = storeRuns(
+          slice,
           chunk.lines,
-          {
-            froms: chunk.lines.map(() => 0),
-            widths: request
-              .slice(chunk.from, chunk.from + chunk.lines.length)
-              .map((line) => line.text.length),
-          },
+          chunk.lines.map(() => 0),
+          request
+            .slice(chunk.from, chunk.from + chunk.lines.length)
+            .map((line) => line.text.length),
         );
-        if (progressive) setEpoch((n) => n + 1);
-      });
-      try {
-        // Registration may finish after this effect has been replaced. An obsolete
-        // invoke must not supersede the current native job.
-        if (cancelled) return;
-        const batch = await highlightLines(prefixToken, gen, request);
-        if (cancelled || !batch || batch.cancelled) return;
-        rememberLineRuns(
-          lines.map((line) => line.key),
-          batch.lines,
-          {
-            froms: request.map(() => 0),
-            widths: request.map((line) => line.text.length),
-          },
-        );
-        setEpoch((n) => n + 1);
-      } finally {
-        stop();
-      }
-    })();
+        changed ||= wrote;
+        if (wrote && progressive && frame === 0) {
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            changed = false;
+            setEpoch((n) => n + 1);
+          });
+        }
+      },
+      onComplete(batch) {
+        changed =
+          storeRuns(
+            lines,
+            batch.lines,
+            request.map(() => 0),
+            request.map((line) => line.text.length),
+          ) || changed;
+        if (frame) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+        if (changed) setEpoch((n) => n + 1);
+      },
+    });
     return () => {
-      cancelled = true;
+      cancel();
+      if (frame) cancelAnimationFrame(frame);
     };
   }, [lines, prefixToken, progressive]);
 
@@ -117,33 +145,25 @@ export function useDesktopHighlight(
     });
     if (spans.length === 0) return;
     const gen = ++sliceGeneration.current;
-    let cancelled = false;
-    void highlightLines(
-      sliceToken,
-      gen,
-      spans.map((span) => ({
+    return startHighlightJob({
+      token: sliceToken,
+      generation: gen,
+      lines: spans.map((span) => ({
         text: span.text,
         language: lines[span.index]?.language ?? null,
         kind: lines[span.index]?.kind ?? 'context',
         fresh: span.fresh,
       })),
-    )
-      .then((batch) => {
-        if (cancelled || !batch || batch.cancelled) return;
-        rememberLineRuns(
-          spans.map((span) => lines[span.index].key),
+      onComplete(batch) {
+        const changed = storeRuns(
+          spans.map((span) => lines[span.index]!),
           batch.lines,
-          {
-            froms: spans.map((span) => span.from),
-            widths: spans.map((span) => span.text.length),
-          },
+          spans.map((span) => span.from),
+          spans.map((span) => span.text.length),
         );
-        setEpoch((n) => n + 1);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+        if (changed) setEpoch((n) => n + 1);
+      },
+    });
   }, [lines, charWindow.from, charWindow.to, visibleKey, sliceToken]);
 
   return epoch;

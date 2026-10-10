@@ -157,22 +157,37 @@ export async function saveBootTabs(tabs: string[]): Promise<void> {
   await invoke('boot_tabs_set', { tabs });
 }
 
+export interface HighlightInput {
+  text: string;
+  language: string | null;
+  kind: string;
+  fresh?: boolean;
+  tail?: string;
+}
+
+export interface HighlightResult {
+  lines: { start: number; end: number; className: string }[][];
+  cancelled: boolean;
+  parsedLines?: number;
+  reusedLines?: number;
+}
+
 export async function highlightLines(
   token: number,
   generation: number,
-  lines: {
-    text: string;
-    language: string | null;
-    kind: string;
-    fresh?: boolean;
-    tail?: string;
-  }[],
-): Promise<{
-  lines: { start: number; end: number; className: string }[][];
-  cancelled: boolean;
-} | null> {
+  lines: HighlightInput[],
+): Promise<HighlightResult | null> {
   if (!isTauri()) return null;
-  return invoke('highlight_lines', { token, generation, lines });
+  const result = await invoke<HighlightResult>('highlight_lines', { token, generation, lines });
+  if (result.parsedLines != null) {
+    void logger.perf('syntax-highlight', {
+      inputLines: lines.length,
+      parsedLines: result.parsedLines,
+      reusedLines: result.reusedLines,
+      cancelled: result.cancelled,
+    });
+  }
+  return result;
 }
 
 if (!isTauri()) {

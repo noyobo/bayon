@@ -54,7 +54,8 @@ it('paints the current generation when an obsolete listener finishes registering
     expect(runsFor(key)?.[0]?.className).toBe('hljs-keyword');
     expect(hook.result.current).toBeGreaterThan(0);
     expect(classify).toHaveBeenCalledTimes(1);
-    expect(stop).toHaveBeenCalledTimes(2);
+    expect(listen).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
   } finally {
     cleanup();
     listen.mockRestore();

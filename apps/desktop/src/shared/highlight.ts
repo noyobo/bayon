@@ -1100,24 +1100,45 @@ export function reuseHighlightRuns(
         )
       : [],
   );
-  const prefixes = new Map(previousGroups.map((group) => [group[0]!.key, group]));
-  const cached = new Map(
-    previousGroups.map((group) => [
-      signature(group),
-      group.map((line) => ({ runs: lineRuns.get(line.key), cover: lineCover.get(line.key) })),
-    ]),
-  );
+  const snapshots = previousGroups.map((group) => ({
+    group,
+    saved: group.map((line) => ({ runs: lineRuns.get(line.key), cover: lineCover.get(line.key) })),
+  }));
+  const cached = new Map(snapshots.map(({ group, saved }) => [signature(group), saved]));
+  const prefixes = new Map<string, typeof snapshots>();
+  for (const snapshot of snapshots) {
+    const first = signature(snapshot.group.slice(0, 1));
+    const candidates = prefixes.get(first) ?? [];
+    candidates.push(snapshot);
+    prefixes.set(first, candidates);
+  }
   for (const group of groups(next)) {
     const match = cached.get(signature(group));
-    const prefix = expansion ? prefixes.get(group[0]!.key) : undefined;
-    const prefixMatches =
-      prefix &&
-      prefix.length < group.length &&
-      signature(group.slice(0, prefix.length)) === signature(prefix);
+    let prefixLength = 0;
+    let prefixSaved: (typeof snapshots)[number]['saved'] | undefined;
+    if (!match) {
+      for (const candidate of prefixes.get(signature(group.slice(0, 1))) ?? []) {
+        let length = 0;
+        while (length < Math.min(group.length, candidate.group.length)) {
+          const before = candidate.group[length]!;
+          const after = group[length]!;
+          if (
+            before.text !== after.text ||
+            before.language !== after.language ||
+            before.kind !== after.kind ||
+            !!before.fresh !== !!after.fresh
+          )
+            break;
+          length++;
+        }
+        if (length > prefixLength) {
+          prefixLength = length;
+          prefixSaved = candidate.saved;
+        }
+      }
+    }
     group.forEach((line, index) => {
-      const saved =
-        match?.[index] ??
-        (prefixMatches && index < prefix.length ? retained.get(line.key) : undefined);
+      const saved = match?.[index] ?? (index < prefixLength ? prefixSaved?.[index] : undefined);
       const runs = saved?.runs ?? retained.get(line.key)?.runs;
       if (runs) lineRuns.set(line.key, runs);
       else lineRuns.delete(line.key);

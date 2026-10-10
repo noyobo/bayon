@@ -25,6 +25,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Syntax highlighting reuses parser sessions across Diff, Blame and Conflict.** Reopening unchanged content reuses cached runs; downward expansion parses only added context, and edits or upward expansion reuse later lines only after both diff-side states converge. Existing colors stay visible during expansion, shared native listeners prevent stale requests, and progressive paints are coalesced per frame.
+
 - **SSH signing works with 1Password.** The signing buffer has no extension, so both ssh-keygen and op-ssh-sign write the signature to the path the app reads.
 
 - **History search preserves a manual selection.** Clicking a commit while a query is debouncing, searching, or loading its first match keeps that commit selected. Matching selections update the search counter.

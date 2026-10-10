@@ -43,7 +43,7 @@ function sample(): FileDiff {
 afterEach(cleanup);
 
 for (const direction of ['up', 'down'] as const) {
-  it(`keeps existing colors during ${direction} expansion until syntect replaces them`, async () => {
+  it(`keeps existing colors during ${direction} expansion and only replaces invalid coverage`, async () => {
     const desktop = Object.getOwnPropertyDescriptor(window, '__TAURI_INTERNALS__');
     Object.defineProperty(window, '__TAURI_INTERNALS__', { configurable: true, value: {} });
     const listen = spyOn(ipc, 'listen').mockResolvedValue(() => {});
@@ -95,7 +95,13 @@ for (const direction of ['up', 'down'] as const) {
       await act(async () => {
         finish.forEach((resolve) => resolve());
       });
-      expect(keyword().innerHTML).toContain('hljs-string');
+      expect(keyword().innerHTML).toContain(direction === 'up' ? 'hljs-string' : 'hljs-keyword');
+      if (direction === 'down') {
+        const added = Array.from(view.container.querySelectorAll('[data-hl]')).find(
+          (node) => node.textContent === 'const more = 2;',
+        )!;
+        expect(added.innerHTML).toContain('hljs-string');
+      }
     } finally {
       finish.forEach((resolve) => resolve());
       cleanup();
@@ -235,4 +241,27 @@ it('preserves horizontal slice coverage without sharing mutable coverage arrays'
   rememberLineRuns([after[0]!.key], [[]], { froms: [240], widths: [60] });
   expect(uncoveredSpan(after[0]!.key, 0, 304)).toBeNull();
   expect(uncoveredSpan(before[0]!.key, 0, 304)).toEqual({ start: 240, end: 304 });
+});
+
+it('keeps coverage for an unchanged prefix when Blame or Conflict replaces line objects', async () => {
+  const { reuseHighlightRuns } = await import('../../apps/desktop/src/shared/highlight');
+  const before = ['const a = 1;', 'const b = 2;', 'const c = 3;'].map((text, index) => ({
+    key: {},
+    text,
+    language: 'typescript',
+    kind: 'context',
+    fresh: index === 0,
+  }));
+  rememberLineRuns(
+    before.map((line) => line.key),
+    before.map(() => [{ start: 0, end: 5, className: 'hljs-keyword' }]),
+    { froms: before.map(() => 0), widths: before.map((line) => line.text.length) },
+  );
+  const after = before.map((line) => ({ ...line, key: {} }));
+  after[1]!.text = '/* unclosed';
+  reuseHighlightRuns(before, after);
+  expect(uncoveredSpan(after[0]!.key, 0, after[0]!.text.length)).toBeNull();
+  expect(runsFor(after[0]!.key)).toEqual(runsFor(before[0]!.key));
+  expect(runsFor(after[1]!.key)).toBeUndefined();
+  expect(runsFor(after[2]!.key)).toBeUndefined();
 });
