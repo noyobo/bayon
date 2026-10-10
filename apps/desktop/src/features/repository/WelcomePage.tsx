@@ -34,6 +34,7 @@ import { copyToClipboard } from '@/shared/opFeedback';
 import { useListFocus } from '@/shared/useListFocus';
 import { isMac } from '@/shared/utils';
 import { CloneDialog } from './CloneDialog';
+import { searchRecentRepositories } from './searchRecentRepositories';
 import { useRepo } from './store';
 
 function shortenHome(path: string): string {
@@ -76,10 +77,7 @@ export function WelcomePage() {
     };
   }, [recents]);
 
-  const q = query.trim().toLowerCase();
-  const filtered = q
-    ? recents.filter((r) => r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
-    : recents;
+  const filtered = searchRecentRepositories(recents, query);
 
   const openRepository = async (path: string) => {
     if (useRepo.getState().opening !== null) return;

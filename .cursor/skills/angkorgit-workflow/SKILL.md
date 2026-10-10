@@ -28,7 +28,7 @@ Upstream **cheat2001/angkorgit** is English only. Filing a discussion is `angkor
 
 Path, the trailer ban, and `gh pr create --repo cheat2001/angkorgit` are [docs/Upstream.md](../../../docs/Upstream.md). Do not restate them, and do not recite this section back when you follow it.
 
-That tree is a different product. Do not apply this skill's bun commands, Biome, [AGENT.md](../../../AGENT.md) theme rules, or "English comments are fine". Their spec is `CLAUDE.md` in the checkout. Read the sections you are about to touch (§6, §6.5, the matching §8 gotcha, §9) before editing.
+That tree is a different product. Do not apply this skill's bun commands, Biome, [AGENTS.md](../../../AGENTS.md) theme rules, or "English comments are fine". Their spec is `CLAUDE.md` in the checkout. Read the sections you are about to touch (§6, §6.5, the matching §8 gotcha, §9) before editing.
 
 - **No comments in source.** Not `//`, not `/**`, not explainers. Machine directives only (`eslint-disable`, `@ts-expect-error`, `/// <reference>`, Rust `#[allow]`). Name the intent. A fixture string such as `'// cache'` is data.
 - **Context goes in their docs, in the same change.** A new file gets a line in the `CLAUDE.md` layout tree, a sentence in the section that owns the behavior, and a phrase in the §9 testing map. A user-facing change also gets `CHANGELOG.md` `[Unreleased]`.
@@ -120,7 +120,7 @@ New column top chrome → import `PaneHeader`. Misaligned edges → someone over
 
 ## Theme class names
 
-Atomic tokens are forbidden in components and call sites. That means Tailwind scale steps and raw numbers: `bg-primary/10`, `opacity-50`, `rounded`, `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-[8px]`, and hex. Paint with a role utility (`bg-list-selected`, `rounded-button`, `rounded-island`, `rounded-kbd`). If none exists, add a family token and map it in `theme.css`. Do not finish a screen with an atomic token. Full rule: [AGENT.md](../../../AGENT.md). `tests/unit/themeAtoms.test.ts` fails when the count goes up — lower the ceiling, do not raise it.
+Atomic tokens are forbidden in components and call sites. That means Tailwind scale steps and raw numbers: `bg-primary/10`, `opacity-50`, `rounded`, `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-[8px]`, and hex. Paint with a role utility (`bg-list-selected`, `rounded-button`, `rounded-island`, `rounded-kbd`). If none exists, add a family token and map it in `theme.css`. Do not finish a screen with an atomic token. Full rule: [AGENTS.md](../../../AGENTS.md). `tests/unit/themeAtoms.test.ts` fails when the count goes up — lower the ceiling, do not raise it.
 
 ## Mode axes (combination gate)
 

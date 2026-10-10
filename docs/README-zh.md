@@ -1,6 +1,6 @@
 # Bayon 文档索引
 
-> 人读这份。Agent 从英文 [AGENT.md](../AGENT.md) 进入，再读 [README.md](./README.md) 和 `.cursor/skills/`。不要找 `CLAUDE.md`。本仓 issue / PR / 评论只用英文；源码不写中文；文档中英双语。
+> 人读这份。Codex 和 Cursor 都从英文 [AGENTS.md](../AGENTS.md) 进入，其中包含共享主题约束。再读 [README.md](./README.md) 和相关 `.cursor/skills/`。不要找 `CLAUDE.md`。本仓 issue / PR / 评论只用英文；源码不写中文；文档中英双语。
 
 [English](./README.md)
 
@@ -42,7 +42,7 @@
 
 ## Skills
 
-Cursor 在任务匹配时加载 [`.cursor/skills/`](../.cursor/skills/)（英文原稿给模型）。人读下面这张表即可。
+共享工作流放在 [`.cursor/skills/`](../.cursor/skills/)（英文原稿给模型）。Cursor 在任务匹配时加载；两者共用根目录 [AGENTS.md](../AGENTS.md) 的入口和主题 token 约束，并按需读取同一套 skill 和 `.cursor/rules/`。由用户执行验证的规则优先于通用测试清单；Codex 不附加旧的 Cursor 署名。人读下面这张表即可。
 
 | Skill | 何时用 | 要点 |
 | --- | --- | --- |

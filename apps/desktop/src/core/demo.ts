@@ -803,6 +803,11 @@ export function demoFetchedAt(path: string): number | null {
 const DEMO_NOW = Math.floor(Date.now() / 1000);
 
 export const demoRecents: RecentRepository[] = [
+  {
+    path: '/Users/demo/projects/ang/other-project',
+    name: 'other-project',
+    lastOpenedAt: DEMO_NOW - 10 * MIN,
+  },
   { path: '/Users/demo/projects/bayon', name: 'bayon', lastOpenedAt: DEMO_NOW - 40 * MIN },
   { path: '/Users/demo/projects/temple-ui', name: 'temple-ui', lastOpenedAt: DEMO_NOW - 2 * DAY },
   { path: DEMO_BEHIND_REPO_PATH, name: 'shop-api', lastOpenedAt: DEMO_NOW - 3 * DAY },
@@ -814,6 +819,7 @@ export const demoRecents: RecentRepository[] = [
   { path: DEMO_COMMIT_LAB_PATH, name: 'commit-lab', lastOpenedAt: DEMO_NOW - 10 * DAY },
   { path: DEMO_NO_UPSTREAM_PATH, name: 'spike', lastOpenedAt: DEMO_NOW - 12 * DAY },
   { path: DEMO_MISSING_REPO_PATH, name: 'api-gateway', lastOpenedAt: DEMO_NOW - 18 * DAY },
+  { path: '/Users/demo/projects/angkorgit', name: 'angkorgit', lastOpenedAt: DEMO_NOW - 20 * DAY },
 ];
 
 const HISTORY_SCRIPTS: Record<

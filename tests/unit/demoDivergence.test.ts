@@ -92,8 +92,9 @@ describe('demo repo divergence fixtures', () => {
   });
 
   it('lists the demo recents covering the sync matrix, the empty repo, and the two labs', () => {
-    expect(demoRecents).toHaveLength(11);
+    expect(demoRecents).toHaveLength(13);
     expect(demoRecents.map((r) => r.name)).toEqual([
+      'other-project',
       'bayon',
       'temple-ui',
       'shop-api',
@@ -105,6 +106,7 @@ describe('demo repo divergence fixtures', () => {
       'commit-lab',
       'spike',
       'api-gateway',
+      'angkorgit',
     ]);
   });
 

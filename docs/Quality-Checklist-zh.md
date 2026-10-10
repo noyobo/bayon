@@ -56,7 +56,7 @@
 - [ ] 每条视觉接缝只有一个间距所有者：画布边缘用 padding，普通同级元素优先用 CSS `gap`，可调整面板由 `ResizeSeparator` 提供间距。禁止把 gap / separator 宽度与相邻 padding 或 margin 叠加，也不要在组件 class 和全局 CSS 中重复设置同一个间距属性。
 - [ ] Chrome 使用对称 padding 和内容撑开的容器。固定高度必须有渲染或行为契约（例如虚拟列表行、SVG graph lane），并由一个共享常量约束；需要对齐的同级行必须共享同一 inset。
 - [ ] **模式轴（组合门禁）** — 表面有开关时（Diff whole/wrap/split、WC 筛选/树、Graph side-lane…）先列出轴，写出交叉后仍必须成立的句子。paint/视图模式不得悄悄关掉能力。见 `angkorgit-workflow` → Mode axes。不要用 N×M 单测矩阵冒充组合覆盖；锁 seam + demo 打到交叉形。
-- [ ] **主题 class** — 禁止原子 token（`bg-primary/10`、`opacity-50`、`rounded`、`rounded-sm`、`rounded-md`、`rounded-[8px]`、十六进制）。只用角色 utility。缺的样子是新的家族 token，再在 `theme.css` 映射。见 [AGENT.md](../AGENT.md)。`tests/unit/themeAtoms.test.ts` 的计数只能降。
+- [ ] **主题 class** — 禁止原子 token（`bg-primary/10`、`opacity-50`、`rounded`、`rounded-sm`、`rounded-md`、`rounded-[8px]`、十六进制）。只用角色 utility。缺的样子是新的家族 token，再在 `theme.css` 映射。见 [AGENTS.md](../AGENTS.md)。`tests/unit/themeAtoms.test.ts` 的计数只能降。
 
 ---
 

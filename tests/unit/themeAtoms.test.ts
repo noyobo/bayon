@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /**
  * Atomic tokens are forbidden: color alpha, numeric opacity, the default radius scale, arbitrary radii.
- * Role utilities (`bg-list-selected`, `rounded-button`) are the paint path. Rule: AGENT.md.
+ * Role utilities (`bg-list-selected`, `rounded-button`) are the paint path. Rule: AGENTS.md.
  */
 const root = join(import.meta.dir, '../..');
 const roots = ['apps/desktop/src', 'packages/design-system/src/components'];
@@ -69,7 +69,7 @@ describe('theme class atoms', () => {
   }
 
   it('states the rule where agents start', () => {
-    const entry = readFileSync(join(root, 'AGENT.md'), 'utf8');
+    const entry = readFileSync(join(root, 'AGENTS.md'), 'utf8');
     expect(entry).toContain('Forbidden: atomic tokens');
     expect(entry).toContain('rounded-md');
     expect(entry).toContain('themeAtoms.test.ts');

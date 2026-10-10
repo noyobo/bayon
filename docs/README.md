@@ -2,7 +2,7 @@
 
 [中文](./README-zh.md)
 
-> **For AI assistants**: Start with [AGENT.md](../AGENT.md), then [Skills](#skills), then the docs in this folder. Do not look for `CLAUDE.md`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs are English; source is English; docs stay bilingual.
+> **For AI assistants**: Codex and Cursor start with [AGENTS.md](../AGENTS.md), including shared theme guidance. Then read [Skills](#skills) and the relevant docs in this folder. Do not look for `CLAUDE.md`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs are English; source is English; docs stay bilingual.
 
 ## 📚 Document Categories
 
@@ -42,7 +42,7 @@
 
 ## Skills
 
-Agent playbooks in [`.cursor/skills/`](../.cursor/skills/). Cursor loads them when the task matches.
+Agent playbooks live in [`.cursor/skills/`](../.cursor/skills/). Cursor loads them when the task matches. Both Codex and Cursor use the root [AGENTS.md](../AGENTS.md) for shared instructions, theme-token constraints, and routing to the same playbooks and applicable `.cursor/rules/`. The user-run verification rule overrides generic test checklists; Codex omits the legacy Cursor authorship footer.
 
 | Skill | When | Path |
 | --- | --- | --- |
