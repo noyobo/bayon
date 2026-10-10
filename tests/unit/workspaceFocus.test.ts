@@ -159,7 +159,7 @@ describe('workspace focus ownership', () => {
   it('keeps the file dock full height while Diff loads', () => {
     const layout = read('apps/desktop/src/features/ui/WorkspaceLayout.tsx');
     const diff = read('apps/desktop/src/features/diff/DiffPanel.tsx');
-    const viewer = read('apps/desktop/src/features/diff/VirtualDiff.tsx');
+    const viewer = read('apps/desktop/src/features/diff/render/VirtualDiff.tsx');
     const diffHost = sliceBetween(layout, 'if (dockTarget)', 'if (empty)');
     expect(diffHost).toContain('fallback={<div className="h-full" />}');
     expect(diffHost).not.toContain('PaneFallback');

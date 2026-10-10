@@ -3,10 +3,10 @@ import { Button, Hint, Kbd, ToggleButton } from '@bayon/design-system';
 import { CaseSensitive, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useUi } from '@/features/ui/store';
-import { wrappedFlatRowHeight } from './diffMeasure';
-import type { SearchRange, SearchRanges } from './diffShared';
-import { panControllers } from './diffVirtual';
-import { buildFlatDiff, type ExpandChrome, type FlatRow, flatRowHeight } from './flatDiff';
+import { wrappedFlatRowHeight } from '../layout/diffMeasure';
+import { panControllers } from '../layout/diffVirtual';
+import { buildFlatDiff, type ExpandChrome, type FlatRow, flatRowHeight } from '../model/flatDiff';
+import type { SearchRange, SearchRanges } from '../render/diffShared';
 
 interface DiffMatch {
   line: DiffLine;

@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
-import { changeBarBlocks } from '../../apps/desktop/src/features/diff/changeBar';
-import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/diffDocument';
+import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/document/diffDocument';
 import {
   assembleWorkingCopyPaint,
   expandFromSide,
-} from '../../apps/desktop/src/features/diff/diffPaint';
-import {
-  contentReachesBottom,
-  eofRule,
-  hunkRule,
-} from '../../apps/desktop/src/features/diff/diffRow';
+} from '../../apps/desktop/src/features/diff/document/diffPaint';
+import { changeBarBlocks } from '../../apps/desktop/src/features/diff/layout/changeBar';
 import {
   applyOriginalHunkIndex,
   originalHunkIndexes,
-} from '../../apps/desktop/src/features/diff/flatDiff';
+} from '../../apps/desktop/src/features/diff/model/flatDiff';
 import {
   combinedExpansionRows,
   DEFAULT_EXPAND_STEP,
@@ -24,7 +19,12 @@ import {
   expansionRows,
   getHunkExpansionType,
   splitFileLines,
-} from '../../apps/desktop/src/features/diff/textDiffExpansion';
+} from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
+import {
+  contentReachesBottom,
+  eofRule,
+  hunkRule,
+} from '../../apps/desktop/src/features/diff/render/diffRow';
 import {
   EXPAND_H,
   expandChromeClass,
@@ -36,7 +36,7 @@ import {
   isDiffFullyExpanded,
   LINE_H,
   lastExpandChromeIndex,
-} from '../../apps/desktop/src/features/diff/VirtualDiff';
+} from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 function line(newLineNo: number, oldLineNo: number, content: string): DiffLine {
   return { kind: 'context', oldLineNo, newLineNo, content };
@@ -258,9 +258,9 @@ describe('expandRowHeight', () => {
     const fs = require('fs');
     const path = require('path');
     const root = path.join(__dirname, '../../apps/desktop/src/features/diff');
-    const virtual = fs.readFileSync(path.join(root, 'VirtualDiff.tsx'), 'utf8');
+    const virtual = fs.readFileSync(path.join(root, 'render/VirtualDiff.tsx'), 'utf8');
     const viewer = fs.readFileSync(path.join(root, 'DiffViewer.tsx'), 'utf8');
-    const row = fs.readFileSync(path.join(root, 'diffRow.tsx'), 'utf8');
+    const row = fs.readFileSync(path.join(root, 'render/diffRow.tsx'), 'utf8');
     expect(row).toContain('HEADER_H');
     expect(virtual).toContain('HEADER_H');
     expect(virtual).toContain('placedRow');

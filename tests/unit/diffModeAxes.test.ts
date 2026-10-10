@@ -11,17 +11,17 @@ import {
   assembleCommitPaint,
   assembleWorkingCopyPaint,
   expandFromSide,
-} from '../../apps/desktop/src/features/diff/diffPaint';
+} from '../../apps/desktop/src/features/diff/document/diffPaint';
 import {
   applyOriginalHunkIndex,
   isDiffFullyExpanded,
   originalHunkIndexes,
-} from '../../apps/desktop/src/features/diff/flatDiff';
+} from '../../apps/desktop/src/features/diff/model/flatDiff';
 import {
   expandWholeTextDiff,
   splitFileLines,
-} from '../../apps/desktop/src/features/diff/textDiffExpansion';
-import { flattenInlineDiff } from '../../apps/desktop/src/features/diff/VirtualDiff';
+} from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
+import { flattenInlineDiff } from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 /**
  * Mode-axes seam locks for Diff paint crosses — not an N×M matrix.

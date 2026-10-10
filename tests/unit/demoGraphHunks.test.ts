@@ -8,7 +8,7 @@ import {
   demoUnstageHunk,
   demoWorld,
 } from '@/core/demo';
-import { combineWorkingCopyDiffs } from '@/features/diff/diffDocument';
+import { combineWorkingCopyDiffs } from '@/features/diff/document/diffDocument';
 
 describe('CommitGraph demo hunk operations', () => {
   it('round-trips every hunk through partial, fully staged and fully unstaged states', () => {
@@ -44,7 +44,7 @@ describe('CommitGraph demo hunk operations', () => {
 
   it('keeps the whitespace selection explanation in View options', () => {
     const source = readFileSync(
-      new URL('../../apps/desktop/src/features/diff/diffChrome.tsx', import.meta.url),
+      new URL('../../apps/desktop/src/features/diff/render/diffChrome.tsx', import.meta.url),
       'utf8',
     );
     expect(source).not.toContain('if (ignoreWhitespace) return null');

@@ -8,7 +8,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Desktop-style commit selection.** File, hunk and line checks select changes for the next commit without modifying Git's index. Working diffs compare HEAD with the complete worktree; commit counts and AI previews use the same choices. Changing whitespace filtering clears partial choices and preserves whole-file choices. Filtered selection controls offer to show whitespace. Commit and amend rebuild the index from the selected changes, restoring the previous index if the commit fails. The demo leaves unselected hunks available after a partial commit.
+- **Desktop-style commit selection.** File, hunk and line checks select changes for the next commit without modifying Git's index. Working diffs compare HEAD with the complete worktree; commit counts and AI previews use the same choices. Changing whitespace filtering clears partial choices and preserves whole-file choices. Filtered views hide line/hunk selection controls. Commit and amend rebuild the index from the selected changes, restoring the previous index if the commit fails. The demo leaves unselected hunks available after a partial commit.
 
 - **Visible whitespace in code views.** Diff, History, Blame and Conflict show subtle space dots and tab arrows while copying the original source. View options remembers Show whitespace independently of Ignore whitespace. Side-by-side diffs hatch missing-line placeholders; actual empty lines keep their normal background. Inline change markers reserve a narrower column.
 
@@ -28,6 +28,12 @@ All notable changes to Bayon are documented here. The format follows
 - **Alt+Up and Alt+Down reach the embedded terminal.** On Linux and Windows those keys never arrived at the shell, so a coding agent's Alt+Up shortcut did nothing. The terminal now sends the Alt sequence itself.
 
 ### Fixed
+
+- **Whitespace-filtered working diffs hide selection chrome.** Ignore whitespace hides the change bar and line/hunk checks. Exact comparison restores them; whole-file commit choices are preserved.
+
+- **Independent diff context and whitespace options.** Hide unchanged regions folds context inside hunks as well as gaps between them. Show whitespace controls symbols, while Ignore whitespace excludes all whitespace differences. Added blank lines remain changes and ignored replacements retain context coordinates. Changing working comparison mode clears partial commit choices while preserving whole-file choices.
+
+- **SQL demo starts at the changed region.** The palette seed diff keeps three context lines around its edits instead of embedding the entire file in one hunk. Expand controls and Whole file restore the complete SQL content, without synthetic trailing lines.
 
 - **More readable word diffs.** Changed runs use an optimal ordered line pairing instead of the first similar candidate. Unicode and identifier subwords refine separate edits; shared prefixes and suffixes keep small changes on long lines affordable. Unrelated or over-budget replacements retain only line paint. Templates use the same inner-diff path, and inline/split/wrapped views share full-line ranges. The demo includes inserted lines, camelCase, Chinese and long-line edits.
 

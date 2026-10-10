@@ -415,11 +415,11 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     const paint = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/diffPaint.ts'),
+      path.join(__dirname, '../../apps/desktop/src/features/diff/document/diffPaint.ts'),
       'utf8',
     );
     const chrome = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
+      path.join(__dirname, '../../apps/desktop/src/features/diff/render/diffChrome.tsx'),
       'utf8',
     );
     expect(paint).not.toContain('onlySide');
@@ -437,7 +437,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       'utf8',
     );
     const chrome = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/diffChrome.tsx'),
+      path.join(__dirname, '../../apps/desktop/src/features/diff/render/diffChrome.tsx'),
       'utf8',
     );
     expect(chrome).toContain(

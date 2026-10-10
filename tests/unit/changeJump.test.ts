@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { nextChangeIndex } from '../../apps/desktop/src/features/diff/changeJump';
+import { nextChangeIndex } from '../../apps/desktop/src/features/diff/model/changeJump';
 
 describe('nextChangeIndex', () => {
   it('lands on the first change from before the list and stops at the ends', () => {

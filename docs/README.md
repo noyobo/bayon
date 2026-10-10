@@ -20,6 +20,8 @@
 
 ### 📖 Standards
 
+- [Diff code organization](./notes/diff-organization.md) — model, document state, layout, render and interaction ownership.
+
 1. **[Coding Standards](./Coding-Standards.md)** — Fragment, a11y, commit messages
 2. **[Focus and selection](./notes/focus-interaction.md)** — keyboard frame, list wash, titles, text selection
 3. **[List style](./notes/list-style.md)** — shared inset and rounded row wash for Changes, commit files, and the graph

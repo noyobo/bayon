@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffLine } from '@bayon/core';
 import { demoFileDiff } from '@/core/demo';
-import { changeBarBlocks } from '@/features/diff/changeBar';
-import { wrappedFlatRowHeight } from '@/features/diff/diffMeasure';
-import { materializeRows } from '@/features/diff/diffVirtual';
-import { type FlatRow, flattenInlineDiff, flattenSplitDiff } from '@/features/diff/flatDiff';
-import { splitConnectors } from '@/features/diff/splitConnectors';
-import { expansionRows } from '@/features/diff/textDiffExpansion';
+import { changeBarBlocks } from '@/features/diff/layout/changeBar';
+import { wrappedFlatRowHeight } from '@/features/diff/layout/diffMeasure';
+import { materializeRows } from '@/features/diff/layout/diffVirtual';
+import { splitConnectors } from '@/features/diff/layout/legacy/splitConnectors';
+import { type FlatRow, flattenInlineDiff, flattenSplitDiff } from '@/features/diff/model/flatDiff';
+import { expansionRows } from '@/features/diff/model/textDiffExpansion';
 
 function line(kind: DiffLine['kind'], content = 'value'): DiffLine {
   return {

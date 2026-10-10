@@ -1,5 +1,5 @@
-import { diffRowHeight } from './diffRow';
-import { pairConnectorKind } from './splitConnectors';
+import { pairConnectorKind } from '../model/changeKind';
+import { diffRowHeight } from './rowMetrics';
 
 /** Pixel span (virtual) or row indexes when `heightOf` is unit. */
 export type ChangeBarBlock = { start: number; end: number; hunkIndex: number };

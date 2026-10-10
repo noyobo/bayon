@@ -4,21 +4,21 @@ import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { demoFileDiffFor, demoFileText } from '../../apps/desktop/src/core/demo';
-import { changeBarBlocks } from '../../apps/desktop/src/features/diff/changeBar';
 import { DiffViewer } from '../../apps/desktop/src/features/diff/DiffViewer';
-import { expandFromSide } from '../../apps/desktop/src/features/diff/diffPaint';
-import { gutterClass } from '../../apps/desktop/src/features/diff/diffRow';
+import { expandFromSide } from '../../apps/desktop/src/features/diff/document/diffPaint';
+import { changeBarBlocks } from '../../apps/desktop/src/features/diff/layout/changeBar';
+import {
+  expandTextDiffHunk,
+  splitFileLines,
+} from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
+import { gutterClass } from '../../apps/desktop/src/features/diff/render/diffRow';
 import {
   gutterBg,
   inlineGutterEdge,
   lineBg,
   markerBefore,
   splitGutterEdge,
-} from '../../apps/desktop/src/features/diff/diffShared';
-import {
-  expandTextDiffHunk,
-  splitFileLines,
-} from '../../apps/desktop/src/features/diff/textDiffExpansion';
+} from '../../apps/desktop/src/features/diff/render/diffShared';
 import {
   diffRowKey,
   flatRowsHeight,
@@ -26,7 +26,7 @@ import {
   flattenSplitDiff,
   VirtualSplitDiff,
   virtualDiffKey,
-} from '../../apps/desktop/src/features/diff/VirtualDiff';
+} from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 import { useUi } from '../../apps/desktop/src/features/ui/store';
 
 afterEach(() => {
@@ -338,11 +338,11 @@ describe('split diff rows', () => {
 
   it('paints the 20px split gap with the accent on the taller side', () => {
     const virtual = readFileSync(
-      new URL('../../apps/desktop/src/features/diff/VirtualDiff.tsx', import.meta.url),
+      new URL('../../apps/desktop/src/features/diff/render/VirtualDiff.tsx', import.meta.url),
       'utf8',
     );
     const chrome = readFileSync(
-      new URL('../../apps/desktop/src/features/diff/diffChrome.tsx', import.meta.url),
+      new URL('../../apps/desktop/src/features/diff/render/diffChrome.tsx', import.meta.url),
       'utf8',
     );
     expect(virtual).toContain('ChangeBarBlocks');
@@ -380,7 +380,7 @@ describe('split diff rows', () => {
 
   it('opts virtual diff painters out of the React Compiler', () => {
     const src = readFileSync(
-      new URL('../../apps/desktop/src/features/diff/VirtualDiff.tsx', import.meta.url),
+      new URL('../../apps/desktop/src/features/diff/render/VirtualDiff.tsx', import.meta.url),
       'utf8',
     );
     for (const name of ['VirtualInlineDiffView', 'VirtualSplitDiffView']) {

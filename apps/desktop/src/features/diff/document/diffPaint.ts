@@ -1,17 +1,17 @@
 import type { FileDiff } from '@bayon/core';
-import {
-  combineWorkingCopyDiffs,
-  type DiffDocumentSide,
-  type WorkingCopyHunkOrigin,
-} from './diffDocument';
-import { isDiffFullyExpanded } from './flatDiff';
+import { isDiffFullyExpanded } from '../model/flatDiff';
 import {
   combinedExpansionRows,
   type ExpansionKind,
   type ExpansionRow,
   expandWholeTextDiff,
   expansionRows,
-} from './textDiffExpansion';
+} from '../model/textDiffExpansion';
+import {
+  combineWorkingCopyDiffs,
+  type DiffDocumentSide,
+  type WorkingCopyHunkOrigin,
+} from './diffDocument';
 
 /**
  * One Expand paint interface. Callers never see lineCount vs gaps forks.

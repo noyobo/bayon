@@ -1,13 +1,10 @@
 import type { FileDiff } from '@bayon/core';
-import { useEffect, useRef, useState } from 'react';
+import { foldUnchangedDiff } from '@bayon/core/diff/foldUnchanged';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
 import type { FileViewTarget } from '@/features/ui/workspace';
-import {
-  canExpandDiff,
-  couldExpandDiff,
-  type ExpansionKind,
-  useExpandedDiff,
-} from './textDiffExpansion';
+import { canExpandDiff, couldExpandDiff, type ExpansionKind } from '../model/textDiffExpansion';
+import { useExpandedDiff } from './useExpandedDiff';
 
 export type WorkingCopyHunkOrigin = { staged: boolean; index: number };
 
@@ -139,6 +136,10 @@ export function useDiffDocument({
   workingSelection?: boolean;
 }): DiffDocument {
   const lazy = text === 'lazy';
+  const contextNeedsText = useMemo(
+    () => !!source && foldUnchangedDiff(source) !== source,
+    [source],
+  );
   const [reloadToken, setReloadToken] = useState(0);
   const [loading, setLoading] = useState(!lazy);
   const [error, setError] = useState<string | null>(null);
@@ -430,12 +431,12 @@ export function useDiffDocument({
     expandImpl.current(job.hunkIndex, job.kind);
   }, [lazy, commitText, source]);
 
-  // Whole file needs the text now. Collapsed callers pass wholeFile false and stay lazy.
+  // Internal context folding needs recoverable text before hiding any lines.
   useEffect(() => {
-    if (!lazy || !wholeFile || !key || !target) return;
+    if (!lazy || (!wholeFile && !contextNeedsText) || !key || !target) return;
     if (texts?.key === key) return;
     loadLazyText();
-  }, [lazy, wholeFile, key, texts?.key]);
+  }, [lazy, wholeFile, contextNeedsText, key, texts?.key]);
 
   const expand = (hunkIndex: number, kind: ExpansionKind) => {
     if (!lazy) {

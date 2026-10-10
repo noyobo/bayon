@@ -2,7 +2,7 @@ import { expect, it, spyOn } from 'bun:test';
 import type { FileDiff } from '@bayon/core';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { ipc } from '../../apps/desktop/src/core/ipc';
-import { useDiffDocument } from '../../apps/desktop/src/features/diff/diffDocument';
+import { useDiffDocument } from '../../apps/desktop/src/features/diff/document/diffDocument';
 
 it('loads the HEAD-to-worktree document and keeps its old coordinates disabled during a toggle', async () => {
   let next: Promise<FileDiff | null> = Promise.resolve(sample('complete worktree'));

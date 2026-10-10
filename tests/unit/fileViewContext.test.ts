@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  diffViewChrome,
   diffViewContext,
   fileViewSessionKey,
 } from '../../apps/desktop/src/features/file-view/fileViewContext';
@@ -16,6 +17,16 @@ describe('file view context', () => {
     for (const revision of [{ oid: 'commit' }, { fromOid: 'base' }, { toOid: 'tip' }]) {
       expect(diffViewContext('repo', 'diff', { ...target, ...revision }).purpose).toBe('review');
     }
+  });
+
+  it('hides the change bar and selection while whitespace is ignored', () => {
+    expect(diffViewChrome('working', false).showChangeBar).toBe(true);
+    for (const mode of [true]) {
+      expect(diffViewChrome('working', mode).showChangeBar).toBe(false);
+      expect(diffViewChrome('working', mode).staging).toBe(false);
+    }
+    expect(diffViewChrome('working', false).staging).toBe(true);
+    expect(diffViewChrome('review', false).showChangeBar).toBe(false);
   });
 
   it('isolates repositories, views, files, revisions, staging areas and scroll panes', () => {

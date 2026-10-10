@@ -22,21 +22,25 @@ import { IssueChips, IssueText } from '@/components/IssueText';
 import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
-import { nextChangeIndex } from '@/features/diff/changeJump';
 import { DiffFileMetadata } from '@/features/diff/DiffFileSize';
 import { DiffLineCopyItems } from '@/features/diff/DiffLineCopyItems';
 import { DiffMinimap, scrollToFraction } from '@/features/diff/DiffMinimap';
 import { DiffOptionsToolbar } from '@/features/diff/DiffOptionsToolbar';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
 import { DiffViewer } from '@/features/diff/DiffViewer';
-import { useDiffSelectAll } from '@/features/diff/diffCopy';
-import { useDiffDocument } from '@/features/diff/diffDocument';
-import { assembleCommitPaint } from '@/features/diff/diffPaint';
-import { useDiffFind } from '@/features/diff/diffSearch';
-import { diffSelectionText } from '@/features/diff/diffSelection';
-import { commitEmbedSides, wrapUnavailable } from '@/features/diff/diffShared';
-import { buildFlatDiff, changeBlocksFromRows, type ExpandChrome } from '@/features/diff/flatDiff';
-import type { LineMenuInfo } from '@/features/diff/VirtualDiff';
+import { useDiffDocument } from '@/features/diff/document/diffDocument';
+import { assembleCommitPaint } from '@/features/diff/document/diffPaint';
+import { useDiffSelectAll } from '@/features/diff/interaction/diffCopy';
+import { useDiffFind } from '@/features/diff/interaction/diffSearch';
+import { diffSelectionText } from '@/features/diff/interaction/diffSelection';
+import { nextChangeIndex } from '@/features/diff/model/changeJump';
+import {
+  buildFlatDiff,
+  changeBlocksFromRows,
+  type ExpandChrome,
+} from '@/features/diff/model/flatDiff';
+import { commitEmbedSides, wrapUnavailable } from '@/features/diff/render/diffShared';
+import type { LineMenuInfo } from '@/features/diff/render/VirtualDiff';
 import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { diffViewContext, fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { useViewScrollPosition } from '@/features/file-view/useViewScrollPosition';

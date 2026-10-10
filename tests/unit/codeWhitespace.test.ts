@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { demoFileBlame, demoFileDiff } from '@/core/demo';
-import { INLINE_MARKER_WIDTH } from '@/features/diff/diffShared';
-import { flattenSplitDiff } from '@/features/diff/flatDiff';
+import { flattenSplitDiff } from '@/features/diff/model/flatDiff';
+import { INLINE_MARKER_WIDTH } from '@/features/diff/render/diffShared';
 import { useUi } from '@/features/ui/store';
 import { codeWhitespaceHtml } from '@/shared/codeWhitespace';
 
@@ -54,20 +54,20 @@ describe('visible code whitespace', () => {
   });
 
   it('reserves the same compact inline marker width for painting and wrapping', () => {
-    const source = read('apps/desktop/src/features/diff/diffShared.tsx');
+    const source = read('apps/desktop/src/features/diff/render/diffShared.tsx');
     expect(source).toContain("before:content-['+']");
     expect(source).toContain("before:content-['−']");
     expect(INLINE_MARKER_WIDTH).toBe(12);
     expect(read('packages/design-system/src/tokens/diff.css')).toContain(
       `--diff-marker-width: ${INLINE_MARKER_WIDTH}px`,
     );
-    expect(read('apps/desktop/src/features/diff/VirtualDiff.tsx')).toContain(
+    expect(read('apps/desktop/src/features/diff/render/VirtualDiff.tsx')).toContain(
       'viewW - INLINE_MARKER_WIDTH',
     );
   });
 
   it('decorates code before the truncation hint and uses the same paint in blame and conflict', () => {
-    const diff = read('apps/desktop/src/features/diff/diffShared.tsx');
+    const diff = read('apps/desktop/src/features/diff/render/diffShared.tsx');
     expect(diff).toContain('codeWhitespaceHtml(');
     const decoration = diff.indexOf('codeWhitespaceHtml(', diff.indexOf('const html ='));
     const hint = diff.indexOf('(showHint\n');
@@ -86,7 +86,7 @@ describe('visible code whitespace', () => {
   });
 
   it('hatches missing split code rows without treating a real blank line as missing', () => {
-    const src = read('apps/desktop/src/features/diff/VirtualDiff.tsx');
+    const src = read('apps/desktop/src/features/diff/render/VirtualDiff.tsx');
     expect(src).toContain(
       "if (!line) return gutter ? 'bg-diff-blank' : 'bg-diff-blank diff-empty'",
     );

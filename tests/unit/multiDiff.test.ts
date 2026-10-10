@@ -21,7 +21,7 @@ import {
 import {
   VirtualInlineDiffView,
   VirtualSplitDiffView,
-} from '../../apps/desktop/src/features/diff/VirtualDiff';
+} from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 const root = join(import.meta.dir, '../..');
 

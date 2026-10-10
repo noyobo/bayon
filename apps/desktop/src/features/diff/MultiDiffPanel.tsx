@@ -11,10 +11,10 @@ import { useUi } from '@/features/ui/store';
 import { CommitScopeToggle } from './CommitScopeToggle';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
 import { DiffLoadError, DiffLoading } from './DiffViewChrome';
-import { fileStepHints, wrapUnavailable } from './diffShared';
 import { MultiDiffFile } from './MultiDiffFile';
 import { MultiDiffFilePicker } from './MultiDiffFilePicker';
 import { DIFF_STACK_LAYOUT_EVENT, stackedOffsetFromRoot } from './multiDiffScroll';
+import { fileStepHints, wrapUnavailable } from './render/diffShared';
 import { fileKey, useMultiDiffNavigation } from './useMultiDiffNavigation';
 
 const stackPositions = createViewSession<{ path?: string; offset: number }>();

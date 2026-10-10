@@ -14,9 +14,9 @@ import {
   type FlatRow,
   flatDiffExtent,
   flatDiffExtentFromRows,
-} from './flatDiff';
+} from './model/flatDiff';
 
-export type { ChangeBlock, ChangeRegion } from './flatDiff';
+export type { ChangeBlock, ChangeRegion } from './model/flatDiff';
 export { changeBlocks, changeBlocksFromRows, changeRegionLines, changeRegions };
 
 export function scrollToFraction(

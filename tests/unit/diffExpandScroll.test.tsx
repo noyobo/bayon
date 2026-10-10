@@ -5,11 +5,11 @@ import { useState } from 'react';
 import {
   expandTextDiffHunk,
   expansionRows,
-} from '../../apps/desktop/src/features/diff/textDiffExpansion';
+} from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
 import {
   VirtualInlineDiff,
   VirtualSplitDiff,
-} from '../../apps/desktop/src/features/diff/VirtualDiff';
+} from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 for (const mode of ['inline', 'split'] as const) {
   for (const withReadingKey of [true, false]) {

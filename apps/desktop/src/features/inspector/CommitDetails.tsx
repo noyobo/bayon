@@ -75,7 +75,7 @@ import {
   clearFileStepOrder,
   commitStepScope,
   publishFileStepOrder,
-} from '@/features/diff/fileStepOrder';
+} from '@/features/diff/interaction/fileStepOrder';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';

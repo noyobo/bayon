@@ -36,34 +36,34 @@ import { DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
 import { DiffLoadError } from './DiffViewChrome';
 import { DiffViewer, type HunkStage } from './DiffViewer';
-import { useDiffSelectAll } from './diffCopy';
-import { useDiffDocument } from './diffDocument';
-import { assembleCommitPaint, assembleWorkingCopyPaint } from './diffPaint';
-import { hasDiffReadingPosition } from './diffReadingPosition';
-import { diffGutterDigits } from './diffRow';
-import { useDiffFind } from './diffSearch';
-import { diffSelectionText } from './diffSelection';
-import {
-  commitEmbedSides,
-  fileStepHints,
-  workingCopyEmbedSides,
-  wrapUnavailable,
-} from './diffShared';
+import { useDiffDocument } from './document/diffDocument';
+import { assembleCommitPaint, assembleWorkingCopyPaint } from './document/diffPaint';
+import { useDiffSelectAll } from './interaction/diffCopy';
+import { hasDiffReadingPosition } from './interaction/diffReadingPosition';
+import { useDiffFind } from './interaction/diffSearch';
+import { diffSelectionText } from './interaction/diffSelection';
 import {
   commitStepScope,
   fileStepSiblings,
   useFileStepOrder,
   WORKING_COPY_STEP,
-} from './fileStepOrder';
+} from './interaction/fileStepOrder';
 import {
   applyOriginalHunkIndex,
   buildFlatDiff,
   changeBlocksFromRows,
   type ExpandChrome,
   originalHunkIndexes,
-} from './flatDiff';
+} from './model/flatDiff';
+import { diffGutterDigits } from './render/diffRow';
+import {
+  commitEmbedSides,
+  fileStepHints,
+  workingCopyEmbedSides,
+  wrapUnavailable,
+} from './render/diffShared';
+import type { LineMenuInfo } from './render/VirtualDiff';
 import { SubmoduleDiff } from './SubmoduleDiff';
-import type { LineMenuInfo } from './VirtualDiff';
 
 export function DiffPanel({ target }: { target?: CenterDiffTarget | null }) {
   if (!target) return null;
@@ -339,14 +339,6 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     }
   }, [isWorkingCopy, actionsReady, ignoreWhitespace, original, path]);
 
-  const showWhitespaceForSelection = async () => {
-    const show = await confirmDialog({
-      title: 'Show whitespace changes?',
-      description: 'Selecting lines and hunks is disabled while whitespace changes are hidden.',
-      confirmLabel: 'Show whitespace',
-    });
-    if (show) useUi.getState().setIgnoreWhitespaceWorking(false);
-  };
   const lineSelected = (key: string) =>
     fileChoice.kind === 'all' ||
     (fileChoice.kind === 'partial' && fileChoice.selectedLines.includes(key));
@@ -355,6 +347,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     [];
   const hunkStage: HunkStage | undefined =
     !isWorkingCopy ||
+    !!ignoreWhitespace ||
     selectionBusy ||
     !actionsReady ||
     !original ||
@@ -370,17 +363,9 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
             hunkKeys(index).some(lineSelected) && !hunkKeys(index).every(lineSelected),
           isLineSelected: (line) => lineSelected(commitLineKey(line)),
           onLineToggle: (line) => {
-            if (ignoreWhitespace) {
-              void showWhitespaceForSelection();
-              return;
-            }
             useCommitSelection.getState().toggleLines(path, original, [commitLineKey(line)]);
           },
           onToggle: (index) => {
-            if (ignoreWhitespace) {
-              void showWhitespaceForSelection();
-              return;
-            }
             useCommitSelection.getState().toggleLines(path, original, hunkKeys(index));
           },
         };
@@ -565,7 +550,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
           {isWorkingCopy && ignoreWhitespace && actionsReady && (
-            <DropdownMenuItem onClick={() => void showWhitespaceForSelection()}>
+            <DropdownMenuItem onClick={() => useUi.getState().setIgnoreWhitespaceWorking(false)}>
               <Space /> Show whitespace to select lines
             </DropdownMenuItem>
           )}

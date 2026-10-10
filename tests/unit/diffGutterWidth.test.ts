@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { demoFileDiff } from '@/core/demo';
-import { diffGutterDigits } from '@/features/diff/diffRow';
+import { diffGutterDigits } from '@/features/diff/render/diffRow';
 
 it('reserves both old and new line numbers before rendering a digit boundary', () => {
   const boundary = demoFileDiff.hunks.find((hunk) => hunk.oldStart === 9998)!;
@@ -25,7 +25,7 @@ it('includes loaded full-file length when a filtered diff has smaller coordinate
 
 it('sizes both layouts from one gutter token and retains width within a reading session', () => {
   const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-  const virtual = read('apps/desktop/src/features/diff/VirtualDiff.tsx');
+  const virtual = read('apps/desktop/src/features/diff/render/VirtualDiff.tsx');
   expect(virtual).not.toContain('w-[82px]');
   expect(virtual).not.toContain('w-10');
   expect(virtual).toContain('w-[var(--diff-inline-gutter-width)]');

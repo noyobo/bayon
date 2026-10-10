@@ -6,8 +6,8 @@ import {
   readingAnchor,
   readingOffset,
   useDiffReadingPosition,
-} from '../../apps/desktop/src/features/diff/diffReadingPosition';
-import { buildFlatDiff } from '../../apps/desktop/src/features/diff/flatDiff';
+} from '../../apps/desktop/src/features/diff/interaction/diffReadingPosition';
+import { buildFlatDiff } from '../../apps/desktop/src/features/diff/model/flatDiff';
 import { diffViewChrome } from '../../apps/desktop/src/features/file-view/fileViewContext';
 
 const diff: FileDiff = {

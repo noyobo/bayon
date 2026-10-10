@@ -65,11 +65,11 @@ import {
   resolveDemoConflict,
   seedDemoConflicts,
 } from '../../apps/desktop/src/core/demo';
-import { isDiffFullyExpanded } from '../../apps/desktop/src/features/diff/flatDiff';
+import { isDiffFullyExpanded } from '../../apps/desktop/src/features/diff/model/flatDiff';
 import {
   expandWholeTextDiff,
   splitFileLines,
-} from '../../apps/desktop/src/features/diff/textDiffExpansion';
+} from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
 
 const BAYON = '/Users/demo/projects/bayon';
 const TEMPLE = '/Users/demo/projects/temple-ui';

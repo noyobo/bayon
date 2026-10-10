@@ -21,8 +21,12 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
-import { lineWindow, MORE_CHARACTERS_PAD, stableCharWindow } from '@/features/diff/diffMeasure';
-import { moreCharactersHtml } from '@/features/diff/diffShared';
+import {
+  lineWindow,
+  MORE_CHARACTERS_PAD,
+  stableCharWindow,
+} from '@/features/diff/layout/diffMeasure';
+import { moreCharactersHtml } from '@/features/diff/render/diffShared';
 import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { useViewScrollPosition } from '@/features/file-view/useViewScrollPosition';

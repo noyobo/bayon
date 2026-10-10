@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { ipc } from '../../apps/desktop/src/core/ipc';
-import { useDiffDocument } from '../../apps/desktop/src/features/diff/diffDocument';
-import { assembleCommitPaint } from '../../apps/desktop/src/features/diff/diffPaint';
-import { MAX_EXPAND_BYTES } from '../../apps/desktop/src/features/diff/textDiffExpansion';
+import { useDiffDocument } from '../../apps/desktop/src/features/diff/document/diffDocument';
+import { assembleCommitPaint } from '../../apps/desktop/src/features/diff/document/diffPaint';
+import { MAX_EXPAND_BYTES } from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
 
 let textCalls = 0;
 let diffCalls = 0;

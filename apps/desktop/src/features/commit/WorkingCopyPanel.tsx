@@ -96,7 +96,7 @@ import {
   clearFileStepOrder,
   publishFileStepOrder,
   WORKING_COPY_STEP,
-} from '@/features/diff/fileStepOrder';
+} from '@/features/diff/interaction/fileStepOrder';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
 import { fileMenuItemDisabled } from '@/features/file-actions/fileMenu';
 import { useGraph } from '@/features/graph/store';

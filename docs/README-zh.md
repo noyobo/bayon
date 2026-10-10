@@ -20,6 +20,8 @@
 
 ### 规范
 
+- [Diff 代码组织](./notes/diff-organization-zh.md) — model、document、layout、render 和 interaction 的职责归属。
+
 1. **[编码规范](./Coding-Standards-zh.md)** — Fragment、无障碍、commit 格式
 2. **[焦点与划选](./notes/focus-interaction-zh.md)** — 键盘框、列表浅底、标题、文字划选
 3. **[列表样式](./notes/list-style-zh.md)** — Changes、commit 文件列表、提交图共用的内边距和圆角行浅底

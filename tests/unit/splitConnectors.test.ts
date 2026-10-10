@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffLine } from '@bayon/core';
-import { changeBarBlocks, changeBarMark } from '../../apps/desktop/src/features/diff/changeBar';
+import {
+  changeBarBlocks,
+  changeBarMark,
+} from '../../apps/desktop/src/features/diff/layout/changeBar';
 import {
   connectorFills,
   connectorPath,
@@ -8,8 +11,8 @@ import {
   pairConnectorKind,
   splitConnectors,
   splitLeads,
-} from '../../apps/desktop/src/features/diff/splitConnectors';
-import { LINE_H, type SplitFlatRow } from '../../apps/desktop/src/features/diff/VirtualDiff';
+} from '../../apps/desktop/src/features/diff/layout/legacy/splitConnectors';
+import { LINE_H, type SplitFlatRow } from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 const del = (n: number): DiffLine => ({
   kind: 'deletion',

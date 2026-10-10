@@ -4,7 +4,7 @@ import {
   demoCommitFiles,
   demoFileBlame,
 } from '../../apps/desktop/src/core/demo';
-import { isLargeTextLines } from '../../apps/desktop/src/features/diff/largeTextDiff';
+import { isLargeTextLines } from '../../apps/desktop/src/features/diff/model/largeTextDiff';
 
 describe('demoFileBlame', () => {
   it('gives each working-copy path a different first line and hunk shape', () => {

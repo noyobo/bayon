@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { useDiffVirtualizer } from '../../apps/desktop/src/features/diff/diffVirtual';
-import type { FlatRow } from '../../apps/desktop/src/features/diff/flatDiff';
+import { useDiffVirtualizer } from '../../apps/desktop/src/features/diff/layout/diffVirtual';
+import type { FlatRow } from '../../apps/desktop/src/features/diff/model/flatDiff';
 import {
   DIFF_STACK_LAYOUT_EVENT,
   stackedViewport,

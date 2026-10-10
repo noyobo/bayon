@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { pairHunkLines, wordDiff } from '@bayon/core';
 import { demoFileDiff } from '@/core/demo';
-import { highlightedLineHtml } from '../../apps/desktop/src/features/diff/diffShared';
+import { highlightedLineHtml } from '../../apps/desktop/src/features/diff/render/diffShared';
 
 describe('wordDiff', () => {
   it('pairs the demo subword, Chinese and long-line edits across the insertion', () => {

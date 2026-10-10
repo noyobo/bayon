@@ -18,7 +18,7 @@ describe('overlayTint', () => {
   });
 
   it('tints changed-line gutters on hunk hover and leaves the hunk header alone', () => {
-    const virtual = src('../../apps/desktop/src/features/diff/VirtualDiff.tsx');
+    const virtual = src('../../apps/desktop/src/features/diff/render/VirtualDiff.tsx');
     const viewer = src('../../apps/desktop/src/features/diff/DiffViewer.tsx');
     // Hunk hover or a staged hunk lifts the gutter plate to the hover tint via gutterBg,
     // not a border or a row wash.

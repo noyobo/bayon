@@ -1,5 +1,4 @@
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
-import { useEffect, useRef, useState } from 'react';
 
 /** GitHub Desktop `DefaultDiffExpansionStep`. */
 export const DEFAULT_EXPAND_STEP = 20;
@@ -321,40 +320,4 @@ export function expandWholeTextDiff(diff: FileDiff, newContentLines: readonly st
   }
   const down = expandTextDiffHunk(result, 0, 'down', newContentLines, step);
   return down ?? result;
-}
-
-export function useExpandedDiff(
-  original: FileDiff | null,
-  fileText: string | null,
-  wholeFile: boolean,
-) {
-  const source = useRef(original);
-  const [live, setLive] = useState(original);
-  useEffect(() => {
-    source.current = original;
-    setLive(original);
-  }, [original]);
-  useEffect(() => {
-    if (wholeFile) setLive(original);
-  }, [wholeFile, original]);
-
-  const lines = fileText == null ? null : splitFileLines(fileText);
-  const expandable = canExpandDiff(original, fileText);
-
-  // Whole-file fill is derived immediately, including the first render of a
-  // refreshed original. Waiting for the source effect would paint folded hunks.
-  const shown =
-    wholeFile && expandable && original && lines
-      ? expandWholeTextDiff(original, lines)
-      : !original || source.current !== original
-        ? original
-        : (live ?? original);
-
-  const expand = (hunkIndex: number, kind: ExpansionKind) => {
-    if (!lines || !live) return;
-    const next = expandTextDiffHunk(live, hunkIndex, kind, lines);
-    if (next) setLive(next);
-  };
-
-  return { shown, expand, expandable, lineCount: lines?.length ?? null, lines };
 }

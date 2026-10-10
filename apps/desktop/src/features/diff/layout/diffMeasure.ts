@@ -5,8 +5,8 @@ import {
   MONO_CHAR_W,
   windowedLineSpan,
 } from '@/shared/highlight';
-import { LINE_H } from './diffRow';
-import { type FlatRow, flatRowHeight } from './flatDiff';
+import { type FlatRow, flatRowHeight } from '../model/flatDiff';
+import { LINE_H } from './rowMetrics';
 
 /** Room so the "N more characters" chip can scroll fully into the pane. */
 export const MORE_CHARACTERS_PAD = 220;

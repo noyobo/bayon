@@ -36,10 +36,11 @@ export function diffViewContext(
   };
 }
 
-export function diffViewChrome(purpose: DiffViewPurpose) {
+export function diffViewChrome(purpose: DiffViewPurpose, comparison: boolean = false) {
+  const selectable = purpose === 'working' && !comparison;
   return {
-    showChangeBar: purpose === 'working',
+    showChangeBar: selectable,
     splitGutterPosition: purpose === 'working' ? ('inner' as const) : ('left' as const),
-    staging: purpose === 'working',
+    staging: selectable,
   };
 }

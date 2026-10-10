@@ -38,7 +38,7 @@ describe('Stepper', () => {
   });
 
   it('keeps the [ and ] hints on both file toolbars, from one helper', () => {
-    const shared = read('apps/desktop/src/features/diff/diffShared.tsx');
+    const shared = read('apps/desktop/src/features/diff/render/diffShared.tsx');
     expect(shared).toContain('export function fileStepHints');
     expect(shared).toContain('<Kbd>[</Kbd>');
     expect(shared).toContain('<Kbd>]</Kbd>');

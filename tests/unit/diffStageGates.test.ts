@@ -15,7 +15,7 @@ describe('DiffPanel stage gates', () => {
   const panel = read('DiffPanel.tsx');
 
   it('does not clear hunkStage or line stage when fullFileDiff is on', () => {
-    expect(panel).toMatch(/if \(!isWorkingCopy \|\| ignoreWhitespace\) return undefined;/);
+    expect(panel).toMatch(/!isWorkingCopy \|\|\s*!!ignoreWhitespace \|\|/);
     expect(panel).not.toMatch(/fullFileDiff \|\| ignoreWhitespace/);
     expect(panel).toMatch(
       /isWorkingCopy &&\s*!ignoreWhitespace &&\s*lineMenu\.info\.line\.kind !== 'context'/,
@@ -26,7 +26,7 @@ describe('DiffPanel stage gates', () => {
   it('keeps ignoreWhitespace as an explicit stage lock with a tip that says why', () => {
     expect(panel).toContain('ignoreWhitespace');
     const options = read('DiffOptionsToolbar.tsx');
-    expect(options).toContain('Line and hunk stage are off while whitespace is hidden.');
+    expect(options).toContain('Line and hunk selection is off while whitespace is hidden.');
   });
 });
 

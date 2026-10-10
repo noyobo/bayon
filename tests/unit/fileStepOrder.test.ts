@@ -9,7 +9,7 @@ import {
   type FileStepOrder,
   fileStepSiblings,
   WORKING_COPY_STEP,
-} from '../../apps/desktop/src/features/diff/fileStepOrder';
+} from '../../apps/desktop/src/features/diff/interaction/fileStepOrder';
 
 const none: FileStepOrder = { scope: '', paths: [] };
 

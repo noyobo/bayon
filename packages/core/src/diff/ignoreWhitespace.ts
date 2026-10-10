@@ -1,24 +1,37 @@
 import type { DiffHunk, DiffLine, FileDiff } from '../git/types';
 import { pairHunkLines } from './pairHunk';
 
-function keepChange(line: DiffLine): boolean {
-  return line.content.trim().length > 0;
+function comparable(text: string): string {
+  return text.replace(/\s+/gu, '');
 }
 
 function hunkWithoutWhitespace(hunk: DiffHunk): DiffHunk | null {
   const lines: DiffLine[] = [];
-  for (const pair of pairHunkLines(hunk)) {
+  const originals = new Map<DiffLine, DiffLine>();
+  const normalized = hunk.lines.map((line) => {
+    const compared = { ...line, content: comparable(line.content) };
+    originals.set(compared, line);
+    return compared;
+  });
+  for (const compared of pairHunkLines({ ...hunk, lines: normalized })) {
+    const pair = {
+      left: compared.left ? originals.get(compared.left)! : null,
+      right: compared.right ? originals.get(compared.right)! : null,
+    };
     if (pair.left && pair.right && pair.left !== pair.right) {
-      if (pair.left.content.trim() === pair.right.content.trim()) continue;
+      if (comparable(pair.left.content) === comparable(pair.right.content)) {
+        lines.push({ ...pair.right, kind: 'context', oldLineNo: pair.left.oldLineNo });
+        continue;
+      }
       lines.push(pair.left, pair.right);
       continue;
     }
     if (pair.left?.kind === 'deletion') {
-      if (keepChange(pair.left)) lines.push(pair.left);
+      lines.push(pair.left);
       continue;
     }
     if (pair.right?.kind === 'addition') {
-      if (keepChange(pair.right)) lines.push(pair.right);
+      lines.push(pair.right);
       continue;
     }
     if (pair.left) lines.push(pair.left);
@@ -27,8 +40,9 @@ function hunkWithoutWhitespace(hunk: DiffHunk): DiffHunk | null {
   return { ...hunk, lines };
 }
 
-/** Drop add/del pairs that differ only by whitespace. Demo + tests; engine uses libgit2. */
-export function ignoreWhitespaceDiff(diff: FileDiff): FileDiff {
+/** Filter paired whitespace changes without losing context coordinates. */
+export function ignoreWhitespaceDiff(diff: FileDiff, mode: boolean = true): FileDiff {
+  if (!mode) return diff;
   if (diff.isBinary || diff.isImage) return diff;
   const hunks: DiffHunk[] = [];
   let additions = 0;

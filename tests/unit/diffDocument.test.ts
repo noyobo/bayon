@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/diffDocument';
-import { virtualDiffKey } from '../../apps/desktop/src/features/diff/VirtualDiff';
+import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/document/diffDocument';
+import { virtualDiffKey } from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 function context(n: number, content: string): DiffLine {
   return { kind: 'context', oldLineNo: n, newLineNo: n, content };
@@ -40,7 +40,10 @@ describe('Diff document (#122)', () => {
       join(root, 'apps/desktop/src/features/history/FileHistoryPanel.tsx'),
       'utf8',
     );
-    const doc = readFileSync(join(root, 'apps/desktop/src/features/diff/diffDocument.ts'), 'utf8');
+    const doc = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/document/diffDocument.ts'),
+      'utf8',
+    );
     expect(panel).toContain('useDiffDocument');
     expect(panel).not.toContain('setFileText(null)');
     expect(panel).not.toContain('useExpandedDiff');
@@ -83,7 +86,7 @@ describe('Diff document (#122)', () => {
       'utf8',
     );
     const virtual = readFileSync(
-      join(root, 'apps/desktop/src/features/diff/VirtualDiff.tsx'),
+      join(root, 'apps/desktop/src/features/diff/render/VirtualDiff.tsx'),
       'utf8',
     );
     expect(viewer).not.toContain('virtualDiffKey');

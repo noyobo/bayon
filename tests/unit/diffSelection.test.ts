@@ -3,16 +3,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DiffLine } from '@bayon/core';
 import { DEMO_LONG_DIFF_LINE, demoFileDiff } from '../../apps/desktop/src/core/demo';
-import { diffSelectKey, selectAllAction } from '../../apps/desktop/src/features/diff/diffCopy';
+import {
+  diffSelectKey,
+  selectAllAction,
+} from '../../apps/desktop/src/features/diff/interaction/diffCopy';
 import {
   absoluteLineOffset,
   rangeOutsideWindow,
   selectedDiffText,
   selectionEdgePan,
   windowLocalOffset,
-} from '../../apps/desktop/src/features/diff/diffSelection';
-import { editCommandFromKey } from '../../apps/desktop/src/features/diff/selectAllKey';
-import type { FlatRow } from '../../apps/desktop/src/features/diff/VirtualDiff';
+} from '../../apps/desktop/src/features/diff/interaction/diffSelection';
+import { editCommandFromKey } from '../../apps/desktop/src/features/diff/interaction/selectAllKey';
+import type { FlatRow } from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 const root = join(import.meta.dir, '../..');
 
@@ -42,7 +45,10 @@ describe('diff selection keep (#144)', () => {
   });
 
   it('wires stable selection into both virtual painters', () => {
-    const src = readFileSync(join(root, 'apps/desktop/src/features/diff/VirtualDiff.tsx'), 'utf8');
+    const src = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/render/VirtualDiff.tsx'),
+      'utf8',
+    );
     expect(src).toContain('useStableSelection(rows, scrollRef)');
     expect(src).toContain('useStableSelection(props.rows, props.scrollRef)');
     expect(src).toContain('data-diff-row={item.index}');
@@ -50,7 +56,10 @@ describe('diff selection keep (#144)', () => {
   });
 
   it('clamps the focus to the scroller edge while dragging past it', () => {
-    const src = readFileSync(join(root, 'apps/desktop/src/features/diff/diffSelection.ts'), 'utf8');
+    const src = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/interaction/diffSelection.ts'),
+      'utf8',
+    );
     expect(src).toContain('function pastEdge(');
     expect(src).toContain('function edgeEndpoint(');
     expect(src).toContain("addEventListener('mousemove', onMouseMove, true)");
@@ -73,12 +82,18 @@ describe('diff selection keep (#144)', () => {
     expect(rangeOutsideWindow(0, 0, 0, 80)).toBe(false);
     expect(rangeOutsideWindow(90, 90, 0, 80)).toBe(true);
 
-    const src = readFileSync(join(root, 'apps/desktop/src/features/diff/diffSelection.ts'), 'utf8');
+    const src = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/interaction/diffSelection.ts'),
+      'utf8',
+    );
     expect(src).toContain('if (repainting.current || applying.current) return');
     expect(src).toContain('if (hidden.current) return');
     expect(src).toContain('panControllers.get(pane)?.(dx)');
     expect(src).toContain('followEdge');
-    const view = readFileSync(join(root, 'apps/desktop/src/features/diff/VirtualDiff.tsx'), 'utf8');
+    const view = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/render/VirtualDiff.tsx'),
+      'utf8',
+    );
     const marks = view.split('data-char-end={wrap ? undefined : win.end}').length - 1;
     expect(marks).toBe(2);
   });
@@ -92,7 +107,10 @@ describe('diff selection keep (#144)', () => {
   });
 
   it('does not edge-clamp across split blank gaps inside the scroller', () => {
-    const src = readFileSync(join(root, 'apps/desktop/src/features/diff/diffSelection.ts'), 'utf8');
+    const src = readFileSync(
+      join(root, 'apps/desktop/src/features/diff/interaction/diffSelection.ts'),
+      'utf8',
+    );
     expect(src).toContain('function rowElAtPointer(');
     expect(src).toContain("f.kind === 'outside' && dragging.current && ptr && pastEdge(root, ptr)");
     expect(src).toContain('if (!rowElAtPointer(previous.anchor.layer, ptr))');

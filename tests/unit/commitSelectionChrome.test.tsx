@@ -1,7 +1,7 @@
 import { expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { ChangeBarBlocks } from '@/features/diff/diffChrome';
-import { DiffGutter } from '@/features/diff/diffRow';
+import { ChangeBarBlocks } from '@/features/diff/render/diffChrome';
+import { DiffGutter } from '@/features/diff/render/diffRow';
 
 it('lets keyboard and pointer users toggle a named line choice', () => {
   const onToggle = mock(() => {});

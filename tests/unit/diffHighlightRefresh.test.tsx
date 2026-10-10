@@ -3,9 +3,9 @@ import type { FileDiff } from '@bayon/core';
 import { act, cleanup, render } from '@testing-library/react';
 import * as ipc from '../../apps/desktop/src/core/ipc';
 import { DiffViewer } from '../../apps/desktop/src/features/diff/DiffViewer';
-import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/diffDocument';
-import { diffHighlightLines } from '../../apps/desktop/src/features/diff/diffShared';
-import { expandTextDiffHunk } from '../../apps/desktop/src/features/diff/textDiffExpansion';
+import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/document/diffDocument';
+import { expandTextDiffHunk } from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
+import { diffHighlightLines } from '../../apps/desktop/src/features/diff/render/diffShared';
 import {
   htmlFromRuns,
   rememberLineRuns,

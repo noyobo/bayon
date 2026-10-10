@@ -1,7 +1,7 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
+import { pairHunkLines } from '@bayon/core/diff/pairHunk';
 import type { DiffViewMode } from '@/features/ui/store';
-import { diffRowHeight } from './diffRow';
-import { pairHunkLines } from './diffShared';
+import { diffRowHeight } from '../layout/rowMetrics';
 import {
   type ExpandButton,
   type ExpansionRow,

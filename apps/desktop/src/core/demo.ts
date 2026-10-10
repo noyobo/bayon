@@ -2760,6 +2760,12 @@ function largeDiffRows(): FileDiff['hunks'][number]['lines'] {
   return rows;
 }
 
+const paletteFileRows = largeDiffRows();
+const paletteFileText = `${paletteFileRows
+  .filter((line) => line.kind !== 'deletion')
+  .map((line) => line.content)
+  .join('\n')}\n`;
+
 export const demoLargeFileDiff: FileDiff = {
   path: 'src/data/palette-seed.sql',
   oldPath: null,
@@ -2774,12 +2780,12 @@ export const demoLargeFileDiff: FileDiff = {
   newBytes: 48_200,
   hunks: [
     {
-      header: '@@ -1,520 +1,521 @@',
-      oldStart: 1,
-      oldLines: 520,
-      newStart: 1,
-      newLines: 521,
-      lines: largeDiffRows(),
+      header: '@@ -478,8 +478,9 @@',
+      oldStart: 478,
+      oldLines: 8,
+      newStart: 478,
+      newLines: 9,
+      lines: paletteFileRows.slice(477, 488),
     },
   ],
 };
@@ -3427,6 +3433,10 @@ function canonicalWorkingCopyDiff(path: string): FileDiff {
       ['-', '    }'],
       ['+', '  }'],
       [' ', ''],
+      ['-', '  const result = format(ready, true);'],
+      ['+', '  const result = format(ready,true);'],
+      ['-', '  log(result);   '],
+      ['+', '  log(result);'],
       ['-', "  return 'pending';"],
       ['+', "  return 'ready';"],
       [' ', '}'],
@@ -3846,6 +3856,12 @@ const demoContinuousReviewDiff = demoStatusDiff('src/shared/reviewRows.ts', 'mod
     ' ',
     `export const reviewTail${index} = 'Review context after the change ${index}';`,
   ]),
+  ['-', "export const reviewFooter = 'old';"],
+  ['+', "export const reviewFooter = 'new';"],
+  ...Array.from({ length: 10 }, (_, index): [' ', string] => [
+    ' ',
+    `export const footerRow${index} = ${index};`,
+  ]),
 ]);
 
 export function demoFileText(
@@ -3867,6 +3883,7 @@ export function demoFileText(
   if (path === DEMO_VUE_PATH) return DEMO_VUE_TEXT;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   if (path === DEMO_SHORT_PATH) return DEMO_SHORT_TEXT;
+  if (path === demoLargeFileDiff.path) return paletteFileText;
   const diff = canonicalWorkingCopyDiff(path);
   let max = 0;
   for (const hunk of diff.hunks) max = Math.max(max, hunk.newStart + hunk.newLines - 1);

@@ -95,6 +95,11 @@ describe('Commit selection', () => {
       useUi.getState().setIgnoreWhitespaceWorking(true);
       expect(useCommitSelection.getState().repos['/repo']?.[diff.path]?.kind).toBe('none');
       expect(useCommitSelection.getState().repos['/other']?.[diff.path]?.kind).toBe('partial');
+      useCommitSelection.getState().setFiles('/repo', ['whole.ts'], true);
+      useCommitSelection.getState().toggleLines('/repo', diff, [commitDiffLines(diff)[0]!], false);
+      useUi.getState().setIgnoreWhitespaceWorking(false);
+      expect(useCommitSelection.getState().repos['/repo']?.[diff.path]?.kind).toBe('none');
+      expect(useCommitSelection.getState().repos['/repo']?.['whole.ts']?.kind).toBe('all');
       useUi.getState().setIgnoreWhitespaceWorking(false);
       expect(useCommitSelection.getState().repos['/repo']?.[diff.path]?.kind).toBe('none');
     } finally {

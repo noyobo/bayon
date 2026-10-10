@@ -4,8 +4,8 @@ import { act, cleanup, render } from '@testing-library/react';
 import * as ipcModule from '../../apps/desktop/src/core/ipc';
 import { ipc } from '../../apps/desktop/src/core/ipc';
 import { DiffViewer } from '../../apps/desktop/src/features/diff/DiffViewer';
-import { useDiffDocument } from '../../apps/desktop/src/features/diff/diffDocument';
-import { assembleWorkingCopyPaint } from '../../apps/desktop/src/features/diff/diffPaint';
+import { useDiffDocument } from '../../apps/desktop/src/features/diff/document/diffDocument';
+import { assembleWorkingCopyPaint } from '../../apps/desktop/src/features/diff/document/diffPaint';
 
 const workText = Array.from(
   { length: 30 },

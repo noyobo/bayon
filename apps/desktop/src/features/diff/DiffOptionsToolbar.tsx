@@ -54,9 +54,9 @@ export function DiffViewOptions({
   const enabled = [
     wordDiff && 'Word diff',
     showWhitespace && 'Show whitespace',
-    ignoreWhitespace && 'Whitespace hidden',
+    ignoreWhitespace && 'Whitespace ignored',
     wrapLines && (wrapUnavailable ? 'Wrapping unavailable' : 'Wrap long lines'),
-    fullFileDiff ? 'Whole file' : 'Changes only',
+    fullFileDiff ? 'Whole file' : 'Unchanged regions hidden',
   ]
     .filter(Boolean)
     .join(', ');
@@ -109,7 +109,7 @@ export function DiffViewOptions({
         <DropdownMenuCheckboxItem
           indicator="checkbox"
           className="gap-2"
-          checked={ignoreWhitespace}
+          checked={ignoreWhitespace === true}
           onSelect={(event) => event.preventDefault()}
           onCheckedChange={(v) => setIgnoreWhitespace(v === true)}
         >
@@ -128,11 +128,11 @@ export function DiffViewOptions({
         <DropdownMenuCheckboxItem
           indicator="checkbox"
           className="gap-2"
-          checked={fullFileDiff}
+          checked={!fullFileDiff}
           onSelect={(event) => event.preventDefault()}
-          onCheckedChange={(v) => setFullFileDiff(v === true)}
+          onCheckedChange={(v) => setFullFileDiff(v !== true)}
         >
-          Show whole file
+          Hide unchanged regions
         </DropdownMenuCheckboxItem>
         {ignoreWhitespace && staging ? optionNote(STAGE_OFF) : null}
         {wrapUnavailable

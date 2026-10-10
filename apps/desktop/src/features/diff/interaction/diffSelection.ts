@@ -1,7 +1,7 @@
 import type { DiffLine } from '@bayon/core';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { panControllers } from './diffVirtual';
-import type { FlatRow } from './VirtualDiff';
+import { panControllers } from '../layout/diffVirtual';
+import type { FlatRow } from '../render/VirtualDiff';
 
 interface Endpoint {
   layer: HTMLElement;

@@ -1,9 +1,34 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import { cn, overlayTint } from '@bayon/design-system';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { type DesktopHighlightLine, PREFIX_CHAR_WINDOW } from '@/shared/highlight';
 import { useDesktopHighlight } from '@/shared/rustHighlight';
-import { changeBarBlocks } from './changeBar';
+import { useDiffChangeOffsets, useDiffReadingPosition } from '../interaction/diffReadingPosition';
+import { useStableSelection } from '../interaction/diffSelection';
+import { changeBarBlocks } from '../layout/changeBar';
+import {
+  contentWidth,
+  lineWindow,
+  stableCharWindow,
+  wrappedFlatRowHeight,
+} from '../layout/diffMeasure';
+import {
+  type DiffVirtualItem,
+  EAGER_SPLIT_ROW_LIMIT,
+  useDiffVirtualizer,
+  useHorizontalPan,
+  usePaneWidth,
+} from '../layout/diffVirtual';
+import { buildRowLayout } from '../layout/rowLayout';
+import {
+  type ExpandChrome,
+  type FlatRow,
+  flattenInlineDiff,
+  flattenSplitDiff,
+  type InlineFlatRow,
+  type SplitFlatRow,
+} from '../model/flatDiff';
+import type { ExpansionKind } from '../model/textDiffExpansion';
 import {
   bindExpand,
   ChangeBarBlocks,
@@ -15,8 +40,6 @@ import {
   UnmodifiedCaption,
 } from './diffChrome';
 import { LineContent } from './diffMarks';
-import { contentWidth, lineWindow, stableCharWindow, wrappedFlatRowHeight } from './diffMeasure';
-import { useDiffChangeOffsets, useDiffReadingPosition } from './diffReadingPosition';
 import {
   CHROME_BG,
   DiffGutter,
@@ -27,7 +50,6 @@ import {
   LINE_H,
   placedRow,
 } from './diffRow';
-import { useStableSelection } from './diffSelection';
 import {
   CodeLine,
   gutterBg,
@@ -40,27 +62,8 @@ import {
   type SearchRanges,
   splitGutterEdge,
 } from './diffShared';
-import {
-  type DiffVirtualItem,
-  EAGER_SPLIT_ROW_LIMIT,
-  materializeRows,
-  useDiffVirtualizer,
-  useHorizontalPan,
-  usePaneWidth,
-} from './diffVirtual';
-import {
-  type ExpandChrome,
-  type FlatRow,
-  flatRowsHeight,
-  flattenInlineDiff,
-  flattenSplitDiff,
-  type InlineFlatRow,
-  type SplitFlatRow,
-} from './flatDiff';
-import type { ExpansionKind } from './textDiffExpansion';
 
-export { measureWidth } from './diffMeasure';
-export { HEADER_H, LINE_H } from './diffRow';
+export { measureWidth } from '../layout/diffMeasure';
 export type {
   EofRow,
   ExpandChrome,
@@ -71,7 +74,7 @@ export type {
   LineRow,
   PairRow,
   SplitFlatRow,
-} from './flatDiff';
+} from '../model/flatDiff';
 export {
   buildFlatDiff,
   diffRowKey,
@@ -81,7 +84,8 @@ export {
   flattenInlineDiff,
   flattenSplitDiff,
   isDiffFullyExpanded,
-} from './flatDiff';
+} from '../model/flatDiff';
+export { HEADER_H, LINE_H } from './diffRow';
 export type { HunkStage };
 /** One expansion control takes a hunk-header row; long gaps stack two controls. */
 export const EXPAND_H = HEADER_H;
@@ -277,12 +281,6 @@ function InlineChangeBar({
   );
 }
 
-function wrapHeights(rows: readonly FlatRow[], textWidth: number) {
-  const height = new Map<FlatRow, number>();
-  for (const row of rows) height.set(row, wrappedFlatRowHeight(row, textWidth));
-  return (row: object) => height.get(row as FlatRow) ?? LINE_H;
-}
-
 /** First FlatDiff / wrap chrome row — no top hairline under the file header. */
 export function isChromeFlushTop(index: number): boolean {
   return index === 0;
@@ -333,11 +331,15 @@ export function VirtualInlineDiffView({
   const paneRef = useRef<HTMLDivElement>(null!);
   const viewW = usePaneWidth(paneRef);
   const textWidth = Math.max(1, viewW - INLINE_MARKER_WIDTH);
-  const virtualizer = useDiffVirtualizer(rows, scrollRef, wrap, textWidth, viewportRef);
+  const layout = useMemo(
+    () => buildRowLayout(rows, wrap ? (row) => wrappedFlatRowHeight(row, textWidth) : undefined),
+    [rows, wrap, textWidth],
+  );
+  const virtualizer = useDiffVirtualizer(rows, scrollRef, wrap, textWidth, viewportRef, layout);
   useDiffReadingPosition(readingKey, rows, scrollRef, viewportRef, wrap, textWidth);
-  useDiffChangeOffsets(rows, wrap, textWidth, onChangeOffsets);
+  useDiffChangeOffsets(rows, wrap, textWidth, onChangeOffsets, layout);
   const items = virtualizer.getVirtualItems();
-  const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(rows));
+  const total = Math.max(virtualizer.getTotalSize(), layout.total);
 
   const lastExpandAt = lastExpandChromeIndex(rows);
   const widthCache = useRef<{ rows: readonly InlineFlatRow[] | null; width: number }>({
@@ -355,7 +357,7 @@ export function VirtualInlineDiffView({
   useHorizontalPan(panes, wrap ? 0 : width, setPanX, readingKey);
   const paintOf = (content: string) => lineWindow(content, panX, viewW);
   const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
-  const barHeight = wrap ? wrapHeights(rows, textWidth) : undefined;
+  const barHeight = layout.heightOf;
   const colorEpoch = useDesktopHighlight(
     desktopLines,
     charWindow,
@@ -765,12 +767,18 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const paneR = useRef<HTMLDivElement>(null!);
   const viewW = usePaneWidth(paneL);
   const textWidth = Math.max(1, viewW);
+  const layout = useMemo(
+    () =>
+      buildRowLayout(props.rows, wrap ? (row) => wrappedFlatRowHeight(row, textWidth) : undefined),
+    [props.rows, wrap, textWidth],
+  );
   const virtualizer = useDiffVirtualizer(
     props.rows,
     props.scrollRef,
     wrap,
     textWidth,
     props.viewportRef,
+    layout,
   );
   useDiffReadingPosition(
     props.readingKey,
@@ -780,12 +788,12 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
     wrap,
     textWidth,
   );
-  useDiffChangeOffsets(props.rows, wrap, textWidth, props.onChangeOffsets);
+  useDiffChangeOffsets(props.rows, wrap, textWidth, props.onChangeOffsets, layout);
   const items =
     !props.viewportRef && !wrap && props.rows.length <= EAGER_SPLIT_ROW_LIMIT
-      ? materializeRows(props.rows)
+      ? layout.items
       : virtualizer.getVirtualItems();
-  const total = Math.max(virtualizer.getTotalSize(), flatRowsHeight(props.rows));
+  const total = Math.max(virtualizer.getTotalSize(), layout.total);
   const layerL = useRef<HTMLDivElement>(null!);
   const layerR = useRef<HTMLDivElement>(null!);
   const panes = [paneL, paneR];
@@ -798,7 +806,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   useHorizontalPan(panes, wrap ? 0 : width, setPanX, props.readingKey);
   const paintOf = (content: string) => lineWindow(content, panX, viewW);
   const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
-  const barHeight = wrap ? wrapHeights(props.rows, textWidth) : undefined;
+  const barHeight = layout.heightOf;
   const colorEpoch = useDesktopHighlight(
     props.desktopLines ?? null,
     charWindow,

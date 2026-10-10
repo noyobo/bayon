@@ -459,6 +459,10 @@ export const useUi = create<UiState>()(
         return {
           ...current,
           ...saved,
+          ignoreWhitespace: Boolean(saved.ignoreWhitespace ?? current.ignoreWhitespace),
+          ignoreWhitespaceWorking: Boolean(
+            saved.ignoreWhitespaceWorking ?? current.ignoreWhitespaceWorking,
+          ),
         };
       },
       partialize: (state) => ({

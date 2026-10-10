@@ -46,7 +46,7 @@ describe('focus indicators inside clipped controls', () => {
 
   it('covers custom text and compound focus owners', () => {
     const palette = read('apps/desktop/src/components/PaletteShell.tsx');
-    const diffSearch = read('apps/desktop/src/features/diff/diffSearch.tsx');
+    const diffSearch = read('apps/desktop/src/features/diff/interaction/diffSearch.tsx');
     const editor = read('apps/desktop/src/features/editor/EditorPanel.tsx');
     const conflict = read('apps/desktop/src/features/conflicts/ConflictResolver.tsx');
     const remotes = read('apps/desktop/src/features/repository/RepoDialogs.tsx');

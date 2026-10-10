@@ -6,11 +6,11 @@ import {
   changeRegions,
   flatDiffExtent,
   isDiffFullyExpanded,
-} from '../../apps/desktop/src/features/diff/flatDiff';
+} from '../../apps/desktop/src/features/diff/model/flatDiff';
 import {
   DEFAULT_EXPAND_STEP,
   expansionRows,
-} from '../../apps/desktop/src/features/diff/textDiffExpansion';
+} from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
 
 function add(newLineNo: number, content: string): DiffLine {
   return { kind: 'addition', oldLineNo: null, newLineNo, content };
@@ -198,7 +198,7 @@ describe('DiffMinimap chrome', () => {
     const fs = require('fs');
     const path = require('path');
     const src = fs.readFileSync(
-      path.join(__dirname, '../../apps/desktop/src/features/diff/diffSearch.tsx'),
+      path.join(__dirname, '../../apps/desktop/src/features/diff/interaction/diffSearch.tsx'),
       'utf8',
     );
     expect(src).toContain('rows ?? buildFlatDiff(diff, diffView, chrome)');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { type DiffHunk, type DiffLine, type FileDiff, markMovedLines } from '@bayon/core';
 import { demoFileDiff } from '../../apps/desktop/src/core/demo';
-import { linePaint } from '../../apps/desktop/src/features/diff/diffShared';
+import { linePaint } from '../../apps/desktop/src/features/diff/render/diffShared';
 
 function line(kind: DiffLine['kind'], content: string): DiffLine {
   return {

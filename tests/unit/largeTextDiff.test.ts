@@ -2,13 +2,13 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FileDiff } from '@bayon/core';
-import { moreCharactersHtml } from '../../apps/desktop/src/features/diff/diffShared';
 import {
   isLargeTextDiff,
   isLargeTextLines,
   MAX_CHARACTERS_PER_LINE,
   MAX_REASONABLE_DIFF_CHARS,
-} from '../../apps/desktop/src/features/diff/largeTextDiff';
+} from '../../apps/desktop/src/features/diff/model/largeTextDiff';
+import { moreCharactersHtml } from '../../apps/desktop/src/features/diff/render/diffShared';
 import { windowedLineContent } from '../../apps/desktop/src/shared/highlight';
 
 function file(lines: string[], extra: Partial<FileDiff> = {}): FileDiff {
@@ -81,7 +81,7 @@ describe('large diff paint', () => {
   it('does not ask before painting a large diff or blame', () => {
     const viewer = read('../../apps/desktop/src/features/diff/DiffViewer.tsx');
     const blame = read('../../apps/desktop/src/features/blame/BlamePanel.tsx');
-    const gate = read('../../apps/desktop/src/features/diff/largeTextDiff.ts');
+    const gate = read('../../apps/desktop/src/features/diff/model/largeTextDiff.ts');
     expect(viewer).not.toContain('Show Diff');
     expect(viewer).not.toContain('LargeTextBlankslate');
     expect(viewer).not.toContain('isGatedLargeText');
@@ -95,9 +95,11 @@ describe('large diff paint', () => {
   });
 
   it('windows a minified line to the viewport instead of mounting it', () => {
-    const virtual = read('../../apps/desktop/src/features/diff/VirtualDiff.tsx');
+    const virtual = read('../../apps/desktop/src/features/diff/render/VirtualDiff.tsx');
     expect(virtual).toContain('lineWindow');
-    expect(read('../../apps/desktop/src/features/diff/diffVirtual.ts')).toContain('useVirtualizer');
+    expect(read('../../apps/desktop/src/features/diff/layout/diffVirtual.ts')).toContain(
+      'useVirtualizer',
+    );
     const shown = windowedLineContent('a'.repeat(300_000), 0, 960);
     expect(shown.length).toBeGreaterThan(100);
     expect(shown.length).toBeLessThan(200);

@@ -1,14 +1,14 @@
 import type { DiffLine } from '@bayon/core';
 import { cn, Hint } from '@bayon/design-system';
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
-import { DiffSelectionMark, hunkHeaderTextClass, placedRow } from './diffRow';
 import {
   DEFAULT_EXPAND_STEP,
   type ExpandButton,
   type ExpansionKind,
   expandClickTarget,
   unmodifiedLabel,
-} from './textDiffExpansion';
+} from '../model/textDiffExpansion';
+import { DiffSelectionMark, hunkHeaderTextClass, placedRow } from './diffRow';
 
 /** Chrome's legacy stage names describe commit choices, not writes to Git's index. */
 export type HunkStage = {

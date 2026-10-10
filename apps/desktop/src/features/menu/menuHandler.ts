@@ -5,7 +5,7 @@ import { defaultBranchName, pickForgeRemote, webUrl } from '@bayon/core';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
-import { runEditMenuCommand } from '@/features/diff/selectAllKey';
+import { runEditMenuCommand } from '@/features/diff/interaction/selectAllKey';
 import { useGraph } from '@/features/graph/store';
 import {
   confirmDiscardAllChanges,

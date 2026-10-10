@@ -10,9 +10,16 @@ import {
   languageOf,
   reuseHighlightRuns,
 } from '@/shared/highlight';
-import type { HunkStage } from './diffChrome';
-import type { DiffExpand } from './diffPaint';
-import { diffGutterDigits } from './diffRow';
+import type { DiffExpand } from './document/diffPaint';
+import { ImageDiff } from './ImageDiff';
+import {
+  buildFlatDiff,
+  changeRegionLinesFromRows,
+  type ExpandChrome,
+  type FlatRow,
+} from './model/flatDiff';
+import type { HunkStage } from './render/diffChrome';
+import { diffGutterDigits } from './render/diffRow';
 import {
   diffHighlightLines,
   type EmbedFileSides,
@@ -20,15 +27,8 @@ import {
   prepareCommentStates,
   type SearchRanges,
   wrapUnavailable,
-} from './diffShared';
-import {
-  buildFlatDiff,
-  changeRegionLinesFromRows,
-  type ExpandChrome,
-  type FlatRow,
-} from './flatDiff';
-import { ImageDiff } from './ImageDiff';
-import { type LineMenuInfo, VirtualInlineDiff, VirtualSplitDiff } from './VirtualDiff';
+} from './render/diffShared';
+import { type LineMenuInfo, VirtualInlineDiff, VirtualSplitDiff } from './render/VirtualDiff';
 
 export type { HunkStage };
 
@@ -73,6 +73,11 @@ export function DiffViewer({
   /** Original coordinates keep filtered and expanded views from narrowing the gutter. */
   gutterDigitsHint?: number;
 }) {
+  const purpose = context?.purpose ?? 'review';
+  const comparison = useUi((s) =>
+    purpose === 'working' ? s.ignoreWhitespaceWorking : s.ignoreWhitespace,
+  );
+  const viewChrome = diffViewChrome(purpose, comparison);
   markMovedLines(diff);
   const diffView = useUi((s) => s.diffView);
   const useWord = useUi((s) => s.wordDiff);
@@ -169,8 +174,8 @@ export function DiffViewer({
     useWordDiff: useWord,
     scrollRef,
     viewportRef,
-    hunkStage,
-    ...diffViewChrome(context?.purpose ?? 'review'),
+    hunkStage: viewChrome.staging ? hunkStage : undefined,
+    ...viewChrome,
     onLineContextMenu,
     search,
     onExpand: expand?.onExpand,

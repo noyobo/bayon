@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import { wrappedFlatRowHeight } from '../../apps/desktop/src/features/diff/layout/diffMeasure';
+import type { ExpansionKind } from '../../apps/desktop/src/features/diff/model/textDiffExpansion';
 import {
   bindExpand,
   DiffChromeBar,
   DiffHunkHeaderText,
   UnmodifiedCaption,
-} from '../../apps/desktop/src/features/diff/diffChrome';
-import { wrappedFlatRowHeight } from '../../apps/desktop/src/features/diff/diffMeasure';
-import type { ExpansionKind } from '../../apps/desktop/src/features/diff/textDiffExpansion';
+} from '../../apps/desktop/src/features/diff/render/diffChrome';
 
 afterEach(cleanup);
 

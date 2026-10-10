@@ -8,7 +8,7 @@ import {
   highlightedLineHtml,
   prepareCommentStates,
   startsInComment,
-} from '@/features/diff/diffShared';
+} from '@/features/diff/render/diffShared';
 import {
   displayLineContent,
   embeddedDiffLanguages,

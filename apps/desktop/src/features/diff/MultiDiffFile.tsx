@@ -4,9 +4,9 @@ import { DiffStat } from '@/components/DiffStat';
 import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { diffViewContext } from '@/features/file-view/fileViewContext';
 import { DiffViewer } from './DiffViewer';
-import { useDiffDocument } from './diffDocument';
-import { assembleCommitPaint } from './diffPaint';
-import { commitEmbedSides } from './diffShared';
+import { useDiffDocument } from './document/diffDocument';
+import { assembleCommitPaint } from './document/diffPaint';
+import { commitEmbedSides } from './render/diffShared';
 
 export function MultiDiffFile({
   diff,
@@ -49,6 +49,7 @@ export function MultiDiffFile({
     ignoreWhitespace,
     text: 'lazy',
     source: diff,
+    enabled: !closed,
   });
   const paint = assembleCommitPaint(
     doc.shown,

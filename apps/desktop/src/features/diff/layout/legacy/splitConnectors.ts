@@ -1,6 +1,6 @@
 import type { DiffLine } from '@bayon/core';
-import { diffRowHeight } from './diffRow';
-import type { ExpandButton } from './textDiffExpansion';
+import type { ExpandButton } from '../../model/textDiffExpansion';
+import { diffRowHeight } from '../rowMetrics';
 
 /** Matches Tailwind `w-10` (the right line-number strip between the two code panes). */
 export const SPLIT_CONNECTOR_W = 40;
@@ -27,19 +27,9 @@ export interface SplitConnector {
   rightEnd: number;
 }
 
-export function pairConnectorKind(row: {
-  kind: string;
-  left?: { kind: string } | null;
-  right?: { kind: string } | null;
-}): SplitConnectorKind | null {
-  if (row.kind !== 'pair') return null;
-  const left = row.left && row.left.kind !== 'context';
-  const right = row.right && row.right.kind !== 'context';
-  if (!left && !right) return null;
-  if (left && right) return 'change';
-  if (left) return 'deletion';
-  return 'addition';
-}
+export { pairConnectorKind } from '../../model/changeKind';
+
+import { pairConnectorKind } from '../../model/changeKind';
 
 /**
  * One IDEA-style trapezoid per change: adjacent delete+insert is one replace

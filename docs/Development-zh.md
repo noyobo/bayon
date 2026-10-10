@@ -37,11 +37,16 @@
 
 ## Demo 模式
 
+SQL 上下文折叠验证：运行 `bun run dev`，在 Changes 打开 `src/data/palette-seed.sql`，开启 Hide unchanged regions。Hunk 应从 478 行开始，修改前后各保留 3 行上下文。展开上方 477 行或关闭 Hide unchanged regions，可恢复新侧全部 521 行 SQL；下方 35 行也能展开。切换 inline／左右对比和换行时，原有 3 行新增、2 行删除仍可勾选。
+
 `apps/desktop/src/core/ipc.ts` 用 `isTauri()` 判断是否在桌面里。浏览器里每一条 IPC 都由 `demo.ts` 回答：一份确定的合成仓库（约 400 commit、分支、合并、脏工作区默认 **merge** 冲突两文件 + Continue/Abort、可变更的 stage/discard、image/binary Diff、多 stash、两条 remote：`origin` 为 HTTPS、`upstream` 为 SSH，用来看 Edit remotes 和 Push to / Pull from）。**做 UI 用这个**；CI 的 Playwright 也走这条路。完整对照表见 `.cursor/skills/angkorgit-workflow/SKILL.md` Demo fixtures。
 
-连续 Multi-diff 验证：在浏览器 demo 中打开 Bayon，切到 History，点击 `feature/lanes` 分支尖端。第一个文件高于视口；在代码上滚动到下一个文件，再检查左右对比、换行、整文件模式、折叠吸顶标题，以及首尾文件的 `[` / `]` 跳转。整个文件栈负责纵向滚动；`DiffViewer.viewportRef` 提供共享视口，`scrollRef` 限定各文件的文本选择范围。文件布局变化时，会刷新所有文件的可见行范围。
+连续 Multi-diff 验证：在浏览器 demo 中打开 Bayon，切到 History，点击 `feature/lanes` 分支尖端。关闭 Hide unchanged regions，让第一个文件高于视口；在代码上滚动到下一个文件，再检查左右对比、换行、整文件模式、折叠吸顶标题，以及首尾文件的 `[` / `]` 跳转。整个文件栈负责纵向滚动；`DiffViewer.viewportRef` 提供共享视口，`scrollRef` 限定各文件的文本选择范围。文件布局变化时，会刷新所有文件的可见行范围。
 
 ## 提交选择与 Git 暂存区
+
+Diff 按职责组织，见 [Diff 代码组织](./notes/diff-organization-zh.md)。Show whitespace 只绘制符号；Ignore whitespace 忽略所有空白，在工作区与历史视图分别保存布尔偏好。旧首尾过滤偏好迁移为开启 Ignore whitespace。桌面比较由 libgit2 提供，demo 同时忽略行内和首尾空白。过滤时隐藏 change bar 及行／hunk 勾选，清除部分选择，保留整文件选择。在 `bun run dev` 打开 `whitespace-fixture.ts`，确认控件隐藏但实际 token 修改仍在；在 History → `feature/lanes` → `reviewRows.ts` 检查折叠和完整文件恢复。没有可恢复正文的文件保留已有上下文。
+
 
 Diff 和 Conflict 的 word diff 绘制共用 `pairSides`／`wordDiff` 领域函数。相同行作锚点，有限预算的加权对齐在修改块中选择整体更合适的有序配对。Token 支持 Unicode 码点、camelCase 和缩写子词；先移除共同 token 前后缀再计算有限预算 LCS，合并修改间很短的标点片段，相似度按字母／数字计算而非缩进。低可信度或超预算时仅取消行内强调，不改变行级 diff。模板表达式也使用裁剪前的完整行范围。在 `bun run dev` 打开 `CommitGraph.tsx` 约 11000 行，切换 Word diff、inline／左右对比与换行：新增日志行应保持单侧，标识符的两处修改独立强调，中文修改细化，长行可见开头的标识符仍有强调。Conflict 使用同一配对逻辑，可检查修改行旁插入无关行的场景。
 

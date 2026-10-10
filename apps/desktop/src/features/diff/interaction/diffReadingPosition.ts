@@ -1,8 +1,9 @@
 import type { DiffLine } from '@bayon/core';
 import { useLayoutEffect, useRef } from 'react';
 import { createViewSession } from '@/features/file-view/viewSession';
-import { wrappedFlatRowHeight } from './diffMeasure';
-import { changeRegionsFromRows, type FlatRow, flatRowHeight } from './flatDiff';
+import { wrappedFlatRowHeight } from '../layout/diffMeasure';
+import { buildRowLayout, type DiffRowLayout } from '../layout/rowLayout';
+import { changeRegionsFromRows, type FlatRow, flatRowHeight } from '../model/flatDiff';
 
 export type ReadingAnchor = { side: 'old' | 'new'; line: number; fraction: number };
 const positions = createViewSession<ReadingAnchor>();
@@ -127,14 +128,8 @@ export function useDiffReadingPosition(
 }
 
 export function changeOffsets(rows: readonly FlatRow[], heightOf = flatRowHeight): number[] {
-  const starts = new Set(changeRegionsFromRows(rows).map((region) => region.start));
-  const offsets: number[] = [];
-  let y = 0;
-  rows.forEach((row, index) => {
-    if (starts.has(index)) offsets.push(y);
-    y += heightOf(row);
-  });
-  return offsets;
+  const layout = buildRowLayout(rows, heightOf);
+  return changeRegionsFromRows(rows).map((region) => layout.items[region.start].start);
 }
 
 export function useDiffChangeOffsets(
@@ -142,10 +137,13 @@ export function useDiffChangeOffsets(
   wrap: boolean,
   width: number,
   onOffsets?: (offsets: number[]) => void,
+  layout?: DiffRowLayout,
 ) {
   useLayoutEffect(() => {
     onOffsets?.(
-      changeOffsets(rows, wrap ? (row) => wrappedFlatRowHeight(row, width) : flatRowHeight),
+      layout
+        ? changeRegionsFromRows(rows).map((region) => layout.items[region.start].start)
+        : changeOffsets(rows, wrap ? (row) => wrappedFlatRowHeight(row, width) : flatRowHeight),
     );
-  }, [rows, wrap, width, onOffsets]);
+  }, [rows, wrap, width, onOffsets, layout]);
 }

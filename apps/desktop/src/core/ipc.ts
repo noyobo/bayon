@@ -478,13 +478,18 @@ export const ipc = {
   async commitSelectionDiff(
     path: string,
     file: string,
-    ignoreWhitespace = false,
+    ignoreWhitespace: boolean = false,
   ): Promise<FileDiff> {
     if (!isTauri()) {
       const diff = demo.demoCommitSelectionDiff(path, file);
-      return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
+      return ignoreWhitespace ? ignoreWhitespaceDiff(diff, ignoreWhitespace) : diff;
     }
-    return invoke('commit_selection_diff', { path, file, ignoreWhitespace });
+    const diff = await invoke<FileDiff>('commit_selection_diff', {
+      path,
+      file,
+      ignoreWhitespace: ignoreWhitespace === true,
+    });
+    return diff;
   },
   async commitSelectionText(path: string, file: string): Promise<string | null> {
     if (!isTauri()) return demo.demoFileText(file, false, demo.demoWorld(path), true);
@@ -1027,15 +1032,16 @@ export const ipc = {
   ): Promise<FileDiff> {
     if (!isTauri()) {
       const diff = demo.demoFileDiffFor(file, staged, undefined, demo.demoWorld(path));
-      return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
+      return ignoreWhitespace ? ignoreWhitespaceDiff(diff, ignoreWhitespace) : diff;
     }
-    return invoke('diff_file', {
+    const diff = await invoke<FileDiff>('diff_file', {
       path,
       file,
       staged,
       contextLines: contextLines ?? null,
-      ignoreWhitespace: ignoreWhitespace ?? null,
+      ignoreWhitespace: ignoreWhitespace === true,
     });
+    return diff;
   },
   async diffCommit(
     path: string,
@@ -1052,14 +1058,17 @@ export const ipc = {
             seeded.find((diff) => diff.path === file.path) ??
             demo.demoFileDiffFor(file.path, false, oid),
         );
-      return ignoreWhitespace ? diffs.map(ignoreWhitespaceDiff) : diffs;
+      return ignoreWhitespace
+        ? diffs.map((diff) => ignoreWhitespaceDiff(diff, ignoreWhitespace))
+        : diffs;
     }
-    return invoke('diff_commit', {
+    const diff = await invoke<FileDiff[]>('diff_commit', {
       path,
       oid,
       contextLines: contextLines ?? null,
-      ignoreWhitespace: ignoreWhitespace ?? null,
+      ignoreWhitespace: ignoreWhitespace === true,
     });
+    return diff;
   },
   async commitFiles(path: string, oid: string): Promise<CommitFileInfo[]> {
     if (!isTauri()) return demo.demoCommitFiles(oid);
@@ -1078,16 +1087,17 @@ export const ipc = {
         ? demo.demoYarnDeletionDiff()
         : (demo.demoCommitDiff(oid).find((diff) => diff.path === file) ??
           demo.demoFileDiffFor(file, false, oid)));
-      return ignoreWhitespace ? ignoreWhitespaceDiff(diff) : diff;
+      return ignoreWhitespace ? ignoreWhitespaceDiff(diff, ignoreWhitespace) : diff;
     }
-    return invoke('diff_commit_file', {
+    const diff = await invoke<FileDiff>('diff_commit_file', {
       path,
       oid,
       file,
       oldPath: oldPath ?? null,
       contextLines: contextLines ?? null,
-      ignoreWhitespace: ignoreWhitespace ?? null,
+      ignoreWhitespace: ignoreWhitespace === true,
     });
+    return diff;
   },
   async rangeDiff(
     path: string,
@@ -1098,15 +1108,18 @@ export const ipc = {
   ): Promise<FileDiff[]> {
     if (!isTauri()) {
       const diffs = demo.demoCommitDiff(toOid);
-      return ignoreWhitespace ? diffs.map(ignoreWhitespaceDiff) : diffs;
+      return ignoreWhitespace
+        ? diffs.map((diff) => ignoreWhitespaceDiff(diff, ignoreWhitespace))
+        : diffs;
     }
-    return invoke('diff_range', {
+    const diff = await invoke<FileDiff[]>('diff_range', {
       path,
       fromOid,
       toOid,
       contextLines: contextLines ?? null,
-      ignoreWhitespace: ignoreWhitespace ?? null,
+      ignoreWhitespace: ignoreWhitespace === true,
     });
+    return diff;
   },
   async diffFileText(
     path: string,

@@ -1,10 +1,11 @@
 import { elementScroll, observeElementOffset, useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createViewSession } from '@/features/file-view/viewSession';
+import { diffRowKey, type FlatRow, flatRowHeight, type SplitFlatRow } from '../model/flatDiff';
+import { DIFF_STACK_LAYOUT_EVENT, stackedViewport } from '../multiDiffScroll';
 import { wrappedFlatRowHeight } from './diffMeasure';
-import { LINE_H } from './diffRow';
-import { diffRowKey, type FlatRow, flatRowHeight, type SplitFlatRow } from './flatDiff';
-import { DIFF_STACK_LAYOUT_EVENT, stackedViewport } from './multiDiffScroll';
+import { buildRowLayout, type DiffRowLayout } from './rowLayout';
+import { LINE_H } from './rowMetrics';
 
 export interface DiffVirtualItem {
   key: React.Key;
@@ -18,13 +19,7 @@ export interface DiffVirtualItem {
 export const EAGER_SPLIT_ROW_LIMIT = 200;
 
 export function materializeRows(rows: SplitFlatRow[]): DiffVirtualItem[] {
-  let start = 0;
-  return rows.map((row, index) => {
-    const size = flatRowHeight(row);
-    const item = { key: diffRowKey(row, index), index, start, size };
-    start += size;
-    return item;
-  });
+  return buildRowLayout(rows).items;
 }
 
 function observeDiffScrollRect(
@@ -101,6 +96,7 @@ export function useDiffVirtualizer(
   wrap = false,
   textWidth = 0,
   viewportRef?: React.RefObject<HTMLDivElement>,
+  layout?: DiffRowLayout,
 ) {
   // The scrollport is already the dock (the empty state filled it). A 1px
   // initial rect paints nothing, then the real size arrives and the view jumps.
@@ -109,6 +105,7 @@ export function useDiffVirtualizer(
     count: rows.length,
     getScrollElement: () => (viewportRef ?? scrollRef).current,
     estimateSize: (index) => {
+      if (layout) return layout.items[index]?.size ?? LINE_H;
       const row = rows[index];
       if (!row) return LINE_H;
       return wrap ? wrappedFlatRowHeight(row, textWidth) : flatRowHeight(row);
