@@ -16,6 +16,7 @@ import {
   CircleDot,
   Cloud,
   FolderTree,
+  GitBranch,
   GitMerge,
   Monitor,
   SeparatorHorizontal,
@@ -408,6 +409,52 @@ export function chipLabel(group: RefGroup): string {
   return group.label;
 }
 
+export function GhostBranchChips({
+  refs,
+  color,
+  compact = true,
+}: {
+  refs: RefInfo[];
+  color: number;
+  compact?: boolean;
+}) {
+  const groups = groupRefs(refs);
+  if (groups.length === 0) return null;
+  const names = groups.map(chipLabel);
+  const labels = compact && groups.length > 1 ? ['Shared history'] : names;
+  return (
+    <span
+      data-branch-context
+      role="group"
+      aria-label={`Nearest containing branches: ${names.join(', ')}. Not refs at this commit.`}
+      className="flex min-w-0 flex-wrap items-center gap-1"
+    >
+      {labels.map((label) => (
+        <Badge
+          key={label}
+          className={cn(
+            'min-w-0 border-dashed bg-surface',
+            compact ? 'whitespace-nowrap' : 'max-w-full whitespace-normal',
+          )}
+          style={{ borderColor: laneColor(color), color: laneColor(color) }}
+        >
+          <GitBranch className="size-2.5 shrink-0" aria-hidden />
+          <span
+            className={cn(
+              'font-mono',
+              compact
+                ? 'max-w-[var(--graph-context-max-width)] truncate'
+                : '[overflow-wrap:anywhere]',
+            )}
+          >
+            {label}
+          </span>
+        </Badge>
+      ))}
+    </span>
+  );
+}
+
 export function RefChips({
   refs,
   isHead,
@@ -582,6 +629,7 @@ function CommitTags({
 interface Props {
   commit: CommitInfo;
   row: GraphRowData;
+  branchContextRefs?: RefInfo[];
   gutterWidth: number;
   selected: boolean;
   laneWidth?: number;
@@ -614,6 +662,7 @@ interface Props {
 export function CommitRow({
   commit,
   row,
+  branchContextRefs = [],
   gutterWidth,
   selected,
   laneWidth = LANE_WIDTH,
@@ -639,6 +688,9 @@ export function CommitRow({
   const authorAsAvatar = useUi((s) => s.graphAuthorMode) === 'avatar';
   const isMergeCommit = commit.parents.length > 1;
   const isStash = commit.refs.some((ref) => ref.kind === 'stash');
+  const hasRefChips = groupRefs(commit.refs).length > 0;
+  const contextRefs = !hasRefChips && !isStash ? branchContextRefs : [];
+  const hasCardRefs = hasRefChips || contextRefs.length > 0;
   const showDateCol = columns.date || reorderMode;
   const reorderLocked = reorderMode && !canReorder;
   const rowInactive = findDisabled || reorderLocked;
@@ -705,15 +757,25 @@ export function CommitRow({
           disabled={rowInactive || reorderMode}
           side="right"
           refChips={
-            <RefChips
-              refs={commit.refs}
-              isHead={commit.isHead}
-              color={row.node.color}
-              worktrees={worktrees}
-              onCompareRef={(ref) => onCompareRef(ref, commit)}
-              onRefMenu={(e, ref) => onRefMenu(e, ref, commit)}
-              compact={false}
-            />
+            hasCardRefs ? (
+              <div className="flex min-w-0 flex-col gap-1">
+                <RefChips
+                  refs={commit.refs}
+                  isHead={commit.isHead}
+                  color={row.node.color}
+                  worktrees={worktrees}
+                  onCompareRef={(ref) => onCompareRef(ref, commit)}
+                  onRefMenu={(e, ref) => onRefMenu(e, ref, commit)}
+                  compact={false}
+                />
+                {contextRefs.length > 0 && (
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="text-muted">Nearest containing branches</span>
+                    <GhostBranchChips refs={contextRefs} color={row.node.color} compact={false} />
+                  </div>
+                )}
+              </div>
+            ) : null
           }
         >
           <div
@@ -762,6 +824,16 @@ export function CommitRow({
               </>
             ) : (
               <span className="min-w-0 flex-1" />
+            )}
+            {contextRefs.length > 0 && !rowInactive && !reorderMode && (
+              <span
+                className={cn(
+                  'min-w-0 shrink-0',
+                  selected ? 'inline-flex' : 'hidden group-hover/graph:inline-flex',
+                )}
+              >
+                <GhostBranchChips refs={contextRefs} color={row.node.color} />
+              </span>
             )}
             <RefChips
               refs={commit.refs}

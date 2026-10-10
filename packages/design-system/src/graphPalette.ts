@@ -23,6 +23,7 @@ export function generateGraphCss(): string {
  */
 
 :root {
+  --graph-context-max-width: 16ch;
   --graph-s: ${light.saturation}%;
   --graph-l: ${light.lightness}%;
 ${hues}

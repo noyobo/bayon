@@ -140,9 +140,7 @@ function CommitHoverCard({
           </button>
         )}
       </div>
-      {refChips && commit.refs.some((ref) => ref.kind !== 'tag') && (
-        <div className="border-t border-border-subtle px-3 py-2">{refChips}</div>
-      )}
+      {refChips && <div className="border-t border-border-subtle px-3 py-2">{refChips}</div>}
     </div>
   );
 }

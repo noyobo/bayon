@@ -189,6 +189,8 @@ type DemoRef = CommitInfo['refs'][number];
  *10  feature/lanes mid          →11    refs: origin/ui (bright filled chip) ↑ side ● MultiDiff under auto
  *11  join                       →14
  *12–19 beta / feature mid commits with exclusive parents                  ↑
+ *12  no ref chip; hover/select shows beta as dashed branch context.
+ *13  shared tip refs; hover/select shows Shared history, with both refs in the card.
  *16  origin/develop             →18    refs: origin/develop
  *20  origin/beta + develop tip →21    refs: origin/beta, develop
  *21+ linear filler; occasional merge-into-ancestor for lane density

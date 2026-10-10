@@ -7,6 +7,7 @@ import {
   filterSelectionToChain,
   firstParentChainFromHead,
   joinCommitMessage,
+  nearestBranchContexts,
   operationBlocksRewrite,
   planGraphReorder,
   type RefInfo,
@@ -72,6 +73,7 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -174,6 +176,7 @@ export function CommitGraph() {
   const unpushedOidList = useRepo((s) => s.unpushedOids);
   const trackedDirty = useRepo((s) => trackedWorkingTreeDirty(s.status?.files ?? []));
   const commits = useGraph((s) => s.commits);
+  const branchContexts = useMemo(() => nearestBranchContexts(commits), [commits]);
   const listRows = useGraph((s) => s.rows);
   const maxLane = useGraph((s) => s.maxLane);
   const hasMore = useGraph((s) => s.hasMore);
@@ -1112,6 +1115,7 @@ export function CommitGraph() {
                     <CommitRow
                       commit={commit}
                       row={row}
+                      branchContextRefs={branchContexts.get(commit.oid)?.refs}
                       gutterWidth={gutterWidth}
                       selected={selectedOid === commit.oid || selectedOids.includes(commit.oid)}
                       laneWidth={laneWidth}

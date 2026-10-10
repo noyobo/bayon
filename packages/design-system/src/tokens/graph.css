@@ -4,6 +4,7 @@
  */
 
 :root {
+  --graph-context-max-width: 16ch;
   --graph-s: 72%;
   --graph-l: 52%;
   --graph-0: 0 var(--graph-s) var(--graph-l);

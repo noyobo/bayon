@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Branch context on graph commits.** Hovering or selecting a commit without branch chips reveals a dashed hint for its nearest containing branch in the loaded history. Equally near branches show Shared history, with all candidates in the commit card. Context follows parent links rather than lane colors and stays hidden during reorder.
+
 - **Automatic diff layout.** One shared toolbar button cycles through automatic, inline, and side-by-side modes with colored layout icons. Automatic follows the diff pane width; explicit choices stay fixed and existing preferences are preserved.
 
 - **Desktop-style commit selection.** File, hunk and line checks select changes for the next commit without modifying Git's index. Working diffs compare HEAD with the complete worktree; commit counts and AI previews use the same choices. Changing whitespace filtering clears partial choices and preserves whole-file choices. Filtered views hide line/hunk selection controls. Commit and amend rebuild the index from the selected changes, restoring the previous index if the commit fails. The demo leaves unselected hunks available after a partial commit.
