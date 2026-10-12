@@ -33,6 +33,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Commit review prepares resources alongside selection.** Clicking a commit begins reading its file manifest and preferred file resources before the Inspector follows. Cached manifests paint immediately, and a commit Diff publishes its text and ready state in the same update. Retained Diff bodies and minimaps keep their actual revision context and avoid parent-only rerenders. The commit-lab large/small lockfile pair exercises repeated warm switching; keyboard repeat still defers following and superseded manifests do not start body reads.
+
+- **Warm commit reviews reuse prepared rows.** Switching revisions retains the matching text for the painted Diff and reuses split text, whole-file expansion, gap geometry and row preparation while that snapshot stays visible. All-files review publishes cached documents across separate paint opportunities so neighboring files do not all mount in the same update. The commit-lab large/small lockfiles and many-files review exercise both paths.
+
 - **Large commit reviews load files near the viewport.** All-files review publishes the file manifest first, then reads individual diffs in small batches and mounts only nearby file bodies. Offscreen shells retain measured heights and expanded context can be restored when revisiting a file. Single-file and all-files review share bounded Diff/text resources; progressive syntax updates repaint only when visible lines change. Search and N/P can load an unseen target instead of requiring every file to render first. The commit-lab includes a 34-file review with a large lockfile, image and binary entries.
 
 - **Commit browsing prioritizes selection, files, then Diff.** Graph and file cursors update first; Inspector and file-view work follows a paint opportunity, and superseded opens are cancelled. Native commit file lists share pending reads and a bounded cache. Diff expansion controls stay within the virtual viewport instead of mounting every hunk's buttons, and commit Diff data renders as a transition. The commit-lab lockfile fixture exercises many separate hunks.

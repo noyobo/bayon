@@ -28,3 +28,28 @@ export function scheduleAfterPaint(run: () => void, clock: PaintClock = browserC
     if (task !== null) clock.cancelTask(task);
   };
 }
+
+/** Publish one document per paint opportunity, even when every read hits a warm cache. */
+export function createPaintQueue(schedule: (run: () => void) => () => void = scheduleAfterPaint) {
+  const jobs: Array<() => void> = [];
+  let cancel: (() => void) | null = null;
+  const drain = () => {
+    if (cancel || !jobs.length) return;
+    cancel = schedule(() => {
+      cancel = null;
+      jobs.shift()?.();
+      drain();
+    });
+  };
+  return {
+    push(run: () => void) {
+      jobs.push(run);
+      drain();
+    },
+    clear() {
+      cancel?.();
+      cancel = null;
+      jobs.length = 0;
+    },
+  };
+}

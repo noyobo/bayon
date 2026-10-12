@@ -1,6 +1,6 @@
 import type { FileDiff } from '@bayon/core';
 import { foldUnchangedDiff } from '@bayon/core/diff/foldUnchanged';
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import type { FileViewTarget } from '@/features/ui/workspace';
@@ -54,6 +54,7 @@ export interface DiffDocumentSide {
 }
 
 export interface DiffDocument {
+  paintTarget: FileViewTarget | null;
   loading: boolean;
   /** Retained paint cannot supply mutation coordinates until the current request settles. */
   actionsReady: boolean;
@@ -146,6 +147,8 @@ export function useDiffDocument({
   const [error, setError] = useState<string | null>(null);
   const [painted, setPainted] = useState<{
     key: string;
+    target: FileViewTarget;
+    text?: string | null;
     workingCopy: boolean;
     unstaged: FileDiff | null;
     staged: FileDiff | null;
@@ -159,6 +162,7 @@ export function useDiffDocument({
   } | null>(null);
   const requestSeq = useRef(0);
   const textSeq = useRef(0);
+  const retainedTexts = useRef<typeof texts>(null);
 
   const key =
     enabled && repoPath && target
@@ -214,7 +218,14 @@ export function useDiffDocument({
             ipc.commitSelectionText(repoPath, t.path).catch(() => null),
           ]);
           if (cancelled || seq !== requestSeq.current) return;
-          setPainted({ key, workingCopy: false, unstaged: null, staged: null, commit: next });
+          setPainted({
+            key,
+            target: t,
+            workingCopy: false,
+            unstaged: null,
+            staged: null,
+            commit: next,
+          });
           setTexts({ key, unstaged: null, staged: null, commit: text });
         } else if (isWorkingCopy) {
           const nextTexts = Promise.all([
@@ -230,7 +241,14 @@ export function useDiffDocument({
           // The first open still paints the diff before file text is available.
           const readyTexts = painted?.workingCopy ? await nextTexts : null;
           if (cancelled || seq !== requestSeq.current) return;
-          setPainted({ key, workingCopy: true, unstaged, staged: nextStaged, commit: null });
+          setPainted({
+            key,
+            target: t,
+            workingCopy: true,
+            unstaged,
+            staged: nextStaged,
+            commit: null,
+          });
           const publishTexts = ([unstagedText, stagedText]: readonly [
             string | null,
             string | null,
@@ -241,6 +259,9 @@ export function useDiffDocument({
           if (readyTexts) publishTexts(readyTexts);
           else void nextTexts.then(publishTexts);
         } else {
+          const nextText = ipc
+            .diffFileText(repoPath, t.path, t.oid ?? t.toOid ?? null, t.staged ?? false)
+            .catch(() => null);
           let next: FileDiff | null = null;
           if (isRange && t.fromOid && t.toOid) {
             const diffs = await ipc.rangeDiff(
@@ -264,25 +285,37 @@ export function useDiffDocument({
               ),
             );
           }
+          const text = await nextText;
           if (cancelled || seq !== requestSeq.current) return;
-          startTransition(() =>
+          void logger.perf('diff.snapshot-ready', {
+            ...perfSubject,
+            at_ms: Math.round(performance.now()),
+            duration_ms: Math.round(performance.now() - started),
+            textReady: text !== null,
+          });
+          startTransition(() => {
             setPainted({
               key,
+              target: t,
+              text,
               workingCopy: false,
               unstaged: null,
               staged: null,
               commit: next,
-            }),
-          );
+            });
+            setLoading(false);
+            setError(null);
+          });
         }
         if (cancelled || seq !== requestSeq.current) return;
-        setError(null);
+        if (isWorkingCopy) setError(null);
       } catch (err) {
         failed = true;
         if (!cancelled && seq === requestSeq.current) {
           setError(String((err as { message?: string }).message ?? err));
           setPainted({
             key,
+            target: t,
             workingCopy: isWorkingCopy,
             unstaged: null,
             staged: null,
@@ -297,7 +330,8 @@ export function useDiffDocument({
           cancelled: cancelled || seq !== requestSeq.current,
           failed,
         });
-        if (!cancelled && seq === requestSeq.current) setLoading(false);
+        if (!cancelled && seq === requestSeq.current && (isWorkingCopy || failed))
+          setLoading(false);
       }
     };
     void run();
@@ -320,43 +354,31 @@ export function useDiffDocument({
     lazy,
   ]);
 
-  useEffect(() => {
-    if (lazy || !key || !target) return;
-    // Working-copy text is published with its matching diff by the load above.
-    if (target.oid === undefined && !target.fromOid) return;
-    let cancelled = false;
-    const seq = ++textSeq.current;
-    const t = target;
-
-    const rev = t.oid ?? t.toOid ?? null;
-    void ipc
-      .diffFileText(repoPath, t.path, rev, t.staged ?? false)
-      .then((text) => {
-        if (cancelled || seq !== textSeq.current) return;
-        setTexts({ key, unstaged: null, staged: null, commit: text });
-      })
-      .catch(() => {
-        if (cancelled || seq !== textSeq.current) return;
-        setTexts({ key, unstaged: null, staged: null, commit: null });
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, refreshKey, repoPath, filePath, oid, fromOid, toOid, staged, lazy]);
-
   const resolved = lazy
     ? source && key
-      ? { key, workingCopy: false as const, unstaged: null, staged: null, commit: source }
+      ? {
+          key,
+          target,
+          workingCopy: false as const,
+          unstaged: null,
+          staged: null,
+          commit: source,
+          text: undefined,
+        }
       : null
     : painted;
 
-  const textForPaint =
-    texts && resolved && texts.key === resolved.key
-      ? texts
+  if (texts && resolved && texts.key === resolved.key) retainedTexts.current = texts;
+  const retainedTextForPaint =
+    retainedTexts.current && resolved && retainedTexts.current.key === resolved.key
+      ? retainedTexts.current
       : lazy && resolved
         ? { key: resolved.key, unstaged: null, staged: null, commit: expandedSessionText(source) }
         : null;
+  const textForPaint =
+    resolved?.text !== undefined
+      ? { key: resolved.key, unstaged: null, staged: null, commit: resolved.text }
+      : retainedTextForPaint;
 
   // Both sides present: whole-file fill happens after combine, not per side
   // (each side expanded alone would paint the file twice).
@@ -380,7 +402,7 @@ export function useDiffDocument({
   );
 
   const mixed = !!resolved?.workingCopy && !!unstagedExp.shown && !!stagedExp.shown;
-  const preferStaged = !!target?.staged;
+  const preferStaged = !!resolved?.target?.staged;
 
   const primaryExp = resolved?.workingCopy
     ? preferStaged
@@ -467,7 +489,8 @@ export function useDiffDocument({
     loadLazyText();
   }, [lazy, wholeFile, contextNeedsText, key, texts?.key]);
 
-  const expand = (hunkIndex: number, kind: ExpansionKind) => {
+  const expandHandler = useRef<(hunkIndex: number, kind: ExpansionKind) => void>(() => {});
+  expandHandler.current = (hunkIndex: number, kind: ExpansionKind) => {
     if (!lazy) {
       primaryExp.expand(hunkIndex, kind);
       return;
@@ -480,6 +503,10 @@ export function useDiffDocument({
     if (!canExpandDiff(source, commitText)) return;
     primaryExp.expand(hunkIndex, kind);
   };
+  const expand = useCallback(
+    (hunkIndex: number, kind: ExpansionKind) => expandHandler.current(hunkIndex, kind),
+    [],
+  );
 
   const expandable =
     lazy && commitText == null
@@ -489,6 +516,7 @@ export function useDiffDocument({
         : commitExp.expandable;
 
   return {
+    paintTarget: resolved?.target ?? null,
     loading,
     actionsReady: !!key && resolved?.key === key && !loading && !error,
     error,

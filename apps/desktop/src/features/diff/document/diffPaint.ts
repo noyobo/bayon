@@ -35,6 +35,20 @@ export type DiffPaint = {
   stageSource: FileDiff | null;
 };
 
+const emptyGaps: readonly ExpansionRow[] = [];
+const gapCache = new WeakMap<
+  FileDiff,
+  { lineCount: number | null; gaps: readonly ExpansionRow[] }
+>();
+
+function stableExpansionRows(diff: FileDiff, lineCount: number | null) {
+  const cached = gapCache.get(diff);
+  if (cached?.lineCount === lineCount) return cached.gaps;
+  const gaps = expansionRows(diff, lineCount);
+  gapCache.set(diff, { lineCount, gaps });
+  return gaps;
+}
+
 /** Expand chrome from a single-side Diff document. */
 export function expandFromSide(
   diff: FileDiff,
@@ -44,13 +58,13 @@ export function expandFromSide(
   onExpand: (hunkIndex: number, kind: ExpansionKind) => void,
 ): DiffExpand | null {
   if (wholeFile) {
-    return { gaps: [], eof: isDiffFullyExpanded(diff, lineCount), onExpand };
+    return { gaps: emptyGaps, eof: isDiffFullyExpanded(diff, lineCount), onExpand };
   }
   if (!expandable) {
-    return isDiffFullyExpanded(diff, null) ? { gaps: [], eof: true, onExpand } : null;
+    return isDiffFullyExpanded(diff, null) ? { gaps: emptyGaps, eof: true, onExpand } : null;
   }
   return {
-    gaps: expansionRows(diff, lineCount),
+    gaps: stableExpansionRows(diff, lineCount),
     eof: isDiffFullyExpanded(diff, lineCount),
     onExpand,
   };

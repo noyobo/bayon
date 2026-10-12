@@ -88,6 +88,31 @@ function mount(source: FileDiff, oid = 'abc', wholeFile = false) {
 }
 
 describe('Diff document lazy text', () => {
+  it('reuses prepared whole-file text and expansion on unrelated renders', async () => {
+    textResult = Promise.resolve(fileText);
+    const diff = sample();
+    const { result, rerender } = mount(diff, 'abc', true);
+    await act(async () => {});
+    const lines = result.current.lines;
+    const shown = result.current.shown;
+    expect(lines).not.toBeNull();
+    rerender({ source: diff, oid: 'abc', wholeFile: true });
+    expect(result.current.lines).toBe(lines);
+    expect(result.current.shown).toBe(shown);
+  });
+
+  it('reuses gap geometry without reusing an obsolete expansion callback', () => {
+    const diff = sample();
+    const firstExpand = () => {};
+    const nextExpand = () => {};
+    const first = assembleCommitPaint(diff, 12, true, false, firstExpand);
+    const next = assembleCommitPaint(diff, 12, true, false, nextExpand);
+    expect(next?.expand?.gaps).toBe(first?.expand?.gaps);
+    expect(next?.expand?.onExpand).toBe(nextExpand);
+    const changedText = assembleCommitPaint(diff, 20, true, false, nextExpand);
+    expect(changedText?.expand?.gaps).not.toBe(next?.expand?.gaps);
+  });
+
   it('does not read file text before Expand, and shows gaps without an end bar', async () => {
     textResult = Promise.resolve(fileText);
     const diff = sample();

@@ -1,6 +1,6 @@
 import type { FileDiff } from '@bayon/core';
 import { foldUnchangedDiff } from '@bayon/core/diff/foldUnchanged';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   canExpandDiff,
   type ExpansionKind,
@@ -34,26 +34,33 @@ export function useExpandedDiff(
     setLive(restored ?? base);
   }, [base]);
 
-  const lines = fileText == null ? null : splitFileLines(fileText);
+  const lines = useMemo(() => (fileText == null ? null : splitFileLines(fileText)), [fileText]);
 
   // Whole-file fill is derived immediately, including the first render of a
   // refreshed original. Waiting for the source effect would paint folded hunks.
-  const shown =
-    wholeFile && expandable && original && lines
-      ? expandWholeTextDiff(original, lines)
-      : !base || source.current !== base
-        ? base
-        : (live ?? base);
+  const shown = useMemo(
+    () =>
+      wholeFile && expandable && original && lines
+        ? expandWholeTextDiff(original, lines)
+        : !base || source.current !== base
+          ? base
+          : (live ?? base),
+    [wholeFile, expandable, original, lines, base, live],
+  );
 
-  const expand = (hunkIndex: number, kind: ExpansionKind) => {
-    const current = source.current === base ? live : base;
-    if (!lines || !current) return;
-    const next = expandTextDiffHunk(current, hunkIndex, kind, lines);
-    if (next) {
-      if (original && fileText != null) expansionSessions.set(original, { fileText, shown: next });
-      setLive(next);
-    }
-  };
+  const expand = useCallback(
+    (hunkIndex: number, kind: ExpansionKind) => {
+      const current = source.current === base ? live : base;
+      if (!lines || !current) return;
+      const next = expandTextDiffHunk(current, hunkIndex, kind, lines);
+      if (next) {
+        if (original && fileText != null)
+          expansionSessions.set(original, { fileText, shown: next });
+        setLive(next);
+      }
+    },
+    [base, live, lines, original, fileText],
+  );
 
   return { shown, expand, expandable, lineCount: lines?.length ?? null, lines };
 }

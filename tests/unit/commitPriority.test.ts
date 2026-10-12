@@ -93,6 +93,9 @@ describe('commit selection priority', () => {
     );
     expect(trail).toContain('if (get().selectedOid !== oid) return;');
     expect(trail).toContain('syncMultiDiffForSelection(get, oid)');
+    expect(trail.indexOf('prepareCommitReview(')).toBeLessThan(
+      trail.indexOf('inspectorFollow.follow('),
+    );
     const actions = source.slice(source.indexOf('export function createSubjectFollowActions'));
     expect(actions).not.toContain('syncMultiDiffForSelection(');
   });
@@ -124,6 +127,18 @@ describe('commit selection priority', () => {
   });
 });
 
+it('keeps retained render identity and memoizes heavy commit surfaces', () => {
+  const panel = readFileSync(
+    join(import.meta.dir, '../../apps/desktop/src/features/diff/DiffPanel.tsx'),
+    'utf8',
+  );
+  expect(panel).toContain('const paintTarget = doc.paintTarget ?? target;');
+  expect(panel).toContain('context={paintContext}');
+  expect(panel).toContain('memo(DiffViewer)');
+  expect(panel).toContain('memo(DiffMinimap)');
+  expect(panel).toContain('if (!paint || !actionsReady) return;');
+});
+
 describe('commit file list reads', () => {
   it('shares pending and completed requests without mixing repositories or commits', async () => {
     const cache = createCommitFilesCache<string[]>();
@@ -133,8 +148,11 @@ describe('commit file list reads', () => {
       return ['bun.lock'];
     };
     const first = cache.read('/repo-a', 'a', load);
+    expect(cache.peek('/repo-a', 'a')).toBeUndefined();
     expect(cache.read('/repo-a', 'a', load)).toBe(first);
     await first;
+    expect(cache.peek('/repo-a', 'a')).toEqual(['bun.lock']);
+    expect(cache.peek('/repo-b', 'a')).toBeUndefined();
     expect(cache.read('/repo-a', 'a', load)).toBe(first);
     await cache.read('/repo-a', 'b', load);
     await cache.read('/repo-b', 'a', load);
@@ -152,6 +170,7 @@ describe('commit file list reads', () => {
     await a;
     await cache.read('/repo', 'b', async () => ['b']);
     await cache.read('/repo', 'c', async () => ['c']);
+    expect(cache.peek('/repo', 'a')).toBeUndefined();
     const refreshed = cache.read('/repo', 'a', async () => ['a']);
     expect(refreshed).not.toBe(a);
     expect(await refreshed).toEqual(['a']);

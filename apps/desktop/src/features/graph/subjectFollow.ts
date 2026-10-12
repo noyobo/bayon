@@ -1,6 +1,7 @@
 import type { CommitInfo, GraphRow } from '@bayon/core';
 import { GraphLayout } from '@bayon/core';
 import { logger } from '@/core/logger';
+import { prepareCommitReview } from '@/core/prepareCommitReview';
 import { useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import {
@@ -76,6 +77,18 @@ export function trailInspector(
   oid: string | null,
   mode: FileViewFollowMode,
 ) {
+  if (mode === 'now' && oid && !isStashOid(oid)) {
+    const repoPath = useRepo.getState().repo?.path;
+    const ui = useUi.getState();
+    if (repoPath)
+      void prepareCommitReview(
+        repoPath,
+        oid,
+        ui.fileView?.target.path,
+        ui.ignoreWhitespace,
+        () => get().selectedOid === oid && useRepo.getState().repo?.path === repoPath,
+      ).catch(() => undefined);
+  }
   inspectorFollow.follow(() => {
     if (get().selectedOid !== oid) return;
     void logger.perf('commit.inspector-follow', {

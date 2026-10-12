@@ -15,7 +15,16 @@ import {
   Stepper,
 } from '@bayon/design-system';
 import { Eraser, FileText, Minus, Plus, Space } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
@@ -68,6 +77,9 @@ import {
 import type { LineMenuInfo } from './render/VirtualDiff';
 import { SubmoduleDiff } from './SubmoduleDiff';
 
+const StableDiffViewer = memo(DiffViewer);
+const StableDiffMinimap = memo(DiffMinimap);
+
 export function DiffPanel({ target }: { target?: CenterDiffTarget | null }) {
   if (!target) return null;
   return <DiffPanelBody target={target} />;
@@ -104,7 +116,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   useKeepSelection(lineMenu?.ranges ?? null);
   const submodules = useRepo((s) => s.submodules);
   const path = repo?.path ?? '';
-  const viewContext = diffViewContext(path, 'diff', target);
+  const viewContext = useMemo(() => diffViewContext(path, 'diff', target), [path, target]);
   const readingKey = viewContext.readingKey;
   useDiffFrameProbe(readingKey, target.path);
   const isWorkingCopy = viewContext.purpose === 'working';
@@ -143,31 +155,44 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     error: loadError,
     reload,
   } = doc;
+  const paintTarget = doc.paintTarget ?? target;
+  const paintContext = useMemo(
+    () => diffViewContext(path, 'diff', paintTarget),
+    [path, paintTarget],
+  );
   useEffect(() => {
     if (!actionsReady || ignoreWhitespace) setLineMenu(null);
   }, [actionsReady, ignoreWhitespace]);
-  const paintSession = isWorkingCopy
-    ? assembleWorkingCopyPaint({
-        shown,
-        sides,
-        expand,
-        expandable,
-        lineCount,
-        wholeFile: fullFileDiff,
-      })
-    : assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
+  const paintSession = useMemo(
+    () =>
+      isWorkingCopy
+        ? assembleWorkingCopyPaint({
+            shown,
+            sides,
+            expand,
+            expandable,
+            lineCount,
+            wholeFile: fullFileDiff,
+          })
+        : assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand),
+    [isWorkingCopy, shown, sides, expand, expandable, lineCount, fullFileDiff],
+  );
   const paint = paintSession?.diff ?? null;
   const paintExpand = paintSession?.expand ?? null;
-  const paintChrome: ExpandChrome = paintExpand
-    ? { gaps: paintExpand.gaps, eof: paintExpand.eof }
-    : null;
+  const paintChrome: ExpandChrome = useMemo(
+    () => (paintExpand ? { gaps: paintExpand.gaps, eof: paintExpand.eof } : null),
+    [paintExpand?.gaps, paintExpand?.eof],
+  );
   const submoduleFile = isWorkingCopy && statusFile?.isSubmodule ? statusFile : null;
   const submoduleDiff = submoduleFile && paint?.path === submoduleFile.path ? paint : null;
   const rowsStarted = performance.now();
-  const flatRows =
-    paint && !paint.isBinary && !paint.isImage && !submoduleFile
-      ? buildFlatDiff(paint, diffView, paintChrome)
-      : null;
+  const flatRows = useMemo(
+    () =>
+      paint && !paint.isBinary && !paint.isImage && !submoduleFile
+        ? buildFlatDiff(paint, diffView, paintChrome)
+        : null,
+    [paint, diffView, paintChrome, submoduleFile],
+  );
   // Whole-file merge collapses hunks; map changed lines back to the pre-expand list.
   const stageSource = isWorkingCopy
     ? original
@@ -178,7 +203,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   useEffect(() => {
     if (!paint || !flatRows) return;
     void logger.perf('diff.rows', {
-      ...diffPerfSubject(readingKey, paint.path),
+      ...diffPerfSubject(paintContext.readingKey, paint.path),
       viewMode: diffView,
       wholeFile: fullFileDiff,
       rows: flatRows.length,
@@ -186,7 +211,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     });
     // Sample content/view changes, not every selection or hover render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paint, readingKey, diffView, fullFileDiff]);
+  }, [paint, paintContext.readingKey, diffView, fullFileDiff]);
   const textDiff = paint && !paint.isBinary && !paint.isImage && !submoduleFile ? paint : null;
   const { findBar, search } = useDiffFind(textDiff, scrollRef, flatRows);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);
@@ -291,11 +316,11 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     else closeCenterDiff();
   }, [status, isWorkingCopy, target.path, openCenterDiff, closeCenterDiff]);
 
-  const blocks = flatRows ? changeBlocksFromRows(flatRows) : [];
+  const blocks = useMemo(() => (flatRows ? changeBlocksFromRows(flatRows) : []), [flatRows]);
 
   const autoJumpKey = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!paint || loading) return;
+    if (!paint || !actionsReady) return;
     const key = `${path}|${target.path}|${target.oid ?? ''}|${target.staged ?? false}`;
     if (autoJumpKey.current === key) return;
     const el = scrollRef.current;
@@ -315,7 +340,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
       if (autoJumpKey.current === key && applied > 0 && el.scrollTop === 0) apply();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, loading, blocks]);
+  }, [shown, actionsReady, blocks]);
 
   const jumpChange = (direction: 1 | -1) => {
     const el = scrollRef.current;
@@ -389,6 +414,26 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
         };
 
   const lineIsStaged = (info: LineMenuInfo) => lineSelected(commitLineKey(info.line));
+  const lineMenuHandler = useRef<(event: React.MouseEvent, info: LineMenuInfo) => void>(() => {});
+  lineMenuHandler.current = (event, info) => {
+    if (!actionsReady) return;
+    openLineMenu(event, info, lineIsStaged(info));
+  };
+  const onLineContextMenu = useCallback(
+    (event: React.MouseEvent, info: LineMenuInfo) => lineMenuHandler.current(event, info),
+    [],
+  );
+  const embedSides = useMemo(
+    () =>
+      isWorkingCopy && sides
+        ? workingCopyEmbedSides(
+            paintSession?.origin ?? null,
+            sides.unstaged.lines,
+            sides.staged.lines,
+          )
+        : commitEmbedSides(lines),
+    [isWorkingCopy, sides?.unstaged.lines, sides?.staged.lines, paintSession?.origin, lines],
+  );
 
   const hasFileStep = siblings.length > 1 && fileIndex >= 0;
   const hasChangeNav = blocks.length > 0;
@@ -499,25 +544,17 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
               }}
             />
           ) : paint ? (
-            <DiffViewer
+            <StableDiffViewer
               view={diffView}
-              context={viewContext}
+              context={paintContext}
               diff={paint}
               gutterDigitsHint={diffGutterDigits(original, lineCount ?? 0)}
-              embedSides={
-                isWorkingCopy && sides
-                  ? workingCopyEmbedSides(
-                      paintSession?.origin ?? null,
-                      sides.unstaged.lines,
-                      sides.staged.lines,
-                    )
-                  : commitEmbedSides(lines)
-              }
+              embedSides={embedSides}
               scrollRef={scrollRef}
               search={search}
               expand={paintExpand}
               rows={flatRows ?? undefined}
-              onLineContextMenu={(e, info) => openLineMenu(e, info, lineIsStaged(info))}
+              onLineContextMenu={onLineContextMenu}
               hunkStage={hunkStage}
               flashChangeIndex={flashChangeIndex}
               onOpenBinary={
@@ -551,7 +588,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
         {/* Keep the overview mounted with the retained paint during refresh so
             staging does not change the viewport width or scrollbar ownership. */}
         {paint && flatRows && (
-          <DiffMinimap
+          <StableDiffMinimap
             diff={paint}
             view={diffView}
             scrollRef={scrollRef}

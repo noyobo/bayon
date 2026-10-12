@@ -4,6 +4,54 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { ipc } from '../../apps/desktop/src/core/ipc';
 import { useDiffDocument } from '../../apps/desktop/src/features/diff/document/diffDocument';
 
+it('publishes commit Diff and matching text together while retaining the previous identity', async () => {
+  let nextDiff: Promise<FileDiff> = Promise.resolve(sample('old'));
+  let nextText: Promise<string | null> = Promise.resolve('old');
+  const diffSpy = spyOn(ipc, 'commitFileDiff').mockImplementation(() => nextDiff);
+  const textSpy = spyOn(ipc, 'diffFileText').mockImplementation(() => nextText);
+  try {
+    const { result, rerender } = renderHook(
+      (props: { oid: string }) =>
+        useDiffDocument({
+          repoPath: '/repo',
+          target: { path: 'a.ts', oid: props.oid },
+          wholeFile: false,
+        }),
+      { initialProps: { oid: 'old' } },
+    );
+    await act(async () => {});
+    const oldPaint = result.current.shown;
+    const oldLines = result.current.lines;
+    let releaseDiff!: (value: FileDiff) => void;
+    let releaseText!: (value: string) => void;
+    nextDiff = new Promise((resolve) => {
+      releaseDiff = resolve;
+    });
+    nextText = new Promise((resolve) => {
+      releaseText = resolve;
+    });
+    rerender({ oid: 'new' });
+    await act(async () => {
+      releaseDiff(sample('new'));
+    });
+    expect(result.current.shown).toBe(oldPaint);
+    expect(result.current.lines).toBe(oldLines);
+    expect(result.current.paintTarget?.oid).toBe('old');
+    expect(result.current.actionsReady).toBe(false);
+    await act(async () => {
+      releaseText('new');
+    });
+    expect(result.current.original?.hunks[0]?.lines[0]?.content).toBe('new');
+    expect(result.current.lines).toEqual(['new']);
+    expect(result.current.paintTarget?.oid).toBe('new');
+    expect(result.current.actionsReady).toBe(true);
+  } finally {
+    cleanup();
+    diffSpy.mockRestore();
+    textSpy.mockRestore();
+  }
+});
+
 it('loads the HEAD-to-worktree document and keeps its old coordinates disabled during a toggle', async () => {
   let next: Promise<FileDiff | null> = Promise.resolve(sample('complete worktree'));
   const selectionSpy = spyOn(ipc, 'commitSelectionDiff').mockImplementation(

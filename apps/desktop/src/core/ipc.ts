@@ -1093,6 +1093,10 @@ export const ipc = {
     if (!isTauri()) return demo.demoCommitFiles(oid);
     return commitFilesCache.read(path, oid, () => invoke('diff_commit_files', { path, oid }));
   },
+  peekCommitFiles(path: string, oid: string): CommitFileInfo[] | undefined {
+    if (!isTauri()) return demo.demoCommitFiles(oid);
+    return commitFilesCache.peek(path, oid);
+  },
   async commitFileDiff(
     path: string,
     oid: string,

@@ -24,9 +24,13 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
     kind === 'stash' ? (s.stashes.find((entry) => entry.oid === oid)?.index ?? null) : null,
   );
 
-  const [commit, setCommit] = useState<CommitInfo | null>(null);
-  const [diffs, setDiffs] = useState<CommitFileInfo[]>([]);
-  const [loadingDiffs, setLoadingDiffs] = useState(false);
+  const [commit, setCommit] = useState<CommitInfo | null>(
+    () => useGraph.getState().commits.find((entry) => entry.oid === oid) ?? null,
+  );
+  const cachedFiles = () =>
+    repoPath && kind === 'commit' ? ipc.peekCommitFiles(repoPath, oid) : undefined;
+  const [diffs, setDiffs] = useState<CommitFileInfo[]>(() => cachedFiles() ?? []);
+  const [loadingDiffs, setLoadingDiffs] = useState(() => cachedFiles() === undefined);
   const [commitError, setCommitError] = useState<string | null>(null);
   const [diffsError, setDiffsError] = useState<string | null>(null);
   const [retrySeq, setRetrySeq] = useState(0);
@@ -41,10 +45,11 @@ export function CommitPane({ subject }: { subject: { kind: 'commit' | 'stash'; o
     }
     const local = useGraph.getState().commits.find((c) => c.oid === oid) ?? null;
     setCommit(local);
-    setDiffs([]);
+    const cached = cachedFiles();
+    setDiffs(cached ?? []);
     setCommitError(null);
     setDiffsError(null);
-    setLoadingDiffs(true);
+    setLoadingDiffs(cached === undefined);
     let cancelled = false;
     if (!local) {
       void ipc
