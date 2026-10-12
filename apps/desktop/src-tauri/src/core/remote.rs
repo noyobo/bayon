@@ -381,20 +381,43 @@ pub(crate) fn make_callbacks<'a>() -> RemoteCallbacks<'a> {
     callbacks
 }
 
-type PushRejections = Vec<(String, String)>;
+#[derive(Default)]
+struct PushRejections {
+    refs: Vec<(String, String)>,
+    remote_output: Vec<u8>,
+}
+
+impl PushRejections {
+    fn record_output(&mut self, chunk: &[u8]) {
+        const LIMIT: usize = 32 * 1024;
+        let chunk = &chunk[chunk.len().saturating_sub(LIMIT)..];
+        self.remote_output.extend_from_slice(chunk);
+        if self.remote_output.len() > LIMIT {
+            self.remote_output.drain(..self.remote_output.len() - LIMIT);
+        }
+    }
+}
+
 type SharedPushRejections = Arc<Mutex<PushRejections>>;
 
 /// Credentials plus a `push_update_reference` collector. libgit2 can return `Ok`
 /// from `Remote::push` even when the server rejected one or more refs — without
 /// this callback those rejections look like a successful push.
 fn make_push_callbacks<'a>() -> (RemoteCallbacks<'a>, SharedPushRejections) {
-    let rejections = Arc::new(Mutex::new(Vec::new()));
+    let rejections = Arc::new(Mutex::new(PushRejections::default()));
     let mut callbacks = make_callbacks();
+    let output_store = Arc::clone(&rejections);
+    callbacks.sideband_progress(move |chunk| {
+        if let Ok(mut guard) = output_store.lock() {
+            guard.record_output(chunk);
+        }
+        true
+    });
     let store = Arc::clone(&rejections);
     callbacks.push_update_reference(move |refname, status| {
         if let Some(msg) = status {
             if let Ok(mut guard) = store.lock() {
-                guard.push((refname.to_string(), msg.to_string()));
+                guard.refs.push((refname.to_string(), msg.to_string()));
             }
         }
         Ok(())
@@ -406,14 +429,20 @@ fn check_push_rejections(rejections: &Mutex<PushRejections>) -> AppResult<()> {
     let list = rejections
         .lock()
         .map_err(|_| AppError::other("push rejection lock poisoned"))?;
-    if list.is_empty() {
+    if list.refs.is_empty() {
         return Ok(());
     }
-    let detail = list
+    let mut detail = list
+        .refs
         .iter()
         .map(|(refname, msg)| format!("! [rejected] {refname} ({msg})"))
         .collect::<Vec<_>>()
         .join("\n");
+    let output = String::from_utf8_lossy(&list.remote_output);
+    if !output.trim().is_empty() {
+        detail.push_str("\nRemote response:\n");
+        detail.push_str(output.trim());
+    }
     Err(AppError::other(detail))
 }
 
@@ -868,8 +897,9 @@ pub fn push_delete(path: &str, remote_name: &str, git_ref: &str) -> AppResult<Op
     let (callbacks, rejections) = make_push_callbacks();
     opts.remote_callbacks(callbacks);
     let spec = delete_push_refspec(git_ref);
-    remote.push(&[&spec], Some(&mut opts))?;
+    let result = remote.push(&[&spec], Some(&mut opts));
     check_push_rejections(&rejections)?;
+    result?;
     Ok(OpOutcome {
         status: "ok".into(),
         message: format!("Deleted {git_ref} from {remote_name}"),
@@ -959,8 +989,9 @@ pub fn push(
     let (callbacks, rejections) = make_push_callbacks();
     opts.remote_callbacks(callbacks);
     let specs: Vec<&str> = refspecs.iter().map(String::as_str).collect();
-    remote.push(&specs, Some(&mut opts))?;
+    let result = remote.push(&specs, Some(&mut opts));
     check_push_rejections(&rejections)?;
+    result?;
 
     if set_upstream {
         ensure_upstream(&repo, remote_name, &branch_name, local_oid)?;
@@ -1187,11 +1218,12 @@ pub fn push_tag(path: &str, remote_name: &str, tag: &str) -> AppResult<OpOutcome
     let mut opts = PushOptions::new();
     let (callbacks, rejections) = make_push_callbacks();
     opts.remote_callbacks(callbacks);
-    remote.push(
+    let result = remote.push(
         &[&format!("refs/tags/{tag}:refs/tags/{tag}")],
         Some(&mut opts),
-    )?;
+    );
     check_push_rejections(&rejections)?;
+    result?;
     Ok(OpOutcome {
         status: "ok".into(),
         message: format!("Pushed tag {tag} to {remote_name}"),
@@ -1466,13 +1498,16 @@ mod tests {
 
     #[test]
     fn check_push_rejections_formats_git_style_lines() {
-        let store = Mutex::new(vec![
-            ("refs/tags/v1.0.0".to_string(), "already exists".to_string()),
-            (
-                "refs/heads/main".to_string(),
-                "non-fast-forward".to_string(),
-            ),
-        ]);
+        let store = Mutex::new(PushRejections {
+            refs: vec![
+                ("refs/tags/v1.0.0".to_string(), "already exists".to_string()),
+                (
+                    "refs/heads/main".to_string(),
+                    "non-fast-forward".to_string(),
+                ),
+            ],
+            ..PushRejections::default()
+        });
         let err = check_push_rejections(&store).unwrap_err().to_string();
         assert!(err.contains("! [rejected] refs/tags/v1.0.0 (already exists)"));
         assert!(err.contains("! [rejected] refs/heads/main (non-fast-forward)"));
@@ -1480,7 +1515,34 @@ mod tests {
 
     #[test]
     fn check_push_rejections_ok_when_empty() {
-        let store = Mutex::new(Vec::new());
+        let store = Mutex::new(PushRejections::default());
         assert!(check_push_rejections(&store).is_ok());
+    }
+
+    #[test]
+    fn push_rejection_keeps_chunked_remote_explanation() {
+        let mut rejection = PushRejections::default();
+        rejection
+            .refs
+            .push(("refs/heads/main".into(), "pre-receive hook declined".into()));
+        rejection.record_output(b"GH013: Repository rule violations\nChanges must be ");
+        rejection.record_output(b"made through a pull request.\n");
+        let error = check_push_rejections(&Mutex::new(rejection))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("pre-receive hook declined"));
+        assert!(error.contains("Changes must be made through a pull request."));
+    }
+
+    #[test]
+    fn push_remote_output_is_bounded_and_keeps_the_latest_reason() {
+        let mut rejection = PushRejections::default();
+        rejection.record_output(&vec![b'x'; 40 * 1024]);
+        rejection.record_output(b"\nProtected branch update failed\n");
+        assert_eq!(rejection.remote_output.len(), 32 * 1024);
+        assert!(rejection
+            .remote_output
+            .ends_with(b"Protected branch update failed\n"));
+        assert!(check_push_rejections(&Mutex::new(rejection)).is_ok());
     }
 }

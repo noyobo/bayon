@@ -10,6 +10,18 @@ const src = (rel: string) => readFileSync(join(__dirname, '../../apps/desktop/sr
  * silently regress: rejected push -> detect rewrite -> dialog -> force / rebase.
  */
 describe('push-rejected recovery wiring', () => {
+  it('finishes handled push failures without rejecting fire-and-forget UI calls', () => {
+    const content = src('features/repository/operations.ts');
+    const start = content.indexOf("if (code !== 'non_fast_forward'");
+    const end = content.indexOf('const { pushRejectedDialog }', start);
+    const handledFailure = content.slice(start, end);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    expect(handledFailure).toContain('notifyPushFailure(error, remote, targetBranch)');
+    expect(handledFailure).toContain('return;');
+    expect(handledFailure).not.toContain('throw');
+  });
+
   it('the dialog offers both actions and leads with Force push on a local rewrite', () => {
     const content = src('components/pushRejected.tsx');
     expect(content).toContain('Force push');
@@ -29,6 +41,20 @@ describe('push-rejected recovery wiring', () => {
 
   it('the host is mounted app-wide', () => {
     expect(src('app/overlays.tsx')).toContain('<PushRejectedHost />');
+  });
+
+  it('uses the same detailed failure guidance for initial pushes and force retries', () => {
+    expect(src('features/repository/operations.ts')).toContain(
+      'notifyPushFailure(error, remote, targetBranch)',
+    );
+    const recovery = src('components/pushRejected.tsx');
+    expect(recovery).toContain('notifyPushFailure(error, request?.remote');
+    expect(recovery).toContain("failure.kind === 'protected_branch'");
+    const feedback = src('shared/pushFailure.ts');
+    expect(feedback).toContain("label: 'View details'");
+    expect(feedback).toContain("import('@/components/confirm')");
+    expect(feedback).toContain('details: failure.details');
+    expect(src('components/confirm.tsx')).toContain('select-text');
   });
 
   it('pushOperation recovers only on a non-fast-forward reject, not a forced push', () => {

@@ -423,6 +423,8 @@ export const DEMO_SYNTAX_REPO_PATH = '/Users/demo/projects/syntax-lab';
 export const DEMO_COMMIT_LAB_PATH = '/Users/demo/projects/commit-lab';
 /** Openable git repo with no commits, files, branches, remotes, or stashes. */
 export const DEMO_EMPTY_REPO_PATH = '/Users/demo/projects/empty';
+export const DEMO_PROTECTED_BRANCH_PATH = '/Users/demo/projects/protected-branch';
+export const DEMO_PUSH_HOOK_PATH = '/Users/demo/projects/push-hook';
 
 function isDemoMissing(path: string): boolean {
   return path === DEMO_MISSING_REPO_PATH;
@@ -448,6 +450,16 @@ type DemoProfile = {
 };
 
 const DEMO_PROFILES: Record<string, DemoProfile> = {
+  [DEMO_PROTECTED_BRANCH_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 5 * 60,
+    status: 'clean',
+  },
+  [DEMO_PUSH_HOOK_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 5 * 60,
+    status: 'clean',
+  },
   '/Users/demo/projects/bayon': {
     headBranch: 'main',
     fetchedAgoSec: 2 * 60,
@@ -727,6 +739,18 @@ export function demoPush(
   opts: { branch?: string; force?: boolean; setUpstream?: boolean } = {},
 ): DemoOutcome {
   const head = opts.branch ?? demoHead(path);
+  if (head === 'main') {
+    if (path === DEMO_PROTECTED_BRANCH_PATH && remote === 'origin') {
+      throw new Error(
+        '! [rejected] refs/heads/main (pre-receive hook declined)\n' +
+          'Remote response:\nGH013: Repository rule violations found for refs/heads/main.\n' +
+          'Changes must be made through a pull request.',
+      );
+    }
+    if (path === DEMO_PUSH_HOOK_PATH && remote === 'upstream') {
+      throw new Error('! [rejected] refs/heads/main (pre-receive hook declined)');
+    }
+  }
   const info = demoBranches.find((b) => !b.isRemote && b.name === head);
   const ref = demoRefState(path, head);
   const world = demoWorld(path);
@@ -817,6 +841,8 @@ export function demoFetchedAt(path: string): number | null {
 const DEMO_NOW = Math.floor(Date.now() / 1000);
 
 export const demoRecents: RecentRepository[] = [
+  { path: DEMO_PROTECTED_BRANCH_PATH, name: 'protected-branch', lastOpenedAt: DEMO_NOW - 15 * MIN },
+  { path: DEMO_PUSH_HOOK_PATH, name: 'push-hook', lastOpenedAt: DEMO_NOW - 20 * MIN },
   {
     path: '/Users/demo/projects/ang/other-project',
     name: 'other-project',

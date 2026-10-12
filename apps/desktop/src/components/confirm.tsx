@@ -18,6 +18,7 @@ export interface ConfirmOptions {
   title: string;
   description: string;
   path?: string;
+  details?: string;
   list?: ConfirmListItem[];
   confirmLabel?: string;
   cancelLabel?: string;
@@ -100,9 +101,17 @@ export function ConfirmHost() {
           </DialogTitle>
           <DialogDescription>{request?.description}</DialogDescription>
         </DialogHeader>
-        {(request?.path || hasList) && (
+        {(request?.path || request?.details || hasList) && (
           <DialogBody>
             {request?.path && <PathBlock path={request.path} />}
+            {request?.details && (
+              <section aria-label="Technical details" className="flex flex-col gap-field">
+                <p className="text-xs text-muted">Technical details</p>
+                <pre className="max-h-48 select-text overflow-auto whitespace-pre-wrap break-words rounded-island border border-border-subtle bg-surface-raised p-panel font-mono text-xs">
+                  {request.details}
+                </pre>
+              </section>
+            )}
             {hasList && request?.list && <ConfirmList items={request.list} />}
           </DialogBody>
         )}

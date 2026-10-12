@@ -38,6 +38,7 @@ export * from './git/graphReorder';
 export * from './git/issueRef';
 export * from './git/menuGates';
 export * from './git/mergedRemotes';
+export * from './git/pushFailure';
 export * from './git/remoteEdits';
 export * from './git/remotes';
 export * from './git/repoMark';

@@ -11,11 +11,12 @@ import {
 } from '@bayon/design-system';
 import { AlertTriangle, ArrowUpFromLine } from 'lucide-react';
 import { Fragment, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { notifyPushFailure } from '@/shared/pushFailure';
 import { createPromptStore, usePromptHost } from './createPromptStore';
 
 export interface PushRejectedOptions {
   branch: string;
+  remote: string;
   /** True when the divergence looks like our own amended/rebased pushed commits. */
   likelyRewrite: boolean;
   /** Runs the force push; the dialog shows its spinner and closes on success. */
@@ -51,9 +52,9 @@ export function PushRejectedHost() {
       setPending(null);
       settle();
     } catch (error) {
-      // Keep the dialog open so the user can try the other recovery instead.
-      toast.error(`Push failed: ${(error as { message?: string }).message ?? error}`);
+      const failure = notifyPushFailure(error, request?.remote ?? '', branch);
       setPending(null);
+      if (failure.kind === 'protected_branch' || failure.kind === 'repository_rules') settle();
     }
   };
 

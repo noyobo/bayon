@@ -33,6 +33,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Actionable push rejection messages.** Branch protection failures explain the required rules; explicit direct-push restrictions guide users to a pull request. Generic server hook refusals stay generic instead of claiming branch protection. View details preserves the rejected refs and remote response. Handled refusals do not escape as uncaught UI errors. Force retries use the same guidance, and the demo includes protected-branch and unexplained-hook refusals on different remotes.
+
 - **Whitespace-filtered working diffs hide selection chrome.** Ignore whitespace hides the change bar and line/hunk checks. Exact comparison restores them; whole-file commit choices are preserved.
 
 - **Independent diff context and whitespace options.** Hide unchanged regions folds context inside hunks as well as gaps between them. Show whitespace controls symbols, while Ignore whitespace excludes all whitespace differences. Added blank lines remain changes and ignored replacements retain context coordinates. Changing working comparison mode clears partial commit choices while preserving whole-file choices.

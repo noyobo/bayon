@@ -12,6 +12,7 @@ import type { ForcePushPicture } from '@/components/forcePushConfirm';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { notifyDeleted } from '@/shared/opFeedback';
+import { notifyPushFailure } from '@/shared/pushFailure';
 import { toastOutcome } from '@/shared/toastOutcome';
 import { trashLabel } from '@/shared/utils';
 import { useGraph } from '../graph/store';
@@ -203,16 +204,15 @@ async function completePush(args: {
   } catch (error) {
     const code = (error as { code?: string }).code;
     const targetBranch = branch ?? branches.find((b) => !b.isRemote && b.isHead)?.name;
-    const fail = () =>
-      toast.error(`${label} failed: ${(error as { message?: string }).message ?? error}`);
     if (code !== 'non_fast_forward' || force || !targetBranch) {
-      fail();
-      throw error;
+      notifyPushFailure(error, remote, targetBranch);
+      return;
     }
     const { pushRejectedDialog } = await import('@/components/pushRejected');
     const likelyRewrite = await ipc.divergedIsLocalRewrite(path, targetBranch);
     await pushRejectedDialog({
       branch: targetBranch,
+      remote,
       likelyRewrite,
       onForce: async () => {
         const forced = await ipc.push(path, remote, true, tags, setUpstream, branch, source);
