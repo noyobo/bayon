@@ -18,6 +18,7 @@ import { RepoMark } from '@/components/RepoMark';
 import { ipc, pickDirectory, startWindowDrag } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
+import { closeRepositoryTab } from '@/features/ui/closeActiveTab';
 import { unpinnedAfter } from '@/features/ui/repoTabs';
 import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
@@ -140,12 +141,7 @@ export function TitleBarOverlay() {
   }, []);
 
   const close = (path: string) => {
-    const remaining = tabs.filter((t) => t !== path);
-    useUi.getState().closeRepoTab(path);
-    killTerminalSession(path);
-    if (repo?.path !== path) return;
-    if (remaining.length > 0) activate(remaining[remaining.length - 1]);
-    else useRepo.getState().close();
+    closeRepositoryTab(path);
   };
 
   const closeOthers = (keep: string) => {

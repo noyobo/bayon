@@ -840,6 +840,11 @@ export function demoFetchedAt(path: string): number | null {
 
 const DEMO_NOW = Math.floor(Date.now() / 1000);
 
+export const demoCloseTabsScenario = {
+  repoPaths: ['/Users/demo/projects/bayon', '/Users/demo/projects/temple-ui'],
+  terminalTabCount: 2,
+};
+
 export const demoRecents: RecentRepository[] = [
   { path: DEMO_PROTECTED_BRANCH_PATH, name: 'protected-branch', lastOpenedAt: DEMO_NOW - 15 * MIN },
   { path: DEMO_PUSH_HOOK_PATH, name: 'push-hook', lastOpenedAt: DEMO_NOW - 20 * MIN },

@@ -17,6 +17,7 @@ import { useEditCommands } from '@/features/diff/interaction/selectAllKey';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
+import { closeActiveTab } from '@/features/ui/closeActiveTab';
 import { type ClonePreset, useUi } from '@/features/ui/store';
 import { useMissingRepoTabs } from '@/features/ui/useMissingRepoTabs';
 import { installEscapeClearsField } from '@/shared/escapeClearsField';
@@ -87,6 +88,23 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
   }, [navigate]);
 
   useEditCommands();
+  useEffect(() => {
+    const onClose = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.key.toLowerCase() !== 'w' ||
+        event.shiftKey ||
+        event.altKey ||
+        (isMac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) closeActiveTab();
+    };
+    window.addEventListener('keydown', onClose, true);
+    return () => window.removeEventListener('keydown', onClose, true);
+  }, []);
   useShortcuts([
     { combo: 'mod+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
     { combo: 'mod+shift+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },

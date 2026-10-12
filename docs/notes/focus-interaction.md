@@ -6,6 +6,8 @@ Status: design settled 2026-09-27. Who owns arrows stays [ADR 0015](../adr/0015-
 
 ## One frame
 
+Cmd+W closes the active terminal tab when DOM focus is anywhere inside the terminal panel, including its header controls. Closing its last tab disposes the session, collapses the panel, and requests Graph focus. Elsewhere, Cmd+W closes the current repository tab; the last repository returns to Welcome. On Welcome, Cmd+W hides the desktop window. Holding the key does not repeatedly close tabs. The native Close Tab menu uses the same action; the window's traffic-light close still hides the window.
+
 Keyboard control shows one frame. Pointer control does not.
 
 The frame is `:focus-visible` on the element that has DOM focus. A key marks the page as keyboard; a pointer marks it as pointer. Paint the frame on `:focus-visible` only. A `:focus` ring also appears on a mouse click.

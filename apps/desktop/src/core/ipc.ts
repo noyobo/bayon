@@ -112,6 +112,12 @@ if (isTauri()) {
   });
 }
 
+export async function hideMainWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const api = windowApi ?? (await import('@tauri-apps/api/window'));
+  await api.getCurrentWindow().hide();
+}
+
 export function startWindowDrag(event: { button: number; target: EventTarget | null }): void {
   if (event.button !== 0 || !windowApi) return;
   if (event.target instanceof Element && event.target.closest('.no-drag')) return;

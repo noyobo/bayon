@@ -569,14 +569,20 @@ pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
     builder = builder.item(&branch_menu);
 
-    // Window menu (macOS) — close-all-tabs: frontend owns mod+shift+w
+    // Window menu (macOS) — frontend owns mod+w and mod+shift+w
     if IS_MACOS {
         let close_all_tabs_win =
             MenuItem::with_id(app, "close-all-tabs", "Close All Tabs", true, None::<&str>)?;
         let window_menu = SubmenuBuilder::new(app, "Window")
             .item(&PredefinedMenuItem::minimize(app, None)?)
             .item(&PredefinedMenuItem::maximize(app, None)?)
-            .item(&PredefinedMenuItem::close_window(app, None)?)
+            .item(&MenuItem::with_id(
+                app,
+                "close-tab",
+                "Close Tab",
+                true,
+                None::<&str>,
+            )?)
             .separator()
             .item(&close_all_tabs_win)
             .build()?;

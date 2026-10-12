@@ -16,10 +16,12 @@ import { Terminal } from '@xterm/xterm';
 import { ClipboardPaste, Copy, Eraser, Plus, TextSelect, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
+import { demoCloseTabsScenario } from '@/core/demo';
 import { ipc, isTauri, listen } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
+import { CLOSE_TERMINAL_TAB_EVENT } from '@/features/ui/closeCommand';
 import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { useShortcuts } from '@/shared/useShortcuts';
@@ -263,18 +265,34 @@ function TerminalPanelBody() {
     const remaining = getRepoTabs(repoPath);
     setTabs(remaining);
 
+    if (remaining.length === 0) {
+      setActiveTabId(null);
+      if (useUi.getState().terminalOpen) toggleTerminal();
+      useUi.getState().focusGraph();
+      return;
+    }
+
     if (activeTabId === tabId) {
-      if (remaining.length > 0) {
-        const nextIndex = Math.min(tabIndex, remaining.length - 1);
-        setActiveTabId(remaining[nextIndex].id);
-      } else {
-        setActiveTabId(null);
-      }
+      const nextIndex = Math.min(tabIndex, remaining.length - 1);
+      setActiveTabId(remaining[nextIndex].id);
     }
   };
 
   const activeSession = () =>
     repoPath && activeTabId ? getTab(repoPath, activeTabId)?.session : undefined;
+
+  const closeActiveRef = useRef(() => {});
+  closeActiveRef.current = () => {
+    if (activeTabId) closeTab(activeTabId);
+  };
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const onClose = () => closeActiveRef.current();
+    panel.addEventListener(CLOSE_TERMINAL_TAB_EVENT, onClose);
+    return () => panel.removeEventListener(CLOSE_TERMINAL_TAB_EVENT, onClose);
+  }, []);
   const copySelection = () => {
     const text = activeSession()?.terminal.getSelection() ?? '';
     if (text) void copyToClipboard(text);
@@ -321,7 +339,8 @@ function TerminalPanelBody() {
 
     let currentTabs = getRepoTabs(repoPath);
     if (currentTabs.length === 0) {
-      createNewTab();
+      const count = isTauri() ? 1 : demoCloseTabsScenario.terminalTabCount;
+      for (let index = 0; index < count; index++) createNewTab();
       currentTabs = getRepoTabs(repoPath);
     }
 

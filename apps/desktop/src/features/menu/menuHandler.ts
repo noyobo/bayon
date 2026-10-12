@@ -20,6 +20,7 @@ import { openInChosenEditor } from '@/features/settings/editors';
 import { useSettings } from '@/features/settings/store';
 import { openInChosenTerminal } from '@/features/settings/terminals';
 import { killTerminalSession } from '@/features/terminal/sessions';
+import { closeActiveTab } from '@/features/ui/closeActiveTab';
 import { useUi } from '@/features/ui/store';
 import { showChanges, showHistory } from '@/features/ui/workspaceNavigation';
 
@@ -56,6 +57,7 @@ type MenuEventId =
   | 'new-worktree'
   | 'refresh'
   | 'close-all-tabs'
+  | 'close-tab'
   | 'new-branch'
   | 'rename-branch'
   | 'delete-branch'
@@ -104,6 +106,10 @@ export async function handleMenuEvent(
         break;
 
       // File menu
+      case 'close-tab':
+        closeActiveTab();
+        break;
+
       case 'open-repo': {
         ui.setRecentReposOpen(true);
         break;
