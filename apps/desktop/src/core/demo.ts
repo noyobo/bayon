@@ -2026,6 +2026,10 @@ const COMMIT_LAB_SPECS: LabSpec[] = [
     body: 'Select bun.lock and alternate with the small lockfile update to check Diff responsiveness.',
   },
   { summary: 'perf: small lockfile update', body: 'The same file with fewer changed blocks.' },
+  {
+    summary: 'perf: review many files',
+    body: 'Open All files, scroll through the stack and jump to an unloaded file. Includes a large lockfile, images and binary data.',
+  },
 ];
 
 function commitLabCommits(): CommitInfo[] {
@@ -2076,6 +2080,8 @@ function commitLabDiff(oid: string): FileDiff[] | null {
   const one = (path: string, rows: Array<readonly [' ' | '-' | '+', string]>) =>
     demoStatusDiff(path, 'modified', rows);
   switch (commit.summary) {
+    case 'perf: review many files':
+      return demoManyFileReviewDiff();
     case 'perf: large lockfile update':
       return [demoLockfileDiff(true)];
     case 'perf: small lockfile update':
@@ -2188,6 +2194,17 @@ export function demoLockfileDiff(large: boolean): FileDiff {
     });
   }
   return diff;
+}
+
+export function demoManyFileReviewDiff(): FileDiff[] {
+  return [
+    ...Array.from({ length: 32 }, (_, index) => ({
+      ...demoLockfileDiff(index === 0),
+      path: `packages/package-${String(index).padStart(2, '0')}/bun.lock`,
+    })),
+    demoImageDiff,
+    demoBinaryDiff,
+  ];
 }
 
 export const demoTags: TagInfo[] = [
@@ -3964,7 +3981,7 @@ export function demoFileText(
   selection = false,
   rev?: string | null,
 ): string | null {
-  if (path === 'bun.lock' && rev) {
+  if ((path === 'bun.lock' || path.endsWith('/bun.lock')) && rev) {
     const diff = commitLabDiff(rev)?.find((entry) => entry.path === path);
     if (diff) {
       return `${diff.hunks
@@ -4128,6 +4145,17 @@ const DEMO_COMMIT_FILE_PATHS = [
 
 export function demoCommitFiles(oid?: string): CommitFileInfo[] {
   if (oid && isDemoEmptyCommit(oid)) return [];
+  const lab = oid ? commitLabDiff(oid) : null;
+  if (lab)
+    return lab.map(({ path, oldPath, status, isBinary, isImage, additions, deletions }) => ({
+      path,
+      oldPath,
+      status,
+      isBinary,
+      isImage,
+      additions,
+      deletions,
+    }));
   const statuses = ['modified', 'new', 'deleted', 'modified'] as const;
   const extra = DEMO_COMMIT_FILE_PATHS.map((path, i) => ({
     path,

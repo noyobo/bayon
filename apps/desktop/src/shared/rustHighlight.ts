@@ -66,6 +66,8 @@ export function useDesktopHighlight(
   const previousLines = useRef<readonly DesktopHighlightLine[] | null>(null);
   const [epoch, setEpoch] = useState(0);
   const visibleKey = visible.join(',');
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   // Prepare before child paint, including Blame/Conflict replacing line objects.
   // Diff also carries its previous paint across virtual-list remounts upstream.
   if (lines && previousLines.current && lines !== previousLines.current) {
@@ -107,8 +109,11 @@ export function useDesktopHighlight(
             .slice(chunk.from, chunk.from + chunk.lines.length)
             .map((line) => line.text.length),
         );
-        changed ||= wrote;
-        if (wrote && progressive && frame === 0) {
+        const affectsViewport = visibleRef.current.some(
+          (index) => index >= chunk.from && index < chunk.from + chunk.lines.length,
+        );
+        changed ||= wrote && affectsViewport;
+        if (wrote && affectsViewport && progressive && frame === 0) {
           frame = requestAnimationFrame(() => {
             frame = 0;
             changed = false;
@@ -117,13 +122,20 @@ export function useDesktopHighlight(
         }
       },
       onComplete(batch) {
+        const pendingVisible = visibleRef.current.some((index) => {
+          const line = lines[index];
+          const width = request[index]?.text.length ?? 0;
+          return !!line && width > 0 && uncoveredSpan(line.key, 0, width) != null;
+        });
         changed =
-          storeRuns(
+          (storeRuns(
             lines,
             batch.lines,
             request.map(() => 0),
             request.map((line) => line.text.length),
-          ) || changed;
+          ) &&
+            pendingVisible) ||
+          changed;
         if (frame) {
           cancelAnimationFrame(frame);
           frame = 0;

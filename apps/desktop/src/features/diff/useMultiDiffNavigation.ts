@@ -18,7 +18,14 @@ export function fileKey(diff: { path: string; oldPath: string | null }): string 
   return `${diff.path}:${diff.oldPath ?? ''}`;
 }
 
-export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, ready: boolean) {
+export function useMultiDiffNavigation(
+  diffs: FileDiff[],
+  targetKey: string,
+  ready: boolean,
+  ensureOffsets?: (index: number) => Promise<number[]>,
+  geometryEpoch = targetKey,
+) {
+  const lazy = !!ensureOffsets;
   const [collapsed, setCollapsed] = useState<Set<string>>(
     () => collapsedFiles.get(targetKey) ?? new Set(),
   );
@@ -26,16 +33,24 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
   collapsedRef.current = collapsed;
   const [fileIndex, setFileIndex] = useState(0);
   const [offsets, setOffsets] = useState<Record<number, number[]>>({});
+  const offsetsRef = useRef(offsets);
+  offsetsRef.current = offsets;
   const [changeIndex, setChangeIndex] = useState(-1);
   const [flashChange, setFlashChange] = useState<{ file: number; change: number } | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reportOffsets = useCallback((index: number, next: number[]) => {
+    offsetsRef.current = { ...offsetsRef.current, [index]: next };
     setOffsets((prev) =>
       prev[index]?.length === next.length && prev[index]?.every((n, i) => n === next[i])
         ? prev
         : { ...prev, [index]: next },
     );
   }, []);
+  const reportLoadedOffsets = (index: number, next: number[]) => {
+    if (offsetsRef.current[index] === undefined) reportOffsets(index, next);
+  };
+  const navigationVersion = useRef(0);
+  const lazyCursor = useRef<{ file: number; change: number } | null>(null);
   useEffect(
     () => () => {
       if (flashTimer.current) clearTimeout(flashTimer.current);
@@ -51,12 +66,26 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
   fileIndexRef.current = fileIndex;
 
   useEffect(() => {
+    navigationVersion.current++;
+    lazyCursor.current = null;
     setCollapsed(collapsedFiles.get(targetKey) ?? new Set());
     setFileIndex(0);
     setOffsets({});
+    offsetsRef.current = {};
     setChangeIndex(-1);
-    return () => collapsedFiles.set(targetKey, collapsedRef.current);
+    return () => {
+      navigationVersion.current++;
+      collapsedFiles.set(targetKey, collapsedRef.current);
+    };
   }, [targetKey]);
+  useEffect(() => {
+    navigationVersion.current++;
+    offsetsRef.current = {};
+    lazyCursor.current = null;
+    setOffsets({});
+    setChangeIndex(-1);
+    setFlashChange(null);
+  }, [geometryEpoch]);
   const fileCount = diffs.length;
   const allCollapsed = fileCount > 0 && collapsed.size >= fileCount;
 
@@ -74,8 +103,15 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
     }
   };
 
-  const jumpTo = (index: number) => {
+  const jumpTo = (index: number, preserveChange = false) => {
     if (index < 0 || index >= diffs.length) return;
+    lazyCursor.current = null;
+    if (ensureOffsets && !preserveChange) {
+      navigationVersion.current++;
+      changeIndexRef.current = -1;
+      setChangeIndex(-1);
+      setFlashChange(null);
+    }
     const picked = diffs[index];
     if (picked) {
       const key = fileKey(picked);
@@ -91,6 +127,7 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
 
   const locateFile = (index: number) => {
     jumpingTo.current = index;
+    fileIndexRef.current = index;
     setFileIndex(index);
     cancelAnimationFrame(jumpRaf.current);
     jumpRaf.current = requestAnimationFrame(() => {
@@ -114,7 +151,60 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
   );
   const changesRef = useRef(changes);
   changesRef.current = changes;
+  const changeIndexRef = useRef(changeIndex);
+  changeIndexRef.current = changeIndex;
+  const goLazyChange = async (direction: 1 | -1) => {
+    const version = ++navigationVersion.current;
+    const anchor = lazyCursor.current ?? changesRef.current[changeIndexRef.current];
+    let file = anchor?.file ?? fileIndexRef.current;
+    let change = anchor ? anchor.change + direction : direction === 1 ? 0 : -1;
+    while (file >= 0 && file < diffs.length) {
+      let nextOffsets = offsetsRef.current[file];
+      if (!nextOffsets) {
+        try {
+          nextOffsets = await ensureOffsets!(file);
+        } catch {
+          return;
+        }
+        if (version !== navigationVersion.current) return;
+        reportOffsets(file, nextOffsets);
+      }
+      if (change >= 0 && change < nextOffsets.length) {
+        const globalIndex = Object.entries(offsetsRef.current).reduce(
+          (total, [index, values]) => total + (Number(index) < file ? values.length : 0),
+          change,
+        );
+        setChangeIndex(globalIndex);
+        jumpTo(file, true);
+        lazyCursor.current = { file, change };
+        setFlashChange({ file, change });
+        if (flashTimer.current) clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setFlashChange(null), 450);
+        return;
+      }
+      file += direction;
+      if (file < 0 || file >= diffs.length) return;
+      if (direction === 1) change = 0;
+      else {
+        let previous = offsetsRef.current[file];
+        if (!previous) {
+          try {
+            previous = await ensureOffsets!(file);
+          } catch {
+            return;
+          }
+          if (version !== navigationVersion.current) return;
+          reportOffsets(file, previous);
+        }
+        change = previous.length - 1;
+      }
+    }
+  };
   const goChange = (direction: 1 | -1) => {
+    if (ensureOffsets) {
+      void goLazyChange(direction);
+      return;
+    }
     const next = changeIndex + direction;
     const target = changes[next];
     if (!target) return;
@@ -135,6 +225,16 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
       }),
     );
   };
+  useLayoutEffect(() => {
+    if (!flashChange || !ensureOffsets) return;
+    const frame = requestAnimationFrame(() => {
+      const root = scrollRef.current;
+      if (!root) return;
+      const offset = offsetsRef.current[flashChange.file]?.[flashChange.change];
+      if (offset != null) root.scrollTop = stackedOffsetFromRoot(root, flashChange.file) + offset;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [flashChange, offsets, lazy]);
   const goChangeRef = useRef(goChange);
   goChangeRef.current = goChange;
   const goFile = (direction: 1 | -1) =>
@@ -178,6 +278,7 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
         if ((tops[target.file] ?? 0) + target.offset <= root.scrollTop + 1) active = index;
       });
       setChangeIndex(active);
+      lazyCursor.current = active >= 0 ? (changesRef.current[active] ?? null) : null;
     };
     sync();
     root.addEventListener('scroll', sync, { passive: true });
@@ -222,6 +323,8 @@ export function useMultiDiffNavigation(diffs: FileDiff[], targetKey: string, rea
     changeCount: changes.length,
     flashChange,
     reportOffsets,
+    reportLoadedOffsets,
+    changesComplete: Object.keys(offsets).length === diffs.length,
     toggleFile,
     toggleAll,
     jumpTo,

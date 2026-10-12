@@ -106,7 +106,9 @@ describe('MultiDiff', () => {
     expect(nav).toContain("region === 'inspector' && multiDiffOpen");
     expect(inspector).not.toContain('Changes are in MultiDiff');
     expect(inspector).not.toContain('inMultiDiff');
-    expect(panel).toContain('.diffCommit(path, oid,');
+    expect(panel).not.toContain('.diffCommit(path, oid,');
+    expect(panel).toContain('useCommitReview(path, oid, ignoreWhitespace)');
+    expect(panel).toContain('useMultiDiffWindow(');
     const file = readFileSync(
       join(root, 'apps/desktop/src/features/diff/MultiDiffFile.tsx'),
       'utf8',
@@ -116,15 +118,15 @@ describe('MultiDiff', () => {
       'utf8',
     );
     expect(panel).toContain('<MultiDiffFile');
-    expect(panel).toContain('useMultiDiffNavigation(diffs, targetKey, !loading && all)');
+    expect(panel).toContain('useMultiDiffNavigation(');
     expect(file).toContain('<DiffViewer');
     // Each file scopes selection locally and virtualizes against the shared vertical viewport.
     expect(file).toContain('scrollRef={scrollRef}');
     expect(file).toContain('viewportRef={viewportRef}');
     expect(panel).not.toContain('max-h-[min(70vh,28rem)]');
     // Ignore-whitespace reloads the commit stack (same rule as DiffPanel).
-    expect(panel).toContain('.diffCommit(path, oid, undefined, ignoreWhitespace)');
-    expect(panel).toContain('}, [path, oid, ignoreWhitespace, reloadKey]);');
+    expect(panel).toContain('String(ignoreWhitespace)');
+    expect(panel).toContain('review.readFile(index)');
     // Expand rides the shared paint seam, and the file text waits for a click.
     expect(file).toContain('assembleCommitPaint');
     expect(file).toContain("text: 'lazy'");

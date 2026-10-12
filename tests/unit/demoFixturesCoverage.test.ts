@@ -282,7 +282,7 @@ describe('demo fixture coverage', () => {
   it('keeps commit specimens on commit-lab, off the shared history', () => {
     const page = demoHistory({ skip: 0, limit: 20, refs: [] }, DEMO_COMMIT_LAB_PATH);
     expect(page.commits[0]?.summary).toBe('fix: typo');
-    expect(page.total).toBe(11);
+    expect(page.total).toBe(12);
     const by = new Map(page.commits.map((c) => [c.summary, c]));
     expect(by.get('fix: typo')?.body).toBe('');
     expect(by.get('fix: rename helper')?.body.split('\n')).toHaveLength(1);

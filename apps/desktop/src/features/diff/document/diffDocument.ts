@@ -5,7 +5,7 @@ import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import type { FileViewTarget } from '@/features/ui/workspace';
 import { canExpandDiff, couldExpandDiff, type ExpansionKind } from '../model/textDiffExpansion';
-import { useExpandedDiff } from './useExpandedDiff';
+import { expandedSessionText, useExpandedDiff } from './useExpandedDiff';
 
 export type WorkingCopyHunkOrigin = { staged: boolean; index: number };
 
@@ -351,7 +351,12 @@ export function useDiffDocument({
       : null
     : painted;
 
-  const textForPaint = texts && resolved && texts.key === resolved.key ? texts : null;
+  const textForPaint =
+    texts && resolved && texts.key === resolved.key
+      ? texts
+      : lazy && resolved
+        ? { key: resolved.key, unstaged: null, staged: null, commit: expandedSessionText(source) }
+        : null;
 
   // Both sides present: whole-file fill happens after combine, not per side
   // (each side expanded alone would paint the file twice).

@@ -1,8 +1,7 @@
-import type { FileDiff } from '@bayon/core';
 import { Button, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/design-system';
 import { ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ipc } from '@/core/ipc';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
+import { logger } from '@/core/logger';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
 import { createViewSession } from '@/features/file-view/viewSession';
 import { CommitDetailsPopover } from '@/features/inspector/CommitDetailsPopover';
@@ -11,11 +10,15 @@ import { useUi } from '@/features/ui/store';
 import { CommitScopeToggle } from './CommitScopeToggle';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
 import { DiffLoadError, DiffLoading } from './DiffViewChrome';
+import { useDiffView } from './layout/useDiffView';
 import { MultiDiffFile } from './MultiDiffFile';
 import { MultiDiffFilePicker } from './MultiDiffFilePicker';
+import { reviewChangeOffsets } from './model/reviewGeometry';
 import { DIFF_STACK_LAYOUT_EVENT, stackedOffsetFromRoot } from './multiDiffScroll';
 import { fileStepHints, wrapUnavailable } from './render/diffShared';
+import { listedFileDiff, useCommitReview } from './useCommitReview';
 import { fileKey, useMultiDiffNavigation } from './useMultiDiffNavigation';
+import { useMultiDiffWindow } from './useMultiDiffWindow';
 
 const stackPositions = createViewSession<{ path?: string; offset: number }>();
 
@@ -27,44 +30,15 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
   const path = useRepo((s) => s.repo?.path) ?? '';
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const fullFileDiff = useUi((s) => s.fullFileDiff);
-  const [diffs, setDiffs] = useState<FileDiff[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-  const loadedTarget = useRef('');
+  const viewPreference = useUi((s) => s.diffView);
+  const review = useCommitReview(path, oid, ignoreWhitespace);
+  const { loading, error } = review;
+  const diffs = review.files.map((file) => review.documents[file.path] ?? listedFileDiff(file));
   const targetKey = fileViewSessionKey(path, 'multi', { path: '', oid });
   const all = useUi((s) => s.commitDiffScope === 'all');
   const setCommitDiffScope = useUi((s) => s.setCommitDiffScope);
   const savedStack = useRef(stackPositions.get(targetKey));
   const pendingPath = useRef(initialPath ?? savedStack.current?.path);
-
-  useEffect(() => {
-    if (!path || !oid) return;
-    let cancelled = false;
-    const targetKey = fileViewSessionKey(path, 'multi', { path: '', oid });
-    const changedTarget = loadedTarget.current !== targetKey;
-    if (changedTarget) {
-      setLoading(true);
-    }
-    setError(null);
-
-    void ipc
-      .diffCommit(path, oid, undefined, ignoreWhitespace)
-      .then((result) => {
-        if (cancelled) return;
-        loadedTarget.current = targetKey;
-        setDiffs(result);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(String((err as { message?: string }).message ?? err));
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [path, oid, ignoreWhitespace, reloadKey]);
 
   const {
     scrollRef,
@@ -83,8 +57,45 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     locateFile,
     goFile,
     goChange,
-  } = useMultiDiffNavigation(diffs, targetKey, !loading && all);
+    reportLoadedOffsets,
+    changesComplete,
+  } = useMultiDiffNavigation(
+    diffs,
+    targetKey,
+    !loading && all,
+    async (index) => {
+      if (diffs[index]?.isImage || diffs[index]?.isBinary) return [];
+      const diff = await review.readFile(index);
+      return reviewChangeOffsets(diff, diffView);
+    },
+    JSON.stringify([targetKey, ignoreWhitespace, fullFileDiff, viewPreference]),
+  );
+  const diffView = useDiffView(scrollRef);
+  const activeFiles = useMultiDiffWindow(
+    scrollRef,
+    loading ? 0 : diffs.length,
+    fileIndex,
+    fileViewSessionKey(path, 'multi', { path: '', oid }, String(ignoreWhitespace)),
+    new Set(diffs.flatMap((diff, index) => (collapsed.has(fileKey(diff)) ? [index] : []))),
+    async (index) => {
+      const diff = await review.readFile(index);
+      reportLoadedOffsets(index, reviewChangeOffsets(diff, diffView));
+    },
+  );
   const current = diffs[fileIndex];
+  const mountedPainters = [...activeFiles].filter(
+    (index) => !!review.documents[diffs[index]?.path],
+  ).length;
+  const loadedDocuments = Object.keys(review.documents).length;
+  useEffect(() => {
+    void logger.perf('multi.documents', {
+      path,
+      oid,
+      listedFiles: diffs.length,
+      loadedDocuments,
+      mountedPainters,
+    });
+  }, [path, oid, diffs.length, loadedDocuments, mountedPainters]);
   const currentText = current && !current.isBinary && !current.isImage ? current : null;
 
   useLayoutEffect(() => {
@@ -116,7 +127,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     host?.addEventListener('pointerdown', stop);
     host?.addEventListener('keydown', stop);
     return stop;
-  }, [all, loading, diffs]);
+  }, [all, loading, review.files]);
 
   const rememberPosition = (index: number) => {
     const diff = diffs[index];
@@ -173,12 +184,15 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
         <CommitDetailsPopover repoPath={path} oid={oid} />
         {!loading && !error && fileCount > 0 && (
           <div className="ml-auto flex items-center gap-2 flex-wrap">
-            {changeCount > 0 && (
+            {(changeCount > 0 || !changesComplete) && (
               <Stepper
                 noun="Change"
                 axis="y"
                 index={changeIndex}
                 count={changeCount}
+                truncated={!changesComplete}
+                canPrevious={fileIndex > 0 || changeIndex > 0}
+                canNext={!changesComplete || changeIndex < changeCount - 1}
                 onStep={goChange}
                 prevHint="Previous change (P)"
                 nextHint="Next change (N)"
@@ -201,7 +215,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
       {loading ? (
         <DiffLoading />
       ) : error ? (
-        <DiffLoadError error={error} onRetry={() => setReloadKey((k) => k + 1)} />
+        <DiffLoadError error={error} onRetry={review.reload} />
       ) : diffs.length === 0 ? (
         <PaneEmpty
           icon={<FileText />}
@@ -220,6 +234,10 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
               <MultiDiffFile
                 key={key}
                 diff={diff}
+                active={activeFiles.has(index)}
+                loaded={!!review.documents[diff.path]}
+                error={review.errors[diff.path]}
+                onRetry={() => review.retryFile(index)}
                 index={index}
                 selected={index === fileIndex}
                 closed={collapsed.has(key)}

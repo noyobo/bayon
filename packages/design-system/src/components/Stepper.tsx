@@ -19,6 +19,8 @@ export interface StepperProps {
   wrap?: boolean;
   /** `count` is a floor, not a total — the readout gets a trailing `+`. */
   truncated?: boolean;
+  canPrevious?: boolean;
+  canNext?: boolean;
   prevHint: React.ReactNode;
   nextHint: React.ReactNode;
   onStep: (delta: 1 | -1) => void;
@@ -40,6 +42,8 @@ export function Stepper({
   axis = 'x',
   wrap = false,
   truncated = false,
+  canPrevious,
+  canNext,
   prevHint,
   nextHint,
   onStep,
@@ -48,8 +52,8 @@ export function Stepper({
 }: StepperProps) {
   const Prev = axis === 'x' ? ChevronLeft : ChevronUp;
   const Next = axis === 'x' ? ChevronRight : ChevronDown;
-  const atStart = !wrap && index <= 0;
-  const atEnd = !wrap && index >= count - 1;
+  const atStart = canPrevious === undefined ? !wrap && index <= 0 : !canPrevious;
+  const atEnd = canNext === undefined ? !wrap && index >= count - 1 : !canNext;
   const position = index < 0 ? '—' : index + 1;
   const readout = `${noun} ${position} of ${count}${truncated ? '+' : ''}`;
 

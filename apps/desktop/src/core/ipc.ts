@@ -33,6 +33,11 @@ import { appendGitignoreRule } from '@bayon/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { createCommitFilesCache } from './commitFilesCache';
+import {
+  commitDiffResourceKey,
+  commitDiffResources,
+  commitTextResources,
+} from './commitReviewResources';
 import { cmdLogMeta, logger, setFileLoggingEnabled, stringifyLogValue } from './logger';
 
 let demo = null as unknown as typeof import('./demo');
@@ -1096,22 +1101,27 @@ export const ipc = {
     contextLines?: number,
     ignoreWhitespace?: boolean,
   ): Promise<FileDiff> {
-    if (!isTauri()) {
-      const diff = await (file === demo.DEMO_LARGE_DELETE_PATH
-        ? demo.demoYarnDeletionDiff()
-        : (demo.demoCommitDiff(oid).find((diff) => diff.path === file) ??
-          demo.demoFileDiffFor(file, false, oid)));
-      return ignoreWhitespace ? ignoreWhitespaceDiff(diff, ignoreWhitespace) : diff;
-    }
-    const diff = await invoke<FileDiff>('diff_commit_file', {
-      path,
-      oid,
-      file,
-      oldPath: oldPath ?? null,
-      contextLines: contextLines ?? null,
-      ignoreWhitespace: ignoreWhitespace === true,
-    });
-    return diff;
+    return commitDiffResources.read(
+      commitDiffResourceKey(path, oid, file, oldPath, contextLines, ignoreWhitespace),
+      async () => {
+        if (!isTauri()) {
+          const diff = await (file === demo.DEMO_LARGE_DELETE_PATH
+            ? demo.demoYarnDeletionDiff()
+            : (demo.demoCommitDiff(oid).find((diff) => diff.path === file) ??
+              demo.demoFileDiffFor(file, false, oid)));
+          return ignoreWhitespace ? ignoreWhitespaceDiff(diff, ignoreWhitespace) : diff;
+        }
+        const diff = await invoke<FileDiff>('diff_commit_file', {
+          path,
+          oid,
+          file,
+          oldPath: oldPath ?? null,
+          contextLines: contextLines ?? null,
+          ignoreWhitespace: ignoreWhitespace === true,
+        });
+        return diff;
+      },
+    );
   },
   async rangeDiff(
     path: string,
@@ -1141,11 +1151,16 @@ export const ipc = {
     rev?: string | null,
     staged?: boolean,
   ): Promise<string | null> {
-    if (!isTauri()) {
-      await delay(50);
-      return demo.demoFileText(file, staged ?? false, demo.demoWorld(path), false, rev);
-    }
-    return invoke('diff_file_text', { path, file, rev: rev ?? null, staged: staged ?? false });
+    const load = async (): Promise<string | null> => {
+      if (!isTauri()) {
+        await delay(50);
+        return demo.demoFileText(file, staged ?? false, demo.demoWorld(path), false, rev);
+      }
+      return invoke('diff_file_text', { path, file, rev: rev ?? null, staged: staged ?? false });
+    };
+    return rev && /^[a-f0-9]{40}$/i.test(rev)
+      ? commitTextResources.read(JSON.stringify([path, rev, file]), load)
+      : load();
   },
   async stagedPatch(path: string): Promise<string> {
     if (!isTauri()) return '--- demo staged patch ---';

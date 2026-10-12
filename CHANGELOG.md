@@ -33,6 +33,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Large commit reviews load files near the viewport.** All-files review publishes the file manifest first, then reads individual diffs in small batches and mounts only nearby file bodies. Offscreen shells retain measured heights and expanded context can be restored when revisiting a file. Single-file and all-files review share bounded Diff/text resources; progressive syntax updates repaint only when visible lines change. Search and N/P can load an unseen target instead of requiring every file to render first. The commit-lab includes a 34-file review with a large lockfile, image and binary entries.
+
 - **Commit browsing prioritizes selection, files, then Diff.** Graph and file cursors update first; Inspector and file-view work follows a paint opportunity, and superseded opens are cancelled. Native commit file lists share pending reads and a bounded cache. Diff expansion controls stay within the virtual viewport instead of mounting every hunk's buttons, and commit Diff data renders as a transition. The commit-lab lockfile fixture exercises many separate hunks.
 
 - **Responsive lockfile diffs.** Moved-block detection indexes added blocks instead of repeatedly scanning every candidate, and reuses matches while the Diff content is unchanged. Alternating large lockfile revisions avoids repeated matching work; duplicate blocks, expanded context and edited content keep their existing move colors. Packaged diagnostics correlate commit selection, Diff loading, native queue/engine time, moved-block and row preparation, and delayed animation frames by revision and file.

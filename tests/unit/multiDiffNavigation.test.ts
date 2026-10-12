@@ -19,6 +19,27 @@ const files: FileDiff[] = ['first.ts', 'second.ts'].map((path) => ({
 afterEach(cleanup);
 
 describe('multi diff navigation', () => {
+  it('loads change targets across unmounted files before crossing to the next file', async () => {
+    const requested: number[] = [];
+    const hook = renderHook(() =>
+      useMultiDiffNavigation(files, 'lazy-review', false, async (index) => {
+        requested.push(index);
+        return index === 0 ? [20] : [30];
+      }),
+    );
+    await act(async () => {
+      hook.result.current.goChange(1);
+      await Promise.resolve();
+    });
+    expect(hook.result.current.fileIndex).toBe(0);
+    await act(async () => {
+      hook.result.current.goChange(1);
+      await Promise.resolve();
+    });
+    expect(hook.result.current.fileIndex).toBe(1);
+    expect(requested).toEqual([0, 1]);
+    expect(hook.result.current.changesComplete).toBe(true);
+  });
   it('expands a picked file, respects file boundaries and resets on a different target', () => {
     const hook = renderHook(({ target }) => useMultiDiffNavigation(files, target, false), {
       initialProps: { target: 'repo:commit-a' },

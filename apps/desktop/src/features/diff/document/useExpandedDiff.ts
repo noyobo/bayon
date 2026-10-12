@@ -9,6 +9,12 @@ import {
   splitFileLines,
 } from '../model/textDiffExpansion';
 
+const expansionSessions = new WeakMap<FileDiff, { fileText: string; shown: FileDiff }>();
+
+export function expandedSessionText(original: FileDiff | null): string | null {
+  return original ? (expansionSessions.get(original)?.fileText ?? null) : null;
+}
+
 export function useExpandedDiff(
   original: FileDiff | null,
   fileText: string | null,
@@ -20,10 +26,12 @@ export function useExpandedDiff(
     [original, wholeFile, expandable],
   );
   const source = useRef(base);
-  const [live, setLive] = useState(base);
+  const saved = original ? expansionSessions.get(original) : undefined;
+  const restored = saved?.fileText === fileText ? saved?.shown : null;
+  const [live, setLive] = useState(restored ?? base);
   useEffect(() => {
     source.current = base;
-    setLive(base);
+    setLive(restored ?? base);
   }, [base]);
 
   const lines = fileText == null ? null : splitFileLines(fileText);
@@ -41,7 +49,10 @@ export function useExpandedDiff(
     const current = source.current === base ? live : base;
     if (!lines || !current) return;
     const next = expandTextDiffHunk(current, hunkIndex, kind, lines);
-    if (next) setLive(next);
+    if (next) {
+      if (original && fileText != null) expansionSessions.set(original, { fileText, shown: next });
+      setLive(next);
+    }
   };
 
   return { shown, expand, expandable, lineCount: lines?.length ?? null, lines };
