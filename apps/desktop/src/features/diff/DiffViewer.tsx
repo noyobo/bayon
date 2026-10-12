@@ -2,6 +2,7 @@ import { type FileDiff, markMovedLines } from '@bayon/core';
 import { Button, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { logger } from '@/core/logger';
 import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
 import type { DiffViewMode } from '@/features/ui/store';
 import { useUi } from '@/features/ui/store';
@@ -11,6 +12,7 @@ import {
   languageOf,
   reuseHighlightRuns,
 } from '@/shared/highlight';
+import { diffPerfSubject } from './diffPerf';
 import type { DiffExpand } from './document/diffPaint';
 import { ImageDiff } from './ImageDiff';
 import { useDiffView } from './layout/useDiffView';
@@ -78,12 +80,15 @@ export function DiffViewer({
   /** Original coordinates keep filtered and expanded views from narrowing the gutter. */
   gutterDigitsHint?: number;
 }) {
+  const renderStarted = performance.now();
   const purpose = context?.purpose ?? 'review';
   const comparison = useUi((s) =>
     purpose === 'working' ? s.ignoreWhitespaceWorking : s.ignoreWhitespace,
   );
   const viewChrome = diffViewChrome(purpose, comparison);
-  markMovedLines(diff);
+  const movedStarted = performance.now();
+  const movedStats = markMovedLines(diff);
+  const movedMs = performance.now() - movedStarted;
   const resolvedView = useDiffView(scrollRef);
   const diffView = view ?? resolvedView;
   const useWord = useUi((s) => s.wordDiff);
@@ -91,6 +96,7 @@ export function DiffViewer({
   const language = languageOf(diff.path);
   const embedKey = embedStamp(language, embedSides);
   const previousHighlight = useRef<readonly DesktopHighlightLine[]>([]);
+  const highlightStarted = performance.now();
   const desktopLines = useMemo(() => {
     if (!isDesktop()) return null;
     const next = diffHighlightLines(diff, language, embedSides);
@@ -98,8 +104,38 @@ export function DiffViewer({
     previousHighlight.current = next;
     return next;
   }, [diff, embedKey, language]);
+  const highlightPrepareMs = performance.now() - highlightStarted;
   const [commentEpoch, setCommentEpoch] = useState(0);
   const wrap = wrapLines && !wrapUnavailable(diff);
+  const previousPaint = useRef({ diff, readingKey: context?.readingKey, retained: false });
+  if (previousPaint.current.diff !== diff) {
+    previousPaint.current = { diff, readingKey: context?.readingKey, retained: false };
+  } else if (previousPaint.current.readingKey !== context?.readingKey) {
+    previousPaint.current = { diff, readingKey: context?.readingKey, retained: true };
+  }
+  const retainedPaint = previousPaint.current.retained;
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      void logger.perf('diff.paint', {
+        ...diffPerfSubject(context?.readingKey, diff.path),
+        viewMode: diffView,
+        wordDiff: useWord,
+        wrap,
+        retainedPaint,
+        render_started_ms: Math.round(renderStarted),
+        at_ms: Math.round(performance.now()),
+        moved_ms: Math.round(movedMs * 100) / 100,
+        highlight_prepare_ms: Math.round(highlightPrepareMs * 100) / 100,
+        render_to_frame_ms: Math.round(performance.now() - renderStarted),
+        hunks: diff.hunks.length,
+        lines: diff.hunks.reduce((count, hunk) => count + hunk.lines.length, 0),
+        ...movedStats,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+    // Log target/content and view changes, rather than every hover or highlight chunk.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diff, context?.readingKey, diffView, useWord, wrap, retainedPaint]);
   useEffect(() => {
     if (isDesktop()) return;
     let cancelled = false;

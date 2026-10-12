@@ -45,6 +45,10 @@ SQL 上下文折叠验证：运行 `bun run dev`，在 Changes 打开 `src/data/
 
 ## 提交选择与 Git 暂存区
 
+提交浏览按三个优先级执行：Graph 光标先更新，提交文件列表随后显示，最后打开 Diff。`subjectFollow` 通过 `scheduleAfterPaint` 推迟 Inspector 和整提交视图的同步；`useFileViewFollow` 同样给文件光标／列表一次绘制机会，再打开右侧文件视图。点击、Enter 和首尾行不等待键盘的 80 ms 空闲延迟，但仍让出一帧及其后的任务。新选择取消排队工作，提交文件的延迟打开还会校验 Graph 选择版本。原生 `commitFiles` 合并进行中的请求，并按仓库与 OID 缓存最近 32 个不可变提交的列表；失败可重试。提交 Diff 数据通过 React transition 更新。代码行、Hunk 标题和展开控件均遵守虚拟视口及 overscan。在 `commit-lab` 相邻的锁文件提交上检查 inline／左右对比、换行、上下文展开、键盘首尾行和整提交阅读；旧点击不能重新打开过期的 Diff。新增日志 `commit.inspector-follow` 和 `commit.files-frame`，可结合原有 load／paint 埋点检查“选择 → 列表 → Diff”的顺序。
+
+打包后的 Diff 性能日志位于 macOS 的 `~/Library/Application Support/dev.bayon/logs/`，按日期保存。启用审计日志后，`commit.select`、`diff.load-start`／`diff.load-end`、IPC 命令和 `diff.paint` 通过提交 OID 与文件关联。Rust 的 `diff.commit-files`、`diff.commit-file`、`diff.file-text` 和 `diff.highlight` 区分线程排队 `queue_ms` 与实际执行 `engine_ms`；IPC 耗时还包括传输和等待 WebView 线程。`diff.rows` 记录行布局准备；`diff.paint` 记录移动块检测、高亮准备，以及从 render 开始到下一次动画帧的时间，后者不代表屏幕已完成绘制。`diff.frame-gap` 在文件目标切换后的前三秒记录窗口可见时至少 100 ms 的帧间隔。原生与前端高亮通过 `jobId` 和 `generation` 关联。选中 `bun.lock` 并交替点击大小改动的提交后，按这些阶段比较耗时；Demo 的 `commit-lab` 也有相邻的 `perf: large lockfile update` 和 `perf: small lockfile update` 两个提交。
+
 Diff 按职责组织，见 [Diff 代码组织](./notes/diff-organization-zh.md)。Show whitespace 只绘制符号；Ignore whitespace 忽略所有空白，在工作区与历史视图分别保存布尔偏好。旧首尾过滤偏好迁移为开启 Ignore whitespace。桌面比较由 libgit2 提供，demo 同时忽略行内和首尾空白。过滤时隐藏 change bar 及行／hunk 勾选，清除部分选择，保留整文件选择。在 `bun run dev` 打开 `whitespace-fixture.ts`，确认控件隐藏但实际 token 修改仍在；在 History → `feature/lanes` → `reviewRows.ts` 检查折叠和完整文件恢复。没有可恢复正文的文件保留已有上下文。
 
 

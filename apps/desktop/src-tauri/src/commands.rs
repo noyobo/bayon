@@ -20,6 +20,24 @@ async fn blocking<T: Send + 'static>(
         .map_err(|e| crate::error::AppError::other(e.to_string()))?
 }
 
+async fn diff_blocking<T: Send + 'static>(
+    operation: &'static str,
+    mut meta: serde_json::Value,
+    f: impl FnOnce() -> AppResult<T> + Send + 'static,
+) -> AppResult<T> {
+    let queued = std::time::Instant::now();
+    blocking(move || {
+        let started = std::time::Instant::now();
+        let result = f();
+        meta["queue_ms"] = serde_json::json!(started.duration_since(queued).as_millis());
+        meta["engine_ms"] = serde_json::json!(started.elapsed().as_millis());
+        meta["status"] = serde_json::json!(if result.is_ok() { "ok" } else { "error" });
+        crate::logger::perf(operation, meta);
+        result
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn highlight_lines(
     app: AppHandle,
@@ -27,7 +45,9 @@ pub async fn highlight_lines(
     generation: u64,
     lines: Vec<highlight::HighlightIn>,
 ) -> AppResult<highlight::HighlightOut> {
-    blocking(move || {
+    let meta =
+        serde_json::json!({ "jobId": token, "generation": generation, "lines": lines.len() });
+    diff_blocking("diff.highlight", meta, move || {
         Ok(highlight::highlight_lines(
             token,
             generation,
@@ -940,7 +960,8 @@ pub async fn diff_commit(
     contextLines: Option<u32>,
     ignoreWhitespace: Option<bool>,
 ) -> AppResult<Vec<FileDiff>> {
-    blocking(move || {
+    let meta = serde_json::json!({ "path": path, "oid": oid });
+    diff_blocking("diff.commit", meta, move || {
         diff::commit_diff_with(
             &path,
             &oid,
@@ -953,7 +974,11 @@ pub async fn diff_commit(
 
 #[tauri::command]
 pub async fn diff_commit_files(path: String, oid: String) -> AppResult<Vec<CommitFileInfo>> {
-    blocking(move || diff::commit_files(&path, &oid)).await
+    let meta = serde_json::json!({ "path": path, "oid": oid });
+    diff_blocking("diff.commit-files", meta, move || {
+        diff::commit_files(&path, &oid)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -965,7 +990,8 @@ pub async fn diff_commit_file(
     contextLines: Option<u32>,
     ignoreWhitespace: Option<bool>,
 ) -> AppResult<FileDiff> {
-    blocking(move || {
+    let meta = serde_json::json!({ "path": path, "oid": oid, "file": file, "ignoreWhitespace": ignoreWhitespace });
+    diff_blocking("diff.commit-file", meta, move || {
         diff::commit_file_diff_with(
             &path,
             &oid,
@@ -1010,7 +1036,11 @@ pub async fn diff_file_text(
     rev: Option<String>,
     staged: bool,
 ) -> AppResult<Option<String>> {
-    blocking(move || diff::file_text(&path, &file, rev.as_deref(), staged)).await
+    let meta = serde_json::json!({ "path": path, "rev": rev, "file": file, "staged": staged });
+    diff_blocking("diff.file-text", meta, move || {
+        diff::file_text(&path, &file, rev.as_deref(), staged)
+    })
+    .await
 }
 
 #[tauri::command]

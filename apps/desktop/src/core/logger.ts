@@ -137,6 +137,10 @@ export function cmdLogMeta(
   repo?: string;
   file?: string;
   error?: string;
+  oid?: string;
+  rev?: string;
+  fromOid?: string;
+  toOid?: string;
 } {
   const meta: {
     status: 'ok' | 'error';
@@ -144,7 +148,15 @@ export function cmdLogMeta(
     repo?: string;
     file?: string;
     error?: string;
+    oid?: string;
+    rev?: string;
+    fromOid?: string;
+    toOid?: string;
   } = { status: result.status, duration: result.duration };
+  for (const field of ['oid', 'rev', 'fromOid', 'toOid'] as const) {
+    const value = args?.[field];
+    if (typeof value === 'string' && /^[a-f0-9]{7,40}$/i.test(value)) meta[field] = value;
+  }
   if (result.error) meta.error = redactLogString(result.error);
   const path = args?.path;
   if (typeof path === 'string' && looksLikeAbsolutePath(path)) {

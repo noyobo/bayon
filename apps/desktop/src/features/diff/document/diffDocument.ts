@@ -1,7 +1,8 @@
 import type { FileDiff } from '@bayon/core';
 import { foldUnchangedDiff } from '@bayon/core/diff/foldUnchanged';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
+import { logger } from '@/core/logger';
 import type { FileViewTarget } from '@/features/ui/workspace';
 import { canExpandDiff, couldExpandDiff, type ExpansionKind } from '../model/textDiffExpansion';
 import { useExpandedDiff } from './useExpandedDiff';
@@ -187,12 +188,25 @@ export function useDiffDocument({
     }
     let cancelled = false;
     const seq = ++requestSeq.current;
+    const started = performance.now();
+    const perfSubject = {
+      path: repoPath,
+      file: target.path,
+      oid: target.oid,
+      fromOid: target.fromOid,
+      toOid: target.toOid,
+      requestSeq: seq,
+      ignoreWhitespace,
+      wholeFile,
+    };
+    void logger.perf('diff.load-start', { ...perfSubject, at_ms: Math.round(started) });
     setLoading(true);
     const isWorkingCopy = target.oid === undefined && !target.fromOid;
     const isRange = !!(target.fromOid && target.toOid);
     const t = target;
 
     const run = async () => {
+      let failed = false;
       try {
         if (isWorkingCopy && workingSelection) {
           const [next, text] = await Promise.all([
@@ -251,17 +265,20 @@ export function useDiffDocument({
             );
           }
           if (cancelled || seq !== requestSeq.current) return;
-          setPainted({
-            key,
-            workingCopy: false,
-            unstaged: null,
-            staged: null,
-            commit: next,
-          });
+          startTransition(() =>
+            setPainted({
+              key,
+              workingCopy: false,
+              unstaged: null,
+              staged: null,
+              commit: next,
+            }),
+          );
         }
         if (cancelled || seq !== requestSeq.current) return;
         setError(null);
       } catch (err) {
+        failed = true;
         if (!cancelled && seq === requestSeq.current) {
           setError(String((err as { message?: string }).message ?? err));
           setPainted({
@@ -273,6 +290,13 @@ export function useDiffDocument({
           });
         }
       } finally {
+        void logger.perf('diff.load-end', {
+          ...perfSubject,
+          at_ms: Math.round(performance.now()),
+          duration_ms: Math.round(performance.now() - started),
+          cancelled: cancelled || seq !== requestSeq.current,
+          failed,
+        });
         if (!cancelled && seq === requestSeq.current) setLoading(false);
       }
     };

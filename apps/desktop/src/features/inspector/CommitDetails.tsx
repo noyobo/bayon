@@ -67,6 +67,7 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ScrollView } from '@/components/ScrollView';
 import { ipc } from '@/core/ipc';
+import { logger } from '@/core/logger';
 import { AiResultDialog } from '@/features/ai/AiResultDialog';
 import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { explainKeyFor, useAiWork } from '@/features/ai/store';
@@ -217,6 +218,18 @@ export function CommitDetails({
   const shownDiffs = filterFiles(diffs, diffPath, fileQuery);
   const grouped = fileGroup && !fileTree;
   const listedDiffs = listFilesByPath(shownDiffs, diffPath, (d) => d.status, grouped);
+  useEffect(() => {
+    if (loading || error) return;
+    const frame = requestAnimationFrame(() => {
+      void logger.perf('commit.files-frame', {
+        path: repoPath,
+        oid: commit.oid,
+        files: listedDiffs.length,
+        at_ms: Math.round(performance.now()),
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [commit.oid, repoPath, loading, error, listedDiffs.length]);
   const fileGroups = grouped ? groupFilesByStatus(listedDiffs, (d) => d.status) : null;
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const pickAnchor = useRef<string | null>(null);
@@ -317,7 +330,11 @@ export function CommitDetails({
     if (!diff) return;
     const oid = diff.sourceOid ?? commit.oid;
     setCursor({ path: diff.path, oid });
-    followFileView(() => openCenterDiff({ path: diff.path, oid, oldPath: diff.oldPath }), mode);
+    const selectionEpoch = useGraph.getState().selectionEpoch();
+    followFileView(() => {
+      if (useGraph.getState().selectionEpoch() !== selectionEpoch) return;
+      openCenterDiff({ path: diff.path, oid, oldPath: diff.oldPath });
+    }, mode);
     requestAnimationFrame(() => {
       filesRef.current?.querySelector('[data-active-file]')?.scrollIntoView({ block: 'nearest' });
     });

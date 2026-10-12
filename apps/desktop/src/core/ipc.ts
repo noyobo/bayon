@@ -32,10 +32,12 @@ import { ignoreWhitespaceDiff } from '@bayon/core/diff/ignoreWhitespace';
 import { appendGitignoreRule } from '@bayon/core/git/gitignore';
 // Static: a dynamic import here costs the first command of the session a chunk fetch.
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
+import { createCommitFilesCache } from './commitFilesCache';
 import { cmdLogMeta, logger, setFileLoggingEnabled, stringifyLogValue } from './logger';
 
 let demo = null as unknown as typeof import('./demo');
 let pushAttemptCounter = 0;
+const commitFilesCache = createCommitFilesCache<CommitFileInfo[]>();
 
 export interface OpOutcome {
   status: 'ok' | 'conflicts' | 'up_to_date' | 'fast_forward';
@@ -179,9 +181,13 @@ export async function highlightLines(
   lines: HighlightInput[],
 ): Promise<HighlightResult | null> {
   if (!isTauri()) return null;
+  const started = performance.now();
   const result = await invoke<HighlightResult>('highlight_lines', { token, generation, lines });
   if (result.parsedLines != null) {
     void logger.perf('syntax-highlight', {
+      jobId: token,
+      generation,
+      duration_ms: Math.round(performance.now() - started),
       inputLines: lines.length,
       parsedLines: result.parsedLines,
       reusedLines: result.reusedLines,
@@ -195,19 +201,27 @@ if (!isTauri()) {
   demo = await import('./demo');
 }
 
+let nextInvokeId = 0;
+
 async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   const start = performance.now();
+  const requestId = ++nextInvokeId;
   try {
     const result = await tauriInvoke<T>(command, args);
     const duration = Math.round(performance.now() - start);
-    void logger.cmd(command, cmdLogMeta(args, { status: 'ok', duration }));
+    void logger.cmd(command, {
+      ...cmdLogMeta(args, { status: 'ok', duration }),
+      requestId,
+      started_ms: Math.round(start),
+    });
     return result;
   } catch (error) {
     const duration = Math.round(performance.now() - start);
-    void logger.cmd(
-      command,
-      cmdLogMeta(args, { status: 'error', duration, error: stringifyLogValue(error) }),
-    );
+    void logger.cmd(command, {
+      ...cmdLogMeta(args, { status: 'error', duration, error: stringifyLogValue(error) }),
+      requestId,
+      started_ms: Math.round(start),
+    });
     throw error;
   }
 }
@@ -1072,7 +1086,7 @@ export const ipc = {
   },
   async commitFiles(path: string, oid: string): Promise<CommitFileInfo[]> {
     if (!isTauri()) return demo.demoCommitFiles(oid);
-    return invoke('diff_commit_files', { path, oid });
+    return commitFilesCache.read(path, oid, () => invoke('diff_commit_files', { path, oid }));
   },
   async commitFileDiff(
     path: string,
@@ -1129,7 +1143,7 @@ export const ipc = {
   ): Promise<string | null> {
     if (!isTauri()) {
       await delay(50);
-      return demo.demoFileText(file, staged ?? false, demo.demoWorld(path));
+      return demo.demoFileText(file, staged ?? false, demo.demoWorld(path), false, rev);
     }
     return invoke('diff_file_text', { path, file, rev: rev ?? null, staged: staged ?? false });
   },

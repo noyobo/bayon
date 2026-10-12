@@ -2021,6 +2021,11 @@ const COMMIT_LAB_SPECS: LabSpec[] = [
     body: 'About eighty added lines in a single file.',
   },
   { summary: 'chore: follow the rename', body: '' },
+  {
+    summary: 'perf: large lockfile update',
+    body: 'Select bun.lock and alternate with the small lockfile update to check Diff responsiveness.',
+  },
+  { summary: 'perf: small lockfile update', body: 'The same file with fewer changed blocks.' },
 ];
 
 function commitLabCommits(): CommitInfo[] {
@@ -2071,6 +2076,10 @@ function commitLabDiff(oid: string): FileDiff[] | null {
   const one = (path: string, rows: Array<readonly [' ' | '-' | '+', string]>) =>
     demoStatusDiff(path, 'modified', rows);
   switch (commit.summary) {
+    case 'perf: large lockfile update':
+      return [demoLockfileDiff(true)];
+    case 'perf: small lockfile update':
+      return [demoLockfileDiff(false)];
     case 'fix: typo':
       return [
         one('src/label.ts', [
@@ -2138,6 +2147,47 @@ function commitLabDiff(oid: string): FileDiff[] | null {
     default:
       return null;
   }
+}
+
+/** Many separate, long replacements exercise moved-block matching, not just line count. */
+export function demoLockfileDiff(large: boolean): FileDiff {
+  const count = large ? 520 : 20;
+  const integrity = '0123456789abcdef'.repeat(32);
+  const moved = `  "relocated-package": ["relocated-package@1.0.0", "sha512-${integrity}"],`;
+  const rows: Array<readonly [' ' | '-' | '+', string]> = [];
+  for (let index = 0; index < count; index++) {
+    rows.push(
+      [
+        '-',
+        index === 0
+          ? moved
+          : `  "package-${index}": ["package-${index}@1.0.0", "sha512-${integrity}"],`,
+      ],
+      [
+        '+',
+        index === count - 1
+          ? moved
+          : `  "package-${index}": ["package-${index}@2.0.0", "sha512-${integrity}"],`,
+      ],
+      [' ', `  "unchanged-${index}": ["unchanged-${index}@1.0.0"],`],
+    );
+  }
+  const diff = demoStatusDiff('bun.lock', 'modified', rows);
+  const lines = diff.hunks[0].lines;
+  diff.hunks = [];
+  for (let index = 0; index < count; index += 4) {
+    const blockCount = Math.min(4, count - index);
+    const start = index * 2 + 1;
+    diff.hunks.push({
+      header: `@@ -${start},${blockCount * 2} +${start},${blockCount * 2} @@`,
+      oldStart: start,
+      oldLines: blockCount * 2,
+      newStart: start,
+      newLines: blockCount * 2,
+      lines: lines.slice(index * 3, (index + blockCount) * 3),
+    });
+  }
+  return diff;
 }
 
 export const demoTags: TagInfo[] = [
@@ -3912,7 +3962,18 @@ export function demoFileText(
   staged = false,
   world: DemoWorld = demoWorld(demoRepo.path),
   selection = false,
+  rev?: string | null,
 ): string | null {
+  if (path === 'bun.lock' && rev) {
+    const diff = commitLabDiff(rev)?.find((entry) => entry.path === path);
+    if (diff) {
+      return `${diff.hunks
+        .flatMap((hunk) =>
+          hunk.lines.filter((line) => line.kind !== 'deletion').map((line) => line.content),
+        )
+        .join('\n')}\n`;
+    }
+  }
   if (path === demoContinuousReviewDiff.path) {
     return `${demoContinuousReviewDiff.hunks
       .flatMap((hunk) =>

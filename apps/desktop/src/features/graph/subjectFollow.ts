@@ -1,5 +1,6 @@
 import type { CommitInfo, GraphRow } from '@bayon/core';
 import { GraphLayout } from '@bayon/core';
+import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
 import { createFileViewFollower, type FileViewFollowMode } from '@/features/ui/fileViewFollow';
 import {
@@ -8,6 +9,7 @@ import {
   subjectForSelection,
 } from '@/features/ui/inspectorSubject';
 import { useUi } from '@/features/ui/store';
+import { scheduleAfterPaint } from '@/shared/afterPaint';
 
 /** Surface that decides what an empty selection means. */
 export function subjectPlace() {
@@ -48,7 +50,12 @@ export function syncMultiDiffForSelection(
   });
 }
 
-type TrailGet = () => { selectedOid: string | null; inspectorSubject: InspectorSubject };
+type TrailGet = () => {
+  selectedOid: string | null;
+  inspectorSubject: InspectorSubject;
+  commits: CommitInfo[];
+  rows: readonly GraphRow[];
+};
 // Matches zustand `set` enough for selection + trail partials.
 type StoreSet = (
   partial:
@@ -57,7 +64,7 @@ type StoreSet = (
   replace?: false,
 ) => void;
 
-const inspectorFollow = createFileViewFollower();
+const inspectorFollow = createFileViewFollower(undefined, undefined, undefined, scheduleAfterPaint);
 
 export function disposeSubjectFollow(): void {
   inspectorFollow.dispose();
@@ -71,6 +78,13 @@ export function trailInspector(
 ) {
   inspectorFollow.follow(() => {
     if (get().selectedOid !== oid) return;
+    void logger.perf('commit.inspector-follow', {
+      oid,
+      mode,
+      at_ms: Math.round(performance.now()),
+      path: useRepo.getState().repo?.path,
+    });
+    syncMultiDiffForSelection(get, oid);
     // Read the place inside the idle window: status may have landed since the key.
     const subject = subjectForSelection(oid, subjectPlace(), isStashOid);
     if (sameSubject(get().inspectorSubject, subject)) return;
@@ -119,11 +133,16 @@ export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
   ) => {
     selectionVersion += 1;
     set({ selectedOid, selectedOids, locatedOid: null });
-    syncMultiDiffForSelection(get, selectedOid);
     trailInspector(get, set, selectedOid, mode);
   };
 
   const select = (oid: string | null, mode: FileViewFollowMode = 'now') => {
+    void logger.perf('commit.select', {
+      oid,
+      mode,
+      path: useRepo.getState().repo?.path,
+      at_ms: Math.round(performance.now()),
+    });
     selectionVersion += 1;
     set((s: { find: { matches: { oid: string }[]; active: number } | null }) => {
       const base = {
@@ -140,7 +159,6 @@ export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
         find: { ...s.find, active },
       };
     });
-    syncMultiDiffForSelection(get, oid);
     trailInspector(get, set, oid, mode);
   };
 

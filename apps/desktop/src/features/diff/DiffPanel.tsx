@@ -19,6 +19,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
+import { logger } from '@/core/logger';
 import { EMPTY_COMMIT_CHOICES, useCommitSelection } from '@/features/commit/selectionStore';
 import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
 import { useDiffView } from '@/features/diff/layout/useDiffView';
@@ -37,6 +38,7 @@ import { DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
 import { DiffLoadError } from './DiffViewChrome';
 import { DiffViewer, type HunkStage } from './DiffViewer';
+import { diffPerfSubject, useDiffFrameProbe } from './diffPerf';
 import { useDiffDocument } from './document/diffDocument';
 import { assembleCommitPaint, assembleWorkingCopyPaint } from './document/diffPaint';
 import { useDiffSelectAll } from './interaction/diffCopy';
@@ -104,6 +106,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const path = repo?.path ?? '';
   const viewContext = diffViewContext(path, 'diff', target);
   const readingKey = viewContext.readingKey;
+  useDiffFrameProbe(readingKey, target.path);
   const isWorkingCopy = viewContext.purpose === 'working';
   const ignoreWhitespace = useUi((s) =>
     isWorkingCopy ? s.ignoreWhitespaceWorking : s.ignoreWhitespace,
@@ -160,6 +163,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     : null;
   const submoduleFile = isWorkingCopy && statusFile?.isSubmodule ? statusFile : null;
   const submoduleDiff = submoduleFile && paint?.path === submoduleFile.path ? paint : null;
+  const rowsStarted = performance.now();
   const flatRows =
     paint && !paint.isBinary && !paint.isImage && !submoduleFile
       ? buildFlatDiff(paint, diffView, paintChrome)
@@ -170,6 +174,19 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     : (paintSession?.stageSource ?? (fullFileDiff ? original : null));
   const hunkOfLine = stageSource ? originalHunkIndexes(stageSource) : null;
   if (flatRows && hunkOfLine) applyOriginalHunkIndex(flatRows, hunkOfLine);
+  const rowsMs = performance.now() - rowsStarted;
+  useEffect(() => {
+    if (!paint || !flatRows) return;
+    void logger.perf('diff.rows', {
+      ...diffPerfSubject(readingKey, paint.path),
+      viewMode: diffView,
+      wholeFile: fullFileDiff,
+      rows: flatRows.length,
+      duration_ms: Math.round(rowsMs * 100) / 100,
+    });
+    // Sample content/view changes, not every selection or hover render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paint, readingKey, diffView, fullFileDiff]);
   const textDiff = paint && !paint.isBinary && !paint.isImage && !submoduleFile ? paint : null;
   const { findBar, search } = useDiffFind(textDiff, scrollRef, flatRows);
   const { selectAllOverlay, selectSide } = useDiffSelectAll(textDiff, scrollRef);

@@ -41,6 +41,17 @@ describe('sanitizeMeta (#136)', () => {
 });
 
 describe('cmdLogMeta (#136)', () => {
+  it('correlates revisions using only hexadecimal object ids', () => {
+    const oid = 'db2c5132856e564265d08287af4451250adc71ba';
+    expect(
+      cmdLogMeta({ oid, rev: oid, fromOid: 'ed8e5664', toOid: oid }, { status: 'ok', duration: 1 }),
+    ).toMatchObject({ oid, rev: oid, fromOid: 'ed8e5664', toOid: oid });
+    const meta = cmdLogMeta(
+      { oid: 'secret text', rev: '/Users/private/file', content: 'payload' },
+      { status: 'ok', duration: 1 },
+    );
+    expect(meta).toEqual({ status: 'ok', duration: 1 });
+  });
   it('logs only status, duration, repo, and relative file — no args payload', () => {
     const out = cmdLogMeta(
       {

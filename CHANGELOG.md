@@ -33,6 +33,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Commit browsing prioritizes selection, files, then Diff.** Graph and file cursors update first; Inspector and file-view work follows a paint opportunity, and superseded opens are cancelled. Native commit file lists share pending reads and a bounded cache. Diff expansion controls stay within the virtual viewport instead of mounting every hunk's buttons, and commit Diff data renders as a transition. The commit-lab lockfile fixture exercises many separate hunks.
+
+- **Responsive lockfile diffs.** Moved-block detection indexes added blocks instead of repeatedly scanning every candidate, and reuses matches while the Diff content is unchanged. Alternating large lockfile revisions avoids repeated matching work; duplicate blocks, expanded context and edited content keep their existing move colors. Packaged diagnostics correlate commit selection, Diff loading, native queue/engine time, moved-block and row preparation, and delayed animation frames by revision and file.
+
 - **Actionable push rejection messages.** Branch protection failures explain the required rules; explicit direct-push restrictions guide users to a pull request. Generic server hook refusals stay generic instead of claiming branch protection. View details preserves the rejected refs and remote response. Handled refusals do not escape as uncaught UI errors. Force retries use the same guidance, and the demo includes protected-branch and unexplained-hook refusals on different remotes.
 
 - **Whitespace-filtered working diffs hide selection chrome.** Ignore whitespace hides the change bar and line/hunk checks. Exact comparison restores them; whole-file commit choices are preserved.

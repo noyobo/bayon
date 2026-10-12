@@ -78,15 +78,12 @@ interface DiffVirtualRange {
   count: number;
 }
 
-/** Expand chrome always paints, so a click target never scrolls out of the window. */
-export function diffRangeExtractor(rows: FlatRow[], range: DiffVirtualRange): number[] {
+/** Code and expansion controls share the viewport budget. */
+export function diffRangeExtractor(_rows: FlatRow[], range: DiffVirtualRange): number[] {
   const indexes = new Set<number>();
   const start = Math.max(0, range.startIndex - range.overscan);
   const end = Math.min(range.count - 1, range.endIndex + range.overscan);
   for (let index = start; index <= end; index++) indexes.add(index);
-  rows.forEach((row, index) => {
-    if (row.kind === 'expand' || (row.kind === 'header' && row.buttons)) indexes.add(index);
-  });
   return [...indexes].sort((a, b) => a - b);
 }
 
