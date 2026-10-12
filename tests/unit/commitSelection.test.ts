@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'bun:test';
 import {
   clearPartialCommitSelections,
+  commitBlockReason,
   commitDiffLines,
   commitDiscardKeys,
+  commitNeedsSelection,
   commitSelectionFiles,
   commitSelectionState,
   fileCommitSelection,
+  filterFiles,
   partitionCommitDiff,
   toggleCommitLines,
 } from '@bayon/core';
 import {
+  DEMO_LIGHT_DIRTY_PATH,
   demoCommitSelected,
   demoCommitSelectionDiff,
   demoCommitSelectionPatch,
@@ -23,6 +27,36 @@ import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 
 describe('Commit selection', () => {
+  it('keeps selected demo changes committable when the file query hides all of them', () => {
+    const files = demoWorld(DEMO_LIGHT_DIRTY_PATH).files;
+    expect(files.length).toBeGreaterThan(1);
+    expect(files.every((file) => file.unstaged !== 'conflicted')).toBe(true);
+    const selected = files[0]!;
+    const choices = Object.fromEntries(files.map((file) => [file.path, { kind: 'none' as const }]));
+    const selectedChoices = { ...choices, [selected.path]: { kind: 'all' as const } };
+    const visible = filterFiles(files, (file) => file.path, 'no-matching-commit-path');
+    expect(visible).toEqual([]);
+    const selection = commitSelectionFiles(selectedChoices, files);
+    expect(selection).toHaveLength(1);
+    expect(selection[0]?.file).toBe(selected.path);
+    const options = {
+      committing: false,
+      summary: 'docs: update handbook',
+      amend: false,
+      amendReady: false,
+      isMerge: false,
+      stagedCount: selection.length,
+    };
+    expect(commitBlockReason(options)).toBeNull();
+    expect(commitNeedsSelection(options)).toBe(false);
+    expect(
+      commitNeedsSelection({
+        ...options,
+        stagedCount: commitSelectionFiles(choices, files).length,
+      }),
+    ).toBe(true);
+  });
+
   it('discards a replacement pair without treating it as a committed change', () => {
     const repo = '/Users/demo/projects/discard-selection-line';
     const diff = {

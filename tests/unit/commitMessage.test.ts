@@ -3,9 +3,22 @@ import {
   amendHasWork,
   commitButtonHint,
   commitInclusionState,
+  commitNeedsSelection,
   joinCommitMessage,
   splitCommitMessage,
 } from '@bayon/core';
+
+describe('commitNeedsSelection', () => {
+  const ordinary = { stagedCount: 0, amend: false, isMerge: false, allowEmpty: false };
+
+  it('requires changes for an ordinary commit but preserves explicit exceptions', () => {
+    expect(commitNeedsSelection(ordinary)).toBe(true);
+    expect(commitNeedsSelection({ ...ordinary, stagedCount: 1 })).toBe(false);
+    expect(commitNeedsSelection({ ...ordinary, allowEmpty: true })).toBe(false);
+    expect(commitNeedsSelection({ ...ordinary, amend: true })).toBe(false);
+    expect(commitNeedsSelection({ ...ordinary, isMerge: true })).toBe(false);
+  });
+});
 
 describe('commitInclusionState', () => {
   const file = (staged: string | null, unstaged: string | null) => ({ staged, unstaged });

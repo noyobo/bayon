@@ -83,6 +83,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Commit shortcuts explain missing selections.** Pressing ⌘Enter / Ctrl+Enter without selected changes shows “Select some changes first” in both commit boxes and preserves the draft. File filtering keeps the complete commit selection and count; explicit empty commits, amend and merge completion retain their existing behavior.
+
 - **Stacked graph refs and complete commit cards.** Multiple branch refs share a stacked chip on the row, matching the multi-tag shape and replacing +N. The commit card shows every branch chip in a bottom row below the hash and remote link, with lane colors, local outlines and remote fills; long names wrap. Hash and remote actions use quiet inline styling with hover feedback. Ref chips no longer open a second tooltip.
 
 - **Readable filled graph ref chips.** Filled remote chips choose dark or light text from their lane fill's luminance, including bright green, yellow and cyan lanes in both themes. Outlined local chips retain lane-colored text, icons and borders.

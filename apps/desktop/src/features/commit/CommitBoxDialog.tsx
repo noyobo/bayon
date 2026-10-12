@@ -1,6 +1,7 @@
 import {
   amendHasWork,
   commitButtonHint,
+  commitNeedsSelection,
   commitSelectionFiles,
   joinCommitMessage,
   splitCommitMessage,
@@ -132,9 +133,12 @@ export function CommitBoxDialog() {
       return;
     }
     if (conflicts.length > 0) return;
+    if (commitNeedsSelection({ stagedCount, amend, isMerge, allowEmpty })) {
+      toast.info('Select some changes first');
+      return;
+    }
     if (!summary.trim() && !amend) return;
     if (amend && !amendReady) return;
-    if (!amend && !allowEmpty && stagedCount === 0 && !isMerge) return;
     if (committingRef.current) return;
     if (!useCommitSelection.getState().begin(path)) return;
     committingRef.current = true;
@@ -192,7 +196,7 @@ export function CommitBoxDialog() {
         aria-describedby={undefined}
         className="w-[min(28rem,90vw)] max-w-none"
         onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && canSubmit) {
+          if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
             event.preventDefault();
             void commit();
           }

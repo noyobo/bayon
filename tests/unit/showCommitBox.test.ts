@@ -150,7 +150,8 @@ describe('showCommitBox setting', () => {
     expect(dialog).not.toContain('undoLastLocalCommit');
     // Dialog submit shares the conflict lock with the Working Copy strip.
     expect(dialog).toContain('conflicts.length === 0');
-    expect(dialog).toContain("event.key === 'Enter' && canSubmit");
+    expect(dialog).not.toContain("event.key === 'Enter' && canSubmit");
+    expect(dialog).toContain("if ((event.metaKey || event.ctrlKey) && event.key === 'Enter')");
 
     const overlays = read('apps/desktop/src/features/repository/RepoOverlays.tsx');
     expect(overlays).toContain("from '@/features/commit/CommitBoxDialog'");
@@ -159,6 +160,31 @@ describe('showCommitBox setting', () => {
     const palette = read('apps/desktop/src/components/CommandPalette.tsx');
     expect(palette).toContain('label="Commit box…"');
     expect(palette).toContain('focusOrOpenCommitBox');
+  });
+
+  it('explains missing choices before changing a draft or submitting from either commit box', () => {
+    for (const name of ['WorkingCopyPanel', 'CommitBoxDialog']) {
+      const source = read(`apps/desktop/src/features/commit/${name}.tsx`);
+      const submit = source.slice(source.indexOf('const commit = async () =>'));
+      expectOrder(
+        submit,
+        'if (conflicts.length > 0) return;',
+        'if (commitNeedsSelection(',
+        "toast.info('Select some changes first');",
+        'if (!summary.trim() && !amend) return;',
+      );
+      expect(submit).toMatch(/toast\.info\('Select some changes first'\);\s+return;/);
+    }
+    const working = read('apps/desktop/src/features/commit/WorkingCopyPanel.tsx');
+    expect(working).toContain('commitShortcut.current = () => void commit();');
+    expectOrder(
+      working,
+      'const selectionFiles = commitSelectionFiles(choices, files);',
+      'const allStaged = files.filter(',
+      'const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);',
+      'stagedCount: stagedFiles.length',
+      'filterFiles(files, fileStatusPath, fileQuery)',
+    );
   });
 
   it('opens the dialog from WIP / ⌘G when the inline box is hidden', () => {

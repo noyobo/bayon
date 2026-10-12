@@ -53,6 +53,12 @@ export interface CommitButtonOptions {
   hasConflicts?: boolean;
 }
 
+export function commitNeedsSelection(
+  opts: Pick<CommitButtonOptions, 'stagedCount' | 'amend' | 'isMerge' | 'allowEmpty'>,
+): boolean {
+  return opts.stagedCount === 0 && !opts.amend && !opts.isMerge && !opts.allowEmpty;
+}
+
 /** One source for disabled state and the action that unlocks committing. */
 export function commitBlockReason(opts: CommitButtonOptions): string | null {
   if (opts.committing) return 'Committing…';
@@ -60,8 +66,7 @@ export function commitBlockReason(opts: CommitButtonOptions): string | null {
   // tell the user the action that unlocks the button.
   if (opts.hasConflicts) return 'Resolve conflicts before committing';
   if (opts.amend && !opts.amendReady) return 'Select files or edit the message to amend';
-  if (opts.stagedCount === 0 && !opts.amend && !opts.isMerge && !opts.allowEmpty)
-    return 'Select files to commit';
+  if (commitNeedsSelection(opts)) return 'Select files to commit';
   if (!opts.summary.trim() && !opts.amend) return 'Enter a commit message';
   return null;
 }

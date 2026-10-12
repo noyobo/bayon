@@ -6,6 +6,7 @@ import {
   canBlameWorkingCopy,
   commitBlockReason,
   commitButtonHint,
+  commitNeedsSelection,
   commitSelectionFiles,
   commitSelectionState,
   fileCommitSelection,
@@ -869,9 +870,12 @@ export function WorkingCopyPanel() {
   const commit = async () => {
     if (sequencerInProgress) return;
     if (conflicts.length > 0) return;
+    if (commitNeedsSelection(commitOptions)) {
+      toast.info('Select some changes first');
+      return;
+    }
     if (!summary.trim() && !amend) return;
     if (amend && !amendReady) return;
-    if (!amend && !allowEmpty && stagedFiles.length === 0 && repo?.state !== 'merge') return;
     if (committingRef.current) return;
     if (!useCommitSelection.getState().begin(path)) return;
     committingRef.current = true;
