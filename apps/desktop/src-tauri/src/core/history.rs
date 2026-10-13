@@ -126,7 +126,7 @@ pub fn commit_info(
 ///
 /// Unresolvable refs are skipped — a stale upstream should not blank the graph —
 /// but a list where nothing resolves propagates the error instead of silently
-/// falling back to every ref.
+/// falling back to every ref. The unborn HEAD tip is an empty walk, not an error.
 fn open_walk<'r>(
     repo: &'r Repository,
     refs: &[String],
@@ -160,6 +160,7 @@ fn open_walk_sorted<'r>(
                 walk.push(oid)?;
                 pushed = true;
             }
+            Err(_) if is_unborn_tip(repo, name) => {}
             Err(error) => last_error = Some(error),
         }
     }
@@ -173,6 +174,21 @@ fn open_walk_sorted<'r>(
             skipped: HashSet::new(),
         },
     ))
+}
+
+fn is_unborn_tip(repo: &Repository, name: &str) -> bool {
+    if !matches!(repo.head(), Err(error) if error.code() == git2::ErrorCode::UnbornBranch) {
+        return false;
+    }
+    if name == "HEAD" {
+        return true;
+    }
+    let Ok(head) = repo.find_reference("HEAD") else {
+        return false;
+    };
+    head.symbolic_target().is_some_and(|target| {
+        name == target || target.strip_prefix("refs/heads/") == Some(name)
+    })
 }
 
 fn resolve_tip(repo: &Repository, name: &str) -> AppResult<Oid> {

@@ -66,6 +66,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  Fragment,
   lazy,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -253,6 +254,7 @@ export function CommitGraph() {
     if (path) incomingFor(path);
   }, [path]);
   const headOid = repo?.headOid ?? commits.find((c) => c.isHead)?.oid ?? '';
+  const initialHistory = scope.kind === 'all' || (scope.kind === 'auto' && repo?.headOid === null);
 
   // Tip Frame paints the list first. Find and Hover warm after that frame.
   useEffect(
@@ -1066,15 +1068,45 @@ export function CommitGraph() {
             ) : (
               <PaneEmpty
                 column
-                icon={scope.kind === 'all' ? <GitCommitHorizontal /> : <Filter />}
-                title={scope.kind === 'all' ? 'No commits yet' : 'No matching commits'}
+                icon={initialHistory ? <GitCommitHorizontal /> : <Filter />}
+                title={initialHistory ? 'No commits yet' : 'No matching commits'}
                 description={
-                  scope.kind === 'all'
-                    ? 'The first commit will appear here.'
+                  initialHistory
+                    ? repo?.headOid === null
+                      ? 'Add files in your repository, then review them in Changes to create your first commit.'
+                      : 'The first commit will appear here.'
                     : `Nothing on ${scopeLabel} to show.`
                 }
               >
-                {scope.kind === 'all' ? null : (
+                {initialHistory && repo?.headOid === null ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        void import('@/features/ui/workspaceNavigation').then(({ showChanges }) =>
+                          showChanges(),
+                        )
+                      }
+                    >
+                      Go to Changes
+                    </Button>
+                    {remotes.length === 0 && (
+                      <Fragment>
+                        <p className="text-xs leading-relaxed text-muted">
+                          To publish your work, add a remote such as origin with your repository
+                          URL.
+                        </p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => useUi.getState().openDialog('editRemotes')}
+                        >
+                          Add remote
+                        </Button>
+                      </Fragment>
+                    )}
+                  </div>
+                ) : initialHistory ? null : (
                   <Button variant="ghost" size="sm" onClick={() => selectAllScope(path)}>
                     Show all branches
                   </Button>

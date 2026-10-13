@@ -78,7 +78,15 @@ pub fn info(path: &str) -> AppResult<RepositoryInfo> {
             };
             (branch, oid, detached)
         }
-        Err(_) => (None, None, false), // unborn HEAD (fresh repo)
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => {
+            let branch = repo.find_reference("HEAD").ok().and_then(|head| {
+                head.symbolic_target()
+                    .and_then(|target| target.strip_prefix("refs/heads/"))
+                    .map(String::from)
+            });
+            (branch, None, false)
+        }
+        Err(_) => (None, None, false),
     };
     let is_worktree = repo.is_worktree();
     Ok(RepositoryInfo {

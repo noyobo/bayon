@@ -35,6 +35,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Fresh repositories show empty history.** A repository with only `git init` displays No commits yet in the current-branch view instead of a missing HEAD reference error. The empty state guides users to Changes for their first commit and offers Add remote when none is configured, using the remote editor's default `origin` name. No remote is required to browse local history; invalid selected references still report errors.
+
 - **Commit review prepares resources alongside selection.** Clicking a commit begins reading its file manifest and preferred file resources before the Inspector follows. Cached manifests paint immediately, and a commit Diff publishes its text and ready state in the same update. Retained Diff bodies and minimaps keep their actual revision context and avoid parent-only rerenders. The commit-lab large/small lockfile pair exercises repeated warm switching; keyboard repeat still defers following and superseded manifests do not start body reads.
 
 - **Warm commit reviews reuse prepared rows.** Switching revisions retains the matching text for the painted Diff and reuses split text, whole-file expansion, gap geometry and row preparation while that snapshot stays visible. All-files review publishes cached documents across separate paint opportunities so neighboring files do not all mount in the same update. The commit-lab large/small lockfiles and many-files review exercise both paths.

@@ -5,6 +5,7 @@ import {
   demoCommitDiff,
   demoCommitFiles,
   demoHistory,
+  demoRemoteList,
   demoRepoAt,
   demoStatusAt,
 } from '../../apps/desktop/src/core/demo';
@@ -26,9 +27,14 @@ describe('demo empty commit', () => {
 
 describe('demo empty repo', () => {
   it('has no commits, files, or branches', () => {
+    expect(demoRepoAt(DEMO_EMPTY_REPO_PATH).headBranch).toBe('master');
     expect(demoRepoAt(DEMO_EMPTY_REPO_PATH).headOid).toBeNull();
     expect(demoStatusAt(DEMO_EMPTY_REPO_PATH).files).toEqual([]);
     expect(demoBranchesAt(DEMO_EMPTY_REPO_PATH)).toEqual([]);
     expect(demoHistory({ skip: 0, limit: 10, refs: [] }, DEMO_EMPTY_REPO_PATH).commits).toEqual([]);
+    expect(demoRemoteList(DEMO_EMPTY_REPO_PATH)).toEqual([]);
+    expect(
+      demoHistory({ skip: 0, limit: 10, refs: ['refs/heads/master'] }, DEMO_EMPTY_REPO_PATH),
+    ).toEqual({ commits: [], hasMore: false, total: 0 });
   });
 });

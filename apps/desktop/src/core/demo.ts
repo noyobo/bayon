@@ -562,7 +562,7 @@ export function demoRepoAt(path: string): RepositoryInfo {
     return {
       path,
       name: demoName(path),
-      headBranch: null,
+      headBranch: isDemoBlank(path) ? 'master' : null,
       headOid: null,
       isDetached: false,
       isBare: false,

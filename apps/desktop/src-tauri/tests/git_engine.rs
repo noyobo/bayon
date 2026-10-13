@@ -394,6 +394,69 @@ fn discover_does_not_walk_up_from_a_missing_path() {
 }
 
 #[test]
+fn unborn_branch_history_is_empty_and_local_history_needs_no_remote() {
+    let repo = TempRepo::new();
+    let info = core::repo_info(repo.path()).unwrap();
+    assert_eq!(info.head_branch.as_deref(), Some("master"));
+    assert!(info.head_oid.is_none());
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    assert!(git_repo.remotes().unwrap().is_empty());
+    assert_eq!(core::history_count(repo.path(), &[]).unwrap(), 0);
+
+    for name in ["HEAD", "refs/heads/master", "master"] {
+        let refs = vec![name.to_string()];
+        let page = core::history(
+            repo.path(),
+            core::HistoryQuery {
+                skip: 0,
+                limit: 10,
+                search: None,
+                author: None,
+                refs: refs.clone(),
+            },
+        )
+        .unwrap();
+        assert!(page.commits.is_empty());
+        assert!(!page.has_more);
+        assert_eq!(core::history_count(repo.path(), &refs).unwrap(), 0);
+        let search = core::history_search(
+            repo.path(),
+            core::HistorySearchQuery {
+                search: "initial".into(),
+                author: None,
+                refs,
+            },
+        )
+        .unwrap();
+        assert!(search.matches.is_empty());
+        assert!(!search.truncated);
+    }
+    assert!(core::history_count(repo.path(), &["refs/heads/missing".into()]).is_err());
+    assert!(core::history_count(
+        repo.path(),
+        &["HEAD".into(), "refs/heads/missing".into()],
+    )
+    .is_err());
+
+    git_repo.set_head("refs/heads/main").unwrap();
+    assert_eq!(
+        core::history_count(repo.path(), &["refs/heads/main".into()]).unwrap(),
+        0
+    );
+    assert!(core::history_count(repo.path(), &["refs/heads/master".into()]).is_err());
+    git_repo.set_head("refs/heads/master").unwrap();
+
+    repo.write("a.txt", "initial\n");
+    commit_all(&repo, "initial");
+    assert_eq!(core::history_count(repo.path(), &["HEAD".into()]).unwrap(), 1);
+    assert_eq!(
+        core::history_count(repo.path(), &["refs/heads/master".into()]).unwrap(),
+        1
+    );
+    assert!(core::history_count(repo.path(), &["refs/heads/missing".into()]).is_err());
+}
+
+#[test]
 fn stage_commit_and_history() {
     let repo = TempRepo::new();
     repo.write("a.txt", "hello\n");
