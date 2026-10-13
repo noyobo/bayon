@@ -25,7 +25,6 @@ import {
   flattenInlineDiff,
   flattenSplitDiff,
   VirtualSplitDiff,
-  virtualDiffKey,
 } from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 import { useUi } from '../../apps/desktop/src/features/ui/store';
 
@@ -116,13 +115,6 @@ describe('split diff rows', () => {
     expect(splitKeys.filter((key) => key.startsWith('p:'))).toHaveLength(3);
     expect(splitKeys.some((key) => inlineKeys.includes(key) && key.startsWith('l:'))).toBe(false);
     expect(new Set(splitKeys).size).toBe(splitKeys.length);
-  });
-
-  it('keeps the same virtual key when Expand text arrives late', () => {
-    const diff = file([context(1, 'before'), context(2, 'change'), context(3, 'after')]);
-
-    expect(virtualDiffKey('split', diff)).toBe(virtualDiffKey('split', diff));
-    expect(virtualDiffKey('inline', diff)).not.toBe(virtualDiffKey('split', diff));
   });
 
   it('renders the late Expand Down row for the complete unstaged fixture', async () => {

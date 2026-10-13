@@ -25,3 +25,5 @@
 调用方和测试直接导入负责该行为的模块，没有根目录兼容转发文件，也没有新增启动绘制依赖。旧连接带模块不参与当前代码行或 change bar 布局。
 
 手工回归：运行 `bun run dev`，在 Changes 打开 `CommitGraph.tsx`，交叉检查 inline／左右对比、换行、上下文展开和 hunk 勾选。在 `whitespace-fixture.ts` 开启 Ignore whitespace，应隐藏 bar 和勾选；关闭过滤后恢复。在 History → `feature/lanes` 检查 `reviewRows.ts` 的折叠及滚动到下一个文件。位置和选择应保持稳定。
+
+虚拟 Diff 渲染器在文件数据或 hunk 形状变化时保留挂载实例，由行 key 负责节点复用，行布局与虚拟列表测量原地更新。阅读位置、水平平移和文本选区继续使用已有的数据更新钩子。手动回归：在 Changes 中反复切换 `src/demo/switch-long.ts` / `src/demo/switch-short.ts`，分别使用 inline/split、换行及 Whole file；代码区域应保留挂载节点，显示当前文件并恢复对应阅读位置。

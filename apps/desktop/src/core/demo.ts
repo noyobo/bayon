@@ -1278,6 +1278,11 @@ export const DEMO_EDITORCONFIG_PATH = '.editorconfig';
 export const DEMO_INI_PATH = 'config/app.ini';
 export const DEMO_PROPERTIES_PATH = 'config/messages.properties';
 
+export const DEMO_DIFF_SWITCH_PATHS = [
+  'src/demo/switch-long.ts',
+  'src/demo/switch-short.ts',
+] as const;
+
 const DEMO_GRAPH_PATH = 'src/features/graph/CommitGraph.tsx';
 /** Working-copy copy of the word-pairing edit, comments included. */
 export const DEMO_PAIR_SIDES_PATH = 'packages/core/src/diff/pairSides.ts';
@@ -1427,6 +1432,14 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     staged: null,
     unstaged: 'modified',
   },
+  ...DEMO_DIFF_SWITCH_PATHS.map(
+    (path): FileStatus => ({
+      path,
+      origPath: null,
+      staged: null,
+      unstaged: 'modified',
+    }),
+  ),
 ];
 
 /**
@@ -3533,6 +3546,16 @@ function demoPairSidesDiff(): FileDiff {
 
 /** The whole working-copy change for `path`, ignoring which side is staged. */
 function canonicalWorkingCopyDiff(path: string): FileDiff {
+  if (DEMO_DIFF_SWITCH_PATHS.some((file) => file === path)) {
+    const count = path === DEMO_DIFF_SWITCH_PATHS[0] ? 360 : 6;
+    return demoStatusDiff(path, 'modified', [
+      [' ', "export const switchLabel = 'shared row';"],
+      ...Array.from({ length: count }, (_, index): ['+', string] => [
+        '+',
+        `export const switchRow${index} = '${path}: ${'switching keeps the painter mounted '.repeat(6)}';`,
+      ]),
+    ]);
+  }
   if (path === DEMO_PAIR_SIDES_PATH) return demoPairSidesDiff();
   if (path === demoLargeFileDiff.path) return demoLargeFileDiff;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_DIFF;

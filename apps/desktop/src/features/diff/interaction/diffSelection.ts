@@ -408,8 +408,14 @@ export function useStableSelection(
   useLayoutEffect(() => {
     if (rowsRef.current !== rows) {
       rowsRef.current = rows;
+      const root = scrollRef.current;
+      const dom = window.getSelection();
+      if (root && dom?.anchorNode && root.contains(dom.anchorNode)) dom.removeAllRanges();
       logical.current = null;
       applied.current = null;
+      dragging.current = false;
+      pointer.current = null;
+      followEdge.current = false;
       hidden.current = false;
       repainting.current = false;
       return;

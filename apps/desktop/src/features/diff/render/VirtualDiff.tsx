@@ -137,12 +137,6 @@ export function SplitGapFill({
   return <div className="h-full w-full" />;
 }
 
-/** Remount when mode or Hunk contents change — not when Expand text arrives late. */
-export function virtualDiffKey(mode: 'inline' | 'split', diff: FileDiff): string {
-  const hunks = diff.hunks.map((hunk) => `${hunk.header}:${hunk.lines.length}`).join('|');
-  return `${mode}:${hunks}`;
-}
-
 function* rowContents(rows: readonly FlatRow[]): Iterable<string> {
   for (const row of rows) {
     if (row.kind === 'line') {
@@ -902,12 +896,11 @@ type VirtualDiffProps = Omit<CommonProps, 'rows'> & {
   chrome?: ExpandChrome;
 };
 
-/** Owns remount key. Prefer a FlatDiff from the paint seam; else flatten here. */
+/** Keep the painter mounted as file data changes; prefer rows from the paint seam. */
 export function VirtualInlineDiff({ diff, rows, chrome = null, ...props }: VirtualDiffProps) {
   const resolved = (rows as InlineFlatRow[] | undefined) ?? flattenInlineDiff(diff, chrome);
   return (
     <VirtualInlineDiffView
-      key={virtualDiffKey('inline', diff)}
       rows={resolved}
       {...props}
       gutterDigits={Math.max(props.gutterDigits ?? 2, diffGutterDigits(diff))}
@@ -919,7 +912,6 @@ export function VirtualSplitDiff({ diff, rows, chrome = null, ...props }: Virtua
   const resolved = (rows as SplitFlatRow[] | undefined) ?? flattenSplitDiff(diff, chrome);
   return (
     <VirtualSplitDiffView
-      key={virtualDiffKey('split', diff)}
       rows={resolved}
       {...props}
       gutterDigits={Math.max(props.gutterDigits ?? 2, diffGutterDigits(diff))}

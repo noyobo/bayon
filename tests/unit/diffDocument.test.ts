@@ -3,7 +3,6 @@ import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { combineWorkingCopyDiffs } from '../../apps/desktop/src/features/diff/document/diffDocument';
-import { virtualDiffKey } from '../../apps/desktop/src/features/diff/render/VirtualDiff';
 
 function context(n: number, content: string): DiffLine {
   return { kind: 'context', oldLineNo: n, newLineNo: n, content };
@@ -70,16 +69,7 @@ describe('Diff document (#122)', () => {
     expect(combined?.diff.additions).toBe(5);
   });
 
-  it('virtualDiffKey ignores late Expand text', () => {
-    const diff = file([context(1, 'a'), context(2, 'b')]);
-    const key = virtualDiffKey('inline', diff);
-    expect(key).toBe(virtualDiffKey('inline', diff));
-    expect(key.includes('collapsed')).toBe(false);
-    expect(key.startsWith('inline:')).toBe(true);
-    expect(virtualDiffKey('split', diff)).not.toBe(key);
-  });
-
-  it('Virtual paint owns remount key; DiffViewer only passes diff', () => {
+  it('Virtual paint updates data without content-based remounts', () => {
     const root = join(__dirname, '../..');
     const viewer = readFileSync(
       join(root, 'apps/desktop/src/features/diff/DiffViewer.tsx'),
@@ -93,8 +83,9 @@ describe('Diff document (#122)', () => {
     expect(viewer).not.toContain('flattenInlineDiff');
     expect(viewer).toContain('<VirtualInlineDiff {...props} />');
     expect(viewer).not.toContain('isChromeFlushTop');
-    expect(virtual).toContain("key={virtualDiffKey('inline', diff)}");
-    expect(virtual).toContain("key={virtualDiffKey('split', diff)}");
+    expect(virtual.slice(virtual.indexOf('export function VirtualInlineDiff('))).not.toContain(
+      'key={',
+    );
     expect(virtual).toContain('isChromeFlushTop');
   });
 });

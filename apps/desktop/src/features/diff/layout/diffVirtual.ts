@@ -1,5 +1,5 @@
 import { elementScroll, observeElementOffset, useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createViewSession } from '@/features/file-view/viewSession';
 import { diffRowKey, type FlatRow, flatRowHeight, type SplitFlatRow } from '../model/flatDiff';
 import { DIFF_STACK_LAYOUT_EVENT, stackedViewport } from '../multiDiffScroll';
@@ -110,8 +110,8 @@ export function useDiffVirtualizer(
     getItemKey: (index) => diffRowKey(rows[index], index),
     rangeExtractor: (range) => diffRangeExtractor(rows, range),
     overscan: 8,
-    // Expansion remounts the painter while retaining its scrollport. Begin at
-    // the live offset instead of writing the virtualizer's default zero to it.
+    // A newly mounted painter starts at the live scrollport offset. Data updates
+    // keep the existing virtualizer and remeasure rows in place.
     initialOffset: () => (viewportRef ? 0 : (scrollRef.current?.scrollTop ?? 0)),
     initialRect:
       el && el.clientWidth > 0 && el.clientHeight > 0
@@ -153,7 +153,7 @@ export function useHorizontalPan(
   onXRef.current = onX;
   const panesRef = useRef(panes);
   panesRef.current = panes;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (readingKey && width > 0) x.current = horizontalPositions.get(readingKey) ?? 0;
     let raf = 0;
     const maxX = () => {

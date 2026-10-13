@@ -75,8 +75,8 @@ The ordered row list for one Diff paint — Hunk headers, Expand gaps, lines / p
 _Avoid_: logicalRows, separate minimap walk, re-flattening per consumer
 
 **Virtual paint**:
-The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Owns the remount key and first-row hairline flush; takes FlatDiff rows from the paint seam and falls back to flattening only when none arrive. Virtualizer / pan plumbing sits in `diffVirtual.ts`, text measuring in `diffMeasure.ts`, find highlight boxes in `diffMarks.tsx`.
-_Avoid_: DiffViewer remount key, item.index === 0 at call sites
+The windowed Diff painter (`VirtualInlineDiff` / `VirtualSplitDiff`). Keeps its instance across file and Hunk updates and owns first-row hairline flush; takes FlatDiff rows from the paint seam and falls back to flattening only when none arrive. Virtualizer / pan plumbing sits in `diffVirtual.ts`, text measuring in `diffMeasure.ts`, find highlight boxes in `diffMarks.tsx`.
+_Avoid_: content-based painter remount keys, item.index === 0 at call sites
 
 **Diff chrome**:
 The painted bars on a Diff that are not code: Expand controls, Hunk header / unmodified / EOF spans, and the change-bar column. Virtual paint and wrap both use it. Wrap does not use FlatDiff.
