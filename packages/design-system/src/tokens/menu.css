@@ -8,16 +8,20 @@
   --menu-item-pad-y: 0.375rem;
   --menu-item-gap: 0.5rem;
   --menu-font: 0.875rem;
+  --menu-selection-marker: hsl(var(--accent));
+  --menu-selection-marker-width: 0.1875rem;
+  --menu-selection-marker-inset: 0.375rem;
+  --menu-selection-marker-radius: var(--menu-item-radius);
 
   --menu-bg: 220 26% 16%;
   --menu-border: 218 20% 22%;
   --menu-item-bg: transparent;
-  --menu-item-bg-hover: var(--accent-50);
-  --menu-item-bg-active: var(--accent-50);
+  --menu-item-bg-hover: var(--list-bg-selected);
+  --menu-item-bg-active: var(--list-bg-selected);
   --menu-item-bg-checked: transparent;
   --menu-item-bg-disabled: transparent;
   --menu-item-fg: 216 20% 92%;
-  /* Wash is accent-50, not a solid accent plate, so ink stays the resting color. */
+  /* Popup cursors share the palette selection wash; ink stays the resting color. */
   --menu-item-fg-hover: 216 20% 92%;
   --menu-item-fg-active: 216 20% 92%;
   --menu-item-fg-checked: 216 20% 92%;

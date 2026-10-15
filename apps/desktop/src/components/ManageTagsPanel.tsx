@@ -200,7 +200,7 @@ export function ManageTagsPanel() {
                 close();
                 openDialog('createTag');
               }}
-              className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid"
+              className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-selected"
             >
               <TagPlus className="size-3.5 shrink-0 text-muted" />
               <span className="min-w-0 flex-1 truncate">Create tag…</span>
@@ -210,7 +210,7 @@ export function ManageTagsPanel() {
                 value="push-all-unpushed-tags"
                 keywords={['push', 'unpushed', 'remote']}
                 onSelect={() => pushAllUnpushed()}
-                className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid"
+                className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-selected"
               >
                 <Cloud className="size-3.5 shrink-0 text-muted" />
                 <span className="min-w-0 flex-1 truncate">
@@ -243,7 +243,7 @@ export function ManageTagsPanel() {
                       setMode({ kind: 'tag', tag });
                       setQuery('');
                     }}
-                    className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid"
+                    className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-selected"
                   >
                     <TagIcon className="size-3.5 shrink-0 text-muted" />
                     <span className="min-w-0 flex-1 truncate font-mono">{tag.name}</span>
@@ -273,7 +273,7 @@ export function ManageTagsPanel() {
           <Command.Item
             value="go-to-commit"
             onSelect={() => goToCommit(mode.tag)}
-            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid"
+            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-selected"
           >
             <Check className="size-3.5 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 truncate">Go to commit</span>
@@ -284,7 +284,7 @@ export function ManageTagsPanel() {
           <Command.Item
             value="checkout-detached"
             onSelect={() => checkoutDetached(mode.tag)}
-            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid"
+            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-selected"
           >
             <Check className="size-3.5 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 truncate">Checkout (detached)</span>
@@ -293,7 +293,7 @@ export function ManageTagsPanel() {
             value="push-tag"
             keywords={['remote', 'unpushed']}
             onSelect={() => pushTag(mode.tag)}
-            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-solid"
+            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-foreground data-[selected=true]:bg-list-selected"
           >
             <Cloud className="size-3.5 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 truncate">Push to {remote}</span>
@@ -309,7 +309,7 @@ export function ManageTagsPanel() {
             value="delete-tag-local"
             keywords={['remove']}
             onSelect={() => void deleteLocal(mode.tag)}
-            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-danger data-[selected=true]:bg-list-solid"
+            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-danger data-[selected=true]:bg-list-selected"
           >
             <TagMinus className="size-3.5 shrink-0" />
             <span className="min-w-0 flex-1 truncate">Delete tag…</span>
@@ -319,7 +319,7 @@ export function ManageTagsPanel() {
               value="delete-tag-local-and-remote"
               keywords={['remove', 'remote']}
               onSelect={() => void deleteLocalAndRemote(mode.tag)}
-              className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-danger data-[selected=true]:bg-list-solid"
+              className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-danger data-[selected=true]:bg-list-selected"
             >
               <TagMinus className="size-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate">Delete tag locally and remotely…</span>
@@ -331,7 +331,7 @@ export function ManageTagsPanel() {
               setMode({ kind: 'list' });
               setQuery('');
             }}
-            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-muted data-[selected=true]:bg-list-solid"
+            className="flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm text-muted data-[selected=true]:bg-list-selected"
           >
             <span className="min-w-0 flex-1 truncate">← Back to tags</span>
           </Command.Item>

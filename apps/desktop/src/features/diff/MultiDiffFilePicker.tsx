@@ -75,8 +75,9 @@ export function MultiDiffFilePicker({
                 type="button"
                 key={item.file.path}
                 {...focus.getItemProps(i)}
+                data-selected={focus.activeIndex === i}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-shape px-2 py-1.5 text-left hover:bg-list-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-soft',
+                  'menu-selection flex w-full items-center gap-2 rounded-shape px-2 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-soft',
                   focus.activeIndex === i && 'bg-list-selected',
                 )}
                 onClick={() => choose(item)}

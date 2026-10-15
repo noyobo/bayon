@@ -4,6 +4,7 @@
  */
 /** Radix menus use data-highlighted. cmdk options use data-selected. Same wash. */
 export const menuItemHighlightClass = [
+  'menu-selection',
   'hover:bg-menu-item hover:text-menu-item-fg',
   'focus:bg-menu-item focus:text-menu-item-fg',
   'data-[highlighted]:bg-menu-item data-[highlighted]:text-menu-item-fg',

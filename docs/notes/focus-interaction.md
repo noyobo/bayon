@@ -35,6 +35,8 @@ Use it for a Radix menu, the welcome repository list, and the surface tabs. Do n
 
 ## Menus, dialogs, selects
 
+Search palettes (Cmd+K, Cmd+O, branch and management panels), toolbar repository/branch switchers, dropdown menus and selects add an accent-colored left bar to the current enabled row. The bar follows cmdk `data-selected` or Radix `data-highlighted`, alongside the shared `--list-bg-selected` row wash, for both keyboard and pointer navigation. It marks the list cursor rather than DOM focus, does not move row content, and remains visible in Line chrome. Tag, stash and worktree management palettes and the MultiDiff popup file picker share the same paint. The existing demo commands, recent repositories (including the missing-folder disabled row), tags, stashes, worktrees and side-lane multi-file review cover it. This treatment is limited to popup options; Graph, working-copy files and settings navigation keep their own selection paint.
+
 Radix menus keep their keyboard flag. Opening with a pointer does not move focus into the first item. Opening with the keyboard does. The current item is a wash for both pointer and keyboard. Do not add a second frame on the item.
 
 A dialog focuses its default control on open. A pointer-opened dialog draws no frame on that control. A keyboard-opened dialog does.

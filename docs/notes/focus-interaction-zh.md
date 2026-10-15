@@ -2,6 +2,8 @@
 
 [English](./focus-interaction.md)
 
+搜索面板（Cmd+K、Cmd+O、分支及管理面板）、工具栏仓库／分支切换、下拉菜单与选择列表的当前可用项，统一使用 `--list-bg-selected` 选中底色，并增加强调色左侧竖线。竖线跟随 cmdk 的 `data-selected` 或 Radix 的 `data-highlighted`，同时支持键盘与鼠标导航；它表示列表游标，保持原有 DOM 焦点逻辑，不挤动行内容，在 Line 外观下也可见。标签、Stash、Worktree 管理面板与 MultiDiff 弹出的文件选择器使用相同样式。已有 demo 命令、最近仓库（含目录丢失的禁用行）、标签、Stash、Worktree 和侧分支多文件预览覆盖该效果。仅弹出选项使用这一样式；Graph、Working copy 文件列表与设置导航保持原有选中样式。
+
 Cmd+W 根据 DOM 焦点关闭标签：焦点在终端面板（包括顶部按钮）时关闭当前终端标签；最后一个标签关闭后结束会话、收起终端并请求 Graph 焦点。其他位置关闭当前仓库标签，最后一个仓库关闭后回到欢迎页；欢迎页再次按 Cmd+W 隐藏桌面窗口。长按不会连续关闭标签。原生 Close Tab 菜单使用同一操作，窗口红色关闭按钮仍隐藏窗口。
 
 状态：交互定稿 2026-09-27。谁拥有方向键仍见 [ADR 0015](../adr/0015-semantic-workspace-focus.md)。这篇说明那个焦点怎么画，以及指针可以划选什么。

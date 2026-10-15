@@ -208,8 +208,8 @@ export function RecentReposDialog() {
                   className={cn(
                     'flex cursor-default select-none items-center gap-3 rounded-shape px-2.5 py-2.5 text-sm',
                     gone
-                      ? 'cursor-not-allowed text-muted data-[selected=true]:bg-list-solid'
-                      : 'text-foreground data-[selected=true]:bg-list-solid',
+                      ? 'cursor-not-allowed text-muted data-[selected=true]:bg-list-selected'
+                      : 'text-foreground data-[selected=true]:bg-list-selected',
                   )}
                 >
                   <RepoMark name={repo.name} size={32} faded={gone} />
@@ -260,7 +260,7 @@ export function RecentReposDialog() {
           <Command.Group heading="Add repository">
             <Command.Item
               onSelect={browse}
-              className="flex cursor-default select-none items-center gap-2.5 rounded-shape px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-list-solid"
+              className="flex cursor-default select-none items-center gap-2.5 rounded-shape px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-list-selected"
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-shape bg-plate text-primary">
                 <FolderOpen className="size-4" />
@@ -272,7 +272,7 @@ export function RecentReposDialog() {
             </Command.Item>
             <Command.Item
               onSelect={openClone}
-              className="flex cursor-default select-none items-center gap-2.5 rounded-shape px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-list-solid"
+              className="flex cursor-default select-none items-center gap-2.5 rounded-shape px-2.5 py-2 text-sm text-foreground data-[selected=true]:bg-list-selected"
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-shape bg-info-wash text-info">
                 <FolderGit2 className="size-4" />

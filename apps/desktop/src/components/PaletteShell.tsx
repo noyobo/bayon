@@ -32,7 +32,7 @@ export const paletteDialogClass =
  * Group labels sit in the scroll, faint and not sticky — they must not paint over rows.
  */
 export const paletteListClass =
-  'max-h-[min(28rem,52vh)] overflow-y-auto px-1.5 pb-2 pt-1 ' +
+  'palette-selection max-h-[min(28rem,52vh)] overflow-y-auto px-1.5 pb-2 pt-1 ' +
   '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-0.5 [&_[cmdk-group-heading]]:pt-2 ' +
   '[&_[cmdk-group]:first-child>[cmdk-group-heading]]:pt-0.5 ' +
   '[&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-normal [&_[cmdk-group-heading]]:text-faint';

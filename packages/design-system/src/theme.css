@@ -58,6 +58,7 @@
   --color-menu-item-checked: var(--menu-item-bg-checked);
   --color-menu-separator: hsl(var(--menu-separator));
   --color-menu-label: hsl(var(--menu-label));
+  --color-menu-selection-marker: var(--menu-selection-marker);
   --color-menu-glass: var(--menu-glass);
 
   --color-field-bg: hsl(var(--field-bg));
@@ -434,4 +435,26 @@
 }
 @utility opacity-soft {
   opacity: var(--opacity-soft);
+}
+
+@utility palette-selection {
+  & [cmdk-item] {
+    @apply menu-selection;
+  }
+}
+
+@utility menu-selection {
+  position: relative;
+
+  &[data-highlighted]:not([data-disabled]):not([aria-disabled="true"])::before,
+  &[data-selected="true"]:not([data-disabled="true"]):not([aria-disabled="true"])::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block: var(--menu-selection-marker-inset);
+    width: var(--menu-selection-marker-width);
+    border-radius: var(--menu-selection-marker-radius);
+    background-color: var(--color-menu-selection-marker);
+    pointer-events: none;
+  }
 }
