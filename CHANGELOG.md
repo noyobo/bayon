@@ -35,6 +35,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Conflict views follow external edits.** File changes reload automatically while no draft is in progress. Existing picks and hand edits are preserved with a reload prompt; externally staged resolutions disable saving and offer the next conflict or close. Saving checks the disk content and Git conflict state again before writing. The demo includes external-edit, marker-removal, and resolve-and-stage simulations.
+
+- **Conflict window controls stay clear.** On macOS, the full-window conflict resolver reserves the same traffic-light gutter as the repository title bar, keeping its icon and file title clear of the native window buttons in both chrome styles.
+
 - **Consistent popup selection.** Command and tag/stash/worktree management palettes, repository and branch switchers, the MultiDiff file picker, menus and selects mark the current enabled row with an accent-colored left bar alongside one shared selection background. Keyboard and pointer selection share the marker without shifting row content.
 
 - **Working diff file switching keeps the painter mounted.** Inline and side-by-side diffs update their rows and measurements in place when file or hunk shapes change, avoiding wholesale code-pane replacement. The demo includes long/short files for repeated switching with wrapping and whole-file context.

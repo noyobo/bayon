@@ -30,7 +30,6 @@ function shortenHome(path: string): string {
 }
 
 const TAB_HINT_DELAY_MS = 200;
-const TRAFFIC_LIGHT_INSET = 78;
 
 function overlayBlocksTabs(): boolean {
   const ui = useUi.getState();
@@ -196,13 +195,7 @@ export function TitleBarOverlay() {
             aria-hidden
             className="pointer-events-none absolute inset-0 -z-10 rounded-t-island bg-tab-gutter"
           />
-          {isMac && (
-            <div
-              data-tauri-drag-region
-              className="h-full shrink-0"
-              style={{ width: TRAFFIC_LIGHT_INSET }}
-            />
-          )}
+          {isMac && <div data-tauri-drag-region className="h-full w-titlebar-controls shrink-0" />}
           <div
             ref={rowRef}
             data-tauri-drag-region

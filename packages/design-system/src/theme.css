@@ -216,6 +216,7 @@
   --spacing-header: var(--header-inset);
   --spacing-titlebar: var(--titlebar-height);
   --spacing-titlebar-top: var(--titlebar-inset-top);
+  --spacing-titlebar-controls: var(--titlebar-controls-inset);
   --spacing-titlebar-x: var(--titlebar-pad);
   --spacing-titlebar-gap: var(--titlebar-gap);
   --spacing-toolbar: var(--toolbar-pad);

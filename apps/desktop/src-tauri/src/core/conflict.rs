@@ -46,3 +46,22 @@ pub fn resolve(path: &str, file: &str, content: &str) -> AppResult<()> {
     index.write()?;
     Ok(())
 }
+
+pub fn resolve_checked(
+    path: &str,
+    file: &str,
+    content: &str,
+    expected_content: &str,
+) -> AppResult<()> {
+    if !list(path)?.iter().any(|candidate| candidate == file) {
+        return Err(AppError::Conflict(
+            "This file is no longer conflicted. Refresh before continuing.".to_string(),
+        ));
+    }
+    if read(path, file)?.content != expected_content {
+        return Err(AppError::Conflict(
+            "This file changed outside Bayon. Reload it before marking it resolved.".to_string(),
+        ));
+    }
+    resolve(path, file, content)
+}

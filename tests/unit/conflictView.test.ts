@@ -190,6 +190,24 @@ describe('demo conflict fixtures', () => {
 describe('conflict view wiring', () => {
   const src = read('apps/desktop/src/features/conflicts/ConflictResolver.tsx');
 
+  it('reserves the shared native traffic-light gutter on macOS', () => {
+    const header = src.slice(src.indexOf('<header'), src.indexOf('</header>'));
+    expect(header).toContain("isMac && 'pl-titlebar-controls'");
+    expect(header).toContain('px-4');
+    expect(read('apps/desktop/src/components/TitleBarOverlay.tsx')).toContain(
+      'w-titlebar-controls',
+    );
+    expect(read('packages/design-system/src/tokens/layout.css')).toContain(
+      '--titlebar-controls-inset: 78px',
+    );
+    expect(read('packages/design-system/src/theme.css')).toContain(
+      '--spacing-titlebar-controls: var(--titlebar-controls-inset)',
+    );
+    expect(read('packages/design-system/src/tokens/themes/line.css')).not.toContain(
+      '--titlebar-controls-inset',
+    );
+  });
+
   it('pairs the two sides instead of zipping by index', () => {
     expect(src).toContain('pairSides(blk.current, blk.incoming)');
     expect(src).not.toContain('Math.max(blk.current.length');
@@ -329,10 +347,18 @@ describe('resolved conflicts in Working Copy', () => {
 
     const resolver = read('apps/desktop/src/features/conflicts/ConflictResolver.tsx');
     const loadStart = resolver.indexOf('.conflictRead(path, file)');
-    const loadEnd = resolver.indexOf('}, [path, file, openConflict]);', loadStart);
+    const loadEnd = resolver.indexOf(
+      '}, [path, file, openConflict, conflicts, statusVersion, reloadVersion]);',
+      loadStart,
+    );
     const load = resolver.slice(loadStart, loadEnd);
-    expect(load).not.toContain('conflicts');
-    expect(load).not.toContain('refreshStatus');
+    expect(load).toContain('externalConflictState(');
+    expect(load).toContain('draftRef.current && !forceReload');
+    expect(load).toContain("update === 'resolved' || update === 'changed'");
+    expect(resolver).toContain('manualText ?? buildResult(), expectedContent');
+    expect(resolver).toContain("window.addEventListener('focus', refresh)");
+    expect(resolver).toContain('Reload file');
+    expect(resolver).toContain('Resolve and stage externally');
   });
 });
 

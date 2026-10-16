@@ -115,7 +115,7 @@ async function resolveAllToSide(
     for (const file of files) {
       const cf = await ipc.conflictRead(path, file);
       const content = serializeResolution(takeAllConflictSide(parseConflicts(cf.content), side));
-      await ipc.conflictResolve(path, file, content);
+      await ipc.conflictResolve(path, file, content, cf.content);
     }
     toast.success(`Took ${label} for ${files.length} file${files.length === 1 ? '' : 's'}`);
     await useRepo.getState().refreshStatus();

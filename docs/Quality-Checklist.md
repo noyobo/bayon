@@ -233,6 +233,7 @@ cargo test
 3. **Self-review**
    - [ ] No unintended file changes (check `git diff`)
    - [ ] No merge conflict markers left
+   - [ ] Conflict editors preserve drafts on external changes, distinguish marker removal from index resolution, and recheck disk content and conflict state before writing.
    - [ ] Imports are clean (no unused)
    - [ ] Types are proper (no `any` without justification)
 

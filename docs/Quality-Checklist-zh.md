@@ -118,6 +118,8 @@ cargo test
 
 先 grep 确认宣传的功能真的在代码里。文档勾：`CHANGELOG.md`、skill、README。自己看一眼 `git diff`：没有冲突标记、没有无用 import、没有无故 `any`。
 
+冲突编辑器遇到外部修改时保留草稿，区分“清除标记”和“索引已解决”，写入前再次核对磁盘内容与 Git 冲突状态。
+
 无障碍 / 测试 / 合并前清单见 `.github/PULL_REQUEST_TEMPLATE.md`。
 
 ---

@@ -617,7 +617,8 @@ fn merge_conflict_detect_and_resolve() {
     let file = core::conflict_read(repo.path(), "a.txt").unwrap();
     assert!(file.has_markers);
 
-    core::conflict_resolve(repo.path(), "a.txt", "resolved content\n").unwrap();
+    core::conflict_resolve_checked(repo.path(), "a.txt", "resolved content\n", &file.content)
+        .unwrap();
     assert_eq!(core::conflict_list(repo.path()).unwrap().len(), 0);
     core::commit(repo.path(), "merge other", false).unwrap();
     assert_eq!(repo.read("a.txt"), "resolved content\n");
@@ -642,7 +643,17 @@ fn external_resolution_follows_the_index_not_the_markers() {
     let outcome = core::merge(repo.path(), "other", false, false).unwrap();
     assert_eq!(outcome.status, "conflicts");
 
+    let original = core::conflict_read(repo.path(), "a.txt").unwrap().content;
+    std::fs::remove_file(std::path::Path::new(repo.path()).join("a.txt")).unwrap();
+    assert!(
+        core::conflict_resolve_checked(repo.path(), "a.txt", "stale draft\n", &original).is_err()
+    );
+    assert!(!std::path::Path::new(repo.path()).join("a.txt").exists());
     repo.write("a.txt", "resolved in an editor\n");
+    assert!(
+        core::conflict_resolve_checked(repo.path(), "a.txt", "stale draft\n", &original).is_err()
+    );
+    assert_eq!(repo.read("a.txt"), "resolved in an editor\n");
     let unread = core::conflict_read(repo.path(), "a.txt").unwrap();
     assert!(!unread.has_markers);
     assert_eq!(
@@ -661,6 +672,14 @@ fn external_resolution_follows_the_index_not_the_markers() {
     assert!(added.success(), "external git add failed");
 
     assert!(core::conflict_list(repo.path()).unwrap().is_empty());
+    assert!(core::conflict_resolve_checked(
+        repo.path(),
+        "a.txt",
+        "stale draft\n",
+        "resolved in an editor\n",
+    )
+    .is_err());
+    assert_eq!(repo.read("a.txt"), "resolved in an editor\n");
     let staged = core::status(repo.path()).unwrap();
     let staged_file = staged.files.iter().find(|f| f.path == "a.txt").unwrap();
     assert_ne!(staged_file.unstaged.as_deref(), Some("conflicted"));

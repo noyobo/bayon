@@ -29,6 +29,7 @@
    */
   --titlebar-height: 38px;
   --titlebar-inset-top: 3px;
+  --titlebar-controls-inset: 78px;
   --titlebar-pad: 0.5rem;
   --titlebar-gap: 0.5rem;
   --toolbar-pad: 0.5rem;

@@ -1063,8 +1063,13 @@ pub async fn conflict_read(path: String, file: String) -> AppResult<ConflictFile
 }
 
 #[tauri::command]
-pub async fn conflict_resolve(path: String, file: String, content: String) -> AppResult<()> {
-    blocking(move || conflict::resolve(&path, &file, &content)).await
+pub async fn conflict_resolve(
+    path: String,
+    file: String,
+    content: String,
+    expected_content: String,
+) -> AppResult<()> {
+    blocking(move || conflict::resolve_checked(&path, &file, &content, &expected_content)).await
 }
 
 #[tauri::command]

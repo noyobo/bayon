@@ -51,7 +51,8 @@ import {
   runsFor,
 } from '@/shared/highlight';
 import { useDesktopHighlight } from '@/shared/rustHighlight';
-import { basename, modKey } from '@/shared/utils';
+import { basename, isMac, modKey } from '@/shared/utils';
+import { externalConflictState } from './externalConflict';
 
 const EMPTY_SIDE = -1;
 const VIRTUAL_THRESHOLD = 1500;
@@ -253,6 +254,7 @@ export function ConflictResolver({
 }) {
   const repo = useRepo((s) => s.repo);
   const conflicts = useRepo((s) => s.conflicts);
+  const statusVersion = useRepo((s) => s.statusVersion);
   const openConflict = useUi((s) => s.openConflict);
   const useWord = useUi((s) => s.wordDiff);
   const overlayRef = useRef<HTMLDivElement>(null!);
@@ -261,6 +263,12 @@ export function ConflictResolver({
   const [manualText, setManualText] = useState<string | null>(null);
   const [activeConflict, setActiveConflict] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [externalState, setExternalState] = useState<'changed' | 'resolved' | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const sourceContent = useRef<string | null>(null);
+  const reloadRequested = useRef(false);
+  const draftRef = useRef(false);
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const aiReady = useAiReady();
@@ -268,6 +276,8 @@ export function ConflictResolver({
   const [blockEdits, setBlockEdits] = useState<Map<number, string>>(new Map());
   const [editingBlock, setEditingBlock] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
+  draftRef.current =
+    manualText !== null || picks.size > 0 || blockEdits.size > 0 || editingBlock !== null;
   const [lastTouched, setLastTouched] = useState<number | null>(null);
   const editSessionRef = useRef<{
     block: number;
@@ -292,25 +302,72 @@ export function ConflictResolver({
 
   useEffect(() => {
     let cancelled = false;
+    // Each status refresh can include a worktree write without an index change.
+    if (statusVersion !== useRepo.getState().statusVersion) return;
+    const forceReload = reloadVersion > 0 && reloadRequested.current;
+    if (!conflicts.includes(file)) {
+      setReadError(null);
+      setExternalState('resolved');
+      return;
+    }
     void ipc
       .conflictRead(path, file)
       .then((cf) => {
         if (cancelled) return;
+        const update = externalConflictState(
+          sourceContent.current,
+          cf.content,
+          useRepo.getState().conflicts.includes(file),
+          draftRef.current && !forceReload,
+        );
+        setReadError(null);
+        if (update === 'resolved' || update === 'changed') {
+          setExternalState(update);
+          return;
+        }
+        setExternalState(null);
+        if (update === 'unchanged' && !forceReload) return;
+        reloadRequested.current = false;
+        sourceContent.current = cf.content;
         setBlocks(parseConflicts(cf.content));
         setPicks(new Map());
         setManualText(null);
         setBlockEdits(new Map());
         editSessionRef.current = null;
         setEditingBlock(null);
+        setEditDraft('');
+        setActiveConflict(0);
+        aiRunRef.current += 1;
+        setAiBusy(false);
+        setAiText(null);
       })
       .catch((error) => {
+        if (cancelled) return;
+        if (sourceContent.current !== null) {
+          setExternalState('changed');
+          setReadError(
+            `Could not reload ${file}: ${(error as { message?: string }).message ?? error}`,
+          );
+          return;
+        }
         toast.error(`Could not read ${file}: ${(error as { message?: string }).message ?? error}`);
         openConflict(null);
       });
     return () => {
       cancelled = true;
     };
-  }, [path, file, openConflict]);
+  }, [path, file, openConflict, conflicts, statusVersion, reloadVersion]);
+
+  useEffect(() => {
+    const refresh = () => {
+      void useRepo
+        .getState()
+        .refreshStatus()
+        .catch(() => undefined);
+    };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
 
   const conflictIndices = useMemo(
     () => (blocks ? blocks.flatMap((b, i) => (b.kind === 'conflict' ? [i] : [])) : []),
@@ -516,7 +573,8 @@ export function ConflictResolver({
   const resolvedCount = conflictIndices.filter(
     (i) => (picks.get(i)?.length ?? 0) > 0 || blockEdits.has(i),
   ).length;
-  const hasProgress = manualText !== null || blockEdits.size > 0 || resolvedCount > 0;
+  const hasProgress =
+    manualText !== null || blockEdits.size > 0 || resolvedCount > 0 || editingBlock !== null;
 
   const firstConflict = blocks?.find((b): b is ConflictBlock => b.kind === 'conflict');
   const headBranch = repo?.headBranch ?? null;
@@ -551,9 +609,34 @@ export function ConflictResolver({
   const manualHasMarkers = manualText !== null && MARKER_LINE.test(manualText);
   const blockEditsHaveMarkers = [...blockEdits.values()].some((t) => MARKER_LINE.test(t));
   const canSave =
-    manualText !== null
+    externalState === null &&
+    sourceContent.current !== null &&
+    (manualText !== null
       ? !manualHasMarkers
-      : blocks !== null && resolvedCount === total && !blockEditsHaveMarkers;
+      : blocks !== null && resolvedCount === total && !blockEditsHaveMarkers);
+
+  const reloadExternal = async () => {
+    if (
+      draftRef.current &&
+      !(await confirmDialog({
+        title: 'Reload the external changes?',
+        description:
+          'Your picks and hand edits will be discarded. The file on disk will not be changed.',
+        path: file,
+        confirmLabel: 'Reload file',
+        destructive: true,
+      }))
+    )
+      return;
+    reloadRequested.current = true;
+    setReloadVersion((version) => version + 1);
+  };
+
+  const simulateExternal = async (action: 'edit' | 'clear' | 'resolve') => {
+    const demo = await import('@/core/demo');
+    demo.demoExternalConflictChange(file, action);
+    await useRepo.getState().refreshStatus();
+  };
 
   const guardEdits = async (blockIndex?: number): Promise<boolean> => {
     const replaceManual = manualText !== null;
@@ -587,7 +670,10 @@ export function ConflictResolver({
   const confirmLeave = async (): Promise<boolean> => {
     if (!hasProgress) return true;
     return confirmDialog({
-      title: 'Leave this file unresolved?',
+      title:
+        externalState === 'resolved'
+          ? 'Close this externally resolved file?'
+          : 'Leave this file unresolved?',
       description:
         'Nothing is written until you mark the file resolved. The lines you picked and edited here will be lost.',
       path: file,
@@ -848,7 +934,8 @@ export function ConflictResolver({
   };
 
   const save = async () => {
-    if (!canSave || saving) return;
+    const expectedContent = sourceContent.current;
+    if (!canSave || saving || expectedContent === null) return;
     setSaving(true);
     try {
       const list = useRepo.getState().conflicts;
@@ -856,21 +943,32 @@ export function ConflictResolver({
       const remaining = [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].filter(
         (f) => f !== file,
       );
-      await ipc.conflictResolve(path, file, manualText ?? buildResult());
-      if (remaining.length > 0) {
+      await ipc.conflictResolve(path, file, manualText ?? buildResult(), expectedContent);
+      await onResolved();
+      const stillConflicted = useRepo.getState().conflicts;
+      const nextFiles = remaining.filter((candidate) => stillConflicted.includes(candidate));
+      nextFiles.push(
+        ...stillConflicted.filter(
+          (candidate) => candidate !== file && !nextFiles.includes(candidate),
+        ),
+      );
+      if (nextFiles.length > 0) {
         toast.success(`${basename(file)} resolved`, {
-          description: `${remaining.length} more ${remaining.length === 1 ? 'file' : 'files'} to resolve`,
+          description: `${nextFiles.length} more ${nextFiles.length === 1 ? 'file' : 'files'} to resolve`,
         });
-        openConflict(remaining[0]);
+        openConflict(nextFiles[0]);
       } else {
         toast.success(`${basename(file)} resolved`, {
           description: `All conflicts resolved. ${finishHint(repoState)}`,
         });
         openConflict(null);
       }
-      await onResolved();
     } catch (error) {
       toast.error(`Save failed: ${(error as { message?: string }).message ?? error}`);
+      await useRepo
+        .getState()
+        .refreshStatus()
+        .catch(() => undefined);
     } finally {
       setSaving(false);
     }
@@ -1515,7 +1613,12 @@ export function ConflictResolver({
         onInteractOutside={(event) => event.preventDefault()}
         onKeyDown={onKeyDown}
       >
-        <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface px-4">
+        <header
+          className={cn(
+            'flex h-14 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface px-4',
+            isMac && 'pl-titlebar-controls',
+          )}
+        >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-shape bg-danger-wash text-danger">
             <GitMerge className="size-4" />
           </span>
@@ -1572,7 +1675,9 @@ export function ConflictResolver({
             )}
             <Hint
               label={
-                manualHasMarkers || (manualText === null && blockEditsHaveMarkers) ? (
+                externalState !== null ? (
+                  'The file changed outside Bayon. Review the external update before saving.'
+                ) : manualHasMarkers || (manualText === null && blockEditsHaveMarkers) ? (
                   'Remove the remaining <<<<<<< markers from the result first'
                 ) : !canSave ? (
                   'Pick lines for every conflict (or edit the result by hand) first'
@@ -1594,9 +1699,54 @@ export function ConflictResolver({
           </div>
         </header>
 
+        {externalState !== null && (
+          <div className="flex shrink-0 items-center gap-3 border-b border-border-subtle bg-surface-raised px-4 py-2">
+            <p role="status" className="min-w-0 flex-1 text-sm text-muted">
+              {readError ??
+                (externalState === 'resolved'
+                  ? 'This file was resolved outside Bayon. Your draft has been kept; saving is disabled.'
+                  : 'This file changed outside Bayon. Your draft has been kept. Reload to use the external changes.')}
+            </p>
+            {externalState === 'changed' ? (
+              <Button size="sm" variant="secondary" onClick={() => void reloadExternal()}>
+                Reload file
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={async () => {
+                  if (await confirmLeave()) openConflict(conflicts[0] ?? null);
+                }}
+              >
+                {conflicts.length > 0 ? 'Next conflicted file' : 'Close conflict view'}
+              </Button>
+            )}
+          </div>
+        )}
+        {!isDesktop() && (
+          <details className="shrink-0 border-b border-border-subtle bg-surface px-4 py-1.5 text-xs text-muted">
+            <summary className="cursor-pointer">Demo: external conflict changes</summary>
+            <div className="flex gap-2 py-2">
+              <Button size="sm" variant="ghost" onClick={() => void simulateExternal('edit')}>
+                Edit externally
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void simulateExternal('clear')}>
+                Clear markers externally
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void simulateExternal('resolve')}>
+                Resolve and stage externally
+              </Button>
+            </div>
+          </details>
+        )}
         {!blocks ? (
           <div className="flex flex-1 items-center justify-center">
-            <Spinner className="size-5" />
+            {externalState === 'resolved' ? (
+              <p className="text-sm text-muted">This file is no longer conflicted.</p>
+            ) : (
+              <Spinner className="size-5" />
+            )}
           </div>
         ) : (
           <Group

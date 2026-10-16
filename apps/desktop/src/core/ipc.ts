@@ -1190,15 +1190,23 @@ export const ipc = {
     return invoke('conflict_list', { path });
   },
   async conflictRead(path: string, file: string): Promise<ConflictFile> {
-    if (!isTauri()) return { path: file, content: demo.demoConflictFile(file), hasMarkers: true };
+    if (!isTauri()) {
+      const content = demo.demoConflictFile(file);
+      return { path: file, content, hasMarkers: /^<{7}(?: |\r?$)/m.test(content) };
+    }
     return invoke('conflict_read', { path, file });
   },
-  async conflictResolve(path: string, file: string, content: string): Promise<void> {
+  async conflictResolve(
+    path: string,
+    file: string,
+    content: string,
+    expectedContent: string,
+  ): Promise<void> {
     if (!isTauri()) {
-      demo.resolveDemoConflict(file, content);
+      demo.demoResolveConflictChecked(file, content, expectedContent);
       return;
     }
-    return invoke('conflict_resolve', { path, file, content });
+    return invoke('conflict_resolve', { path, file, content, expectedContent });
   },
 
   async termCreate(cwd: string, cols: number, rows: number, dark: boolean): Promise<number> {

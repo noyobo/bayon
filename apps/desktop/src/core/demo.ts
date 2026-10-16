@@ -30,6 +30,7 @@ import {
   commitDiffLines,
   commitDiscardKeys,
   commitLineKey,
+  parseConflicts,
   partitionCommitDiff,
   pathMatchesGitignorePattern,
 } from '@bayon/core';
@@ -4276,6 +4277,7 @@ export const defaultPalette = paletteFor('angkor-dusk');
 `;
 
 const DEMO_CONFLICT_FILES = new Map<string, string>();
+const DEMO_CONFLICT_DISK = new Map<string, string>();
 
 /**
  * Conflicted earlier in this merge and already resolved. Git stages the resolution and drops
@@ -4325,6 +4327,7 @@ function syncConflictStatusRows(): void {
 
 export function seedDemoConflicts(): void {
   DEMO_CONFLICT_FILES.clear();
+  DEMO_CONFLICT_DISK.clear();
   DEMO_CONFLICT_FILES.set('src/features/graph/drawGraph.ts', demoConflictContent);
   DEMO_CONFLICT_FILES.set('src/features/graph/laneColors.ts', demoLaneColorsConflict);
   demoInProgress = 'merge';
@@ -4338,13 +4341,53 @@ export function demoConflicts(path?: string): string[] {
 }
 
 export function demoConflictFile(file: string): string {
-  return DEMO_CONFLICT_FILES.get(file) ?? '';
+  return DEMO_CONFLICT_DISK.get(file) ?? DEMO_CONFLICT_FILES.get(file) ?? '';
+}
+
+export function demoExternalConflictChange(
+  file: string,
+  action: 'edit' | 'clear' | 'resolve',
+): void {
+  if (!DEMO_CONFLICT_FILES.has(file)) return;
+  const original = demoConflictFile(file);
+  const content =
+    action === 'edit'
+      ? `// Updated in an external editor\n${original}`
+      : parseConflicts(original)
+          .flatMap((block) => (block.kind === 'text' ? block.lines : block.current))
+          .join('\n');
+  DEMO_CONFLICT_DISK.set(file, content);
+  if (action === 'resolve') resolveDemoConflict(file, content);
+}
+
+export function demoResolveConflictChecked(
+  file: string,
+  content: string,
+  expectedContent: string,
+): void {
+  if (!DEMO_CONFLICT_FILES.has(file)) {
+    throw Object.assign(
+      new Error('This file is no longer conflicted. Refresh before continuing.'),
+      {
+        code: 'conflict',
+      },
+    );
+  }
+  if (demoConflictFile(file) !== expectedContent) {
+    throw Object.assign(
+      new Error('This file changed outside Bayon. Reload it before marking it resolved.'),
+      {
+        code: 'conflict',
+      },
+    );
+  }
+  resolveDemoConflict(file, content);
 }
 
 /** Mark one conflict resolved (staged). Keeps merge/cherry-pick/… in progress until Abort or commit. */
 export function resolveDemoConflict(file: string, content?: string): void {
-  if (content != null && content.length > 0) {
-    DEMO_CONFLICT_FILES.set(file, content);
+  if (content != null) {
+    DEMO_CONFLICT_DISK.set(file, content);
   }
   DEMO_CONFLICT_FILES.delete(file);
   const existing = demoStatus.files.find((f) => f.path === file);
