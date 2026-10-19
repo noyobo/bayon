@@ -6,12 +6,8 @@ import { logger } from '@/core/logger';
 import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
 import type { DiffViewMode } from '@/features/ui/store';
 import { useUi } from '@/features/ui/store';
-import {
-  type DesktopHighlightLine,
-  isDesktop,
-  languageOf,
-  reuseHighlightRuns,
-} from '@/shared/highlight';
+import { type DesktopHighlightLine, isDesktop, reuseHighlightRuns } from '@/shared/highlight';
+import { useFileLanguage } from '@/shared/useFileLanguage';
 import { diffPerfSubject } from './diffPerf';
 import type { DiffExpand } from './document/diffPaint';
 import { ImageDiff } from './ImageDiff';
@@ -93,7 +89,7 @@ export function DiffViewer({
   const diffView = view ?? resolvedView;
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
-  const language = languageOf(diff.path);
+  const language = useFileLanguage(diff.path);
   const embedKey = embedStamp(language, embedSides);
   const previousHighlight = useRef<readonly DesktopHighlightLine[]>([]);
   const highlightStarted = performance.now();

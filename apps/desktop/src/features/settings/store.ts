@@ -13,6 +13,7 @@ import {
   type ReviewStyle,
   seedAiLastUsedAt,
 } from '@bayon/core';
+import { type FileAssociation, sanitizeFileAssociations } from '@bayon/core/fileAssociations';
 import {
   type AccentId,
   findThemePair,
@@ -188,6 +189,8 @@ export function externalTerminalLabel(id: ExternalTerminal): string {
 }
 
 interface SettingsState {
+  fileAssociations: FileAssociation[];
+  setFileAssociations: (rules: FileAssociation[]) => void;
   theme: Theme;
   followSystem: boolean;
   themePairId: string | null;
@@ -334,6 +337,8 @@ function commitTheme(
 export const useSettings = create<SettingsState>()(
   persist(
     (set, get) => ({
+      fileAssociations: [],
+      setFileAssociations: (rules) => set({ fileAssociations: sanitizeFileAssociations(rules) }),
       theme: 'angkor-dusk',
       followSystem: true,
       themePairId: 'angkor-era',
@@ -504,6 +509,7 @@ export const useSettings = create<SettingsState>()(
         return {
           ...current,
           ...stored,
+          fileAssociations: sanitizeFileAssociations(stored.fileAssociations),
           theme,
           themePairId,
           accent:

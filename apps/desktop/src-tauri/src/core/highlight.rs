@@ -3,7 +3,9 @@
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
-use syntect::parsing::{ParseState, Scope, ScopeStack, ScopeStackOp, SyntaxReference, SyntaxSet};
+use syntect::parsing::{
+    ParseState, Scope, ScopeStack, ScopeStackOp, SyntaxDefinition, SyntaxReference, SyntaxSet,
+};
 
 mod engine;
 
@@ -117,7 +119,92 @@ const ROLES: &[(&str, &str)] = &[
 
 fn syntax_set() -> &'static SyntaxSet {
     static SET: OnceLock<SyntaxSet> = OnceLock::new();
-    SET.get_or_init(two_face::syntax::extra_newlines)
+    SET.get_or_init(|| {
+        let mut builder = two_face::syntax::extra_newlines().into_builder();
+        let wxml = SyntaxDefinition::load_from_str(
+            include_str!("syntaxes/WXML.sublime-syntax"),
+            true,
+            None,
+        )
+        .expect("bundled WXML grammar must be valid");
+        builder.add(wxml);
+        builder.build()
+    })
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyntaxLanguage {
+    pub id: String,
+    pub label: String,
+    pub extensions: Vec<String>,
+}
+
+pub fn syntax_languages() -> Vec<SyntaxLanguage> {
+    let set = syntax_set();
+    // Preserve the frontend ids used by embedded-language and comment handling.
+    let aliases = [
+        "javascript",
+        "typescript",
+        "rust",
+        "python",
+        "go",
+        "java",
+        "csharp",
+        "cpp",
+        "css",
+        "less",
+        "scss",
+        "xml",
+        "json",
+        "yaml",
+        "bash",
+        "markdown",
+        "sql",
+        "ruby",
+        "php",
+        "kotlin",
+        "swift",
+        "ini",
+        "properties",
+        "dockerfile",
+        "makefile",
+        "cmake",
+        "vue",
+        "svelte",
+        "toml",
+        "wxml",
+    ];
+    let mut languages: Vec<_> = set
+        .syntaxes()
+        .iter()
+        .filter(|syntax| !syntax.hidden)
+        .map(|syntax| {
+            let id = aliases
+                .iter()
+                .find(|alias| {
+                    syntax_for(set, alias).is_some_and(|resolved| resolved.name == syntax.name)
+                })
+                .copied()
+                .unwrap_or(&syntax.name);
+            SyntaxLanguage {
+                id: if syntax.name == "Plain Text" {
+                    "plaintext".into()
+                } else {
+                    id.into()
+                },
+                label: syntax.name.clone(),
+                extensions: syntax.file_extensions.clone(),
+            }
+        })
+        .collect();
+    // Astro shares HTML markup but has its own frontmatter policy.
+    languages.push(SyntaxLanguage {
+        id: "astro".into(),
+        label: "Astro".into(),
+        extensions: vec!["astro".into()],
+    });
+    languages
 }
 
 fn syntax_for<'a>(set: &'a SyntaxSet, lang: &str) -> Option<&'a SyntaxReference> {
@@ -600,6 +687,57 @@ pub fn highlight_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wxml_interpolates_attribute_values_and_keeps_comment_text_literal() {
+        let set = syntax_set();
+        let mut stream = open_stream(set, "wxml").expect("bundled WXML syntax");
+        let runs = parse_shown(
+            &mut stream,
+            set,
+            "<view wx:if=\"{{ count > 0 }}\">{{ true }}</view>",
+        );
+        assert!(runs.iter().any(|run| run.class_name.contains("hljs-name")));
+        assert!(runs.iter().any(|run| run.class_name == "hljs-keyword"));
+        assert!(runs.iter().any(|run| run.class_name == "hljs-number"));
+        assert!(runs.iter().any(|run| run.class_name == "hljs-literal"));
+        let comment = parse_shown(&mut stream, set, "<!-- {{ true }} -->");
+        assert!(!comment.iter().any(|run| run.class_name == "hljs-literal"));
+        assert!(comment.iter().any(|run| run.class_name == "hljs-comment"));
+    }
+
+    #[test]
+    fn wxml_wxs_does_not_end_at_a_tag_inside_a_string() {
+        let set = syntax_set();
+        let mut stream = open_stream(set, "wxml").unwrap();
+        parse_shown(&mut stream, set, "<wxs module=\"m\">");
+        parse_shown(&mut stream, set, "var text = \"</wxs>\";");
+        let script = parse_shown(&mut stream, set, "var count = 2;");
+        assert!(script.iter().any(|run| run.class_name == "hljs-keyword"));
+        parse_shown(&mut stream, set, "</wxs>");
+        let markup = parse_shown(&mut stream, set, "<view>{{ 3 }}</view>");
+        assert!(markup
+            .iter()
+            .any(|run| run.class_name.contains("hljs-name")));
+        assert!(markup.iter().any(|run| run.class_name == "hljs-number"));
+    }
+
+    #[test]
+    fn language_picker_lists_only_resolvable_unique_syntax_ids() {
+        let languages = syntax_languages();
+        let mut ids = std::collections::HashSet::new();
+        assert!(languages.iter().any(|language| language.id == "wxml"));
+        for language in languages {
+            assert!(ids.insert(language.id.clone()), "duplicate {}", language.id);
+            if language.id != "plaintext" {
+                assert!(
+                    syntax_for(syntax_set(), &language.id).is_some(),
+                    "{}",
+                    language.id
+                );
+            }
+        }
+    }
 
     #[test]
     fn older_generation_cannot_replace_a_newer_request() {

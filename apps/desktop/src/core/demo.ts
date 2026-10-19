@@ -666,6 +666,15 @@ const DEMO_LIGHT_STATUS_SEED: FileStatus[] = [
 
 /** Only extension / basename samples — open this repo to judge highlight, not bayon WIP. */
 const DEMO_SYNTAX_STATUS_SEED: FileStatus[] = [
+  ...[
+    'miniapp/pages/home.wxml',
+    'miniapp/pages/home.tyml',
+    'miniapp/pages/home.wxss',
+    'miniapp/pages/home.tyss',
+    'miniapp/pages/format.wxs',
+    'miniapp/pages/format.sjs',
+    'miniapp/pages/home.custom',
+  ].map((path): FileStatus => ({ path, origPath: null, staged: null, unstaged: 'modified' })),
   { path: 'styles/theme.less', origPath: null, staged: null, unstaged: 'modified' },
   { path: 'src/components/Counter.vue', origPath: null, staged: null, unstaged: 'modified' },
   { path: 'styles/button.scss', origPath: null, staged: null, unstaged: 'modified' },
@@ -1230,6 +1239,26 @@ export const DEMO_NESTED_RENAME_PATH = 'packages/design-system/src/components/Ba
 export const DEMO_NESTED_RENAME_OLD_PATH = 'packages/design-system/src/components/Tag.tsx';
 /** Untracked markdown with real prose (not recycled CommitGraph hunks). */
 export const DEMO_ARCHITECTURE_PATH = 'docs/Architecture.md';
+export const DEMO_MINI_SCRIPT_PATHS = ['miniapp/pages/format.wxs', 'miniapp/pages/format.sjs'];
+export const DEMO_MINI_SCRIPT_TEXT = [
+  'function formatCount(count) {',
+  '  return "Count: " + (count + 1);',
+  '}',
+  'module.exports = { formatCount: formatCount };',
+].join('\n');
+export const DEMO_WXML_PATH = 'miniapp/pages/home.wxml';
+export const DEMO_WXML_TEXT = [
+  '<!-- A template expression is not an XML string. -->',
+  `<view wx:if="{{ count > 0 }}" class="card {{ active ? 'selected' : '' }}">`,
+  '  <button bind:tap="increment">{{ count + 1 }}</button>',
+  '  <view wx:for="{{ items }}" wx:key="id">{{ item.label }}</view>',
+  '</view>',
+  '<wxs module="format">',
+  'var suffix = "</wxs> inside a string";',
+  'module.exports = { label: function (n) { return n + 1; } };',
+  '</wxs>',
+].join('\n');
+
 /** Paths under `syntax-lab` — highlight smoke only. */
 export const DEMO_LESS_PATH = 'styles/theme.less';
 export const DEMO_VUE_PATH = 'src/components/Counter.vue';
@@ -3547,6 +3576,49 @@ function demoPairSidesDiff(): FileDiff {
 
 /** The whole working-copy change for `path`, ignoring which side is staged. */
 function canonicalWorkingCopyDiff(path: string): FileDiff {
+  if (DEMO_MINI_SCRIPT_PATHS.includes(path)) {
+    return demoStatusDiff(
+      path,
+      'modified',
+      DEMO_MINI_SCRIPT_TEXT.split('\n').flatMap(
+        (line): Array<readonly [' ' | '-' | '+', string]> =>
+          line.includes('count + 1')
+            ? [
+                ['-', line.replace('(count + 1)', 'count')],
+                ['+', line],
+              ]
+            : [[' ', line]],
+      ),
+    );
+  }
+  if (
+    path === DEMO_WXML_PATH ||
+    path === 'miniapp/pages/home.tyml' ||
+    path === 'miniapp/pages/home.custom'
+  ) {
+    return demoStatusDiff(
+      path,
+      'modified',
+      DEMO_WXML_TEXT.split('\n').flatMap(
+        (line): Array<readonly [' ' | '-' | '+', string]> =>
+          line.includes('count + 1')
+            ? [
+                ['-', line.replace('count + 1', 'count')],
+                ['+', line],
+              ]
+            : [[' ', line]],
+      ),
+    );
+  }
+  if (path === 'miniapp/pages/home.wxss' || path === 'miniapp/pages/home.tyss') {
+    return demoStatusDiff(path, 'modified', [
+      [' ', '.card {'],
+      ['-', '  padding: 12rpx;'],
+      ['+', '  padding: 24rpx;'],
+      [' ', '  color: var(--foreground);'],
+      [' ', '}'],
+    ]);
+  }
   if (DEMO_DIFF_SWITCH_PATHS.some((file) => file === path)) {
     const count = path === DEMO_DIFF_SWITCH_PATHS[0] ? 360 : 6;
     return demoStatusDiff(path, 'modified', [
@@ -4030,6 +4102,13 @@ export function demoFileText(
   if (path === DEMO_LARGE_DELETE_PATH) return null;
   const row = world.files.find((file) => file.path === path);
   if (!selection && row && (staged ? row.staged == null : row.unstaged == null)) return null;
+  if (
+    path === DEMO_WXML_PATH ||
+    path === 'miniapp/pages/home.tyml' ||
+    path === 'miniapp/pages/home.custom'
+  )
+    return DEMO_WXML_TEXT;
+  if (DEMO_MINI_SCRIPT_PATHS.includes(path)) return DEMO_MINI_SCRIPT_TEXT;
   if (path === DEMO_VUE_PATH) return DEMO_VUE_TEXT;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   if (path === DEMO_SHORT_PATH) return DEMO_SHORT_TEXT;
@@ -4971,7 +5050,14 @@ export function demoFileBlame(file: string, rev?: string | null): FileBlame {
   const wc = demoStatus.files.find((f) => f.path === file);
   const atCommit = demoCommitFiles().find((f) => f.path === file);
   const script = BLAME_SCRIPTS[file];
-  const lines = script?.text.split('\n') ?? generatedBlameLines(file);
+  const lines =
+    file === DEMO_WXML_PATH ||
+    file === 'miniapp/pages/home.tyml' ||
+    file === 'miniapp/pages/home.custom'
+      ? DEMO_WXML_TEXT.split('\n')
+      : DEMO_MINI_SCRIPT_PATHS.includes(file)
+        ? DEMO_MINI_SCRIPT_TEXT.split('\n')
+        : (script?.text.split('\n') ?? generatedBlameLines(file));
   const deleted =
     wc?.staged === 'deleted' || wc?.unstaged === 'deleted' || atCommit?.status === 'deleted';
   const addedAtCommit = !!rev && atCommit?.status === 'new';

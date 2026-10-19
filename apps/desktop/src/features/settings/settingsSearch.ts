@@ -3,6 +3,7 @@ import Fuse from 'fuse.js';
 export type SettingsSectionId =
   | 'appearance'
   | 'general'
+  | 'file-types'
   | 'git'
   | 'integrations'
   | 'accounts'
@@ -49,6 +50,13 @@ function itemHaystack(item: SettingSearchItem): string {
 }
 
 export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
+  {
+    id: 'file-associations',
+    section: 'file-types',
+    title: 'File type associations',
+    keywords:
+      'syntax highlighting language extension filename pattern WXML TYML WXSS TYSS WXS SJS JavaScript CSS plain text',
+  },
   {
     id: 'theme',
     section: 'appearance',

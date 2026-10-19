@@ -1,4 +1,5 @@
 import type { DiffHunk, DiffLine } from '@bayon/core';
+import { type FileAssociation, resolveFileAssociation } from '@bayon/core/fileAssociations';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
 import cmake from 'highlight.js/lib/languages/cmake';
@@ -26,6 +27,8 @@ import swift from 'highlight.js/lib/languages/swift';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
+import { BASENAME_TO_LANG, EXT_TO_LANG, SYNTECT_FILE_TYPES } from './fileTypeRegistry';
+import { wxmlGrammar } from './wxmlGrammar';
 
 hljs.registerLanguage('typescript', typescript);
 hljs.registerLanguage('javascript', javascript);
@@ -39,6 +42,7 @@ hljs.registerLanguage('css', css);
 hljs.registerLanguage('less', less);
 hljs.registerLanguage('scss', scss);
 hljs.registerLanguage('xml', xml);
+hljs.registerLanguage('wxml', wxmlGrammar);
 hljs.registerLanguage('json', json);
 hljs.registerLanguage('yaml', yaml);
 hljs.registerLanguage('bash', bash);
@@ -53,629 +57,6 @@ hljs.registerLanguage('properties', properties);
 hljs.registerLanguage('dockerfile', dockerfile);
 hljs.registerLanguage('makefile', makefile);
 hljs.registerLanguage('cmake', cmake);
-
-/** Exact file basenames (lowercased), including leading-dot names. */
-const BASENAME_TO_LANG: Record<string, string> = {
-  dockerfile: 'dockerfile',
-  makefile: 'makefile',
-  gnumakefile: 'makefile',
-  'cmakelists.txt': 'cmake',
-};
-
-const EXT_TO_LANG: Record<string, string> = {
-  ts: 'typescript',
-  tsx: 'typescript',
-  mts: 'typescript',
-  cts: 'typescript',
-  js: 'javascript',
-  jsx: 'javascript',
-  mjs: 'javascript',
-  cjs: 'javascript',
-  rs: 'rust',
-  py: 'python',
-  pyi: 'python',
-  go: 'go',
-  java: 'java',
-  cs: 'csharp',
-  c: 'cpp',
-  h: 'cpp',
-  cc: 'cpp',
-  cpp: 'cpp',
-  hpp: 'cpp',
-  hh: 'cpp',
-  hxx: 'cpp',
-  cxx: 'cpp',
-  ino: 'cpp',
-  css: 'css',
-  less: 'less',
-  scss: 'scss',
-  html: 'xml',
-  htm: 'xml',
-  svg: 'xml',
-  xml: 'xml',
-  vue: 'vue',
-  svelte: 'svelte',
-  astro: 'astro',
-  json: 'json',
-  yml: 'yaml',
-  yaml: 'yaml',
-  sh: 'bash',
-  zsh: 'bash',
-  bash: 'bash',
-  md: 'markdown',
-  markdown: 'markdown',
-  mdx: 'markdown',
-  sql: 'sql',
-  rb: 'ruby',
-  php: 'php',
-  kt: 'kotlin',
-  kts: 'kotlin',
-  swift: 'swift',
-  ini: 'ini',
-  cfg: 'ini',
-  conf: 'ini',
-  toml: 'toml',
-  properties: 'properties',
-  cmake: 'cmake',
-};
-
-/** File types shipped by two-face 0.4.5. The string is the syntect token. */
-const SYNTECT_FILE_TYPES = new Set(
-  `
-.bash_aliases
-.bash_completions
-.bash_functions
-.bash_login
-.bash_logout
-.bash_profile
-.bash_variables
-.bashrc
-.coveragerc
-.dockerfile
-.editorconfig
-.env
-.env.default
-.env.defaults
-.env.dev
-.env.development
-.env.development.local
-.env.dist
-.env.dusk.local
-.env.example
-.env.local
-.env.prod
-.env.production
-.env.production.local
-.env.sample
-.env.staging
-.env.template
-.env.test
-.env.test.local
-.env.testing
-.envrc
-.flaskenv
-.git
-.gitattributes
-.gitconfig
-.gitignore
-.gitlint
-.gitmodules
-.gvimrc
-.hgrc
-.htaccess
-.htgroups
-.htpasswd
-.mailmap
-.profile
-.pylintrc
-.textmate_init
-.vimrc
-.zlogin
-.zlogout
-.zprofile
-.zshenv
-.zshrc
-1
-2
-3
-4
-5
-6
-7
-8
-9
-_gvimrc
-_vimrc
-ad
-adb
-adoc
-adp
-ads
-appfile
-applescript
-appraisals
-as
-asa
-asciidoc
-ash
-asm
-asp
-attributes
-authorized_keys
-authorized_keys2
-awk
-babel
-bash
-bat
-bazel
-berksfile
-bib
-bnsh
-bnsi
-brewfile
-bsh
-build
-builder
-bzl
-c
-c++
-cabal
-cakefile
-capfile
-cargo.lock
-cc
-cfc
-cfg
-cfm
-cfml
-cgi
-cheffile
-cjs
-cl
-clisp
-clj
-cljc
-cljs
-cls
-cm
-cmake
-cmakecache.txt
-cmakelists.txt
-cmd
-cmd-help
-coffee
-coffee.erb
-commit_editmsg
-comp
-conf
-conf.erb
-config.ru
-cp
-cpp
-cpuinfo
-cpy
-cr
-cron.d
-crontab
-crypttab
-cs
-cson
-css
-css.erb
-css.less
-css.liquid
-csv
-csx
-cts
-cxx
-d
-dart
-ddl
-deliverfile
-desktop
-di
-diff
-dml
-dockerfile
-done.txt
-dot
-dpr
-dtml
-ebuild
-eclass
-edn
-el
-elm
-emakefile
-eml
-env
-env.example
-env.sample
-env.template
-envvars
-epp
-erb
-erbsql
-erl
-es6
-escript
-ex
-exclude
-exs
-f
-f03
-f08
-f77
-f90
-f95
-fasl
-fastcgi_params
-fastfile
-fcgi
-fish
-for
-fpp
-frag
-fs
-fsh
-fshader
-fsi
-fstab
-fsx
-gemfile
-gemspec
-geom
-git-rebase-todo
-gitattributes
-gitconfig
-gitignore
-gitlog
-glsl
-gnu
-gnumakefile
-gnuplot
-go
-gopkg.lock
-gp
-gpl
-gpr
-gql
-gradle
-graphql
-graphqls
-groff
-groovy
-group
-gs
-gsh
-gshader
-guardfile
-gv
-gvimrc
-gvy
-gyp
-gypi
-h
-h++
-h++.in
-h.in
-haml
-hcl
-help
-hgrc
-hh
-hh.in
-hosts
-hpp
-hpp.in
-hrl
-hs
-htaccess
-htc
-htgroups
-htm
-htm.j2
-html
-html.eex
-html.erb
-html.j2
-html.leex
-html.twig
-htpasswd
-http
-hxx
-hxx.in
-inc
-inf
-ini
-inl
-ipp
-ipynb
-irbrc
-j2
-java
-jbuilder
-jenkinsfile
-jinja
-jinja2
-jl
-jq
-js
-js.erb
-json
-jsonnet
-jsp
-jsx
-known_hosts
-known_hosts.old
-kt
-kts
-l
-lean
-less
-lhs
-libjsonnet
-libsonnet
-lisp
-ll
-lng
-log
-ls
-ls.erb
-lsp
-ltx
-lua
-m
-mac
-mailmap
-mak
-make
-makefile
-makefile.am
-makefile.in
-man
-markdn
-markdown
-matlab
-mboxz
-mbx
-md
-mdown
-mediawiki
-meminfo
-merge_msg
-mesh
-mime.types
-mjs
-mk
-ml
-mli
-mll
-mly
-mm
-msg
-mtab
-mts
-mud
-namelist
-nasm
-nginx.conf
-nim
-nimble
-nims
-ninja
-nix
-nsdinc
-nsh
-nsi
-ocamlmakefile
-opml
-org
-p
-pas
-passwd
-patch
-pb.txt
-pbtxt
-pc
-pdm.lock
-php
-php3
-php4
-php5
-php7
-phps
-phpt
-phtml
-pip
-pipfile
-pipfile.lock
-pkgbuild
-pl
-plot
-plt
-pm
-pmc
-pod
-podfile
-podspec
-poetry.lock
-pp
-prawn
-properties
-proto
-proto.text
-protobuf
-protodevel
-prototxt
-ps1
-psd1
-psm1
-pub
-purs
-pxd
-pxd.in
-pxi
-pxi.in
-py
-py3
-pyi
-pyw
-pyx
-pyx.in
-qml
-qmlproject
-r
-rabl
-rahit
-rails
-rake
-rakefile
-rantfile
-rb
-rbx
-rcall
-rchit
-rd
-re
-reg
-rego
-requirements.in
-requirements.txt
-resolv.conf
-resource
-rest
-rgen
-rhtml
-rint
-rjs
-rkt
-rmiss
-rng
-robot
-rprofile
-rpy
-rs
-rss
-rst
-ruby.rail
-rxml
-s
-sass
-sbt
-sc
-scala
-scanfile
-scgi_params
-scm
-sconscript
-sconstruct
-script editor
-scss
-sh
-show-nonprintable
-shtml
-sig
-simplecov
-skim
-slakefile
-sld
-slim
-sls
-sml
-snakefile
-snapfile
-sol
-sql
-sql.erb
-ss
-ssh_config
-sshd_config
-strace
-sty
-styl
-stylus
-sublime-build
-sublime-color-scheme
-sublime-commands
-sublime-completions
-sublime-keymap
-sublime-macro
-sublime-menu
-sublime-mousemap
-sublime-project
-sublime-settings
-sublime-syntax
-sublime-theme
-sv
-svelte
-svg
-svh
-svlt
-swift
-syslog
-t
-tab
-tag_editmsg
-task
-tcl
-tesc
-tese
-tex
-textile
-textpb
-textproto
-tf
-tfvars
-thor
-thorfile
-tld
-tml
-todo.txt
-toml
-troff
-ts
-tsv
-tsx
-twig
-url
-uv.lock
-uwsgi_params
-v
-vagrantfile
-varlink
-vert
-vh
-vim
-vimhelp
-vimrc
-vpy
-vs
-vsh
-vshader
-vue
-vy
-wgsl
-wiki
-wikipedia
-wscript
-xaml
-xhtml
-xhtml.j2
-xml
-xml.j2
-xsd
-xslt
-yaml
-yasm
-yaws
-yml
-zig
-zsh
-`
-    .split('\n')
-    .filter(Boolean),
-);
 
 const FRONTMATTER_LANGUAGES: Record<string, string> = { astro: 'typescript' };
 const MARKUP_GRAMMARS: Record<string, string> = { astro: 'xml', vue: 'xml', svelte: 'xml' };
@@ -717,6 +98,13 @@ function styleLanguage(attrs: string): string {
 }
 
 function openedRegion(content: string, language: string): Region | null {
+  if (language === 'wxml') {
+    const opening = /^\s*<wxs\b[^>]*>/.exec(content)?.[0];
+    if (opening && !/\/\s*>$/.test(opening) && !/<\/wxs\s*>/.test(content)) {
+      return { language: 'javascript', close: /^\s*<\/wxs\s*>/ };
+    }
+    return null;
+  }
   const script = SCRIPT_OPEN.exec(content);
   if (script && !SCRIPT_CLOSE.test(content)) {
     return { language: scriptLanguage(script[1], language), close: SCRIPT_CLOSE_LINE };
@@ -729,13 +117,14 @@ function openedRegion(content: string, language: string): Region | null {
 }
 
 function closedRegionLanguage(content: string, language: string): string | null {
+  if (language === 'wxml') return /^\s*<\/wxs\s*>/.test(content) ? 'javascript' : null;
   if (SCRIPT_CLOSE_LINE.test(content)) return scriptLanguage('', language);
   if (STYLE_CLOSE_LINE.test(content)) return 'css';
   return null;
 }
 
 function hasEmbeddedLanguages(language: string | null): language is string {
-  return language !== null && grammarOf(language) === 'xml';
+  return language !== null && (language === 'wxml' || grammarOf(language) === 'xml');
 }
 
 interface EmbedWalk<T> {
@@ -910,15 +299,23 @@ function fileName(path: string): string {
   return (slash >= 0 ? path.slice(slash + 1) : path).toLowerCase();
 }
 
-export function languageOf(path: string): string | null {
+export function languageOf(
+  path: string,
+  associations: readonly FileAssociation[] = [],
+): string | null {
+  const custom = resolveFileAssociation(path, associations);
+  if (custom !== undefined) return custom;
   const name = fileName(path);
-  const byName = BASENAME_TO_LANG[name];
+  const byName = Object.hasOwn(BASENAME_TO_LANG, name) ? BASENAME_TO_LANG[name] : undefined;
   if (byName) return byName;
   if (SYNTECT_FILE_TYPES.has(name)) return name;
   const dot = name.lastIndexOf('.');
   if (dot <= 0) return null;
   const ext = name.slice(dot + 1);
-  return EXT_TO_LANG[ext] ?? (SYNTECT_FILE_TYPES.has(ext) ? ext : null);
+  return (
+    (Object.hasOwn(EXT_TO_LANG, ext) ? EXT_TO_LANG[ext] : undefined) ??
+    (SYNTECT_FILE_TYPES.has(ext) ? ext : null)
+  );
 }
 
 export const MAX_HIGHLIGHT_LENGTH = 5000;
@@ -1347,6 +744,7 @@ const BLOCK_COMMENT_OPENERS: Record<string, string> = {
   php: '/*',
   sql: '/*',
   xml: '<!--',
+  wxml: '<!--',
 };
 
 export function supportsBlockComments(language: string | null): boolean {
@@ -1511,4 +909,23 @@ export function commentStates(lines: string[], language: string | null): boolean
 
 export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+export function demoSyntaxLanguages() {
+  return hljs
+    .listLanguages()
+    .map((id) => ({
+      id,
+      label: hljs.getLanguage(id)?.name ?? id,
+      extensions: Object.entries(EXT_TO_LANG)
+        .filter(([, language]) => language === id)
+        .map(([ext]) => ext),
+    }))
+    .concat(
+      ['vue', 'svelte', 'astro', 'toml'].map((id) => ({
+        id,
+        label: id === 'toml' ? 'TOML' : id[0]!.toUpperCase() + id.slice(1),
+        extensions: [id],
+      })),
+    );
 }

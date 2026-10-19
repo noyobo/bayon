@@ -38,13 +38,17 @@ chrono = "0.4"
 once_cell = "1"
 trash = "5"
 # Oniguruma, not fancy-regex: line tokenize stays off the UI thread and should be fast.
-syntect = { version = "5.3", default-features = false, features = ["parsing", "default-onig"] }
+syntect = { version = "5.3", default-features = false, features = ["parsing", "default-onig", "yaml-load"] }
 two-face = { version = "0.4", default-features = false, features = ["syntect-onig"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = "0.3"
 objc2-foundation = "0.3"
+
+# Keep file and line information for backtraces with smaller debug artifacts.
+[profile.dev]
+debug = "line-tables-only"
 
 # Ship profile (`make release-mac` only). Local install uses `tauri build --debug`
 # so it reuses `make start`'s target/debug cache.

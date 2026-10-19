@@ -10,6 +10,23 @@
 
 ---
 
+## 文件类型关联与 WXML（2026-10-19）
+
+设置 → File Types 管理应用级文件关联，保存于现有设置中。`.wxss` 自动规范为 `*.wxss`。只匹配文件名、不区分大小写，支持 `*` 和 `?`，不支持目录与正则。自定义规则优先于自动识别；同层先匹配完整文件名，再按字面字符数量排序，仍相同则按模式字典序决定。Plain Text 关闭语法高亮。Reset 删除覆盖，Delete 删除自定义规则。即使选择与内置相同的语言，也保留显式规则，以便覆盖更宽泛的自定义通配规则。
+
+下拉框支持按语言名称、标识和扩展名搜索。桌面端通过 `syntax_languages` 枚举已加载的 syntect 语法；浏览器 demo 根据已注册的 highlight.js 语法和可用替代规则生成目录。目录不进入启动导入链。桌面端保存、demo 不支持的语言仍保留配置。其他内置关联默认折叠，搜索或展开后可见。
+
+WXML 使用仓库自有的 `core/syntaxes/WXML.sublime-syntax` 资源，在后台初始化时加入 two-face 集合。覆盖标签、指令与事件属性、注释、文本和属性内的插值，以及 WXS 脚本块。表达式和 WXS 借助 JavaScript 做词法高亮，不提供 WXML 校验或 WXS 语义分析。浏览器使用 `shared/wxmlGrammar.ts` 和共享的嵌入语言策略。WXML、TYML 共用 WXML 语法，WXSS、TYSS 默认关联 CSS，独立的 WXS、SJS 脚本默认关联 JavaScript。两个环境的语法下拉均可通过这些扩展名搜索。demo 包含 `miniapp/pages/format.wxs` 和 `format.sjs`。`syntax-lab` 也包含 `miniapp/pages/home.tyml` 示例。本次不支持导入任意语法文件。
+
+Diff、Blame、冲突解决器通过 `useFileLanguage` 订阅关联变化；语言改变后重新生成分类请求，原有缓存复用逻辑清除不兼容的颜色和覆盖范围。布局、换行、整文件、主题不改变规则优先级或暂存能力。
+
+手动验证（未自动执行）：
+
+1. 运行 `bun run dev`，打开 `syntax-lab` → `miniapp/pages/home.wxml`，观察属性、文本插值和 WXS。交叉检查单列／双列、换行、整文件；行和块选择仍可用。
+2. 设置 → File Types，在语法下拉中搜索 `js`，用方向键和 Enter 选择、Escape 关闭。添加 `*.custom → WXML`，观察 `home.custom`，改为 Plain Text 再改回；刷新确认持久化，删除后恢复自动识别。重复添加 `.WXSS` 应提示编辑已有 `*.wxss`。
+3. 将 `*.wxml` 改为 Plain Text，返回已打开的 Diff 和 Blame，再 Reset；颜色应消失并恢复，不残留旧颜色。主题切换只改变配色。同仓库检查 WXSS、TYSS。
+4. 用 `bun tauri:dev` 打开包含 WXML（包括冲突 WXML）的真实仓库，检查原生语法与冲突两侧／结果。浏览器 demo 不能验证 syntect。
+
 ## 交互式解析会话（2026-10-09）
 
 保留 **syntect + Oniguruma + two-face**。[delta 的依赖清单](https://github.com/dandavison/delta/blob/main/Cargo.toml)通过 bat 提供语法、syntect 执行解析；[two-face 0.4.5](https://docs.rs/crate/two-face/0.4.5)也打包 bat 维护的语法。它们属于同一套语法生态，但不代表语法修订版本完全一致。更换为 bat 不能解决请求顺序和重复解析。

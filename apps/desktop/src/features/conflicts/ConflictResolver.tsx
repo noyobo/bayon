@@ -45,12 +45,13 @@ import { useUi } from '@/features/ui/store';
 import { codeWhitespaceHtml } from '@/shared/codeWhitespace';
 import {
   commentStates,
+  embeddedLanguages,
   isDesktop,
-  languageOf,
   PREFIX_CHAR_WINDOW,
   runsFor,
 } from '@/shared/highlight';
 import { useDesktopHighlight } from '@/shared/rustHighlight';
+import { useFileLanguage } from '@/shared/useFileLanguage';
 import { basename, isMac, modKey } from '@/shared/utils';
 import { externalConflictState } from './externalConflict';
 
@@ -477,7 +478,7 @@ export function ConflictResolver({
     return { rows, blockRow };
   }, [blocks, outputStarts, picks, blockEdits, editingBlock]);
 
-  const language = useMemo(() => languageOf(file), [file]);
+  const language = useFileLanguage(file);
 
   const sideTexts = useMemo(() => {
     const a: string[] = [];
@@ -509,6 +510,12 @@ export function ConflictResolver({
     () => outputModel.rows.map((row) => ('text' in row ? row.text : '')),
     [outputModel],
   );
+
+  const sideLanguages = {
+    a: embeddedLanguages(sideTexts.a, language),
+    b: embeddedLanguages(sideTexts.b, language),
+  };
+  const outputLanguages = embeddedLanguages(outputTexts, language);
 
   const outputComments = useMemo(
     () => (isDesktop() ? [] : commentStates(outputTexts, language)),
@@ -1163,7 +1170,7 @@ export function ConflictResolver({
       'text' in row
         ? highlightedLineHtml({
             text: row.text,
-            language,
+            language: outputLanguages?.[at] ?? language,
             side: 'new',
             inComment,
             useWordDiff: false,
@@ -1321,7 +1328,7 @@ export function ConflictResolver({
     return highlightedLineHtml({
       text,
       other,
-      language,
+      language: (side === 'current' ? sideLanguages.a : sideLanguages.b)?.[base + li] ?? language,
       side: side === 'current' ? 'old' : 'new',
       inComment,
       useWordDiff: useWord && row.a !== null && row.b !== null,
@@ -1389,7 +1396,7 @@ export function ConflictResolver({
     // Context is identical on both sides, so only the comment state can differ.
     const aHtml = highlightedLineHtml({
       text,
-      language,
+      language: sideLanguages.a?.[aNo - 1] ?? language,
       side: 'old',
       inComment: sideComments.a[aNo - 1] ?? false,
       useWordDiff: false,
@@ -1397,7 +1404,7 @@ export function ConflictResolver({
     });
     const bHtml = highlightedLineHtml({
       text,
-      language,
+      language: sideLanguages.b?.[bNo - 1] ?? language,
       side: 'new',
       inComment: sideComments.b[bNo - 1] ?? false,
       useWordDiff: false,

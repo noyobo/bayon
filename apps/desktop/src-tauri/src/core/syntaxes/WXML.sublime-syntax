@@ -1,0 +1,75 @@
+%YAML 1.2
+---
+name: WXML
+file_extensions: [wxml, tyml]
+scope: text.wxml
+contexts:
+  main:
+    - match: '<!--'
+      push: comment
+    - include: interpolation
+    - match: '(<)(wxs)\b'
+      captures:
+        1: punctuation.definition.tag.begin.wxml
+        2: entity.name.tag.wxml
+      push: wxs-tag
+    - match: '(</?)([A-Za-z][\w:.-]*)'
+      captures:
+        1: punctuation.definition.tag.begin.wxml
+        2: entity.name.tag.wxml
+      push: tag
+    - match: '&(?:\w+|#\d+|#x[\da-fA-F]+);'
+      scope: constant.character.entity.wxml
+  comment:
+    - meta_scope: comment.block.wxml
+    - match: '-->'
+      pop: true
+  tag:
+    - match: '/?>'
+      scope: punctuation.definition.tag.end.wxml
+      pop: true
+    - include: attributes
+  attributes:
+    - match: '\bwx:[\w-]+'
+      scope: keyword.control.directive.wxml
+    - match: '(?:capture-)?(?:bind|catch):?[\w-]+|[\w:@.-]+(?=\s*=)'
+      scope: entity.other.attribute-name.wxml
+    - match: '"'
+      push: double-string
+    - match: "'"
+      push: single-string
+    - include: interpolation
+  double-string:
+    - meta_scope: string.quoted.double.wxml
+    - include: interpolation
+    - match: '"'
+      pop: true
+  single-string:
+    - meta_scope: string.quoted.single.wxml
+    - include: interpolation
+    - match: "'"
+      pop: true
+  interpolation:
+    - match: '\{\{'
+      scope: punctuation.section.interpolation.begin.wxml
+      push: expression
+  expression:
+    - clear_scopes: true
+    - meta_scope: source.js.embedded.wxml
+    - match: '\}\}'
+      scope: punctuation.section.interpolation.end.wxml
+      pop: true
+    - include: scope:source.js
+  wxs-tag:
+    - match: '/>'
+      pop: true
+    - match: '>'
+      set: wxs-body
+    - include: attributes
+  wxs-body:
+    - meta_scope: source.js.embedded.wxml
+    - match: '(</)(wxs)(\s*>)'
+      captures:
+        2: entity.name.tag.wxml
+      pop: true
+    - include: scope:source.js

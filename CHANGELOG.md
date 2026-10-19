@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **File type associations and WXML.** Settings → File Types provides searchable filename rules and a searchable syntax picker backed by the active highlighter. Custom rules persist across repositories, support Plain Text, and refresh Diff, Blame, and conflicts immediately. WXML and TYML share the bundled template grammar with expressions and embedded WXS; WXSS and TYSS default to CSS, while WXS and SJS use JavaScript. (#163)
+
 - **Context-aware Cmd+W.** Close the current repository tab, return to Welcome after the last repository, and hide the desktop window when pressed again on Welcome. With focus in the terminal, close its current tab instead; closing the last terminal tab collapses the panel, and reopening starts a fresh session.
 
 - **Branch context on graph commits.** Hovering or selecting a commit without branch chips reveals a dashed hint for its nearest containing branch in the loaded history. Equally near branches show Shared history, with all candidates in the commit card. Context follows parent links rather than lane colors and stays hidden during reorder.

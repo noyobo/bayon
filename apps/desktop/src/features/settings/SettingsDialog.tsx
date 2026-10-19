@@ -48,6 +48,7 @@ import {
   ChevronDown,
   CircleMinus,
   Copy,
+  FileCode,
   FolderOpen,
   GitBranch,
   Keyboard,
@@ -92,6 +93,7 @@ import { AccountsTab, providerIcon } from './AccountsTab';
 import { useAccounts } from './accounts';
 import { installCliTool } from './cliTool';
 import { isStaleEditor, useEditors } from './editors';
+import { FileTypesSettings } from './FileTypesSettings';
 import { applyProfileToRepo } from './profiles';
 import {
   Field,
@@ -140,6 +142,12 @@ const SECTIONS: Array<{
     label: 'General',
     description: 'Commit box, sound, the bayon command, and the diagnostic log',
     icon: SlidersHorizontal,
+  },
+  {
+    id: 'file-types',
+    label: 'File Types',
+    description: 'Filename patterns and syntax highlighting',
+    icon: FileCode,
   },
   {
     id: 'git',
@@ -1619,6 +1627,8 @@ export function SettingsDialog() {
                     />
                   </div>
                 )}
+
+                {!noMatches && visibleSection === 'file-types' && <FileTypesSettings />}
 
                 {!noMatches && visibleSection === 'git' && (
                   <div className="flex flex-col gap-4">

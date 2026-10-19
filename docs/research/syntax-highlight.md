@@ -10,6 +10,23 @@
 
 ---
 
+## File type associations and WXML (2026-10-19)
+
+Settings → File Types edits application-wide associations in the existing settings store. Extension shorthand `.wxss` becomes `*.wxss`. Matching is case-insensitive against the basename only; `*` and `?` are supported, paths and regexes are not. Custom rules run before automatic detection, with exact names before wildcard patterns, then more literal characters, then lexical pattern order to break ties. `plaintext` explicitly disables syntax. Reset removes an override and Delete removes a custom rule. An explicit rule equal to its built-in default is retained because it can override a broader custom wildcard.
+
+The searchable picker gets desktop languages from `syntax_languages`, enumerating the loaded syntect set; browser demo choices come from registered highlight.js grammars and supported stand-ins. Neither catalog is imported by the boot path. Native-only languages saved on desktop remain stored if opened in a demo that cannot paint them. Other built-in associations are collapsed until searched or expanded.
+
+WXML is a first-party `core/syntaxes/WXML.sublime-syntax` resource, added to the two-face set once on a background call. It handles tags, directive/event attributes, comments, interpolation within text and quoted attributes, and WXS script bodies. JavaScript provides expression and WXS lexical highlighting; this is not a WXML validator or WXS semantic analyzer. Browser demo uses `shared/wxmlGrammar.ts` and the shared embedded-line policy. `.wxml` and `.tyml` share WXML; `.wxss` and `.tyss` use CSS; standalone `.wxs` and `.sjs` scripts use JavaScript. Both language pickers include these aliases in extension searches. The demo includes `miniapp/pages/format.wxs` and `format.sjs`. The `syntax-lab` fixture also includes `miniapp/pages/home.tyml`. Arbitrary grammar imports remain out of scope.
+
+Diff, Blame, and Conflict subscribe to association changes through `useFileLanguage`. A changed language rebuilds classification input; existing reuse logic discards incompatible runs and coverage. Layout, wrap, whole-file context, and theme selection do not change association precedence or staging capability.
+
+Manual verification (not automatically executed):
+
+1. Run `bun run dev`, open `syntax-lab`, then `miniapp/pages/home.wxml`. Check template attributes, text expressions, and WXS. Compare inline/split and wrap; whole-file expansion must retain the chosen language and line/hunk selection.
+2. Settings → File Types: search `js` in a syntax picker, navigate with arrows and Enter, and dismiss with Escape. Add `*.custom → WXML`, inspect `miniapp/pages/home.custom`, switch to Plain Text, then WXML again. Reload to check persistence; delete the rule to restore automatic detection. Duplicate `.WXSS` must point to the existing `*.wxss` row.
+3. Change `*.wxml` to Plain Text, return to the open diff and Blame, then Reset. Colors must disappear and return without stale runs. Switch theme and confirm only the palette changes. Check both CSS aliases in the same repository.
+4. Run `bun tauri:dev` against a repository containing WXML (including a conflicted WXML file) for native grammar and conflict-side/result verification. The browser fixture validates the demo classifier; it cannot validate syntect.
+
 ## Interactive sessions (2026-10-09)
 
 Keep **syntect + Oniguruma + two-face**. [Delta's dependency manifest](https://github.com/dandavison/delta/blob/main/Cargo.toml) uses bat for grammar assets and syntect for parsing; [two-face 0.4.5](https://docs.rs/crate/two-face/0.4.5) also packages grammars curated by bat. This is the same grammar ecosystem, not a second parser. It does not establish identical grammar revisions. Pulling bat's application/pager dependencies into the desktop client would not fix request ordering or repeated classification.

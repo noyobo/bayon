@@ -40,6 +40,11 @@ const SECTIONS: SettingsSectionMeta[] = [
     description: 'Commit box, sound, the bayon command, and the diagnostic log',
   },
   {
+    id: 'file-types',
+    label: 'File Types',
+    description: 'Filename patterns and syntax highlighting',
+  },
+  {
     id: 'git',
     label: 'Git',
     description:
@@ -175,6 +180,13 @@ describe('settings search', () => {
     expect(stepSettingsMatch(['a', 'b', 'c'], 'a', -1)).toBe('c');
   });
 
+  it('finds file associations by mini-program extensions', () => {
+    const filter = filterSettings('wxml', SECTIONS);
+    expect(filter.showSection('file-types')).toBe(true);
+    expect(filter.showCard('file-associations')).toBe(true);
+    expect(firstSettingsHit(filter, SECTIONS)).toBe('file-associations');
+  });
+
   it('lists every dialog card title in the catalog', () => {
     const dialog = readFileSync(
       join(root, 'apps/desktop/src/features/settings/SettingsDialog.tsx'),
@@ -188,7 +200,11 @@ describe('settings search', () => {
       join(root, 'apps/desktop/src/features/settings/SettingCard.tsx'),
       'utf8',
     );
-    const cards = [...cardTitles(dialog), ...cardTitles(accounts)];
+    const fileTypes = readFileSync(
+      join(root, 'apps/desktop/src/features/settings/FileTypesSettings.tsx'),
+      'utf8',
+    );
+    const cards = [...cardTitles(dialog), ...cardTitles(accounts), ...cardTitles(fileTypes)];
     expect(dialog).toContain('placeholder="Search settings"');
     expect(dialog).toContain('aria-label="Search settings"');
     expect(dialog).toContain("e.key === 'Enter' || next");

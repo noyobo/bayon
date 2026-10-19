@@ -171,6 +171,17 @@ export async function saveBootTabs(tabs: string[]): Promise<void> {
   await invoke('boot_tabs_set', { tabs });
 }
 
+export async function syntaxLanguages(): Promise<
+  import('@bayon/core/fileAssociations').SyntaxLanguage[]
+> {
+  if (!isTauri()) return (await import('@/shared/highlight')).demoSyntaxLanguages();
+  const [languages, { withFileTypeAliases }] = await Promise.all([
+    invoke<import('@bayon/core/fileAssociations').SyntaxLanguage[]>('syntax_languages'),
+    import('@/shared/fileTypeRegistry'),
+  ]);
+  return withFileTypeAliases(languages);
+}
+
 export interface HighlightInput {
   text: string;
   language: string | null;

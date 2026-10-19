@@ -39,6 +39,11 @@ async fn diff_blocking<T: Send + 'static>(
 }
 
 #[tauri::command]
+pub async fn syntax_languages() -> AppResult<Vec<highlight::SyntaxLanguage>> {
+    blocking(|| Ok(highlight::syntax_languages())).await
+}
+
+#[tauri::command]
 pub async fn highlight_lines(
     app: AppHandle,
     token: u64,

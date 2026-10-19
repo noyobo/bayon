@@ -40,13 +40,13 @@ import {
   highlightLine,
   htmlFromRuns,
   isDesktop,
-  languageOf,
   MAX_HIGHLIGHT_LENGTH,
   MONO_CHAR_W,
   runsFor,
 } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { useDesktopHighlight } from '@/shared/rustHighlight';
+import { useFileLanguage } from '@/shared/useFileLanguage';
 
 const ROW_HEIGHT = 22;
 
@@ -158,7 +158,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [blame]);
 
-  const language = target ? languageOf(target.path) : '';
+  const language = useFileLanguage(target?.path ?? '');
   const lineLangs = blame ? embeddedLanguages(blame.lines, language || null) : null;
   const desktopLines = useMemo(() => {
     if (!isDesktop() || !blame) return null;
