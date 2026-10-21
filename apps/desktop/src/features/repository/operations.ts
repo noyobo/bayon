@@ -75,7 +75,7 @@ export async function runRepositoryNetworkOperation<T>(
         return await operation();
       } finally {
         const state = useRepo.getState();
-        if (active && state.repo?.path === path && state.busy === label) state.setBusy(null);
+        if (state.repo?.path === path && state.busy === label) state.setBusy(null);
       }
     },
     (running) => {
@@ -178,8 +178,10 @@ export async function pushOperation(
       label,
       branches,
     });
-    await useRepo.getState().refresh();
-    void import('../forge/store').then(({ useForge }) => useForge.getState().load(true));
+    if (useRepo.getState().repo?.path === path) {
+      await useRepo.getState().refresh();
+      void import('../forge/store').then(({ useForge }) => useForge.getState().load(true));
+    }
   });
 }
 

@@ -738,6 +738,11 @@ export function demoBranchesAt(path: string): BranchInfo[] {
 
 type DemoOutcome = { status: 'ok' | 'up_to_date'; message: string };
 
+/** Leave time to switch tabs or close and reopen a repository during Push. */
+export function demoPushDelay(path: string): number {
+  return path === '/Users/demo/projects/temple-ui' ? 8000 : 400;
+}
+
 /** Demo Push: reconcile the mock remote the way libgit2 would.
  *  - No upstream yet → publish `remote/branch` (even at ahead 0) so the branch exists on the remote.
  *  - Diverged (ahead AND behind an upstream) without force → non-fast-forward reject.

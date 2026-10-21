@@ -12,6 +12,7 @@ import {
 } from '@bayon/core';
 import { create } from 'zustand';
 import { ipc } from '@/core/ipc';
+import { networkOperationLabel } from './networkOperation';
 import { attachRepoTab, rehomeAfterProvisional, rescopeGraphIfCurrent } from './repoSession';
 
 interface RepoState {
@@ -120,9 +121,12 @@ export const useRepo = create<RepoState>((set, get) => ({
       throw error;
     }
     if (seq !== openSeq) return repo;
+    const busy =
+      networkOperationLabel(repo.path) ?? (previousPath === repo.path ? get().busy : null);
     if (previousPath !== undefined && previousPath !== repo.path) {
       set({
         repo,
+        busy,
         profileId: null,
         opening: null,
         refreshing: true,
@@ -141,7 +145,7 @@ export const useRepo = create<RepoState>((set, get) => ({
         provisionalDirty: false,
       });
     } else {
-      set({ repo, profileId: null, opening: null, refreshing: true, fetchFailures: [] });
+      set({ repo, busy, profileId: null, opening: null, refreshing: true, fetchFailures: [] });
     }
     // Splits the boot timeline: git cost is behind this mark, React mount is ahead of it.
     performance.mark('repo-head');
@@ -167,6 +171,7 @@ export const useRepo = create<RepoState>((set, get) => ({
   close: () =>
     set({
       repo: null,
+      busy: null,
       status: null,
       branches: [],
       tags: [],

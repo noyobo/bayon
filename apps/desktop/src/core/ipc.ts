@@ -886,7 +886,7 @@ export const ipc = {
     await logger.push(attemptId, source ?? 'unknown', meta);
 
     if (!isTauri()) {
-      await delay(400);
+      await delay(demo.demoPushDelay(path));
       let result: OpOutcome;
       try {
         // The mock repo reconciles ahead/behind; diverged non-force throws (reject).
