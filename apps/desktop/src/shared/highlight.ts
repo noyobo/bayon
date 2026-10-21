@@ -1,4 +1,4 @@
-import type { DiffHunk, DiffLine } from '@bayon/core';
+import type { DiffHunk, DiffLine, FileDiff } from '@bayon/core';
 import { type FileAssociation, resolveFileAssociation } from '@bayon/core/fileAssociations';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
@@ -28,6 +28,7 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { BASENAME_TO_LANG, EXT_TO_LANG, SYNTECT_FILE_TYPES } from './fileTypeRegistry';
+import { shebangLanguage } from './shebang';
 import { wxmlGrammar } from './wxmlGrammar';
 
 hljs.registerLanguage('typescript', typescript);
@@ -302,6 +303,7 @@ function fileName(path: string): string {
 export function languageOf(
   path: string,
   associations: readonly FileAssociation[] = [],
+  firstLine?: string | null,
 ): string | null {
   const custom = resolveFileAssociation(path, associations);
   if (custom !== undefined) return custom;
@@ -310,12 +312,71 @@ export function languageOf(
   if (byName) return byName;
   if (SYNTECT_FILE_TYPES.has(name)) return name;
   const dot = name.lastIndexOf('.');
-  if (dot <= 0) return null;
+  if (dot <= 0) return shebangLanguage(firstLine);
   const ext = name.slice(dot + 1);
   return (
     (Object.hasOwn(EXT_TO_LANG, ext) ? EXT_TO_LANG[ext] : undefined) ??
-    (SYNTECT_FILE_TYPES.has(ext) ? ext : null)
+    (SYNTECT_FILE_TYPES.has(ext) ? ext : shebangLanguage(firstLine))
   );
+}
+
+/** Resolve revision-specific script headers, including hunks that do not contain line one. */
+export function diffFileLanguages(
+  diff: FileDiff,
+  language: string | null,
+  sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+  associations: readonly FileAssociation[] = [],
+): Map<DiffLine, string | null> {
+  const marked = new Map<DiffLine, string | null>(
+    embeddedDiffLanguages(diff.hunks, language, sides),
+  );
+  if (
+    languageOf(diff.path, associations) !== null ||
+    resolveFileAssociation(diff.path, associations) !== undefined
+  )
+    return marked;
+  const headers = (hunks: DiffHunk[]) => {
+    let oldFirst: string | undefined;
+    let newFirst: string | undefined;
+    let changed = false;
+    for (const hunk of hunks) {
+      for (const line of hunk.lines) {
+        if (line.oldLineNo === 1 && line.kind !== 'addition') oldFirst = line.content;
+        if (line.newLineNo === 1 && line.kind !== 'deletion') newFirst = line.content;
+        if (
+          (line.kind === 'addition' && line.newLineNo === 1) ||
+          (line.kind === 'deletion' && line.oldLineNo === 1)
+        )
+          changed = true;
+      }
+    }
+    return { oldFirst, newFirst, changed };
+  };
+  const shared = Array.isArray(sides) ? null : headers(diff.hunks);
+  diff.hunks.forEach((hunk, index) => {
+    const source = Array.isArray(sides)
+      ? sides[index]
+      : (sides as EmbedFileSides | null | undefined);
+    const header = shared ?? headers([hunk]);
+    const oldFirst = source?.oldLines?.[0] ?? header.oldFirst;
+    const newFirst = source?.newLines?.[0] ?? header.newFirst;
+    const oldLanguage = languageOf(
+      diff.oldPath ?? diff.path,
+      associations,
+      oldFirst ?? (!header.changed && source?.oldLines == null ? newFirst : undefined),
+    );
+    const newLanguage = languageOf(
+      diff.path,
+      associations,
+      newFirst ?? (!header.changed && source?.newLines == null ? oldFirst : undefined),
+    );
+    if (!oldLanguage && !newLanguage) return;
+    for (const line of hunk.lines) {
+      const resolved = line.kind === 'deletion' ? oldLanguage : newLanguage;
+      if (resolved !== language) marked.set(line, resolved);
+    }
+  });
+  return marked;
 }
 
 export const MAX_HIGHLIGHT_LENGTH = 5000;

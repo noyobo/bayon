@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Syntax from script headers.** Extensionless scripts infer Python, Shell, Node, Ruby and PHP from their first-line shebang, including `/usr/bin/env` and `env -S` forms. Custom file associations and known filename/extension rules stay first. Diff uses loaded file headers even outside the visible hunk and keeps old/new interpreters separate; Blame and conflict views use their own file contents. The syntax-lab demo includes extensionless Python and Node scripts. (#163)
+
 - **File type associations and WXML.** Settings → File Types provides searchable filename rules and a searchable syntax picker backed by the active highlighter. Custom rules persist across repositories, support Plain Text, and refresh Diff, Blame, and conflicts immediately. WXML and TYML share the bundled template grammar with expressions and embedded WXS; WXSS and TYSS default to CSS, while WXS and SJS use JavaScript. (#163)
 
 - **Context-aware Cmd+W.** Close the current repository tab, return to Welcome after the last repository, and hide the desktop window when pressed again on Welcome. With focus in the terminal, close its current tab instead; closing the last terminal tab collapses the panel, and reopening starts a fresh session.

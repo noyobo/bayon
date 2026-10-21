@@ -478,8 +478,6 @@ export function ConflictResolver({
     return { rows, blockRow };
   }, [blocks, outputStarts, picks, blockEdits, editingBlock]);
 
-  const language = useFileLanguage(file);
-
   const sideTexts = useMemo(() => {
     const a: string[] = [];
     const b: string[] = [];
@@ -494,6 +492,8 @@ export function ConflictResolver({
     }
     return { a, b };
   }, [blocks]);
+  const language = useFileLanguage(file, sideTexts.a[0]);
+  const incomingLanguage = useFileLanguage(file, sideTexts.b[0]);
 
   /**
    * Block comments run across lines, so each side of the file needs its own walk:
@@ -503,23 +503,27 @@ export function ConflictResolver({
    */
   const sideComments = useMemo(() => {
     if (isDesktop()) return { a: [] as boolean[], b: [] as boolean[] };
-    return { a: commentStates(sideTexts.a, language), b: commentStates(sideTexts.b, language) };
-  }, [sideTexts, language]);
+    return {
+      a: commentStates(sideTexts.a, language),
+      b: commentStates(sideTexts.b, incomingLanguage),
+    };
+  }, [sideTexts, language, incomingLanguage]);
 
   const outputTexts = useMemo(
     () => outputModel.rows.map((row) => ('text' in row ? row.text : '')),
     [outputModel],
   );
+  const outputLanguage = useFileLanguage(file, outputTexts[0]);
 
   const sideLanguages = {
     a: embeddedLanguages(sideTexts.a, language),
-    b: embeddedLanguages(sideTexts.b, language),
+    b: embeddedLanguages(sideTexts.b, incomingLanguage),
   };
-  const outputLanguages = embeddedLanguages(outputTexts, language);
+  const outputLanguages = embeddedLanguages(outputTexts, outputLanguage);
 
   const outputComments = useMemo(
-    () => (isDesktop() ? [] : commentStates(outputTexts, language)),
-    [outputTexts, language],
+    () => (isDesktop() ? [] : commentStates(outputTexts, outputLanguage)),
+    [outputTexts, outputLanguage],
   );
 
   const rustALines = useMemo(
@@ -532,16 +536,21 @@ export function ConflictResolver({
   const rustBLines = useMemo(
     () =>
       isDesktop()
-        ? sideTexts.b.map((text) => ({ key: {}, text, language, kind: 'context' }))
+        ? sideTexts.b.map((text) => ({
+            key: {},
+            text,
+            language: incomingLanguage,
+            kind: 'context',
+          }))
         : null,
-    [sideTexts, language],
+    [sideTexts, incomingLanguage],
   );
   const rustOutLines = useMemo(
     () =>
       isDesktop()
-        ? outputTexts.map((text) => ({ key: {}, text, language, kind: 'context' }))
+        ? outputTexts.map((text) => ({ key: {}, text, language: outputLanguage, kind: 'context' }))
         : null,
-    [outputTexts, language],
+    [outputTexts, outputLanguage],
   );
   const rustAVisible = useMemo(() => rustALines?.map((_, index) => index) ?? [], [rustALines]);
   const rustBVisible = useMemo(() => rustBLines?.map((_, index) => index) ?? [], [rustBLines]);
@@ -1170,7 +1179,7 @@ export function ConflictResolver({
       'text' in row
         ? highlightedLineHtml({
             text: row.text,
-            language: outputLanguages?.[at] ?? language,
+            language: outputLanguages?.[at] ?? outputLanguage,
             side: 'new',
             inComment,
             useWordDiff: false,
@@ -1328,7 +1337,9 @@ export function ConflictResolver({
     return highlightedLineHtml({
       text,
       other,
-      language: (side === 'current' ? sideLanguages.a : sideLanguages.b)?.[base + li] ?? language,
+      language:
+        (side === 'current' ? sideLanguages.a : sideLanguages.b)?.[base + li] ??
+        (side === 'current' ? language : incomingLanguage),
       side: side === 'current' ? 'old' : 'new',
       inComment,
       useWordDiff: useWord && row.a !== null && row.b !== null,
@@ -1404,7 +1415,7 @@ export function ConflictResolver({
     });
     const bHtml = highlightedLineHtml({
       text,
-      language: sideLanguages.b?.[bNo - 1] ?? language,
+      language: sideLanguages.b?.[bNo - 1] ?? incomingLanguage,
       side: 'new',
       inComment: sideComments.b[bNo - 1] ?? false,
       useWordDiff: false,

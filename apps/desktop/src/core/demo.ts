@@ -666,6 +666,8 @@ const DEMO_LIGHT_STATUS_SEED: FileStatus[] = [
 
 /** Only extension / basename samples — open this repo to judge highlight, not bayon WIP. */
 const DEMO_SYNTAX_STATUS_SEED: FileStatus[] = [
+  { path: 'scripts/report', origPath: null, staged: null, unstaged: 'modified' },
+  { path: 'scripts/greet', origPath: null, staged: null, unstaged: 'modified' },
   ...[
     'miniapp/pages/home.wxml',
     'miniapp/pages/home.tyml',
@@ -1245,6 +1247,22 @@ export const DEMO_NESTED_RENAME_OLD_PATH = 'packages/design-system/src/component
 /** Untracked markdown with real prose (not recycled CommitGraph hunks). */
 export const DEMO_ARCHITECTURE_PATH = 'docs/Architecture.md';
 export const DEMO_MINI_SCRIPT_PATHS = ['miniapp/pages/format.wxs', 'miniapp/pages/format.sjs'];
+export const DEMO_SHEBANG_FILES: Record<string, string> = {
+  'scripts/report': [
+    '#!/usr/bin/env python3',
+    '',
+    'def report(total):',
+    '    return f"Total: {total + 1}"',
+    '',
+    'print(report(3))',
+  ].join('\n'),
+  'scripts/greet': [
+    '#!/usr/bin/env -S node --no-warnings',
+    '',
+    'const greet = (name) => `Hello, ${name}!`;',
+    'console.log(greet("Bayon"));',
+  ].join('\n'),
+};
 export const DEMO_MINI_SCRIPT_TEXT = [
   'function formatCount(count) {',
   '  return "Count: " + (count + 1);',
@@ -3662,6 +3680,29 @@ function demoPairSidesDiff(): FileDiff {
 
 /** The whole working-copy change for `path`, ignoring which side is staged. */
 function canonicalWorkingCopyDiff(path: string): FileDiff {
+  if (Object.hasOwn(DEMO_SHEBANG_FILES, path)) {
+    const rows = DEMO_SHEBANG_FILES[path].split('\n').slice(2);
+    const hunk = packHunk(
+      3,
+      3,
+      rows.flatMap(
+        (line): Array<readonly [' ' | '-' | '+', string]> =>
+          line.includes('total + 1')
+            ? [
+                ['-', line.replace('total + 1', 'total')],
+                ['+', line],
+              ]
+            : line.includes('Hello,')
+              ? [
+                  ['-', line.replace('Hello,', 'Hi,')],
+                  ['+', line],
+                ]
+              : [[' ', line]],
+      ),
+    );
+    const diff = demoStatusDiff(path, 'modified', []);
+    return { ...diff, ...hunkLineCounts([hunk]), hunks: [hunk] };
+  }
   if (DEMO_MINI_SCRIPT_PATHS.includes(path)) {
     return demoStatusDiff(
       path,
@@ -4195,6 +4236,7 @@ export function demoFileText(
   )
     return DEMO_WXML_TEXT;
   if (DEMO_MINI_SCRIPT_PATHS.includes(path)) return DEMO_MINI_SCRIPT_TEXT;
+  if (Object.hasOwn(DEMO_SHEBANG_FILES, path)) return DEMO_SHEBANG_FILES[path];
   if (path === DEMO_VUE_PATH) return DEMO_VUE_TEXT;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   if (path === DEMO_SHORT_PATH) return DEMO_SHORT_TEXT;
@@ -5141,9 +5183,11 @@ export function demoFileBlame(file: string, rev?: string | null): FileBlame {
     file === 'miniapp/pages/home.tyml' ||
     file === 'miniapp/pages/home.custom'
       ? DEMO_WXML_TEXT.split('\n')
-      : DEMO_MINI_SCRIPT_PATHS.includes(file)
-        ? DEMO_MINI_SCRIPT_TEXT.split('\n')
-        : (script?.text.split('\n') ?? generatedBlameLines(file));
+      : Object.hasOwn(DEMO_SHEBANG_FILES, file)
+        ? DEMO_SHEBANG_FILES[file].split('\n')
+        : DEMO_MINI_SCRIPT_PATHS.includes(file)
+          ? DEMO_MINI_SCRIPT_TEXT.split('\n')
+          : (script?.text.split('\n') ?? generatedBlameLines(file));
   const deleted =
     wc?.staged === 'deleted' || wc?.unstaged === 'deleted' || atCommit?.status === 'deleted';
   const addedAtCommit = !!rev && atCommit?.status === 'new';

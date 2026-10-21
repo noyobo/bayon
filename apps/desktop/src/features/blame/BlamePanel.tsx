@@ -158,7 +158,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [blame]);
 
-  const language = useFileLanguage(target?.path ?? '');
+  const language = useFileLanguage(target?.path ?? '', blame?.lines[0]);
   const lineLangs = blame ? embeddedLanguages(blame.lines, language || null) : null;
   const desktopLines = useMemo(() => {
     if (!isDesktop() || !blame) return null;

@@ -4,6 +4,7 @@ import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { logger } from '@/core/logger';
 import { type DiffViewContext, diffViewChrome } from '@/features/file-view/fileViewContext';
+import { useSettings } from '@/features/settings/store';
 import type { DiffViewMode } from '@/features/ui/store';
 import { useUi } from '@/features/ui/store';
 import { type DesktopHighlightLine, isDesktop, reuseHighlightRuns } from '@/shared/highlight';
@@ -90,16 +91,17 @@ export function DiffViewer({
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);
   const language = useFileLanguage(diff.path);
+  const associations = useSettings((state) => state.fileAssociations);
   const embedKey = embedStamp(language, embedSides);
   const previousHighlight = useRef<readonly DesktopHighlightLine[]>([]);
   const highlightStarted = performance.now();
   const desktopLines = useMemo(() => {
     if (!isDesktop()) return null;
-    const next = diffHighlightLines(diff, language, embedSides);
+    const next = diffHighlightLines(diff, language, embedSides, associations);
     reuseHighlightRuns(previousHighlight.current, next);
     previousHighlight.current = next;
     return next;
-  }, [diff, embedKey, language]);
+  }, [diff, embedKey, language, associations]);
   const highlightPrepareMs = performance.now() - highlightStarted;
   const [commentEpoch, setCommentEpoch] = useState(0);
   const wrap = wrapLines && !wrapUnavailable(diff);
@@ -137,7 +139,8 @@ export function DiffViewer({
     let cancelled = false;
     const run = () => {
       if (cancelled) return;
-      if (prepareCommentStates(diff, language, embedSides)) setCommentEpoch((n) => n + 1);
+      if (prepareCommentStates(diff, language, embedSides, associations))
+        setCommentEpoch((n) => n + 1);
     };
     if (typeof requestIdleCallback === 'function') {
       const id = requestIdleCallback(run);
@@ -151,7 +154,7 @@ export function DiffViewer({
       cancelled = true;
       clearTimeout(id);
     };
-  }, [diff, embedKey, language]);
+  }, [diff, embedKey, language, associations]);
   const split = diffView === 'split';
   const chrome: ExpandChrome = expand ? { gaps: expand.gaps, eof: expand.eof } : null;
   const [hoverHunk, setHoverHunk] = useState<number | null>(null);

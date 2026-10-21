@@ -1,5 +1,6 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import { type WordSegment, wordDiff, wordDiffLines } from '@bayon/core';
+import type { FileAssociation } from '@bayon/core/fileAssociations';
 
 export type { LinePair } from '@bayon/core';
 export { pairHunkLines } from '@bayon/core';
@@ -10,9 +11,9 @@ import { codeWhitespaceHtml } from '@/shared/codeWhitespace';
 import {
   COMMENT_STATE_LINE_CAP,
   type DesktopHighlightLine,
+  diffFileLanguages,
   displayLineContent,
   type EmbedFileSides,
-  embeddedDiffLanguages,
   HIGHLIGHT_PARSE_CHARS,
   type HighlightRun,
   highlightLineState,
@@ -64,7 +65,7 @@ export function wrapUnavailable(diff: FileDiff): boolean {
 }
 
 const commentStates = new WeakMap<DiffLine, boolean>();
-const lineLanguages = new WeakMap<DiffLine, string>();
+const lineLanguages = new WeakMap<DiffLine, string | null>();
 const preparedDiffs = new WeakMap<FileDiff, string>();
 
 interface WordBlock {
@@ -128,7 +129,7 @@ function lineWordSegments(
 }
 
 export const lineLanguage = (line: DiffLine, language: string | null): string | null =>
-  lineLanguages.get(line) ?? language;
+  lineLanguages.has(line) ? lineLanguages.get(line)! : language;
 
 function isEmbedList(
   sides: EmbedFileSides | readonly (EmbedFileSides | null)[],
@@ -190,14 +191,14 @@ function assignLineLanguages(
   diff: FileDiff,
   language: string | null,
   sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+  associations: readonly FileAssociation[] = [],
 ): boolean {
   for (const hunk of diff.hunks) {
     for (const line of hunk.lines) lineLanguages.delete(line);
   }
-  const overrides = embeddedDiffLanguages(diff.hunks, language, sides);
-  if (!overrides) return false;
+  const overrides = diffFileLanguages(diff, language, sides, associations);
   for (const [line, lang] of overrides) lineLanguages.set(line, lang);
-  return true;
+  return overrides.size > 0;
 }
 
 /** Full lines in paint order. The desktop classify module clips and slices them. */
@@ -205,9 +206,10 @@ export function diffHighlightLines(
   diff: FileDiff,
   language: string | null,
   sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+  associations: readonly FileAssociation[] = [],
 ): DesktopHighlightLine[] {
   prepareWordBlocks(diff);
-  assignLineLanguages(diff, language, sides);
+  assignLineLanguages(diff, language, sides, associations);
   const lines: DesktopHighlightLine[] = [];
   for (const hunk of diff.hunks) {
     hunk.lines.forEach((line, index) => {
@@ -227,15 +229,16 @@ export function prepareCommentStates(
   diff: FileDiff,
   language: string | null,
   sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
+  associations: readonly FileAssociation[] = [],
 ): boolean {
-  const stamp = embedStamp(language, sides);
+  const stamp = `${embedStamp(language, sides)}\0${JSON.stringify(associations)}`;
   if (preparedDiffs.get(diff) === stamp) return false;
   preparedDiffs.set(diff, stamp);
   prepareWordBlocks(diff);
   let total = 0;
   for (const hunk of diff.hunks) total += hunk.lines.length;
   if (total > COMMENT_STATE_LINE_CAP) return true;
-  const overrides = assignLineLanguages(diff, language, sides);
+  const overrides = assignLineLanguages(diff, language, sides, associations);
   if (!supportsBlockComments(language) && !overrides) return true;
   for (const hunk of diff.hunks) {
     let oldState = false;
