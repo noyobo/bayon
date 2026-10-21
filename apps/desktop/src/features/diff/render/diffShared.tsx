@@ -1,5 +1,5 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
-import { type WordSegment, wordDiff } from '@bayon/core';
+import { type WordSegment, wordDiff, wordDiffLines } from '@bayon/core';
 
 export type { LinePair } from '@bayon/core';
 export { pairHunkLines } from '@bayon/core';
@@ -66,6 +66,66 @@ export function wrapUnavailable(diff: FileDiff): boolean {
 const commentStates = new WeakMap<DiffLine, boolean>();
 const lineLanguages = new WeakMap<DiffLine, string>();
 const preparedDiffs = new WeakMap<FileDiff, string>();
+
+interface WordBlock {
+  old: DiffLine[];
+  new: DiffLine[];
+  segments?: Map<DiffLine, WordSegment[]>;
+}
+
+const wordBlocks = new WeakMap<DiffLine, WordBlock>();
+const preparedWordBlocks = new WeakSet<FileDiff>();
+
+function prepareWordBlocks(diff: FileDiff): void {
+  if (preparedWordBlocks.has(diff)) return;
+  preparedWordBlocks.add(diff);
+  for (const hunk of diff.hunks) {
+    let block: WordBlock = { old: [], new: [] };
+    const flush = () => {
+      const { old, new: next } = block;
+      if (
+        ((old.length === 1 && next.length > 1) || (next.length === 1 && old.length > 1)) &&
+        ![...old, ...next].some((line) => line.moved)
+      ) {
+        for (const line of [...old, ...next]) wordBlocks.set(line, block);
+      }
+      block = { old: [], new: [] };
+    };
+    for (const line of hunk.lines) {
+      wordBlocks.delete(line);
+      if (line.kind === 'deletion') block.old.push(line);
+      else if (line.kind === 'addition') block.new.push(line);
+      else flush();
+    }
+    flush();
+  }
+}
+
+function lineWordSegments(
+  text: string,
+  other: string | null | undefined,
+  side: 'old' | 'new',
+  line?: DiffLine,
+): WordSegment[] | undefined {
+  const block = line && wordBlocks.get(line);
+  if (block && line) {
+    if (!block.segments) {
+      const result = wordDiffLines(
+        block.old.map((item) => item.content),
+        block.new.map((item) => item.content),
+      );
+      const segments = new Map<DiffLine, WordSegment[]>();
+      for (const key of ['old', 'new'] as const) {
+        block[key].forEach((item, index) => segments.set(item, result[key][index]));
+      }
+      block.segments = segments;
+    }
+    return block.segments.get(line);
+  }
+  if (other == null || other === text) return undefined;
+  const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
+  return diff[side];
+}
 
 export const lineLanguage = (line: DiffLine, language: string | null): string | null =>
   lineLanguages.get(line) ?? language;
@@ -146,6 +206,7 @@ export function diffHighlightLines(
   language: string | null,
   sides?: EmbedFileSides | readonly (EmbedFileSides | null)[] | null,
 ): DesktopHighlightLine[] {
+  prepareWordBlocks(diff);
   assignLineLanguages(diff, language, sides);
   const lines: DesktopHighlightLine[] = [];
   for (const hunk of diff.hunks) {
@@ -170,6 +231,7 @@ export function prepareCommentStates(
   const stamp = embedStamp(language, sides);
   if (preparedDiffs.get(diff) === stamp) return false;
   preparedDiffs.set(diff, stamp);
+  prepareWordBlocks(diff);
   let total = 0;
   for (const hunk of diff.hunks) total += hunk.lines.length;
   if (total > COMMENT_STATE_LINE_CAP) return true;
@@ -258,11 +320,8 @@ export function highlightedLineHtml({
   const start = paintRange ? Math.min(shown.length, Math.max(0, paintRange.start)) : 0;
   const end = paintRange ? Math.min(shown.length, Math.max(start, paintRange.end)) : shown.length;
   let mark: { className: string; ranges: { start: number; end: number }[] } | undefined;
-  if (useWordDiff && other != null && other !== text) {
-    const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
-    const segs = side === 'old' ? diff.old : diff.new;
-    mark = { className: wordMarkClass[side], ranges: changedRanges(segs) };
-  }
+  const segments = useWordDiff ? lineWordSegments(text, other, side, line) : undefined;
+  if (segments) mark = { className: wordMarkClass[side], ranges: changedRanges(segments) };
   const syntax = runsFromHtml(highlightMarkupLine(text, language, inComment));
   return htmlFromRuns(text, syntax, start, end, mark);
 }
@@ -301,11 +360,8 @@ function desktopLineHtml({
   const start = paintRange?.start ?? 0;
   const end = paintRange?.end ?? shown.length;
   let mark: { className: string; ranges: { start: number; end: number }[] } | undefined;
-  if (useWordDiff && other != null && other !== text) {
-    const diff = side === 'old' ? wordDiff(text, other) : wordDiff(other, text);
-    const segs = side === 'old' ? diff.old : diff.new;
-    mark = { className: wordMarkClass[side], ranges: changedRanges(segs) };
-  }
+  const segments = useWordDiff ? lineWordSegments(text, other, side, line) : undefined;
+  if (segments) mark = { className: wordMarkClass[side], ranges: changedRanges(segments) };
   const cached = runs ?? (line ? runsFor(line) : undefined);
   return htmlFromRuns(text, cached, start, end, mark);
 }

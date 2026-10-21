@@ -24,6 +24,8 @@
 
 调用方和测试直接导入负责该行为的模块，没有根目录兼容转发文件，也没有新增启动绘制依赖。旧连接带模块不参与当前代码行或 change bar 布局。
 
+拆行／合行的词级高亮独立于布局配对。Core 的 `wordDiffLines` 跨换行比较 token 流，再将片段映射回原始各行，沿用 `wordDiff` 的标识符边界规则和计算上限。比较先锚定完整标识符（包括美元符号前缀），再对子词细化未匹配区间；两个阶段共用同一计算预算。浏览器和桌面语法准备阶段由 `render/diffShared` 登记一对多、多对一的变更块，可见行再惰性计算并共享块内片段。Inline 和左右对比共用这些标记，没有布局配对行的新增行也能高亮。其他替换形状仍沿用逐行高亮，移动块保留移动配色。在 demo 的 `CommitGraph.tsx` 中，对照 12000 行的 import、13000 行的回调和 14000 行的美元符号前缀 import 前后插入，交叉检查两种布局、换行及 Word diff 开关。
+
 手工回归：运行 `bun run dev`，在 Changes 打开 `CommitGraph.tsx`，交叉检查 inline／左右对比、换行、上下文展开和 hunk 勾选。在 `whitespace-fixture.ts` 开启 Ignore whitespace，应隐藏 bar 和勾选；关闭过滤后恢复。在 History → `feature/lanes` 检查 `reviewRows.ts` 的折叠及滚动到下一个文件。位置和选择应保持稳定。
 
 虚拟 Diff 渲染器在文件数据或 hunk 形状变化时保留挂载实例，由行 key 负责节点复用，行布局与虚拟列表测量原地更新。阅读位置、水平平移和文本选区继续使用已有的数据更新钩子。手动回归：在 Changes 中反复切换 `src/demo/switch-long.ts` / `src/demo/switch-short.ts`，分别使用 inline/split、换行及 Whole file；代码区域应保留挂载节点，显示当前文件并恢复对应阅读位置。

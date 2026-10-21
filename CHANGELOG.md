@@ -37,6 +37,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Word diff follows split and joined lines.** A one-line callback expanded into a block keeps its declaration and existing call unmarked across the new lines, highlighting the added guard and syntax. Joining lines uses the same comparison. Exact identifiers anchor before subword refinement, so imports inserted around an existing camelCase, snake_case, acronym, Unicode or dollar-prefixed name retain complete highlight boundaries. Both matching stages share a bounded cell budget.
+
+- **Word diff preserves import boundaries.** Inserting `logPath, ` before `logPathText` highlights the complete added import instead of matching its shared identifier prefix. Removing the import uses the same boundary alignment.
+
 - **Conflict views follow external edits.** File changes reload automatically while no draft is in progress. Existing picks and hand edits are preserved with a reload prompt; externally staged resolutions disable saving and offer the next conflict or close. Saving checks the disk content and Git conflict state again before writing. The demo includes external-edit, marker-removal, and resolve-and-stage simulations.
 
 - **Conflict window controls stay clear.** On macOS, the full-window conflict resolver reserves the same traffic-light gutter as the repository title bar, keeping its icon and file title clear of the native window buttons in both chrome styles.

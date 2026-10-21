@@ -151,14 +151,16 @@ describe('highlightLineState', () => {
   it('keeps function and const colors when word diff splits the line', () => {
     const html = highlightedLineHtml({
       text: 'function tokenDistance(a: readonly string[], b: readonly string[]): number {',
-      other: 'function wordsOf(text: string): Set<string> {',
+      other: 'function wordDistance(a: readonly string[], b: readonly string[]): number {',
       language: 'typescript',
       side: 'old',
       inComment: false,
       useWordDiff: true,
     });
     expect(html).toContain('hljs-keyword">function');
-    expect(html).toContain('hljs-title function_">tokenDistance');
+    expect(html).toContain('hljs-title function_">token');
+    expect(html).toContain('hljs-title function_">Distance');
+    expect(text(html)).toContain('tokenDistance');
     expect(html).toContain('bg-diff-word-del');
 
     const decl = highlightedLineHtml({
