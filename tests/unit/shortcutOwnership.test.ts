@@ -60,6 +60,15 @@ function norms(combo: string, fromMenu: boolean): string[] {
 }
 
 describe('shortcut ownership', () => {
+  it('does not bind native Control editing accelerators ahead of terminal input', () => {
+    const menu = read('apps/desktop/src-tauri/src/menu.rs');
+    expect(menu).toContain('if IS_MACOS { Some(accelerator) } else { None }');
+    const repository = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
+    expect(repository).not.toContain('if (ui.terminalOpen) ui.toggleTerminal()');
+    const edit = read('apps/desktop/src/features/diff/interaction/selectAllKey.ts');
+    expect(edit).toContain('const cmd = editCommandForTarget(event, event.target)');
+  });
+
   it('keeps native menu accelerators off combos the frontend already owns', () => {
     const front = new Set(frontendCombos().flatMap((c) => norms(c, false)));
     const collisions: string[] = [];

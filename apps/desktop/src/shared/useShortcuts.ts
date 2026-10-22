@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent } from 'react';
 import { logger } from '@/core/logger';
+import { isTerminalInput } from './terminalInput';
 
 export interface Shortcut {
   combo: string;
   handler: (event: KeyboardEvent) => void;
   allowInInput?: boolean;
+  allowInTerminal?: boolean;
   skipInInput?: boolean;
   skipWhenOverlayOpen?: boolean;
   label?: string; // For logging
@@ -54,6 +56,7 @@ export function useShortcuts(shortcuts: Shortcut[]): void {
     const overlayOpen = hasOverlayOpen();
     for (const shortcut of shortcuts) {
       if (!matches(event, shortcut.combo)) continue;
+      if (isTerminalInput(event.target) && !shortcut.allowInTerminal) continue;
       if (overlayOpen && shortcut.skipWhenOverlayOpen !== false) continue;
       const hasModifier =
         shortcut.combo.includes('mod+') ||

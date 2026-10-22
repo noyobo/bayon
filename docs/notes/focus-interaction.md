@@ -2,6 +2,8 @@
 
 [中文](./focus-interaction-zh.md)
 
+Terminal input owns Esc and Control chords, including Ctrl+C, Ctrl+A and Ctrl+Z. Workspace shortcuts yield inside xterm unless explicitly allowed (Ctrl+` visibility, settings, panel navigation and zoom). macOS keeps Command editing, Command+K clear, Command+1–9 terminal tabs and Command+W close; Windows/Linux keep Control input with the terminal, with clipboard actions available from its context menu. Esc first dismisses an active application overlay; otherwise it reaches the foreground terminal program. Hide terminal and Ctrl+` preserve sessions; closing a tab ends its session. In `bun run dev`, enter `agent-demo`: Esc cancels a simulated request, Ctrl+C returns to the demo shell, and hiding/reopening retains the agent. Use `bun tauri:dev` with `sleep 60` or an AI CLI to verify real PTY interruption.
+
 Status: design settled 2026-09-27. Who owns arrows stays [ADR 0015](../adr/0015-semantic-workspace-focus.md). This note is how that focus is painted, and what a pointer may select.
 
 ## One frame

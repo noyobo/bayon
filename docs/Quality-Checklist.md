@@ -2,6 +2,8 @@
 
 [中文](./Quality-Checklist-zh.md)
 
+Terminal keyboard ownership: review both capture-phase Edit commands and native menu accelerators. Ctrl+C must reach the PTY even with selected output; Esc must reach the foreground CLI without hiding or disposing its session. Workspace shortcuts require explicit terminal permission; application overlays own their own Esc.
+
 ---
 **Document Metadata**
 - **Purpose**: Systematic quality gates learned from production issues

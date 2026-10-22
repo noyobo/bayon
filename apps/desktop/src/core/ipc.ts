@@ -1352,7 +1352,7 @@ export const ipc = {
   async aiCliRun(request: CliRunRequest): Promise<CliRunResult> {
     if (!isTauri()) {
       await delay(600);
-      return demo.demoCliRun(request.stdin);
+      return demo.demoCliRun(request.stdin, request.args);
     }
     return invoke('ai_cli_run', { request });
   },

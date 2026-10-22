@@ -2,6 +2,8 @@
 
 [English](./focus-interaction.md)
 
+终端输入拥有 Esc 和 Control 组合键，包括 Ctrl+C、Ctrl+A、Ctrl+Z。全局快捷键在 xterm 内默认让行，仅显式保留 Ctrl+` 显示／收起、设置、面板导航和缩放。macOS 保留 Command 编辑、Command+K 清屏、Command+1–9 切换终端标签和 Command+W 关闭标签；Windows/Linux 将 Control 输入交给终端，剪贴板操作可用终端右键菜单。应用浮层打开时，Esc 先关闭浮层；否则交给终端前台程序。Hide terminal 和 Ctrl+` 保留会话，关闭标签才结束会话。运行 `bun run dev`，输入 `agent-demo`：Esc 取消模拟请求，Ctrl+C 回到 demo shell，收起后重新展开仍保留智能体。真实 PTY 中断请在 `bun tauri:dev` 中用 `sleep 60` 或 AI CLI 验证。
+
 搜索面板（Cmd+K、Cmd+O、分支及管理面板）、工具栏仓库／分支切换、下拉菜单与选择列表的当前可用项，统一使用 `--list-bg-selected` 选中底色，并增加强调色左侧竖线。竖线跟随 cmdk 的 `data-selected` 或 Radix 的 `data-highlighted`，同时支持键盘与鼠标导航；它表示列表游标，保持原有 DOM 焦点逻辑，不挤动行内容，在 Line 外观下也可见。标签、Stash、Worktree 管理面板与 MultiDiff 弹出的文件选择器使用相同样式。已有 demo 命令、最近仓库（含目录丢失的禁用行）、标签、Stash、Worktree 和侧分支多文件预览覆盖该效果。仅弹出选项使用这一样式；Graph、Working copy 文件列表与设置导航保持原有选中样式。
 
 Cmd+W 根据 DOM 焦点关闭标签：焦点在终端面板（包括顶部按钮）时关闭当前终端标签；最后一个标签关闭后结束会话、收起终端并请求 Graph 焦点。其他位置关闭当前仓库标签，最后一个仓库关闭后回到欢迎页；欢迎页再次按 Cmd+W 隐藏桌面窗口。长按不会连续关闭标签。原生 Close Tab 菜单使用同一操作，窗口红色关闭按钮仍隐藏窗口。

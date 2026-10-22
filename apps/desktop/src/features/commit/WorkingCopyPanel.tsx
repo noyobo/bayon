@@ -63,6 +63,7 @@ import {
   MessageCirclePlus,
   MessageCircleReply,
   SearchCheck,
+  WandSparkles,
   X,
 } from 'lucide-react';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -574,7 +575,6 @@ export function WorkingCopyPanel() {
   ]);
   const review = useAiWork((s) => (path ? (s.reviews[path] ?? null) : null));
   const reviewBusy = useAiWork((s) => (path ? !!s.reviewBusy[path] : false));
-  const showAi = aiReady || aiBusy || reviewBusy;
   const reviewCurrent = review !== null && review.stagedSignature === stagedSignature;
 
   useEffect(() => {
@@ -1640,7 +1640,7 @@ export function WorkingCopyPanel() {
               </div>
             )}
             <EditableShell>
-              <div className="relative flex items-center">
+              <div className="flex items-center gap-1 pr-1.5">
                 <input
                   ref={summaryRef}
                   value={summary}
@@ -1658,13 +1658,12 @@ export function WorkingCopyPanel() {
                   className={cn(
                     'h-9 min-w-0 flex-1 bg-transparent pl-3 text-sm font-medium text-foreground outline-none',
                     'placeholder:font-normal placeholder:text-faint',
-                    summary.length > 50 ? 'pr-24' : 'pr-9',
                   )}
                 />
                 {summary.length > 50 && (
                   <span
                     className={cn(
-                      'pointer-events-none absolute right-9 font-mono text-[10px] tabular-nums',
+                      'pointer-events-none shrink-0 font-mono text-[10px] tabular-nums',
                       summary.length > 72 ? 'text-danger' : 'text-faint',
                     )}
                     title="Summary length (50 recommended, 72 max)"
@@ -1672,38 +1671,47 @@ export function WorkingCopyPanel() {
                     {summary.length}/72
                   </span>
                 )}
-                {showAi && !allowEmpty && (
-                  <Hint
-                    label={
+                <Hint
+                  triggerClassName="shrink-0"
+                  label={
+                    aiBusy
+                      ? 'Stop generating'
+                      : !aiReady
+                        ? 'AI unavailable — test the connection in Settings → AI'
+                        : allowEmpty
+                          ? 'AI generation needs selected changes'
+                          : reviewBusy || committing
+                            ? 'Wait for the current task to finish'
+                            : stagedFiles.length === 0
+                              ? 'Select some changes first'
+                              : 'Generate message with AI'
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={
                       aiBusy
-                        ? 'Stop generating'
-                        : reviewBusy
-                          ? 'Wait for the review to finish'
-                          : stagedFiles.length === 0
-                            ? 'Select some changes first'
-                            : 'Generate message with AI'
+                        ? 'Stop generating the commit message'
+                        : 'Generate commit message with AI'
                     }
+                    disabled={
+                      !aiBusy &&
+                      (!aiReady ||
+                        allowEmpty ||
+                        reviewBusy ||
+                        committing ||
+                        stagedFiles.length === 0)
+                    }
+                    onClick={() => void generateMessage()}
                   >
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={
-                        aiBusy
-                          ? 'Stop generating the commit message'
-                          : 'Generate commit message with AI'
-                      }
-                      className="absolute right-1.5"
-                      disabled={reviewBusy || (!aiBusy && stagedFiles.length === 0)}
-                      onClick={() => void generateMessage()}
-                    >
-                      {aiBusy ? (
-                        <Logo size={14} animated="loop" className="logo-draw-loop" />
-                      ) : (
-                        <MessageCirclePlus className="size-3.5 text-primary" />
-                      )}
-                    </Button>
-                  </Hint>
-                )}
+                    {aiBusy ? (
+                      <Logo size={14} animated="loop" className="logo-draw-loop" />
+                    ) : (
+                      <WandSparkles className="size-3.5 text-primary" />
+                    )}
+                  </Button>
+                </Hint>
               </div>
               <div className="mx-3 h-px bg-border-subtle" />
               <Textarea
@@ -1746,31 +1754,40 @@ export function WorkingCopyPanel() {
                 </label>
               </div>
               <div className="flex shrink-0 items-center gap-panel-gap">
-                {showAi && !allowEmpty && (
-                  <Hint
-                    label={
+                <Hint
+                  label={
+                    !aiReady
+                      ? 'AI unavailable — test the connection in Settings → AI'
+                      : allowEmpty
+                        ? 'AI review needs selected changes'
+                        : stagedFiles.length === 0
+                          ? 'Select some changes first'
+                          : reviewBusy || committing || aiBusy
+                            ? 'Wait for the current AI task to finish'
+                            : 'Review selected changes with AI before committing'
+                  }
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={
+                      !aiReady ||
+                      allowEmpty ||
+                      reviewBusy ||
+                      committing ||
+                      aiBusy ||
                       stagedFiles.length === 0
-                        ? 'Select some changes first'
-                        : reviewBusy || committing || aiBusy
-                          ? 'Wait for the current AI task to finish'
-                          : 'Review selected changes with AI before committing'
                     }
+                    onClick={() => void reviewStaged()}
                   >
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={reviewBusy || committing || aiBusy || stagedFiles.length === 0}
-                      onClick={() => void reviewStaged()}
-                    >
-                      {reviewBusy ? (
-                        <Logo size={14} animated="loop" className="logo-draw-loop" />
-                      ) : (
-                        <SearchCheck className="size-3 text-primary" />
-                      )}
-                      Review
-                    </Button>
-                  </Hint>
-                )}
+                    {reviewBusy ? (
+                      <Logo size={14} animated="loop" className="logo-draw-loop" />
+                    ) : (
+                      <SearchCheck className="size-3 text-primary" />
+                    )}
+                    Review
+                  </Button>
+                </Hint>
                 {(amend || allowEmpty) && (
                   <Hint label="Cancel">
                     <Button

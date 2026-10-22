@@ -1,4 +1,5 @@
 import {
+  aiCapabilities,
   amendHasWork,
   commitButtonHint,
   commitNeedsSelection,
@@ -18,6 +19,7 @@ import {
   DialogTitle,
   EditableShell,
   Hint,
+  Logo,
   Spinner,
   Textarea,
 } from '@bayon/design-system';
@@ -27,13 +29,16 @@ import {
   MessageCircleDashedCheck,
   MessageCirclePlus,
   MessageCircleReply,
+  WandSparkles,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
+import { getAiProvider, useAiReady } from '@/features/ai/client';
 import { useGraph } from '@/features/graph/store';
 import { useRepo } from '@/features/repository/store';
 import { ensureRepoProfile } from '@/features/settings/profiles';
+import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { HeadCommitStrip } from './HeadCommitStrip';
 import { EMPTY_COMMIT_CHOICES, useCommitSelection } from './selectionStore';
@@ -79,6 +84,16 @@ export function CommitBoxDialog() {
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [committing, setCommitting] = useState(false);
   const committingRef = useRef(false);
+  const aiReady = useAiReady();
+  const [aiBusy, setAiBusy] = useState(false);
+  const aiRunRef = useRef(0);
+
+  useEffect(() => {
+    setAiBusy(false);
+    return () => {
+      aiRunRef.current += 1;
+    };
+  }, [open, path, reword?.oid]);
 
   const choices = useCommitSelection((s) => s.repos[path] ?? EMPTY_COMMIT_CHOICES);
   const selectionFiles = commitSelectionFiles(choices, status?.files ?? []);
@@ -107,7 +122,46 @@ export function CommitBoxDialog() {
     closeDialog();
   };
 
+  const generateMessage = async () => {
+    if (aiBusy) {
+      aiRunRef.current += 1;
+      setAiBusy(false);
+      return;
+    }
+    if (!open || !path || !aiReady || reword || allowEmpty || committing || stagedCount === 0)
+      return;
+    const run = ++aiRunRef.current;
+    const stillRunning = () =>
+      aiRunRef.current === run &&
+      useUi.getState().dialog === 'commitBox' &&
+      useRepo.getState().repo?.path === path;
+    setAiBusy(true);
+    try {
+      const patch = await ipc.commitSelectionPatch(path, selectionFiles);
+      if (!stillRunning()) return;
+      const generated = await aiCapabilities.generateCommitMessage(getAiProvider(), patch, {
+        style: useSettings.getState().aiStyle.commit,
+        branch: status?.branch ?? null,
+      });
+      if (!stillRunning()) return;
+      if ((useCommitDraft.getState().drafts[path] ?? '') !== message) {
+        toast.info('The commit message changed during generation — run it again');
+        return;
+      }
+      useCommitDraft.getState().setDraft(path, generated);
+    } catch (error) {
+      if (stillRunning()) {
+        toast.error(
+          `AI request failed: ${(error as { message?: string } | null)?.message ?? String(error)}`,
+        );
+      }
+    } finally {
+      if (stillRunning()) setAiBusy(false);
+    }
+  };
+
   const commit = async () => {
+    if (aiBusy) return;
     if (!path || sequencerInProgress) return;
     if (reword) {
       if (!summary.trim() || committingRef.current) return;
@@ -177,10 +231,11 @@ export function CommitBoxDialog() {
   };
 
   const canSubmit = reword
-    ? !committing && summary.trim().length > 0
+    ? !committing && !aiBusy && summary.trim().length > 0
     : !sequencerInProgress &&
       conflicts.length === 0 &&
       !committing &&
+      !aiBusy &&
       (summary.trim() || amend) &&
       (stagedCount > 0 || amend || allowEmpty || isMerge) &&
       !(amend && !amendReady);
@@ -219,7 +274,7 @@ export function CommitBoxDialog() {
 
         <DialogBody>
           <EditableShell>
-            <div className="relative flex items-center">
+            <div className="flex items-center gap-1 pr-1.5">
               <input
                 ref={summaryRef}
                 value={summary}
@@ -240,8 +295,47 @@ export function CommitBoxDialog() {
                 aria-label="Commit summary"
                 autoCapitalize="off"
                 spellCheck
-                className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint"
+                className="h-9 min-w-0 flex-1 bg-transparent pl-3 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint"
               />
+              <Hint
+                triggerClassName="shrink-0"
+                label={
+                  aiBusy
+                    ? 'Stop generating'
+                    : !aiReady
+                      ? 'AI unavailable — test the connection in Settings → AI'
+                      : reword
+                        ? 'AI generation is available for new commits and amendments'
+                        : allowEmpty
+                          ? 'AI generation needs selected changes'
+                          : committing
+                            ? 'Wait for the commit to finish'
+                            : stagedCount === 0
+                              ? 'Select some changes first'
+                              : 'Generate message with AI'
+                }
+              >
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={
+                    aiBusy
+                      ? 'Stop generating the commit message'
+                      : 'Generate commit message with AI'
+                  }
+                  disabled={
+                    !aiBusy &&
+                    (!aiReady || reword !== null || allowEmpty || committing || stagedCount === 0)
+                  }
+                  onClick={() => void generateMessage()}
+                >
+                  {aiBusy ? (
+                    <Logo size={14} animated="loop" className="logo-draw-loop" />
+                  ) : (
+                    <WandSparkles className="size-3.5 text-primary" />
+                  )}
+                </Button>
+              </Hint>
             </div>
             <div className="mx-3 h-px bg-border-subtle" />
             <Textarea
@@ -306,18 +400,20 @@ export function CommitBoxDialog() {
                     : !summary.trim()
                       ? 'Enter a summary'
                       : 'Save the new commit message'
-                  : sequencerInProgress
-                    ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
-                    : commitButtonHint({
-                        committing,
-                        summary,
-                        amend,
-                        amendReady,
-                        stagedCount,
-                        isMerge,
-                        allowEmpty,
-                        hasConflicts: conflicts.length > 0,
-                      })
+                  : aiBusy
+                    ? 'Wait for message generation to finish or stop it'
+                    : sequencerInProgress
+                      ? `Use Continue ${repo?.state === 'cherrypick' ? 'cherry-pick' : 'revert'} after resolving conflicts`
+                      : commitButtonHint({
+                          committing,
+                          summary,
+                          amend,
+                          amendReady,
+                          stagedCount,
+                          isMerge,
+                          allowEmpty,
+                          hasConflicts: conflicts.length > 0,
+                        })
               }
             >
               <Button size="sm" disabled={!canSubmit} onClick={() => void commit()}>

@@ -16,7 +16,7 @@ import { Terminal } from '@xterm/xterm';
 import { ClipboardPaste, Copy, Eraser, Plus, TextSelect, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
-import { demoCloseTabsScenario } from '@/core/demo';
+import { demoCloseTabsScenario, demoTerminalInput } from '@/core/demo';
 import { ipc, isTauri, listen } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { useRepo } from '@/features/repository/store';
@@ -87,17 +87,18 @@ function altArrowHandler(send: (data: string) => void): (event: KeyboardEvent) =
 function spawnShell(session: TerminalSession, repoPath: string, onReady?: () => void): void {
   const { terminal } = session;
   if (!isTauri()) {
+    let input = { line: '', agent: false };
     const echo = (data: string) => {
       if (!session.ready) return;
-      if (data === '\r') terminal.write('\r\n$ ');
-      else if (data === '\x7f') terminal.write('\b \b');
-      else terminal.write(data);
+      const result = demoTerminalInput(input, data);
+      input = result.state;
+      terminal.write(result.output);
     };
     terminal.onData(echo);
     terminal.attachCustomKeyEventHandler(altArrowHandler(echo));
     window.setTimeout(() => {
       if (session.killed) return;
-      terminal.writeln('Bayon demo terminal — PTY available in the desktop app.');
+      terminal.writeln('Bayon demo terminal — type agent-demo to try Esc and Ctrl+C.');
       terminal.write('$ ');
       markReady(session, onReady);
     }, DEMO_SHELL_WARMUP_MS);
@@ -421,25 +422,15 @@ function TerminalPanelBody() {
         event.key.toLowerCase() === 'k' &&
         !event.shiftKey &&
         !event.altKey &&
-        (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
+        isMac &&
+        event.metaKey &&
+        !event.ctrlKey;
       if (clearCombo && isFocused()) {
         event.preventDefault();
         event.stopPropagation();
         clearRef.current();
         return;
       }
-      if (
-        event.key !== 'Escape' ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.shiftKey
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      toggleTerminal();
     };
     panel.addEventListener('keydown', onKeyDown, true);
 
@@ -448,10 +439,11 @@ function TerminalPanelBody() {
       panel.removeEventListener('focusout', onBlur);
       panel.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [toggleTerminal]);
+  }, []);
 
   const tabShortcuts = Array.from({ length: 9 }, (_, i) => ({
     combo: `mod+${i + 1}`,
+    allowInTerminal: isMac,
     handler: () => {
       if (!isFocused()) return;
       const tab = tabs[i];
@@ -534,7 +526,7 @@ function TerminalPanelBody() {
             activeId={activeTabId}
             onSelect={setActiveTabId}
             onClose={closeTab}
-            showHints={showHints}
+            showHints={isMac && showHints}
             hintContent={(index) => `⌘ ${index + 1}`}
             size="sm"
             variant="connected"
@@ -570,8 +562,13 @@ function TerminalPanelBody() {
           <Hint
             label={
               <span className="flex items-center gap-1">
-                Clear terminal <Kbd>{modKey()}</Kbd>
-                <Kbd>K</Kbd>
+                Clear terminal
+                {isMac && (
+                  <>
+                    <Kbd>{modKey()}</Kbd>
+                    <Kbd>K</Kbd>
+                  </>
+                )}
               </span>
             }
           >
@@ -587,14 +584,15 @@ function TerminalPanelBody() {
           <Hint
             label={
               <span className="flex items-center gap-1">
-                Close terminal <Kbd>Esc</Kbd>
+                Hide terminal <Kbd>Ctrl</Kbd>
+                <Kbd>`</Kbd>
               </span>
             }
           >
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label="Close terminal"
+              aria-label="Hide terminal"
               onClick={toggleTerminal}
             >
               <X className="size-3" />

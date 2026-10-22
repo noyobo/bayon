@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isTerminalInput, terminalOwnsEditKey } from '@/shared/terminalInput';
 
 /** Where the pointer last landed, and where focus is now. Cmd+A follows the click. */
 export type SelectAllPointer = 'scope' | 'diff-old' | 'diff-new' | 'other';
@@ -38,6 +39,14 @@ export function editCommandFromKey(event: {
   if (event.shiftKey) return key === 'z' ? 'redo' : null;
   if (key === 'y' && event.ctrlKey && !event.metaKey) return 'redo';
   return EDIT_KEYS[key] ?? null;
+}
+
+export function editCommandForTarget(
+  event: Parameters<typeof editCommandFromKey>[0],
+  target: EventTarget | null,
+): EditCommand | null {
+  if (isTerminalInput(target) && terminalOwnsEditKey(event)) return null;
+  return editCommandFromKey(event);
 }
 
 const SCOPE = '[data-select-scope]';
@@ -256,7 +265,7 @@ export function useEditCommands(): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!event.isTrusted) return;
-      const cmd = editCommandFromKey(event);
+      const cmd = editCommandForTarget(event, event.target);
       if (!cmd) return;
       const active = document.activeElement;
       // The control itself edits. The menu event sees the mark and does not repeat it.

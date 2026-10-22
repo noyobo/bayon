@@ -30,7 +30,9 @@ fn edit_menu_item<R: Runtime>(
     label: &str,
     accelerator: &str,
 ) -> tauri::Result<MenuItem<R>> {
-    MenuItem::with_id(app, id, label, true, Some(accelerator))
+    // Control chords belong to the PTY on Windows/Linux. The frontend owns edit keys there.
+    let accelerator = if IS_MACOS { Some(accelerator) } else { None };
+    MenuItem::with_id(app, id, label, true, accelerator)
 }
 
 pub fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {

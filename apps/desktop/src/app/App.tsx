@@ -22,6 +22,7 @@ import { type ClonePreset, useUi } from '@/features/ui/store';
 import { useMissingRepoTabs } from '@/features/ui/useMissingRepoTabs';
 import { installEscapeClearsField } from '@/shared/escapeClearsField';
 import { useAfterPaint } from '@/shared/idle';
+import { isTerminalInput } from '@/shared/terminalInput';
 import { installToastCopy } from '@/shared/toastCopy';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { isMac } from '@/shared/utils';
@@ -92,6 +93,7 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
     const onClose = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
+        (!isMac && isTerminalInput(event.target)) ||
         event.key.toLowerCase() !== 'w' ||
         event.shiftKey ||
         event.altKey ||
@@ -106,11 +108,35 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
     return () => window.removeEventListener('keydown', onClose, true);
   }, []);
   useShortcuts([
-    { combo: 'mod+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
-    { combo: 'mod+shift+=', handler: () => useSettings.getState().zoomIn(), allowInInput: true },
-    { combo: 'mod+-', handler: () => useSettings.getState().zoomOut(), allowInInput: true },
-    { combo: 'mod+0', handler: () => useSettings.getState().zoomReset(), allowInInput: true },
-    { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
+    {
+      combo: 'mod+=',
+      handler: () => useSettings.getState().zoomIn(),
+      allowInInput: true,
+      allowInTerminal: true,
+    },
+    {
+      combo: 'mod+shift+=',
+      handler: () => useSettings.getState().zoomIn(),
+      allowInInput: true,
+      allowInTerminal: true,
+    },
+    {
+      combo: 'mod+-',
+      handler: () => useSettings.getState().zoomOut(),
+      allowInInput: true,
+      allowInTerminal: true,
+    },
+    {
+      combo: 'mod+0',
+      handler: () => useSettings.getState().zoomReset(),
+      allowInInput: true,
+      allowInTerminal: true,
+    },
+    {
+      combo: 'mod+shift+/',
+      allowInTerminal: true,
+      handler: () => useUi.getState().setPanelsOpen(true),
+    },
   ]);
 
   useEffect(() => {

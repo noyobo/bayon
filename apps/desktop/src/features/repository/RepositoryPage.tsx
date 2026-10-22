@@ -265,12 +265,17 @@ export function RepositoryPage() {
     { combo: 'mod+k', handler: () => setPaletteOpen(true) },
 
     // Panels palette - Go to Panel
-    { combo: 'mod+shift+/', handler: () => useUi.getState().setPanelsOpen(true) },
+    {
+      combo: 'mod+shift+/',
+      allowInTerminal: true,
+      handler: () => useUi.getState().setPanelsOpen(true),
+    },
 
     // View toggles - Desktop-aligned shortcuts
     { combo: 'mod+b', handler: () => useUi.getState().setBranchSwitcherOpen(true) },
     {
       combo: 'ctrl+`',
+      allowInTerminal: true,
       handler: () => {
         flashMenu('terminal');
         toggleTerminal();
@@ -376,18 +381,17 @@ export function RepositoryPage() {
     // Settings - Desktop-aligned
     {
       combo: 'mod+,',
+      allowInTerminal: true,
       handler: () => useUi.getState().openDialog('settings'),
     },
 
     // Escape - close overlays
     {
       combo: 'escape',
-      skipWhenOverlayOpen: false,
       handler: () => {
         const ui = useUi.getState();
         if (ui.conflictFile) return;
-        if (ui.terminalOpen) ui.toggleTerminal();
-        else if (ui.centerEditor) editorCloseShortcut.current?.();
+        if (ui.centerEditor) editorCloseShortcut.current?.();
         else if (ui.rangeDiff) closeRangeDiff();
         else if (ui.browserView) ui.closeBrowserView();
         else if (ui.multiDiff) return;

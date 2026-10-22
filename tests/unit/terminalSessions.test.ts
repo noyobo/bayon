@@ -218,12 +218,12 @@ describe('terminal sessions', () => {
       expect(src).toContain('terminal.refresh(');
     });
 
-    it('focuses on open so Escape closes the active terminal panel', () => {
+    it('focuses on open and leaves Escape to the terminal program', () => {
       const src = readFileSync(
         join(import.meta.dir, '../../apps/desktop/src/features/terminal/TerminalPanel.tsx'),
         'utf8',
       );
-      expect(src).toContain("event.key !== 'Escape'");
+      expect(src).not.toContain("event.key !== 'Escape'");
       expect(src).toContain("addEventListener('keydown', onKeyDown, true)");
       expect(src).not.toContain("combo: 'escape'");
       expect(src).toContain('session.terminal.focus();');

@@ -872,6 +872,42 @@ export function demoFetchedAt(path: string): number | null {
 
 const DEMO_NOW = Math.floor(Date.now() / 1000);
 
+export interface DemoTerminalInput {
+  line: string;
+  agent: boolean;
+}
+
+export function demoTerminalInput(
+  state: DemoTerminalInput,
+  data: string,
+): {
+  state: DemoTerminalInput;
+  output: string;
+} {
+  if (data === '\x03') {
+    return { state: { line: '', agent: false }, output: '^C\r\n$ ' };
+  }
+  if (data === '\x1b' && state.agent) {
+    return {
+      state: { line: '', agent: true },
+      output: '\r\n[request cancelled — agent still running]\r\nagent> ',
+    };
+  }
+  if (data === '\r') {
+    const agent = state.agent || state.line.trim() === 'agent-demo';
+    return {
+      state: { line: '', agent },
+      output: agent
+        ? '\r\nDemo agent: Esc cancels a request; Ctrl+C exits. Ctrl+` hides the panel.\r\nagent> '
+        : '\r\n$ ',
+    };
+  }
+  if (data === '\x7f') {
+    return { state: { ...state, line: state.line.slice(0, -1) }, output: '\b \b' };
+  }
+  return { state: { ...state, line: state.line + data }, output: data };
+}
+
 export const demoCloseTabsScenario = {
   repoPaths: ['/Users/demo/projects/bayon', '/Users/demo/projects/temple-ui'],
   terminalTabCount: 2,
@@ -4894,7 +4930,17 @@ export const demoCliAgents: CliAgentInfo[] = [
   { id: 'cursor', label: 'Cursor CLI', path: '/usr/local/bin/agent', version: '1.0.0 (demo)' },
 ];
 
-export function demoCliRun(prompt?: string): CliRunResult {
+export const DEMO_UNAVAILABLE_AI_MODEL = 'demo-unavailable';
+
+export function demoCliRun(prompt?: string, args: string[] = []): CliRunResult {
+  if (args.includes(DEMO_UNAVAILABLE_AI_MODEL)) {
+    return {
+      status: 1,
+      stdout: '',
+      stderr: 'Demo AI is unavailable. Clear the model override and test the connection again.',
+      output: null,
+    };
+  }
   const text = (prompt ?? '').toLowerCase();
   if (text.includes('review')) {
     return {
