@@ -1,6 +1,14 @@
 /* Tab. Lengths stay on :root. .light replaces colors. */
 
 :root {
+  --tab-mark-active-filter: saturate(1.5);
+  --tab-mark-muted-filter: saturate(0.18) brightness(0.72);
+  --tab-mark-hover-filter: saturate(0.4) brightness(0.86);
+  --tab-change-color: var(--status-warning);
+  --tab-change-size: 0.375rem;
+  --tab-change-ring-width: 1px;
+  --tab-change-ring-color: var(--island);
+
   --tab-radius: 0.375rem;
 
   --tab-bg: transparent;
@@ -22,6 +30,9 @@
 }
 
 .light {
+  --tab-mark-active-filter: saturate(1.15);
+  --tab-mark-muted-filter: saturate(0.22) brightness(1.1);
+  --tab-mark-hover-filter: saturate(0.45) brightness(1.04);
   --tab-bg-hover: 220 20% 99%;
   --tab-fg: 218 12% 40%;
   --tab-fg-hover: 221 39% 14%;

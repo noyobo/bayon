@@ -1606,6 +1606,20 @@ export function demoWorld(path: string): DemoWorld {
 }
 
 /** Live view of the bayon repo — the fixture most of the app and the tests mean. */
+export const DEMO_TAB_CHANGE_FILE = 'docs/tab-status-demo.md';
+
+export function demoToggleRepoTabChange(path: string): void {
+  const world = demoWorld(path);
+  if (world.files.some((file) => file.path === DEMO_TAB_CHANGE_FILE)) {
+    world.files = world.files.filter((file) => file.path !== DEMO_TAB_CHANGE_FILE);
+  } else {
+    world.files = [
+      ...world.files,
+      { path: DEMO_TAB_CHANGE_FILE, origPath: null, staged: null, unstaged: 'untracked' },
+    ];
+  }
+}
+
 export const demoStatus: StatusSummary = {
   get files() {
     return demoWorld(demoRepo.path).files;

@@ -15,12 +15,14 @@ import { toast } from 'sonner';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { OpenInTerminalButton } from '@/components/OpenInTerminalButton';
 import { RepoMark } from '@/components/RepoMark';
-import { ipc, pickDirectory, startWindowDrag } from '@/core/ipc';
+import { ipc, isTauri, pickDirectory, startWindowDrag } from '@/core/ipc';
+import { repoTabChangeDescription, useRepoTabStatus } from '@/features/repository/repoTabStatus';
 import { useRepo } from '@/features/repository/store';
 import { killTerminalSession } from '@/features/terminal/sessions';
 import { closeRepositoryTab } from '@/features/ui/closeActiveTab';
 import { unpinnedAfter } from '@/features/ui/repoTabs';
 import { useUi } from '@/features/ui/store';
+import { useAfterPaint } from '@/shared/idle';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { isMac } from '@/shared/utils';
@@ -55,6 +57,20 @@ function activate(path: string) {
 
 export function TitleBarOverlay() {
   const repo = useRepo((s) => s.repo);
+  const counts = useRepoTabStatus((s) => s.counts);
+  const painted = useAfterPaint();
+  useEffect(() => {
+    if (!painted) return;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    void import('@/features/repository/startRepoTabStatus').then(({ startRepoTabStatus }) => {
+      if (!cancelled) stop = startRepoTabStatus();
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [painted]);
   const tabs = useUi((s) => s.repoTabs);
   const worktreeTabs = useUi((s) => s.worktreeTabs);
   const pinnedTabs = useUi((s) => s.pinnedTabs);
@@ -207,19 +223,47 @@ export function TitleBarOverlay() {
                   const { name, hint } = labels.get(path)!;
                   const pinned = pinnedTabs.includes(path);
                   const worktree = worktreeTabs.includes(path);
+                  const count = counts[path];
+                  const description = repoTabChangeDescription(count);
+                  const markClass =
+                    path === activePath
+                      ? 'repo-tab-mark-active'
+                      : 'repo-tab-mark-muted group-hover:repo-tab-mark-hover';
                   return {
                     id: path,
                     label: hint ? `${name} · ${hint}` : name,
                     pinned,
-                    title: worktree ? `${path} (worktree)` : path,
-                    icon: worktree ? (
-                      <FolderTree className="size-3" />
-                    ) : (
-                      <RepoMark name={name} size={pinned ? 16 : 14} />
+                    title: `${path}${worktree ? ' (worktree)' : ''}\n${description}`,
+                    description,
+                    icon: (
+                      <span className="relative inline-flex shrink-0">
+                        {worktree ? (
+                          <FolderTree className="size-3" />
+                        ) : (
+                          <RepoMark name={name} size={20} className={markClass} />
+                        )}
+                        {pinned && count != null && count > 0 && (
+                          <span
+                            aria-hidden
+                            data-repo-changes
+                            className="absolute right-0 top-0 size-[var(--tab-change-size)] rounded-pill bg-tab-change ring-[length:var(--tab-change-ring-width)] ring-tab-change-ring"
+                          />
+                        )}
+                      </span>
                     ),
                   };
                 })}
                 availableWidth={availableWidth}
+                renderExtraContent={(item) => {
+                  const count = counts[item.id];
+                  return count != null && count > 0 ? (
+                    <span
+                      aria-hidden
+                      data-repo-changes
+                      className="size-[var(--tab-change-size)] shrink-0 rounded-pill bg-tab-change"
+                    />
+                  ) : null;
+                }}
                 activeId={repo?.path ?? null}
                 onSelect={activate}
                 onClose={close}
@@ -317,6 +361,20 @@ export function TitleBarOverlay() {
           >
             <Copy /> Copy path
           </DropdownMenuItem>
+          {!isTauri() && (
+            <DropdownMenuItem
+              onClick={() => {
+                const path = tabMenu.path;
+                void import('@/core/demo').then(({ demoToggleRepoTabChange }) => {
+                  demoToggleRepoTabChange(path);
+                  if (useRepo.getState().repo?.path === path)
+                    void useRepo.getState().refreshStatus();
+                });
+              }}
+            >
+              <FolderTree /> Simulate external change
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => close(tabMenu.path)}>
             <X /> Close tab

@@ -2,6 +2,8 @@
 
 [English](./focus-interaction.md)
 
+仓库标签用琥珀色圆点提示未提交变更，固定标签的圆点位于图标角上。hover 和无障碍描述报告去重后的变更文件数，包含未跟踪和冲突文件；未知或读取失败不能标成干净。当前仓库跟随现有监听刷新，后台标签在窗口可见时每五秒串行检查，窗口重新激活时再刷新，标签关闭后的迟到结果会被忽略。固定和普通仓库标签的图标统一为 20px，为字母留出四周空间。激活仓库图标通过独立的 tab 家族 token 提高饱和度，不改变 Graph 配色；未激活图标降低饱和度和亮度，名称和变更圆点不一起变淡，深浅主题及 Island/Line 外观都遵循该规则。浏览器 demo 中同时打开 notes 和另一个仓库，右键未激活的 notes 标签选择 Simulate external change，再执行一次恢复干净状态。
+
 终端输入拥有 Esc 和 Control 组合键，包括 Ctrl+C、Ctrl+A、Ctrl+Z。全局快捷键在 xterm 内默认让行，仅显式保留 Ctrl+` 显示／收起、设置、面板导航和缩放。macOS 保留 Command 编辑、Command+K 清屏、Command+1–9 切换终端标签和 Command+W 关闭标签；Windows/Linux 将 Control 输入交给终端，剪贴板操作可用终端右键菜单。应用浮层打开时，Esc 先关闭浮层；否则交给终端前台程序。Hide terminal 和 Ctrl+` 保留会话，关闭标签才结束会话。运行 `bun run dev`，输入 `agent-demo`：Esc 取消模拟请求，Ctrl+C 回到 demo shell，收起后重新展开仍保留智能体。真实 PTY 中断请在 `bun tauri:dev` 中用 `sleep 60` 或 AI CLI 验证。
 
 搜索面板（Cmd+K、Cmd+O、分支及管理面板）、工具栏仓库／分支切换、下拉菜单与选择列表的当前可用项，统一使用 `--list-bg-selected` 选中底色，并增加强调色左侧竖线。竖线跟随 cmdk 的 `data-selected` 或 Radix 的 `data-highlighted`，同时支持键盘与鼠标导航；它表示列表游标，保持原有 DOM 焦点逻辑，不挤动行内容，在 Line 外观下也可见。标签、Stash、Worktree 管理面板与 MultiDiff 弹出的文件选择器使用相同样式。已有 demo 命令、最近仓库（含目录丢失的禁用行）、标签、Stash、Worktree 和侧分支多文件预览覆盖该效果。仅弹出选项使用这一样式；Graph、Working copy 文件列表与设置导航保持原有选中样式。

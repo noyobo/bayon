@@ -4,12 +4,14 @@ import { useArrowFocusGroup } from '../lib/arrowGroup';
 import { cn } from '../lib/cn';
 import { computeUnpinnedWidth, TAB_SIZE } from '../lib/tabWidth';
 import { TabShoulder } from './TabShoulder';
+import { Hint } from './Tooltip';
 
 export interface TabStripItem<T = string> {
   id: T;
   label: string;
   icon?: ReactNode;
   title?: string;
+  description?: string;
   pinned?: boolean;
 }
 
@@ -172,64 +174,66 @@ export function TabStrip<T extends string>({
             )}
           >
             {connected && !flushLeft && <TabShoulder side="left" />}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-label={item.label}
-              tabIndex={active ? 0 : -1}
-              data-tab-id={item.id}
-              data-pinned={pinned || undefined}
-              title={item.title}
-              className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-shape px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
-              onClick={() => onSelect(item.id)}
-              onFocus={() => onSelect(item.id)}
-              onContextMenu={
-                onContextMenu
-                  ? (e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onContextMenu(item.id, e);
-                    }
-                  : undefined
-              }
-              onKeyDown={(e) => {
-                if (e.key === 'Delete') {
-                  e.preventDefault();
-                  onClose(item.id);
+            <Hint label={item.title ?? item.label} triggerClassName="flex h-full min-w-0 flex-1">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={item.label}
+                aria-description={item.description}
+                tabIndex={active ? 0 : -1}
+                data-tab-id={item.id}
+                data-pinned={pinned || undefined}
+                className="relative flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-shape px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                onClick={() => onSelect(item.id)}
+                onFocus={() => onSelect(item.id)}
+                onContextMenu={
+                  onContextMenu
+                    ? (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onContextMenu(item.id, e);
+                      }
+                    : undefined
                 }
-              }}
-              onAuxClick={(e) => {
-                if (pinned) return;
-                onAuxClick?.(item.id, e);
-              }}
-            >
-              {index < 9 && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    'pointer-events-none absolute inset-y-0 z-[1] flex items-center whitespace-nowrap rounded-shape bg-gradient-to-r from-surface from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
-                    hintOffset,
-                    showHints ? 'opacity-100' : 'opacity-0',
-                    hintSize,
-                    hintPadding,
-                  )}
-                >
-                  {hintContent ? hintContent(index) : defaultHintContent(index)}
-                </span>
-              )}
-              {item.icon && (
-                <div className={cn('shrink-0', active ? 'text-primary' : 'text-faint')}>
-                  {item.icon}
-                </div>
-              )}
-              {!pinned && (
-                <span className="min-w-0 select-none truncate" aria-hidden>
-                  {item.label}
-                </span>
-              )}
-              {!pinned && renderExtraContent?.(item, index)}
-            </button>
+                onKeyDown={(e) => {
+                  if (e.key === 'Delete') {
+                    e.preventDefault();
+                    onClose(item.id);
+                  }
+                }}
+                onAuxClick={(e) => {
+                  if (pinned) return;
+                  onAuxClick?.(item.id, e);
+                }}
+              >
+                {index < 9 && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'pointer-events-none absolute inset-y-0 z-[1] flex items-center whitespace-nowrap rounded-shape bg-gradient-to-r from-surface from-[45%] to-transparent font-medium tabular-nums text-primary transition-opacity duration-150',
+                      hintOffset,
+                      showHints ? 'opacity-100' : 'opacity-0',
+                      hintSize,
+                      hintPadding,
+                    )}
+                  >
+                    {hintContent ? hintContent(index) : defaultHintContent(index)}
+                  </span>
+                )}
+                {item.icon && (
+                  <div className={cn('shrink-0', active ? 'text-primary' : 'text-faint')}>
+                    {item.icon}
+                  </div>
+                )}
+                {!pinned && (
+                  <span className="min-w-0 select-none truncate" aria-hidden>
+                    {item.label}
+                  </span>
+                )}
+                {!pinned && renderExtraContent?.(item, index)}
+              </button>
+            </Hint>
             {!pinned && (
               <button
                 type="button"

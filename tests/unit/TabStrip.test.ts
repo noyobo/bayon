@@ -249,7 +249,7 @@ describe('TabStrip layout contract', () => {
   });
 
   it('paints a repo color mark and can pin a tab to icon-only', () => {
-    expect(titleBarSrc).toContain('<RepoMark name={name}');
+    expect(titleBarSrc).toContain('<RepoMark name={name} size={20}');
     expect(titleBarSrc).toContain('const pinned = pinnedTabs.includes(path)');
     expect(titleBarSrc).toContain('<Pin /> Pin tab');
     expect(titleBarSrc).toContain('Close other tabs');
@@ -260,5 +260,39 @@ describe('TabStrip layout contract', () => {
     expect(tabStripSrc).toContain('{!pinned && (');
     expect(tabStripSrc).toContain('onPointerEnter');
     expect(tabStripSrc).toContain('onPointerLeave');
+  });
+});
+
+describe('repository tab change chrome', () => {
+  it('keeps change descriptions accessible and uses one hover hint instead of duplicate native titles', () => {
+    expect(tabStripSrc).toContain('aria-description={item.description}');
+    expect(tabStripSrc).toContain('label={item.title ?? item.label}');
+    expect(tabStripSrc).not.toContain('title={item.title}');
+    expect(titleBarSrc).toContain('repoTabChangeDescription(count)');
+    expect(titleBarSrc).toContain('pinned && count != null && count > 0');
+    expect(titleBarSrc).toContain('renderExtraContent=');
+    expect(titleBarSrc).toContain('data-repo-changes');
+  });
+
+  it('mutes only inactive marks through family tokens and defers background monitoring', () => {
+    const tokens = readFileSync(
+      join(import.meta.dir, '../../packages/design-system/src/tokens/tab.css'),
+      'utf8',
+    );
+    const theme = readFileSync(
+      join(import.meta.dir, '../../packages/design-system/src/theme.css'),
+      'utf8',
+    );
+    expect(titleBarSrc).toContain('path === activePath');
+    expect(titleBarSrc).toContain('repo-tab-mark-muted group-hover:repo-tab-mark-hover');
+    expect(tokens).toContain('--tab-mark-muted-filter: saturate(0.18) brightness(0.72)');
+    expect(tokens).toContain('--tab-mark-muted-filter: saturate(0.22) brightness(1.1)');
+    expect(theme).toContain('filter: var(--tab-mark-muted-filter)');
+    expect(titleBarSrc).toContain("? 'repo-tab-mark-active'");
+    expect(tokens).toContain('--tab-mark-active-filter: saturate(1.5)');
+    expect(tokens).toContain('--tab-mark-active-filter: saturate(1.15)');
+    expect(theme).toContain('filter: var(--tab-mark-active-filter)');
+    expect(titleBarSrc).toContain("import('@/features/repository/startRepoTabStatus')");
+    expect(titleBarSrc).not.toMatch(/^import .*startRepoTabStatus/m);
   });
 });

@@ -68,6 +68,8 @@
   --color-field-focus: var(--field-ring);
   --color-field-focus-border: var(--field-border-active);
 
+  --color-tab-change: hsl(var(--tab-change-color));
+  --color-tab-change-ring: hsl(var(--tab-change-ring-color));
   --color-tab-active: var(--tab-bg-checked);
   --color-tab-active-fg: hsl(var(--tab-fg-checked));
   --color-tab-hover: hsl(var(--tab-bg-hover));
@@ -458,4 +460,14 @@
     background-color: var(--color-menu-selection-marker);
     pointer-events: none;
   }
+}
+
+@utility repo-tab-mark-active {
+  filter: var(--tab-mark-active-filter);
+}
+@utility repo-tab-mark-muted {
+  filter: var(--tab-mark-muted-filter);
+}
+@utility repo-tab-mark-hover {
+  filter: var(--tab-mark-hover-filter);
 }

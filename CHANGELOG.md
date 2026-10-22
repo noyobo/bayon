@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Repository tab change indicators.** Open repositories show a small dot for uncommitted changes, including background repositories and pinned or worktree tabs. Hover shows the changed-file count; unknown and failed reads stay distinct from clean status. Background checks run serially every five seconds while the app is visible and refresh on window activation. Repository chips use a consistent larger size with more room around their initials. Active chips use stronger saturation, while inactive chips use quieter colors without dimming labels or change dots. The browser demo tab menu can simulate an external file change and cleanup.
+
 - **Syntax from script headers.** Extensionless scripts infer Python, Shell, Node, Ruby and PHP from their first-line shebang, including `/usr/bin/env` and `env -S` forms. Custom file associations and known filename/extension rules stay first. Diff uses loaded file headers even outside the visible hunk and keeps old/new interpreters separate; Blame and conflict views use their own file contents. The syntax-lab demo includes extensionless Python and Node scripts. (#163)
 
 - **File type associations and WXML.** Settings → File Types provides searchable filename rules and a searchable syntax picker backed by the active highlighter. Custom rules persist across repositories, support Plain Text, and refresh Diff, Blame, and conflicts immediately. WXML and TYML share the bundled template grammar with expressions and embedded WXS; WXSS and TYSS default to CSS, while WXS and SJS use JavaScript. (#163)
