@@ -104,6 +104,12 @@ pre,
   user-select: text;
 }
 
+[data-sonner-toast] [data-title],
+[data-sonner-toast] [data-description] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* The pane and the layer must not take a caret. Split blank pair sides leave
    absolute gaps; user-select:text there put a caret in the void and reversed
    drag selections when the pointer crossed them. */

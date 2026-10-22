@@ -890,7 +890,7 @@ export const ipc = {
       let result: OpOutcome;
       try {
         // The mock repo reconciles ahead/behind; diverged non-force throws (reject).
-        result = demo.demoPush(path, remote, { branch, force, setUpstream });
+        result = demo.demoPush(path, remote, { branch, force, setUpstream, withTags });
       } catch (error) {
         await logger.push(attemptId, source ?? 'unknown', {
           ...meta,

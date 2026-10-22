@@ -75,6 +75,24 @@ describe('dialog form contract', () => {
     }
   });
 
+  it('opts informational dialog text into native selection, including WebKit', () => {
+    const dialog = read('packages/design-system/src/components/Dialog.tsx');
+    for (const name of ['DialogTitle', 'DialogDescription', 'DialogBody']) {
+      const start = dialog.indexOf(
+        `export ${name === 'DialogBody' ? 'function' : 'const'} ${name}`,
+      );
+      const end = dialog.indexOf('export ', start + 7);
+      expect(dialog.slice(start, end < 0 ? undefined : end)).toContain('data-select-scope');
+    }
+    const css = read('apps/desktop/src/app/globals.css');
+    expect(css).toMatch(
+      /\[data-select-scope\]\s*\{[^}]*-webkit-user-select: text;[^}]*user-select: text;/s,
+    );
+    expect(css).toMatch(
+      /\[data-sonner-toast\] \[data-title\],[^}]*\[data-description\]\s*\{[^}]*-webkit-user-select: text;[^}]*user-select: text;/s,
+    );
+  });
+
   it('field-gap token exists for label stacks', () => {
     expect(read('packages/design-system/src/tokens/layout.css')).toContain('--field-gap:');
     expect(read('packages/design-system/src/theme.css')).toContain(

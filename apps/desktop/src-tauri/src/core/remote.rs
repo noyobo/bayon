@@ -841,6 +841,44 @@ pub(crate) fn push_refspecs(branch: &str, force: bool, tags: &[String]) -> Vec<S
     refspecs
 }
 
+fn pending_push_refspecs(
+    repo: &Repository,
+    refspecs: Vec<String>,
+    advertised: &HashMap<String, git2::Oid>,
+) -> AppResult<Vec<String>> {
+    let mut pending = Vec::new();
+    for spec in refspecs {
+        let (source, destination) = spec
+            .trim_start_matches('+')
+            .split_once(':')
+            .ok_or_else(|| AppError::other("Invalid push refspec"))?;
+        let local_oid = repo.refname_to_id(source)?;
+        match advertised.get(destination) {
+            Some(remote_oid) if *remote_oid == local_oid => {}
+            Some(_) if destination.starts_with("refs/tags/") => {
+                return Err(AppError::other(format!(
+                    "! [rejected] {destination} (already exists with a different tag object)"
+                )));
+            }
+            _ => pending.push(spec),
+        }
+    }
+    Ok(pending)
+}
+
+fn advertised_push_oids(
+    repo: &Repository,
+    remote_name: &str,
+) -> AppResult<HashMap<String, git2::Oid>> {
+    let mut remote = repo.find_remote(remote_name)?;
+    let connection = remote.connect_auth(Direction::Push, Some(make_callbacks()), None)?;
+    Ok(connection
+        .list()?
+        .iter()
+        .map(|head| (head.name().to_string(), head.oid()))
+        .collect())
+}
+
 pub(crate) fn delete_push_refspec(git_ref: &str) -> String {
     format!(":{git_ref}")
 }
@@ -936,33 +974,21 @@ pub fn push(
     prime_account_bindings(Some(&repo));
     let git_ref = format!("refs/heads/{branch_name}");
 
-    if !with_tags {
-        if let Some(remote_oid) = advertised_oid(&repo, remote_name, &git_ref)? {
-            if remote_oid == local_oid {
-                if set_upstream {
-                    ensure_upstream(&repo, remote_name, &branch_name, local_oid)?;
-                }
-                return Ok(OpOutcome {
-                    status: "up_to_date".into(),
-                    message: format!("{branch_name} is already up to date"),
-                });
-            }
-
-            if force {
-                let expected_remote = repo
-                    .find_reference(&format!("refs/remotes/{remote_name}/{branch_name}"))
-                    .ok()
-                    .and_then(|reference| reference.target());
-
-                if let Some(expected) = expected_remote {
-                    if remote_oid != expected {
-                        return Err(AppError::other(format!(
-                            "Remote branch {branch_name} has moved unexpectedly \
-                             (expected {}, found {}) — fetch first or use a fresh push",
-                            &expected.to_string()[..8],
-                            &remote_oid.to_string()[..8]
-                        )));
-                    }
+    let advertised = advertised_push_oids(&repo, remote_name)?;
+    if force {
+        if let Some(remote_oid) = advertised.get(&git_ref) {
+            let expected_remote = repo
+                .find_reference(&format!("refs/remotes/{remote_name}/{branch_name}"))
+                .ok()
+                .and_then(|reference| reference.target());
+            if let Some(expected) = expected_remote {
+                if *remote_oid != local_oid && *remote_oid != expected {
+                    return Err(AppError::other(format!(
+                        "Remote branch {branch_name} has moved unexpectedly \
+                         (expected {}, found {}) — fetch first or use a fresh push",
+                        &expected.to_string()[..8],
+                        &remote_oid.to_string()[..8]
+                    )));
                 }
             }
         }
@@ -973,7 +999,20 @@ pub fn push(
     } else {
         Vec::new()
     };
-    let refspecs = push_refspecs(&branch_name, force, &tags);
+    let refspecs = pending_push_refspecs(
+        &repo,
+        push_refspecs(&branch_name, force, &tags),
+        &advertised,
+    )?;
+    if refspecs.is_empty() {
+        if set_upstream {
+            ensure_upstream(&repo, remote_name, &branch_name, local_oid)?;
+        }
+        return Ok(OpOutcome {
+            status: "up_to_date".into(),
+            message: "Everything up-to-date".into(),
+        });
+    }
 
     let remote_url = repo
         .find_remote(remote_name)?
@@ -1196,22 +1235,17 @@ fn point_branch_and_checkout(
 
 pub fn push_tag(path: &str, remote_name: &str, tag: &str) -> AppResult<OpOutcome> {
     let repo = super::repo::open(path)?;
-    let local_tag = repo.find_reference(&format!("refs/tags/{tag}"))?;
-    let local_oid = local_tag
-        .peel_to_commit()
-        .ok()
-        .map(|c| c.id())
-        .or_else(|| local_tag.target());
-
     prime_account_bindings(Some(&repo));
-    let git_ref = format!("refs/tags/{tag}");
-    if let Some(local) = local_oid {
-        if advertised_oid(&repo, remote_name, &git_ref)? == Some(local) {
-            return Ok(OpOutcome {
-                status: "up_to_date".into(),
-                message: format!("Tag {tag} is already up to date on {remote_name}"),
-            });
-        }
+    let refspecs = pending_push_refspecs(
+        &repo,
+        vec![format!("refs/tags/{tag}:refs/tags/{tag}")],
+        &advertised_push_oids(&repo, remote_name)?,
+    )?;
+    if refspecs.is_empty() {
+        return Ok(OpOutcome {
+            status: "up_to_date".into(),
+            message: format!("Tag {tag} is already up to date on {remote_name}"),
+        });
     }
 
     let mut remote = repo.find_remote(remote_name)?;

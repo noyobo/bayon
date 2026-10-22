@@ -3801,6 +3801,90 @@ fn unpushed_tags_lists_local_only_then_clears_after_push() {
 }
 
 #[test]
+fn push_with_identical_tags_is_up_to_date_even_when_forced() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+    core::tag_create(local.path(), "light", None, None).unwrap();
+    core::tag_create(local.path(), "annotated", None, Some("release notes")).unwrap();
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+    let hook = local.dir.join(".git/hooks/pre-push");
+    std::fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    for force in [false, true] {
+        let outcome = core::push(local.path(), "origin", None, force, true, true, false).unwrap();
+        assert_eq!(outcome.status, "up_to_date");
+        assert_eq!(outcome.message, "Everything up-to-date");
+    }
+    assert_eq!(
+        git2::Repository::open(local.path())
+            .unwrap()
+            .config()
+            .unwrap()
+            .get_string("branch.master.remote")
+            .unwrap(),
+        "origin"
+    );
+}
+
+#[test]
+fn push_with_tags_sends_only_changed_refs() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+    core::tag_create(local.path(), "existing", None, Some("release notes")).unwrap();
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+    let existing_ref = remote.dir.join("refs/tags/existing");
+    assert!(!existing_ref.exists());
+    local.write("a.txt", "next\n");
+    commit_all(&local, "next");
+    core::tag_create(local.path(), "new", None, None).unwrap();
+    let outcome = core::push(local.path(), "origin", None, false, true, true, false).unwrap();
+    assert_eq!(outcome.status, "ok");
+    assert!(
+        !existing_ref.exists(),
+        "unchanged tag must not be rewritten as a loose ref"
+    );
+    let local_repo = git2::Repository::open(local.path()).unwrap();
+    let remote_repo = git2::Repository::open_bare(remote.path()).unwrap();
+    for name in ["refs/heads/master", "refs/tags/new"] {
+        assert_eq!(
+            local_repo.refname_to_id(name).unwrap(),
+            remote_repo.refname_to_id(name).unwrap()
+        );
+    }
+}
+
+#[test]
+fn push_rejects_different_annotations_on_the_same_commit_without_overwriting_tags() {
+    let local = TempRepo::new();
+    local.write("a.txt", "initial\n");
+    commit_all(&local, "initial");
+    core::tag_create(local.path(), "release", None, Some("old notes")).unwrap();
+    let remote = TempRepo::bare_clone(&local);
+    core::remote_edit(local.path(), "origin", "origin", remote.path()).unwrap();
+    let remote_repo = git2::Repository::open_bare(remote.path()).unwrap();
+    let original = remote_repo.refname_to_id("refs/tags/release").unwrap();
+    core::tag_delete(local.path(), "release").unwrap();
+    core::tag_create(local.path(), "release", None, Some("new notes")).unwrap();
+    for force in [false, true] {
+        let error = core::push(local.path(), "origin", None, force, true, true, false).unwrap_err();
+        assert!(error.to_string().contains("different tag object"));
+    }
+    assert!(core::push_tag(local.path(), "origin", "release").is_err());
+    assert_eq!(
+        remote_repo.refname_to_id("refs/tags/release").unwrap(),
+        original
+    );
+}
+
+#[test]
 fn push_with_tags_sends_named_tag_refs() {
     let local = TempRepo::new();
     local.write("a.txt", "initial\n");
@@ -3817,9 +3901,8 @@ fn push_with_tags_sends_named_tag_refs() {
 
 #[test]
 fn push_fails_when_remote_rejects_a_ref_update() {
-    // libgit2's file transport force-updates existing tags (unlike git receive-pack),
-    // so "tag already exists" never appears locally. Make refs/tags read-only so the
-    // update fails, push still returns Ok, and push_update_reference carries the status.
+    // Conflicting tag objects must be rejected before libgit2's file transport
+    // can force-update them, even when the destination is otherwise unwritable.
     let local = TempRepo::new();
     local.write("a.txt", "initial\n");
     commit_all(&local, "initial");
@@ -3934,8 +4017,10 @@ fn force_with_lease_refuses_when_remote_moved_unexpectedly() {
     local.write("c.txt", "local work\n");
     commit_all(&local, "local");
 
-    let err = core::push(local.path(), "origin", None, true, false, false, false).unwrap_err();
-    assert!(err.to_string().contains("moved unexpectedly"));
+    for with_tags in [false, true] {
+        let err = core::push(local.path(), "origin", None, true, with_tags, false, false).unwrap_err();
+        assert!(err.to_string().contains("moved unexpectedly"));
+    }
 }
 
 #[test]

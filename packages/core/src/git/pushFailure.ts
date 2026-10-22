@@ -15,6 +15,9 @@ export function pushFailure(error: unknown, remote: string, branch?: string): Pu
     rejectedRefs.length === 1 && rejectedRefs[0][1].startsWith('refs/heads/')
       ? rejectedRefs[0][1].slice('refs/heads/'.length)
       : undefined;
+  const rejectedBranchAndTags =
+    rejectedRefs.some((ref) => ref[1].startsWith('refs/heads/')) &&
+    rejectedRefs.some((ref) => ref[1].startsWith('refs/tags/'));
   const targetBranch = rejectedRefs.length > 0 ? rejectedBranch : branch;
   const target = targetBranch ? `${remote}/${targetBranch}` : remote;
   const directPushRestricted =
@@ -64,8 +67,9 @@ export function pushFailure(error: unknown, remote: string, branch?: string): Pu
     return {
       kind: 'server_rejected',
       title: `Server rejected the push to ${target}`,
-      description:
-        'The remote refused this update. View details for the server response; if no reason is given, check the repository rules or contact its administrator.',
+      description: rejectedBranchAndTags
+        ? 'The remote refused the branch and tags. Push with tags sends the current branch and all local tags. Try ordinary Push to send only the branch and isolate the rejection. Review the server response below; if no reason is given, check the repository rules or contact its administrator.'
+        : 'The remote refused this update. View details for the server response; if no reason is given, check the repository rules or contact its administrator.',
       details,
     };
   }

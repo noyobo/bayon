@@ -67,6 +67,18 @@ describe('push failure guidance', () => {
     ).toBe('Server rejected the push to upstream');
   });
 
+  it('explains a push containing both a branch and tags without guessing the hook policy', () => {
+    const message =
+      '! [rejected] refs/heads/v5 (pre-receive hook declined)\n' +
+      '! [rejected] refs/tags/plugin@3.0.5 (pre-receive hook declined)';
+    const failure = pushFailure(message, 'upstream', 'v5');
+    expect(failure.title).toBe('Server rejected the push to upstream');
+    expect(failure.description).toContain('all local tags');
+    expect(failure.description).toContain('ordinary Push');
+    expect(failure.description).not.toContain('protected');
+    expect(failure.details).toBe(message);
+  });
+
   it('keeps other failure explanations and handles thrown strings', () => {
     expect(
       pushFailure({ code: 'auth', message: 'Token expired' }, 'origin', 'main').description,

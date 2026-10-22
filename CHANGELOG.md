@@ -39,6 +39,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Push with tags skips unchanged refs.** Compare branch and tag object IDs against the push destination before sending updates. Fully synchronized repositories report Everything up-to-date without running pre-push hooks. Matching tags stay untouched; conflicting tag objects are rejected without overwriting them, and force-with-lease checks also apply when pushing tags.
+
+- **Copyable informational text.** Dialog titles, descriptions, body text, and toast messages support native text selection, including WebKit. Push rejections affecting both a branch and tags explain that Push with tags sends all local tags and suggest ordinary Push to isolate the rejection, while preserving the server details.
+
 - **Word diff follows split and joined lines.** A one-line callback expanded into a block keeps its declaration and existing call unmarked across the new lines, highlighting the added guard and syntax. Joining lines uses the same comparison. Exact identifiers anchor before subword refinement, so imports inserted around an existing camelCase, snake_case, acronym, Unicode or dollar-prefixed name retain complete highlight boundaries. Both matching stages share a bounded cell budget.
 
 - **Word diff preserves import boundaries.** Inserting `logPath, ` before `logPathText` highlights the complete added import instead of matching its shared identifier prefix. Removing the import uses the same boundary alignment.

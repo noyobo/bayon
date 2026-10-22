@@ -88,6 +88,7 @@ export const DialogTitle = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
+    data-select-scope
     ref={ref}
     className={cn(
       '[overflow-wrap:anywhere] text-base font-semibold leading-none text-foreground',
@@ -104,6 +105,7 @@ export const DialogDescription = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
+    data-select-scope
     ref={ref}
     className={cn('[overflow-wrap:anywhere] text-sm leading-snug text-muted', className)}
     {...props}
@@ -144,7 +146,13 @@ export function DialogHeader({
 
 /** Main region between header and footer. */
 export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex min-h-0 flex-col gap-dialog-gap', className)} {...props} />;
+  return (
+    <div
+      data-select-scope
+      className={cn('flex min-h-0 flex-col gap-dialog-gap', className)}
+      {...props}
+    />
+  );
 }
 
 /** Footer: Cancel/alternate = tertiary (`ghost`); confirm = primary (`default`) or destructive (`danger`). Never secondary Cancel. */

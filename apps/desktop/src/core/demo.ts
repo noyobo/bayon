@@ -753,9 +753,18 @@ export function demoPushDelay(path: string): number {
 export function demoPush(
   path: string,
   remote: string,
-  opts: { branch?: string; force?: boolean; setUpstream?: boolean } = {},
+  opts: { branch?: string; force?: boolean; setUpstream?: boolean; withTags?: boolean } = {},
 ): DemoOutcome {
   const head = opts.branch ?? demoHead(path);
+  if (
+    opts.withTags &&
+    remote === 'origin' &&
+    head === demoHead(path) &&
+    isDemoForceSynced(path) &&
+    demoUnpushedTags(path).length === 0
+  ) {
+    return { status: 'up_to_date', message: 'Everything up-to-date' };
+  }
   if (head === 'main') {
     if (path === DEMO_PROTECTED_BRANCH_PATH && remote === 'origin') {
       throw new Error(
@@ -765,7 +774,13 @@ export function demoPush(
       );
     }
     if (path === DEMO_PUSH_HOOK_PATH && remote === 'upstream') {
-      throw new Error('! [rejected] refs/heads/main (pre-receive hook declined)');
+      throw new Error(
+        '! [rejected] refs/heads/main (pre-receive hook declined)' +
+          (opts.withTags
+            ? '\n! [rejected] refs/tags/plugin@3.0.5 (pre-receive hook declined)' +
+              '\n! [rejected] refs/tags/release-candidate-for-the-big-migration (pre-receive hook declined)'
+            : ''),
+      );
     }
   }
   const info = demoBranches.find((b) => !b.isRemote && b.name === head);
