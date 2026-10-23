@@ -179,7 +179,7 @@ describe('showCommitBox setting', () => {
     expect(working).toContain('commitShortcut.current = () => void commit();');
     expectOrder(
       working,
-      'const selectionFiles = commitSelectionFiles(choices, files);',
+      'const selectionFiles = commitSelectionFiles(choices, files, missing);',
       'const allStaged = files.filter(',
       'const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);',
       'stagedCount: stagedFiles.length',

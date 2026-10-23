@@ -9,17 +9,21 @@ import {
   commitSelectionState,
   fileCommitSelection,
   filterFiles,
+  missingCommitSelection,
+  nextCommitMode,
   partitionCommitDiff,
   toggleCommitLines,
 } from '@bayon/core';
 import {
   DEMO_LIGHT_DIRTY_PATH,
+  DEMO_TAB_CHANGE_FILE,
   demoCommitSelected,
   demoCommitSelectionDiff,
   demoCommitSelectionPatch,
   demoDiscardCommitLine,
   demoFileDiff,
   demoRepo,
+  demoToggleRepoTabChange,
   demoWorld,
 } from '@/core/demo';
 import { useCommitSelection } from '@/features/commit/selectionStore';
@@ -193,6 +197,102 @@ describe('Commit selection', () => {
       store.reconcile(repo, { ...diff, hunks: [] });
       expect(useCommitSelection.getState().repos[repo]?.[diff.path]?.kind).toBe('none');
     } finally {
+      useCommitSelection.setState(previous);
+    }
+  });
+
+  it('includes an unrecorded path until the user narrows the set', () => {
+    expect(missingCommitSelection('all')).toEqual({ kind: 'all' });
+    expect(missingCommitSelection('picking')).toEqual({ kind: 'none' });
+    // Widening back to `all` carries no intent; anything narrower is a pick.
+    expect(nextCommitMode('all', { kind: 'all' })).toBe('all');
+    expect(nextCommitMode('all', { kind: 'none' })).toBe('picking');
+    expect(nextCommitMode('all', { kind: 'partial', expectedLines: [], selectedLines: [] })).toBe(
+      'picking',
+    );
+    expect(nextCommitMode('picking', { kind: 'all' })).toBe('picking');
+    const choices = { 'a.ts': { kind: 'none' as const } };
+    expect(fileCommitSelection(choices, 'a.ts', missingCommitSelection('picking'))).toEqual({
+      kind: 'none',
+    });
+    expect(fileCommitSelection(choices, 'b.ts', missingCommitSelection('all'))).toEqual({
+      kind: 'all',
+    });
+    expect(fileCommitSelection(choices, 'b.ts', missingCommitSelection('picking'))).toEqual({
+      kind: 'none',
+    });
+  });
+
+  it('leaves a file that appears while picking out of the commit', () => {
+    const repo = '/Users/demo/projects/picking-mode';
+    const made = (path: string, unstaged: 'modified' | 'untracked') => ({
+      path,
+      origPath: null,
+      staged: null,
+      unstaged,
+    });
+    const files = [made('a.ts', 'modified'), made('b.ts', 'modified')];
+    const previous = useCommitSelection.getState();
+    try {
+      useCommitSelection.setState({
+        repos: {},
+        modes: {},
+        known: { [repo]: ['a.ts', 'b.ts'] },
+        busyRepo: null,
+      });
+      const store = useCommitSelection.getState();
+      // Nobody has narrowed anything yet, so both are still included.
+      expect(commitSelectionFiles({}, files, missingCommitSelection('all'))).toHaveLength(2);
+      store.setFiles(repo, ['a.ts'], false);
+      // Narrowing one file must not uncheck the other: what was on screen gets frozen.
+      expect(useCommitSelection.getState().repos[repo]?.['b.ts']).toEqual({ kind: 'all' });
+      expect(useCommitSelection.getState().modes[repo]).toBe('picking');
+      // c.ts arrived from another process after the user narrowed the set.
+      const after = [...files, made('c.ts', 'untracked')];
+      const state = useCommitSelection.getState();
+      const picked = commitSelectionFiles(
+        state.repos[repo]!,
+        after,
+        missingCommitSelection(state.modes[repo]!),
+      );
+      expect(picked.map((file) => file.file)).toEqual(['b.ts']);
+      // Both ways back to `all`: the escape hatch and a finished commit.
+      store.includeAll(
+        repo,
+        after.map((file) => file.path),
+      );
+      expect(useCommitSelection.getState().modes[repo]).toBe('all');
+      store.setFiles(repo, ['a.ts'], false);
+      expect(useCommitSelection.getState().modes[repo]).toBe('picking');
+      store.finish(repo, []);
+      expect(useCommitSelection.getState().modes[repo]).toBe('all');
+    } finally {
+      useCommitSelection.setState(previous);
+    }
+  });
+
+  it('keeps the external-change fixture out of a narrowed commit', () => {
+    const repo = '/Users/demo/projects/external-tab-change';
+    const previous = useCommitSelection.getState();
+    try {
+      useCommitSelection.setState({ repos: {}, modes: {}, busyRepo: null });
+      const world = demoWorld(repo);
+      if (world.files.some((file) => file.path === DEMO_TAB_CHANGE_FILE))
+        demoToggleRepoTabChange(repo);
+      expect(world.files.map((file) => file.path)).not.toContain(DEMO_TAB_CHANGE_FILE);
+      useCommitSelection.getState().setFiles(repo, [world.files[0]!.path], false);
+      demoToggleRepoTabChange(repo);
+      const files = demoWorld(repo).files;
+      expect(files.map((file) => file.path)).toContain(DEMO_TAB_CHANGE_FILE);
+      const state = useCommitSelection.getState();
+      const picked = commitSelectionFiles(
+        state.repos[repo]!,
+        files,
+        missingCommitSelection(state.modes[repo]!),
+      );
+      expect(picked.map((file) => file.file)).not.toContain(DEMO_TAB_CHANGE_FILE);
+    } finally {
+      demoToggleRepoTabChange(repo);
       useCommitSelection.setState(previous);
     }
   });

@@ -20,6 +20,7 @@ import {
   listFilesByPath,
   mergeCommitMessage,
   mergeConflictPaths,
+  missingCommitSelection,
   PROJECT_REVIEW_FILE,
   sortFilesByPath,
   splitCommitMessage,
@@ -144,6 +145,7 @@ function FileRow({
   indent,
   treeMode,
   resolved,
+  pending,
 }: {
   file: FileStatus;
   checked: boolean | 'indeterminate';
@@ -152,6 +154,8 @@ function FileRow({
   edge?: boolean;
   /** Conflicted earlier in the in-progress operation; the resolution is staged. */
   resolved?: boolean;
+  /** Arrived after the user started picking — excluded by the mode, never by the user. */
+  pending?: boolean;
   onClick: (file: FileStatus, event: React.MouseEvent) => void;
   onPrimary: (file: FileStatus) => void;
   onContextMenu?: (event: React.MouseEvent, file: FileStatus) => void;
@@ -164,7 +168,7 @@ function FileRow({
       kind={file.unstaged ?? file.staged}
       showDir={!treeMode}
       role="button"
-      aria-label={`${file.path}, ${checked === 'indeterminate' ? 'partially selected for commit' : checked ? 'selected for commit' : 'excluded from commit'}`}
+      aria-label={`${file.path}, ${checked === 'indeterminate' ? 'partially selected for commit' : checked ? 'selected for commit' : 'excluded from commit'}${pending ? ', new since you started picking' : ''}`}
       data-selected-file-row={selected || undefined}
       data-selection-edge={edge || undefined}
       aria-selected={selected}
@@ -201,6 +205,11 @@ function FileRow({
                   file.submoduleHasChanges ? 'text-warning' : 'text-info',
                 )}
               />
+            </Hint>
+          ) : null}
+          {pending ? (
+            <Hint label="New since you started picking — left out of the commit" side="top">
+              <span className="shrink-0 text-xs text-muted">New</span>
             </Hint>
           ) : null}
         </>
@@ -350,10 +359,12 @@ export function WorkingCopyPanel() {
   const showCommitBox = useSettings((s) => s.showCommitBox);
   const path = repo?.path ?? '';
   const choices = useCommitSelection((s) => s.repos[path] ?? EMPTY_COMMIT_CHOICES);
+  const commitMode = useCommitSelection((s) => s.modes[path] ?? 'all');
+  const missing = missingCommitSelection(commitMode);
   const choicesState = (targets: readonly FileStatus[]) => {
     if (!targets.length) return false;
     const states = targets.map((file) =>
-      commitSelectionState(fileCommitSelection(choices, file.path)),
+      commitSelectionState(fileCommitSelection(choices, file.path, missing)),
     );
     return states.every((state) => state === true)
       ? true
@@ -513,7 +524,7 @@ export function WorkingCopyPanel() {
     if (!fileFilterOpen) setFileQuery('');
   }, [fileFilterOpen]);
   const filtering = fileQuery.trim().length > 0;
-  const selectionFiles = commitSelectionFiles(choices, files);
+  const selectionFiles = commitSelectionFiles(choices, files, missing);
   const selectedPaths = new Set(selectionFiles.map((file) => file.file));
   const allStaged = files.filter((file) => selectedPaths.has(file.path));
   const stagedFiles = sortFilesByPath(allStaged, fileStatusPath);
@@ -566,6 +577,17 @@ export function WorkingCopyPanel() {
   const navFiles = grouped ? filesInOpenGroups(changedFiles, fileBucket, collapsed) : changedFiles;
   visibleKeysRef.current = navFiles.map(fileStatusPath);
   const selectableFiles = files.filter((file) => !conflictedPaths.has(file.path));
+  // No stored decision for this path, but the repo is already narrowed: the mode
+  // excluded it, not the user. Surfaced so it cannot disappear from the commit.
+  const pendingFiles =
+    commitMode === 'picking' ? selectableFiles.filter((file) => !(file.path in choices)) : [];
+  const pendingPaths = new Set(pendingFiles.map((file) => file.path));
+  const includePending = () =>
+    useCommitSelection.getState().setFiles(
+      path,
+      pendingFiles.map((file) => file.path),
+      true,
+    );
   const allChecked = choicesState(selectableFiles);
   const allIncluded = allChecked === true;
   const stagedSignature = JSON.stringify([
@@ -1161,6 +1183,7 @@ export function WorkingCopyPanel() {
         key={file.path}
         file={file}
         resolved={resolvedPaths.has(file.path)}
+        pending={pendingPaths.has(file.path)}
         checked={inclusionState(file)}
         selected={selected}
         edge={edge}
@@ -1244,15 +1267,29 @@ export function WorkingCopyPanel() {
             aria-label={
               allIncluded ? 'Exclude all files from commit' : 'Include all files in commit'
             }
-            onCheckedChange={() =>
-              useCommitSelection.getState().setFiles(
-                path,
-                selectableFiles.map((file) => file.path),
-                !allIncluded,
-              )
-            }
+            onCheckedChange={() => {
+              const store = useCommitSelection.getState();
+              const paths = selectableFiles.map((file) => file.path);
+              if (allIncluded) store.setFiles(path, paths, false);
+              else store.includeAll(path, paths);
+            }}
           />
           Changes {countLabel(changedFiles.length, files.length)}
+          {pendingFiles.length > 0 && (
+            <Hint
+              label={`Include ${pendingFiles.length} new change${pendingFiles.length === 1 ? '' : 's'}`}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted"
+                disabled={committing}
+                onClick={includePending}
+              >
+                {pendingFiles.length} new not included
+              </Button>
+            </Hint>
+          )}
           {!showCommitBox && (
             <Hint
               label={

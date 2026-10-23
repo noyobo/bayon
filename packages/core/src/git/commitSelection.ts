@@ -14,6 +14,39 @@ export interface CommitSelectionFile {
   selectedLines: string[];
 }
 
+/**
+ * `all` — nothing has been narrowed yet, so an unrecorded path is included.
+ * `picking` — the user narrowed the set, so an unrecorded path stays out.
+ */
+export type CommitMode = 'all' | 'picking';
+
+/** What a path with no stored decision falls back to. */
+export function missingCommitSelection(mode: CommitMode): FileCommitSelection {
+  return mode === 'picking' ? { kind: 'none' } : { kind: 'all' };
+}
+
+/**
+ * Widening a file back to `all` says nothing about intent — under `all` it was
+ * already the default. Anything narrower is the user picking, and it sticks.
+ */
+export function nextCommitMode(mode: CommitMode, choice: FileCommitSelection): CommitMode {
+  return choice.kind === 'all' ? mode : 'picking';
+}
+
+/**
+ * Entering `picking` changes what an unrecorded path means, so the paths that
+ * were already on screen — and already checked under `all` — have to become
+ * explicit. Without this, narrowing one file would silently uncheck the rest.
+ */
+export function freezeCommitChoices(
+  choices: Readonly<Record<string, FileCommitSelection>>,
+  known: readonly string[],
+): Record<string, FileCommitSelection> {
+  const out: Record<string, FileCommitSelection> = { ...choices };
+  for (const file of known) if (!(file in out)) out[file] = { kind: 'all' };
+  return out;
+}
+
 export function commitLineKey(line: DiffLine): string {
   const number = line.kind === 'addition' ? line.newLineNo : line.oldLineNo;
   return `${line.kind}:${number ?? 0}:${line.content}`;
@@ -50,8 +83,9 @@ export function commitDiscardKeys(diff: FileDiff, selectedKey: string): string[]
 export function fileCommitSelection(
   choices: Readonly<Record<string, FileCommitSelection>>,
   file: string,
+  missing: FileCommitSelection = { kind: 'all' },
 ): FileCommitSelection {
-  return choices[file] ?? { kind: 'all' };
+  return choices[file] ?? missing;
 }
 
 export function commitSelectionState(selection: FileCommitSelection): CommitInclusionState {
@@ -89,10 +123,11 @@ export function toggleCommitLines(
 export function commitSelectionFiles(
   choices: Readonly<Record<string, FileCommitSelection>>,
   files: readonly FileStatus[],
+  missing: FileCommitSelection = { kind: 'all' },
 ): CommitSelectionFile[] {
   return files.flatMap((file) => {
     if (file.staged === 'conflicted' || file.unstaged === 'conflicted') return [];
-    const choice = fileCommitSelection(choices, file.path);
+    const choice = fileCommitSelection(choices, file.path, missing);
     if (choice.kind === 'none') return [];
     return [
       {

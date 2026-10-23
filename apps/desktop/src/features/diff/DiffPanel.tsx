@@ -4,6 +4,7 @@ import {
   commitLineKey,
   commitSelectionState,
   fileCommitSelection,
+  missingCommitSelection,
 } from '@bayon/core';
 import {
   Checkbox,
@@ -127,7 +128,8 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const statusFile = status?.files.find((f) => f.path === target.path);
   const selectionBusy = useCommitSelection((s) => s.busyRepo === path);
   const choices = useCommitSelection((s) => s.repos[path] ?? EMPTY_COMMIT_CHOICES);
-  const fileChoice = fileCommitSelection(choices, target.path);
+  const commitMode = useCommitSelection((s) => s.modes[path] ?? 'all');
+  const fileChoice = fileCommitSelection(choices, target.path, missingCommitSelection(commitMode));
   const fileIncluded = commitSelectionState(fileChoice);
   const canBlame = !isWorkingCopy || !statusFile || canBlameWorkingCopy(statusFile);
   const statusEntry = isWorkingCopy ? statusFile : undefined;

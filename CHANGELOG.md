@@ -41,9 +41,11 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **New changes stay out of a narrowed commit.** Unchecking any file — or picking hunks or lines — narrows the set, and from then on a file that appears later, for example one written by another program, arrives unchecked instead of joining the commit silently. Files that were already checked stay checked; only paths that show up afterwards are held back. Each row of a held-back file is marked New, and the Changes header counts them with a button that includes them. Committing or checking everything returns to including new changes as before. (#165)
+
 - **Commit summary keeps the case you type.** The Summary field in the inline Working Copy commit box and in the Commit box dialog turns off auto-capitalization, auto-correct and auto-complete, so macOS no longer rewrites a leading lowercase word such as a `fix:` prefix. Spell checking stays on for the summary and the description.
 
-- **Terminal keys belong to the foreground program.** Esc reaches shells and AI CLIs without hiding the terminal. Control editing chords, including Ctrl+C interrupt and Ctrl+Z suspend, bypass application editing commands. Workspace shortcuts yield while terminal input is focused, with explicit exceptions for terminal visibility, settings, panel navigation and zoom; macOS keeps Command editing, terminal tab switching and closing. Ctrl+` or Hide terminal preserves the session. Native Windows/Linux edit accelerators no longer steal Control input. The browser demo includes an `agent-demo` cancellation and interrupt scenario.
+- **Terminal keys belong to the foreground program.** Esc reaches shells and AI CLIs without hiding the terminal. Control editing chords, including Ctrl+C interrupt and Ctrl+Z suspend, bypass application editing commands. Workspace shortcuts yield while terminal input is focused, with explicit exceptions for terminal visibility, settings, panel navigation and zoom; macOS keeps Command editing, terminal tab switching and closing. Ctrl+`or Hide terminal preserves the session. Native Windows/Linux edit accelerators no longer steal Control input. The browser demo includes an`agent-demo` cancellation and interrupt scenario.
 
 - **AI commit controls stay visible.** Both inline and dialog commit boxes offer the generation wand, aligned with the Summary field. The inline length counter stays in the same row. Generation and Review remain visible but disabled when AI is unavailable or the commit has no selected changes, including empty commits. Hover explains why and points to Settings → AI for connection testing. The CLI demo supports a `demo-unavailable` model override to exercise failed connections and recovery.
 
@@ -326,7 +328,6 @@ All notable changes to Bayon are documented here. The format follows
 
 - **State management seams.** Subject follow, Graph scope, File dock, workspace transit, Repo session, and focus request each own one fact behind a small interface; Panel host dual adapters documented in `CONTEXT.md`.
 
-
 - **Button roles.** Forms use primary / secondary / tertiary / destructive (`default`/`primary`, `secondary`, `ghost`/`tertiary`, `danger`/`destructive`). `outline` and `link` are gone; choice cards use `ChoiceCard` / `secondary` + `choiceCardClass`. DialogFooter Cancel stays tertiary. Field label stacks use `--field-gap` (`gap-field`).
 
 - **Dialog spacing tokens.** Full set in `tokens.css`: `--dialog-inset` / `--dialog-gap` / `--dialog-radius` / `--dialog-close-pad` / `--dialog-blur` / `--dialog-scrim-a` / `--dialog-z` / `--dialog-w-sm…3xl`. Tailwind: `p-dialog-inset`, `gap-dialog-gap`, `max-w-dialog*`, `bg-dialog-scrim`, `backdrop-blur-dialog`, `rounded-dialog`, `z-dialog`. Form chrome is default; Settings uses `chrome="custom"`.
@@ -351,7 +352,7 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Clean Working Copy actions fit on one row.** Footer buttons read Amend… and Empty commit…; hover and the accessible name keep the full phrasing.
 
-- **Product rename to Bayon.** App name, menus, bundle id (`dev.bayon`), packages (`@bayon/*`), CLI shim (`bayon`), boot globals (`__BAYON_*`), and a new cruciform four-face logo. Keyring service is now `Bayon` (re-save forge tokens / AI keys). Slogan: *Git, without the rest.* GitHub remote is [`noyobo/bayon`](https://github.com/noyobo/bayon) (was `noyobo/angkorgit`); Help / Command Palette / updater endpoints follow.
+- **Product rename to Bayon.** App name, menus, bundle id (`dev.bayon`), packages (`@bayon/*`), CLI shim (`bayon`), boot globals (`__BAYON_*`), and a new cruciform four-face logo. Keyring service is now `Bayon` (re-save forge tokens / AI keys). Slogan: _Git, without the rest._ GitHub remote is [`noyobo/bayon`](https://github.com/noyobo/bayon) (was `noyobo/angkorgit`); Help / Command Palette / updater endpoints follow.
 
 - **Default theme follows the system.** First launch uses the Angkor Era pair (`angkor-dawn` / `angkor-dusk`) matched to `prefers-color-scheme`, including the pre-JS boot canvas. Locked dark is no longer the fresh-install default.
 
@@ -384,7 +385,7 @@ All notable changes to Bayon are documented here. The format follows
 ### Changed
 
 - **The unit suite is green, and the assertions that kept it quiet are gone.** 34 checks were failing, and none of them were noisy about it — a suite nobody can run is a suite nobody reads. Re-truing them turned up four real defects (above) and one build asymmetry: `/design-system/select` resolved only through an rspack alias, so every other resolver — `bun test`, `tsc` — saw a path that did not exist. It is a top-level `src/select.ts` now, the shape `/focus` already used, and the alias is deleted. The rest were assertions that had stopped describing the code: markers moved into extracted modules, `indexOf` scopes anchored on an interface field hundreds of lines above the implementation they meant, a regex escaped twice so it never matched anything, bans on `<FileX` and `animate-locate` tripping over the doc comment that explained why they were banned, and `label={file.path}` also matching `aria-label={file.path}`. Two were the environment rather than the code: happy-dom ignores `history.replaceState` for `location.search`, and a once-only paint latch is module state every test file in the run shares (#135).
-- **Structural tests fail when the thing they assert on moves.** The tests that read source text compared raw `indexOf` results, which hides a missing *first* needle: -1 sorts before any real position, so an assertion whose target had been renamed kept passing. #132's component extraction left one behind exactly that way and it stayed green until #135 moved the file again. `expectOrder` now requires every needle to be present, and `sliceBetween` requires the end marker to follow the start rather than letting `slice(n, -1)` widen the scoped region to the rest of the file. Converting the two biggest callers turned up one more dead assertion on the spot — blame's file icon had moved inside `FileLabel`. A separate test holds `packages/design-system` to props only, since a primitive that reads a store knows which screen it is on, which is the coupling ADR-0025 traced #135 back to (#135).
+- **Structural tests fail when the thing they assert on moves.** The tests that read source text compared raw `indexOf` results, which hides a missing _first_ needle: -1 sorts before any real position, so an assertion whose target had been renamed kept passing. #132's component extraction left one behind exactly that way and it stayed green until #135 moved the file again. `expectOrder` now requires every needle to be present, and `sliceBetween` requires the end marker to follow the start rather than letting `slice(n, -1)` widen the scoped region to the rest of the file. Converting the two biggest callers turned up one more dead assertion on the spot — blame's file icon had moved inside `FileLabel`. A separate test holds `packages/design-system` to props only, since a primitive that reads a store knows which screen it is on, which is the coupling ADR-0025 traced #135 back to (#135).
 - **The Inspector shows a named subject instead of guessing from an empty selection.** `inspectorOid: string | null` became `inspectorSubject`, one of working copy, a commit, a stash, or nothing. `null` had carried two meanings — "nothing is selected" and "the subject is the working copy" — which were the same fact only while WIP lived on the Graph; once Preview moved it onto Changes, every reader had to re-derive the layout rule and two of them got it wrong. One predicate now answers what an empty selection means (eight cases, all under test), and the layout mounts `WorkingCopyPane` by name in Preview Changes, so no subject can put a commit in that column. `Inspector` is a router over `WorkingCopyPane` / `CommitPane`; `selectedOid` keeps its one job, which Graph row is highlighted. A commit whose details are still loading shows a spinner where it used to fall through to the working copy (#135).
 - **Resizing the window only resizes the File view dock.** Commit graph, the Preview sidebar, and the Inspector keep their pixel width when the window grows or shrinks (`preserve-pixel-size`); the dock absorbs the difference. Column widths are now something you set with a separator, not something the window edge rewrites. Every column except the dock has a 300px floor (the graph's was 350px, the Preview sidebar's 320px) and the Inspector's cap is pixels instead of a percentage — a percentage cap re-compressed the pinned width at narrow windows. The dock has no floor: the window has `minWidth`, the columns have theirs, the dock takes the remainder (#133).
 - **The Changes tab is labelled WORKING COPY.** Same tab, same `changes` surface — the title now matches the pane it opens (#132).
@@ -401,11 +402,11 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
-- **Renaming a remote onto one that stays names the remote in the way.** Both the rename collision and a plain duplicate ended at "Remote names must be unique", because the generic check ran first and the specific one below it was unreachable. Saving an untouched remotes dialog on a repository with no remotes also refused with "Each remote needs a name and a URL" — the dialog seeds one `origin` row with an empty URL, so the complaint was about a field the user had never touched. That row is now a no-op until a URL is typed; a half-filled row on a repository that *has* remotes still fails as before (#135).
+- **Renaming a remote onto one that stays names the remote in the way.** Both the rename collision and a plain duplicate ended at "Remote names must be unique", because the generic check ran first and the specific one below it was unreachable. Saving an untouched remotes dialog on a repository with no remotes also refused with "Each remote needs a name and a URL" — the dialog seeds one `origin` row with an empty URL, so the complaint was about a field the user had never touched. That row is now a no-op until a URL is typed; a half-filled row on a repository that _has_ remotes still fails as before (#135).
 - **A commit on the lane held for HEAD no longer claims an edge above it.** Lane 0 is reserved for the checked-out branch, and nothing is drawn in it above that commit's row — but the node was still marked as having an incoming edge, so the painter ran a line up into empty space. The real edges beside it were already carried as `closing`. Only an edge in the node's own lane counts now, and a merge edge pointing into the held lane still un-reserves it as before (#135).
 - **A demo commit lists each file once.** `demoCommitFiles` concatenated the fixture's diffs with a generated filler list, and the two overlapped on paths like `src/features/graph/store.ts` — one entry `modified`, one `new`. Blame read the first match, so a file the commit added was attributed to five older commits instead of the one that introduced it. The filler now yields to a real diff on the same path (#135).
 - **A dirty current worktree keeps its dot during boot.** `ManageWorktreesPanel` asked `status.files.length > 0` for the checked-out worktree — the same hand-rolled formula `selectHome` had — so until the first `ipc.status` lands, the row read clean while the boot stamp already knew it was not. It calls `showsWip` now, the one place that also counts `provisionalDirty` (#135).
-- **Preview Changes keeps the working copy on a clean repository.** `hydrateTipFrame` selected HEAD whenever the boot stamp said the repository was clean, without asking which layout was about to paint — so opening into Preview Changes, whose Inspector column *is* the working copy, put Commit details there instead. `useGraph.reload` already had that guard; the boot path was a second place selection gets written and never received it, an omission ADR-0019 had blessed in writing. `seedGraphTip` now derives its subject through the same predicate every other caller uses (#135).
+- **Preview Changes keeps the working copy on a clean repository.** `hydrateTipFrame` selected HEAD whenever the boot stamp said the repository was clean, without asking which layout was about to paint — so opening into Preview Changes, whose Inspector column _is_ the working copy, put Commit details there instead. `useGraph.reload` already had that guard; the boot path was a second place selection gets written and never received it, an omission ADR-0019 had blessed in writing. `seedGraphTip` now derives its subject through the same predicate every other caller uses (#135).
 - **Home lands on the WIP row during boot.** `selectHome` tested `status.files.length > 0` where every other reader of the same fact calls `showsWip()`, which also counts `provisionalDirty`. Before the first `ipc.status` returns, provisional dirt is the only signal there is, so Home walked to a commit instead of the working copy. All three readers now share one `graphHasWipRow` (#135).
 - **A commit with no body no longer paints a blank Inspector.** Commit details splits files over message in one saved layout shared by every commit, and the message pane was collapsed with a `defaultSize` of `32px` — which only applies when nothing is saved — plus a `!max-h-8` class that react-resizable-panels v4 hands to an inner element where it cannot outweigh the outer inline flex sizing. So after reading a commit with a long body at, say, 40%, a body-less commit restored that 40% and showed an avatar strip above a blank area with the file list squeezed out. The pane now carries a `maxSize` cap instead (#135).
 - **Self-hosted GitLab keeps the Create merge request action.** Forge detection matched GitLab by looking for `gitlab` in the hostname, so an instance on a custom domain (`registry.code.example.com`) fell through to an unknown forge: no pull request URL, no status bar button, no in-app create dialog, and file / issue links built with GitHub paths that 404 on GitLab. Anything that is not GitHub or Bitbucket is now GitLab, and the remaining hardcoded "pull request" wording in the status bar hint, ⌘K Preview, and Go to Panel follows the forge — GitLab repositories say merge request (#134).
@@ -428,7 +429,7 @@ All notable changes to Bayon are documented here. The format follows
 - **Commit hover card links `#N` like other message surfaces.** Summary and body go through shared `IssueText` (plain click → Browser view, ⌘/Ctrl-click → system browser), matching Graph / Inspector / File history (#67).
 - **Cold launch creates the window at the last size (直出).** Reads `.window-state.json` before first show, builds the main window at those bounds (`create: false`), and restores maximized via a non-animated macOS frame snap — no post-show resize. Restorable workspace still mounts at `/repo` without Welcome (#116).
 - **Cold launch comes to the front instead of waiting behind the launcher.** The sized window is shown inside `setup`, while macOS still grants the launch its activation; the post-paint reveal then activates the app and orders the window front from the main thread (AppKit activation is ignored off it), so AngKorGit no longer needs a Dock click (#116).
-- **Startup chrome follows the last theme.** The theme canvas hex is persisted next to the window state, so Rust paints the window *and* webview in that color at create time — light themes no longer flash a dark (or white) rectangle before React mounts (#116).
+- **Startup chrome follows the last theme.** The theme canvas hex is persisted next to the window state, so Rust paints the window _and_ webview in that color at create time — light themes no longer flash a dark (or white) rectangle before React mounts (#116).
 - **Follow system paints the current appearance on the first frame.** Day opens on the pair's light canvas and night on its dark one, including a light theme left hours earlier. Follow system off stays on the theme the user picked, day or night. The window and the document share that color before show, so it does not flip after launch. Bundle CSS no longer paints `body` with the hardcoded theme class over that canvas.
 - **The window opens on the workspace layout, not on an empty rectangle.** `index.html` carries a boot shell — title bar tabs, toolbar chips, three panes with headers and row rhythm, status bar — painted from the persisted theme canvas, island, and foreground tokens by an inline script. On screen before the bundle downloads, handed over only once the real panes commit, so the transition is a fill-in rather than a jump (#116).
 - **Startup loads by priority instead of all at once.** Opening a repository now settles on HEAD, working copy status, and conflicts; branches, tags, stashes, remotes, submodules, worktrees, and the unpushed markers land afterwards without holding the first paint. The head tier also reuses the info `repo_open` just produced instead of asking for it a second time. Startup mounts the workspace against the in-flight open rather than awaiting the whole refresh, asks for the recents and the CLI request in one round trip, and the session's first command no longer waits on a dynamic `@tauri-apps/api/core` chunk (#116).
@@ -677,6 +678,7 @@ All notable changes to Bayon are documented here. The format follows
   but cannot be selected.
 
 ### Changed
+
 - **Repositories get a two-letter tile instead of the same Angkor mark.** The
   toolbar, the welcome recent list, and the switcher menu hash the folder name
   onto a graph color so switching projects is actually visible. The current
@@ -690,6 +692,7 @@ All notable changes to Bayon are documented here. The format follows
   Linux still exit when the last window closes.
 
 ### Fixed
+
 - **Push said it succeeded when the remote already had the tip.** A second
   click toasted "Pushed … to origin" and still talked receive-pack to the
   server (enough for CI to fire). Push now lists the live remote tip first,
@@ -714,6 +717,7 @@ commit, and the first community reports are fixed: Linux tokens survive a restar
 reconnecting an account works, and the panels stop where they should when dragged.
 
 ### Changed
+
 - **Conflict resolver, reworked around how people actually use it.** Picked lines
   now land in the result in file order (all of A, then all of B) no matter which
   you clicked first. A conflict's side checkbox shows a dash while only some of its
@@ -747,6 +751,7 @@ reconnecting an account works, and the panels stop where they should when dragge
   files in the inspector. (#9)
 
 ### Fixed
+
 - **Linux: tokens now live in the desktop Secret Service** (GNOME Keyring, KWallet)
   instead of the kernel keyring, which forgot them between sessions. Accounts whose
   token is gone are flagged "Token missing from the keychain" with a Reconnect
@@ -779,6 +784,7 @@ local branch fast-forwards when you check out its remote, and the sidebar no
 longer starts hidden after a relaunch.
 
 ### Added
+
 - **Filter files by path.** A search icon in the inspector header opens a filter
   box above the working copy lists or a commit's file list. Type part of a path
   (several words narrow it further, case does not matter) and only matching
@@ -827,6 +833,7 @@ longer starts hidden after a relaunch.
   gets the same "Pop latest stash" entry.
 
 ### Changed
+
 - The lane-colored band behind each commit avatar now ends on a soft rounded
   edge instead of fading into nothing.
 - The branch you are standing on is now unmistakable: the sidebar row carries the
@@ -840,6 +847,7 @@ longer starts hidden after a relaunch.
   local branch with its own commits is left alone, as before.
 
 ### Fixed
+
 - The file summary above a commit's file list stays on one line, as colored
   marks with counts, instead of wrapping when a commit touches files in every
   way at once.
@@ -863,6 +871,7 @@ display options, a redesigned Settings, a commit box with summary and
 description, and a welcome page that behaves like the rest of the app.
 
 ### Added
+
 - **Worktrees.** A Worktrees section in the sidebar lists every working tree of
   the repository, main first, with its branch, an uncommitted-changes dot, a
   lock mark and a warning when the folder is gone. Click a row to open that
@@ -904,6 +913,7 @@ description, and a welcome page that behaves like the rest of the app.
   date. An empty filtered graph offers "Clear filters".
 
 ### Changed
+
 - **Conflict resolver.** Color is an accent, not a wash: thin colored edges
   instead of tinted panes, tint only on picked lines, a slim colored bar
   instead of bold letters in the Result. Each side of a conflict has one
@@ -946,6 +956,7 @@ description, and a welcome page that behaves like the rest of the app.
   naming that folder, matching the git CLI.
 
 ### Fixed
+
 - Multi-line comments in diffs are highlighted as comments all the way
   through, and a `/*` glued to a word, such as the JSX text `feature/*`, no
   longer turns the rest of a diff into a comment.
@@ -965,6 +976,7 @@ selection in one motion, and let every new commit carry git's standard
 where a change came from — written exactly as git itself writes it.
 
 ### Added
+
 - **Cherry-pick can record its origin** (#4) — cherry-picking from the graph
   now opens a small dialog showing the commit, and a "Reference the source
   commit" option appends git's standard
@@ -990,6 +1002,7 @@ right-click menu to avatars that vanished after viewing a diff, and short
 commit hashes now jump straight to their commit.
 
 ### Changed
+
 - **The app starts as soon as it is ready** — the splash screen now waits for
   the app, not a timer: launch lands on your repositories in a fraction of the
   old fixed two seconds, and with reduce motion enabled the splash is skipped
@@ -1013,6 +1026,7 @@ commit hashes now jump straight to their commit.
   one request instead of paging sequentially.
 
 ### Fixed
+
 - The commit actions no longer overflow a narrow working copy panel: with the
   merge-only "Abort merge" button present (or a wide "Commit N files" label),
   the Commit button was clipped at the panel edge — the action row now wraps
@@ -1069,6 +1083,7 @@ commit search also learned the move everyone expects: paste a hash and the
 graph takes you straight there.
 
 ### Added
+
 - **Pull requests in the app** — a new sidebar section lists the open pull
   requests (GitHub, GitLab, Bitbucket Cloud) for the current repository's
   remote, using the hosting account already connected in Settings →
@@ -1103,12 +1118,14 @@ graph takes you straight there.
   the commit search whenever no diff is open (a diff keeps its find bar).
 
 ### Fixed
+
 - With many repository tabs open, the tab bar's horizontal scrollbar covered
   the bottom half of the tabs. The scrollbar is hidden now (the strip still
   scrolls), the mouse wheel scrolls the tabs, and the active tab scrolls
   itself into view.
 
 ### Changed
+
 - Forge API calls run through the Rust engine, which attaches the connected
   account's token from the OS keychain — tokens never reach the webview, and
   requests are only allowed to the remote's own host (or its api subdomain).
@@ -1145,6 +1162,7 @@ full-size reading view, proper formatting, and the AngKorGit mark drawing
 itself while you wait.
 
 ### Added
+
 - **AI review before you commit** — a Review button next to Commit asks your
   configured AI to look over the staged diff and lists concrete issues (bugs,
   edge cases, missing tests) ordered by severity, in a dismissible panel above
@@ -1168,6 +1186,7 @@ itself while you wait.
   and project rules win over your global ones when they disagree.
 
 ### Fixed
+
 - **Silent empty AI responses** — when an OpenAI-compatible or Ollama
   provider answered with empty content (some reasoning models leave the
   content field blank), AI features quietly produced nothing: no commit
@@ -1183,6 +1202,7 @@ the AI settings grew a real model picker and the repository switcher learned
 to scroll.
 
 ### Added
+
 - **Commit signing** — commits, amends and merge commits made in AngKorGit now
   honor your existing git signing setup with no configuration inside the app:
   if `commit.gpgSign` is on, the engine signs with your SSH key
@@ -1193,6 +1213,7 @@ to scroll.
   instead of hanging or silently committing unsigned.
 
 ### Fixed
+
 - **Repository switcher with many repos** — the dropdown grew past the bottom
   of the window with no way to scroll, hiding repositories and the "Open
   repository…" action. The repository list now scrolls inside the menu while
@@ -1212,6 +1233,7 @@ diff gives it the full window, and the branch list finally forms a straight colu
 instead of nudging the checked-out branch sideways.
 
 ### Added
+
 - **Hover a file to see its full path** — working-copy rows had no tooltip at
   all, so a path that truncated gave you no way to read the rest of it; commit
   file rows only had the plain system tooltip. Both now show the app's own
@@ -1219,6 +1241,7 @@ instead of nudging the checked-out branch sideways.
   it never covers the file you are about to click.
 
 ### Changed
+
 - **Opening a diff gets out of its own way** — the branch sidebar now folds away
   when you open a diff, giving the file the full width, and toggling the sidebar
   back on always closes the diff and returns you to the graph, whether the diff
@@ -1234,6 +1257,7 @@ instead of nudging the checked-out branch sideways.
   left, which also lines every branch name up with the folder name above it.
 
 ### Fixed
+
 - **Long file paths no longer bleed out of confirmation dialogs** — discarding
   a change to a deeply nested file showed the path running straight past the
   edge of the "Discard changes?" popup, because a path has no spaces to wrap
@@ -1249,6 +1273,7 @@ whatever you were typing in — the small helper processes the app runs now stay
 properly invisible.
 
 ### Fixed
+
 - **Windows: no more console window flashing during remote operations** — on
   Windows, fetching, pulling, pushing or letting auto-fetch run would flash a
   PowerShell/terminal window on screen for a moment and steal keyboard focus
@@ -1265,6 +1290,7 @@ truncate their folders instead of their filenames, so the part you actually
 read always stays visible.
 
 ### Changed
+
 - **Diffs open directly at the first change, no scroll animation** — clicking
   a file used to animate the scroll from the top of the diff down to the
   first change; the diff now simply appears already positioned there,
@@ -1272,6 +1298,7 @@ read always stays visible.
   glide, since there the motion shows where you jumped.
 
 ### Fixed
+
 - **Commit file lists keep the filename visible** — long paths in a commit's
   file list used to truncate from the right, cutting off exactly the part
   that matters (`Shop/Main/dbo/Stored Procedures/Order…`). The directory now
@@ -1288,6 +1315,7 @@ can be aborted right where you commit, and diffs open on the first change
 instead of the top of the file.
 
 ### Added
+
 - **Per-conflict hand editing** — click any conflict's result in the Output
   pane (resolved or not) and it turns into an inline editor: unresolved
   conflicts prefill both sides so the code can be aligned/merged, resolved
@@ -1313,6 +1341,7 @@ instead of the top of the file.
   listed in the Shortcuts reference).
 
 ### Changed
+
 - **Conflict navigation moved to the Output divider** — a centered
   "Conflict n of m" pill with prev/next arrows floats between the panes and
   the Output, GitKraken-style, instead of living in the window header; the
@@ -1325,6 +1354,7 @@ instead of the top of the file.
   instead of disappearing.
 
 ### Fixed
+
 - **AI conflict explanations were invisible** — the ✨ button's answer used to
   render below the entire file at the bottom of the A/B panes, so clicking
   appeared to do nothing. The explanation now opens in a floating panel over
@@ -1352,6 +1382,7 @@ themselves instead of breaking pushes silently, and the diff view learns to
 walk files.
 
 ### Added
+
 - **Profiles** — identity profiles grew into full work/personal profiles: each
   bundles a commit identity (name + email) with the hosting accounts to use
   per host. A repository is assigned to one profile — asked once on the first
@@ -1380,6 +1411,7 @@ walk files.
   it, silent when you don't
 
 ### Fixed
+
 - A failed push or fetch on a host with a connected account now says that the
   account's token may have expired and points at Settings → Authentication,
   instead of a generic "credentials refused" message — and the account is
@@ -1392,6 +1424,7 @@ gain lifetimes, secrets move to the keychain, and a deep audit fixed every
 bug it found — from a conflict-corrupting parser to app-freezing edge cases.
 
 ### Added
+
 - **Interactive rebase** — right-click a commit in the graph and choose
   "Interactively rebase onto here…" to reorder, reword, squash, fixup, or drop
   the commits above it. The rebase is all-or-nothing: if a step would
@@ -1413,6 +1446,7 @@ bug it found — from a conflict-corrupting parser to app-freezing edge cases.
   automatically on first launch and are scrubbed from the old storage
 
 ### Fixed
+
 - The "rebase" badge no longer sticks forever after a conflicted rebase was
   resolved by hand — the state badge in the toolbar is now a menu offering
   continue, abort, or "clear state, keep everything as is" for rebase, merge,
@@ -1446,6 +1480,7 @@ bug it found — from a conflict-corrupting parser to app-freezing edge cases.
   performing a mixed reset
 
 ### Changed
+
 - Large-repo performance: deep history scrolling no longer re-parses every
   skipped commit; the sidebar, working-copy lists, commit graph rows, and
   inspector re-render only when their own data changes; the selected commit's
@@ -1466,6 +1501,7 @@ you to expect, and explains itself along the way — dressed in new signature
 themes and kept fresh by background fetching.
 
 ### Added
+
 - **Angkor Dusk and Angkor Dawn signature themes** — a warm laterite dark and a
   sandstone light, with a kbach-inspired colonnade pattern (Angkor's baluster
   window columns) etched at low opacity into the welcome and splash screens.
@@ -1498,6 +1534,7 @@ themes and kept fresh by background fetching.
   history) — so the choice is clear without knowing git terminology
 
 ### Changed
+
 - **"Already up to date" now shows as an info toast, not a green success** —
   everywhere an operation can report it (merge, pull, fast-forward)
 - **Explicit branch merges now always create a merge commit** (like GitKraken).
@@ -1510,6 +1547,7 @@ themes and kept fresh by background fetching.
   fast-forwards when it can
 
 ### Fixed
+
 - **The graph now updates when only remote refs change.** A fetch that moved
   `origin/…` without touching your checked-out branch used to refresh the file
   status only — new remote commits and behind-badges never appeared until a
@@ -1537,6 +1575,7 @@ Connecting to a remote is the theme of this release. Several controls looked
 like they worked and did not; those are fixed or gone.
 
 ### Added
+
 - **An SSH card in Settings → Authentication**: toggle the SSH agent, browse for
   a private key instead of typing a path, show and copy the matching public key
   (the thing you paste into GitHub/GitLab/Bitbucket), and generate a new ed25519
@@ -1547,6 +1586,7 @@ like they worked and did not; those are fixed or gone.
   account can be tested on its own
 
 ### Changed
+
 - **Settings → Accounts is now Settings → Authentication**, holding both hosting
   accounts and SSH keys. Which credential applies was the most confusing thing
   about connecting to a remote — the tab now states it plainly (`https://`
@@ -1554,6 +1594,7 @@ like they worked and did not; those are fixed or gone.
   identity and profiles
 
 ### Fixed
+
 - **Bitbucket accounts now use API tokens**: Bitbucket Cloud removed app
   passwords on 2026-07-28, so the tab pointed at a dead page and asked for a
   credential that no longer exists. The link now opens the Atlassian API token
@@ -1604,6 +1645,7 @@ like they worked and did not; those are fixed or gone.
   credential source the engine tries
 
 ### Removed
+
 - **Settings that did nothing**: the "Git executable" field claimed to configure
   the built-in terminal but was read by no code (the terminal spawns your shell),
   and an unused `githubUser` value sat in stored settings. Both are gone, along
@@ -1612,6 +1654,7 @@ like they worked and did not; those are fixed or gone.
 ## [0.2.0] — 2026-08-09
 
 ### Fixed
+
 - **AI explanations no longer stick to the wrong commit**: selecting a
   different commit (or conflict file) clears the previous "Explain with AI"
   result instead of showing it under the new selection; an in-flight
@@ -1627,6 +1670,7 @@ like they worked and did not; those are fixed or gone.
   app restarts, and committing clears only that repo's draft.
 
 ### Added
+
 - **Customizable commit message style**: Settings → AI Assistant now has a
   "Commit message style" section — pick Conventional commits, Plain summary, or
   describe your own convention in plain words. Branch prefix rules
@@ -1651,6 +1695,7 @@ like they worked and did not; those are fixed or gone.
 ## [0.1.3] — 2026-08-09
 
 ### Fixed
+
 - **Filtered graph no longer explodes lanes**: searching commits or filtering
   by author renders a clean flat results list — one aligned avatar column with
   ref badges inline — instead of dots drifting endlessly to the right over the
@@ -1669,6 +1714,7 @@ like they worked and did not; those are fixed or gone.
   sentence-cased
 
 ### Changed
+
 - **Large diffs scroll smoothly** (huge SQL/data files): word-level diff
   degrades gracefully on very long line pairs instead of building an O(m×n)
   token table, syntax highlighting skips extremely long lines and caches
@@ -1680,6 +1726,7 @@ like they worked and did not; those are fixed or gone.
   — no more hardcoded version drifting stale
 
 ### Added
+
 - **Marketing website** (`apps/website`, Astro 5): hero, features, screenshot
   gallery, performance, AI, install, and open-source sections with dark/light
   themes — deployed to GitHub Pages at `https://angkorgit.app/` (custom domain,
@@ -1694,6 +1741,7 @@ like they worked and did not; those are fixed or gone.
   per platform, now linked from the website install section
 
 ### Fixed
+
 - **OG image clipped at the right edge**: headline reduced to fit the 1200px
   canvas, and the `og:image` URL is cache-busted (`?v=3`) so messaging apps
   (Telegram/Slack) refetch the corrected preview
@@ -1701,6 +1749,7 @@ like they worked and did not; those are fixed or gone.
 ## [0.1.2] — 2026-08-05
 
 ### Added
+
 - **Find in diff**: ⌘F over any diff (center panel and file history) — live
   match count, Enter/⇧Enter navigation with wraparound, case toggle,
   pixel-perfect highlights measured from the rendered text, and the view
@@ -1710,7 +1759,7 @@ like they worked and did not; those are fixed or gone.
   Ayu Dark/Light — full surface + syntax palettes, picked from a swatch grid
   in Settings; the accent color works on every theme
 - **Folder tree everywhere**: a persisted List/Tree toggle for the working
-  copy *and* commit file lists — collapsible folders with counts, deep
+  copy _and_ commit file lists — collapsible folders with counts, deep
   single-child chains compressed into one row
 - **Stash previews**: click a stash in the sidebar to see its message,
   author, and full file diffs before applying
@@ -1729,6 +1778,7 @@ like they worked and did not; those are fixed or gone.
   to checkout; right-click for checkout/merge/rebase/pull/push/copy
 
 ### Changed
+
 - Working copy reordered: **Changes on top, Staged at the bottom** next to
   the commit box — staging moves files toward the commit
 - Duplicate diff-view toggles removed from the inspector header
@@ -1736,6 +1786,7 @@ like they worked and did not; those are fixed or gone.
 ## [0.1.1] — 2026-08-04
 
 ### Added
+
 - **Repository tabs**: a GitKraken-style strip above the toolbar — one tab per
   open project, click to switch, ✕/middle-click to close, ＋ to open another;
   tabs persist across restarts
@@ -1752,6 +1803,7 @@ like they worked and did not; those are fixed or gone.
   scrollbar thumb
 
 ### Fixed
+
 - Opening file history while a diff preview was open showed nothing until the
   diff was closed — it now takes over the center area
 - Sidebar remote entries no longer wrap the raw URL (name + tooltip instead)
@@ -1763,6 +1815,7 @@ like they worked and did not; those are fixed or gone.
 The first release. 🏛️
 
 ### Repository & history
+
 - Open, clone (with progress), init, and search recent repositories; instant repo switcher
 - Virtualized commit graph (100k-commit repositories stay smooth) with search,
   author and branch filters, ref/tag/HEAD decorations, and merge topology
@@ -1770,6 +1823,7 @@ The first release. 🏛️
 - Live filesystem watcher — external edits and terminal commits appear within ~½s
 
 ### Committing & review
+
 - Stage/unstage files, **individual hunks, and individual lines** (right-click
   a line in any diff view mode); discard file/line/all with verified outcomes
   (submodule-aware explanations, pair-aware line restore)
@@ -1783,6 +1837,7 @@ The first release. 🏛️
 - **Built-in file editor**: right-click → Edit file, ⌘S saves in place
 
 ### Branching & operations
+
 - Branch **folder tree** with right-click context menu: checkout, merge, rebase,
   **pull/push per branch** (fast-forward without checkout), create branch here,
   rename, delete
@@ -1792,16 +1847,19 @@ The first release. 🏛️
   resets, reverts and branch operations — with repo-moved and dirty-tree guards
 
 ### Conflicts
+
 - Visual resolver: checkbox per side (keep both!), conflict-to-conflict
   navigation, and a fully **editable result pane** with marker guards
 
 ### Accounts & identity
+
 - Multi-provider **hosting accounts** (GitHub, GitLab.com, self-hosted GitLab,
   Bitbucket) — tokens in the OS keychain, matched to remotes by host
 - **Identity profiles** (work/personal) applied per-repository — immune to other
   tools rewriting the global gitconfig
 
 ### Experience
+
 - ⌘K command palette, built-in PTY terminal, resizable panels, collapsible sidebar
 - Dark/light themes + **5 accent colors**; UI zoom (⌘±); Gravatar author avatars
 - Product-grade Settings window (navigation rail, titled sections)

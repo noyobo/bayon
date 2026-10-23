@@ -5,6 +5,7 @@ import {
   commitNeedsSelection,
   commitSelectionFiles,
   joinCommitMessage,
+  missingCommitSelection,
   splitCommitMessage,
 } from '@bayon/core';
 import {
@@ -96,7 +97,12 @@ export function CommitBoxDialog() {
   }, [open, path, reword?.oid]);
 
   const choices = useCommitSelection((s) => s.repos[path] ?? EMPTY_COMMIT_CHOICES);
-  const selectionFiles = commitSelectionFiles(choices, status?.files ?? []);
+  const commitMode = useCommitSelection((s) => s.modes[path] ?? 'all');
+  const selectionFiles = commitSelectionFiles(
+    choices,
+    status?.files ?? [],
+    missingCommitSelection(commitMode),
+  );
   const stagedCount = selectionFiles.length;
   const headMessage = headCommit ? joinCommitMessage(headCommit.summary, headCommit.body) : null;
   const amendReady = amendHasWork(message, headMessage, stagedCount);
