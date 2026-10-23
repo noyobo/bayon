@@ -54,6 +54,39 @@ export function revertBlocked(input: {
   return !input.contained.has(input.oid);
 }
 
+export type UnstageFromCommitInput = {
+  /** The commit the file is listed under. Only the tip can be rewritten. */
+  isHead: boolean;
+  unpushed: boolean;
+  parentCount: number;
+  /** `CommitFileInfo.status`. New, deleted and renamed are not supported yet. */
+  status: string;
+  trackedDirty: boolean;
+  operationInProgress: boolean;
+};
+
+export type UnstageFromCommitGate = { ok: true } | { ok: false; reason: string };
+
+/**
+ * Taking a file out of a commit rewrites that commit, so the gate is the same
+ * one every rewrite uses plus the tip check: unpushed, one parent, a clean
+ * tracked tree, and no operation in progress. Statuses other than a plain
+ * modification have no unambiguous "put it back" yet.
+ */
+export function canUnstageFromCommit(input: UnstageFromCommitInput): UnstageFromCommitGate {
+  if (!input.isHead) return { ok: false, reason: 'Only the most recent commit can be changed' };
+  if (!input.unpushed)
+    return { ok: false, reason: 'This commit is already pushed — revert it instead' };
+  if (input.parentCount !== 1)
+    return { ok: false, reason: 'Merge commits and the first commit cannot be changed' };
+  if (input.status !== 'modified')
+    return { ok: false, reason: 'Only a modified file can be taken out of a commit' };
+  if (input.trackedDirty) return { ok: false, reason: 'Commit or stash your changes first' };
+  if (input.operationInProgress)
+    return { ok: false, reason: 'Finish or abort the operation in progress first' };
+  return { ok: true };
+}
+
 export function resetBlocked(
   mode: 'soft' | 'mixed' | 'hard',
   targetIsHead: boolean,

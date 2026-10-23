@@ -488,6 +488,11 @@ pub async fn commit_reword(path: String, oid: String, message: String) -> AppRes
 }
 
 #[tauri::command]
+pub async fn commit_unstage_file(path: String, oid: String, file: String) -> AppResult<String> {
+    blocking(move || commit::unstage_file(&path, &oid, &file)).await
+}
+
+#[tauri::command]
 pub async fn merge_message(path: String) -> AppResult<Option<String>> {
     blocking(move || commit::merge_message(&path)).await
 }

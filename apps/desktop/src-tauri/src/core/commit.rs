@@ -148,6 +148,56 @@ pub fn reword(path: &str, oid: &str, message: &str) -> AppResult<String> {
     Ok(commit.id().to_string())
 }
 
+/// Take one path's change back out of HEAD. The index entry returns to the
+/// parent version while the worktree keeps the current content, so the change
+/// reappears as an unstaged edit; [`amend`] then rebuilds HEAD from that index.
+///
+/// `oid` is the tip the caller read. Rewrite operations are only safe while the
+/// tip is still the one the user is looking at.
+pub fn unstage_file(path: &str, oid: &str, file: &str) -> AppResult<String> {
+    let repo = super::repo::open(path)?;
+    if repo.state() != git2::RepositoryState::Clean {
+        return Err(AppError::other(
+            "an operation is already in progress — finish or abort it first",
+        ));
+    }
+    super::branch::ensure_tracked_clean(&repo)?;
+
+    let head = repo
+        .head()
+        .map_err(|_| AppError::other("nothing to change: repository has no commits"))?
+        .peel_to_commit()?;
+    if head.id() != git2::Oid::from_str(oid)? {
+        return Err(AppError::other(
+            "the branch tip moved — reopen the commit and try again",
+        ));
+    }
+    if head.parent_count() != 1 {
+        return Err(AppError::other(
+            "only a commit with one parent can be rewritten — this is a merge or the root commit",
+        ));
+    }
+    let parent = head.parent(0)?;
+    if head.tree()?.get_path(std::path::Path::new(file)).is_err() {
+        return Err(AppError::other(format!(
+            "'{file}' is not part of this commit"
+        )));
+    }
+
+    // Mixed reset limited to one path: the index moves, the worktree does not.
+    repo.reset_default(Some(parent.as_object()), [file])?;
+
+    match amend(path, None, false) {
+        Ok(new_oid) => Ok(new_oid),
+        Err(error) => {
+            // The index is the only thing we moved and the worktree was never
+            // written, so a mixed reset back to HEAD is a complete rollback.
+            let _ = repo.reset(head.as_object(), git2::ResetType::Mixed, None);
+            Err(error)
+        }
+    }
+}
+
 fn reword_head(repo: &Repository, head: &git2::Commit, message: &str) -> AppResult<String> {
     if super::sign::signing_config(repo)?.is_none() {
         let oid = head.amend(Some("HEAD"), None, None, None, Some(message), None)?;

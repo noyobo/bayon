@@ -1566,6 +1566,9 @@ export interface DemoWorld {
   divergence: Map<string, { ahead: number; behind: number }>;
   /** Upstream ref written by a demo push of a branch that had none. */
   publishedUpstream: Map<string, string>;
+  /** `oid\0path` entries taken back out of a commit — the file leaves that
+   *  commit's list and reappears as an unstaged Working Copy change. */
+  unstagedFromCommit: Set<string>;
 }
 
 const demoWorlds = new Map<string, DemoWorld>();
@@ -1598,6 +1601,7 @@ export function demoWorld(path: string): DemoWorld {
       gitignore: '',
       divergence: new Map(),
       publishedUpstream: new Map(),
+      unstagedFromCommit: new Set(),
     };
     demoWorlds.set(path, world);
     syncPartialHunkStatus(world);
@@ -1703,6 +1707,27 @@ export function demoUnstageFile(repo: string, file: string): void {
   }
   row.unstaged = row.unstaged ?? row.staged;
   row.staged = null;
+}
+
+/**
+ * Demo: take one file out of a commit. The file leaves that commit's list and
+ * reappears as an unstaged Working Copy change. The tip keeps its oid — unlike
+ * the engine, which rewrites it — so the open inspector stays reachable.
+ */
+export function demoUnstageFileFromCommit(repo: string, oid: string, file: string): string {
+  const world = demoWorld(repo);
+  world.unstagedFromCommit.add(unstagedFromCommitKey(oid, file));
+  const row = world.files.find((entry) => entry.path === file);
+  if (row) {
+    row.staged = null;
+    row.unstaged = 'modified';
+    return oid;
+  }
+  world.files = [
+    ...world.files,
+    { path: file, origPath: null, staged: null, unstaged: 'modified' },
+  ];
+  return oid;
 }
 
 export function demoStageAll(repo: string): void {
@@ -4444,7 +4469,21 @@ const DEMO_COMMIT_FILE_PATHS = [
   'CHANGELOG.md',
 ];
 
-export function demoCommitFiles(oid?: string): CommitFileInfo[] {
+/** Demo: take one file out of a commit — see `demoUnstageFileFromCommit`. */
+function unstagedFromCommitKey(oid: string, path: string): string {
+  return `${oid}\0${path}`;
+}
+
+export function demoCommitFiles(oid?: string, path?: string): CommitFileInfo[] {
+  if (!oid) return commitFilesFor(oid);
+  // Read the world that owns the commit: a rewrite on another demo repo must not
+  // consult bayon's set.
+  const removed = demoWorld(path ?? demoRepo.path).unstagedFromCommit;
+  if (removed.size === 0) return commitFilesFor(oid);
+  return commitFilesFor(oid).filter((file) => !removed.has(unstagedFromCommitKey(oid, file.path)));
+}
+
+function commitFilesFor(oid?: string): CommitFileInfo[] {
   if (oid && isDemoEmptyCommit(oid)) return [];
   const lab = oid ? commitLabDiff(oid) : null;
   if (lab)

@@ -5367,6 +5367,74 @@ fn amend_noop_keeps_same_oid() {
     );
 }
 
+#[test]
+fn unstage_file_takes_one_path_out_of_the_tip_and_leaves_the_change_unstaged() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    repo.write("b.txt", "base\n");
+    commit_all(&repo, "base");
+    repo.write("a.txt", "ONE\n");
+    let tip = commit_all(&repo, "change a");
+
+    let new_tip = core::unstage_file_from_commit(repo.path(), &tip, "a.txt").unwrap();
+
+    assert_ne!(new_tip, tip, "the tip is rewritten");
+    let files = core::commit_files(repo.path(), &new_tip).unwrap();
+    assert!(
+        files.iter().all(|file| file.path != "a.txt"),
+        "the rewritten commit must not carry the file"
+    );
+    // The worktree keeps the current content, so the change comes back unstaged.
+    assert_eq!(std::fs::read(repo.dir.join("a.txt")).unwrap(), b"ONE\n");
+    let status = core::status(repo.path()).unwrap();
+    let row = status
+        .files
+        .iter()
+        .find(|file| file.path == "a.txt")
+        .expect("the file is back in the working copy");
+    assert_eq!(row.staged, None);
+    assert_eq!(row.unstaged.as_deref(), Some("modified"));
+}
+
+#[test]
+fn unstage_file_refuses_a_stale_tip_an_unknown_path_and_a_dirty_tree() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    repo.write("b.txt", "base\n");
+    commit_all(&repo, "base");
+    repo.write("a.txt", "ONE\n");
+    let tip = commit_all(&repo, "change a");
+
+    let outside = core::unstage_file_from_commit(repo.path(), &tip, "nope.txt").unwrap_err();
+    assert!(outside.to_string().contains("not part of this commit"));
+
+    let stale = core::unstage_file_from_commit(repo.path(), &"0".repeat(40), "a.txt").unwrap_err();
+    assert!(stale.to_string().contains("tip moved"));
+
+    repo.write("b.txt", "DIRTY\n");
+    let dirty = core::unstage_file_from_commit(repo.path(), &tip, "a.txt").unwrap_err();
+    assert!(dirty.to_string().contains("uncommitted changes"));
+
+    // Nothing moved: the tip still carries the file and the worktree is intact.
+    assert!(
+        core::commit_files(repo.path(), &tip)
+            .unwrap()
+            .iter()
+            .any(|file| file.path == "a.txt"),
+        "a refused run must leave the tip alone"
+    );
+    assert_eq!(std::fs::read(repo.dir.join("a.txt")).unwrap(), b"ONE\n");
+}
+
+#[test]
+fn unstage_file_refuses_the_root_commit() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "one\n");
+    let root = commit_all(&repo, "root");
+    let err = core::unstage_file_from_commit(repo.path(), &root, "a.txt").unwrap_err();
+    assert!(err.to_string().contains("one parent"));
+}
+
 /// A stand-in for Git LFS: what the object database holds is the short `PTR`
 /// form, and the working copy is only correct once the smudge command has run.
 /// libgit2 cannot run either half, so staging here has to go through the CLI.

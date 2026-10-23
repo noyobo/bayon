@@ -10,6 +10,9 @@ export function createCommitFilesCache<T>(limit = 32) {
       entries.set(key, entry);
       return entry.value;
     },
+    invalidate(path: string, oid: string): void {
+      entries.delete(JSON.stringify([path, oid]));
+    },
     read(path: string, oid: string, load: () => Promise<T>): Promise<T> {
       const key = JSON.stringify([path, oid]);
       const existing = entries.get(key);

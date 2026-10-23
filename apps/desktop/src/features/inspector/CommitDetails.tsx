@@ -34,6 +34,7 @@ import {
   ChevronRight,
   Cloud,
   Copy,
+  FileOutput,
   FileText,
   MessageCircleDashedCheck,
   Monitor,
@@ -93,6 +94,7 @@ import { copyToClipboard } from '@/shared/opFeedback';
 import { basename } from '@/shared/utils';
 import { InspectorFileListTools } from './InspectorFileListTools';
 import { InspectorTitle } from './InspectorShell';
+import { unstageFileFromCommit, unstageFromCommitGate } from './unstageFromCommit';
 import { useFocusOutline, useInspectorFileList } from './useInspectorFileList';
 
 const diffPath = (diff: CommitFileInfo) => diff.path;
@@ -407,6 +409,8 @@ export function CommitDetails({
     x: number;
     y: number;
     path: string;
+    /** Absent on a directory row, which the gate then refuses. */
+    status?: CommitFileInfo['status'];
     folder?: boolean;
   } | null>(null);
   const openListedMenu = (
@@ -414,11 +418,12 @@ export function CommitDetails({
     path: string,
     paths: string[],
     folder = false,
+    status?: CommitFileInfo['status'],
   ) => {
     if (stash) {
       setStashFileMenu({ x: event.clientX, y: event.clientY, path, paths, folder });
     } else {
-      setFileMenu({ x: event.clientX, y: event.clientY, path, folder });
+      setFileMenu({ x: event.clientX, y: event.clientY, path, status, folder });
     }
   };
   const restoreFromStash = async (files: string[]) => {
@@ -460,7 +465,7 @@ export function CommitDetails({
           style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
           onContextMenu={(e) => {
             e.preventDefault();
-            openListedMenu(e, diff.path, [diff.path]);
+            openListedMenu(e, diff.path, [diff.path], false, diff.status);
           }}
           onClick={(e) => {
             if (stash && (e.shiftKey || e.metaKey || e.ctrlKey)) {
@@ -560,6 +565,18 @@ export function CommitDetails({
     storage: localStorage,
     onlySaveAfterUserInteractions: true,
   });
+
+  /** The rewrite item and its gate. Null whenever the menu is closed. */
+  const unstageTarget = fileMenu
+    ? {
+        repoPath,
+        commit,
+        filePath: fileMenu.path,
+        status: fileMenu.status,
+        unpushed: unpushedOids.includes(commit.oid),
+      }
+    : null;
+  const unstageGate = unstageTarget ? unstageFromCommitGate(unstageTarget) : null;
 
   return (
     <div className="flex h-full flex-col">
@@ -965,6 +982,30 @@ export function CommitDetails({
       {fileMenu && (
         <ContextMenu x={fileMenu.x} y={fileMenu.y} onClose={() => setFileMenu(null)}>
           <FileMenuLabel path={fileMenu.path} folder={fileMenu.folder} />
+          {unstageTarget && unstageGate && (
+            <Fragment>
+              <Hint
+                side="right"
+                triggerClassName="block w-full"
+                label={
+                  unstageGate.ok
+                    ? 'Rewrite this commit without the file and put its changes back in Changes, unstaged.'
+                    : unstageGate.reason
+                }
+              >
+                <DropdownMenuItem
+                  disabled={!unstageGate.ok}
+                  onClick={() => {
+                    setFileMenu(null);
+                    void unstageFileFromCommit(unstageTarget);
+                  }}
+                >
+                  <FileOutput /> Take out of commit
+                </DropdownMenuItem>
+              </Hint>
+              <DropdownMenuSeparator />
+            </Fragment>
+          )}
           <FileActionsMenu
             repoPath={repoPath}
             filePath={fileMenu.path}

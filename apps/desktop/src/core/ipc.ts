@@ -572,6 +572,19 @@ export const ipc = {
     }
     return invoke('commit_reword', { path, oid, message });
   },
+  /**
+   * Take one file out of an unpushed HEAD commit. Returns the new tip oid.
+   * The old oid no longer exists, so its cached file list is dropped.
+   */
+  async unstageFileFromCommit(path: string, oid: string, file: string): Promise<string> {
+    if (!isTauri()) {
+      await delay(120);
+      return demo.demoUnstageFileFromCommit(path, oid, file);
+    }
+    const newOid = await invoke<string>('commit_unstage_file', { path, oid, file });
+    commitFilesCache.invalidate(path, oid);
+    return newOid;
+  },
   async revert(path: string, oid: string): Promise<OpOutcome> {
     if (!isTauri()) return { status: 'ok', message: 'Reverted (demo)' };
     return invoke('commit_revert', { path, oid });
@@ -1088,7 +1101,7 @@ export const ipc = {
     if (!isTauri()) {
       const seeded = demo.demoCommitDiff(oid);
       const diffs = demo
-        .demoCommitFiles(oid)
+        .demoCommitFiles(oid, path)
         .map(
           (file) =>
             seeded.find((diff) => diff.path === file.path) ??
@@ -1107,11 +1120,11 @@ export const ipc = {
     return diff;
   },
   async commitFiles(path: string, oid: string): Promise<CommitFileInfo[]> {
-    if (!isTauri()) return demo.demoCommitFiles(oid);
+    if (!isTauri()) return demo.demoCommitFiles(oid, path);
     return commitFilesCache.read(path, oid, () => invoke('diff_commit_files', { path, oid }));
   },
   peekCommitFiles(path: string, oid: string): CommitFileInfo[] | undefined {
-    if (!isTauri()) return demo.demoCommitFiles(oid);
+    if (!isTauri()) return demo.demoCommitFiles(oid, path);
     return commitFilesCache.peek(path, oid);
   },
   async commitFileDiff(

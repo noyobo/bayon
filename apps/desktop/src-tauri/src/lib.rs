@@ -28,7 +28,9 @@ pub mod test_api {
         list as branches, merge, merged_remote_branches, rebase, rebase_base_ok, rebase_commits,
         rebase_interactive, recent as branch_recent, reset, squash_merge,
     };
-    pub use crate::core::commit::{amend, commit, merge_message, revert, reword};
+    pub use crate::core::commit::{
+        amend, commit, merge_message, revert, reword, unstage_file as unstage_file_from_commit,
+    };
     pub use crate::core::commit_selection::{
         commit as commit_selected, discard_line as discard_commit_line,
         file_diff as commit_selection_diff, patch as commit_selection_patch, SelectionFile,
@@ -164,6 +166,7 @@ pub fn run() {
             commands::commit_selected,
             commands::commit_amend,
             commands::commit_reword,
+            commands::commit_unstage_file,
             commands::merge_message,
             commands::branch_ahead_behind,
             commands::commits_contained,

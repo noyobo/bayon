@@ -857,7 +857,7 @@ pub fn rebase_commits(path: &str, base: &str) -> AppResult<Vec<CommitInfo>> {
     Ok(commits)
 }
 
-fn ensure_tracked_clean(repo: &Repository) -> AppResult<()> {
+pub(crate) fn ensure_tracked_clean(repo: &Repository) -> AppResult<()> {
     let mut opts = git2::StatusOptions::new();
     opts.include_untracked(false).include_ignored(false);
     let statuses = repo.statuses(Some(&mut opts))?;
