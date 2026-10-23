@@ -293,6 +293,8 @@ export function CommitBoxDialog() {
                       : 'Summary'
                 }
                 aria-label="Commit summary"
+                autoComplete="off"
+                autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck
                 className="h-9 min-w-0 flex-1 bg-transparent pl-3 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-faint"

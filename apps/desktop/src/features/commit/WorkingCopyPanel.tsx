@@ -1653,6 +1653,8 @@ export function WorkingCopyPanel() {
                   }}
                   placeholder={amend ? 'New summary (leave empty to keep current)' : 'Summary'}
                   aria-label="Commit summary"
+                  autoComplete="off"
+                  autoCorrect="off"
                   autoCapitalize="off"
                   spellCheck
                   className={cn(

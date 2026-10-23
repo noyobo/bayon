@@ -41,6 +41,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Commit summary keeps the case you type.** The Summary field in the inline Working Copy commit box and in the Commit box dialog turns off auto-capitalization, auto-correct and auto-complete, so macOS no longer rewrites a leading lowercase word such as a `fix:` prefix. Spell checking stays on for the summary and the description.
+
 - **Terminal keys belong to the foreground program.** Esc reaches shells and AI CLIs without hiding the terminal. Control editing chords, including Ctrl+C interrupt and Ctrl+Z suspend, bypass application editing commands. Workspace shortcuts yield while terminal input is focused, with explicit exceptions for terminal visibility, settings, panel navigation and zoom; macOS keeps Command editing, terminal tab switching and closing. Ctrl+` or Hide terminal preserves the session. Native Windows/Linux edit accelerators no longer steal Control input. The browser demo includes an `agent-demo` cancellation and interrupt scenario.
 
 - **AI commit controls stay visible.** Both inline and dialog commit boxes offer the generation wand, aligned with the Summary field. The inline length counter stays in the same row. Generation and Review remain visible but disabled when AI is unavailable or the commit has no selected changes, including empty commits. Hover explains why and points to Settings → AI for connection testing. The CLI demo supports a `demo-unavailable` model override to exercise failed connections and recovery.
