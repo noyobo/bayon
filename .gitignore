@@ -22,3 +22,5 @@ apps/website/.astro/
 
 .claude/settings.local.json
 .cursor/*.log
+.workbuddy/*
+!.workbuddy/skills/
