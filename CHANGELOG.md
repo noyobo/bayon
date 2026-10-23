@@ -133,6 +133,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Word diff stays off for added and deleted files.** A file with one side has no counterpart line to compare, so the View options entry is disabled with that reason instead of sitting on and painting nothing. The preference itself is untouched and returns on the next file that has two sides. Pairing skips the alignment those hunks can never use, which also removes the per-line word work it was doing to reach that answer. (#168)
+
 - **Automatic layout keeps one-sided files in one column.** Added and deleted files have nothing on the other side to compare, so Automatic stays inline for them at any pane width instead of filling half the pane with empty placeholders; modified and renamed files keep side-by-side. An explicit Inline or Side-by-side choice is still honoured. A multi-file stack resolves the layout per file, so change stepping and the minimap follow the rows that file paints.
 
 - **Commit shortcuts explain missing selections.** Pressing ⌘Enter / Ctrl+Enter without selected changes shows “Select some changes first” in both commit boxes and preserves the draft. File filtering keeps the complete commit selection and count; explicit empty commits, amend and merge completion retain their existing behavior.

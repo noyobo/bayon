@@ -1,4 +1,4 @@
-import { type FileDiff, markMovedLines } from '@bayon/core';
+import { type FileDiff, isOneSidedDiff, markMovedLines } from '@bayon/core';
 import { Button, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -89,6 +89,8 @@ export function DiffViewer({
   const resolvedView = useDiffView(scrollRef, diff);
   const diffView = view ?? resolvedView;
   const useWord = useUi((s) => s.wordDiff);
+  // A one-sided file has no counterpart line, so there is nothing to compare inside a line.
+  const useWordDiff = useWord && !isOneSidedDiff(diff);
   const wrapLines = useUi((s) => s.wrapLines);
   const language = useFileLanguage(diff.path);
   const associations = useSettings((state) => state.fileAssociations);
@@ -117,7 +119,7 @@ export function DiffViewer({
       void logger.perf('diff.paint', {
         ...diffPerfSubject(context?.readingKey, diff.path),
         viewMode: diffView,
-        wordDiff: useWord,
+        wordDiff: useWordDiff,
         wrap,
         retainedPaint,
         render_started_ms: Math.round(renderStarted),
@@ -133,7 +135,7 @@ export function DiffViewer({
     return () => cancelAnimationFrame(frame);
     // Log target/content and view changes, rather than every hover or highlight chunk.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diff, context?.readingKey, diffView, useWord, wrap, retainedPaint]);
+  }, [diff, context?.readingKey, diffView, useWordDiff, wrap, retainedPaint]);
   useEffect(() => {
     if (isDesktop()) return;
     let cancelled = false;
@@ -212,7 +214,7 @@ export function DiffViewer({
     rows,
     chrome,
     language,
-    useWordDiff: useWord,
+    useWordDiff,
     scrollRef,
     viewportRef,
     hunkStage: viewChrome.staging ? hunkStage : undefined,

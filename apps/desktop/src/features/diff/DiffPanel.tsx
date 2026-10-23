@@ -4,6 +4,7 @@ import {
   commitLineKey,
   commitSelectionState,
   fileCommitSelection,
+  isOneSidedDiff,
   missingCommitSelection,
 } from '@bayon/core';
 import {
@@ -467,6 +468,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
         <DiffOptionsToolbar
           context={viewContext}
           wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)}
+          wordDiffUnavailable={isOneSidedDiff(textDiff)}
         />
         {/* Navigation pins to the right: a fixed edge so repeat clicks never lose the
             button. Change-nav sits left of the file stepper, so a file with no hunks

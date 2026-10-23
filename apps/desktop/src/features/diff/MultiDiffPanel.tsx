@@ -1,3 +1,4 @@
+import { isOneSidedDiff } from '@bayon/core';
 import { Button, Hint, PaneEmpty, PaneHeader, Separator, Stepper } from '@bayon/design-system';
 import { ChevronsDownUp, ChevronsUpDown, FileText } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
@@ -163,7 +164,10 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
         {!loading && !error && fileCount > 0 && (
           <Fragment>
             {fileCount > 1 && <CommitScopeToggle all onToggle={showOne} />}
-            <DiffOptionsToolbar wrapUnavailable={!!currentText && wrapUnavailable(currentText)} />
+            <DiffOptionsToolbar
+              wrapUnavailable={!!currentText && wrapUnavailable(currentText)}
+              wordDiffUnavailable={isOneSidedDiff(current)}
+            />
             <Separator orientation="vertical" className="mx-1 h-4" />
             <Hint label={allCollapsed ? 'Expand all files' : 'Collapse all files'}>
               <Button

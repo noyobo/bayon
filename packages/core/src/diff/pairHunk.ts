@@ -17,6 +17,16 @@ export function pairHunkLines(hunk: DiffHunk): LinePair[] {
   let added: DiffLine[] = [];
 
   const flush = () => {
+    // One side empty: every populated line can only sit opposite an empty
+    // cell, so skip the alignment that would tokenize each line to reach
+    // that answer. Same pairs, none of the word work.
+    if (removed.length === 0 || added.length === 0) {
+      for (const line of removed) pairs.push({ left: line, right: null });
+      for (const line of added) pairs.push({ left: null, right: line });
+      removed = [];
+      added = [];
+      return;
+    }
     for (const step of pairSides(
       removed.map((line) => line.content),
       added.map((line) => line.content),

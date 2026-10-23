@@ -15,6 +15,7 @@ import { DiffViewToggle } from './DiffViewToggle';
 
 const STAGE_OFF =
   'Line and hunk selection is off while whitespace is hidden. Changing this option clears partial selections.';
+const WORD_OFF = 'Word diff has nothing to compare in an added or deleted file.';
 
 function optionNote(text: string) {
   return (
@@ -27,9 +28,12 @@ function optionNote(text: string) {
 /** Code paint, whitespace comparison, wrap, and whole file. One menu, one store. */
 export function DiffViewOptions({
   wrapUnavailable,
+  wordDiffUnavailable = false,
   staging = false,
 }: {
   wrapUnavailable: boolean;
+  /** The file has one side only, so there is no counterpart line to compare. */
+  wordDiffUnavailable?: boolean;
   staging?: boolean;
 }) {
   const wordDiff = useUi((s) => s.wordDiff);
@@ -45,14 +49,11 @@ export function DiffViewOptions({
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const setFullFileDiff = useUi((s) => s.setFullFileDiff);
   const stateId = useId();
+  const wordOn = wordDiff && !wordDiffUnavailable;
   const active =
-    wordDiff ||
-    showWhitespace ||
-    ignoreWhitespace ||
-    (wrapLines && !wrapUnavailable) ||
-    fullFileDiff;
+    wordOn || showWhitespace || ignoreWhitespace || (wrapLines && !wrapUnavailable) || fullFileDiff;
   const enabled = [
-    wordDiff && 'Word diff',
+    wordDiff && (wordDiffUnavailable ? 'Word diff unavailable' : 'Word diff'),
     showWhitespace && 'Show whitespace',
     ignoreWhitespace && 'Whitespace ignored',
     wrapLines && (wrapUnavailable ? 'Wrapping unavailable' : 'Wrap long lines'),
@@ -93,6 +94,7 @@ export function DiffViewOptions({
           className="gap-2"
           checked={wordDiff}
           onSelect={(event) => event.preventDefault()}
+          disabled={wordDiffUnavailable}
           onCheckedChange={(v) => setWordDiff(v === true)}
         >
           Word diff
@@ -135,6 +137,7 @@ export function DiffViewOptions({
           Hide unchanged regions
         </DropdownMenuCheckboxItem>
         {ignoreWhitespace && staging ? optionNote(STAGE_OFF) : null}
+        {wordDiffUnavailable ? optionNote(WORD_OFF) : null}
         {wrapUnavailable
           ? optionNote('Wrapping stays off for large files so scrolling stays smooth.')
           : null}
@@ -149,9 +152,11 @@ export function DiffViewOptions({
  */
 export function DiffOptionsToolbar({
   wrapUnavailable,
+  wordDiffUnavailable = false,
   context,
 }: {
   wrapUnavailable: boolean;
+  wordDiffUnavailable?: boolean;
   context?: DiffViewContext;
 }) {
   return (
@@ -159,6 +164,7 @@ export function DiffOptionsToolbar({
       <DiffViewToggle />
       <DiffViewOptions
         wrapUnavailable={wrapUnavailable}
+        wordDiffUnavailable={wordDiffUnavailable}
         staging={diffViewChrome(context?.purpose ?? 'review').staging}
       />
     </div>

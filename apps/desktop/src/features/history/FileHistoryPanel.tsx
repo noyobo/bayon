@@ -1,4 +1,9 @@
-import { type CommitInfo, issueNumbers, stripTrailingIssueParens } from '@bayon/core';
+import {
+  type CommitInfo,
+  isOneSidedDiff,
+  issueNumbers,
+  stripTrailingIssueParens,
+} from '@bayon/core';
 import {
   Badge,
   Button,
@@ -272,6 +277,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
         <DiffOptionsToolbar
           context={viewContext}
           wrapUnavailable={!!textDiff && wrapUnavailable(textDiff)}
+          wordDiffUnavailable={isOneSidedDiff(textDiff)}
         />
         <div className="ml-auto flex items-center gap-2 flex-wrap">
           {blocks.length > 0 && (

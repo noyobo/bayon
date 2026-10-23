@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { commitBlockReason, commitButtonHint } from '@bayon/core';
 import { Stepper } from '@bayon/design-system';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
@@ -82,6 +84,27 @@ describe('file view reading chrome', () => {
     const id = view.getByRole('button', { name: 'View options' }).getAttribute('aria-describedby');
     expect(document.getElementById(id!)?.textContent).toContain('Whitespace hidden, Whole file');
   });
+  it('reports word diff as unavailable for a file with one side', () => {
+    const summary = (view: ReturnType<typeof render>) => {
+      const id = view
+        .getByRole('button', { name: 'View options' })
+        .getAttribute('aria-describedby');
+      return document.getElementById(id!)?.textContent ?? '';
+    };
+    useUi.setState({ wordDiff: true, ignoreWhitespace: false, wrapLines: false });
+    const normal = render(<DiffOptionsToolbar wrapUnavailable={false} />);
+    expect(summary(normal)).toContain('Word diff');
+    cleanup();
+    const oneSided = render(<DiffOptionsToolbar wrapUnavailable={false} wordDiffUnavailable />);
+    expect(summary(oneSided)).toContain('Word diff unavailable');
+    expect(summary(oneSided)).not.toContain('Word diff,');
+    const source = readFileSync(
+      join(__dirname, '../../apps/desktop/src/features/diff/DiffOptionsToolbar.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('disabled={wordDiffUnavailable}');
+  });
+
   it('disables only the relevant change boundary and distinguishes the unvisited state', () => {
     const props = {
       noun: 'Change',

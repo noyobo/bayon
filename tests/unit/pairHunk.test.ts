@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import type { DiffHunk, DiffLine } from '@bayon/core';
-import { pairHunkLines } from '@bayon/core';
-import { demoFileDiff } from '../../apps/desktop/src/core/demo';
+import { isOneSidedDiff, pairHunkLines, pairSides } from '@bayon/core';
+import {
+  DEMO_ARCHITECTURE_PATH,
+  DEMO_UNSTAGED_DELETE_PATH,
+  demoFileDiff,
+  demoFileDiffFor,
+} from '../../apps/desktop/src/core/demo';
 
 const del = (n: number, content: string): DiffLine => ({
   kind: 'deletion',
@@ -97,6 +102,34 @@ describe('pairHunkLines', () => {
     expect(pairs).toHaveLength(1);
     expect(pairs[0].left?.content).toBe('foo');
     expect(pairs[0].right?.content).toBe('fooBar');
+  });
+
+  it('aligns a one-sided hunk the same way without the pairing work', () => {
+    for (const size of [1, 2, 5, 40]) {
+      const contents = Array.from({ length: size }, (_, i) => `const row${i} = ${i};`);
+      const added = contents.map((content, i) => add(i + 1, content));
+      const removed = contents.map((content, i) => del(i + 1, content));
+      const viaPairSides = (lines: DiffLine[], side: 'old' | 'new') =>
+        pairSides(
+          side === 'old' ? lines.map((line) => line.content) : [],
+          side === 'new' ? lines.map((line) => line.content) : [],
+        ).map((step) => ({
+          left: step.a === null ? null : (removed[step.a] ?? null),
+          right: step.b === null ? null : (added[step.b] ?? null),
+        }));
+      expect(pairHunkLines(hunk(added))).toEqual(viaPairSides(added, 'new'));
+      expect(pairHunkLines(hunk(removed))).toEqual(viaPairSides(removed, 'old'));
+    }
+  });
+
+  it('leaves every demo one-sided file row without a counterpart', () => {
+    for (const path of [DEMO_ARCHITECTURE_PATH, DEMO_UNSTAGED_DELETE_PATH]) {
+      const diff = demoFileDiffFor(path);
+      expect(isOneSidedDiff(diff)).toBe(true);
+      const pairs = diff.hunks.flatMap((item) => pairHunkLines(item));
+      expect(pairs.length).toBeGreaterThan(0);
+      expect(pairs.every((pair) => !pair.left || !pair.right)).toBe(true);
+    }
   });
 
   it('flushes pending edits before context', () => {
