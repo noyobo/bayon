@@ -133,6 +133,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Automatic layout keeps one-sided files in one column.** Added and deleted files have nothing on the other side to compare, so Automatic stays inline for them at any pane width instead of filling half the pane with empty placeholders; modified and renamed files keep side-by-side. An explicit Inline or Side-by-side choice is still honoured. A multi-file stack resolves the layout per file, so change stepping and the minimap follow the rows that file paints.
+
 - **Commit shortcuts explain missing selections.** Pressing ⌘Enter / Ctrl+Enter without selected changes shows “Select some changes first” in both commit boxes and preserves the draft. File filtering keeps the complete commit selection and count; explicit empty commits, amend and merge completion retain their existing behavior.
 
 - **Stacked graph refs and complete commit cards.** Multiple branch refs share a stacked chip on the row, matching the multi-tag shape and replacing +N. The commit card shows every branch chip in a bottom row below the hash and remote link, with lane colors, local outlines and remote fills; long names wrap. Hash and remote actions use quiet inline styling with hover feedback. Ref chips no longer open a second tooltip.

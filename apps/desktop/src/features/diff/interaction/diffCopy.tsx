@@ -57,7 +57,7 @@ export function useDiffSelectAll(
   diff: FileDiff | null,
   scrollRef: React.RefObject<HTMLDivElement>,
 ) {
-  const diffView = useDiffView(scrollRef);
+  const diffView = useDiffView(scrollRef, diff);
   const wrapLines = useUi((s) => s.wrapLines);
   const diffKey = diffSelectKey(diff);
   const [selectedSide, setSelectedSide] = useState<DiffSide | null>(null);

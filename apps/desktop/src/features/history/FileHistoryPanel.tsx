@@ -104,7 +104,6 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   const historySeq = useRef(0);
   const [selected, setSelected] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null!);
-  const diffView = useDiffView(scrollRef);
   const listScrollRef = useRef<HTMLDivElement>(null!);
   const historyListPanel = usePanelRef();
   const historyLayout = useDefaultLayout({
@@ -146,6 +145,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
   } = doc;
   const paintSession = assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand);
   const paint = paintSession?.diff ?? null;
+  const diffView = useDiffView(scrollRef, paint);
   const paintExpand = paintSession?.expand ?? null;
   const paintChrome: ExpandChrome = paintExpand
     ? { gaps: paintExpand.gaps, eof: paintExpand.eof }

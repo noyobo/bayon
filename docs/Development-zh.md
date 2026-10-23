@@ -18,22 +18,22 @@
 
 ## 日常命令
 
-| 命令 | 做什么 |
-| --- | --- |
-| `bun install` | 装依赖 |
-| `make logo` | 生成 App / Dock 图标（PNG + icns + ico） |
-| `make start` | 完整桌面应用，端口 `:1421`（前端 + Rust 热更新）。`make dev` 仍占 `:1420`。启动前清 coverage / 旧 crate，incremental 超过 1GB 才丢掉 |
-| `make dev` | 只跑前端，浏览器里用 **demo 假数据** |
-| `make docs` | Rspress 文档站（`website/`） |
-| `bun typecheck` | 全仓库 TypeScript |
-| `bun test` / `bun test --watch` | 单元测试（`bun:test`，不是 Vitest） |
-| `bun test:e2e` | E2E（rstest + Playwright，要对着生产包） |
-| `cd apps/desktop/src-tauri && cargo test` | git 引擎集成测试（真临时仓库） |
-| `make build-app` | 本地 `.app`，`--debug`，复用 `make start` 的 `target/debug` |
-| `make release-mac` | 发版：fat LTO + `.app` + DMG（另一份 `target/release`，依赖没变也会慢） |
-| `make install-mac` | 把 `make release-mac` 编出的 release `.app` 拷到 `/Applications` 并启动 |
-| `make prune-target` | 清 coverage 残留、旧 crate 名；incremental 超过 1GB 才删 |
-| `make clean-target` | 删掉 `src-tauri/target`（下次 Rust 全量重编） |
+| 命令                                      | 做什么                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `bun install`                             | 装依赖                                                                                                                               |
+| `make logo`                               | 生成 App / Dock 图标（PNG + icns + ico）                                                                                             |
+| `make start`                              | 完整桌面应用，端口 `:1421`（前端 + Rust 热更新）。`make dev` 仍占 `:1420`。启动前清 coverage / 旧 crate，incremental 超过 1GB 才丢掉 |
+| `make dev`                                | 只跑前端，浏览器里用 **demo 假数据**                                                                                                 |
+| `make docs`                               | Rspress 文档站（`website/`）                                                                                                         |
+| `bun typecheck`                           | 全仓库 TypeScript                                                                                                                    |
+| `bun test` / `bun test --watch`           | 单元测试（`bun:test`，不是 Vitest）                                                                                                  |
+| `bun test:e2e`                            | E2E（rstest + Playwright，要对着生产包）                                                                                             |
+| `cd apps/desktop/src-tauri && cargo test` | git 引擎集成测试（真临时仓库）                                                                                                       |
+| `make build-app`                          | 本地 `.app`，`--debug`，复用 `make start` 的 `target/debug`                                                                          |
+| `make release-mac`                        | 发版：fat LTO + `.app` + DMG（另一份 `target/release`，依赖没变也会慢）                                                              |
+| `make install-mac`                        | 把 `make release-mac` 编出的 release `.app` 拷到 `/Applications` 并启动                                                              |
+| `make prune-target`                       | 清 coverage 残留、旧 crate 名；incremental 超过 1GB 才删                                                                             |
+| `make clean-target`                       | 删掉 `src-tauri/target`（下次 Rust 全量重编）                                                                                        |
 
 ## Demo 模式
 
@@ -69,7 +69,6 @@ Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 
 ## 改 Rust 引擎
 
 代码在 `apps/desktop/src-tauri/src/core/`，一个领域一个模块。
-
 - `commands.rs` 保持薄：解析参数、调 `core::*`、返回 serde 类型
 - 所有会堵线程的 IO 走 `blocking()`（内部是 `spawn_blocking`）
 - 可能把仓库停在半截的操作（merge / rebase / cherry-pick）返回 `OpOutcome`，`status: "conflicts"`，**不要当 error 扔**
@@ -89,4 +88,4 @@ Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 
 
 打 `v*` tag 并 push：`.github/workflows/release.yml` 用 `tauri-action` 打 macOS 通用包、Windows、Linux，挂到 GitHub draft release。
 
-Diff 布局使用单按钮循环切换：自动 → 单列 → 双列；图标与提示展示当前模式和下一步操作。自动模式在面板宽度至少为 900 CSS 像素时使用双列，否则使用单列；手动选择保持固定并持久化。可用 demo 的配对示例拖动 diff 面板宽度，交叉检查换行和搜索；图片比较模式仍独立。
+Diff 布局使用单按钮循环切换：自动 → 单列 → 双列；图标与提示展示当前模式和下一步操作。自动模式在面板宽度至少为 900 CSS 像素时使用双列，否则使用单列；新增与删除文件因为只有一侧有内容，自动模式下始终使用单列；手动选择保持固定并持久化。可用 demo 的配对示例拖动 diff 面板宽度，交叉检查换行和搜索；另外在同一宽度下把未跟踪行和未暂存删除行与一个修改行对比；图片比较模式仍独立。

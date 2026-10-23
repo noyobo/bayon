@@ -86,7 +86,7 @@ export function DiffViewer({
   const movedStarted = performance.now();
   const movedStats = markMovedLines(diff);
   const movedMs = performance.now() - movedStarted;
-  const resolvedView = useDiffView(scrollRef);
+  const resolvedView = useDiffView(scrollRef, diff);
   const diffView = view ?? resolvedView;
   const useWord = useUi((s) => s.wordDiff);
   const wrapLines = useUi((s) => s.wrapLines);

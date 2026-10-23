@@ -3,6 +3,7 @@ import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } fr
 import { DiffStat } from '@/components/DiffStat';
 import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { diffViewContext } from '@/features/file-view/fileViewContext';
+import type { DiffViewMode } from '@/features/ui/store';
 import { DiffLoadError, DiffLoading } from './DiffViewChrome';
 import { DiffViewer } from './DiffViewer';
 import { useDiffDocument } from './document/diffDocument';
@@ -13,6 +14,8 @@ import { commitEmbedSides } from './render/diffShared';
 
 interface MultiDiffFileProps {
   diff: FileDiff;
+  /** Resolved by the stack so file offsets and the painter agree on one mode. */
+  view: DiffViewMode;
   index: number;
   selected: boolean;
   closed: boolean;
@@ -114,6 +117,7 @@ export function MultiDiffFile(props: MultiDiffFileProps) {
 
 function MultiDiffFileBody({
   diff,
+  view,
   index,
   repoPath,
   oid,
@@ -147,6 +151,7 @@ function MultiDiffFileBody({
     <div ref={scrollRef} className="isolate">
       <DiffViewer
         diff={paint?.diff ?? diff}
+        view={view}
         context={diffViewContext(repoPath, 'multi', {
           path: diff.path,
           oid,

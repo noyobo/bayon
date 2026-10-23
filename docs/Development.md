@@ -23,23 +23,23 @@
 
 ## Everyday commands
 
-| Command | What it does |
-| --- | --- |
-| `pnpm install` | install all workspace deps |
-| `make logo` | generate app / Dock icons (PNG + icns + ico) |
-| `make start` | full desktop app on `:1421` (Rspack + Rust, hot reload). `make dev` stays on `:1420`. Prunes coverage / old crate names; drops incremental over 1GB |
-| `make dev` | frontend only, in the browser, on the built-in **demo dataset** |
-| `make docs` | Rspress documentation site (`website/`) |
-| `pnpm typecheck` | TypeScript across all packages |
-| `pnpm test` / `pnpm test:watch` | unit tests (Vitest) |
-| `pnpm test:e2e` | Playwright against demo mode |
-| `cd apps/desktop/src-tauri && cargo test` | git engine integration tests (real temp repos) |
-| `make build-app` | local `.app` with `--debug`, reuses `make start`'s `target/debug` |
-| `make release-mac` | ship: fat LTO + `.app` + DMG (separate `target/release`; slow even if deps did not change) |
-| `make install-mac` | copy the release `.app` from `make release-mac` into /Applications and launch |
-| `make prune-target` | drop coverage leftovers, old crate names; incremental only if over 1GB |
-| `make clean-target` | delete `src-tauri/target` (full Rust rebuild next time) |
-| `bun run website:build` / `bun run website:preview` | build / preview the static docs site (`make docs` for dev) |
+| Command                                             | What it does                                                                                                                                        |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`                                      | install all workspace deps                                                                                                                          |
+| `make logo`                                         | generate app / Dock icons (PNG + icns + ico)                                                                                                        |
+| `make start`                                        | full desktop app on `:1421` (Rspack + Rust, hot reload). `make dev` stays on `:1420`. Prunes coverage / old crate names; drops incremental over 1GB |
+| `make dev`                                          | frontend only, in the browser, on the built-in **demo dataset**                                                                                     |
+| `make docs`                                         | Rspress documentation site (`website/`)                                                                                                             |
+| `pnpm typecheck`                                    | TypeScript across all packages                                                                                                                      |
+| `pnpm test` / `pnpm test:watch`                     | unit tests (Vitest)                                                                                                                                 |
+| `pnpm test:e2e`                                     | Playwright against demo mode                                                                                                                        |
+| `cd apps/desktop/src-tauri && cargo test`           | git engine integration tests (real temp repos)                                                                                                      |
+| `make build-app`                                    | local `.app` with `--debug`, reuses `make start`'s `target/debug`                                                                                   |
+| `make release-mac`                                  | ship: fat LTO + `.app` + DMG (separate `target/release`; slow even if deps did not change)                                                          |
+| `make install-mac`                                  | copy the release `.app` from `make release-mac` into /Applications and launch                                                                       |
+| `make prune-target`                                 | drop coverage leftovers, old crate names; incremental only if over 1GB                                                                              |
+| `make clean-target`                                 | delete `src-tauri/target` (full Rust rebuild next time)                                                                                             |
+| `bun run website:build` / `bun run website:preview` | build / preview the static docs site (`make docs` for dev)                                                                                          |
 
 ## Demo mode
 
@@ -75,7 +75,6 @@ Manual checks: in `bun run dev`, abort the seeded merge, open Changes → `src/f
 ## Working on the Rust engine
 
 The engine lives in `apps/desktop/src-tauri/src/core/`, one module per domain area. Conventions:
-
 - Commands (`commands.rs`) stay thin — parse args, call `core::*`, return serde types.
 - Everything blocking goes through the `blocking()` helper (`spawn_blocking`).
 - Every operation that can leave the repo mid-state (merge, rebase, cherry-pick) returns an `OpOutcome` with `status: "conflicts"` rather than an error.
@@ -95,4 +94,4 @@ binary to the allowlist in `apps/desktop/src-tauri/src/ai_cli.rs`.
 
 Tag `v*` and push: `.github/workflows/release.yml` builds macOS (universal), Windows and Linux bundles via `tauri-action` and attaches them to a draft GitHub release.
 
-One diff layout button cycles Auto → Inline → Split; its icon and tooltip identify the current mode and next action. Auto uses side-by-side at pane widths of at least 900 CSS pixels, otherwise inline; explicit choices persist. Review with the demo pairing fixture while resizing the diff pane, including wrap and search. Image comparison modes remain independent.
+One diff layout button cycles Auto → Inline → Split; its icon and tooltip identify the current mode and next action. Auto uses side-by-side at pane widths of at least 900 CSS pixels, otherwise inline; an added or deleted file stays inline because only one side has content; explicit choices persist. Review with the demo pairing fixture while resizing the diff pane, including wrap and search. Check the untracked and unstaged-delete working-copy rows against a modified one at the same width. Image comparison modes remain independent.

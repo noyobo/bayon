@@ -10,7 +10,7 @@ import { useUi } from '@/features/ui/store';
 import { CommitScopeToggle } from './CommitScopeToggle';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
 import { DiffLoadError, DiffLoading } from './DiffViewChrome';
-import { useDiffView } from './layout/useDiffView';
+import { useDiffViewResolver } from './layout/useDiffView';
 import { MultiDiffFile } from './MultiDiffFile';
 import { MultiDiffFilePicker } from './MultiDiffFilePicker';
 import { reviewChangeOffsets } from './model/reviewGeometry';
@@ -66,11 +66,11 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     async (index) => {
       if (diffs[index]?.isImage || diffs[index]?.isBinary) return [];
       const diff = await review.readFile(index);
-      return reviewChangeOffsets(diff, diffView);
+      return reviewChangeOffsets(diff, resolveView(diff));
     },
     JSON.stringify([targetKey, ignoreWhitespace, fullFileDiff, viewPreference]),
   );
-  const diffView = useDiffView(scrollRef);
+  const resolveView = useDiffViewResolver(scrollRef);
   const activeFiles = useMultiDiffWindow(
     scrollRef,
     loading ? 0 : diffs.length,
@@ -79,7 +79,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
     new Set(diffs.flatMap((diff, index) => (collapsed.has(fileKey(diff)) ? [index] : []))),
     async (index) => {
       const diff = await review.readFile(index);
-      reportLoadedOffsets(index, reviewChangeOffsets(diff, diffView));
+      reportLoadedOffsets(index, reviewChangeOffsets(diff, resolveView(diff)));
     },
   );
   const current = diffs[fileIndex];
@@ -234,6 +234,7 @@ export function MultiDiffPanel({ oid, initialPath }: { oid: string; initialPath?
               <MultiDiffFile
                 key={key}
                 diff={diff}
+                view={resolveView(diff)}
                 active={activeFiles.has(index)}
                 loaded={!!review.documents[diff.path]}
                 error={review.errors[diff.path]}

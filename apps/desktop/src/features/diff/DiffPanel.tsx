@@ -96,7 +96,6 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const publishedOrder = useFileStepOrder();
   const fullFileDiff = useUi((s) => s.fullFileDiff);
   const scrollRef = useRef<HTMLDivElement>(null!);
-  const diffView = useDiffView(scrollRef);
   const [changeIndex, setChangeIndex] = useState(-1);
   const [flashChangeIndex, setFlashChangeIndex] = useState<number | null>(null);
   const flashClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -180,6 +179,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     [isWorkingCopy, shown, sides, expand, expandable, lineCount, fullFileDiff],
   );
   const paint = paintSession?.diff ?? null;
+  const diffView = useDiffView(scrollRef, paint);
   const paintExpand = paintSession?.expand ?? null;
   const paintChrome: ExpandChrome = useMemo(
     () => (paintExpand ? { gaps: paintExpand.gaps, eof: paintExpand.eof } : null),

@@ -38,7 +38,7 @@ export function useDiffFind(
   rows?: readonly FlatRow[] | null,
   chrome: ExpandChrome = null,
 ) {
-  const diffView = useDiffView(scrollRef);
+  const diffView = useDiffView(scrollRef, diff);
   const wrapLines = useUi((s) => s.wrapLines);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
