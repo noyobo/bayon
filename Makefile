@@ -127,6 +127,71 @@ install-mac: ## Install the release .app from release-mac to /Applications
 	ditto $(RELEASE_APP) /Applications/Bayon.app
 	open -a /Applications/Bayon.app
 
+##@ Release signing (macOS)
+
+# Codesign with a certificate already in your keychain (your Xcode / Apple ID
+# login). No password, no notarization. The identity is auto-detected; set it
+# yourself when the keychain holds more than one:
+#   MAC_SIGN_IDENTITY="Apple Development: Name (XXXX)"   # or a Developer ID
+# With no identity found it signs ad-hoc ("-"), which still runs locally.
+MAC_EXPORT_DIR := $(CARGO_TARGET)/release/bundle/export
+MAC_DMG := $(MAC_EXPORT_DIR)/Bayon.dmg
+MAC_APP_ZIP := $(MAC_EXPORT_DIR)/Bayon.zip
+MAC_SIGN_IDENTITY ?= $(shell security find-identity -v -p codesigning 2>/dev/null | awk '$$2 ~ /^[0-9A-Fa-f]{40}$$/ {print $$2; exit}')
+SIGN_ID = $(if $(strip $(MAC_SIGN_IDENTITY)),$(MAC_SIGN_IDENTITY),-)
+# Extra codesign flags; dist-mac adds hardened runtime for notarization.
+CODESIGN_OPTS ?=
+
+.PHONY: sign-mac
+sign-mac: ## Codesign the release .app with a local keychain cert (no password)
+	@test -d "$(RELEASE_APP)" || { echo "missing $(RELEASE_APP); run make release-mac"; exit 1; }
+	@echo "signing identity: $(SIGN_ID)"
+	codesign --force --deep $(CODESIGN_OPTS) $(if $(MAC_ENTITLEMENTS),--entitlements "$(MAC_ENTITLEMENTS)") --sign "$(SIGN_ID)" "$(RELEASE_APP)"
+	codesign --verify --verbose=2 "$(RELEASE_APP)"
+
+.PHONY: export-mac
+export-mac: ## Package the signed .app into a DMG + zip with SHA256SUMS
+	@test -d "$(RELEASE_APP)" || { echo "missing $(RELEASE_APP); run make release-mac && make sign-mac"; exit 1; }
+	@rm -rf "$(MAC_EXPORT_DIR)"
+	@mkdir -p "$(MAC_EXPORT_DIR)/stage"
+	ditto "$(RELEASE_APP)" "$(MAC_EXPORT_DIR)/stage/Bayon.app"
+	ln -s /Applications "$(MAC_EXPORT_DIR)/stage/Applications"
+	hdiutil create -volname Bayon -srcfolder "$(MAC_EXPORT_DIR)/stage" -ov -format UDZO "$(MAC_DMG)"
+	@rm -rf "$(MAC_EXPORT_DIR)/stage"
+	@if [ -n "$(strip $(MAC_SIGN_IDENTITY))" ]; then \
+		codesign --force --sign "$(SIGN_ID)" "$(MAC_DMG)"; \
+	else echo "no keychain identity; DMG left ad-hoc/unsigned"; fi
+	ditto -c -k --keepParent "$(RELEASE_APP)" "$(MAC_APP_ZIP)"
+	cd "$(MAC_EXPORT_DIR)" && shasum -a 256 Bayon.dmg Bayon.zip > SHA256SUMS
+	open "$(MAC_EXPORT_DIR)"
+
+.PHONY: pack-mac
+pack-mac: release-mac sign-mac export-mac ## One-shot: build + sign (local cert) + export DMG/zip
+
+##@ Release notarizing (macOS, Developer ID — optional)
+
+# Only for public distribution with a "Developer ID Application" cert and a paid
+# Apple Developer account. Credentials come from the environment:
+#   APPLE_ID + APPLE_PASSWORD (app-specific) + APPLE_TEAM_ID
+#   or a stored profile: APPLE_KEYCHAIN_PROFILE
+#     (xcrun notarytool store-credentials <profile>)
+# Point MAC_SIGN_IDENTITY at the Developer ID cert for these targets.
+NOTARIZE_CREDS = $(if $(APPLE_KEYCHAIN_PROFILE),--keychain-profile "$(APPLE_KEYCHAIN_PROFILE)",--apple-id "$(APPLE_ID)" --password "$(APPLE_PASSWORD)" --team-id "$(APPLE_TEAM_ID)")
+
+.PHONY: notarize-mac
+notarize-mac: ## Notarize + staple the signed .app (Developer ID + Apple ID creds)
+	@test -d "$(RELEASE_APP)" || { echo "missing $(RELEASE_APP); run make release-mac && make sign-mac"; exit 1; }
+	@test -n "$(APPLE_KEYCHAIN_PROFILE)$(APPLE_ID)" || { echo "set APPLE_KEYCHAIN_PROFILE, or APPLE_ID + APPLE_PASSWORD + APPLE_TEAM_ID"; exit 1; }
+	@mkdir -p "$(MAC_EXPORT_DIR)"
+	ditto -c -k --keepParent "$(RELEASE_APP)" "$(MAC_APP_ZIP)"
+	xcrun notarytool submit "$(MAC_APP_ZIP)" --wait $(NOTARIZE_CREDS)
+	xcrun stapler staple "$(RELEASE_APP)"
+	xcrun stapler validate "$(RELEASE_APP)"
+
+.PHONY: dist-mac
+dist-mac: CODESIGN_OPTS = --options runtime --timestamp
+dist-mac: release-mac sign-mac notarize-mac export-mac ## Full distribution: build + Developer ID sign + notarize + export
+
 ##@ Miscellaneous
 
 .PHONY: logo
