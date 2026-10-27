@@ -3,7 +3,7 @@ import { cn, PaneEmpty } from '@bayon/design-system';
 import { Pause, Play, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ipc, type MediaBytes } from '@/core/ipc';
-import { SpectrumBar, useMediaSpectrum } from '@/features/diff/mediaSpectrum';
+import { SpectrumCanvas, useMediaSpectrum } from '@/features/diff/mediaSpectrum';
 import type { DiffViewContext } from '@/features/file-view/fileViewContext';
 
 const MIME: Record<string, string> = {
@@ -41,7 +41,7 @@ function VideoPlayer({ src, name }: { src: string; name: string }) {
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
-  const bars = useMediaSpectrum(ref);
+  const analyser = useMediaSpectrum(ref);
 
   useEffect(() => {
     setPlaying(false);
@@ -132,7 +132,7 @@ function VideoPlayer({ src, name }: { src: string; name: string }) {
             {formatTime(current)} / {formatTime(duration)}
           </span>
         </div>
-        <SpectrumBar bars={bars} />
+        <SpectrumCanvas analyser={analyser} className="h-12 w-full" />
         <span className="truncate text-xs text-muted">{name}</span>
       </figcaption>
     </figure>
