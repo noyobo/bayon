@@ -160,9 +160,9 @@ export function SpectrumCanvas({
 
       for (let i = 0; i < BAR_COUNT; i += 1) {
         const value = (data[i] ?? 0) / 255;
-        // A raised floor keeps a silent frame from reading as "no chart".
-        const target = Math.max(value, 0.02);
-        levels[i] = Math.max(target, levels[i]! * 0.85);
+        // No raised floor: an idle frame decays to the baseline, so the idle
+        // spectrum is as thin as the seek bar and only rises on real signal.
+        levels[i] = Math.max(value, levels[i]! * 0.85);
         const barHeight = levels[i]! * height;
         const x = i * (barWidth + gap);
         const y = (height - barHeight) / 2; // centre on the baseline
