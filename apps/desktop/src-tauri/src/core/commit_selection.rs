@@ -60,6 +60,8 @@ pub fn file_diff(path: &str, file: &str, ignore: bool) -> AppResult<FileDiff> {
             hunks: vec![],
             is_binary: false,
             is_image: super::diff::is_image_path(file),
+            is_pdf: super::diff::is_pdf_path(file),
+            is_font: super::diff::is_font_path(file),
             old_image: None,
             new_image: None,
             additions: 0,

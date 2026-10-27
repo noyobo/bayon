@@ -6,14 +6,31 @@ use crate::error::{AppError, AppResult};
 use super::types::{CommitFileInfo, DiffHunk, DiffLine, FileDiff};
 
 const IMAGE_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg", "avif",
+    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg", "avif", "tif", "tiff", "heic",
+    "heif",
 ];
 
-pub fn is_image_path(path: &str) -> bool {
+const PDF_EXTENSIONS: &[&str] = &["pdf"];
+
+const FONT_EXTENSIONS: &[&str] = &["ttf", "otf", "woff", "woff2"];
+
+fn has_extension(path: &str, extensions: &[&str]) -> bool {
     path.rsplit('.')
         .next()
-        .map(|ext| IMAGE_EXTENSIONS.contains(&ext.to_lowercase().as_str()))
+        .map(|ext| extensions.contains(&ext.to_lowercase().as_str()))
         .unwrap_or(false)
+}
+
+pub fn is_image_path(path: &str) -> bool {
+    has_extension(path, IMAGE_EXTENSIONS)
+}
+
+pub fn is_pdf_path(path: &str) -> bool {
+    has_extension(path, PDF_EXTENSIONS)
+}
+
+pub fn is_font_path(path: &str) -> bool {
+    has_extension(path, FONT_EXTENSIONS)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -181,8 +198,11 @@ pub(crate) fn file_diff_from(
 
     let is_binary = delta.flags().is_binary();
     let is_image = is_image_path(&new_path);
+    let is_pdf = is_pdf_path(&new_path);
+    let is_font = is_font_path(&new_path);
+    let is_media = is_image || is_pdf || is_font;
 
-    let (hunks, additions, deletions) = if is_binary || is_image {
+    let (hunks, additions, deletions) = if is_binary || is_media {
         (Vec::new(), 0, 0)
     } else {
         match Patch::from_diff(diff, delta_index)? {
@@ -191,7 +211,7 @@ pub(crate) fn file_diff_from(
         }
     };
 
-    let (old_image, new_image) = if is_image {
+    let (old_image, new_image) = if is_media {
         let old_side = old_path.as_deref().unwrap_or(&new_path);
         let old = blob_base64(repo, old_side, delta.old_file().id());
         let new = if workdir_new {
@@ -214,6 +234,8 @@ pub(crate) fn file_diff_from(
         hunks,
         is_binary,
         is_image,
+        is_pdf,
+        is_font,
         old_image,
         new_image,
         additions,
@@ -249,6 +271,8 @@ pub fn file_diff_with(
             hunks: Vec::new(),
             is_binary: false,
             is_image: is_image_path(file),
+            is_pdf: is_pdf_path(file),
+            is_font: is_font_path(file),
             old_image: None,
             new_image: None,
             additions: 0,
@@ -388,6 +412,8 @@ pub fn commit_file_diff_with(
         hunks: Vec::new(),
         is_binary: false,
         is_image: is_image_path(file),
+        is_pdf: is_pdf_path(file),
+        is_font: is_font_path(file),
         old_image: None,
         new_image: None,
         additions: 0,

@@ -1,4 +1,4 @@
-import { type FileDiff, isOneSidedDiff, markMovedLines } from '@bayon/core';
+import { type FileDiff, isFontDiff, isOneSidedDiff, isPdfDiff, markMovedLines } from '@bayon/core';
 import { Button, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { type DesktopHighlightLine, isDesktop, reuseHighlightRuns } from '@/shar
 import { useFileLanguage } from '@/shared/useFileLanguage';
 import { diffPerfSubject } from './diffPerf';
 import type { DiffExpand } from './document/diffPaint';
+import { FontDiff } from './FontDiff';
 import { ImageDiff } from './ImageDiff';
 import { useDiffView } from './layout/useDiffView';
 import {
@@ -19,6 +20,7 @@ import {
   type ExpandChrome,
   type FlatRow,
 } from './model/flatDiff';
+import { PdfDiff } from './PdfDiff';
 import type { HunkStage } from './render/diffChrome';
 import { diffGutterDigits } from './render/diffRow';
 import {
@@ -177,6 +179,8 @@ export function DiffViewer({
   else reservedGutter.current.digits = Math.max(reservedGutter.current.digits, digitCount);
 
   if (diff.isImage) return <ImageDiff diff={diff} />;
+  if (isPdfDiff(diff)) return <PdfDiff diff={diff} />;
+  if (isFontDiff(diff)) return <FontDiff diff={diff} />;
   if (diff.isBinary) {
     return (
       <PaneEmpty

@@ -23,6 +23,10 @@ describe('image diff', () => {
     expect(imageMime('photo.jpg')).toBe('image/jpeg');
     expect(imageMime('icon.svg')).toBe('image/svg+xml');
     expect(imageMime('assets/logo.png')).toBe('image/png');
+    expect(imageMime('scan.tiff')).toBe('image/tiff');
+    expect(imageMime('scan.tif')).toBe('image/tiff');
+    expect(imageMime('photo.heic')).toBe('image/heic');
+    expect(imageMime('photo.heif')).toBe('image/heif');
     expect(getAspectFitSize({ width: 400, height: 200 }, { width: 200, height: 200 })).toEqual({
       width: 200,
       height: 100,

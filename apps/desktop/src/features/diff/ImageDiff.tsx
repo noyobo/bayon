@@ -32,6 +32,10 @@ const MIME: Record<string, string> = {
   ico: 'image/x-icon',
   svg: 'image/svg+xml',
   avif: 'image/avif',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+  heic: 'image/heic',
+  heif: 'image/heif',
 };
 
 export interface ImageSize {

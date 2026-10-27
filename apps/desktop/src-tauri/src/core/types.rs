@@ -247,6 +247,10 @@ pub struct FileDiff {
     pub hunks: Vec<DiffHunk>,
     pub is_binary: bool,
     pub is_image: bool,
+    pub is_pdf: bool,
+    pub is_font: bool,
+    /// Base64 media bytes. Shared by image, PDF and font previews; `None` when
+    /// the side is missing, binary without a preview, or over the byte cap.
     pub old_image: Option<String>,
     pub new_image: Option<String>,
     pub additions: u32,

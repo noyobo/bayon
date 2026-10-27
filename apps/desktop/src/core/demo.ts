@@ -1515,6 +1515,18 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     unstaged: 'modified',
   },
   {
+    path: 'docs/spec.pdf',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
+    path: 'assets/brand.ttf',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
     path: 'vendor/libfoo',
     origPath: null,
     staged: null,
@@ -2586,6 +2598,51 @@ export const demoBinaryDiff: FileDiff = {
   deletions: 0,
   oldBytes: 4096,
   newBytes: 8192,
+  hunks: [],
+};
+
+/** PDF diff — two minimal one-page documents rendered side by side. */
+export const DEMO_PDF_PATH = 'docs/spec.pdf';
+const DEMO_PDF_BEFORE =
+  'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDI0IFRmIDcyIDcyMCBUZCAoQmVmb3JlKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKMAolJUVPRgo=';
+const DEMO_PDF_AFTER =
+  'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDI0IFRmIDcyIDcyMCBUZCAoQWZ0ZXIgKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKMAolJUVPRgo=';
+
+export const demoPdfDiff: FileDiff = {
+  path: DEMO_PDF_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: true,
+  isImage: false,
+  isPdf: true,
+  isFont: false,
+  oldImage: DEMO_PDF_BEFORE,
+  newImage: DEMO_PDF_AFTER,
+  additions: 0,
+  deletions: 0,
+  oldBytes: 550,
+  newBytes: 552,
+  hunks: [],
+};
+
+/** Font diff — glyph samples. The placeholder bytes are not a valid font, so
+ *  the demo shows the "unavailable" state and exercises the dispatch path. */
+export const DEMO_FONT_PATH = 'assets/brand.ttf';
+
+export const demoFontDiff: FileDiff = {
+  path: DEMO_FONT_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: true,
+  isImage: false,
+  isPdf: false,
+  isFont: true,
+  oldImage: 'AAEAAAALAIAAAwAw',
+  newImage: 'AAEAAAALAIAAAwBA',
+  additions: 0,
+  deletions: 0,
+  oldBytes: 240,
+  newBytes: 242,
   hunks: [],
 };
 
@@ -3920,6 +3977,8 @@ function canonicalWorkingCopyDiff(path: string): FileDiff {
   if (path === DEMO_ADDED_IMAGE_PATH) return demoAddedImageDiff;
   if (path === DEMO_SVG_PATH) return demoSvgDiff;
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
+  if (path === DEMO_PDF_PATH) return demoPdfDiff;
+  if (path === DEMO_FONT_PATH) return demoFontDiff;
   if (path === DEMO_RENAME_PATH) {
     return demoStatusDiff(
       DEMO_RENAME_PATH,

@@ -9,6 +9,7 @@ export * from './ai/textSegments';
 export * from './ai/types';
 export * from './conflicts/parse';
 export * from './diff/ignoreWhitespace';
+export * from './diff/mediaKind';
 export * from './diff/movedLines';
 export * from './diff/oneSided';
 export * from './diff/pairHunk';

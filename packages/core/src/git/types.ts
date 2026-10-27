@@ -153,6 +153,11 @@ export interface FileDiff {
   hunks: DiffHunk[];
   isBinary: boolean;
   isImage: boolean;
+  /** PDF preview. Optional so pre-existing fixtures omit it; read via `isPdfDiff`. */
+  isPdf?: boolean;
+  /** Font preview. Optional so pre-existing fixtures omit it; read via `isFontDiff`. */
+  isFont?: boolean;
+  /** Base64 media bytes, shared by image/PDF/font previews. */
   oldImage: string | null;
   newImage: string | null;
   additions: number;
