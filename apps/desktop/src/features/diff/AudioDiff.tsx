@@ -172,7 +172,17 @@ function SideCard({
         {src ? (
           <AudioPlayer src={src} name={name} bytes={bytes} />
         ) : (
-          <span className="text-xs text-muted">No audio</span>
+          <div className="flex flex-col items-center gap-3 px-6 text-center">
+            <span aria-hidden className="rounded-shape-lg bg-plate p-3 text-muted [&_svg]:size-6">
+              <AudioLines />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-foreground">No audio</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                This side has no audio file.
+              </p>
+            </div>
+          </div>
         )}
       </div>
     </section>

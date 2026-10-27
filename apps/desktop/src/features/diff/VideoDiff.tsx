@@ -168,7 +168,17 @@ function SideCard({
         {src ? (
           <VideoPlayer src={src} name={name} />
         ) : (
-          <span className="text-xs text-muted">No video</span>
+          <div className="flex flex-col items-center gap-3 px-6 text-center">
+            <span aria-hidden className="rounded-shape-lg bg-plate p-3 text-muted [&_svg]:size-6">
+              <Video />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-foreground">No video</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                This side has no video file.
+              </p>
+            </div>
+          </div>
         )}
       </div>
     </section>
