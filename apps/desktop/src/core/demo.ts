@@ -1527,7 +1527,7 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     unstaged: 'modified',
   },
   {
-    path: 'assets/tone.mp3',
+    path: 'assets/tone.wav',
     origPath: null,
     staged: null,
     unstaged: 'modified',
@@ -2660,7 +2660,7 @@ export const demoFontDiff: FileDiff = {
 
 /** Audio diff — playable preview. Bytes are fetched on demand via
  *  `demoMediaBytes`; this FileDiff only carries the `isAudio` marker. */
-export const DEMO_AUDIO_PATH = 'assets/tone.mp3';
+export const DEMO_AUDIO_PATH = 'assets/tone.wav';
 
 export const demoAudioDiff: FileDiff = {
   path: DEMO_AUDIO_PATH,

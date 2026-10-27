@@ -19,7 +19,7 @@ const workingContext: DiffViewContext = {
   purpose: 'working',
   readingKey: 'working-key',
   repoPath: '/demo',
-  target: { path: 'assets/tone.mp3', staged: false },
+  target: { path: 'assets/tone.wav', staged: false },
 };
 
 describe('media kind guards', () => {
