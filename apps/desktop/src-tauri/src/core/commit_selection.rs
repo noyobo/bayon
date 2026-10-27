@@ -53,17 +53,23 @@ pub fn file_diff(path: &str, file: &str, ignore: bool) -> AppResult<FileDiff> {
     let base = base_tree(&repo)?;
     let diff = working_diff(&repo, &base, file, ignore)?;
     if diff.deltas().len() == 0 {
+        let is_audio = super::audio::is_audio_path(file);
+        let is_video = super::audio::is_video_path(file);
         return Ok(FileDiff {
             path: file.into(),
             old_path: None,
             status: "modified".into(),
             hunks: vec![],
-            is_binary: false,
+            is_binary: super::diff::is_image_path(file)
+                || super::diff::is_pdf_path(file)
+                || super::diff::is_font_path(file)
+                || is_audio
+                || is_video,
             is_image: super::diff::is_image_path(file),
             is_pdf: super::diff::is_pdf_path(file),
             is_font: super::diff::is_font_path(file),
-            is_audio: super::audio::is_audio_path(file),
-            is_video: super::audio::is_video_path(file),
+            is_audio,
+            is_video,
             old_image: None,
             new_image: None,
             additions: 0,

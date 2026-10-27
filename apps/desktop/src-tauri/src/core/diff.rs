@@ -196,12 +196,15 @@ pub(crate) fn file_diff_from(
         .ok_or_else(|| AppError::other("delta out of range"))?;
     let (new_path, old_path, status) = delta_summary(&delta);
 
-    let is_binary = delta.flags().is_binary();
     let is_image = is_image_path(&new_path);
     let is_pdf = is_pdf_path(&new_path);
     let is_font = is_font_path(&new_path);
     let is_audio = super::audio::is_audio_path(&new_path);
     let is_video = super::audio::is_video_path(&new_path);
+    // Every media preview is binary by nature, even when libgit2's content sniff
+    // would not flag it (e.g. an ASCII-heavy MP3). Force the flag so the front
+    // end never treats an audio/video/PDF/font file as an empty text diff.
+    let is_binary = delta.flags().is_binary() || is_image || is_pdf || is_font || is_audio || is_video;
     // Audio and video are binary too, but their bytes are fetched on demand for
     // playback rather than shipped as base64, so they are excluded from preload.
     let is_media = is_image || is_pdf || is_font;
@@ -270,17 +273,23 @@ pub fn file_diff_with(
     };
     let diff = make_diff(&repo, target, Some(file), context_lines, ignore_whitespace)?;
     if diff.deltas().len() == 0 {
+        let is_audio = super::audio::is_audio_path(file);
+        let is_video = super::audio::is_video_path(file);
         return Ok(FileDiff {
             path: file.to_string(),
             old_path: None,
             status: "modified".into(),
             hunks: Vec::new(),
-            is_binary: false,
+            is_binary: is_image_path(file)
+                || is_pdf_path(file)
+                || is_font_path(file)
+                || is_audio
+                || is_video,
             is_image: is_image_path(file),
             is_pdf: is_pdf_path(file),
             is_font: is_font_path(file),
-            is_audio: super::audio::is_audio_path(file),
-            is_video: super::audio::is_video_path(file),
+            is_audio,
+            is_video,
             old_image: None,
             new_image: None,
             additions: 0,
@@ -413,17 +422,23 @@ pub fn commit_file_diff_with(
             return file_diff_from(&repo, &diff, i, false);
         }
     }
+    let is_audio = super::audio::is_audio_path(file);
+    let is_video = super::audio::is_video_path(file);
     Ok(FileDiff {
         path: file.to_string(),
         old_path: None,
         status: "modified".into(),
         hunks: Vec::new(),
-        is_binary: false,
+        is_binary: is_image_path(file)
+            || is_pdf_path(file)
+            || is_font_path(file)
+            || is_audio
+            || is_video,
         is_image: is_image_path(file),
         is_pdf: is_pdf_path(file),
         is_font: is_font_path(file),
-        is_audio: super::audio::is_audio_path(file),
-        is_video: super::audio::is_video_path(file),
+        is_audio,
+        is_video,
         old_image: None,
         new_image: None,
         additions: 0,

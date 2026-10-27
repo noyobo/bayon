@@ -1,4 +1,5 @@
 import type { FileDiff } from '@bayon/core';
+import { isAudioDiff, isFontDiff, isPdfDiff, isVideoDiff } from '@bayon/core';
 import { foldUnchangedDiff } from '@bayon/core/diff/foldUnchanged';
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '@/core/ipc';
@@ -73,12 +74,17 @@ export interface DiffDocument {
 
 function nonemptyDiff(diff: FileDiff | null): FileDiff | null {
   if (!diff) return null;
+  // Media previews (image/PDF/font/audio/video) carry no hunks and no
+  // additions/deletions, so the empty-diff guard must not drop them — the
+  // viewer branches on the media flags, not on hunk content.
+  const hasMedia = isAudioDiff(diff) || isVideoDiff(diff) || isPdfDiff(diff) || isFontDiff(diff);
   if (
     diff.hunks.length === 0 &&
     diff.additions === 0 &&
     diff.deletions === 0 &&
     !diff.isBinary &&
-    !diff.isImage
+    !diff.isImage &&
+    !hasMedia
   ) {
     return null;
   }
