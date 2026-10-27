@@ -124,7 +124,7 @@ function VideoPlayer({ src, name }: { src: string; name: string }) {
           >
             <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-pill bg-control-hover" />
             <span
-              className="absolute inset-y-0 left-0 rounded-pill bg-button-primary"
+              className="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-pill bg-button-primary"
               style={{ width: `${ratio * 100}%` }}
             />
           </button>
