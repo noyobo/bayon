@@ -96,13 +96,13 @@ export function useMediaSpectrum(
 }
 
 /**
- * A horizontal row of frequency bars. Height is driven by the sampled spectrum;
- * idle bars collapse to a hairline so the row reads as "quiet" rather than
- * "broken". Painted with role utilities only.
+ * A horizontal row of frequency bars matching the seek-bar height. Height is
+ * driven by the sampled spectrum; idle bars collapse to a hairline so the row
+ * reads as "quiet" rather than "broken". Flat and unrounded, like the seek bar.
  */
 export function SpectrumBar({ bars, className }: { bars: number[]; className?: string }) {
   return (
-    <div aria-hidden className={cn('flex h-8 items-end gap-px', className)}>
+    <div aria-hidden className={cn('flex h-1 items-end gap-px', className)}>
       {bars.map((value, i) => {
         const height = Math.max(2, Math.round(value * 100));
         const active = value > 0.04;
@@ -110,7 +110,7 @@ export function SpectrumBar({ bars, className }: { bars: number[]; className?: s
           <span
             key={i}
             className={cn(
-              'min-w-px flex-1 rounded-pill transition-[height] duration-75 ease-linear',
+              'min-w-px flex-1 transition-[height] duration-75 ease-linear',
               active ? 'bg-button-primary' : 'bg-control-hover',
             )}
             style={{ height: `${height}%` }}

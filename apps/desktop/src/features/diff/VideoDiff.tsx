@@ -132,7 +132,7 @@ function VideoPlayer({ src, name }: { src: string; name: string }) {
             {formatTime(current)} / {formatTime(duration)}
           </span>
         </div>
-        <SpectrumBar bars={bars} className="h-5" />
+        <SpectrumBar bars={bars} />
         <span className="truncate text-xs text-muted">{name}</span>
       </figcaption>
     </figure>
