@@ -3,6 +3,7 @@ import { cn, PaneEmpty } from '@bayon/design-system';
 import { AudioLines, Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ipc, type MediaBytes } from '@/core/ipc';
+import { SpectrumBar, useMediaSpectrum } from '@/features/diff/mediaSpectrum';
 import type { DiffViewContext } from '@/features/file-view/fileViewContext';
 
 const MIME: Record<string, string> = {
@@ -44,6 +45,7 @@ function AudioPlayer({ src, name, bytes }: { src: string; name: string; bytes: n
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const bars = useMediaSpectrum(ref);
 
   useEffect(() => {
     setPlaying(false);
@@ -89,6 +91,8 @@ function AudioPlayer({ src, name, bytes }: { src: string; name: string; bytes: n
           <Play className="size-6" aria-hidden />
         )}
       </button>
+
+      <SpectrumBar bars={bars} className="w-full max-w-xs" />
 
       <div className="flex w-full max-w-xs items-center gap-3">
         <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted">
