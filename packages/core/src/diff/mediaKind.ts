@@ -14,3 +14,18 @@ export function isPdfDiff(diff: Pick<FileDiff, 'isPdf'> | null | undefined): boo
 export function isFontDiff(diff: Pick<FileDiff, 'isFont'> | null | undefined): boolean {
   return diff?.isFont === true;
 }
+
+/**
+ * An audio diff renders a playable player from each side, fetched on demand
+ * rather than shipped as base64 media bytes.
+ */
+export function isAudioDiff(diff: Pick<FileDiff, 'isAudio'> | null | undefined): boolean {
+  return diff?.isAudio === true;
+}
+
+/**
+ * A video diff renders a playable player from each side, fetched on demand.
+ */
+export function isVideoDiff(diff: Pick<FileDiff, 'isVideo'> | null | undefined): boolean {
+  return diff?.isVideo === true;
+}

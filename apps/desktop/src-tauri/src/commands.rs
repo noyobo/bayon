@@ -964,6 +964,15 @@ pub async fn diff_file(
 }
 
 #[tauri::command]
+pub async fn diff_media_bytes(
+    path: String,
+    file: String,
+    staged: bool,
+) -> AppResult<diff::MediaBytes> {
+    blocking(move || diff::media_bytes(&path, &file, staged)).await
+}
+
+#[tauri::command]
 pub async fn diff_commit(
     path: String,
     oid: String,

@@ -2,7 +2,14 @@ import type { FileViewTarget } from '@/features/ui/workspace';
 
 export type FileViewSessionKind = 'diff' | 'history' | 'blame' | 'multi';
 export type DiffViewPurpose = 'working' | 'review';
-export type DiffViewContext = { purpose: DiffViewPurpose; readingKey: string };
+export type DiffViewContext = {
+  purpose: DiffViewPurpose;
+  readingKey: string;
+  /** Repository path, for media previews that must fetch bytes on demand. */
+  repoPath?: string;
+  /** The file target, carrying `staged` and `oid` for the same fetches. */
+  target?: FileViewTarget;
+};
 
 /** One identity scheme for all reading-state families; layout does not change identity. */
 export function fileViewSessionKey(
@@ -33,6 +40,8 @@ export function diffViewContext(
     purpose:
       view === 'diff' && !target.oid && !target.fromOid && !target.toOid ? 'working' : 'review',
     readingKey: fileViewSessionKey(repoPath, view, target),
+    repoPath,
+    target,
   };
 }
 

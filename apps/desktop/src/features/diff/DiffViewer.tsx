@@ -1,4 +1,12 @@
-import { type FileDiff, isFontDiff, isOneSidedDiff, isPdfDiff, markMovedLines } from '@bayon/core';
+import {
+  type FileDiff,
+  isAudioDiff,
+  isFontDiff,
+  isOneSidedDiff,
+  isPdfDiff,
+  isVideoDiff,
+  markMovedLines,
+} from '@bayon/core';
 import { Button, PaneEmpty } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +17,7 @@ import type { DiffViewMode } from '@/features/ui/store';
 import { useUi } from '@/features/ui/store';
 import { type DesktopHighlightLine, isDesktop, reuseHighlightRuns } from '@/shared/highlight';
 import { useFileLanguage } from '@/shared/useFileLanguage';
+import { AudioDiff } from './AudioDiff';
 import { diffPerfSubject } from './diffPerf';
 import type { DiffExpand } from './document/diffPaint';
 import { FontDiff } from './FontDiff';
@@ -32,6 +41,7 @@ import {
   wrapUnavailable,
 } from './render/diffShared';
 import { type LineMenuInfo, VirtualInlineDiff, VirtualSplitDiff } from './render/VirtualDiff';
+import { VideoDiff } from './VideoDiff';
 
 export type { HunkStage };
 
@@ -181,6 +191,8 @@ export function DiffViewer({
   if (diff.isImage) return <ImageDiff diff={diff} />;
   if (isPdfDiff(diff)) return <PdfDiff diff={diff} />;
   if (isFontDiff(diff)) return <FontDiff diff={diff} />;
+  if (isAudioDiff(diff)) return <AudioDiff diff={diff} context={context} />;
+  if (isVideoDiff(diff)) return <VideoDiff diff={diff} context={context} />;
   if (diff.isBinary) {
     return (
       <PaneEmpty

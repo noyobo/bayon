@@ -200,9 +200,13 @@ pub(crate) fn file_diff_from(
     let is_image = is_image_path(&new_path);
     let is_pdf = is_pdf_path(&new_path);
     let is_font = is_font_path(&new_path);
+    let is_audio = super::audio::is_audio_path(&new_path);
+    let is_video = super::audio::is_video_path(&new_path);
+    // Audio and video are binary too, but their bytes are fetched on demand for
+    // playback rather than shipped as base64, so they are excluded from preload.
     let is_media = is_image || is_pdf || is_font;
 
-    let (hunks, additions, deletions) = if is_binary || is_media {
+    let (hunks, additions, deletions) = if is_binary || is_media || is_audio || is_video {
         (Vec::new(), 0, 0)
     } else {
         match Patch::from_diff(diff, delta_index)? {
@@ -236,6 +240,8 @@ pub(crate) fn file_diff_from(
         is_image,
         is_pdf,
         is_font,
+        is_audio,
+        is_video,
         old_image,
         new_image,
         additions,
@@ -273,6 +279,8 @@ pub fn file_diff_with(
             is_image: is_image_path(file),
             is_pdf: is_pdf_path(file),
             is_font: is_font_path(file),
+            is_audio: super::audio::is_audio_path(file),
+            is_video: super::audio::is_video_path(file),
             old_image: None,
             new_image: None,
             additions: 0,
@@ -414,6 +422,8 @@ pub fn commit_file_diff_with(
         is_image: is_image_path(file),
         is_pdf: is_pdf_path(file),
         is_font: is_font_path(file),
+        is_audio: super::audio::is_audio_path(file),
+        is_video: super::audio::is_video_path(file),
         old_image: None,
         new_image: None,
         additions: 0,
@@ -460,6 +470,53 @@ pub fn staged_patch_text(path: &str) -> AppResult<String> {
         true
     })?;
     Ok(text)
+}
+
+/// Both sides of a playable-media diff, as base64. `None` per side when that
+/// side is missing or over the cap.
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaBytes {
+    pub old: Option<String>,
+    pub new: Option<String>,
+}
+
+/// Read both sides of a working-copy media diff (staged or unstaged) for
+/// playback. Audio and video reuse the same on-demand byte channel.
+pub fn media_bytes(path: &str, file: &str, staged: bool) -> AppResult<MediaBytes> {
+    let repo = super::repo::open(path)?;
+    let target = if staged {
+        DiffTarget::Staged
+    } else {
+        DiffTarget::Unstaged
+    };
+    let diff = make_diff(&repo, target, Some(file), 3, false)?;
+    let Some(delta) = diff.get_delta(0) else {
+        return Ok(MediaBytes {
+            old: None,
+            new: None,
+        });
+    };
+    let new_path = delta
+        .new_file()
+        .path()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let old_side = delta
+        .old_file()
+        .path()
+        .map(|p| p.to_string_lossy().to_string())
+        .filter(|p| p != &new_path)
+        .unwrap_or_else(|| new_path.clone());
+
+    let old = super::audio::media_base64(&repo, &old_side, delta.old_file().id());
+    let new = if staged {
+        super::audio::media_base64(&repo, &new_path, delta.new_file().id())
+    } else {
+        super::audio::media_base64_workdir(&repo, &new_path)
+    };
+
+    Ok(MediaBytes { old, new })
 }
 
 const MAX_EXPAND_BYTES: usize = 1024 * 1024;

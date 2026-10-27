@@ -233,6 +233,7 @@ pub fn run() {
             commands::worktree_remove,
             commands::worktree_prune,
             commands::diff_file,
+            commands::diff_media_bytes,
             commands::diff_commit,
             commands::diff_commit_files,
             commands::diff_commit_file,

@@ -157,6 +157,10 @@ export interface FileDiff {
   isPdf?: boolean;
   /** Font preview. Optional so pre-existing fixtures omit it; read via `isFontDiff`. */
   isFont?: boolean;
+  /** Audio waveform preview. Optional so pre-existing fixtures omit it. */
+  isAudio?: boolean;
+  /** Video playback preview. Optional so pre-existing fixtures omit it. */
+  isVideo?: boolean;
   /** Base64 media bytes, shared by image/PDF/font previews. */
   oldImage: string | null;
   newImage: string | null;

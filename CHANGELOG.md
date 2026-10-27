@@ -8,7 +8,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Media previews in the diff view.** Alongside the existing image diff, PDF files render both versions side by side in the native viewer, and font files (`.ttf`, `.otf`, `.woff`, `.woff2`) show the same sample text shaped by each version. Image preview now also recognizes TIFF and HEIC/HEIF.
+- **Media previews in the diff view.** Alongside the existing image diff, PDF files render both versions side by side in the native viewer, and font files (`.ttf`, `.otf`, `.woff`, `.woff2`) show the same sample text shaped by each version. Audio (`.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a`) and video (`.mp4`, `.mov`, `.webm`, and more) open side-by-side players for each version, fetched on demand so large files do not travel with the diff. Image preview now also recognizes TIFF and HEIC/HEIF.
 
 - **Take a file out of an unpushed commit.** Right-click a modified file in the commit file list and choose Take out of commit: the commit is rewritten without that file and its change comes back in Changes, unstaged, so it can be edited or committed separately. Only the most recent, still-unpushed commit can be changed — another commit, a merge or the first commit, an added, deleted or renamed file, a dirty working tree, and an operation in progress all keep the entry disabled and say why on hover. A dialog explains that the hash changes before anything is rewritten. (#166)
 

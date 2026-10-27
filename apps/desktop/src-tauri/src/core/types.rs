@@ -249,8 +249,11 @@ pub struct FileDiff {
     pub is_image: bool,
     pub is_pdf: bool,
     pub is_font: bool,
+    pub is_audio: bool,
+    pub is_video: bool,
     /// Base64 media bytes. Shared by image, PDF and font previews; `None` when
     /// the side is missing, binary without a preview, or over the byte cap.
+    /// Audio and video do not populate these — their bytes are fetched on demand.
     pub old_image: Option<String>,
     pub new_image: Option<String>,
     pub additions: u32,

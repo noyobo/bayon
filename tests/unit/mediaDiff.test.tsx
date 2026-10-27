@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { isFontDiff, isPdfDiff } from '@bayon/core';
+import { isAudioDiff, isFontDiff, isPdfDiff, isVideoDiff } from '@bayon/core';
 import { cleanup, render } from '@testing-library/react';
-import { demoFontDiff, demoPdfDiff } from '../../apps/desktop/src/core/demo';
+import {
+  demoAudioDiff,
+  demoFontDiff,
+  demoPdfDiff,
+  demoVideoDiff,
+} from '../../apps/desktop/src/core/demo';
+import { AudioDiff } from '../../apps/desktop/src/features/diff/AudioDiff';
 import { FontDiff } from '../../apps/desktop/src/features/diff/FontDiff';
 import { PdfDiff } from '../../apps/desktop/src/features/diff/PdfDiff';
+import { VideoDiff } from '../../apps/desktop/src/features/diff/VideoDiff';
 
 afterEach(cleanup);
 
@@ -15,6 +22,30 @@ describe('media kind guards', () => {
     expect(isPdfDiff(demoFontDiff)).toBe(false);
     expect(isPdfDiff({} as never)).toBe(false);
     expect(isFontDiff(undefined)).toBe(false);
+  });
+
+  it('recognises audio and video diffs', () => {
+    expect(isAudioDiff(demoAudioDiff)).toBe(true);
+    expect(isAudioDiff(demoPdfDiff)).toBe(false);
+    expect(isAudioDiff(undefined)).toBe(false);
+
+    expect(isVideoDiff(demoVideoDiff)).toBe(true);
+    expect(isVideoDiff(demoAudioDiff)).toBe(false);
+    expect(isVideoDiff(undefined)).toBe(false);
+  });
+});
+
+describe('audio diff', () => {
+  it('degrades outside a working-copy context', () => {
+    const view = render(<AudioDiff diff={demoAudioDiff} />);
+    expect(view.getByText('Audio preview unavailable')).toBeTruthy();
+  });
+});
+
+describe('video diff', () => {
+  it('degrades outside a working-copy context', () => {
+    const view = render(<VideoDiff diff={demoVideoDiff} />);
+    expect(view.getByText('Video preview unavailable')).toBeTruthy();
   });
 });
 

@@ -49,6 +49,11 @@ export interface OpOutcome {
   message: string;
 }
 
+export interface MediaBytes {
+  old: string | null;
+  new: string | null;
+}
+
 export interface IpcError {
   code: string;
   message: string;
@@ -1178,6 +1183,13 @@ export const ipc = {
       ignoreWhitespace: ignoreWhitespace === true,
     });
     return diff;
+  },
+  async diffMediaBytes(path: string, file: string, staged: boolean): Promise<MediaBytes> {
+    if (!isTauri()) {
+      await delay(50);
+      return demo.demoMediaBytes(file);
+    }
+    return invoke('diff_media_bytes', { path, file, staged });
   },
   async diffFileText(
     path: string,

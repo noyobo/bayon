@@ -1527,6 +1527,18 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     unstaged: 'modified',
   },
   {
+    path: 'assets/tone.mp3',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
+    path: 'assets/demo.mp4',
+    origPath: null,
+    staged: null,
+    unstaged: 'modified',
+  },
+  {
     path: 'vendor/libfoo',
     origPath: null,
     staged: null,
@@ -2645,6 +2657,58 @@ export const demoFontDiff: FileDiff = {
   newBytes: 242,
   hunks: [],
 };
+
+/** Audio diff — playable preview. Bytes are fetched on demand via
+ *  `demoMediaBytes`; this FileDiff only carries the `isAudio` marker. */
+export const DEMO_AUDIO_PATH = 'assets/tone.mp3';
+
+export const demoAudioDiff: FileDiff = {
+  path: DEMO_AUDIO_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: true,
+  isImage: false,
+  isPdf: false,
+  isFont: false,
+  isAudio: true,
+  isVideo: false,
+  oldImage: null,
+  newImage: null,
+  additions: 0,
+  deletions: 0,
+  oldBytes: 1_200_000,
+  newBytes: 1_400_000,
+  hunks: [],
+};
+
+/** Video diff — playable preview. Bytes are fetched on demand via
+ *  `demoMediaBytes`; this FileDiff only carries the `isVideo` marker. */
+export const DEMO_VIDEO_PATH = 'assets/demo.mp4';
+
+export const demoVideoDiff: FileDiff = {
+  path: DEMO_VIDEO_PATH,
+  oldPath: null,
+  status: 'modified',
+  isBinary: true,
+  isImage: false,
+  isPdf: false,
+  isFont: false,
+  isAudio: false,
+  isVideo: true,
+  oldImage: null,
+  newImage: null,
+  additions: 0,
+  deletions: 0,
+  oldBytes: 8_000_000,
+  newBytes: 9_500_000,
+  hunks: [],
+};
+
+/** Demo media bytes. Returns `null` for both sides — the demo environment has
+ *  no real audio/video to decode, so the player shows its "No audio/video" copy. */
+export function demoMediaBytes(_file: string): { old: string | null; new: string | null } {
+  return { old: null, new: null };
+}
 
 /** Unwrapped graph comment wider than a diff pane, so a selection can run off the right edge. */
 export const DEMO_LONG_DIFF_LINE = ` * ${Array.from({ length: 60 }, (_, i) => `lane-${i}`).join(' ')}`;
@@ -3979,6 +4043,8 @@ function canonicalWorkingCopyDiff(path: string): FileDiff {
   if (path === DEMO_BINARY_PATH) return demoBinaryDiff;
   if (path === DEMO_PDF_PATH) return demoPdfDiff;
   if (path === DEMO_FONT_PATH) return demoFontDiff;
+  if (path === DEMO_AUDIO_PATH) return demoAudioDiff;
+  if (path === DEMO_VIDEO_PATH) return demoVideoDiff;
   if (path === DEMO_RENAME_PATH) {
     return demoStatusDiff(
       DEMO_RENAME_PATH,
