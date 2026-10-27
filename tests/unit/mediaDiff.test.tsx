@@ -11,8 +11,16 @@ import { AudioDiff } from '../../apps/desktop/src/features/diff/AudioDiff';
 import { FontDiff } from '../../apps/desktop/src/features/diff/FontDiff';
 import { PdfDiff } from '../../apps/desktop/src/features/diff/PdfDiff';
 import { VideoDiff } from '../../apps/desktop/src/features/diff/VideoDiff';
+import type { DiffViewContext } from '../../apps/desktop/src/features/file-view/fileViewContext';
 
 afterEach(cleanup);
+
+const workingContext: DiffViewContext = {
+  purpose: 'working',
+  readingKey: 'working-key',
+  repoPath: '/demo',
+  target: { path: 'assets/tone.mp3', staged: false },
+};
 
 describe('media kind guards', () => {
   it('recognises pdf and font diffs, tolerates missing flags', () => {
@@ -40,12 +48,26 @@ describe('audio diff', () => {
     const view = render(<AudioDiff diff={demoAudioDiff} />);
     expect(view.getByText('Audio preview unavailable')).toBeTruthy();
   });
+
+  it('renders a Deleted/Added card header with a play control', async () => {
+    const view = render(<AudioDiff diff={demoAudioDiff} context={workingContext} />);
+    expect(await view.findByText('Deleted')).toBeTruthy();
+    expect(view.getByText('Added')).toBeTruthy();
+    expect(await view.findAllByRole('slider')).toHaveLength(2);
+  });
 });
 
 describe('video diff', () => {
   it('degrades outside a working-copy context', () => {
     const view = render(<VideoDiff diff={demoVideoDiff} />);
     expect(view.getByText('Video preview unavailable')).toBeTruthy();
+  });
+
+  it('renders a Deleted/Added card header with a play control', async () => {
+    const view = render(<VideoDiff diff={demoVideoDiff} context={workingContext} />);
+    expect(await view.findByText('Deleted')).toBeTruthy();
+    expect(view.getByText('Added')).toBeTruthy();
+    expect(await view.findAllByRole('slider')).toHaveLength(2);
   });
 });
 
