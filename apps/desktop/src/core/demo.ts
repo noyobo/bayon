@@ -16,6 +16,7 @@ import type {
   HistorySearchQuery,
   HttpRequest,
   HttpResponse,
+  PullPreview,
   RebaseTodoEntry,
   RecentRepository,
   RemoteInfo,
@@ -851,6 +852,49 @@ export function demoPull(
   demoWorld(path).divergence.set(head, { ahead: ref.ahead, behind: 0 });
   const how = opts.rebase ? ' (rebase)' : '';
   return { status: 'ok', message: `Pulled ${remote}/${head}${how} (demo)` };
+}
+
+/** Demo pull preview: the default pull's source plus a manual conflict/local-edit
+ *  scenario (localStorage) for exercising the pull warning in `bun run dev`. */
+export function demoPullPreview(
+  scenario: 'conflicts' | 'local' | null,
+  path: string,
+  remote: string,
+): PullPreview {
+  const head = demoHead(path);
+  const ref = demoRefState(path, head);
+  const source = `${remote}/${head}`;
+  if (scenario === 'conflicts') {
+    return {
+      source,
+      ahead: 2,
+      behind: 3,
+      rebase: false,
+      conflicts: ['src/features/graph/GraphRow.tsx', 'src/features/graph/layout.ts'],
+      localChanges: [],
+    };
+  }
+  if (scenario === 'local') {
+    const edited = demoWorld(path)
+      .files.filter((f) => f.unstaged === 'modified')
+      .map((f) => f.path);
+    return {
+      source,
+      ahead: 2,
+      behind: 3,
+      rebase: false,
+      conflicts: [],
+      localChanges: edited.slice(0, 2),
+    };
+  }
+  return {
+    source,
+    ahead: ref.ahead,
+    behind: ref.behind,
+    rebase: false,
+    conflicts: [],
+    localChanges: [],
+  };
 }
 
 /** Demo detection for a rejected push: a diverged branch reads as our own

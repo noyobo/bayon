@@ -18,6 +18,7 @@ import {
   useArrowFocusGroup,
 } from '@bayon/design-system';
 import {
+  AlertTriangle,
   Archive,
   ArchiveRestore,
   ArrowDownToLine,
@@ -38,6 +39,7 @@ import { toast } from 'sonner';
 import { useNav } from '@/app/nav';
 import { BranchChip } from '@/components/BranchChip';
 import type { ConfirmOptions } from '@/components/confirm';
+import { PullCheckDialog, pullWarningOf, pullWarningText } from '@/components/PullCheckDialog';
 import { RepositoryChip } from '@/components/RepositoryChip';
 import { TagPlus } from '@/components/TagPlus';
 import { ipc } from '@/core/ipc';
@@ -311,6 +313,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const branches = useRepo((s) => s.branches);
   const remotes = useRepo((s) => s.remotes);
   const stashes = useRepo((s) => s.stashes);
+  const pullPreview = useRepo((s) => s.pullPreview);
   const unpushedOids = useRepo((s) => s.unpushedOids);
   const unpushedTags = useRepo((s) => s.unpushedTags);
   const busy = useRepo((s) => s.busy);
@@ -320,6 +323,7 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const navigate = useNav((s) => s.go);
   const [spinning, setSpinning] = useState(false);
+  const [pullCheck, setPullCheck] = useState(false);
 
   if (!repo) return null;
   const latestStash = stashes[0];
@@ -331,6 +335,8 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
   // Published branch that is both ahead and behind its upstream — a plain push is
   // rejected as non-fast-forward, so the user must Force push (dropdown).
   const diverged = !unpublished && pushCount > 0 && (status?.behind ?? 0) > 0;
+  const pullWarning = pullWarningOf(pullPreview);
+  const pullWarningLine = pullPreview ? pullWarningText(pullPreview) : null;
 
   const makeContext = (): OperationContext => ({
     path: repo.path,
@@ -478,15 +484,19 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
         menuFlashId="pull"
         disabled={!!busy}
         hint={
-          <span className="flex items-center gap-1">
-            Pull
-            {status?.behind ? ` (${status.behind} behind)` : ''} <Kbd>{modKey()}</Kbd>
-            <Kbd>⇧</Kbd>
-            <Kbd>P</Kbd>
+          <span className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-1">
+              Pull
+              {status?.behind ? ` (${status.behind} behind)` : ''} <Kbd>{modKey()}</Kbd>
+              <Kbd>⇧</Kbd>
+              <Kbd>P</Kbd>
+            </span>
+            {pullWarningLine && <span className="text-danger">{pullWarningLine}</span>}
           </span>
         }
         onClick={() => {
-          void pullOperation(makeContext());
+          if (pullWarning) setPullCheck(true);
+          else void pullOperation(makeContext());
         }}
         menu={
           <Fragment>
@@ -522,6 +532,14 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
         {busy?.startsWith('Pull') ? <Spinner /> : <ArrowDownToLine />}
         <span className="select-none">Pull</span>
         {status && status.behind > 0 && <Badge tone="info">{capCount(status.behind)}</Badge>}
+        {pullWarning && (
+          <>
+            <AlertTriangle className="text-danger" data-pull-warning={pullWarning} aria-hidden />
+            <span className="sr-only">
+              {pullWarning === 'local' ? ', your edits are in the way' : ', will conflict'}
+            </span>
+          </>
+        )}
       </SplitButton>
       <SplitButton
         aria-label="Push"
@@ -742,6 +760,20 @@ export function Toolbar({ onRefresh }: { onRefresh: () => Promise<void> }) {
           </Button>
         </Hint>
       </div>
+
+      <PullCheckDialog
+        open={pullCheck}
+        preview={pullPreview}
+        onClose={() => setPullCheck(false)}
+        onPull={() => {
+          setPullCheck(false);
+          void pullOperation(makeContext());
+        }}
+        onStash={(paths) => {
+          setPullCheck(false);
+          openDialog('createStash', { paths });
+        }}
+      />
     </header>
   );
 }

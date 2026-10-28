@@ -21,8 +21,8 @@ mod window_boot;
 pub mod test_api {
     pub use crate::core::blame::blame_file;
     pub use crate::core::branch::{
-        ahead_behind, can_fast_forward, checkout_branch, cherry_pick, cherry_pick_many,
-        create as branch_create, delete as branch_delete,
+        ahead_behind, can_fast_forward, checkout_branch, checkout_detached, cherry_pick,
+        cherry_pick_many, create as branch_create, delete as branch_delete,
         delete_local_and_remote as branch_delete_local_and_remote,
         delete_remote_branches as branch_delete_remote_branches, diverged_is_local_rewrite,
         list as branches, merge, merged_remote_branches, rebase, rebase_base_ok, rebase_commits,
@@ -53,6 +53,7 @@ pub mod test_api {
     pub use crate::core::operation::{
         abort_operation as operation_abort, continue_operation as operation_continue,
     };
+    pub use crate::core::pull_preview::pull_preview;
     pub use crate::core::remote::{
         checkout_remote_ref, clone as clone_repository, edit as remote_edit, fetch, pull,
         pull_branch, pull_with_remote, push, push_delete, push_tag, remote_has_ref, unpushed_tags,
@@ -68,6 +69,7 @@ pub mod test_api {
     pub use crate::core::types::FileDiff;
     pub use crate::core::types::HistoryQuery;
     pub use crate::core::types::HistorySearchQuery;
+    pub use crate::core::types::PullPreview;
     pub use crate::core::types::RebaseTodoEntry;
     pub use crate::core::types::WorktreeAddRequest;
     pub use crate::core::worktree::{
@@ -209,6 +211,7 @@ pub fn run() {
             commands::remote_remove,
             commands::remote_fetch,
             commands::remote_pull,
+            commands::pull_preview,
             commands::remote_pull_branch,
             commands::remote_push,
             commands::remote_push_tag,

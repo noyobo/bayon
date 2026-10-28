@@ -6,8 +6,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::core::types::*;
 use crate::core::{
-    blame, branch, commit, commit_selection, conflict, diff, highlight, history, misc, remote,
-    repo, stage, worktree,
+    blame, branch, commit, commit_selection, conflict, diff, highlight, history, misc,
+    pull_preview, remote, repo, stage, worktree,
 };
 use crate::error::{AppError, AppResult};
 use crate::terminal::TerminalState;
@@ -800,6 +800,11 @@ pub async fn remote_push(
         )
     })
     .await
+}
+
+#[tauri::command]
+pub async fn pull_preview(path: String, remote: String) -> AppResult<Option<PullPreview>> {
+    blocking(move || pull_preview::pull_preview(&path, &remote)).await
 }
 
 #[tauri::command]

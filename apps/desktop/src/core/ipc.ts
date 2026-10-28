@@ -17,6 +17,7 @@ import type {
   HistorySearchQuery,
   HttpRequest,
   HttpResponse,
+  PullPreview,
   RebaseTodoEntry,
   RecentRepository,
   RemoteInfo,
@@ -290,6 +291,17 @@ function seedDemoFetched(path: string) {
 
 const DEMO_AI_KEYS = 'bayon-demo-ai-keys';
 let demoCli: CliToolStatus | null = null;
+
+const DEMO_PULL_PREVIEW = 'bayon-demo-pull-preview';
+
+function demoPullScenario(): 'conflicts' | 'local' | null {
+  try {
+    const value = localStorage.getItem(DEMO_PULL_PREVIEW);
+    return value === 'conflicts' || value === 'local' ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 function demoAiKeys(): Record<string, string> {
   try {
@@ -865,6 +877,10 @@ export const ipc = {
     }
     noteFetched(path);
     return result;
+  },
+  async pullPreview(path: string, remote: string): Promise<PullPreview | null> {
+    if (!isTauri()) return demo.demoPullPreview(demoPullScenario(), path, remote);
+    return invoke('pull_preview', { path, remote });
   },
   async pull(
     path: string,

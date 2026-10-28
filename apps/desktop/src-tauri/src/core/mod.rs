@@ -13,6 +13,7 @@ pub mod history;
 pub mod hooks;
 pub mod misc;
 pub mod operation;
+pub mod pull_preview;
 pub mod remote;
 pub mod repo;
 pub mod sign;

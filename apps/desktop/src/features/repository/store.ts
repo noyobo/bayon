@@ -1,5 +1,6 @@
 import {
   type BranchInfo,
+  type PullPreview,
   pickRemote,
   type RecentRepository,
   type RemoteInfo,
@@ -42,6 +43,8 @@ interface RepoState {
   lastFetchedAt: Record<string, number>;
   /** Remotes that failed on the last multi-remote fetch for the open repo. */
   fetchFailures: string[];
+  /** Dry-run preview of the default pull: conflicts and local edits in the way. */
+  pullPreview: PullPreview | null;
 
   loadRecents: () => Promise<void>;
   open: (path: string, options?: { replacePath?: string }) => Promise<RepositoryInfo>;
@@ -49,6 +52,7 @@ interface RepoState {
   /** `'head'` resolves once HEAD/status are in; ref lists still land on their own. */
   refresh: (priority?: 'head') => Promise<void>;
   refreshStatus: () => Promise<void>;
+  loadPullPreview: () => Promise<void>;
   setBusy: (label: string | null) => void;
   setProfileId: (profileId: string | null) => void;
   markFetched: (path: string, at?: number) => void;
@@ -58,6 +62,7 @@ interface RepoState {
 let openSeq = 0;
 let fullSeq = 0;
 let statusSeq = 0;
+let previewSeq = 0;
 
 export function startupRepositoryPath(
   recents: RecentRepository[],
@@ -96,6 +101,7 @@ export const useRepo = create<RepoState>((set, get) => ({
   profileId: null,
   lastFetchedAt: {},
   fetchFailures: [],
+  pullPreview: null,
 
   loadRecents: async () => {
     const recents = await ipc.recentRepositories();
@@ -141,11 +147,20 @@ export const useRepo = create<RepoState>((set, get) => ({
         unpushedOids: [],
         unpushedTags: [],
         fetchFailures: [],
+        pullPreview: null,
         provisional: false,
         provisionalDirty: false,
       });
     } else {
-      set({ repo, busy, profileId: null, opening: null, refreshing: true, fetchFailures: [] });
+      set({
+        repo,
+        busy,
+        profileId: null,
+        opening: null,
+        refreshing: true,
+        fetchFailures: [],
+        pullPreview: null,
+      });
     }
     // Splits the boot timeline: git cost is behind this mark, React mount is ahead of it.
     performance.mark('repo-head');
@@ -183,6 +198,7 @@ export const useRepo = create<RepoState>((set, get) => ({
       unpushedOids: [],
       unpushedTags: [],
       fetchFailures: [],
+      pullPreview: null,
       opening: null,
       refreshing: false,
       profileId: null,
@@ -215,6 +231,7 @@ export const useRepo = create<RepoState>((set, get) => ({
         ]);
       if (!current()) return;
       set({ branches, tags, stashes, remotes, submodules, worktrees, unpushedOids });
+      void get().loadPullPreview();
       // The Graph's `auto` scope needs the branch list (upstream + base) that just landed.
       void import('@/features/graph/store').then(({ useGraph }) => {
         rescopeGraphIfCurrent(path, current, (p) => useGraph.getState().rescopeIfStale(p));
@@ -278,6 +295,23 @@ export const useRepo = create<RepoState>((set, get) => ({
     ]);
     if (get().repo?.path !== path || statusEpoch !== statusSeq) return;
     set((state) => ({ status, conflicts, unpushedOids, statusVersion: state.statusVersion + 1 }));
+    void get().loadPullPreview();
+  },
+
+  loadPullPreview: async () => {
+    const { repo, remotes, branches } = get();
+    if (!repo) return;
+    const path = repo.path;
+    const headUpstream = branches.find((b) => !b.isRemote && b.isHead)?.upstream ?? null;
+    const remote = pickRemote(remotes, headUpstream)?.name;
+    const seq = ++previewSeq;
+    if (!remote) {
+      set({ pullPreview: null });
+      return;
+    }
+    const pullPreview = await ipc.pullPreview(path, remote).catch(() => null);
+    if (get().repo?.path !== path || seq !== previewSeq) return;
+    set({ pullPreview });
   },
 
   setBusy: (busy) => set({ busy }),

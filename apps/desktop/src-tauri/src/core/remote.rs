@@ -772,7 +772,7 @@ pub fn pull_with_remote(
 
 /// Default pull uses the configured upstream on this remote. An explicit remote
 /// always uses its branch of the same name (`git pull <remote> <branch>`).
-fn pull_source(
+pub(super) fn pull_source(
     repo: &Repository,
     branch: &git2::Branch,
     branch_name: &str,
@@ -802,6 +802,15 @@ fn pull_source(
     Err(AppError::other(format!(
         "{remote_name} has no branch {branch_name}"
     )))
+}
+
+/// Whether `pull.rebase` is configured. Mirrors `PullPolicy::from_config` so the
+/// pull preview predicts the same merge/rebase choice the default pull will make.
+pub(super) fn pull_rebase_configured(repo: &Repository) -> bool {
+    repo.config()
+        .ok()
+        .and_then(|config| config.get_bool("pull.rebase").ok())
+        .unwrap_or(false)
 }
 
 fn find_stash_index(repo: &mut Repository, oid: git2::Oid) -> Option<usize> {
