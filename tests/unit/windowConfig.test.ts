@@ -57,7 +57,10 @@ describe('window config and workspace columns (#133)', () => {
     expect(mainWindow.dragDropEnabled).toBe(false);
     expect(mainWindow.titleBarStyle).toBe('Overlay');
     expect(mainWindow.hiddenTitle).toBe(true);
-    expect(mainWindow.trafficLightPosition).toEqual({ x: 16, y: 18 });
+    // AppKit bottom-insets the buttons inside a container tao sizes to
+    // (diameter + y), so on macOS 26 the button center is (y - 2). 22.5 lands
+    // the 14pt circles on the tab row's 20.5px center.
+    expect(mainWindow.trafficLightPosition).toEqual({ x: 16, y: 22.5 });
     // window_boot builds and reveals the window itself.
     expect(mainWindow.create).toBe(false);
     expect(mainWindow.visible).toBe(false);

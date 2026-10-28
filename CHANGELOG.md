@@ -127,6 +127,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Dragging a selection past the right edge of a long line pans the diff.** The selection keeps growing with the pointer, and it is still there after the line scrolls off screen and back. Wrapped lines stay wrapped and do not pan. Split view still pans both sides together. Word diff uses the same window, so a short line does not stay pinned at the left after you scroll past it.
 
+- **Traffic lights sit on the repository tab row's center line.** macOS 26 enlarged the native window controls, and the offset that positions them had not followed, so they read noticeably above the tabs. The controls now share the tab row's vertical center in both chrome styles.
+
 ### Removed
 
 - **Standard workspace layout.** Graph | Inspector | Diff is gone. The workspace is Changes / History. StatusBar keeps a single Reset layout control. A saved Standard preference and an old boot stamp open on Changes. The Graph no longer paints a WIP row.

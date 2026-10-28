@@ -22,10 +22,16 @@
   --toolbar-border: transparent;
   /*
    * Title-bar row and the toolbar plate under it.
-   * Height and the top inset stay put in every chrome style. macOS traffic
-   * lights are native (tauri.conf.json trafficLightPosition) and do not follow
-   * these tokens; moving the row would drop them off the vertical center.
-   * 38px / 3px match the boot shell. Do not put these back on the scale.
+   * Height and the top inset stay put in every chrome style, so the row's
+   * vertical center is (3 + 38) / 2 = 20.5px.
+   * macOS traffic lights are native (tauri.conf.json trafficLightPosition) and
+   * do not follow these tokens, so the row is their target instead: tao sizes
+   * NSTitlebarContainerView to (button diameter + y) and AppKit bottom-insets
+   * the buttons inside it, which on macOS 26 (14pt buttons, 9pt inset) puts
+   * the button center at (y - 2). y = 22.5 therefore lands on 20.5. Apple
+   * changes the diameter and the inset with the OS, so re-measure before
+   * touching either number. 38px / 3px match the boot shell. Do not put these
+   * back on the scale.
    */
   --titlebar-height: 38px;
   --titlebar-inset-top: 3px;
