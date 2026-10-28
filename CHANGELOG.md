@@ -129,6 +129,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Traffic lights sit on the repository tab row's center line.** macOS 26 enlarged the native window controls, and the offset that positions them had not followed, so they read noticeably above the tabs. The controls now share the tab row's vertical center in both chrome styles.
 
+- **Pull request refusals explain the token.** Creating a pull request from a fork into the upstream repository with a fine-grained GitHub token now says why GitHub refused it: such a token can only act on repositories of the account it was created for, so it needs a classic token with the repo scope. The same refusal on your own repository points at the missing pull request permission.
+
 ### Removed
 
 - **Standard workspace layout.** Graph | Inspector | Diff is gone. The workspace is Changes / History. StatusBar keeps a single Reset layout control. A saved Standard preference and an old boot stamp open on Changes. The Graph no longer paints a WIP row.
