@@ -6,8 +6,7 @@ use crate::error::{AppError, AppResult};
 use super::types::{CommitFileInfo, DiffHunk, DiffLine, FileDiff};
 
 const IMAGE_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg", "avif", "tif", "tiff", "heic",
-    "heif",
+    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg", "avif", "tif", "tiff", "heic", "heif",
 ];
 
 const PDF_EXTENSIONS: &[&str] = &["pdf"];
@@ -204,7 +203,8 @@ pub(crate) fn file_diff_from(
     // Every media preview is binary by nature, even when libgit2's content sniff
     // would not flag it (e.g. an ASCII-heavy MP3). Force the flag so the front
     // end never treats an audio/video/PDF/font file as an empty text diff.
-    let is_binary = delta.flags().is_binary() || is_image || is_pdf || is_font || is_audio || is_video;
+    let is_binary =
+        delta.flags().is_binary() || is_image || is_pdf || is_font || is_audio || is_video;
     // Audio and video are binary too, but their bytes are fetched on demand for
     // playback rather than shipped as base64, so they are excluded from preload.
     let is_media = is_image || is_pdf || is_font;

@@ -186,9 +186,8 @@ fn is_unborn_tip(repo: &Repository, name: &str) -> bool {
     let Ok(head) = repo.find_reference("HEAD") else {
         return false;
     };
-    head.symbolic_target().is_some_and(|target| {
-        name == target || target.strip_prefix("refs/heads/") == Some(name)
-    })
+    head.symbolic_target()
+        .is_some_and(|target| name == target || target.strip_prefix("refs/heads/") == Some(name))
 }
 
 fn resolve_tip(repo: &Repository, name: &str) -> AppResult<Oid> {
@@ -397,7 +396,7 @@ pub fn file_history(path: &str, file: &str, limit: usize, skip: usize) -> AppRes
         };
         let current = blob_of(&commit);
         let parent_commit = commit.parent(0).ok();
-        let parent = parent_commit.as_ref().and_then(&blob_of);
+        let parent = parent_commit.as_ref().and_then(blob_of);
         let changed = match (current, parent) {
             (Some(c), Some(p)) => c != p,
             (Some(_), None) => true, // added here (or root commit)
