@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Branch pickers order by last commit time.** After the current branch and the pinned `main` / `master`, locals and remotes in the branch switcher, graph scope menu, and worktree dialog sort by their most recent commit (newest first) instead of alphabetically, so stale topic branches sink and recently worked-on branches are one click away. Equal times fall back to alphabetical order. The PR base picker keeps pinned + alphabetical order.
+
 - **`main` / `master` pinned at the top of branch lists.** Branch pickers (branch switcher, graph scope menu, worktree dialog, PR base picker, delete and stale-branch lists) order the default branch before alphabetical order, including remote forms like `origin/main`, so it is always the first row after the current branch.
 
 - **Media previews in the diff view.** Alongside the existing image diff, PDF files render both versions side by side in the native viewer, and font files (`.ttf`, `.otf`, `.woff`, `.woff2`) show the same sample text shaped by each version. Audio (`.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a`) and video (`.mp4`, `.mov`, `.webm`, and more) open side-by-side players for each version, fetched on demand so large files do not travel with the diff. Image preview now also recognizes TIFF and HEIC/HEIF.

@@ -1,4 +1,4 @@
-import { compareBranchNames, parentDirectory, suggestWorktreePath } from '@bayon/core';
+import { compareBranches, parentDirectory, suggestWorktreePath } from '@bayon/core';
 import {
   Button,
   Checkbox,
@@ -76,7 +76,7 @@ export function CreateWorktreeDialog() {
 
   const locals = branches
     .filter((b) => !b.isRemote && !heldBranches.has(b.name) && !b.isHead)
-    .sort((a, b) => compareBranchNames(a.name, b.name));
+    .sort(compareBranches);
   const localNames = new Set(branches.filter((b) => !b.isRemote).map((b) => b.name));
   const remotes = branches
     .filter((b) => {
@@ -84,7 +84,7 @@ export function CreateWorktreeDialog() {
       const local = b.name.split('/').slice(1).join('/');
       return !localNames.has(local) && !heldBranches.has(local);
     })
-    .sort((a, b) => compareBranchNames(a.name, b.name));
+    .sort(compareBranches);
   const availableBranches = [...locals, ...remotes];
 
   const baseOid = preset?.oid ?? null;

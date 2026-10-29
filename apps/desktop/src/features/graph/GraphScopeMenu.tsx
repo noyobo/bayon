@@ -1,5 +1,5 @@
 import type { BranchInfo, GraphScope } from '@bayon/core';
-import { compareBranchNames } from '@bayon/core';
+import { compareBranches } from '@bayon/core';
 import {
   Checkbox,
   cn,
@@ -62,10 +62,10 @@ export function GraphScopeMenu({
   const match = (name: string) => !q || name.toLowerCase().includes(q);
   const locals = branches
     .filter((branch) => !branch.isRemote && match(branch.name))
-    .sort((a, b) => Number(b.isHead) - Number(a.isHead) || compareBranchNames(a.name, b.name));
+    .sort(compareBranches);
   const remotes = branches
     .filter((branch) => branch.isRemote && match(branch.name))
-    .sort((a, b) => compareBranchNames(a.name, b.name));
+    .sort(compareBranches);
   const picked = scope.kind === 'refs' ? scope.names : [];
 
   return (
