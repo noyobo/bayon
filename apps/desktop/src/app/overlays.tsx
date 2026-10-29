@@ -1,5 +1,7 @@
 import { ConfirmHost } from '@/components/confirm';
 import { DeleteBranchesHost } from '@/components/deleteBranchesDialog';
+import { DeleteProgressHost } from '@/components/deleteProgressDialog';
+import { DeleteResultHost } from '@/components/deleteResultDialog';
 import { ForcePushHost } from '@/components/forcePushConfirm';
 import { ManageStashesPanel } from '@/components/ManageStashesPanel';
 import { ManageTagsPanel } from '@/components/ManageTagsPanel';
@@ -28,6 +30,8 @@ export function AppOverlays() {
       <StaleLocalsHost />
       <MergedRemotesHost />
       <DeleteBranchesHost />
+      <DeleteProgressHost />
+      <DeleteResultHost />
       <RecentReposDialog />
       <BranchSwitchPromptHost />
       <SwitchBranchPanel />

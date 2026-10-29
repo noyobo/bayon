@@ -49,6 +49,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Know before you pull.** The Pull button warns before a pull that would stop at local edits or land in conflicts, and a dialog explains what would happen: uncommitted edits the incoming changes would overwrite, or the files a merge or rebase would conflict in. Stash the blocked files, or pull and resolve in the conflict editor. The dry-run preview never touches the working tree, follows the `pull.rebase` setting, and is cached per repository state.
 
+- **Batch branch deletes show progress and a readable report.** Deleting several branches — locally, locally and on the remote, or merged remote branches — takes a blocking dialog that marks each branch as it finishes, so the list cannot be touched mid-run. When any branch is refused, a report replaces the toast: deleted and skipped branches are listed apart, each skip carries a plain reason (protected on the remote, not fully merged, no permission, already gone), the raw server response opens per row, and Copy details keeps the whole run. A protected remote branch now only skips its own row; the rest of the batch still goes through.
+
 ### Fixed
 
 - **New changes stay out of a narrowed commit.** Unchecking any file — or picking hunks or lines — narrows the set, and from then on a file that appears later, for example one written by another program, arrives unchecked instead of joining the commit silently. Files that were already checked stay checked; only paths that show up afterwards are held back. Each row of a held-back file is marked New, and the Changes header counts them with a button that includes them. Committing or checking everything returns to including new changes as before. (#165)

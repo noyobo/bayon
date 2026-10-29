@@ -2,7 +2,7 @@ import { deletableMergedRemotes } from '@bayon/core';
 import { toast } from 'sonner';
 import { pickMergedRemotes } from '@/components/mergedRemotesDialog';
 import { ipc } from '@/core/ipc';
-import { notifyDeleted } from '@/shared/opFeedback';
+import { deleteSkipRow, reportDeleteOutcome, runDeleteBatch } from './deleteReport';
 import { runRepositoryNetworkOperation } from './operations';
 import { useRepo } from './store';
 
@@ -51,13 +51,26 @@ export async function deleteMergedRemoteBranches(
     names,
   });
   if (!picked?.length) return;
-  try {
-    const outcome = await runRepositoryNetworkOperation(path, 'Delete merged remote branches', () =>
-      ipc.deleteRemoteBranches(path, remote, picked),
-    );
-    if (outcome) notifyDeleted(outcome.message);
-  } catch (error) {
-    toast.error(`Delete failed: ${errMessage(error)}`);
-  }
+
+  // One call per branch: a refused delete must not swallow the rest, and each
+  // row needs its own outcome for the progress and report dialogs.
+  const outcome = await runRepositoryNetworkOperation(path, 'Delete merged remote branches', () =>
+    runDeleteBatch(
+      picked,
+      {
+        title: `Deleting ${picked.length} remote branches`,
+        description: `Removing them from ${remote}. Each delete is a separate push.`,
+      },
+      (name) => ipc.deleteRemoteBranches(path, remote, [name]),
+    ),
+  );
+  if (!outcome) return;
+  await reportDeleteOutcome(
+    outcome.deleted,
+    outcome.failed.map((row) => deleteSkipRow(row.name, row.error)),
+    outcome.deleted.length === 1
+      ? `Deleted ${remote}/${outcome.deleted[0]}`
+      : `Deleted ${outcome.deleted.length} branches from ${remote}`,
+  );
   await refresh();
 }

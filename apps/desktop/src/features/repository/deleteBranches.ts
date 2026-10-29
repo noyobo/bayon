@@ -1,17 +1,27 @@
 import type { BranchInfo, EligibleBranch } from '@bayon/core';
-import { eligibleLocals, remoteDeleteTarget } from '@bayon/core';
+import {
+  DELETE_FAILURE_REASON,
+  deleteFailure,
+  eligibleLocals,
+  remoteDeleteTarget,
+} from '@bayon/core';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { pickDeleteBranches } from '@/components/deleteBranchesDialog';
 import { ipc } from '@/core/ipc';
 import { ensureRepoProfile } from '@/features/settings/profiles';
-import { notifyDeleted } from '@/shared/opFeedback';
 import { timeAgo } from '@/shared/utils';
+import {
+  type DeleteSkipRow,
+  deleteSkipRow,
+  reportDeleteOutcome,
+  runDeleteBatch,
+} from './deleteReport';
+import { runRepositoryNetworkOperation } from './operations';
 import { useRepo } from './store';
 
 export function isNotFullyMergedError(error: unknown): boolean {
-  const message = (error as { message?: string })?.message ?? String(error);
-  return /not fully merged/i.test(message);
+  return deleteFailure(error).kind === 'not_fully_merged';
 }
 
 function errMessage(error: unknown): string {
@@ -59,61 +69,49 @@ async function confirmForceDeleteUnmerged(names: string[]): Promise<boolean> {
 async function forceDeleteUnmergedIfConfirmed(
   path: string,
   unmerged: string[],
-): Promise<{ deleted: string[]; skipped: { name: string; reason: string }[] }> {
-  const deleted: string[] = [];
-  const skipped: { name: string; reason: string }[] = [];
-  if (unmerged.length === 0) return { deleted, skipped };
+): Promise<{ deleted: string[]; skipped: DeleteSkipRow[] }> {
+  if (unmerged.length === 0) return { deleted: [], skipped: [] };
   if (!(await confirmForceDeleteUnmerged(unmerged))) {
     return {
-      deleted,
-      skipped: unmerged.map((name) => ({ name, reason: 'Not fully merged' })),
+      deleted: [],
+      skipped: unmerged.map((name) => ({
+        name,
+        reason: DELETE_FAILURE_REASON.not_fully_merged,
+      })),
     };
   }
-  for (const name of unmerged) {
-    try {
-      await deleteOneLocal(path, name, true);
-      deleted.push(name);
-    } catch (error) {
-      skipped.push({ name, reason: errMessage(error) });
-    }
-  }
-  return { deleted, skipped };
-}
-
-function summarize(deleted: string[], skipped: { name: string; reason: string }[]) {
-  if (deleted.length === 0 && skipped.length === 0) return;
-  const skipNote = skipped.map((row) => `${row.name}: ${row.reason}`).join('\n');
-  if (skipped.length === 0) {
-    notifyDeleted(
-      deleted.length === 1 ? `Deleted ${deleted[0]}` : `Deleted ${deleted.length} local branches`,
-    );
-    return;
-  }
-  const title = `Deleted ${deleted.length} · Skipped ${skipped.length}`;
-  if (deleted.length > 0) notifyDeleted(title, { description: skipNote });
-  else toast.info(title, { description: skipNote });
+  const pass = await runDeleteBatch(
+    unmerged,
+    {
+      title: `Force deleting ${unmerged.length} branches`,
+      description: 'Not fully merged into HEAD. Their commits stay reachable in the reflog.',
+    },
+    (name) => deleteOneLocal(path, name, true),
+  );
+  return {
+    deleted: pass.deleted,
+    skipped: pass.failed.map((row) => deleteSkipRow(row.name, row.error)),
+  };
 }
 
 /** Soft-delete locals; unmerged branches get one force-delete confirm. */
 export async function deleteLocals(path: string, names: string[]): Promise<void> {
-  const deleted: string[] = [];
-  const unmerged: string[] = [];
-  const skipped: { name: string; reason: string }[] = [];
-
-  for (const name of names) {
-    try {
-      await deleteOneLocal(path, name, false);
-      deleted.push(name);
-    } catch (error) {
-      if (isNotFullyMergedError(error)) unmerged.push(name);
-      else skipped.push({ name, reason: errMessage(error) });
-    }
-  }
-
+  const pass = await runDeleteBatch(
+    names,
+    {
+      title: 'Deleting local branches',
+      description: 'Removing the selected local branches.',
+    },
+    (name) => deleteOneLocal(path, name, false),
+  );
+  const unmerged = pass.failed
+    .filter((row) => isNotFullyMergedError(row.error))
+    .map((row) => row.name);
+  const skipped = pass.failed
+    .filter((row) => !isNotFullyMergedError(row.error))
+    .map((row) => deleteSkipRow(row.name, row.error));
   const forced = await forceDeleteUnmergedIfConfirmed(path, unmerged);
-  deleted.push(...forced.deleted);
-  skipped.push(...forced.skipped);
-  summarize(deleted, skipped);
+  await reportDeleteOutcome([...pass.deleted, ...forced.deleted], [...skipped, ...forced.skipped]);
 }
 
 async function deleteLocalsAndRemotes(
@@ -124,44 +122,51 @@ async function deleteLocalsAndRemotes(
 ): Promise<void> {
   await ensureRepoProfile(path);
   const byName = Object.fromEntries(branches.filter((b) => !b.isRemote).map((b) => [b.name, b]));
-  const deleted: string[] = [];
-  const unmerged: string[] = [];
-  const skipped: { name: string; reason: string }[] = [];
+  const skipped: DeleteSkipRow[] = [];
+  const targets = new Map<string, { remote: string; remoteName: string }>();
   for (const name of names) {
     const target = remoteDeleteTarget(name, byName[name]?.upstream ?? null, firstRemote);
-    if (!target) {
-      skipped.push({ name, reason: 'No remote' });
-      continue;
-    }
-    let exists: boolean;
-    try {
-      exists = await ipc.remoteHasRef(path, target.remote, `refs/heads/${target.remoteName}`);
-    } catch (error) {
-      skipped.push({ name, reason: errMessage(error) });
-      continue;
-    }
-    if (!exists) {
-      try {
-        await deleteOneLocal(path, name, false);
-        deleted.push(name);
-      } catch (error) {
-        if (isNotFullyMergedError(error)) unmerged.push(name);
-        else skipped.push({ name, reason: errMessage(error) });
-      }
-      continue;
-    }
-    try {
-      await ipc.deleteBranchLocalAndRemote(path, name, target.remote, target.remoteName);
-      deleted.push(name);
-    } catch (error) {
-      skipped.push({ name, reason: errMessage(error) });
-    }
+    if (target) targets.set(name, target);
+    else skipped.push({ name, reason: DELETE_FAILURE_REASON.no_remote });
   }
+  const candidates = names.filter((name) => targets.has(name));
 
-  const forced = await forceDeleteUnmergedIfConfirmed(path, unmerged);
-  deleted.push(...forced.deleted);
-  skipped.push(...forced.skipped);
-  summarize(deleted, skipped);
+  const outcome = await runRepositoryNetworkOperation(path, 'Delete branches', async () => {
+    const pass = await runDeleteBatch(
+      candidates,
+      {
+        title: 'Deleting branches',
+        description: 'Removing each local branch and its counterpart on the remote.',
+      },
+      async (name) => {
+        const target = targets.get(name);
+        if (!target) return;
+        const exists = await ipc.remoteHasRef(
+          path,
+          target.remote,
+          `refs/heads/${target.remoteName}`,
+        );
+        if (!exists) {
+          await deleteOneLocal(path, name, false);
+          return;
+        }
+        await ipc.deleteBranchLocalAndRemote(path, name, target.remote, target.remoteName);
+      },
+    );
+    const unmerged = pass.failed
+      .filter((row) => isNotFullyMergedError(row.error))
+      .map((row) => row.name);
+    const passSkipped = pass.failed
+      .filter((row) => !isNotFullyMergedError(row.error))
+      .map((row) => deleteSkipRow(row.name, row.error));
+    const forced = await forceDeleteUnmergedIfConfirmed(path, unmerged);
+    return {
+      deleted: [...pass.deleted, ...forced.deleted],
+      skipped: [...skipped, ...passSkipped, ...forced.skipped],
+    };
+  });
+  if (!outcome) return;
+  await reportDeleteOutcome(outcome.deleted, outcome.skipped);
 }
 
 export async function openDeleteBranches(refresh: () => Promise<void>): Promise<void> {

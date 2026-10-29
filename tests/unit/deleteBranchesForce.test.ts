@@ -53,7 +53,8 @@ describe('deleteLocals force confirm', () => {
     expect(source).toContain('unmergedConfirmRows');
     expect(source).toContain("confirmLabel: names.length === 1 ? 'Force delete'");
     expect(source).toContain('ipc.deleteBranch(path, name, false, force)');
-    expect(source).toContain("reason: 'Not fully merged'");
-    expect(source).toContain('Deleted ${deleted.length} · Skipped ${skipped.length}');
+    expect(source).toContain('DELETE_FAILURE_REASON.not_fully_merged');
+    expect(source).toContain('runDeleteBatch');
+    expect(source).toContain('reportDeleteOutcome');
   });
 });

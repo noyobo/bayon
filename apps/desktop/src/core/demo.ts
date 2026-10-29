@@ -2113,12 +2113,46 @@ export function demoMergedRemoteBranches(remote: string): {
   return { defaultBranch: base.name.slice(prefix.length), names };
 }
 
-export function demoDeleteRemoteBranches(remote: string, names: string[]): void {
-  for (const name of names) {
-    const full = `${remote}/${name}`;
-    const index = demoBranches.findIndex((row) => row.isRemote && row.name === full);
-    if (index >= 0) demoBranches.splice(index, 1);
+/** Remote branches the demo server refuses to delete — GitLab-style protection. */
+const DEMO_PROTECTED_REMOTES = new Set(['origin/old-feature']);
+
+export function demoRemoteHasRef(remote: string, gitRef: string): boolean {
+  if (gitRef.startsWith('refs/heads/')) {
+    const full = `${remote}/${gitRef.slice('refs/heads/'.length)}`;
+    return demoBranches.some((row) => row.isRemote && row.name === full);
   }
+  return gitRef === 'refs/tags/v0.4.0';
+}
+
+export function demoDeleteRemoteBranch(remote: string, name: string): void {
+  const full = `${remote}/${name}`;
+  if (DEMO_PROTECTED_REMOTES.has(full)) {
+    throw new Error(
+      `push failed: ! [remote rejected] refs/heads/${name} (pre-receive hook declined)\nremote: GitLab: You can only delete protected branches using the web interface.`,
+    );
+  }
+  const index = demoBranches.findIndex((row) => row.isRemote && row.name === full);
+  if (index >= 0) demoBranches.splice(index, 1);
+}
+
+export function demoDeleteRemoteBranches(remote: string, names: string[]): void {
+  for (const name of names) demoDeleteRemoteBranch(remote, name);
+}
+
+/** Mirrors the engine: remote first (a refusal keeps the local branch), then force-delete locally. */
+export function demoDeleteBranchLocalAndRemote(
+  name: string,
+  remote: string,
+  remoteBranch: string,
+): void {
+  if (demoRemoteHasRef(remote, `refs/heads/${remoteBranch}`)) {
+    demoDeleteRemoteBranch(remote, remoteBranch);
+  }
+  const tracking = demoBranches.findIndex(
+    (row) => row.isRemote && row.name === `${remote}/${remoteBranch}`,
+  );
+  if (tracking >= 0) demoBranches.splice(tracking, 1);
+  demoDeleteBranch(name, false, true);
 }
 
 export function demoDeleteBranch(name: string, remote: boolean, force: boolean): void {
