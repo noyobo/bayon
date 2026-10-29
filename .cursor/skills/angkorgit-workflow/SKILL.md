@@ -1,12 +1,13 @@
 ---
+
 name: angkorgit-workflow
 description: >-
-  Bayon daily ship workflow: bun commands, test pyramid, quality gates.
-  Do not always create an issue — judge first (bayon-ship-gate). Use when
-  working in the Bayon repo on features, bugs, PRs, tests, quality checks,
-  or when docs/README/.cursorrules conflict with the actual toolchain.
-  Also the rules for editing the upstream checkout (UPSTREAM_CHECKOUT):
-  their CLAUDE.md, no source comments, pnpm.
+Bayon daily ship workflow: bun commands, test pyramid, quality gates.
+Do not always create an issue — judge first (bayon-ship-gate). Use when
+working in the Bayon repo on features, bugs, PRs, tests, quality checks,
+or when docs/README/.cursorrules conflict with the actual toolchain.
+Also the rules for editing the upstream checkout (UPSTREAM_CHECKOUT):
+their CLAUDE.md, no source comments, pnpm.
 ---
 
 # Bayon workflow
@@ -15,12 +16,12 @@ Index: [docs/README.md](../../../docs/README.md). Hub lists only files that exis
 
 ## Language (this repo)
 
-| Surface | Language |
-| --- | --- |
-| Issues, PRs, comments on **noyobo/bayon** | English only (titles and bodies) |
-| Source (`apps/`, `packages/`, `tests/`) | English only — no Chinese in code, comments, or user-facing UI strings unless the string is a demo fixture |
-| Repo docs | Bilingual: English `docs/*.md` + human `docs/*-zh.md` |
-| Commits | English subject: `<type>: <description> (#N)` when there is a ticket. Unpushed corrections omit `(#N)` and rewrite the local commit. |
+| Surface                                   | Language                                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Issues, PRs, comments on **noyobo/bayon** | English only (titles and bodies)                                                                                                     |
+| Source (`apps/`, `packages/`, `tests/`)   | English only — no Chinese in code, comments, or user-facing UI strings unless the string is a demo fixture                           |
+| Repo docs                                 | Bilingual: English `docs/*.md` + human `docs/*-zh.md`                                                                                |
+| Commits                                   | English subject: `<type>: <description> (#N)` when there is a ticket. Unpushed corrections omit `(#N)` and rewrite the local commit. |
 
 Upstream **cheat2001/angkorgit** is English only. Filing a discussion is `angkorgit-issue`. Editing that checkout is **Upstream checkout** below.
 
@@ -29,7 +30,6 @@ Upstream **cheat2001/angkorgit** is English only. Filing a discussion is `angkor
 Path, the trailer ban, and `gh pr create --repo cheat2001/angkorgit` are [docs/Upstream.md](../../../docs/Upstream.md). Do not restate them, and do not recite this section back when you follow it.
 
 That tree is a different product. Do not apply this skill's bun commands, Biome, [AGENTS.md](../../../AGENTS.md) theme rules, or "English comments are fine". Their spec is `CLAUDE.md` in the checkout. Read the sections you are about to touch (§6, §6.5, the matching §8 gotcha, §9) before editing.
-
 - **No comments in source.** Not `//`, not `/**`, not explainers. Machine directives only (`eslint-disable`, `@ts-expect-error`, `/// <reference>`, Rust `#[allow]`). Name the intent. A fixture string such as `'// cache'` is data.
 - **Context goes in their docs, in the same change.** A new file gets a line in the `CLAUDE.md` layout tree, a sentence in the section that owns the behavior, and a phrase in the §9 testing map. A user-facing change also gets `CHANGELOG.md` `[Unreleased]`.
 - **Their toolchain.** `pnpm`, vitest (`pnpm exec vitest run`), `tsc --noEmit`. Not bun, not Biome.
@@ -40,16 +40,16 @@ That tree is a different product. Do not apply this skill's bun commands, Biome,
 
 ## Docs
 
-| File | Use for |
-| --- | --- |
-| `docs/Development.md` | Commands (ignore its pnpm mention — this repo is bun) |
-| `docs/Upstream.md` | `noyobo/angkorgit` (still the upstream fork); checkout path is `UPSTREAM_CHECKOUT` in `.env.local` |
-| `docs/Quality-Checklist.md` | a11y, pre-PR, CI lessons |
-| `docs/Testing-Guide.md` | Pyramid: unit vs E2E |
-| `docs/E2E-TESTING.md` | E2E against production build, not `dev` |
-| `docs/Coding-Standards.md` | Fragment, commits, a11y; named Delete/create + semantic icons |
-| `docs/research/github-desktop-git.md` | External: Desktop dugite argv / scenarios (borrow checklist) |
-| `CHANGELOG.md` | User-facing changes |
+| File                                  | Use for                                                                                            |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `docs/Development.md`                 | Commands (ignore its pnpm mention — this repo is bun)                                              |
+| `docs/Upstream.md`                    | `noyobo/angkorgit` (still the upstream fork); checkout path is `UPSTREAM_CHECKOUT` in `.env.local` |
+| `docs/Quality-Checklist.md`           | a11y, pre-PR, CI lessons                                                                           |
+| `docs/Testing-Guide.md`               | Pyramid: unit vs E2E                                                                               |
+| `docs/E2E-TESTING.md`                 | E2E against production build, not `dev`                                                            |
+| `docs/Coding-Standards.md`            | Fragment, commits, a11y; named Delete/create + semantic icons                                      |
+| `docs/research/github-desktop-git.md` | External: Desktop dugite argv / scenarios (borrow checklist)                                       |
+| `CHANGELOG.md`                        | User-facing changes                                                                                |
 
 ## Toolchain (trust `package.json`)
 
@@ -97,16 +97,16 @@ UI chrome details / a11y / IPC dual-path / **Tip Frame boot path**: **`angkorgit
 
 When describing or editing workspace columns, use the shared primitives — do not hand-roll another padded header div:
 
-| Name | What it is | Token lock |
-| --- | --- | --- |
-| **`PaneHeader`** | Content-sized top strip of a column (Graph, Inspector, Diff…) | **`p-1.5`** + `bg-transparent` + `border-b border-border-subtle` (`paneHeaderClass`). Children determine height; do **not** override height or padding. |
-| **`IslandPanel`** | Tool-window plate on the canvas | `islandPanelClass` → `rounded-island bg-island shadow-island` |
-| **Toolbar** | Content-sized repository action island | `mx-island p-2`; controls determine height |
-| **Graph rows** | Virtualized rows with SVG lane geometry | fixed `ROW_HEIGHT` + `GRAPH_ROW_INSET_CLASS`; WIP and column header share the inset |
-| **`StickyListHeader`** | Sticky title *inside* a scrolling list (`WORKING COPY` groups, etc.) | `h-9` pane / group under it — not PaneHeader |
-| **`SearchInput`** | Filter/search field with glyph + clear | `h-7`, `border-border`, `bg-surface`, `shadow-sm` |
-| **`ToggleButton`** | Ghost icon on/off (filter, tree, wrap, reorder) | `pressed` → `text-primary` only, no fill |
-| **`PaneEmpty`** | Empty-pane blank | mark + title + one line |
+| Name                   | What it is                                                           | Token lock                                                                                                                                              |
+| ---------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`PaneHeader`**       | Content-sized top strip of a column (Graph, Inspector, Diff…)        | **`p-1.5`** + `bg-transparent` + `border-b border-border-subtle` (`paneHeaderClass`). Children determine height; do **not** override height or padding. |
+| **`IslandPanel`**      | Tool-window plate on the canvas                                      | `islandPanelClass` → `rounded-island bg-island shadow-island`                                                                                           |
+| **Toolbar**            | Content-sized repository action island                               | `mx-island p-2`; controls determine height                                                                                                              |
+| **Graph rows**         | Virtualized rows with SVG lane geometry                              | fixed `ROW_HEIGHT` + `GRAPH_ROW_INSET_CLASS`; WIP and column header share the inset                                                                     |
+| **`StickyListHeader`** | Sticky title _inside_ a scrolling list (`WORKING COPY` groups, etc.) | `h-9` pane / group under it — not PaneHeader                                                                                                            |
+| **`SearchInput`**      | Filter/search field with glyph + clear                               | `h-7`, `border-border`, `bg-surface`, `shadow-sm`                                                                                                       |
+| **`ToggleButton`**     | Ghost icon on/off (filter, tree, wrap, reorder)                      | `pressed` → `text-primary` only, no fill                                                                                                                |
+| **`PaneEmpty`**        | Empty-pane blank                                                     | mark + title + one line                                                                                                                                 |
 
 New column top chrome → import `PaneHeader`. Misaligned edges → someone overrode `p-1.5`; fix the call site, do not fork padding.
 
@@ -146,14 +146,14 @@ hunk checks).
 
 ### Product axes (extend when a surface grows a new toggle)
 
-| Surface | Axes | Invariant examples (paint ≠ capability) |
-| --- | --- | --- |
-| **Diff** | `inline`/`split` · wrap · whole · word · ignore-whitespace · image (`2-up`/`swipe`/`onion`/`difference`) · WC sides (unstaged/staged/**mixed**) · target (WC/commit/range/history) | Whole fills context; it does **not** disable hunk/line stage. Mixed + whole stays filled after a hunk check. Ignore-whitespace may disable stage (indexes diverge) — say so explicitly. Image modes are paint only: an added image has no switch but still shows the checkerboard and pixel size; inline/split does not hide the switch. |
-| **Working Copy / Files** | staged filter · tree/list · selection · conflicted | Stage actions still make sense under tree + filter; conflicted rows keep resolve path. |
-| **Graph** | lane density · WIP · detached · multi-select / range · side-lane MultiDiff | Side-lane MultiDiff does not invent a second inspector; WIP row shares graph inset. |
-| **Blame / History** | rev · whole-file Diff follow · wrap · ignore-ws · word · view | History shares `DiffOptionsToolbar` + the same UI-store paint axes as Diff; whole-file stays its own toggle. |
-| **Workspace chrome** | theme · accent · island focus · tip frame | Tokens, not hex; focus ring not clipped by `overflow-hidden`. |
-| **Forge / remotes** | https/ssh · multiple remotes · ahead/behind | Push/pull target follows selected remote, not a hard-coded origin. |
+| Surface                  | Axes                                                                                                                                                                               | Invariant examples (paint ≠ capability)                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diff**                 | `inline`/`split` · wrap · whole · word · ignore-whitespace · image (`2-up`/`swipe`/`onion`/`difference`) · WC sides (unstaged/staged/**mixed**) · target (WC/commit/range/history) | Whole fills context; it does **not** disable hunk/line stage. Mixed + whole stays filled after a hunk check. Ignore-whitespace may disable stage (indexes diverge) — say so explicitly. Image modes are paint only: an added image has no switch but still shows the checkerboard and pixel size; inline/split does not hide the switch. |
+| **Working Copy / Files** | staged filter · tree/list · selection · conflicted                                                                                                                                 | Stage actions still make sense under tree + filter; conflicted rows keep resolve path.                                                                                                                                                                                                                                                   |
+| **Graph**                | lane density · WIP · detached · multi-select / range · side-lane MultiDiff                                                                                                         | Side-lane MultiDiff does not invent a second inspector; WIP row shares graph inset.                                                                                                                                                                                                                                                      |
+| **Blame / History**      | rev · whole-file Diff follow · wrap · ignore-ws · word · view                                                                                                                      | History shares `DiffOptionsToolbar` + the same UI-store paint axes as Diff; whole-file stays its own toggle.                                                                                                                                                                                                                             |
+| **Workspace chrome**     | theme · accent · island focus · tip frame                                                                                                                                          | Tokens, not hex; focus ring not clipped by `overflow-hidden`.                                                                                                                                                                                                                                                                            |
+| **Forge / remotes**      | https/ssh · multiple remotes · ahead/behind                                                                                                                                        | Push/pull target follows selected remote, not a hard-coded origin.                                                                                                                                                                                                                                                                       |
 
 Paint / view modes change **how** something is shown. Capability gates
 (stage, discard, check) change **what the user can do**. Never silently couple
@@ -167,22 +167,22 @@ A fixture that the change cannot distinguish itself from is not coverage. Before
 
 Leave a unit test pinning the fixture's shape, not just its presence, so it cannot drift back into proving nothing.
 
-| Need to see | Fixture |
-| --- | --- |
-| Edit remotes, protocol chip, **Push to / Pull from / Fetch from** | `demoRemotes`: `origin` (https) + `upstream` (ssh), plus `upstream/main` in `demoBranches` |
-| Status bar ahead/behind + last fetch | Recents: `bayon` `main` 2↑0↓, `temple-ui` `beta` 4↑0↓, `notes` `main` 0↑0↓ (clean working tree, openable). `api-gateway` is recents-only (**folder missing**, no git snapshot). Checkout follows the branch. Last fetch is seeded. |
-| `#N` issue links / chips in the graph, inspector, file history | HEAD `DEMO_ISSUE_SUMMARY` (`#68`); some `SUBJECTS`; a body with `Closes #67` / `Fixes #12 and #13` |
-| Large Diff / Show Diff | `demoLargeFileDiff` / the Yarn delete commit |
-| Conflict resolver + Continue/Abort merge | `demoRepo.state: 'merge'` + conflicted rows in `demoStatus` + `demoConflicts()` (Abort / resolve-all → clean). Re-seed via Merge `feature/lanes`. |
-| Stage / Unstage / Discard in Working Copy | Every writer takes the **repo path first**: `demoStageFile(repo, file)` / `demoUnstageFile` / `demoDiscard*` / `demoStageHunk(repo, file, hunkIndex)`. They mutate `demoWorld(repo)`, the live Working Copy for that repo. `demoStatus` is a view of the bayon world. Never rebuild a repo's rows from a seed per read — that swallows the write. |
-| Status kind matrix | conflicted, typechange, staged `new`, submodule (`vendor/libfoo`), image (`assets/logo.png`), binary (`vendor/tool.bin`) |
-| Image / binary Diff gates | `demoImageDiff` (`assets/logo.png`: transparent 96×40 vs solid 64×48, unequal bytes), `demoSvgDiff` (`assets/wordmark.svg`: 120×80 circle vs 80×96 square), and `demoAddedImageDiff` (`assets/mark.png`, one side) / `demoBinaryDiff` via `demoFileDiffFor` |
-| Multi-file commit / range / PR preview Diff | `demoCommitDiff()` returns text + image + binary. **Do not** spread one `demoFileDiff` and only rewrite `path` / counts — that paints the same hunk on every file. |
-| Side-lane MultiDiff | Click the `feature/lanes` tip (`demoSideLaneMultiDiffOid`). `isDemoMultiDiffCommit` → `demoCommitDiff(oid)` built with `demoStatusDiff`: one status per file, unique paths. Cover mixed modify (`demoFileDiff`), `new` (additions only), `deleted` (deletions only), modified additions-only, modified deletions-only, `renamed` (`oldPath` set), plus image and binary. |
-| Unpushed tag ↑ | `release-candidate-for-the-big-migration` only (`v0.3`/`v0.4` treated as on origin) |
-| Multi-stash Manage | `demoStashes` index 0 + 1; `demoStashFiles(1)` distinct paths |
-| Detached HEAD | `demoCheckoutDetached` |
-| Forge issues list | `demoForgeResponse` `/issues` → #68 + #113 |
+| Need to see                                                       | Fixture                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Edit remotes, protocol chip, **Push to / Pull from / Fetch from** | `demoRemotes`: `origin` (https) + `upstream` (ssh), plus `upstream/main` in `demoBranches`                                                                                                                                                                                                                                                                               |
+| Status bar ahead/behind + last fetch                              | Recents: `bayon` `main` 2↑0↓, `temple-ui` `beta` 4↑0↓, `notes` `main` 0↑0↓ (clean working tree, openable). `api-gateway` is recents-only (**folder missing**, no git snapshot). Checkout follows the branch. Last fetch is seeded.                                                                                                                                       |
+| `#N` issue links / chips in the graph, inspector, file history    | HEAD `DEMO_ISSUE_SUMMARY` (`#68`); some `SUBJECTS`; a body with `Closes #67` / `Fixes #12 and #13`                                                                                                                                                                                                                                                                       |
+| Large Diff / Show Diff                                            | `demoLargeFileDiff` / the Yarn delete commit                                                                                                                                                                                                                                                                                                                             |
+| Conflict resolver + Continue/Abort merge                          | `demoRepo.state: 'merge'` + conflicted rows in `demoStatus` + `demoConflicts()` (Abort / resolve-all → clean). Re-seed via Merge `feature/lanes`.                                                                                                                                                                                                                        |
+| Stage / Unstage / Discard in Working Copy                         | Every writer takes the **repo path first**: `demoStageFile(repo, file)` / `demoUnstageFile` / `demoDiscard*` / `demoStageHunk(repo, file, hunkIndex)`. They mutate `demoWorld(repo)`, the live Working Copy for that repo. `demoStatus` is a view of the bayon world. Never rebuild a repo's rows from a seed per read — that swallows the write.                        |
+| Status kind matrix                                                | conflicted, typechange, staged `new`, submodule (`vendor/libfoo`), image (`assets/logo.png`), binary (`vendor/tool.bin`)                                                                                                                                                                                                                                                 |
+| Image / binary Diff gates                                         | `demoImageDiff` (`assets/logo.png`: transparent 96×40 vs solid 64×48, unequal bytes), `demoSvgDiff` (`assets/wordmark.svg`: 120×80 circle vs 80×96 square), and `demoAddedImageDiff` (`assets/mark.png`, one side) / `demoBinaryDiff` via `demoFileDiffFor`                                                                                                              |
+| Multi-file commit / range / PR preview Diff                       | `demoCommitDiff()` returns text + image + binary. **Do not** spread one `demoFileDiff` and only rewrite `path` / counts — that paints the same hunk on every file.                                                                                                                                                                                                       |
+| Side-lane MultiDiff                                               | Click the `feature/lanes` tip (`demoSideLaneMultiDiffOid`). `isDemoMultiDiffCommit` → `demoCommitDiff(oid)` built with `demoStatusDiff`: one status per file, unique paths. Cover mixed modify (`demoFileDiff`), `new` (additions only), `deleted` (deletions only), modified additions-only, modified deletions-only, `renamed` (`oldPath` set), plus image and binary. |
+| Unpushed tag ↑                                                    | `release-candidate-for-the-big-migration` only (`v0.3`/`v0.4` treated as on origin)                                                                                                                                                                                                                                                                                      |
+| Multi-stash Manage                                                | `demoStashes` index 0 + 1; `demoStashFiles(1)` distinct paths                                                                                                                                                                                                                                                                                                            |
+| Detached HEAD                                                     | `demoCheckoutDetached`                                                                                                                                                                                                                                                                                                                                                   |
+| Forge issues list                                                 | `demoForgeResponse` `/issues` → #68 + #113                                                                                                                                                                                                                                                                                                                               |
 
 New IPC: both `invoke` and a `demoXxx` in that file (`angkorgit-frontend`).
 
@@ -197,7 +197,6 @@ Sticky file title sits on an opaque `bg-surface` plate. `animate-locate` is tran
 ## Issue first (this repo)
 
 **Do not always create an issue.** Judge first (`bayon-ship-gate`; optional `/bayon-hotfix` / `/bayon-feat` / `/bayon-fix`).
-
 - **No ticket** — the branch has not been pushed and the change is ours. Not a bug. Rewrite the unpushed commit.
 - **Ticket** — new capability (`/bayon-feat`) or a defect that **originated in upstream** (`/bayon-fix`). Those hang on a [noyobo/bayon](https://github.com/noyobo/bayon) issue.
 
@@ -227,12 +226,12 @@ On the go-ahead: `gh issue create`. English title/body. **Title prefix** like co
 
 **Labels** (pick one primary + domain + ownership):
 
-| Kind | Labels |
-| --- | --- |
-| Type | `enhancement` \| `bug` \| `documentation` |
-| Domain | `diff` `workspace` `files` `chrome` `blame` `inspector` `graph` |
-| Ownership | **`upstream`** — bug/behavior that belongs in `cheat2001/angkorgit` or that we must sync from/to them (e.g. Rust/libgit2 engine). File the upstream discussion via `angkorgit-issue` when ready; this-repo issue stays the fork-side record. **`fork`** — intentional personalization we will **not** push upstream. |
-| Local ship | `unpushed` while the commits exist only locally; remove after push |
+| Kind       | Labels                                                                                                                                                                                                                                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type       | `enhancement` \| `bug` \| `documentation`                                                                                                                                                                                                                                                                            |
+| Domain     | `diff` `workspace` `files` `chrome` `blame` `inspector` `graph`                                                                                                                                                                                                                                                      |
+| Ownership  | **`upstream`** — bug/behavior that belongs in `cheat2001/angkorgit` or that we must sync from/to them (e.g. Rust/libgit2 engine). File the upstream discussion via `angkorgit-issue` when ready; this-repo issue stays the fork-side record. **`fork`** — intentional personalization we will **not** push upstream. |
+| Local ship | `unpushed` while the commits exist only locally; remove after push                                                                                                                                                                                                                                                   |
 
 Do not leave ownership ambiguous on engine/`bug` tickets — add `upstream` or `fork`.
 
@@ -253,14 +252,16 @@ Filing on `cheat2001/angkorgit` is a **discussion**, not this gate — `angkorgi
 2. **Accessibility from day 1** (details in `angkorgit-frontend` + Quality-Checklist §1):
    - Interactive non-semantic nodes: `role`, `tabIndex`, `aria-label`, Enter/Space `onKeyDown`.
    - Truncated / ellipsized text (paths, labels): expose the **full** string to AT (`sr-only` or `aria-label`). Hide the clipped visual with `aria-hidden`. Do **not** rely on native `title` for a11y — it is weak for keyboard/SR and doubles with `Hint`.
-  - Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node. Disabled buttons still tip because `Hint` wraps a hittable span — put the unlock reason in `label`.
-  - Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; Diff header `side="left" align="start"`, inspector file lists `side="right" align="start"`; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
-   - Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
-   - **No empty Tab beat.** A stop with `outline-none` and no `focus-visible` paint lands nowhere the user can see. If a child control is already a stop, the shell is `tabIndex={-1}`. If the shell is the only stop (graph, commit files), it draws an inset ring. Checkboxes use one outside gray ring in every state. Lock it in `tests/unit/focusIndicators.test.ts`.
+
+- Mouse tip for the full string: wrap with `Hint`, not `title={…}` on the same node. Disabled buttons still tip because `Hint` wraps a hittable span — put the unlock reason in `label`.
+- Repo-relative paths: `FilePathLabel` (owns SR full path) + caller `Hint` (owns hover; Diff header `side="left" align="start"`, inspector file lists `side="right" align="start"`; use `triggerClassName="min-w-0 flex-1"` when the path row is a flex child) + `FileListRow` `aria-label={path}`.
+- Prove attributes with a unit source assert (`tests/unit/accessibility.test.ts` pattern), not a new E2E.
+- **No empty Tab beat.** A stop with `outline-none` and no `focus-visible` paint lands nowhere the user can see. If a child control is already a stop, the shell is `tabIndex={-1}`. If the shell is the only stop (graph, commit files), it draws an inset ring. Checkboxes use one outside gray ring in every state. Lock it in `tests/unit/focusIndicators.test.ts`.
+
 3. New git op? Touch the full IPC stack (see `angkorgit-frontend` + `angkorgit-engine`).
 4. Column top strip? Use **`PaneHeader`** (`p-1.5`, content-sized) — see vocabulary above. Do not invent a fixed header height or another inset.
 5. Unit test first in `tests/unit/{name}.test.ts`. E2E only if a critical user journey changed.
-5b. **Mode axes** — if the surface has toggles, run the combination gate (above) before calling it done.
+   5b. **Mode axes** — if the surface has toggles, run the combination gate (above) before calling it done.
 6. **Demo fixture** in `demo.ts` so `bun run dev` reaches it — including the crossed shape from 5b — and one that the old code would render differently (see Demo fixtures above).
 7. User-facing? `CHANGELOG.md`.
 
@@ -284,8 +285,9 @@ E2E must hit a **production** build on `:1420` (`docs/E2E-TESTING.md`). Rspack l
 
 English. `<type>: <description> (#N)` when there is a ticket (`feat` `fix` `refactor` `style` `test` `docs` `chore`; scope optional, e.g. `feat(design-system):`). Ticketed `feat` / `fix` without `(#N)` means the ticket is missing. Unpushed corrections omit `(#N)` and rewrite the local commit.
 
-Style (matches the repo log; no need to check):
+When a commit resolves **more than one** ticket, list every number it closes in the `(#N)` suffix — do not fold them into a single number or leave one off. Write `(#84, #85, #86)` (comma list) or `(#108–#112)` (en-dash range) so each issue is traceable; a ticket referenced only as `(#N, #M)` or a range must still count as _linked_, not missing. A fix that lands inside another issue's commit (e.g. the autostash restore shipped with the branch-switch commit) gets its own `#N` in that suffix or, if already pushed, a closing comment on the orphaned issue pointing at the commit — never a silent omission.
 
+Style (matches the repo log; no need to check):
 - Subject lowercase after the colon, ≤ ~72 chars, no trailing period. Descriptive, not just "add X" — say what it does (`refactor: one Stepper for every previous / next control`).
 - Body optional; add it for non-trivial changes. Wrap ~72, say **why** + what collapsed; bullets for multi-part diffs.
 - **No trailers in the commit message** — no `Co-authored-by:`, `Generated with`, or `🤖`. (Co-authored-by belongs only in a new issue's body, not commits.)
@@ -296,7 +298,6 @@ Commits in the upstream checkout follow **Upstream checkout** above. The trailer
 ## Git remote (hard)
 
 `git push` and new branches need an explicit ask this turn. Issue comments and image uploads do not.
-
 - **Never** `git push` (including `--delete`, `-u`, force) unless this turn says push / open PR.
 - **Never** create a branch, local or remote (`git checkout -b`, `git switch -c`, `gh api …/git/refs`) unless this turn asks for that branch.
 - **Do** comment on this-repo issues (`gh issue comment`) and upload screenshots onto the issue. That is not a push.
