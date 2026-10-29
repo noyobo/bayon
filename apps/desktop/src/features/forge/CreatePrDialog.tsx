@@ -1,5 +1,6 @@
 import {
   aiCapabilities,
+  compareBranchNames,
   defaultForgeTarget,
   type ForgeUser,
   forgeNoun,
@@ -103,7 +104,7 @@ export function CreatePrDialog() {
     .filter((b) => b.isRemote && b.name.startsWith(remotePrefix))
     .map((b) => b.name.slice(remotePrefix.length))
     .filter((name) => name && name !== source && name !== 'HEAD');
-  const baseOptions = [...new Set(names)].sort();
+  const baseOptions = [...new Set(names)].sort(compareBranchNames);
 
   const head = branches.find((b) => !b.isRemote && b.isHead);
   const notPushed = !head?.upstream;

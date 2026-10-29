@@ -52,6 +52,13 @@ fn checkout_destination(message: &str) -> Option<&str> {
     rest.rsplit_once(" to ").map(|(_, to)| to)
 }
 
+/// Branches whose last path segment is `main` or `master` pin to the top of
+/// [`list`], so pickers show the default branch before alphabetical order.
+fn pinned_rank(name: &str) -> u8 {
+    let base = name.rsplit('/').next().unwrap_or(name);
+    u8::from(base != "main" && base != "master")
+}
+
 pub fn list(path: &str) -> AppResult<Vec<BranchInfo>> {
     let repo = super::repo::open(path)?;
     let mut result = Vec::new();
@@ -100,7 +107,13 @@ pub fn list(path: &str) -> AppResult<Vec<BranchInfo>> {
             target_time,
         });
     }
-    result.sort_by(|a, b| (a.is_remote, &a.name).cmp(&(b.is_remote, &b.name)));
+    result.sort_by(|a, b| {
+        (a.is_remote, pinned_rank(&a.name), a.name.as_str()).cmp(&(
+            b.is_remote,
+            pinned_rank(&b.name),
+            b.name.as_str(),
+        ))
+    });
     Ok(result)
 }
 

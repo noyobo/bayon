@@ -432,11 +432,9 @@ fn unborn_branch_history_is_empty_and_local_history_needs_no_remote() {
         assert!(!search.truncated);
     }
     assert!(core::history_count(repo.path(), &["refs/heads/missing".into()]).is_err());
-    assert!(core::history_count(
-        repo.path(),
-        &["HEAD".into(), "refs/heads/missing".into()],
-    )
-    .is_err());
+    assert!(
+        core::history_count(repo.path(), &["HEAD".into(), "refs/heads/missing".into()],).is_err()
+    );
 
     git_repo.set_head("refs/heads/main").unwrap();
     assert_eq!(
@@ -448,7 +446,10 @@ fn unborn_branch_history_is_empty_and_local_history_needs_no_remote() {
 
     repo.write("a.txt", "initial\n");
     commit_all(&repo, "initial");
-    assert_eq!(core::history_count(repo.path(), &["HEAD".into()]).unwrap(), 1);
+    assert_eq!(
+        core::history_count(repo.path(), &["HEAD".into()]).unwrap(),
+        1
+    );
     assert_eq!(
         core::history_count(repo.path(), &["refs/heads/master".into()]).unwrap(),
         1
@@ -563,6 +564,25 @@ fn branch_create_checkout_merge_ff_and_normal() {
     commit_all(&repo, "master work");
     let outcome = core::merge(repo.path(), "topic", false, false).unwrap();
     assert_eq!(outcome.status, "ok");
+}
+
+#[test]
+fn branch_list_pins_main_and_master_before_other_locals() {
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+
+    for name in ["zebra", "alpha", "main"] {
+        core::branch_create(repo.path(), name, None, false).unwrap();
+    }
+
+    let names: Vec<String> = core::branches(repo.path())
+        .unwrap()
+        .into_iter()
+        .filter(|b| !b.is_remote)
+        .map(|b| b.name)
+        .collect();
+    assert_eq!(names, vec!["main", "master", "alpha", "zebra"]);
 }
 
 #[test]
@@ -4018,7 +4038,8 @@ fn force_with_lease_refuses_when_remote_moved_unexpectedly() {
     commit_all(&local, "local");
 
     for with_tags in [false, true] {
-        let err = core::push(local.path(), "origin", None, true, with_tags, false, false).unwrap_err();
+        let err =
+            core::push(local.path(), "origin", None, true, with_tags, false, false).unwrap_err();
         assert!(err.to_string().contains("moved unexpectedly"));
     }
 }
@@ -6062,6 +6083,9 @@ fn reword_an_earlier_commit_rewrites_the_commits_above_it() {
 
 struct PullScene {
     local: TempRepo,
+    // Held for the temp dir's lifetime: dropping it would delete the bare
+    // remote the other clones still fetch from.
+    #[allow(dead_code)]
     origin: TempRepo,
     other: TempRepo,
 }
@@ -6082,7 +6106,11 @@ impl PullScene {
             .expect("git CLI available");
         assert!(cloned.success());
         let other = TempRepo { dir: other_dir };
-        Self { local, origin, other }
+        Self {
+            local,
+            origin,
+            other,
+        }
     }
 
     fn upstream_commit(&self, file: &str, content: &str, message: &str) {

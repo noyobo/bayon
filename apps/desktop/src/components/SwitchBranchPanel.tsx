@@ -1,5 +1,5 @@
 import type { BranchInfo, PullRequestInfo } from '@bayon/core';
-import { forgeNoun, pullRequestCheckoutSpec } from '@bayon/core';
+import { compareBranchNames, forgeNoun, pullRequestCheckoutSpec } from '@bayon/core';
 import { cn, fieldChromeClass, InputClearButton, menuItemClass } from '@bayon/design-system';
 import { PopoverContent } from '@bayon/design-system/popover';
 import { Command } from 'cmdk';
@@ -44,10 +44,10 @@ function useSwitchBranchModel(open: boolean, onClose: () => void) {
   const match = (name: string) => !q || name.toLowerCase().includes(q);
   const locals = branches
     .filter((b) => !b.isRemote && match(b.name))
-    .sort((a, b) => Number(b.isHead) - Number(a.isHead) || a.name.localeCompare(b.name));
+    .sort((a, b) => Number(b.isHead) - Number(a.isHead) || compareBranchNames(a.name, b.name));
   const remotes = branches
     .filter((b) => b.isRemote && match(b.name))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => compareBranchNames(a.name, b.name));
   const prs = showPrs
     ? forgePrs.filter(
         (pr) =>

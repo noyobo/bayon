@@ -28,6 +28,7 @@ export * from './forge/types';
 export * from './forge/webUrl';
 export * from './git/blame';
 export * from './git/branchEligibility';
+export * from './git/branchOrder';
 export * from './git/commitMessage';
 export * from './git/commitSelection';
 export * from './git/fastForward';
