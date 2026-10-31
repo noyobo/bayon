@@ -10,18 +10,18 @@
     "sync:markmap": "bun ./scripts/sync-feature-markmap.ts"
   },
   "dependencies": {
-    "@rspress/core": "^2.0.23",
+    "@rspress/core": "^2.0.21",
     "markmap-lib": "^0.18.12",
     "markmap-view": "^0.18.12",
     "rspress-plugin-devkit": "1.0.1",
     "rspress-plugin-mermaid": "^1.0.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "@types/node": "^26.6.2",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
     "typescript": "^7.0.2"
   }
 }
