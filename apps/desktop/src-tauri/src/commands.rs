@@ -1400,6 +1400,16 @@ pub fn open_today_log() -> Result<(), String> {
     crate::logger::open_today_log()
 }
 
+#[tauri::command]
+pub fn html_preview_set_target(path: String, file: String) -> AppResult<()> {
+    crate::core::html_preview::set_target(path, file)
+}
+
+#[tauri::command]
+pub fn html_preview_clear_target() -> AppResult<()> {
+    crate::core::html_preview::clear_target()
+}
+
 /// Fresh OS appearance. macOS reads `NSApp.effectiveAppearance` on the main
 /// thread. Other desktops return null and the page uses `prefers-color-scheme`
 /// after the window pin is cleared. Not tao's cached `Window::theme()`.

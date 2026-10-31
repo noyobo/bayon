@@ -96,6 +96,12 @@ export interface BrowserViewTarget {
   activeUrl: string;
 }
 
+/** A single local HTML file opened for rendered preview (no diff, no tabs). */
+export interface HtmlPreviewTarget {
+  repoPath: string;
+  file: string;
+}
+
 export interface InteractiveRebasePreset {
   baseOid: string;
   squashOids?: string[];
@@ -165,6 +171,7 @@ interface UiState {
   selectedFile: { path: string; staged: boolean } | null;
   fileView: FileView | null;
   browserView: BrowserViewTarget | null;
+  htmlPreview: HtmlPreviewTarget | null;
   rangeDiff: RangeDiffTarget | null;
   multiDiff: MultiDiffTarget | null;
   centerEditor: string | null;
@@ -228,6 +235,8 @@ interface UiState {
   closeCenterDiff: () => void;
   openBrowserView: (target: BrowserViewTarget) => void;
   closeBrowserView: () => void;
+  openHtmlPreview: (target: HtmlPreviewTarget) => void;
+  closeHtmlPreview: () => void;
   openRangeDiff: (target: RangeDiffTarget) => void;
   closeRangeDiff: () => void;
   openMultiDiff: (target: MultiDiffTarget) => void;
@@ -300,6 +309,7 @@ export const useUi = create<UiState>()(
       selectedFile: null,
       fileView: null,
       browserView: null,
+      htmlPreview: null,
       rangeDiff: null,
       multiDiff: null,
       centerEditor: null,
@@ -359,6 +369,8 @@ export const useUi = create<UiState>()(
       closeCenterDiff: () => set(closeFileDock()),
       openBrowserView: (browserView) => set({ browserView, rangeDiff: null, centerEditor: null }),
       closeBrowserView: () => set({ browserView: null }),
+      openHtmlPreview: (htmlPreview) => set({ htmlPreview }),
+      closeHtmlPreview: () => set({ htmlPreview: null }),
       openRangeDiff: (rangeDiff) => set({ rangeDiff, browserView: null }),
       closeRangeDiff: () => set({ rangeDiff: null }),
       openMultiDiff: (multiDiff) => set({ multiDiff, rangeDiff: null, browserView: null }),

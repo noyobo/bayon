@@ -4,6 +4,7 @@ import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
 import { openInChosenEditor } from '@/features/settings/editors';
 import { type ExternalEditor, externalEditorLabel } from '@/features/settings/store';
+import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { fileManagerLabel } from '@/shared/utils';
 
@@ -65,6 +66,21 @@ export async function openWithDefaultAction(ctx: FileActionContext): Promise<voi
   } catch (error) {
     toast.error(`Could not open the file: ${(error as { message?: string }).message ?? error}`);
   }
+}
+
+/** Whether a path is previewable as rendered HTML. */
+export function isHtmlFile(filePath: string): boolean {
+  return /\.html?$/i.test(filePath);
+}
+
+/**
+ * Open the rendered HTML preview for a file. Only `.html` / `.htm` files are
+ * previewable; other types fall through to the default program.
+ */
+export function openHtmlPreviewAction(ctx: FileActionContext): void {
+  const { repoPath, filePath, source } = ctx;
+  void logger.click('preview-html', source);
+  useUi.getState().openHtmlPreview({ repoPath, file: filePath });
 }
 
 /**

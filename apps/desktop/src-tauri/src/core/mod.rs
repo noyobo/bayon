@@ -11,6 +11,7 @@ pub mod diff;
 pub mod highlight;
 pub mod history;
 pub mod hooks;
+pub mod html_preview;
 pub mod misc;
 pub mod operation;
 pub mod pull_preview;

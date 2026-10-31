@@ -104,6 +104,9 @@ pub fn run() {
                 .skip_initial_state("main")
                 .build(),
         )
+        .register_uri_scheme_protocol("bayon-html", |_ctx, request| {
+            core::html_preview::serve(request)
+        })
         .setup(move |app| {
             use tauri::Manager;
             if let Ok(dir) = app.path().app_config_dir() {
@@ -267,6 +270,8 @@ pub fn run() {
             commands::ai_key_delete,
             commands::http_request,
             commands::browser_view_open,
+            commands::html_preview_set_target,
+            commands::html_preview_clear_target,
             commands::forge_request,
             commands::pr_checkout,
             commands::ai_cli_detect,

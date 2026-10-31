@@ -23,6 +23,7 @@ import { takeDockLeft } from './columnArrows';
 import { PreviewSurfaceTabs } from './PreviewSurfaceTabs';
 import {
   type BrowserViewTarget,
+  type HtmlPreviewTarget,
   type MultiDiffTarget,
   type PreviewSurface,
   type RangeDiffTarget,
@@ -50,6 +51,9 @@ const EditorPanel = lazy(() =>
 );
 const BrowserView = lazy(() =>
   import('@/features/forge/BrowserView').then((m) => ({ default: m.BrowserView })),
+);
+const HtmlPreview = lazy(() =>
+  import('@/features/file-view/HtmlPreview').then((m) => ({ default: m.HtmlPreview })),
 );
 const FileHistoryPanel = lazy(() =>
   import('@/features/history/FileHistoryPanel').then((m) => ({ default: m.FileHistoryPanel })),
@@ -126,6 +130,7 @@ function DockReady({ children }: { children: ReactNode }) {
 function FileViewHost({
   fileView,
   browserView,
+  htmlPreview,
   multiDiff,
   empty,
   surface,
@@ -133,11 +138,20 @@ function FileViewHost({
 }: {
   fileView: FileView | null;
   browserView: BrowserViewTarget | null;
+  htmlPreview: HtmlPreviewTarget | null;
   multiDiff: MultiDiffTarget | null;
   empty: boolean;
   surface: PreviewSurface;
   subjectKind: 'none' | 'workingCopy' | 'commit' | 'stash';
 }) {
+  if (htmlPreview)
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <DockReady>
+          <HtmlPreview target={htmlPreview} />
+        </DockReady>
+      </Suspense>
+    );
   if (browserView)
     return (
       <Suspense fallback={<PaneFallback />}>
@@ -237,6 +251,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const workspaceLayoutResetRequest = useUi((s) => s.workspaceLayoutResetRequest);
   const fileView = useUi((s) => s.fileView);
   const browserView = useUi((s) => s.browserView);
+  const htmlPreview = useUi((s) => s.htmlPreview);
   const rangeDiff = useUi((s) => s.rangeDiff);
   const multiDiff = useUi((s) => s.multiDiff);
   const centerEditor = useUi((s) => s.centerEditor);
@@ -341,6 +356,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         <FileViewHost
           fileView={fileView}
           browserView={browserView}
+          htmlPreview={htmlPreview}
           multiDiff={multiDiff}
           empty
           surface={previewSurface}

@@ -1438,6 +1438,14 @@ export const ipc = {
     if (!isTauri()) return;
     return invoke('browser_view_open', { url, ...bounds });
   },
+  async htmlPreviewSetTarget(path: string, file: string): Promise<void> {
+    if (!isTauri()) return;
+    return invoke('html_preview_set_target', { path, file });
+  },
+  async htmlPreviewClearTarget(): Promise<void> {
+    if (!isTauri()) return;
+    return invoke('html_preview_clear_target');
+  },
 
   async cliPendingOpen(): Promise<CliRequest | null> {
     if (!isTauri()) return null;

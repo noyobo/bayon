@@ -1,9 +1,10 @@
 import { Button, ContextMenu, cn, Hint, PaneHeader, Separator } from '@bayon/design-system';
-import { ChevronRight, History, UserRoundSearch } from 'lucide-react';
+import { ChevronRight, Eye, History, UserRoundSearch } from 'lucide-react';
 import { Fragment, type ReactNode, useState } from 'react';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
+import { isHtmlFile, openHtmlPreviewAction } from '@/features/file-actions/operations';
 import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
@@ -115,6 +116,24 @@ export function FileViewHeader({
                 onClick={() => open('blame', oid ?? null)}
               >
                 <UserRoundSearch className="size-3.5" />
+              </Button>
+            </Hint>
+          )}
+          {isHtmlFile(path) && (
+            <Hint label="Preview HTML">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Preview HTML"
+                onClick={() =>
+                  openHtmlPreviewAction({
+                    repoPath: repo?.path ?? '',
+                    filePath: path,
+                    source: `file-${kind}`,
+                  })
+                }
+              >
+                <Eye className="size-3.5" />
               </Button>
             </Hint>
           )}

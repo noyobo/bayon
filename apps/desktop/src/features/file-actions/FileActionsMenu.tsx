@@ -1,6 +1,6 @@
 import type { RemoteInfo } from '@bayon/core';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@bayon/design-system';
-import { Clock, Copy, ExternalLink, Folder, Globe, UserRoundSearch } from 'lucide-react';
+import { Clock, Copy, ExternalLink, Eye, Folder, Globe, UserRoundSearch } from 'lucide-react';
 import { Fragment } from 'react';
 import { EditorIcon } from '@/components/EditorIcon';
 import type { ExternalEditor } from '@/features/settings/store';
@@ -13,6 +13,8 @@ import {
   type FileActionContext,
   getOpenInEditorLabel,
   getRevealLabel,
+  isHtmlFile,
+  openHtmlPreviewAction,
   openInEditorAction,
   openWithDefaultAction,
   revealFileAction,
@@ -97,6 +99,11 @@ export function FileActionsMenu({
       <DropdownMenuItem onClick={() => void openWithDefaultAction(ctx)}>
         <ExternalLink /> Open with Default Program
       </DropdownMenuItem>
+      {isHtmlFile(filePath) && !folder && (
+        <DropdownMenuItem onClick={() => openHtmlPreviewAction(ctx)}>
+          <Eye /> Preview HTML
+        </DropdownMenuItem>
+      )}
       {openExtra}
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => void copyAbsolutePathAction(ctx)}>
