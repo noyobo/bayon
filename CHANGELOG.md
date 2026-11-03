@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Rendered HTML preview.** Preview HTML in the file menu or the file-view header renders a `.html` / `.htm` file in its own pane over the app's own protocol, so the document and its relative assets load together. A device picker fixes the viewport to iPhone or iPad sizes in portrait or landscape and reports the matching user agent and safe-area insets to the page; Responsive fills the pane instead. Reload re-runs the document and Open in external browser hands the file to the system browser. The preview is temporary: selecting another file, another commit, or another repository — or pressing Esc — closes it and restores the diff view.
+
 - **Branch pickers order by last commit time.** After the current branch and the pinned `main` / `master`, locals and remotes in the branch switcher, graph scope menu, and worktree dialog sort by their most recent commit (newest first) instead of alphabetically, so stale topic branches sink and recently worked-on branches are one click away. Equal times fall back to alphabetical order. The PR base picker keeps pinned + alphabetical order.
 
 - **`main` / `master` pinned at the top of branch lists.** Branch pickers (branch switcher, graph scope menu, worktree dialog, PR base picker, delete and stale-branch lists) order the default branch before alphabetical order, including remote forms like `origin/main`, so it is always the first row after the current branch.
