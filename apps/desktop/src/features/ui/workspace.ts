@@ -1,4 +1,9 @@
-export type FileViewKind = 'diff' | 'blame' | 'history';
+/**
+ * How the file dock reads one file. `preview` renders it (a document, a table)
+ * instead of diffing it; `blame` and `history` follow the subject, so they keep
+ * the path when the selected commit changes.
+ */
+export type FileViewKind = 'diff' | 'blame' | 'history' | 'preview';
 
 export interface FileViewTarget {
   path: string;
@@ -100,7 +105,7 @@ export function followFileSubject(
 }
 
 export function fileViewOpen(
-  kind: 'blame' | 'history',
+  kind: 'blame' | 'history' | 'preview',
   file: string,
   current: FileView | null,
   selectedFile: { path: string; staged: boolean } | null,
@@ -114,7 +119,10 @@ export function fileViewOpen(
       : selectedFile?.path === file
         ? selectedFile.staged
         : undefined;
-  const oid = kind === 'blame' ? (rev ?? undefined) : same ? current.target.oid : undefined;
+  // Blame and Preview read one revision, so an explicit rev wins over the
+  // revision already on screen.
+  const readsRevision = kind === 'blame' || kind === 'preview';
+  const oid = readsRevision ? (rev ?? undefined) : same ? current.target.oid : undefined;
   return {
     fileView: { kind, target: { path: file, oid, staged } },
     selectedFile:

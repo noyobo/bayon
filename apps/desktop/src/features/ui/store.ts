@@ -1,6 +1,8 @@
+import { defaultFileViewKind } from '@bayon/core';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { saveBootTabs } from '@/core/ipc';
+import { useSettings } from '@/features/settings/store';
 import { whenIdle } from '@/shared/idle';
 import { closeFileDock, openDiffInDock, openFollowViewInDock } from './fileDock';
 import {
@@ -13,9 +15,9 @@ import {
   replaceRepoTabPaths,
   unpinPath,
 } from './repoTabs';
-import { type FileView, type FileViewTarget } from './workspace';
+import { type FileView, type FileViewKind, type FileViewTarget } from './workspace';
 
-export type { FileView, FileViewTarget };
+export type { FileView, FileViewKind, FileViewTarget };
 export type CenterDiffTarget = FileViewTarget;
 export { consumeFocusRequest, focusRequests } from './focusRequest';
 
@@ -96,12 +98,6 @@ export interface BrowserViewTarget {
   activeUrl: string;
 }
 
-/** A single local HTML file opened for rendered preview (no diff, no tabs). */
-export interface HtmlPreviewTarget {
-  repoPath: string;
-  file: string;
-}
-
 export interface InteractiveRebasePreset {
   baseOid: string;
   squashOids?: string[];
@@ -171,7 +167,6 @@ interface UiState {
   selectedFile: { path: string; staged: boolean } | null;
   fileView: FileView | null;
   browserView: BrowserViewTarget | null;
-  htmlPreview: HtmlPreviewTarget | null;
   rangeDiff: RangeDiffTarget | null;
   multiDiff: MultiDiffTarget | null;
   centerEditor: string | null;
@@ -235,8 +230,10 @@ interface UiState {
   closeCenterDiff: () => void;
   openBrowserView: (target: BrowserViewTarget) => void;
   closeBrowserView: () => void;
-  openHtmlPreview: (target: HtmlPreviewTarget) => void;
-  closeHtmlPreview: () => void;
+  /** Switch how the dock reads the current file, keeping its path and revision. */
+  setFileViewKind: (kind: FileViewKind) => void;
+  openFilePreview: (file: string, rev?: string | null) => void;
+  closeFilePreview: () => void;
   openRangeDiff: (target: RangeDiffTarget) => void;
   closeRangeDiff: () => void;
   openMultiDiff: (target: MultiDiffTarget) => void;
@@ -285,7 +282,7 @@ const restoreDialogFocus = () => {
 
 export const useUi = create<UiState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       terminalOpen: false,
       paletteOpen: false,
       paletteIntent: 'commands',
@@ -309,7 +306,6 @@ export const useUi = create<UiState>()(
       selectedFile: null,
       fileView: null,
       browserView: null,
-      htmlPreview: null,
       rangeDiff: null,
       multiDiff: null,
       centerEditor: null,
@@ -364,20 +360,38 @@ export const useUi = create<UiState>()(
       setIgnoreWhitespaceWorking: (ignoreWhitespaceWorking) => set({ ignoreWhitespaceWorking }),
       setFullFileDiff: (fullFileDiff) => set({ fullFileDiff }),
       setWrapLines: (wrapLines) => set({ wrapLines }),
-      selectFile: (selectedFile) => set({ selectedFile, htmlPreview: null }),
-      openCenterDiff: (target) => set((s) => openDiffInDock(target, s.fileView, s.fullFileDiff)),
+      selectFile: (selectedFile) => set({ selectedFile }),
+      openCenterDiff: (target) =>
+        set((s) =>
+          openDiffInDock(
+            target,
+            s.fileView,
+            s.fullFileDiff,
+            defaultFileViewKind(target.path, useSettings.getState().previewKinds),
+          ),
+        ),
       closeCenterDiff: () => set(closeFileDock()),
-      openBrowserView: (browserView) =>
-        set({ browserView, rangeDiff: null, centerEditor: null, htmlPreview: null }),
+      openBrowserView: (browserView) => set({ browserView, rangeDiff: null, centerEditor: null }),
       closeBrowserView: () => set({ browserView: null }),
-      openHtmlPreview: (htmlPreview) => set({ htmlPreview, browserView: null }),
-      closeHtmlPreview: () => set({ htmlPreview: null }),
-      openRangeDiff: (rangeDiff) => set({ rangeDiff, browserView: null, htmlPreview: null }),
+      setFileViewKind: (kind) =>
+        set((s) => (s.fileView ? { fileView: { ...s.fileView, kind } } : s)),
+      openFilePreview: (file, rev = null) =>
+        set((s) =>
+          openFollowViewInDock(
+            'preview',
+            file,
+            s.fileView,
+            s.selectedFile,
+            s.fullFileDiff,
+            rev ?? s.fileView?.target.oid ?? null,
+          ),
+        ),
+      closeFilePreview: () => get().setFileViewKind('diff'),
+      openRangeDiff: (rangeDiff) => set({ rangeDiff, browserView: null }),
       closeRangeDiff: () => set({ rangeDiff: null }),
-      openMultiDiff: (multiDiff) =>
-        set({ multiDiff, rangeDiff: null, browserView: null, htmlPreview: null }),
+      openMultiDiff: (multiDiff) => set({ multiDiff, rangeDiff: null, browserView: null }),
       closeMultiDiff: () => set({ multiDiff: null }),
-      openEditor: (centerEditor) => set({ centerEditor, browserView: null, htmlPreview: null }),
+      openEditor: (centerEditor) => set({ centerEditor, browserView: null }),
       closeEditor: () => set({ centerEditor: null }),
       openFileHistory: (file) =>
         set((s) =>

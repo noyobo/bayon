@@ -8,13 +8,13 @@ import { useUi } from '@/features/ui/store';
 import { fileMenuItemDisabled } from './fileMenu';
 import {
   buildFileRemoteUrl,
+  canPreviewFile,
   copyAbsolutePathAction,
   copyRelativePathAction,
   type FileActionContext,
   getOpenInEditorLabel,
   getRevealLabel,
-  isHtmlFile,
-  openHtmlPreviewAction,
+  openFilePreviewAction,
   openInEditorAction,
   openWithDefaultAction,
   revealFileAction,
@@ -99,9 +99,9 @@ export function FileActionsMenu({
       <DropdownMenuItem onClick={() => void openWithDefaultAction(ctx)}>
         <ExternalLink /> Open with Default Program
       </DropdownMenuItem>
-      {isHtmlFile(filePath) && !folder && (
-        <DropdownMenuItem onClick={() => openHtmlPreviewAction(ctx)}>
-          <Eye /> Preview HTML
+      {canPreviewFile(filePath) && !folder && (
+        <DropdownMenuItem onClick={() => openFilePreviewAction(ctx, blameAtOid)}>
+          <Eye /> Preview
         </DropdownMenuItem>
       )}
       {openExtra}

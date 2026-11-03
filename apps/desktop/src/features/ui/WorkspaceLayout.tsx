@@ -23,7 +23,6 @@ import { takeDockLeft } from './columnArrows';
 import { PreviewSurfaceTabs } from './PreviewSurfaceTabs';
 import {
   type BrowserViewTarget,
-  type HtmlPreviewTarget,
   type MultiDiffTarget,
   type PreviewSurface,
   type RangeDiffTarget,
@@ -130,7 +129,7 @@ function DockReady({ children }: { children: ReactNode }) {
 function FileViewHost({
   fileView,
   browserView,
-  htmlPreview,
+  repoPath,
   multiDiff,
   empty,
   surface,
@@ -138,20 +137,12 @@ function FileViewHost({
 }: {
   fileView: FileView | null;
   browserView: BrowserViewTarget | null;
-  htmlPreview: HtmlPreviewTarget | null;
+  repoPath: string;
   multiDiff: MultiDiffTarget | null;
   empty: boolean;
   surface: PreviewSurface;
   subjectKind: 'none' | 'workingCopy' | 'commit' | 'stash';
 }) {
-  if (htmlPreview)
-    return (
-      <Suspense fallback={<PaneFallback />}>
-        <DockReady>
-          <HtmlPreview target={htmlPreview} />
-        </DockReady>
-      </Suspense>
-    );
   if (browserView)
     return (
       <Suspense fallback={<PaneFallback />}>
@@ -182,6 +173,14 @@ function FileViewHost({
       <Suspense fallback={<PaneFallback />}>
         <DockReady>
           <BlamePanel target={dockTarget} />
+        </DockReady>
+      </Suspense>
+    );
+  if (fileView?.kind === 'preview' && dockTarget)
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <DockReady>
+          <HtmlPreview repoPath={repoPath} file={dockTarget.path} />
         </DockReady>
       </Suspense>
     );
@@ -251,7 +250,6 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
   const workspaceLayoutResetRequest = useUi((s) => s.workspaceLayoutResetRequest);
   const fileView = useUi((s) => s.fileView);
   const browserView = useUi((s) => s.browserView);
-  const htmlPreview = useUi((s) => s.htmlPreview);
   const rangeDiff = useUi((s) => s.rangeDiff);
   const multiDiff = useUi((s) => s.multiDiff);
   const centerEditor = useUi((s) => s.centerEditor);
@@ -356,7 +354,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
         <FileViewHost
           fileView={fileView}
           browserView={browserView}
-          htmlPreview={htmlPreview}
+          repoPath={repoPath}
           multiDiff={multiDiff}
           empty
           surface={previewSurface}

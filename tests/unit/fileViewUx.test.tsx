@@ -82,7 +82,7 @@ describe('file view reading chrome', () => {
     expect(view.queryByText('Whole file', { exact: true })).toBeNull();
     expect(view.queryByText('Whitespace hidden', { exact: true })).toBeNull();
     const id = view.getByRole('button', { name: 'View options' }).getAttribute('aria-describedby');
-    expect(document.getElementById(id!)?.textContent).toContain('Whitespace hidden, Whole file');
+    expect(document.getElementById(id!)?.textContent).toContain('Whitespace ignored, Whole file');
   });
   it('reports word diff as unavailable for a file with one side', () => {
     const summary = (view: ReturnType<typeof render>) => {
@@ -244,12 +244,17 @@ describe('file header context menu', () => {
     fireEvent.click(view.getByRole('menuitem', { name: 'Blame at this commit', exact: true }));
     expect(opened).toEqual([['blame', 'commit-a']]);
   });
-  it('omits the current follow view action from header icons', () => {
+  it('keeps every reading mode on the header and marks the current one', () => {
     const view = render(<FileViewHeader path="main.ts" kind="history" />);
-    expect(view.queryByRole('button', { name: 'File history' })).toBeNull();
-    expect(view.getByRole('button', { name: 'Blame' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Diff' }).getAttribute('aria-pressed')).toBe('false');
+    expect(view.getByRole('button', { name: 'File history' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(view.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed')).toBe('false');
     view.rerender(<FileViewHeader path="main.ts" kind="blame" />);
-    expect(view.queryByRole('button', { name: 'Blame' })).toBeNull();
-    expect(view.getByRole('button', { name: 'File history' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Blame' }).getAttribute('aria-pressed')).toBe('true');
+    expect(view.getByRole('button', { name: 'File history' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
   });
 });

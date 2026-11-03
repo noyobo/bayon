@@ -1,3 +1,4 @@
+import { previewKindFor } from '@bayon/core';
 import {
   Button,
   cn,
@@ -23,13 +24,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
-import { type HtmlPreviewTarget, useUi } from '@/features/ui/store';
+import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { DEVICE_PRESETS, resolvedDevice } from './devicePresets';
-
-function isHtmlFile(path: string): boolean {
-  return /\.html?$/i.test(path);
-}
+import { FileViewModeToggle } from './FileViewModeToggle';
 
 /** Build the preview URL, appending device-emulation params when a preset is active. */
 function previewUrl(presetId: string, landscape: boolean): string {
@@ -54,9 +52,13 @@ function previewUrl(presetId: string, landscape: boolean): string {
  * the matching user agent and safe-area insets via the URL query, which the
  * protocol handler injects before the page runs. The viewport itself is bare:
  * no device shell, notch, or status bar chrome is drawn over the page.
+ *
+ * This is one kind of the file dock, so closing it returns to the diff of the
+ * same file rather than emptying the dock.
  */
-export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
-  const closeHtmlPreview = useUi((state) => state.closeHtmlPreview);
+export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string }) {
+  const closeFilePreview = useUi((state) => state.closeFilePreview);
+  const oid = useUi((state) => state.fileView?.target.oid);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(isTauri());
   const [ready, setReady] = useState(!isTauri());
@@ -64,7 +66,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
   const [deviceId, setDeviceId] = useState('responsive');
   const [landscape, setLandscape] = useState(false);
 
-  const filePath = `${target.repoPath}/${target.file}`;
+  const filePath = `${repoPath}/${file}`;
 
   // Record the target file before the iframe loads, so the protocol handler can
   // resolve the document and its relative assets. Clear it on unmount.
@@ -75,7 +77,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
     setError(null);
     setLoading(true);
     void ipc
-      .htmlPreviewSetTarget(target.repoPath, target.file)
+      .htmlPreviewSetTarget(repoPath, file)
       .then(() => {
         if (!disposed) setReady(true);
       })
@@ -88,7 +90,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
       disposed = true;
       void ipc.htmlPreviewClearTarget();
     };
-  }, [target.repoPath, target.file]);
+  }, [repoPath, file]);
   const preset = DEVICE_PRESETS.find((d) => d.id === deviceId) ?? DEVICE_PRESETS[0];
   const resolved = useMemo(() => resolvedDevice(preset, landscape), [preset, landscape]);
   const isResponsive = preset.id === 'responsive';
@@ -101,7 +103,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
       {ready && (
         <iframe
           key={`${src}:${reload}`}
-          title={`Preview of ${target.file}`}
+          title={`Preview of ${file}`}
           src={src}
           className="size-full border-0 bg-white"
           onLoad={() => setLoading(false)}
@@ -118,7 +120,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
           aria-live="polite"
         >
           <Spinner className="size-5 text-primary" />
-          <p className="text-sm font-medium text-foreground">Rendering {target.file}…</p>
+          <p className="text-sm font-medium text-foreground">Rendering {file}…</p>
           <p className="text-xs text-muted">Waiting for the document</p>
         </div>
       )}
@@ -130,11 +132,12 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
       <PaneHeader>
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <FileCode className="size-3.5 shrink-0 text-muted" aria-hidden />
-          <span className="truncate text-xs font-medium" title={target.file}>
-            {target.file}
+          <span className="truncate text-xs font-medium" title={file}>
+            {file}
           </span>
           <span className="shrink-0 text-xs text-muted">HTML preview</span>
         </span>
+        <FileViewModeToggle path={file} kind="preview" oid={oid} />
         <DevicePicker
           deviceId={deviceId}
           landscape={landscape}
@@ -163,7 +166,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
             <ExternalLink className="size-3.5" />
           </Button>
         </Hint>
-        <PaneCloseButton onClose={closeHtmlPreview} label="Close preview" />
+        <PaneCloseButton onClose={closeFilePreview} label="Close preview" />
       </PaneHeader>
 
       {error ? (
@@ -189,7 +192,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
             Retry
           </Button>
         </div>
-      ) : !isHtmlFile(target.file) ? (
+      ) : previewKindFor(file) !== 'html' ? (
         <PaneEmpty
           icon={<FileCode />}
           title="Not an HTML file"

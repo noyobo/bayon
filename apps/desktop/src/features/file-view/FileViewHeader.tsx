@@ -1,14 +1,14 @@
-import { Button, ContextMenu, cn, Hint, PaneHeader, Separator } from '@bayon/design-system';
-import { ChevronRight, Eye, History, UserRoundSearch } from 'lucide-react';
+import { ContextMenu, cn, PaneHeader, Separator } from '@bayon/design-system';
+import { ChevronRight } from 'lucide-react';
 import { Fragment, type ReactNode, useState } from 'react';
 import { FileMenuLabel } from '@/components/FileMenuLabel';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { FileActionsMenu } from '@/features/file-actions/FileActionsMenu';
-import { isHtmlFile, openHtmlPreviewAction } from '@/features/file-actions/operations';
-import { FileViewIdentity } from '@/features/file-view/FileViewIdentity';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
-import { useUi } from '@/features/ui/store';
+import type { FileViewKind } from '@/features/ui/store';
+import { FileViewIdentity } from './FileViewIdentity';
+import { FileViewModeToggle } from './FileViewModeToggle';
 
 /** Shared file identity and actions; collapse and stage controls remain independent. */
 export function FileViewHeader({
@@ -28,7 +28,7 @@ export function FileViewHeader({
   revision?: string;
   mode?: 'Commit' | 'Range' | 'History' | 'Blame';
   description?: string;
-  kind?: 'diff' | 'history' | 'blame';
+  kind?: FileViewKind;
   oid?: string;
   canBlame?: boolean;
   metadata?: ReactNode;
@@ -51,12 +51,6 @@ export function FileViewHeader({
     event.stopPropagation();
     const rect = event.currentTarget.getBoundingClientRect();
     setMenu({ x: rect.left, y: rect.bottom });
-  };
-  const open = (kind: 'history' | 'blame', rev?: string | null) => {
-    if (onOpenFollow) return onOpenFollow(kind, rev);
-    const ui = useUi.getState();
-    if (kind === 'history') ui.openFileHistory(path);
-    else ui.openBlame(path, rev ?? null);
   };
   const identity = (
     <FileViewIdentity path={path} revision={revision} mode={mode} description={description} />
@@ -92,51 +86,13 @@ export function FileViewHeader({
           aria-label={`File tools for ${path}`}
           className="flex shrink-0 items-center gap-1"
         >
-          {kind !== 'history' && (
-            <Hint label="File history">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="File history"
-                onClick={() => open('history')}
-              >
-                <History className="size-3.5" />
-              </Button>
-            </Hint>
-          )}
-          {kind !== 'blame' && (
-            <Hint
-              label={!canBlame ? 'No commits to blame yet' : oid ? 'Blame at this commit' : 'Blame'}
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Blame"
-                disabled={!canBlame}
-                onClick={() => open('blame', oid ?? null)}
-              >
-                <UserRoundSearch className="size-3.5" />
-              </Button>
-            </Hint>
-          )}
-          {isHtmlFile(path) && (
-            <Hint label="Preview HTML">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Preview HTML"
-                onClick={() =>
-                  openHtmlPreviewAction({
-                    repoPath: repo?.path ?? '',
-                    filePath: path,
-                    source: `file-${kind}`,
-                  })
-                }
-              >
-                <Eye className="size-3.5" />
-              </Button>
-            </Hint>
-          )}
+          <FileViewModeToggle
+            path={path}
+            kind={kind}
+            oid={oid}
+            canBlame={canBlame}
+            onOpenFollow={onOpenFollow}
+          />
           <OpenInEditorButton
             filePath={path}
             source={collapse ? 'multi-diff' : `file-${kind}`}
@@ -184,8 +140,8 @@ export function FileViewHeader({
             headBranch={repo?.headBranch ?? null}
             blameAtOid={oid}
             blameDisabled={!canBlame}
-            onOpenHistory={() => open('history')}
-            onOpenBlame={(rev) => open('blame', rev ?? null)}
+            onOpenHistory={onOpenFollow ? () => onOpenFollow('history') : undefined}
+            onOpenBlame={onOpenFollow ? (rev) => onOpenFollow('blame', rev) : undefined}
           />
         </ContextMenu>
       )}

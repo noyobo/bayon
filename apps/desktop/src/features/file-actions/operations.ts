@@ -1,4 +1,4 @@
-import { pickForgeRemote, type RemoteInfo, webUrl } from '@bayon/core';
+import { pickForgeRemote, previewKindFor, type RemoteInfo, webUrl } from '@bayon/core';
 import { toast } from 'sonner';
 import { ipc, openExternal } from '@/core/ipc';
 import { logger } from '@/core/logger';
@@ -68,19 +68,19 @@ export async function openWithDefaultAction(ctx: FileActionContext): Promise<voi
   }
 }
 
-/** Whether a path is previewable as rendered HTML. */
-export function isHtmlFile(filePath: string): boolean {
-  return /\.html?$/i.test(filePath);
+/** Whether a path has a rendered preview to open instead of a diff. */
+export function canPreviewFile(filePath: string): boolean {
+  return previewKindFor(filePath) !== null;
 }
 
 /**
- * Open the rendered HTML preview for a file. Only `.html` / `.htm` files are
- * previewable; other types fall through to the default program.
+ * Open the rendered preview of a file in the file dock. Closing it returns to
+ * the diff of the same file.
  */
-export function openHtmlPreviewAction(ctx: FileActionContext): void {
-  const { repoPath, filePath, source } = ctx;
-  void logger.click('preview-html', source);
-  useUi.getState().openHtmlPreview({ repoPath, file: filePath });
+export function openFilePreviewAction(ctx: FileActionContext, rev?: string | null): void {
+  const { filePath, source } = ctx;
+  void logger.click('preview-file', source);
+  useUi.getState().openFilePreview(filePath, rev ?? null);
 }
 
 /**

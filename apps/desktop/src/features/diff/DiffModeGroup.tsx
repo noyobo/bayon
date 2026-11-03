@@ -9,7 +9,14 @@ export function DiffModeGroup<T extends string>({
 }: {
   label: string;
   value: T;
-  options: readonly { value: T; label: string; icon: LucideIcon }[];
+  options: readonly {
+    value: T;
+    label: string;
+    /** Longer mouse/AT tip. Falls back to `label`. */
+    hint?: string;
+    icon: LucideIcon;
+    disabled?: boolean;
+  }[];
   onChange: (value: T) => void;
 }) {
   return (
@@ -18,12 +25,13 @@ export function DiffModeGroup<T extends string>({
       aria-label={label}
       className="flex shrink-0 items-center rounded-button bg-surface-raised"
     >
-      {options.map(({ value: next, label: hint, icon: Icon }) => (
-        <Hint key={next} label={hint}>
+      {options.map(({ value: next, label: name, hint, icon: Icon, disabled }) => (
+        <Hint key={next} label={hint ?? name}>
           <ToggleButton
             size="icon-sm"
-            aria-label={hint}
+            aria-label={name}
             pressed={value === next}
+            disabled={disabled}
             onClick={() => {
               if (value !== next) onChange(next);
             }}
