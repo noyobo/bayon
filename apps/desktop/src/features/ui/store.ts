@@ -364,18 +364,20 @@ export const useUi = create<UiState>()(
       setIgnoreWhitespaceWorking: (ignoreWhitespaceWorking) => set({ ignoreWhitespaceWorking }),
       setFullFileDiff: (fullFileDiff) => set({ fullFileDiff }),
       setWrapLines: (wrapLines) => set({ wrapLines }),
-      selectFile: (selectedFile) => set({ selectedFile }),
+      selectFile: (selectedFile) => set({ selectedFile, htmlPreview: null }),
       openCenterDiff: (target) => set((s) => openDiffInDock(target, s.fileView, s.fullFileDiff)),
       closeCenterDiff: () => set(closeFileDock()),
-      openBrowserView: (browserView) => set({ browserView, rangeDiff: null, centerEditor: null }),
+      openBrowserView: (browserView) =>
+        set({ browserView, rangeDiff: null, centerEditor: null, htmlPreview: null }),
       closeBrowserView: () => set({ browserView: null }),
-      openHtmlPreview: (htmlPreview) => set({ htmlPreview }),
+      openHtmlPreview: (htmlPreview) => set({ htmlPreview, browserView: null }),
       closeHtmlPreview: () => set({ htmlPreview: null }),
-      openRangeDiff: (rangeDiff) => set({ rangeDiff, browserView: null }),
+      openRangeDiff: (rangeDiff) => set({ rangeDiff, browserView: null, htmlPreview: null }),
       closeRangeDiff: () => set({ rangeDiff: null }),
-      openMultiDiff: (multiDiff) => set({ multiDiff, rangeDiff: null, browserView: null }),
+      openMultiDiff: (multiDiff) =>
+        set({ multiDiff, rangeDiff: null, browserView: null, htmlPreview: null }),
       closeMultiDiff: () => set({ multiDiff: null }),
-      openEditor: (centerEditor) => set({ centerEditor, browserView: null }),
+      openEditor: (centerEditor) => set({ centerEditor, browserView: null, htmlPreview: null }),
       closeEditor: () => set({ centerEditor: null }),
       openFileHistory: (file) =>
         set((s) =>

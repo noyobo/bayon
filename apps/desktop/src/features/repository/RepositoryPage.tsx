@@ -120,6 +120,7 @@ export function RepositoryPage() {
     }
     ui.closeBrowserView();
     ui.closeEditor();
+    ui.closeHtmlPreview();
     ui.openConflict(null);
     void reload(repoPath);
 
@@ -395,6 +396,7 @@ export function RepositoryPage() {
         else if (ui.rangeDiff) closeRangeDiff();
         else if (ui.browserView) ui.closeBrowserView();
         else if (ui.multiDiff) return;
+        else if (ui.htmlPreview) ui.closeHtmlPreview();
         else if (ui.fileView?.kind === 'history') ui.closeFileHistory();
         else if (ui.fileView?.kind === 'blame') ui.closeBlame();
       },

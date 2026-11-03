@@ -150,6 +150,10 @@ export function createSubjectFollowActions(get: SelectionGet, set: StoreSet) {
   };
 
   const select = (oid: string | null, mode: FileViewFollowMode = 'now') => {
+    // A rendered HTML preview is tied to the selected subject; switching commits
+    // (or clearing the selection) invalidates it. Guarded on a real change so
+    // refresh paths that re-select the same oid leave the preview alone.
+    if (get().selectedOid !== oid) useUi.getState().closeHtmlPreview();
     void logger.perf('commit.select', {
       oid,
       mode,
