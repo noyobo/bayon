@@ -6,75 +6,29 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Hint,
-  Kbd,
   PaneEmpty,
   PaneHeader,
   Spinner,
 } from '@bayon/design-system';
 import {
   AlertTriangle,
-  Code2,
   ExternalLink,
+  FileCode,
   Monitor,
   RefreshCw,
-  RotateCw,
+  RotateCcw,
   Smartphone,
-  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
+import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
 import { type HtmlPreviewTarget, useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { DEVICE_PRESETS, resolvedDevice } from './devicePresets';
 
 function isHtmlFile(path: string): boolean {
   return /\.html?$/i.test(path);
-}
-
-/** Device notch / home-indicator chrome, drawn over the preview viewport. */
-function NotchOverlay({ deviceId, landscape }: { deviceId: string; landscape: boolean }) {
-  const preset = DEVICE_PRESETS.find((d) => d.id === deviceId);
-  if (!preset || !preset.notch) return null;
-  const resolved = resolvedDevice(preset, landscape);
-  const notch = resolved.notch;
-  if (!notch || notch.style === 'none') return null;
-
-  const viewW = resolved.width;
-  const viewH = resolved.height;
-  const cx = viewW / 2 + notch.x;
-
-  return (
-    <svg
-      className="pointer-events-none absolute inset-0 size-full"
-      viewBox={`0 0 ${viewW} ${viewH}`}
-      aria-hidden
-    >
-      {notch.style === 'dynamic-island' ? (
-        <rect
-          x={cx - notch.width / 2}
-          y={notch.y}
-          width={notch.width}
-          height={notch.height}
-          rx={notch.radius}
-          fill="#000"
-        />
-      ) : (
-        <path
-          d={[
-            `M ${cx - notch.width / 2} ${notch.y + notch.height}`,
-            `V ${notch.y + notch.radius}`,
-            `Q ${cx - notch.width / 2} ${notch.y} ${cx - notch.width / 2 + notch.radius} ${notch.y}`,
-            `H ${cx + notch.width / 2 - notch.radius}`,
-            `Q ${cx + notch.width / 2} ${notch.y} ${cx + notch.width / 2} ${notch.y + notch.radius}`,
-            `V ${notch.y + notch.height}`,
-            'Z',
-          ].join(' ')}
-          fill="#000"
-        />
-      )}
-    </svg>
-  );
 }
 
 /** Build the preview URL, appending device-emulation params when a preset is active. */
@@ -98,8 +52,8 @@ function previewUrl(presetId: string, landscape: boolean): string {
  * protocol inside an in-app iframe. The document and its relative assets load
  * through the same protocol; a device preset constrains the viewport and passes
  * the matching user agent and safe-area insets via the URL query, which the
- * protocol handler injects before the page runs. The notch chrome is DOM, so it
- * stacks correctly above the iframe and no popup is ever occluded.
+ * protocol handler injects before the page runs. The viewport itself is bare:
+ * no device shell, notch, or status bar chrome is drawn over the page.
  */
 export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
   const closeHtmlPreview = useUi((state) => state.closeHtmlPreview);
@@ -140,11 +94,42 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
   const isResponsive = preset.id === 'responsive';
   const src = useMemo(() => previewUrl(deviceId, landscape), [deviceId, landscape]);
 
+  // The rendered page plus its loading veil, shared by the fixed device
+  // viewport and the bare responsive one.
+  const viewport = (
+    <>
+      {ready && (
+        <iframe
+          key={`${src}:${reload}`}
+          title={`Preview of ${target.file}`}
+          src={src}
+          className="size-full border-0 bg-white"
+          onLoad={() => setLoading(false)}
+          onError={() => {
+            setLoading(false);
+            setError('The HTML document failed to load.');
+          }}
+        />
+      )}
+      {loading && (
+        <div
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface"
+          role="status"
+          aria-live="polite"
+        >
+          <Spinner className="size-5 text-primary" />
+          <p className="text-sm font-medium text-foreground">Rendering {target.file}…</p>
+          <p className="text-xs text-muted">Waiting for the document</p>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent" aria-label="HTML preview">
       <PaneHeader>
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <Code2 className="size-3.5 shrink-0 text-muted" aria-hidden />
+          <FileCode className="size-3.5 shrink-0 text-muted" aria-hidden />
           <span className="truncate text-xs font-medium" title={target.file}>
             {target.file}
           </span>
@@ -172,30 +157,13 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
             size="icon-sm"
             aria-label="Open in external browser"
             onClick={() => {
-              void openExternal(`file://${filePath}`).catch(() =>
-                toast.error('Could not open the page'),
-              );
+              void ipc.openPath(filePath).catch(() => toast.error('Could not open the page'));
             }}
           >
             <ExternalLink className="size-3.5" />
           </Button>
         </Hint>
-        <Hint
-          label={
-            <span className="flex items-center gap-1">
-              Close preview <Kbd>Esc</Kbd>
-            </span>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close preview"
-            onClick={closeHtmlPreview}
-          >
-            <X className="size-4" />
-          </Button>
-        </Hint>
+        <PaneCloseButton onClose={closeHtmlPreview} label="Close preview" />
       </PaneHeader>
 
       {error ? (
@@ -214,7 +182,7 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
                 void copyToClipboard(error, 'Copied');
               }}
             >
-              <Code2 className="size-3.5" />
+              <FileCode className="size-3.5" />
             </Button>
           </div>
           <Button variant="secondary" size="sm" onClick={() => setReload((value) => value + 1)}>
@@ -223,13 +191,13 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
         </div>
       ) : !isHtmlFile(target.file) ? (
         <PaneEmpty
-          icon={<Code2 />}
+          icon={<FileCode />}
           title="Not an HTML file"
           description="Only .html and .htm files can be previewed."
         />
       ) : !isTauri() ? (
         <PaneEmpty
-          icon={<Code2 />}
+          icon={<FileCode />}
           title="HTML preview requires the desktop app"
           description="Open this repository with Tauri to render HTML files."
         >
@@ -243,47 +211,16 @@ export function HtmlPreview({ target }: { target: HtmlPreviewTarget }) {
         </PaneEmpty>
       ) : (
         <div className="flex min-h-0 flex-1 items-start justify-center overflow-auto bg-surface px-6 py-8">
+          {/* A device preset only fixes the viewport size and reports its user
+              agent and safe-area insets; the page fills it unadorned. */}
           <div
             className={cn(
-              'relative flex shrink-0 flex-col overflow-hidden rounded-shape border border-border-subtle bg-black shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)]',
-              isResponsive ? 'h-full w-full max-w-6xl' : '',
+              'relative overflow-hidden rounded-shape border border-border-subtle bg-white',
+              isResponsive ? 'h-full w-full max-w-6xl' : 'shrink-0',
             )}
-            style={
-              isResponsive
-                ? undefined
-                : {
-                    width: resolved.width,
-                    height: resolved.height,
-                    maxWidth: '100%',
-                    maxHeight: '100%',
-                  }
-            }
+            style={isResponsive ? undefined : { width: resolved.width, height: resolved.height }}
           >
-            {ready && (
-              <iframe
-                key={`${src}:${reload}`}
-                title={`Preview of ${target.file}`}
-                src={src}
-                className="size-full flex-1 border-0 bg-white"
-                onLoad={() => setLoading(false)}
-                onError={() => {
-                  setLoading(false);
-                  setError('The HTML document failed to load.');
-                }}
-              />
-            )}
-            {loading && (
-              <div
-                className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface"
-                role="status"
-                aria-live="polite"
-              >
-                <Spinner className="size-5 text-primary" />
-                <p className="text-sm font-medium text-foreground">Rendering {target.file}…</p>
-                <p className="text-xs text-muted">Waiting for the document</p>
-              </div>
-            )}
-            <NotchOverlay deviceId={deviceId} landscape={landscape} />
+            {viewport}
           </div>
         </div>
       )}
@@ -312,10 +249,10 @@ function DevicePicker({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="sm"
             aria-label="Choose device"
             aria-haspopup="menu"
-            className="gap-1.5 px-2 text-xs"
+            className="gap-1.5"
           >
             {isResponsive ? <Monitor className="size-3.5" /> : <Smartphone className="size-3.5" />}
             <span className="hidden sm:inline">{current.label}</span>
@@ -342,7 +279,7 @@ function DevicePicker({
           disabled={isResponsive}
           onClick={onToggleOrientation}
         >
-          <RotateCw className="size-3.5" />
+          <RotateCcw className="size-3.5" />
         </Button>
       </Hint>
     </div>
