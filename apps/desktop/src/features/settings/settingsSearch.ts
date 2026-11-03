@@ -35,7 +35,7 @@ export const SETTINGS_SHORTCUTS: Array<[string, string[]]> = [
   ['Zoom in / out / reset', ['mod', '+ / − / 0']],
   ['Previous / next change (diff)', ['P / N']],
   ['Previous / next file (diff)', ['[ / ]']],
-  ['Back to diff (Blame / File history)', ['Esc']],
+  ['Back to diff (Blame / File history / Preview)', ['Esc']],
 ];
 
 export type SettingSearchItem = {
@@ -50,6 +50,12 @@ function itemHaystack(item: SettingSearchItem): string {
 }
 
 export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
+  {
+    id: 'file-preview',
+    section: 'file-types',
+    title: 'Open as preview',
+    keywords: 'render markdown html document default view instead of diff',
+  },
   {
     id: 'file-associations',
     section: 'file-types',

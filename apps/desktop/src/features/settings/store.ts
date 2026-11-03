@@ -10,6 +10,7 @@ import {
   DEFAULT_AI_STYLE,
   type ForgeKind,
   normalizeForgeHost,
+  type PreviewKindId,
   type ReviewStyle,
   seedAiLastUsedAt,
 } from '@bayon/core';
@@ -191,6 +192,12 @@ export function externalTerminalLabel(id: ExternalTerminal): string {
 interface SettingsState {
   fileAssociations: FileAssociation[];
   setFileAssociations: (rules: FileAssociation[]) => void;
+  /**
+   * File kinds that open in the rendered preview instead of the diff. Off by
+   * default: an unlisted kind is a diff, as before.
+   */
+  previewKinds: Partial<Record<PreviewKindId, boolean>>;
+  setPreviewKind: (kind: PreviewKindId, value: boolean) => void;
   theme: Theme;
   followSystem: boolean;
   themePairId: string | null;
@@ -339,6 +346,9 @@ export const useSettings = create<SettingsState>()(
     (set, get) => ({
       fileAssociations: [],
       setFileAssociations: (rules) => set({ fileAssociations: sanitizeFileAssociations(rules) }),
+      previewKinds: {},
+      setPreviewKind: (kind, value) =>
+        set((s) => ({ previewKinds: { ...s.previewKinds, [kind]: value } })),
       theme: 'angkor-dusk',
       followSystem: true,
       themePairId: 'angkor-era',

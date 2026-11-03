@@ -93,6 +93,7 @@ import { AccountsTab, providerIcon } from './AccountsTab';
 import { useAccounts } from './accounts';
 import { installCliTool } from './cliTool';
 import { isStaleEditor, useEditors } from './editors';
+import { FilePreviewSettings } from './FilePreviewSettings';
 import { FileTypesSettings } from './FileTypesSettings';
 import { applyProfileToRepo } from './profiles';
 import {
@@ -1628,7 +1629,12 @@ export function SettingsDialog() {
                   </div>
                 )}
 
-                {!noMatches && visibleSection === 'file-types' && <FileTypesSettings />}
+                {!noMatches && visibleSection === 'file-types' && (
+                  <div className="flex flex-col gap-4">
+                    <FilePreviewSettings />
+                    <FileTypesSettings />
+                  </div>
+                )}
 
                 {!noMatches && visibleSection === 'git' && (
                   <div className="flex flex-col gap-4">
