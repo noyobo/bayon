@@ -28,7 +28,7 @@ export const PREVIEW_KINDS: readonly PreviewKindSpec[] = [
     id: 'markdown',
     label: 'Markdown',
     extensions: ['.md', '.markdown', '.mdown', '.mkd', '.mkdn'],
-    available: false,
+    available: true,
   },
   { id: 'csv', label: 'CSV / TSV', extensions: ['.csv', '.tsv'], available: false },
   { id: 'json', label: 'JSON', extensions: ['.json', '.jsonc', '.json5'], available: false },

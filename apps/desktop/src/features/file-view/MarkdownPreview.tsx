@@ -1,0 +1,237 @@
+import { Button, Hint, PaneEmpty, PaneHeader, Spinner, ToggleButton } from '@bayon/design-system';
+import { Eye, FileCode, RefreshCw } from 'lucide-react';
+import { isValidElement, type ReactNode, useEffect, useState } from 'react';
+import Markdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { ipc, isTauri, openExternal } from '@/core/ipc';
+import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
+import { useUi } from '@/features/ui/store';
+import { highlightBlock } from '@/shared/highlight';
+import { copyToClipboard } from '@/shared/opFeedback';
+import { FileViewModeToggle } from './FileViewModeToggle';
+import { headingSlug, markdownAssetUrl, markdownLink } from './markdownLinks';
+import './markdown.css';
+
+/**
+ * Rendered preview of a Markdown file.
+ *
+ * The document is read through the same command the diff uses, so any revision
+ * can be previewed, and it is rendered with react-markdown: raw HTML in the
+ * source is dropped, not executed, because a repository file is untrusted input.
+ * Typography comes from `markdown.css`; only links, images, and code blocks get
+ * a component, for the three things a document needs from the app: open a URL in
+ * the system browser, load a sibling image, and color a fenced block.
+ *
+ * This is one kind of the file dock, so closing it returns to the diff of the
+ * same file rather than emptying the dock.
+ */
+export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: string }) {
+  const closeFilePreview = useUi((state) => state.closeFilePreview);
+  const oid = useUi((state) => state.fileView?.target.oid);
+  const staged = useUi((state) => state.fileView?.target.staged);
+  const [text, setText] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [source, setSource] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let disposed = false;
+    setLoading(true);
+    setError(null);
+    void ipc
+      .diffFileText(repoPath, file, oid ?? null, staged ?? false)
+      .then((value) => {
+        if (disposed) return;
+        setText(value);
+        setLoading(false);
+      })
+      .catch((reason) => {
+        if (disposed) return;
+        setError((reason as { message?: string }).message ?? String(reason));
+        setLoading(false);
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [repoPath, file, oid, staged, reload]);
+
+  // Sibling images load over the HTML preview protocol, which resolves a path
+  // against the document's directory and refuses to leave the repository.
+  useEffect(() => {
+    if (!isTauri()) return;
+    void ipc.htmlPreviewSetTarget(repoPath, file);
+    return () => {
+      void ipc.htmlPreviewClearTarget();
+    };
+  }, [repoPath, file]);
+
+  const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
+  const components: Components = {
+    h1: ({ children }) => <Heading level={1}>{children}</Heading>,
+    h2: ({ children }) => <Heading level={2}>{children}</Heading>,
+    h3: ({ children }) => <Heading level={3}>{children}</Heading>,
+    h4: ({ children }) => <Heading level={4}>{children}</Heading>,
+    h5: ({ children }) => <Heading level={5}>{children}</Heading>,
+    h6: ({ children }) => <Heading level={6}>{children}</Heading>,
+    a: ({ href, children }) => (
+      <a
+        href={href}
+        onClick={(event) => {
+          event.preventDefault();
+          void openLink(href, dir, repoPath);
+        }}
+      >
+        {children}
+      </a>
+    ),
+    img: ({ src, alt }) => {
+      const link = markdownLink(src, dir);
+      const url =
+        link.kind === 'web'
+          ? link.url
+          : link.kind === 'asset' && isTauri()
+            ? markdownAssetUrl(link.path)
+            : (src ?? '');
+      return <img src={url} alt={alt ?? ''} />;
+    },
+    code: ({ className, children }) => {
+      const language = /language-([\w-]+)/.exec(className ?? '')?.[1];
+      if (!language) return <code className={className}>{children}</code>;
+      return (
+        <code
+          className={className}
+          dangerouslySetInnerHTML={{
+            __html: highlightBlock(String(children ?? '').replace(/\n$/, ''), language),
+          }}
+        />
+      );
+    },
+  };
+
+  return (
+    <section className="flex h-full min-h-0 flex-col bg-transparent" aria-label="Markdown preview">
+      <PaneHeader>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <FileCode className="size-3.5 shrink-0 text-muted" aria-hidden />
+          <span className="truncate text-xs font-medium" title={file}>
+            {file}
+          </span>
+          <span className="shrink-0 text-xs text-muted">Markdown preview</span>
+        </span>
+        <FileViewModeToggle path={file} kind="preview" oid={oid} />
+        <div role="group" aria-label="Rendered or source" className="flex shrink-0 items-center">
+          <Hint label="Rendered">
+            <ToggleButton
+              size="icon-sm"
+              aria-label="Rendered"
+              pressed={!source}
+              onClick={() => setSource(false)}
+            >
+              <Eye className="size-3.5" />
+            </ToggleButton>
+          </Hint>
+          <Hint label="Source">
+            <ToggleButton
+              size="icon-sm"
+              aria-label="Source"
+              pressed={source}
+              onClick={() => setSource(true)}
+            >
+              <FileCode className="size-3.5" />
+            </ToggleButton>
+          </Hint>
+        </div>
+        <Hint label="Reload file">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Reload file"
+            onClick={() => setReload((value) => value + 1)}
+          >
+            <RefreshCw className="size-3.5" />
+          </Button>
+        </Hint>
+        <PaneCloseButton onClose={closeFilePreview} label="Close preview" />
+      </PaneHeader>
+
+      {loading ? (
+        <div
+          className="flex flex-1 flex-col items-center justify-center gap-2"
+          role="status"
+          aria-live="polite"
+        >
+          <Spinner className="size-5 text-primary" />
+          <p className="text-sm text-muted">Loading {file}…</p>
+        </div>
+      ) : error ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6">
+          <p className="text-sm font-medium text-foreground">Could not read {file}</p>
+          <pre className="w-full max-w-lg select-text whitespace-pre-wrap font-mono text-xs text-muted [overflow-wrap:anywhere]">
+            {error}
+          </pre>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void copyToClipboard(error, 'Copied')}
+          >
+            Copy error
+          </Button>
+        </div>
+      ) : text == null ? (
+        <PaneEmpty
+          icon={<FileCode />}
+          title="No text to render"
+          description="This file has no readable content at this revision."
+        />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-8">
+          <div className="mx-auto w-full max-w-3xl">
+            {source ? (
+              <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">
+                {text}
+              </pre>
+            ) : (
+              <article className="md-preview text-sm">
+                <Markdown remarkPlugins={[remarkGfm]} components={components}>
+                  {text}
+                </Markdown>
+              </article>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** A heading carries an id, so a link to `#installing` scrolls to it. */
+function Heading({ level, children }: { level: 1 | 2 | 3 | 4 | 5 | 6; children?: ReactNode }) {
+  const Tag = `h${level}` as const;
+  return <Tag id={headingSlug(plainText(children))}>{children}</Tag>;
+}
+
+/** Text of rendered children: `## Run \`bun test\`` is "Run bun test". */
+function plainText(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(plainText).join('');
+  if (isValidElement(node)) return plainText((node.props as { children?: ReactNode }).children);
+  return '';
+}
+
+/** Open a Markdown link: a URL in the system browser, a heading in place. */
+async function openLink(href: string | undefined, dir: string, repoPath: string): Promise<void> {
+  const link = markdownLink(href, dir);
+  if (link.kind === 'web') {
+    await openExternal(link.url);
+    return;
+  }
+  if (link.kind === 'anchor') {
+    document.getElementById(link.id)?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (link.kind === 'asset') {
+    await ipc.openPath(`${repoPath}/${link.path}`);
+  }
+}

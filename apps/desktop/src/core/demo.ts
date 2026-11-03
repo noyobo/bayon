@@ -1416,6 +1416,56 @@ export const DEMO_VUE_TEXT = [
   '</style>',
   '',
 ].join('\n');
+/** Untracked Markdown document: the fixture for the rendered preview. */
+export const DEMO_MARKDOWN_PATH = 'docs/Architecture.md';
+export const DEMO_MARKDOWN_TEXT = [
+  '# Architecture',
+  '',
+  'Bayon is a Tauri app: a Rust Git engine behind a React workspace. This file',
+  'is the map, and it is also the fixture for the Markdown preview — rendered',
+  'here, source on the other side of the toggle.',
+  '',
+  '## Layers',
+  '',
+  '| Layer | Where | Talks to |',
+  '| --- | --- | --- |',
+  '| Git engine | `apps/desktop/src-tauri` | libgit2 |',
+  '| Commands | `commands.rs` | one command per screen |',
+  '| IPC | `apps/desktop/src/core/ipc.ts` | invoke, or a demo stub |',
+  '| UI | `apps/desktop/src/features` | the IPC seam only |',
+  '',
+  '## Boot path',
+  '',
+  'First paint is a host tip: Rust injects `__BAYON_BOOT__` before the bundle',
+  'runs, and the native window stays hidden until the shell is in the DOM.',
+  '',
+  '- [x] Rust injects the tip',
+  '- [x] The window reveals on `#boot-shell`',
+  '- [ ] React takes over the live graph',
+  '',
+  '### Reading a file',
+  '',
+  '> A file is read four ways: diff, history, blame, and preview. The preview is',
+  '> a kind of the dock, not a pane of its own.',
+  '',
+  '```ts',
+  'export function previewKindFor(path: string): PreviewKindId | null {',
+  '  const ext = extensionOf(path);',
+  '  if (!ext) return null;',
+  '  return PREVIEW_KINDS.find((kind) => kind.available && kind.extensions.includes(ext))?.id ?? null;',
+  '}',
+  '```',
+  '',
+  'Inline code (`previewKindFor`), **bold**, _italic_, and a link to the',
+  '[frontend playbook](.cursor/skills/angkorgit-frontend/SKILL.md) all render.',
+  '',
+  '---',
+  '',
+  'The rule under a heading, the block quote above, and this horizontal rule are',
+  'the parts a plain text view cannot show.',
+  '',
+].join('\n');
+
 export const DEMO_SCSS_PATH = 'styles/button.scss';
 export const DEMO_DOCKERFILE_PATH = 'Dockerfile';
 export const DEMO_MAKEFILE_PATH = 'Makefile';
@@ -1496,7 +1546,7 @@ const DEMO_STATUS_SEED: FileStatus[] = [
     staged: null,
     unstaged: 'deleted',
   },
-  { path: 'docs/Architecture.md', origPath: null, staged: null, unstaged: 'untracked' },
+  { path: DEMO_MARKDOWN_PATH, origPath: null, staged: null, unstaged: 'untracked' },
   { path: DEMO_SHORT_PATH, origPath: null, staged: null, unstaged: 'untracked' },
   {
     path: 'src/features/repository/components/working-copy/deeply/nested/WorkingCopyFileListItemContainerFactory.tsx',
@@ -4582,6 +4632,7 @@ export function demoFileText(
     return DEMO_WXML_TEXT;
   if (DEMO_MINI_SCRIPT_PATHS.includes(path)) return DEMO_MINI_SCRIPT_TEXT;
   if (Object.hasOwn(DEMO_SHEBANG_FILES, path)) return DEMO_SHEBANG_FILES[path];
+  if (path === DEMO_MARKDOWN_PATH) return DEMO_MARKDOWN_TEXT;
   if (path === DEMO_VUE_PATH) return DEMO_VUE_TEXT;
   if (path === DEMO_SPLIT_DIFF_PATH) return DEMO_SPLIT_FILE_TEXT;
   if (path === DEMO_SHORT_PATH) return DEMO_SHORT_TEXT;

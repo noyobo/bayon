@@ -1,3 +1,4 @@
+import { previewKindFor } from '@bayon/core';
 import { cn, IslandPanel, PaneEmpty, Spinner } from '@bayon/design-system';
 import { FileText } from 'lucide-react';
 import {
@@ -53,6 +54,9 @@ const BrowserView = lazy(() =>
 );
 const HtmlPreview = lazy(() =>
   import('@/features/file-view/HtmlPreview').then((m) => ({ default: m.HtmlPreview })),
+);
+const MarkdownPreview = lazy(() =>
+  import('@/features/file-view/MarkdownPreview').then((m) => ({ default: m.MarkdownPreview })),
 );
 const FileHistoryPanel = lazy(() =>
   import('@/features/history/FileHistoryPanel').then((m) => ({ default: m.FileHistoryPanel })),
@@ -176,11 +180,16 @@ function FileViewHost({
         </DockReady>
       </Suspense>
     );
+  // The renderer follows the file: a document is read, an HTML page is served.
   if (fileView?.kind === 'preview' && dockTarget)
     return (
       <Suspense fallback={<PaneFallback />}>
         <DockReady>
-          <HtmlPreview repoPath={repoPath} file={dockTarget.path} />
+          {previewKindFor(dockTarget.path) === 'markdown' ? (
+            <MarkdownPreview repoPath={repoPath} file={dockTarget.path} />
+          ) : (
+            <HtmlPreview repoPath={repoPath} file={dockTarget.path} />
+          )}
         </DockReady>
       </Suspense>
     );

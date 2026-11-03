@@ -20,16 +20,21 @@ describe('previewKindFor', () => {
     expect(previewKindFor('docs/')).toBeNull();
   });
 
+  it('recognizes Markdown in every spelling', () => {
+    expect(previewKindFor('README.md')).toBe('markdown');
+    expect(previewKindFor('docs/guide.markdown')).toBe('markdown');
+    expect(previewKindFor('docs/CHANGELOG.MKD')).toBe('markdown');
+  });
+
   it('does not offer a kind whose renderer is not shipped yet', () => {
-    // Markdown / CSV / JSON are on the roadmap: listed, but not available.
-    expect(PREVIEW_KINDS.map((kind) => kind.id)).toContain('markdown');
-    expect(previewKindFor('README.md')).toBeNull();
+    // CSV / JSON are on the roadmap: listed, but not available.
+    expect(PREVIEW_KINDS.map((kind) => kind.id)).toContain('csv');
     expect(previewKindFor('data.csv')).toBeNull();
     expect(previewKindFor('config.json')).toBeNull();
   });
 
   it('only lists available kinds as choices', () => {
-    expect(availablePreviewKinds().map((kind) => kind.id)).toEqual(['html']);
+    expect(availablePreviewKinds().map((kind) => kind.id)).toEqual(['html', 'markdown']);
   });
 });
 
@@ -41,10 +46,12 @@ describe('defaultFileViewKind', () => {
 
   it('opens a preview when the user enabled that kind', () => {
     expect(defaultFileViewKind('index.html', { html: true })).toBe('preview');
+    expect(defaultFileViewKind('README.md', { markdown: true })).toBe('preview');
     expect(defaultFileViewKind('src/App.tsx', { html: true })).toBe('diff');
   });
 
   it('ignores an enabled kind that does not match the file', () => {
-    expect(defaultFileViewKind('README.md', { markdown: true })).toBe('diff');
+    expect(defaultFileViewKind('README.md', { html: true })).toBe('diff');
+    expect(defaultFileViewKind('index.html', { markdown: true })).toBe('diff');
   });
 });

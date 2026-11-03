@@ -950,6 +950,24 @@ export function highlightLine(code: string, language: string | null): string {
   return highlightMarkupLine(code, language);
 }
 
+/** Past this, a whole code block renders plain: the colors are for reading it. */
+export const HIGHLIGHT_BLOCK_CAP = 100_000;
+
+/**
+ * HTML for a fenced code block from a rendered document. highlight.js escapes
+ * its input, so the result is safe to inject. Unknown grammars render plain.
+ */
+export function highlightBlock(code: string, language: string | null): string {
+  if (!language || code.length > HIGHLIGHT_BLOCK_CAP) return escapeHtml(code);
+  const grammar = grammarOf(language);
+  if (!hljs.getLanguage(grammar)) return escapeHtml(code);
+  try {
+    return hljs.highlight(code, { language: grammar, ignoreIllegals: true }).value;
+  } catch {
+    return escapeHtml(code);
+  }
+}
+
 export const COMMENT_STATE_LINE_CAP = 8000;
 
 /**
