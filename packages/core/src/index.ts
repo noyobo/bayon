@@ -15,6 +15,7 @@ export * from './diff/oneSided';
 export * from './diff/pairHunk';
 export * from './diff/pairSides';
 export * from './diff/wordDiff';
+export * from './file/previewKind';
 export { buildBrowseUrl } from './forge/browseUrl';
 export * from './forge/fileUrl';
 export * from './forge/provider';
