@@ -30,7 +30,6 @@ import { flashMenu } from '@/shared/menuFlash';
 import { useShortcuts } from '@/shared/useShortcuts';
 import { basename } from '@/shared/utils';
 import { fetchRemotes } from './fetchRemotes';
-import { serializeNetworkOperation } from './networkOperation';
 
 const OVERLAY_SHOW_DELAY = 250;
 const OVERLAY_MIN_VISIBLE = 450;
@@ -224,10 +223,14 @@ export function RepositoryPage() {
       fetching = true;
       lastFetch = Date.now();
       try {
-        const result = await serializeNetworkOperation(repoPath, 'Auto fetch', () =>
-          fetchRemotes(remoteNames, (name) => ipc.fetch(repoPath, name, true, false)),
+        // Auto-fetch is a pure background fetch: it updates remote-tracking refs
+        // only and never touches the index, worktree, or HEAD, so it must not
+        // claim the manual network-operation lock (a pull should not be blocked
+        // by "Auto fetch is already in progress"). The `state.busy` check above
+        // still lets it yield to a manual operation, and `fetching` guards reentry.
+        const result = await fetchRemotes(remoteNames, (name) =>
+          ipc.fetch(repoPath, name, true, false),
         );
-        if (!result) return;
         if (useRepo.getState().repo?.path === repoPath) {
           useRepo.getState().setFetchFailures(result.failed.map(({ name }) => name));
         }

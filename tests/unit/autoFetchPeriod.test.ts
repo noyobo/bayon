@@ -40,6 +40,22 @@ describe('last-fetched wiring', () => {
     expect(bar).toContain('data-fetch-status');
   });
 
+  it('auto-fetch runs outside the manual network-operation lock', () => {
+    const page = readFileSync(
+      join(__dirname, '../../apps/desktop/src/features/repository/RepositoryPage.tsx'),
+      'utf8',
+    );
+    // A background auto-fetch must not claim the per-repository guard, so a
+    // manual pull is never rejected with "Auto fetch is already in progress".
+    expect(page).not.toContain("serializeNetworkOperation(repoPath, 'Auto fetch'");
+    const ops = readFileSync(
+      join(__dirname, '../../apps/desktop/src/features/repository/operations.ts'),
+      'utf8',
+    );
+    // Manual push/pull/fetch/sync still share the guard (index/HEAD work).
+    expect(ops).toContain('serializeNetworkOperation');
+  });
+
   it('repo store keeps lastFetchedAt across close so tab switches stay stale-aware', () => {
     const src = readFileSync(
       join(__dirname, '../../apps/desktop/src/features/repository/store.ts'),
