@@ -110,4 +110,41 @@ describe('fileDock', () => {
     );
     expect(history.fullFileDiff).toBe(true);
   });
+
+  it('asks the setting again when the dock rests in diff', () => {
+    // The dock almost always holds a diff, so a kind already on screen must not
+    // shadow the per-type default: that is the bug that made "Open as preview"
+    // look inert after the first file.
+    const fromDiff = openDiffInDock(
+      { path: 'docs/index.html' },
+      { kind: 'diff', target: { path: 'a.ts' } },
+      false,
+      'preview',
+    );
+    expect(fromDiff.fileView.kind).toBe('preview');
+
+    const fromNothing = openDiffInDock({ path: 'docs/index.html' }, null, false, 'preview');
+    expect(fromNothing.fileView.kind).toBe('preview');
+
+    // A type without a renderer never opens in the preview.
+    const noRenderer = openDiffInDock(
+      { path: 'src/a.ts' },
+      { kind: 'diff', target: { path: 'a.ts' } },
+      false,
+      'preview',
+    );
+    expect(noRenderer.fileView.kind).toBe('diff');
+  });
+
+  it('keeps a follow view while stepping through files', () => {
+    for (const kind of ['history', 'blame', 'preview'] as const) {
+      const stepped = openDiffInDock(
+        { path: 'docs/index.html' },
+        { kind, target: { path: 'a.md' } },
+        false,
+        'diff',
+      );
+      expect(stepped.fileView.kind).toBe(kind);
+    }
+  });
 });

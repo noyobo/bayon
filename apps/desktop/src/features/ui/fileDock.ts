@@ -10,10 +10,12 @@ export function closeFileDock(): { fileView: null; selectedFile: null } {
 }
 
 /**
- * Open a target in the dock: Diff, or whatever kind is already on screen so
- * Blame / History / Preview stay put while the user steps through files. A
- * Preview that lands on a file with no renderer falls back to Diff instead of
- * showing an empty pane. `defaultKind` is the settings answer for a first open.
+ * Open a target in the dock. Blame / History / Preview stay put while the user
+ * steps through files, so the kind on screen wins; Diff is both the resting
+ * state and an explicit choice, so it re-asks `defaultKind` — otherwise the
+ * first file you look at pins the dock to Diff for the rest of the session and
+ * "Open as preview" never takes effect. A Preview that lands on a file with no
+ * renderer falls back to Diff instead of showing an empty pane.
  */
 export function openDiffInDock(
   target: FileViewTarget,
@@ -27,7 +29,7 @@ export function openDiffInDock(
   rangeDiff: null;
   fullFileDiff: boolean;
 } {
-  const wanted = current?.kind ?? defaultKind;
+  const wanted = current && current.kind !== 'diff' ? current.kind : defaultKind;
   const kind = wanted === 'preview' && !previewKindFor(target.path) ? 'diff' : wanted;
   return {
     fileView: { kind, target },
