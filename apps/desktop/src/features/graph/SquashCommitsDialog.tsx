@@ -13,7 +13,7 @@ import {
   Spinner,
   Textarea,
 } from '@bayon/design-system';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
@@ -59,11 +59,15 @@ export function SquashCommitsDialog() {
 
   const onto = preset ? (graphCommits.find((c) => c.oid === preset.squashOntoOid) ?? null) : null;
 
-  const others = preset
-    ? preset.toSquashOids
-        .map((oid) => graphCommits.find((c) => c.oid === oid))
-        .filter((c): c is CommitInfo => c !== undefined)
-    : [];
+  const others = useMemo(
+    () =>
+      preset
+        ? preset.toSquashOids
+            .map((oid) => graphCommits.find((c) => c.oid === oid))
+            .filter((c): c is CommitInfo => c !== undefined)
+        : [],
+    [preset, graphCommits],
+  );
 
   useEffect(() => {
     if (!preset || !onto) return;

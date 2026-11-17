@@ -55,6 +55,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Squash messages stay editable.** Dragging commits together opens a dialog whose summary and description now keep the text you type instead of resetting to the original commit message on every change.
+
 - **Auto-fetch no longer blocks a manual pull.** The background auto-fetch only updates remote-tracking refs, so a manual Pull — or Push, or Fetch — landing inside its fetch window used to be turned away with "Auto fetch is already in progress". Auto-fetch now runs outside the per-repository network-operation guard: manual operations still serialize against each other, while auto-fetch yields to a running manual operation and otherwise overlaps harmlessly, with Git surfacing a native ref-lock error only if two fetches actually collide on the same ref.
 
 - **New changes stay out of a narrowed commit.** Unchecking any file — or picking hunks or lines — narrows the set, and from then on a file that appears later, for example one written by another program, arrives unchecked instead of joining the commit silently. Files that were already checked stay checked; only paths that show up afterwards are held back. Each row of a held-back file is marked New, and the Changes header counts them with a button that includes them. Committing or checking everything returns to including new changes as before. (#165)
