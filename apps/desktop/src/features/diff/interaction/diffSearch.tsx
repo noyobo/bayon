@@ -136,7 +136,7 @@ export function useDiffFind(
   const close = () => setOpen(false);
 
   const findBar = open ? (
-    <div className="absolute right-6 top-2 z-20 flex items-center gap-1 rounded-shape border border-border bg-surface-overlay py-1 pl-2 pr-1 shadow-soft focus-within:border-accent-80 focus-within:ring-4 focus-within:ring-field-focus">
+    <div className="absolute right-6 top-2 z-30 flex items-center gap-1 rounded-shape border border-border bg-surface-overlay py-1 pl-2 pr-1 shadow-soft focus-within:border-accent-80 focus-within:ring-4 focus-within:ring-field-focus">
       <input
         ref={inputRef}
         value={query}
