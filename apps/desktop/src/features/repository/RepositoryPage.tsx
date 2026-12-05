@@ -120,7 +120,7 @@ export function RepositoryPage() {
     ui.closeBrowserView();
     ui.closeEditor();
     ui.openConflict(null);
-    void reload(repoPath);
+    void useGraph.getState().open(repoPath);
 
     let unlisten: (() => void) | undefined;
     let cancelled = false;
@@ -179,7 +179,7 @@ export function RepositoryPage() {
     };
     // `opening` must not be here — flipping it on open/close re-bound the watcher
     // and double-unlisten'd Tauri's event map during Tip Frame startup.
-  }, [repoPath, reload, navigate]);
+  }, [repoPath, navigate]);
 
   const repoRemotes = useRepo((s) => s.remotes);
   const repoBranches = useRepo((s) => s.branches);

@@ -59,6 +59,7 @@ interface GraphState {
   lastPath: string | null;
   pendingScrollIndex: number | null;
 
+  open: (path: string) => Promise<void>;
   reload: (path: string) => Promise<void>;
   loadMore: (path: string) => Promise<void>;
   /** Reload when the scope now resolves to other refs — the branch list lands after the walk. */
@@ -198,6 +199,13 @@ export const useGraph = create<GraphState>((set, get) => {
     pendingScrollIndex: null,
 
     reload: async (path: string) => {
+      if (get().lastPath === path) await get().open(path);
+    },
+
+    open: async (path: string) => {
+      // The active repository can change before RepositoryPage opens its Graph.
+      const isActive = () => useRepo.getState().repo?.path === path;
+      if (!isActive()) return;
       const samePath = get().lastPath === path;
       if (samePath) {
         const scope = get().scope;
@@ -242,6 +250,7 @@ export const useGraph = create<GraphState>((set, get) => {
       const loadedCount = keepLoaded ? get().commits.length : 0;
       const seq = ++requestSeq;
       const thisCount = ++countSeq;
+      const isCurrent = () => seq === requestSeq && isActive() && get().lastPath === path;
       set({ loading: true });
       try {
         const page = await ipc.history(path, {
@@ -249,7 +258,7 @@ export const useGraph = create<GraphState>((set, get) => {
           limit: loadedCount > PAGE_SIZE ? Math.max(PAGE_SIZE, loadedCount) : PAGE_SIZE,
           refs,
         });
-        if (seq !== requestSeq || get().lastPath !== path) return;
+        if (!isCurrent()) return;
         loadedRefsKey = refsKey(refs);
         // Reserve lane 0 for HEAD only when it is on this page; otherwise the
         // held lane would render as a blank leftmost column.
@@ -278,7 +287,7 @@ export const useGraph = create<GraphState>((set, get) => {
           get().select(head?.oid ?? null);
         }
       } catch (error) {
-        if (seq === requestSeq) set({ loading: false, error: errorText(error) });
+        if (isCurrent()) set({ loading: false, error: errorText(error) });
       }
     },
 

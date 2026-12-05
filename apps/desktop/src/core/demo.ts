@@ -428,6 +428,11 @@ export const DEMO_EMPTY_REPO_PATH = '/Users/demo/projects/empty';
 export const DEMO_PROTECTED_BRANCH_PATH = '/Users/demo/projects/protected-branch';
 export const DEMO_PUSH_HOOK_PATH = '/Users/demo/projects/push-hook';
 
+/** Leave time to switch from shop-api to another tab before Fetch completes. */
+export function demoFetchDelay(path: string): number {
+  return path === DEMO_BEHIND_REPO_PATH ? 8000 : 400;
+}
+
 function isDemoMissing(path: string): boolean {
   return path === DEMO_MISSING_REPO_PATH;
 }

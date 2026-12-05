@@ -57,6 +57,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Late fetches keep the current repository's Graph.** If a fetch or pull completes after you switch tabs, its refresh leaves the current repository's history and selection in place. (#177)
+
 - **Squash messages stay editable.** Dragging commits together opens a dialog whose summary and description now keep the text you type instead of resetting to the original commit message on every change.
 
 - **Auto-fetch no longer blocks a manual pull.** The background auto-fetch only updates remote-tracking refs, so a manual Pull — or Push, or Fetch — landing inside its fetch window used to be turned away with "Auto fetch is already in progress". Auto-fetch now runs outside the per-repository network-operation guard: manual operations still serialize against each other, while auto-fetch yields to a running manual operation and otherwise overlaps harmlessly, with Git surfacing a native ref-lock error only if two fetches actually collide on the same ref.

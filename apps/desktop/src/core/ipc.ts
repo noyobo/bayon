@@ -866,7 +866,7 @@ export const ipc = {
   async fetch(path: string, remote: string, tags: boolean, prune: boolean): Promise<OpOutcome> {
     let result: OpOutcome;
     if (!isTauri()) {
-      await delay(400);
+      await delay(demo.demoFetchDelay(path));
       result = { status: 'ok', message: `Fetched ${remote} (demo)` };
     } else {
       result = await invoke<OpOutcome>('remote_fetch', { path, remote, tags, prune });
