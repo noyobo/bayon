@@ -18,6 +18,7 @@ import type {
   HistorySearchQuery,
   HttpRequest,
   HttpResponse,
+  PostHookWarning,
   PullPreview,
   RebaseTodoEntry,
   RecentRepository,
@@ -271,6 +272,13 @@ export async function listen(
     active = false;
     void unlisten();
   };
+}
+
+export async function listenPostHookWarnings(
+  handler: (warning: PostHookWarning) => void,
+): Promise<() => void> {
+  if (!isTauri()) return demo.listenDemoPostHookWarnings(handler);
+  return listen('post-hook-warning', (payload) => handler(payload as PostHookWarning));
 }
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));

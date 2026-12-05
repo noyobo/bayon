@@ -95,6 +95,7 @@ describe('demo repo divergence fixtures', () => {
     expect(demoRecents.map((r) => r.name)).toEqual([
       'protected-branch',
       'push-hook',
+      'post-hook',
       'other-project',
       'bayon',
       'temple-ui',

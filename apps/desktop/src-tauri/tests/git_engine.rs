@@ -5932,6 +5932,88 @@ fn branch_checkout_fires_the_post_checkout_hook() {
 
 #[cfg(unix)]
 #[test]
+fn failed_post_hooks_report_output_without_undoing_git_operations() {
+    use std::sync::{Arc, Mutex};
+
+    let repo = TempRepo::new();
+    repo.write("a.txt", "base\n");
+    commit_all(&repo, "base");
+    core::branch_create(repo.path(), "feature", None, true).unwrap();
+    repo.write("a.txt", "updated\n");
+    let tip = commit_all(&repo, "feature work");
+    core::checkout_branch(repo.path(), "master").unwrap();
+
+    let warnings = Arc::new(Mutex::new(Vec::<core::PostHookWarning>::new()));
+    let captured = Arc::clone(&warnings);
+    let path = repo.dir.canonicalize().unwrap();
+    core::set_post_hook_warning_reporter(move |warning| {
+        if std::path::Path::new(&warning.repo_path)
+            .canonicalize()
+            .is_ok_and(|workdir| workdir == path)
+        {
+            captured.lock().unwrap().push(warning);
+        }
+    });
+
+    for name in ["post-merge", "post-checkout", "post-rewrite"] {
+        let hook = repo.dir.join(".git/hooks").join(name);
+        std::fs::write(
+            &hook,
+            "#!/bin/sh\nprintf 'stdout from hook\\n'\nprintf 'stderr from hook\\n' >&2\nexit 7\n",
+        )
+        .unwrap();
+        make_executable(&hook);
+    }
+
+    let merged = core::merge(repo.path(), "feature", false, false).unwrap();
+    assert_eq!(merged.status, "fast_forward");
+    assert_eq!(
+        core::repo_info(repo.path()).unwrap().head_oid.as_deref(),
+        Some(tip.as_str())
+    );
+    assert_eq!(repo.read("a.txt"), "updated\n");
+
+    core::checkout_branch(repo.path(), "feature").unwrap();
+    assert_eq!(
+        core::repo_info(repo.path()).unwrap().head_branch.as_deref(),
+        Some("feature")
+    );
+    let amended = core::amend(repo.path(), Some("rewritten feature work"), false).unwrap();
+    assert_ne!(amended, tip);
+    assert_eq!(
+        core::repo_info(repo.path()).unwrap().head_oid.as_deref(),
+        Some(amended.as_str())
+    );
+
+    let hook = repo.dir.join(".git/hooks/post-checkout");
+    std::fs::write(hook, "#!/bin/sh\nprintf 'successful hook\\n'\n").unwrap();
+    core::checkout_branch(repo.path(), "master").unwrap();
+
+    let warnings = warnings.lock().unwrap();
+    assert_eq!(
+        warnings
+            .iter()
+            .map(|warning| warning.hook.as_str())
+            .collect::<Vec<_>>(),
+        ["post-merge", "post-checkout", "post-rewrite"]
+    );
+    for warning in warnings.iter() {
+        assert!(warning.message.contains("status 7"), "{}", warning.message);
+        assert!(
+            warning.output.contains("stdout from hook"),
+            "{}",
+            warning.output
+        );
+        assert!(
+            warning.output.contains("stderr from hook"),
+            "{}",
+            warning.output
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
 fn commit_fires_the_post_commit_hook() {
     let repo = TempRepo::new();
     let hook = std::path::Path::new(repo.path()).join(".git/hooks/post-commit");

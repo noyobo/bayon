@@ -135,6 +135,13 @@ export interface StatusSummary {
   behind: number;
 }
 
+export interface PostHookWarning {
+  repoPath: string;
+  hook: string;
+  message: string;
+  output: string;
+}
+
 export type DiffLineKind = 'context' | 'addition' | 'deletion';
 
 export interface DiffLine {

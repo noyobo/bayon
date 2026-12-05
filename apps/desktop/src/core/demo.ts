@@ -17,6 +17,7 @@ import type {
   HistorySearchQuery,
   HttpRequest,
   HttpResponse,
+  PostHookWarning,
   PullPreview,
   RebaseTodoEntry,
   RecentRepository,
@@ -434,6 +435,7 @@ const REBASE_BLOCKER = 'docs/later.md';
 export const DEMO_EMPTY_REPO_PATH = '/Users/demo/projects/empty';
 export const DEMO_PROTECTED_BRANCH_PATH = '/Users/demo/projects/protected-branch';
 export const DEMO_PUSH_HOOK_PATH = '/Users/demo/projects/push-hook';
+export const DEMO_POST_HOOK_PATH = '/Users/demo/projects/post-hook';
 
 /** Leave time to switch from shop-api to another tab before Fetch completes. */
 export function demoFetchDelay(path: string): number {
@@ -470,6 +472,11 @@ const DEMO_PROFILES: Record<string, DemoProfile> = {
     status: 'clean',
   },
   [DEMO_PUSH_HOOK_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 5 * 60,
+    status: 'clean',
+  },
+  [DEMO_POST_HOOK_PATH]: {
     headBranch: 'main',
     fetchedAgoSec: 5 * 60,
     status: 'clean',
@@ -560,9 +567,31 @@ function isDemoForceSynced(path: string): boolean {
   return demoProfile(path)?.forceSynced === true;
 }
 
+const demoPostHookListeners = new Set<(warning: PostHookWarning) => void>();
+
+export function listenDemoPostHookWarnings(
+  handler: (warning: PostHookWarning) => void,
+): () => void {
+  demoPostHookListeners.add(handler);
+  return () => {
+    demoPostHookListeners.delete(handler);
+  };
+}
+
 export function demoCheckout(path: string, name: string): void {
   if (isDemoWithoutGit(path)) return;
+  const changedBranch = demoHead(path) !== name;
   demoHeadByPath[path] = name;
+  if (path === DEMO_POST_HOOK_PATH && changedBranch) {
+    const warning: PostHookWarning = {
+      repoPath: path,
+      hook: 'post-checkout',
+      message: 'The hook exited with status 2.',
+      output:
+        'Checking workspace configuration…\nThe workspace generator could not find its template.',
+    };
+    for (const report of demoPostHookListeners) report(warning);
+  }
   if (path === demoRepo.path) {
     demoRepo.isDetached = false;
     demoRepo.headBranch = name;
@@ -1021,6 +1050,7 @@ export const demoCloseTabsScenario = {
 export const demoRecents: RecentRepository[] = [
   { path: DEMO_PROTECTED_BRANCH_PATH, name: 'protected-branch', lastOpenedAt: DEMO_NOW - 15 * MIN },
   { path: DEMO_PUSH_HOOK_PATH, name: 'push-hook', lastOpenedAt: DEMO_NOW - 20 * MIN },
+  { path: DEMO_POST_HOOK_PATH, name: 'post-hook', lastOpenedAt: DEMO_NOW - 25 * MIN },
   {
     path: '/Users/demo/projects/ang/other-project',
     name: 'other-project',

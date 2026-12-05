@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **See failures from post-operation hooks.** A failed post-checkout, post-merge, or post-rewrite hook raises a warning after Git applies the change. View output opens the hook diagnostics, including stdout and stderr. (#183)
+
 - **Swap commit comparison direction.** Reverse the two revisions from the comparison header. The file list and open file reload in the new direction, so additions and deletions trade sides. (#182)
 
 - **Copy a file location from Diff or File History.** Right-click a line and choose Copy location to copy its repository-relative path and line number. Clicking a character also includes its column. Split view uses the clicked side, and deleted lines use the original path when a file was renamed. (#181)

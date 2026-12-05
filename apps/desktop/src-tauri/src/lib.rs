@@ -47,6 +47,7 @@ pub mod test_api {
         contained_in_head, count as history_count, file_history, list as history,
         position as history_position, search as history_search, unpushed_oids,
     };
+    pub use crate::core::hooks::{set_post_hook_warning_reporter, PostHookWarning};
     pub use crate::core::misc::{
         stash_create, stash_files, stash_list, stash_pop, stash_pop_oid, stash_restore_files,
         tag_create, tag_delete, tag_delete_local_and_remote, tag_list,
@@ -109,7 +110,11 @@ pub fn run() {
             core::html_preview::serve(request)
         })
         .setup(move |app| {
-            use tauri::Manager;
+            use tauri::{Emitter, Manager};
+            let hook_events = app.handle().clone();
+            core::hooks::set_post_hook_warning_reporter(move |warning| {
+                let _ = hook_events.emit("post-hook-warning", warning);
+            });
             if let Ok(dir) = app.path().app_config_dir() {
                 logger::init_logger(dir.clone());
                 let _ = core::accounts::CONFIG_DIR.set(dir);

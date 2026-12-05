@@ -12,7 +12,14 @@ import { Toaster, toast } from 'sonner';
 import { useNav } from '@/app/nav';
 import { resolveStartupOpen } from '@/app/startupOpen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { type CliRequest, ipc, isTauri, listen, showMainWindow } from '@/core/ipc';
+import {
+  type CliRequest,
+  ipc,
+  isTauri,
+  listen,
+  listenPostHookWarnings,
+  showMainWindow,
+} from '@/core/ipc';
 import { useEditCommands } from '@/features/diff/interaction/selectAllKey';
 import { RepositoryPage } from '@/features/repository/RepositoryPage';
 import { useRepo } from '@/features/repository/store';
@@ -413,6 +420,23 @@ export function App() {
   useEffect(() => {
     void ipc.setCredentialPrefs(sshKeyPath.trim() || null, sshUseAgent, useCredentialHelper);
   }, [sshKeyPath, sshUseAgent, useCredentialHelper]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    void listenPostHookWarnings((warning) => {
+      void import('@/shared/postHookWarning').then(({ showPostHookWarning }) => {
+        if (!cancelled) showPostHookWarning(warning);
+      });
+    }).then((unlisten) => {
+      if (cancelled) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   useEffect(() => {
     const onContextMenu = (e: MouseEvent) => {

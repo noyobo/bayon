@@ -11,6 +11,7 @@
 //! Needs git 2.36 for the `hook` subcommand.
 
 use std::ffi::{OsStr, OsString};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
@@ -143,13 +144,101 @@ fn run_gate(repo: &Repository, name: &str, args: &[&OsStr]) -> AppResult<()> {
     Ok(())
 }
 
-/// Hooks git fires once the work is already done. Git ignores their exit code
-/// and so do we — there is nothing left to abort.
-fn run_after(repo: &Repository, name: &str, args: &[&OsStr]) {
-    let Ok(mut command) = hook_command(repo, name, args, None) else {
-        return;
-    };
-    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+const POST_HOOK_OUTPUT_LIMIT: u64 = 64 * 1024;
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PostHookWarning {
+    pub repo_path: String,
+    pub hook: String,
+    pub message: String,
+    pub output: String,
+}
+
+type WarningReporter = Box<dyn Fn(PostHookWarning) + Send + Sync>;
+static POST_HOOK_WARNING_REPORTER: OnceLock<WarningReporter> = OnceLock::new();
+
+pub fn set_post_hook_warning_reporter(reporter: impl Fn(PostHookWarning) + Send + Sync + 'static) {
+    let _ = POST_HOOK_WARNING_REPORTER.set(Box::new(reporter));
+}
+
+fn report_post_hook_warning(repo: &Repository, name: &str, message: String, output: String) {
+    if let Some(report) = POST_HOOK_WARNING_REPORTER.get() {
+        report(PostHookWarning {
+            repo_path: repo
+                .workdir()
+                .unwrap_or_else(|| repo.path())
+                .to_string_lossy()
+                .into_owned(),
+            hook: name.to_owned(),
+            message,
+            output,
+        });
+    }
+}
+
+fn read_post_hook_output(file: &tempfile::NamedTempFile) -> std::io::Result<String> {
+    // Reopen with a separate cursor. A child started by the hook may still have
+    // the original file open for writing after git hook run has exited.
+    let mut reader = file.reopen()?;
+    let length = reader.metadata()?.len();
+    let start = length.saturating_sub(POST_HOOK_OUTPUT_LIMIT);
+    reader.seek(SeekFrom::Start(start))?;
+    let mut bytes = Vec::new();
+    reader.take(length - start).read_to_end(&mut bytes)?;
+
+    let mut output = String::new();
+    if start > 0 {
+        output.push_str("[Earlier hook output truncated]\n");
+    }
+    output.push_str(&String::from_utf8_lossy(&bytes));
+    Ok(output)
+}
+
+fn capture_post_hook(command: &mut Command) -> std::io::Result<tempfile::NamedTempFile> {
+    // A file captures both streams without waiting for background children
+    // to close a pipe. Both streams use the same underlying file position.
+    let file = tempfile::NamedTempFile::new()?;
+    let stdout = file.as_file().try_clone()?;
+    let stderr = file.as_file().try_clone()?;
+    command
+        .stdout(Stdio::from(stdout))
+        .stderr(Stdio::from(stderr));
+    Ok(file)
+}
+
+/// Post hooks run after Git changed the repository. Their failures are reported
+/// independently of the result returned by the enclosing Git operation.
+fn run_after(repo: &Repository, name: &str, args: &[&OsStr], stdin: Option<&StdinFile>) {
+    let result = (|| -> AppResult<()> {
+        let mut command = hook_command(repo, name, args, stdin)?;
+        let capture = capture_post_hook(&mut command);
+        if capture.is_err() {
+            command.stdout(Stdio::null()).stderr(Stdio::null());
+        }
+        let status = command.stdin(Stdio::null()).status()?;
+        if !status.success() {
+            let message = unusable_git().unwrap_or_else(|| {
+                status.code().map_or_else(
+                    || "The hook was terminated.".into(),
+                    |code| format!("The hook exited with status {code}."),
+                )
+            });
+            let output = capture
+                .and_then(|file| read_post_hook_output(&file))
+                .unwrap_or_else(|error| format!("Could not capture hook output: {error}"));
+            report_post_hook_warning(repo, name, message, output);
+        }
+        Ok(())
+    })();
+    if let Err(error) = result {
+        report_post_hook_warning(
+            repo,
+            name,
+            format!("Could not run the hook: {error}"),
+            String::new(),
+        );
+    }
 }
 
 /// A hook that exits non-zero has usually said no, and its own output is the
@@ -383,11 +472,14 @@ pub fn run_post_checkout(
             OsStr::new(&new.to_string()),
             OsStr::new(if branch_switch { "1" } else { "0" }),
         ],
+        None,
     );
 }
 
 pub fn run_post_commit(repo: &Repository) {
-    run_after(repo, "post-commit", &[]);
+    if let Ok(mut command) = hook_command(repo, "post-commit", &[], None) {
+        let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
 }
 
 pub fn run_post_merge(repo: &Repository, squash: bool) {
@@ -395,6 +487,7 @@ pub fn run_post_merge(repo: &Repository, squash: bool) {
         repo,
         "post-merge",
         &[OsStr::new(if squash { "1" } else { "0" })],
+        None,
     );
 }
 
@@ -404,25 +497,40 @@ pub fn rewritten_line(old: git2::Oid, new: git2::Oid) -> String {
     format!("{old} {new}\n")
 }
 
-/// `reason` is `amend` or `rebase`. Like the other after-the-fact hooks its
-/// exit code is ignored, and an empty rewrite list means git would not run it.
+/// `reason` is `amend` or `rebase`. Git skips the hook for an empty rewrite list.
 pub fn run_post_rewrite(repo: &Repository, reason: &str, rewritten: &str) {
     if rewritten.trim().is_empty() {
         return;
     }
-    let Ok(stdin) = StdinFile::new(repo, "post-rewrite", rewritten) else {
-        return;
-    };
-    let Ok(mut command) = hook_command(repo, "post-rewrite", &[OsStr::new(reason)], Some(&stdin))
-    else {
-        return;
-    };
-    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
+    match StdinFile::new(repo, "post-rewrite", rewritten) {
+        Ok(stdin) => run_after(repo, "post-rewrite", &[OsStr::new(reason)], Some(&stdin)),
+        Err(error) => report_post_hook_warning(
+            repo,
+            "post-rewrite",
+            format!("Could not prepare the hook input: {error}"),
+            String::new(),
+        ),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn post_hook_output_keeps_the_tail_and_reports_truncation() {
+        use std::io::Write;
+        let mut capture = tempfile::NamedTempFile::new().unwrap();
+        capture.write_all(b"discarded start\n").unwrap();
+        capture
+            .write_all(&vec![b'x'; POST_HOOK_OUTPUT_LIMIT as usize])
+            .unwrap();
+        capture.write_all(b"last diagnostic\n").unwrap();
+        let output = read_post_hook_output(&capture).unwrap();
+        assert!(output.starts_with("[Earlier hook output truncated]\n"));
+        assert!(output.ends_with("last diagnostic\n"));
+        assert!(!output.contains("discarded start"));
+    }
 
     #[cfg(unix)]
     #[test]
