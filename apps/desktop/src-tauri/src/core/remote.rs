@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use git2::{
     build::CheckoutBuilder, AutotagOption, Cred, CredentialType, Direction, FetchOptions,
-    PushOptions, RemoteCallbacks, Repository,
+    PushOptions, RemoteCallbacks, RemoteRedirect, Repository,
 };
 
 use crate::error::{AppError, AppResult};
@@ -1325,16 +1325,85 @@ pub fn unpushed_tags(path: &str, remote_name: &str) -> AppResult<Vec<String>> {
     Ok(out)
 }
 
+fn saved_clone_url(
+    account: &super::accounts::AccountInfo,
+    raw_url: &str,
+) -> AppResult<reqwest::Url> {
+    let origin = super::accounts::https_origin(&account.host);
+    reqwest::Url::parse(raw_url)
+        .ok()
+        .filter(|url| {
+            origin
+                .as_ref()
+                .is_some_and(|origin| origin.origin() == url.origin())
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.query().is_none()
+                && url.fragment().is_none()
+        })
+        .ok_or_else(|| {
+            AppError::other("The clone URL does not match the selected account's HTTPS host.")
+        })
+}
+
 pub fn clone(
     url: &str,
     into: &str,
     branch: Option<&str>,
+    on_progress: impl FnMut(u32, bool) -> bool + Send,
+) -> AppResult<String> {
+    clone_with_account(url, into, branch, None, on_progress)
+}
+
+pub fn clone_with_account(
+    url: &str,
+    into: &str,
+    branch: Option<&str>,
+    account: Option<&super::accounts::AccountRef>,
     mut on_progress: impl FnMut(u32, bool) -> bool + Send,
 ) -> AppResult<String> {
     prime_account_bindings(None);
     let cancelled = Arc::new(AtomicBool::new(false));
     let callback_cancelled = Arc::clone(&cancelled);
-    let mut callbacks = make_callbacks();
+    let mut builder = git2::build::RepoBuilder::new();
+    let mut opts = FetchOptions::new();
+    let mut callbacks = if let Some(selected) = account {
+        let (account, token) = selected.with_token()?;
+        let url = saved_clone_url(&account, url)?;
+        let host = super::accounts::host_of_url(url.as_str())
+            .ok_or_else(|| AppError::other("The selected clone URL has no host."))?;
+        let binding = format!("{host}={}", account.username);
+        builder.remote_create(move |repo, name, url| {
+            repo.config()?
+                .open_level(git2::ConfigLevel::Local)?
+                .set_str("angkorgit.accounts", &binding)?;
+            repo.remote(name, url)
+        });
+        opts.follow_redirects(RemoteRedirect::None);
+        let username = if account.provider == "bitbucket" {
+            "x-bitbucket-api-token-auth".to_owned()
+        } else {
+            account.username
+        };
+        let mut callbacks = RemoteCallbacks::new();
+        let mut offered = false;
+        callbacks.credentials(move |target, _, allowed| {
+            if !offered && allowed.contains(CredentialType::USER_PASS_PLAINTEXT)
+                && reqwest::Url::parse(target).is_ok_and(|target| target.origin() == url.origin())
+            {
+                offered = true;
+                return Cred::userpass_plaintext(&username, &token);
+            }
+            Err(git2::Error::new(
+                git2::ErrorCode::Auth,
+                git2::ErrorClass::Http,
+                "The selected account could not authenticate. Check its repository access in Settings → Authentication.",
+            ))
+        });
+        callbacks
+    } else {
+        make_callbacks()
+    };
     let mut last_pct: Option<u32> = None;
     callbacks.transfer_progress(move |stats| {
         let total = stats.total_objects().max(1);
@@ -1349,9 +1418,7 @@ pub fn clone(
         }
         keep_going
     });
-    let mut opts = FetchOptions::new();
     opts.remote_callbacks(callbacks);
-    let mut builder = git2::build::RepoBuilder::new();
     builder.fetch_options(opts);
 
     if let Some(branch) = branch.filter(|branch| !branch.trim().is_empty()) {
@@ -1383,6 +1450,30 @@ pub fn clone(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_clone_matches_the_exact_https_host_and_port() {
+        let account = super::super::accounts::AccountInfo {
+            host: "git.example.test:8443".into(),
+            username: "work".into(),
+            provider: "gitlab-self".into(),
+            verified: true,
+            email: None,
+            verified_at: None,
+            expires_at: None,
+            is_default: true,
+        };
+        assert!(saved_clone_url(&account, "https://git.example.test:8443/team/repo.git").is_ok());
+        for url in [
+            "http://git.example.test:8443/team/repo.git",
+            "https://git.example.test/team/repo.git",
+            "https://elsewhere.example.test:8443/team/repo.git",
+            "https://work@git.example.test:8443/team/repo.git",
+            "git@git.example.test:team/repo.git",
+        ] {
+            assert!(saved_clone_url(&account, url).is_err(), "{url}");
+        }
+    }
 
     fn home() -> PathBuf {
         PathBuf::from("/Users/tester")

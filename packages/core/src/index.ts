@@ -24,6 +24,7 @@ export * from './forge/providers/github';
 export * from './forge/providers/gitlab';
 export * from './forge/pullRequestUrl';
 export * from './forge/remote';
+export * from './forge/repositories';
 export * from './forge/shared';
 export * from './forge/types';
 export * from './forge/webUrl';

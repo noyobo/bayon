@@ -1,4 +1,5 @@
 import type {
+  AccountRepositoryResponse,
   AheadBehind,
   BranchInfo,
   CliAgentInfo,
@@ -22,6 +23,7 @@ import type {
   RecentRepository,
   RemoteInfo,
   RepositoryInfo,
+  SavedAccountRef,
   StashInfo,
   StatusSummary,
   SubmoduleInfo,
@@ -343,13 +345,14 @@ export const ipc = {
     into: string,
     branch: string | null,
     operationId: string,
+    account?: SavedAccountRef,
   ): Promise<string> {
     if (!isTauri()) {
       await delay(600);
       if (cancelledDemoClones.delete(operationId)) throw new Error('clone cancelled');
       return demo.demoRepo.path;
     }
-    return invoke('repo_clone', { url, into, branch, operationId });
+    return invoke('repo_clone', { url, into, branch, operationId, account });
   },
   async cancelClone(operationId: string): Promise<void> {
     if (!isTauri()) {
@@ -375,10 +378,10 @@ export const ipc = {
     return invoke('recent_remove', { path });
   },
 
-  async configGet(path: string | null, key: string): Promise<string | null> {
+  async configGet(path: string | null, key: string, local = false): Promise<string | null> {
     if (!isTauri())
       return key === 'user.name' ? 'Demo User' : key === 'user.email' ? 'demo@bayon.dev' : null;
-    return invoke('config_get', { path, key });
+    return invoke('config_get', { path, key, local });
   },
   async configSet(path: string | null, key: string, value: string, global: boolean): Promise<void> {
     if (!isTauri()) return;
@@ -1303,17 +1306,18 @@ export const ipc = {
     return invoke('ssh_key_generate', { path, comment });
   },
   async accountList(): Promise<HostingAccount[]> {
-    if (!isTauri())
-      return [
-        {
-          host: 'github.com',
-          username: 'demo-user',
-          provider: 'github',
-          verified: true,
-          isDefault: true,
-        },
-      ];
+    if (!isTauri()) return demo.demoHostingAccounts;
     return invoke('account_list');
+  },
+  async accountRepositoryRequest(
+    account: SavedAccountRef,
+    url: string,
+  ): Promise<AccountRepositoryResponse> {
+    if (!isTauri()) {
+      await delay(200);
+      return demo.demoAccountRepositoryResponse(url);
+    }
+    return invoke('account_repository_request', { account, url });
   },
   async accountAdd(
     host: string,

@@ -8,6 +8,7 @@ mod core;
 mod editors;
 mod error;
 mod forge;
+mod forge_repositories;
 mod http;
 mod logger;
 mod menu;
@@ -261,6 +262,7 @@ pub fn run() {
             commands::ssh_public_key,
             commands::ssh_key_generate,
             commands::account_list,
+            commands::account_repository_request,
             commands::account_add,
             commands::account_remove,
             commands::account_set_default,

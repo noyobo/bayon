@@ -36,6 +36,36 @@ pub struct AccountInfo {
     pub is_default: bool,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountRef {
+    pub host: String,
+    pub username: String,
+}
+
+impl AccountRef {
+    pub fn with_token(&self) -> AppResult<(AccountInfo, String)> {
+        let account = find(&self.host, &self.username)
+            .ok_or_else(|| AppError::other("The selected account is no longer saved."))?;
+        let token = token_of(&account.host, &account.username)
+            .ok_or_else(|| AppError::other("The selected account has no saved token. Reconnect it in Settings → Authentication."))?;
+        Ok((account, token))
+    }
+}
+
+pub fn https_origin(host: &str) -> Option<reqwest::Url> {
+    reqwest::Url::parse(&format!("https://{host}/"))
+        .ok()
+        .filter(|url| {
+            url.host().is_some()
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.path() == "/"
+                && url.query().is_none()
+                && url.fragment().is_none()
+        })
+}
+
 fn meta_path() -> Option<PathBuf> {
     CONFIG_DIR.get().map(|dir| dir.join("accounts.json"))
 }

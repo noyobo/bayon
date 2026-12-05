@@ -146,30 +146,38 @@ pub async fn repo_clone(
     into: String,
     branch: Option<String>,
     operationId: String,
+    account: Option<crate::core::accounts::AccountRef>,
 ) -> AppResult<String> {
     let emitter = app.clone();
-    let target = into.clone();
     let task_id = operationId.clone();
     let result = blocking(move || {
-        remote::clone(&url, &into, branch.as_deref(), move |pct, changed| {
-            if clone_is_cancelled(&task_id) {
-                return false;
-            }
-            if changed {
-                let _ = emitter.emit(
-                    "clone-progress",
-                    CloneProgress {
-                        operation_id: task_id.clone(),
-                        progress: pct,
-                    },
-                );
-            }
-            true
-        })
+        remote::clone_with_account(
+            &url,
+            &into,
+            branch.as_deref(),
+            account.as_ref(),
+            move |pct, changed| {
+                if clone_is_cancelled(&task_id) {
+                    return false;
+                }
+                if changed {
+                    let _ = emitter.emit(
+                        "clone-progress",
+                        CloneProgress {
+                            operation_id: task_id.clone(),
+                            progress: pct,
+                        },
+                    );
+                }
+                true
+            },
+        )
     })
     .await;
     if clone_take_cancelled(&operationId) {
-        let _ = std::fs::remove_dir_all(&target);
+        if let Ok(root) = result {
+            let _ = std::fs::remove_dir_all(root);
+        }
         return Err(AppError::other("clone cancelled"));
     }
     let root = result?;
@@ -196,8 +204,18 @@ pub fn recent_remove(app: AppHandle, path: String) -> AppResult<Vec<RecentReposi
 }
 
 #[tauri::command]
-pub async fn config_get(path: Option<String>, key: String) -> AppResult<Option<String>> {
-    blocking(move || repo::get_config(path.as_deref(), &key)).await
+pub async fn config_get(
+    path: Option<String>,
+    key: String,
+    local: Option<bool>,
+) -> AppResult<Option<String>> {
+    blocking(move || {
+        if let (Some(true), Some(path)) = (local, path.as_deref()) {
+            return repo::get_local_config(path, &key);
+        }
+        repo::get_config(path.as_deref(), &key)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1175,6 +1193,15 @@ pub async fn ssh_key_generate(path: String, comment: String) -> AppResult<Genera
 #[tauri::command]
 pub fn account_list() -> Vec<crate::core::accounts::AccountInfo> {
     crate::core::accounts::list()
+}
+
+#[tauri::command]
+pub async fn account_repository_request(
+    account: crate::core::accounts::AccountRef,
+    url: String,
+) -> AppResult<crate::forge_repositories::RepositoryResponse> {
+    let (account, token) = blocking(move || account.with_token()).await?;
+    crate::forge_repositories::request(&account, &token, &url).await
 }
 
 #[tauri::command]

@@ -1,4 +1,5 @@
 import type {
+  AccountRepositoryResponse,
   BlameHunk,
   BranchInfo,
   CliAgentInfo,
@@ -5355,6 +5356,68 @@ const demoPullRequest = (
   },
   base: { ref: 'main' },
 });
+
+export const demoHostingAccounts = [
+  {
+    host: 'github.com',
+    username: 'demo-user',
+    provider: 'github',
+    verified: true,
+    isDefault: true,
+  },
+  {
+    host: 'gitlab.com',
+    username: 'demo-user',
+    provider: 'gitlab',
+    verified: true,
+    isDefault: true,
+  },
+  {
+    host: 'bitbucket.org',
+    username: 'demo-user',
+    provider: 'bitbucket',
+    email: 'demo@example.com',
+    verified: true,
+    isDefault: true,
+  },
+];
+
+export function demoAccountRepositoryResponse(rawUrl: string): AccountRepositoryResponse {
+  const url = new URL(rawUrl);
+  const later = url.searchParams.get('page') === '2';
+  const next = new URL(url);
+  next.searchParams.set('page', '2');
+  const names = later
+    ? ['demo/archived-handbook', 'demo/legacy-landing']
+    : ['demo/shop-api', 'demo/design-system', 'demo/bayon'];
+  switch (url.hostname) {
+    case 'api.github.com':
+      return {
+        status: 200,
+        body: JSON.stringify(names.map((name) => ({ full_name: name }))),
+        link: later ? undefined : `<${next}>; rel="next"`,
+      };
+    case 'gitlab.com':
+      return {
+        status: 200,
+        body: JSON.stringify(names.map((name) => ({ path_with_namespace: name }))),
+        nextPage: later ? undefined : '2',
+      };
+    case 'api.bitbucket.org':
+      if (url.pathname === '/2.0/user/workspaces') {
+        return { status: 200, body: JSON.stringify({ values: [{ workspace: { slug: 'demo' } }] }) };
+      }
+      return {
+        status: 200,
+        body: JSON.stringify({
+          values: names.map((name) => ({ repository: { full_name: name } })),
+          next: later ? undefined : next.toString(),
+        }),
+      };
+    default:
+      return { status: 404, body: '' };
+  }
+}
 
 export function demoForgeResponse(request: HttpRequest): HttpResponse {
   const url = request.url;

@@ -354,6 +354,17 @@ pub fn get_config(repo_path: Option<&str>, key: &str) -> AppResult<Option<String
     }
 }
 
+pub fn get_local_config(repo_path: &str, key: &str) -> AppResult<Option<String>> {
+    let config = open(repo_path)?
+        .config()?
+        .open_level(git2::ConfigLevel::Local)?;
+    match config.get_string(key) {
+        Ok(value) => Ok(Some(value)),
+        Err(error) if error.code() == git2::ErrorCode::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
 pub fn set_config(repo_path: Option<&str>, key: &str, value: &str, global: bool) -> AppResult<()> {
     let mut config = match (global, repo_path) {
         (false, Some(path)) => open(path)?.config()?,
