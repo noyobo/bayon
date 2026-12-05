@@ -26,7 +26,7 @@ pub mod test_api {
         delete_local_and_remote as branch_delete_local_and_remote,
         delete_remote_branches as branch_delete_remote_branches, diverged_is_local_rewrite,
         list as branches, merge, merged_remote_branches, rebase, rebase_base_ok, rebase_commits,
-        rebase_interactive, recent as branch_recent, reset, squash_merge,
+        rebase_continue, rebase_interactive, recent as branch_recent, reset, squash_merge,
     };
     pub use crate::core::commit::{
         amend, commit, merge_message, revert, reword, unstage_file as unstage_file_from_commit,

@@ -700,6 +700,154 @@ fn take_rewritten(repo: &Repository) -> String {
         .unwrap_or_default()
 }
 
+const STOPPED_REBASE_STEP: &str = "rebase-merge/bayon-stopped-step";
+
+fn rebase_blocking_paths(repo: &Repository, commit: &git2::Commit<'_>) -> AppResult<Vec<String>> {
+    let tree = commit.tree()?;
+    let parent = if commit.parent_count() == 0 {
+        None
+    } else {
+        Some(commit.parent(0)?.tree()?)
+    };
+    let diff = repo.diff_tree_to_tree(parent.as_ref(), Some(&tree), None)?;
+    let changed_paths: Vec<_> = diff
+        .deltas()
+        .filter_map(|delta| delta.new_file().path())
+        .collect();
+    let mut options = git2::StatusOptions::new();
+    options.include_untracked(true).recurse_untracked_dirs(true);
+    let statuses = repo.statuses(Some(&mut options))?;
+    Ok(statuses
+        .iter()
+        .filter_map(|entry| {
+            let name = entry.path()?;
+            let path = std::path::Path::new(name);
+            changed_paths
+                .iter()
+                .any(|changed| path.starts_with(changed) || changed.starts_with(path))
+                .then(|| name.to_owned())
+        })
+        .collect())
+}
+
+fn stopped_rebase_error(repo: &Repository, oid: git2::Oid, error: git2::Error) -> AppError {
+    let id = oid.to_string();
+    let Ok(commit) = repo.find_commit(oid) else {
+        return AppError::other(format!("Rebase stopped at {}: {error}", &id[..7]));
+    };
+    let subject = commit.summary().unwrap_or_default();
+    let mut message = format!(
+        "Rebase stopped at {} {subject}: {}",
+        &id[..7],
+        error.message()
+    );
+    if matches!(
+        error.class(),
+        git2::ErrorClass::Merge | git2::ErrorClass::Checkout
+    ) {
+        let paths = rebase_blocking_paths(repo, &commit).unwrap_or_default();
+        if !paths.is_empty() {
+            message.push_str(&format!(". Check local changes to {}", paths.join(", ")));
+        }
+    }
+    AppError::other(message)
+}
+
+fn retry_rebase_step<'repo>(
+    repo: &'repo Repository,
+    mut rebase: git2::Rebase<'repo>,
+    stopped: git2::Oid,
+) -> AppResult<git2::Rebase<'repo>> {
+    let current = rebase.operation_current();
+    if let Some(step) = current {
+        if rebase.nth(step).is_some_and(|op| op.id() == stopped) {
+            // libgit2 writes the one-based msgnum before it applies the step.
+            // Move it back one so a reopened rebase retries with its usual safe
+            // checkout, conflict stages, and conflict labels.
+            drop(rebase);
+            let directory = repo.path().join("rebase-merge");
+            let mut progress = tempfile::NamedTempFile::new_in(&directory)?;
+            use std::io::Write;
+            writeln!(progress, "{step}")?;
+            progress
+                .persist(directory.join("msgnum"))
+                .map_err(|e| e.error)?;
+            return Ok(repo.open_rebase(None)?);
+        }
+    }
+    // An error can also occur before msgnum is written, for example if the
+    // index was locked. In that case the failed step is already next.
+    let next = current.map_or(0, |step| step + 1);
+    if rebase.nth(next).is_some_and(|op| op.id() == stopped) {
+        return Ok(rebase);
+    }
+    Err(AppError::other(
+        "Rebase progress has changed since the step failed. Review the rebase before continuing.",
+    ))
+}
+
+fn commit_rebase_step(
+    repo: &Repository,
+    rebase: &mut git2::Rebase<'_>,
+    sig: &git2::Signature<'_>,
+    old: git2::Oid,
+) -> AppResult<()> {
+    match rebase.commit(None, sig, None) {
+        Ok(new) => record_rewritten(repo, old, new),
+        Err(e) if e.code() == git2::ErrorCode::Applied => {}
+        Err(e) => return Err(e.into()),
+    }
+    Ok(())
+}
+
+fn finish_rebase(
+    repo: &Repository,
+    mut rebase: git2::Rebase<'_>,
+    sig: &git2::Signature<'_>,
+    message: String,
+    mut retrying: bool,
+) -> AppResult<OpOutcome> {
+    let stopped_step = repo.path().join(STOPPED_REBASE_STEP);
+    loop {
+        let next = rebase.operation_current().map_or(0, |step| step + 1);
+        let Some(op) = rebase.next() else {
+            break;
+        };
+        let old = match op {
+            Ok(op) => op.id(),
+            Err(error) => {
+                let Some(op) = rebase.nth(next) else {
+                    return Err(error.into());
+                };
+                let oid = op.id();
+                if !retrying {
+                    std::fs::write(&stopped_step, oid.to_string())?;
+                }
+                return Err(stopped_rebase_error(repo, oid, error));
+            }
+        };
+        if retrying {
+            std::fs::remove_file(&stopped_step)?;
+            retrying = false;
+        }
+        if repo.index()?.has_conflicts() {
+            return Ok(OpOutcome {
+                status: "conflicts".into(),
+                message: "Rebase paused on conflicts. Resolve them, then continue.".into(),
+            });
+        }
+        commit_rebase_step(repo, &mut rebase, sig, old)?;
+    }
+    let rewritten = take_rewritten(repo);
+    rebase.finish(Some(sig))?;
+    super::checkout::restore_filtered(repo)?;
+    super::hooks::run_post_rewrite(repo, "rebase", &rewritten);
+    Ok(OpOutcome {
+        status: "ok".into(),
+        message,
+    })
+}
+
 pub fn rebase(path: &str, upstream: &str) -> AppResult<OpOutcome> {
     let repo = super::repo::open(path)?;
     let reference = resolve_branch_ref(&repo, upstream)?;
@@ -707,31 +855,14 @@ pub fn rebase(path: &str, upstream: &str) -> AppResult<OpOutcome> {
     let sig = repo.signature()?;
 
     let mut opts = git2::RebaseOptions::new();
-    let mut rebase = repo.rebase(None, Some(&upstream_annotated), None, Some(&mut opts))?;
-
-    while let Some(op) = rebase.next() {
-        let old = op?.id();
-        let index = repo.index()?;
-        if index.has_conflicts() {
-            return Ok(OpOutcome {
-                status: "conflicts".into(),
-                message: "Rebase paused on conflicts. Resolve them, then continue.".into(),
-            });
-        }
-        match rebase.commit(None, &sig, None) {
-            Ok(new) => record_rewritten(&repo, old, new),
-            Err(e) if e.code() == git2::ErrorCode::Applied => {}
-            Err(e) => return Err(e.into()),
-        }
-    }
-    let rewritten = take_rewritten(&repo);
-    rebase.finish(Some(&sig))?;
-    super::checkout::restore_filtered(&repo)?;
-    super::hooks::run_post_rewrite(&repo, "rebase", &rewritten);
-    Ok(OpOutcome {
-        status: "ok".into(),
-        message: format!("Rebased onto {upstream}"),
-    })
+    let rebase = repo.rebase(None, Some(&upstream_annotated), None, Some(&mut opts))?;
+    finish_rebase(
+        &repo,
+        rebase,
+        &sig,
+        format!("Rebased onto {upstream}"),
+        false,
+    )
 }
 
 pub fn rebase_continue(path: &str) -> AppResult<OpOutcome> {
@@ -739,54 +870,30 @@ pub fn rebase_continue(path: &str) -> AppResult<OpOutcome> {
     let sig = repo.signature()?;
     let mut rebase = repo.open_rebase(None)?;
 
-    {
-        let index = repo.index()?;
-        if index.has_conflicts() {
-            return Ok(OpOutcome {
-                status: "conflicts".into(),
-                message: "Conflicts are still unresolved.".into(),
-            });
+    match std::fs::read_to_string(repo.path().join(STOPPED_REBASE_STEP)) {
+        Ok(stopped) => {
+            let rebase = retry_rebase_step(&repo, rebase, git2::Oid::from_str(stopped.trim())?)?;
+            return finish_rebase(&repo, rebase, &sig, "Rebase complete".into(), true);
         }
-    }
-    // The paused operation is the one the user just resolved, so its rewrite
-    // pair is only discoverable here.
-    let resolved = rebase
-        .operation_current()
-        .and_then(|index| rebase.nth(index))
-        .map(|op| op.id());
-    match rebase.commit(None, &sig, None) {
-        Ok(new) => {
-            if let Some(old) = resolved {
-                record_rewritten(&repo, old, new);
-            }
-        }
-        Err(e) if e.code() == git2::ErrorCode::Applied => {}
-        Err(e) => return Err(e.into()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
     }
 
-    while let Some(op) = rebase.next() {
-        let old = op?.id();
-        let index = repo.index()?;
-        if index.has_conflicts() {
-            return Ok(OpOutcome {
-                status: "conflicts".into(),
-                message: "Rebase paused on conflicts. Resolve them, then continue.".into(),
-            });
-        }
-        match rebase.commit(None, &sig, None) {
-            Ok(new) => record_rewritten(&repo, old, new),
-            Err(e) if e.code() == git2::ErrorCode::Applied => {}
-            Err(e) => return Err(e.into()),
-        }
+    if repo.index()?.has_conflicts() {
+        return Ok(OpOutcome {
+            status: "conflicts".into(),
+            message: "Conflicts are still unresolved.".into(),
+        });
     }
-    let rewritten = take_rewritten(&repo);
-    rebase.finish(Some(&sig))?;
-    super::checkout::restore_filtered(&repo)?;
-    super::hooks::run_post_rewrite(&repo, "rebase", &rewritten);
-    Ok(OpOutcome {
-        status: "ok".into(),
-        message: "Rebase complete".into(),
-    })
+    // Record the rewrite of the operation whose conflicts the user resolved.
+    if let Some(old) = rebase
+        .operation_current()
+        .and_then(|index| rebase.nth(index))
+        .map(|op| op.id())
+    {
+        commit_rebase_step(&repo, &mut rebase, &sig, old)?;
+    }
+    finish_rebase(&repo, rebase, &sig, "Rebase complete".into(), false)
 }
 
 pub fn rebase_abort(path: &str) -> AppResult<()> {

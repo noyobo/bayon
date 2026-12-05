@@ -17,6 +17,7 @@ import {
   DEMO_LIGHT_DIRTY_PATH,
   DEMO_MAKEFILE_PATH,
   DEMO_PROPERTIES_PATH,
+  DEMO_REBASE_LAB_PATH,
   DEMO_RENAME_OLD_PATH,
   DEMO_RENAME_PATH,
   DEMO_SCSS_PATH,
@@ -44,6 +45,7 @@ import {
   demoHistory,
   demoMerge,
   demoMergeMessage,
+  demoRebaseContinue,
   demoRepo,
   demoRepoAt,
   demoSideLaneMultiDiffOid,
@@ -95,6 +97,28 @@ describe('demo fixture coverage', () => {
       'docs/a.md',
       'docs/blocked.md',
     ]);
+  });
+
+  it('keeps retrying the blocked rebase commit until the untracked file is gone', () => {
+    const repo = DEMO_REBASE_LAB_PATH;
+    const halfway = demoRepoAt(repo);
+    expect(halfway.state).toBe('rebase');
+    expect(() => demoRebaseContinue(repo)).toThrow(/Add release notes.*docs\/later\.md/);
+    expect(demoRepoAt(repo)).toEqual(halfway);
+    expect(demoDiscardFile(repo, 'docs/later.md')).toBe(true);
+    expect(demoRebaseContinue(repo).status).toBe('ok');
+    const finished = demoRepoAt(repo);
+    expect(finished.state).toBe('clean');
+    const commits = demoHistory({ limit: 10, skip: 0, refs: [] }, repo).commits;
+    expect(commits[0].oid).toBe(finished.headOid!);
+    expect(commits.map((commit) => commit.summary)).toEqual([
+      'Remove release notes',
+      'Add release notes',
+      'Update the handbook',
+      'Initial documentation',
+    ]);
+    expect(commits[0].parents).toEqual([commits[1].oid]);
+    expect(commits[1].parents).toEqual([halfway.headOid!]);
   });
 
   it('seeds merge conflicts on angkorgit Working Copy + repo.state', () => {

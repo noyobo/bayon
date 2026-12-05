@@ -57,6 +57,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Continue retries a blocked rebase commit.** If a working-copy file prevents Git from applying a commit, Bayon identifies the stopped commit and reports the blocking paths it can identify. After the file is moved aside, Continue retries that commit and pauses for normal conflict resolution if needed. (#179)
+
 - **Discard staged changes by exact file path.** Files with glob characters in their names affect only the selected paths. Selecting a staged rename restores the original path, and a busy Git index blocks the batch before any files are trashed. Paths that cannot be restored are reported while the rest of the batch completes. (#178)
 
 - **Late fetches keep the current repository's Graph.** If a fetch or pull completes after you switch tabs, its refresh leaves the current repository's history and selection in place. (#177)

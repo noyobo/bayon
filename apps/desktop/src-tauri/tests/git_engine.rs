@@ -2475,6 +2475,114 @@ fn rebase_linearizes_history() {
     assert!(repo.dir.join("feature.txt").exists());
 }
 
+#[test]
+fn rebase_continue_retries_a_commit_blocked_by_an_untracked_file() {
+    let repo = TempRepo::new();
+    repo.write("base.txt", "base\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "topic", None, true).unwrap();
+    repo.write("first.txt", "first\n");
+    commit_all(&repo, "first");
+    repo.write("later.txt", "tracked\n");
+    let blocked = commit_all(&repo, "add later");
+    std::fs::remove_file(repo.dir.join("later.txt")).unwrap();
+    commit_all(&repo, "remove later");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    repo.write("upstream.txt", "upstream\n");
+    commit_all(&repo, "upstream");
+    core::checkout_branch(repo.path(), "topic").unwrap();
+    repo.write("later.txt", "local\n");
+
+    let error = core::rebase(repo.path(), "master").unwrap_err().to_string();
+    assert!(error.contains(&blocked[..7]), "{error}");
+    assert!(error.contains("add later"), "{error}");
+    assert!(error.contains("later.txt"), "{error}");
+    let halfway = git()
+        .current_dir(&repo.dir)
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .unwrap();
+    let error = core::rebase_continue(repo.path()).unwrap_err().to_string();
+    assert!(error.contains(&blocked[..7]), "{error}");
+    assert_eq!(repo.read("later.txt"), "local\n");
+    assert_eq!(
+        git()
+            .current_dir(&repo.dir)
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .unwrap()
+            .stdout,
+        halfway.stdout
+    );
+
+    std::fs::remove_file(repo.dir.join("later.txt")).unwrap();
+    assert_eq!(core::rebase_continue(repo.path()).unwrap().status, "ok");
+    let history = git()
+        .current_dir(&repo.dir)
+        .args(["log", "--format=%s"])
+        .output()
+        .unwrap();
+    assert!(history.status.success());
+    assert_eq!(
+        String::from_utf8(history.stdout).unwrap(),
+        "remove later\nadd later\nfirst\nupstream\nbase\n"
+    );
+    assert!(!repo.dir.join("later.txt").exists());
+}
+
+#[test]
+fn blocked_rebase_step_can_pause_for_conflicts_after_retry() {
+    let repo = TempRepo::new();
+    repo.write("shared.txt", "base\n");
+    commit_all(&repo, "base");
+
+    core::branch_create(repo.path(), "topic", None, true).unwrap();
+    repo.write("shared.txt", "topic\n");
+    repo.write("later.txt", "tracked\n");
+    commit_all(&repo, "change shared and add later");
+    std::fs::remove_file(repo.dir.join("later.txt")).unwrap();
+    commit_all(&repo, "remove later");
+
+    core::checkout_branch(repo.path(), "master").unwrap();
+    repo.write("shared.txt", "upstream\n");
+    commit_all(&repo, "upstream");
+    core::checkout_branch(repo.path(), "topic").unwrap();
+    repo.write("later.txt", "local\n");
+
+    let error = core::rebase(repo.path(), "master").unwrap_err().to_string();
+    assert!(error.contains("later.txt"), "{error}");
+    std::fs::remove_file(repo.dir.join("later.txt")).unwrap();
+
+    assert_eq!(
+        core::rebase_continue(repo.path()).unwrap().status,
+        "conflicts"
+    );
+    assert!(repo.read("shared.txt").contains("<<<<<<<"));
+    assert_eq!(repo.read("later.txt"), "tracked\n");
+    assert_eq!(
+        core::rebase_continue(repo.path()).unwrap().status,
+        "conflicts"
+    );
+    repo.write("shared.txt", "resolved\n");
+    core::stage_file(repo.path(), "shared.txt").unwrap();
+
+    assert_eq!(core::rebase_continue(repo.path()).unwrap().status, "ok");
+    assert_eq!(repo.read("shared.txt"), "resolved\n");
+    assert!(!repo.dir.join("later.txt").exists());
+    let history = git()
+        .current_dir(&repo.dir)
+        .args(["log", "--format=%s"])
+        .output()
+        .unwrap();
+    assert!(history.status.success());
+    assert_eq!(
+        String::from_utf8(history.stdout).unwrap(),
+        "remove later\nchange shared and add later\nupstream\nbase\n"
+    );
+}
+
 // Outcome matrices: enumerate the whole OpOutcome.status space of each pausable
 // op so no state goes unhandled or mislabeled. Behavior detail stays in the
 // focused tests above; a new status, or a real merge/rebase reported as the wrong

@@ -104,6 +104,7 @@ describe('demo repo divergence fixtures', () => {
       'notes',
       'handbook',
       'discard-lab',
+      'rebase-lab',
       'syntax-lab',
       'commit-lab',
       'spike',

@@ -795,14 +795,11 @@ export const ipc = {
     return invoke('branch_rebase', { path, upstream });
   },
   async rebaseContinue(path: string): Promise<OpOutcome> {
-    if (!isTauri()) return demo.demoOperationContinue();
+    if (!isTauri()) return demo.demoRebaseContinue(path);
     return invoke('rebase_continue', { path });
   },
   async rebaseAbort(path: string): Promise<void> {
-    if (!isTauri()) {
-      demo.demoClearOperation();
-      return;
-    }
+    if (!isTauri()) return demo.demoRebaseAbort(path);
     return invoke('rebase_abort', { path });
   },
   async rebaseCommits(path: string, baseOid: string): Promise<CommitInfo[]> {

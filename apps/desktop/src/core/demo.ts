@@ -426,6 +426,9 @@ export const DEMO_COMMIT_LAB_PATH = '/Users/demo/projects/commit-lab';
 /** Staged literal-path and partial-failure specimens for Discard. */
 export const DEMO_DISCARD_LAB_PATH = '/Users/demo/projects/discard-lab';
 const DEMO_BLOCKED_DISCARD_PATH = 'docs/blocked.md';
+/** A rebase paused because an untracked file would be overwritten. */
+export const DEMO_REBASE_LAB_PATH = '/Users/demo/projects/rebase-lab';
+const REBASE_BLOCKER = 'docs/later.md';
 /** Openable git repo with no commits, files, branches, remotes, or stashes. */
 export const DEMO_EMPTY_REPO_PATH = '/Users/demo/projects/empty';
 export const DEMO_PROTECTED_BRANCH_PATH = '/Users/demo/projects/protected-branch';
@@ -508,6 +511,12 @@ const DEMO_PROFILES: Record<string, DemoProfile> = {
     status: 'light',
     forceSynced: true,
   },
+  [DEMO_REBASE_LAB_PATH]: {
+    headBranch: 'topic',
+    fetchedAgoSec: 10 * 60,
+    status: 'clean',
+    forceSynced: true,
+  },
   [DEMO_NO_UPSTREAM_PATH]: {
     headBranch: 'feature/diff-viewer',
     fetchedAgoSec: 90 * 60,
@@ -588,6 +597,18 @@ export function demoRepoAt(path: string): RepositoryInfo {
     };
   }
   const name = demoName(path);
+  if (path === DEMO_REBASE_LAB_PATH) {
+    const rebase = demoWorld(path).rebaseLab;
+    return {
+      ...demoRepo,
+      path,
+      name,
+      headBranch: rebase === 'paused' ? null : 'topic',
+      headOid: (rebase === 'paused' ? REBASE_LAB_UPSTREAM : rebaseLabHistory(rebase)[0]).oid,
+      isDetached: rebase === 'paused',
+      state: rebase === 'paused' ? 'rebase' : 'clean',
+    };
+  }
   const headBranch = demoHead(path);
   const branch = demoBranches.find((b) => !b.isRemote && b.name === headBranch);
   const headOid =
@@ -738,6 +759,31 @@ export function demoBranchesAt(path: string): BranchInfo[] {
   if (isDemoWithoutGit(path)) return [];
   const head = demoHead(path);
   const world = demoWorld(path);
+  if (path === DEMO_REBASE_LAB_PATH) {
+    const tip = rebaseLabHistory(world.rebaseLab)[0];
+    return [
+      {
+        name: 'topic',
+        isHead: world.rebaseLab !== 'paused',
+        isRemote: false,
+        upstream: null,
+        ahead: 0,
+        behind: 0,
+        targetOid: tip.oid,
+        targetTime: tip.author.time,
+      },
+      {
+        name: 'main',
+        isHead: false,
+        isRemote: false,
+        upstream: null,
+        ahead: 0,
+        behind: 0,
+        targetOid: REBASE_LAB_UPSTREAM.oid,
+        targetTime: REBASE_LAB_UPSTREAM.author.time,
+      },
+    ];
+  }
   return demoBranches.map((branch) => {
     const ref = !branch.isRemote ? world.divergence.get(branch.name) : undefined;
     const upstream = !branch.isRemote
@@ -987,6 +1033,7 @@ export const demoRecents: RecentRepository[] = [
   { path: DEMO_CLEAN_REPO_PATH, name: 'notes', lastOpenedAt: DEMO_NOW - 5 * DAY },
   { path: DEMO_LIGHT_DIRTY_PATH, name: 'handbook', lastOpenedAt: DEMO_NOW - 8 * DAY },
   { path: DEMO_DISCARD_LAB_PATH, name: 'discard-lab', lastOpenedAt: DEMO_NOW - 8 * DAY - MIN },
+  { path: DEMO_REBASE_LAB_PATH, name: 'rebase-lab', lastOpenedAt: DEMO_NOW - 8 * DAY - 2 * MIN },
   { path: DEMO_SYNTAX_REPO_PATH, name: 'syntax-lab', lastOpenedAt: DEMO_NOW - 9 * DAY },
   { path: DEMO_COMMIT_LAB_PATH, name: 'commit-lab', lastOpenedAt: DEMO_NOW - 10 * DAY },
   { path: DEMO_NO_UPSTREAM_PATH, name: 'spike', lastOpenedAt: DEMO_NOW - 12 * DAY },
@@ -1101,6 +1148,7 @@ function scopedCommits(refs: readonly string[]): CommitInfo[] {
 
 function historySource(path: string | undefined, refs: readonly string[]): CommitInfo[] {
   if (path === DEMO_COMMIT_LAB_PATH) return COMMIT_LAB_COMMITS;
+  if (path === DEMO_REBASE_LAB_PATH) return rebaseLabHistory(demoWorld(path).rebaseLab);
   return scopedCommits(refs);
 }
 
@@ -1322,6 +1370,7 @@ export function demoCommitInfo(oid: string): CommitInfo {
   const needle = oid.trim().toLowerCase();
   return (
     COMMIT_LAB_COMMITS.find((c) => c.oid.startsWith(needle)) ??
+    REBASE_LAB_COMMITS.find((c) => c.oid.startsWith(needle)) ??
     ALL_COMMITS.find((c) => c.oid.startsWith(needle)) ??
     ALL_COMMITS[0]
   );
@@ -1709,6 +1758,7 @@ const DEMO_STATUS_SEED: FileStatus[] = [
  */
 export interface DemoWorld {
   files: FileStatus[];
+  rebaseLab: 'paused' | 'complete' | undefined;
   selectionDiffs: Map<string, FileDiff>;
   /** Canonical hunk indexes included in the commit, per file. Absent = whole file.
    *  CommitGraph starts with the first hunk staged. */
@@ -1730,6 +1780,9 @@ export interface DemoWorld {
 const demoWorlds = new Map<string, DemoWorld>();
 
 function worldSeed(path: string): FileStatus[] {
+  if (path === DEMO_REBASE_LAB_PATH) {
+    return [{ path: REBASE_BLOCKER, origPath: null, staged: null, unstaged: 'untracked' }];
+  }
   if (path === DEMO_DISCARD_LAB_PATH) {
     return [
       { path: 'docs/[ab].md', origPath: null, staged: 'modified', unstaged: null },
@@ -1759,6 +1812,7 @@ export function demoWorld(path: string): DemoWorld {
     const files = worldSeed(path);
     world = {
       files,
+      rebaseLab: path === DEMO_REBASE_LAB_PATH ? 'paused' : undefined,
       selectionDiffs: new Map(),
       stagedHunks: seedGraphHunks(files),
       partialStaged: new Set(DEMO_PARTIAL_STAGED_START),
@@ -2421,6 +2475,41 @@ function commitLabCommits(): CommitInfo[] {
 }
 
 const COMMIT_LAB_COMMITS = commitLabCommits();
+
+function rebaseLabCommit(
+  id: number,
+  summary: string,
+  parent?: CommitInfo,
+  branch?: string,
+): CommitInfo {
+  const oid = `b179${id}`.padEnd(40, '0');
+  return {
+    ...COMMIT_LAB_COMMITS[0],
+    oid,
+    shortOid: oid.slice(0, 7),
+    summary,
+    parents: parent ? [parent.oid] : [],
+    refs: branch ? [{ kind: 'localBranch', name: `refs/heads/${branch}`, shorthand: branch }] : [],
+    isHead: false,
+  };
+}
+
+const REBASE_LAB_BASE = rebaseLabCommit(1, 'Initial documentation');
+const REBASE_LAB_UPSTREAM = rebaseLabCommit(2, 'Update the handbook', REBASE_LAB_BASE, 'main');
+const REBASE_LAB_BLOCKED = rebaseLabCommit(3, 'Add release notes', REBASE_LAB_BASE);
+const REBASE_LAB_TOPIC = rebaseLabCommit(4, 'Remove release notes', REBASE_LAB_BLOCKED, 'topic');
+const REBASE_LAB_REPLAYED = rebaseLabCommit(5, REBASE_LAB_BLOCKED.summary, REBASE_LAB_UPSTREAM);
+const REBASE_LAB_TIP = rebaseLabCommit(6, REBASE_LAB_TOPIC.summary, REBASE_LAB_REPLAYED, 'topic');
+
+function rebaseLabHistory(state: DemoWorld['rebaseLab']): CommitInfo[] {
+  const topic =
+    state === 'complete'
+      ? [REBASE_LAB_TIP, REBASE_LAB_REPLAYED]
+      : [REBASE_LAB_TOPIC, REBASE_LAB_BLOCKED];
+  return [...topic, REBASE_LAB_UPSTREAM, REBASE_LAB_BASE];
+}
+
+const REBASE_LAB_COMMITS = [...rebaseLabHistory(undefined), REBASE_LAB_TIP, REBASE_LAB_REPLAYED];
 
 export const COMMIT_LAB_TAGS: TagInfo[] = COMMIT_LAB_SPECS.flatMap((spec, i) =>
   (spec.tags ?? []).map((tag) => ({
@@ -5192,6 +5281,27 @@ export function demoRebaseBaseOk(base: string): boolean {
     oid = parent;
   }
   return false;
+}
+
+export function demoRebaseContinue(path: string): ReturnType<typeof demoOperationContinue> {
+  if (path !== DEMO_REBASE_LAB_PATH) return demoOperationContinue();
+  const world = demoWorld(path);
+  if (world.rebaseLab !== 'paused') throw new Error('No rebase in progress');
+  if (world.files.some((file) => file.path === REBASE_BLOCKER)) {
+    throw new Error(
+      `Rebase stopped at ${REBASE_LAB_BLOCKED.shortOid} ${REBASE_LAB_BLOCKED.summary}. Move ${REBASE_BLOCKER} out of the working copy, then continue.`,
+    );
+  }
+  world.rebaseLab = 'complete';
+  return { status: 'ok', message: 'Rebase complete (demo)' };
+}
+
+export function demoRebaseAbort(path: string): void {
+  if (path === DEMO_REBASE_LAB_PATH) {
+    demoWorld(path).rebaseLab = undefined;
+    return;
+  }
+  demoClearOperation();
 }
 
 export function demoOperationContinue(): { status: 'ok' | 'conflicts'; message: string } {
