@@ -204,7 +204,16 @@ describe('settings search', () => {
       join(root, 'apps/desktop/src/features/settings/FileTypesSettings.tsx'),
       'utf8',
     );
-    const cards = [...cardTitles(dialog), ...cardTitles(accounts), ...cardTitles(fileTypes)];
+    const filePreview = readFileSync(
+      join(root, 'apps/desktop/src/features/settings/FilePreviewSettings.tsx'),
+      'utf8',
+    );
+    const cards = [
+      ...cardTitles(dialog),
+      ...cardTitles(accounts),
+      ...cardTitles(fileTypes),
+      ...cardTitles(filePreview),
+    ];
     expect(dialog).toContain('placeholder="Search settings"');
     expect(dialog).toContain('aria-label="Search settings"');
     expect(dialog).toContain("e.key === 'Enter' || next");

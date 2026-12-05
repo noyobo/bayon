@@ -40,4 +40,17 @@ describe('file preview renderers', () => {
       'apps/desktop/src/features/file-view/MarkdownPreview.tsx',
     ]);
   });
+
+  it('loads Mermaid on demand from the Markdown preview', () => {
+    const diagram = read('apps/desktop/src/features/file-view/MermaidDiagram.tsx');
+    expect(diagram).toContain("import('mermaid')");
+    expect(diagram).not.toContain("from 'mermaid'");
+
+    const demo = read('apps/desktop/src/core/demo.ts').split('export const DEMO_MARKDOWN_TEXT')[1];
+    const document = demo.split("].join('\\n')")[0];
+    expect(document).toContain("'```mermaid',\n  'flowchart LR',");
+    expect(document).toContain("'  look: handDrawn',");
+    expect(document).toContain("'```mermaid',\n  'not a Mermaid diagram',");
+    expect(document).toContain("'```ts',");
+  });
 });

@@ -133,6 +133,24 @@
   background: transparent;
 }
 
+.md-preview .mermaid-diagram {
+  margin: 0.8em 0;
+}
+
+.md-preview .mermaid-diagram img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-measurement {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+}
+
 .md-preview table {
   display: block;
   width: max-content;

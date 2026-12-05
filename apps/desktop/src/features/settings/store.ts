@@ -30,6 +30,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { runThemeTransition, themeAlreadyApplied } from '@/app/themeTransition';
 import { ipc, isTauri } from '@/core/ipc';
+import { type MermaidLook, normalizeMermaidLook } from '@/features/file-view/mermaidLook';
 import { isMac, isWindows } from '@/shared/utils';
 
 // One-shot rename: copy AngKorGit settings into the Bayon key if needed.
@@ -198,6 +199,8 @@ interface SettingsState {
    */
   previewKinds: Partial<Record<PreviewKindId, boolean>>;
   setPreviewKind: (kind: PreviewKindId, value: boolean) => void;
+  mermaidLook: MermaidLook;
+  setMermaidLook: (look: MermaidLook) => void;
   theme: Theme;
   followSystem: boolean;
   themePairId: string | null;
@@ -349,6 +352,8 @@ export const useSettings = create<SettingsState>()(
       previewKinds: {},
       setPreviewKind: (kind, value) =>
         set((s) => ({ previewKinds: { ...s.previewKinds, [kind]: value } })),
+      mermaidLook: 'auto',
+      setMermaidLook: (mermaidLook) => set({ mermaidLook }),
       theme: 'angkor-dusk',
       followSystem: true,
       themePairId: 'angkor-era',
@@ -520,6 +525,7 @@ export const useSettings = create<SettingsState>()(
           ...current,
           ...stored,
           fileAssociations: sanitizeFileAssociations(stored.fileAssociations),
+          mermaidLook: normalizeMermaidLook(stored.mermaidLook),
           theme,
           themePairId,
           accent:

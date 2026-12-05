@@ -57,6 +57,12 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     keywords: 'render markdown html document default view instead of diff',
   },
   {
+    id: 'mermaid-diagram-style',
+    section: 'file-types',
+    title: 'Mermaid diagram style',
+    keywords: 'markdown preview flowchart look theme neo classic hand-drawn follow diagram',
+  },
+  {
     id: 'file-associations',
     section: 'file-types',
     title: 'File type associations',

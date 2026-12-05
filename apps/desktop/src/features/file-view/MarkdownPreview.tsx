@@ -9,6 +9,7 @@ import { useUi } from '@/features/ui/store';
 import { highlightBlock } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { FileViewModeToggle } from './FileViewModeToggle';
+import { MermaidDiagram } from './MermaidDiagram';
 import { headingSlug, markdownAssetUrl, markdownLink } from './markdownLinks';
 import './markdown.css';
 
@@ -18,9 +19,8 @@ import './markdown.css';
  * The document is read through the same command the diff uses, so any revision
  * can be previewed, and it is rendered with react-markdown: raw HTML in the
  * source is dropped, not executed, because a repository file is untrusted input.
- * Typography comes from `markdown.css`; only links, images, and code blocks get
- * a component, for the three things a document needs from the app: open a URL in
- * the system browser, load a sibling image, and color a fenced block.
+ * Typography comes from `markdown.css`. Custom renderers handle external links,
+ * sibling images, code highlighting, and Mermaid diagrams.
  *
  * This is one kind of the file dock, so closing it returns to the diff of the
  * same file rather than emptying the dock.
@@ -94,6 +94,21 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
             ? markdownAssetUrl(link.path)
             : (src ?? '');
       return <img src={url} alt={alt ?? ''} />;
+    },
+    pre: ({ node, children, ...props }) => {
+      const code = node?.children[0];
+      if (code?.type === 'element' && code.tagName === 'code') {
+        const classes = code.properties.className;
+        const text = code.children[0];
+        if (
+          Array.isArray(classes) &&
+          classes.includes('language-mermaid') &&
+          text?.type === 'text'
+        ) {
+          return <MermaidDiagram source={text.value.replace(/\n$/, '')} />;
+        }
+      }
+      return <pre {...props}>{children}</pre>;
     },
     code: ({ className, children }) => {
       const language = /language-([\w-]+)/.exec(className ?? '')?.[1];
