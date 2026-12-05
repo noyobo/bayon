@@ -36,6 +36,7 @@ import { DiffViewer } from '@/features/diff/DiffViewer';
 import { useDiffDocument } from '@/features/diff/document/diffDocument';
 import { assembleCommitPaint } from '@/features/diff/document/diffPaint';
 import { useDiffSelectAll } from '@/features/diff/interaction/diffCopy';
+import { diffLineLocation } from '@/features/diff/interaction/diffLineLocation';
 import { useDiffFind } from '@/features/diff/interaction/diffSearch';
 import { diffSelectionText } from '@/features/diff/interaction/diffSelection';
 import { useDiffView } from '@/features/diff/layout/useDiffView';
@@ -201,6 +202,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
     info: LineMenuInfo;
     selection: string;
     ranges: Range[];
+    location: string | null;
   } | null>(null);
   useKeepSelection(lineMenu?.ranges ?? null);
 
@@ -467,6 +469,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
                           window.getSelection()?.toString() ??
                           '',
                         ranges: captureSelectionRanges(),
+                        location: diffLineLocation(e, info, paint),
                       });
                     }}
                   />
@@ -513,6 +516,7 @@ export function FileHistoryPanel({ file }: { file: string | null }) {
           <DiffLineCopyItems
             selection={lineMenu.selection}
             content={lineMenu.info.line.content}
+            location={lineMenu.location}
             onSelectAll={() => selectSide(lineMenu.info.side ?? 'new')}
           />
         </ContextMenu>

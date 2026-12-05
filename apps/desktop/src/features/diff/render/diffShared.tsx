@@ -372,7 +372,7 @@ function desktopLineHtml({
 export function moreCharactersHtml(hidden: number, shown = MAX_HIGHLIGHT_LENGTH): string {
   const shownLabel = shown.toLocaleString('en-US');
   const rest = hidden.toLocaleString('en-US');
-  return `<span class="ml-2 rounded-shape-sm bg-surface-raised px-1.5 text-faint" title="Only the first ${shownLabel} characters of this line are shown">… ${rest} more characters</span>`;
+  return `<span data-diff-clip-hint class="ml-2 rounded-shape-sm bg-surface-raised px-1.5 text-faint" title="Only the first ${shownLabel} characters of this line are shown">… ${rest} more characters</span>`;
 }
 
 export function CodeLine({
@@ -434,6 +434,7 @@ export function CodeLine({
 
   return (
     <span
+      data-diff-source
       data-hl={commentEpoch}
       className={cn(
         'font-mono text-xs leading-5',

@@ -53,6 +53,7 @@ import { diffPerfSubject, useDiffFrameProbe } from './diffPerf';
 import { useDiffDocument } from './document/diffDocument';
 import { assembleCommitPaint, assembleWorkingCopyPaint } from './document/diffPaint';
 import { useDiffSelectAll } from './interaction/diffCopy';
+import { diffLineLocation } from './interaction/diffLineLocation';
 import { hasDiffReadingPosition } from './interaction/diffReadingPosition';
 import { useDiffFind } from './interaction/diffSearch';
 import { diffSelectionText } from './interaction/diffSelection';
@@ -112,6 +113,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     info: LineMenuInfo;
     selection: string;
     ranges: Range[];
+    location: string | null;
     staged: boolean;
   } | null>(null);
   useKeepSelection(lineMenu?.ranges ?? null);
@@ -375,6 +377,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
       info,
       selection: diffSelectionText(scrollRef.current) ?? window.getSelection()?.toString() ?? '',
       ranges: captureSelectionRanges(),
+      location: diffLineLocation(event, info, paint),
       staged,
     });
   };
@@ -675,6 +678,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
           <DiffLineCopyItems
             selection={lineMenu.selection}
             content={lineMenu.info.line.content}
+            location={lineMenu.location}
             onSelectAll={() => selectSide(lineMenu.info.side ?? 'new')}
           />
         </ContextMenu>

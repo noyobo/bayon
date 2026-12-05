@@ -4373,6 +4373,7 @@ function canonicalWorkingCopyDiff(path: string): FileDiff {
         [' ', "import { GraphRow } from './GraphRow';"],
         ['-', 'export function GraphView() {'],
         ['+', 'export function GraphCanvas() {'],
+        ['+', '  // Preserve the visible graph rows.'],
         [' ', '  return <VirtualList />;'],
         [' ', '}'],
       ],
@@ -5656,7 +5657,10 @@ function generatedHistoryDiff(path: string, oid: string): FileDiff {
   const n = hashPath(`${path}:${oid}`);
   const add = 1 + (n % 4);
   const commit = fileHistoryCommits(path).find((c) => c.oid === oid);
-  const renamed = path === 'src/features/graph/GraphCanvas.tsx';
+  const renamed = path === DEMO_RENAME_PATH;
+  if (renamed && commit?.summary.startsWith('refactor(graph): rename')) {
+    return canonicalWorkingCopyDiff(path);
+  }
   const deleted = path === 'src/old-layout.tsx';
   const lines: FileDiff['hunks'][number]['lines'] = [
     { kind: 'context', oldLineNo: 1, newLineNo: 1, content: `// ${path}` },

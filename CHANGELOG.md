@@ -8,6 +8,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Copy a file location from Diff or File History.** Right-click a line and choose Copy location to copy its repository-relative path and line number. Clicking a character also includes its column. Split view uses the clicked side, and deleted lines use the original path when a file was renamed. (#181)
+
 - **Browse saved accounts when cloning.** Choose a GitHub, GitLab, or Bitbucket Cloud account in Clone repository, then browse its repositories or search across pages. HTTPS clone uses the selected account. Manual HTTPS and SSH URLs remain available. (#180)
 
 - **Mermaid diagrams in Markdown preview.** Mermaid code fences render inside the document in light and dark themes. Settings → File Types lets you follow each diagram's style or choose Neo, Classic, or Hand-drawn. Source mode shows the original Markdown, and an invalid diagram keeps its source visible in place. (#176)
