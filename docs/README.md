@@ -44,7 +44,7 @@
 
 ## Skills
 
-Agent playbooks live in [`.cursor/skills/`](../.cursor/skills/). Cursor loads them when the task matches. Both Codex and Cursor use the root [AGENTS.md](../AGENTS.md) for shared instructions, theme-token constraints, and routing to the same playbooks and applicable `.cursor/rules/`. The user-run verification rule overrides generic test checklists; Codex omits the legacy Cursor authorship footer.
+Agent playbooks live in [`.cursor/skills/`](../.cursor/skills/). Codex discovers them through relative symlinks in [`.agents/skills/`](../.agents/skills/). Both editors use the root [AGENTS.md](../AGENTS.md) for shared instructions, theme-token constraints, and routing. The `bayon-feat`, `bayon-fix`, and `bayon-hotfix` skills support explicit invocation. The routing in `AGENTS.md` also tells agents when to read those playbooks directly. The user-run verification rule overrides generic test checklists, and Codex omits the legacy Cursor authorship footer.
 
 | Skill | When | Path |
 | --- | --- | --- |
@@ -54,6 +54,7 @@ Agent playbooks live in [`.cursor/skills/`](../.cursor/skills/). Cursor loads th
 | **angkorgit-workflow** | Feature, bug, PR, quality gates, toolchain | [SKILL.md](../.cursor/skills/angkorgit-workflow/SKILL.md) |
 | **angkorgit-frontend** | React 19.x, `ipc.ts` / `demo.ts`, tokens, a11y | [SKILL.md](../.cursor/skills/angkorgit-frontend/SKILL.md) · [docs/react](./react/README.md) |
 | **angkorgit-engine** | `src-tauri`, libgit2, `commands.rs`, `git_engine.rs` | [SKILL.md](../.cursor/skills/angkorgit-engine/SKILL.md) |
+| **angkorgit-issue** | Draft or file an upstream discussion when requested | [SKILL.md](../.cursor/skills/angkorgit-issue/SKILL.md) |
 
 New git operation: follow **frontend** + **engine** (Rust `core/` → thin command → `generate_handler` → `ipc.ts` + `demo.ts` → `git_engine.rs` test).
 

@@ -44,7 +44,7 @@
 
 ## Skills
 
-共享工作流放在 [`.cursor/skills/`](../.cursor/skills/)（英文原稿给模型）。Cursor 在任务匹配时加载；两者共用根目录 [AGENTS.md](../AGENTS.md) 的入口和主题 token 约束，并按需读取同一套 skill 和 `.cursor/rules/`。由用户执行验证的规则优先于通用测试清单；Codex 不附加旧的 Cursor 署名。人读下面这张表即可。
+共享工作流放在 [`.cursor/skills/`](../.cursor/skills/)。Codex 通过 [`.agents/skills/`](../.agents/skills/) 的相对软链接发现同一份原稿。两者共用根目录 [AGENTS.md](../AGENTS.md) 的入口和主题 token 约束。`bayon-feat`、`bayon-fix`、`bayon-hotfix` 可以显式调用，`AGENTS.md` 也规定了哪些任务需要直接读取这三份工作流。由用户执行验证的规则优先于通用测试清单，Codex 不附加旧的 Cursor 署名。
 
 | Skill | 何时用 | 要点 |
 | --- | --- | --- |
@@ -54,6 +54,7 @@
 | **angkorgit-workflow** | 功能 / bug / PR | bun 命令、测试金字塔、husky 只管 format 不管 import |
 | **angkorgit-frontend** | 改 UI / IPC / React 19.x | `ipc.ts` 必须同时写 demo 分支；颜色只用 token；交互元素四件套；[`docs/react`](./react/README.md) |
 | **angkorgit-engine** | 改 Rust git | command 保持薄、阻塞走 `blocking()`、冲突返回 `OpOutcome` |
+| **angkorgit-issue** | 用户要求起草或向上游提交讨论 | [SKILL.md](../.cursor/skills/angkorgit-issue/SKILL.md) |
 
 新 git 操作要前后端一起改：Rust `core/` → 薄 command → `generate_handler` → `ipc.ts` + `demo.ts` → `git_engine.rs` 测试。
 

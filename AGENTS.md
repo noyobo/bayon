@@ -1,6 +1,6 @@
 # Bayon agent instructions
 
-This is the shared repository entry point for Codex and Cursor. The shared playbooks remain in `.cursor/skills/`; read them as repository instructions even when they are not installed as Codex skills. Do not maintain a second copy.
+This is the shared repository entry point for Codex and Cursor. Maintain the playbooks in `.cursor/skills/`. Codex discovers them through relative symlinks in `.agents/skills/`. The steps below also apply when a skill is absent from the selector.
 
 ## Before working
 

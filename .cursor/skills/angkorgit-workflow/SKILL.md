@@ -1,13 +1,7 @@
 ---
 
 name: angkorgit-workflow
-description: >-
-Bayon daily ship workflow: bun commands, test pyramid, quality gates.
-Do not always create an issue — judge first (bayon-ship-gate). Use when
-working in the Bayon repo on features, bugs, PRs, tests, quality checks,
-or when docs/README/.cursorrules conflict with the actual toolchain.
-Also the rules for editing the upstream checkout (UPSTREAM_CHECKOUT):
-their CLAUDE.md, no source comments, pnpm.
+description: Bayon release workflow for features, fixes, PRs, tests, issue triage, demo fixtures, changelog, and commits. Also covers editing the separate upstream checkout.
 ---
 
 # Bayon workflow
