@@ -91,9 +91,10 @@ describe('demo repo divergence fixtures', () => {
     expect(demoStatusAt(DEMO_COMMIT_LAB_PATH)).toMatchObject({ ahead: 0, behind: 0 });
   });
 
-  it('lists the demo recents covering the sync matrix, the empty repo, and the two labs', () => {
-    expect(demoRecents).toHaveLength(13);
+  it('lists the demo recents covering the sync matrix, the empty repo, and the labs', () => {
     expect(demoRecents.map((r) => r.name)).toEqual([
+      'protected-branch',
+      'push-hook',
       'other-project',
       'bayon',
       'temple-ui',
@@ -102,6 +103,7 @@ describe('demo repo divergence fixtures', () => {
       'empty',
       'notes',
       'handbook',
+      'discard-lab',
       'syntax-lab',
       'commit-lab',
       'spike',

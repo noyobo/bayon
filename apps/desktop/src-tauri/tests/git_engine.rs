@@ -975,6 +975,159 @@ fn discard_staged_file_restores_head_for_index_and_worktree() {
 }
 
 #[test]
+fn discard_staged_path_is_literal_and_preserves_matching_neighbor() {
+    let repo = TempRepo::new();
+    repo.write("[ab].txt", "pattern base\n");
+    repo.write("a.txt", "neighbor base\n");
+    commit_all(&repo, "base");
+    repo.write("[ab].txt", "pattern staged\n");
+    repo.write("a.txt", "neighbor staged\n");
+    core::stage_file(repo.path(), "[ab].txt").unwrap();
+    core::stage_file(repo.path(), "a.txt").unwrap();
+    repo.write("a.txt", "keep this unstaged edit\n");
+
+    let failed = core::discard_files(
+        repo.path(),
+        &[core::DiscardFileRequest {
+            file: "[ab].txt".into(),
+            staged: true,
+        }],
+    )
+    .unwrap();
+
+    assert!(failed.is_empty());
+    assert_eq!(repo.read("[ab].txt"), "pattern base\n");
+    assert_eq!(repo.read("a.txt"), "keep this unstaged edit\n");
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let index = git_repo.index().unwrap();
+    let neighbor = index.get_path(std::path::Path::new("a.txt"), 0).unwrap();
+    assert_eq!(
+        git_repo.find_blob(neighbor.id).unwrap().content(),
+        b"neighbor staged\n"
+    );
+}
+
+#[test]
+fn discard_staged_batch_respects_an_existing_index_lock_before_trashing_files() {
+    let repo = TempRepo::new();
+    repo.write("file.txt", "base\n");
+    commit_all(&repo, "base");
+    repo.write("file.txt", "staged\n");
+    core::stage_file(repo.path(), "file.txt").unwrap();
+    repo.write("other.txt", "untracked\n");
+    let index = repo.dir.join(".git/index");
+    let previous = std::fs::read(&index).unwrap();
+    let lock = repo.dir.join(".git/index.lock");
+    std::fs::write(&lock, "external lock").unwrap();
+
+    let error = core::discard_files(
+        repo.path(),
+        &[
+            core::DiscardFileRequest {
+                file: "file.txt".into(),
+                staged: true,
+            },
+            core::DiscardFileRequest {
+                file: "other.txt".into(),
+                staged: false,
+            },
+        ],
+    )
+    .unwrap_err();
+
+    assert!(error.to_string().contains("index.lock"));
+    assert_eq!(repo.read("file.txt"), "staged\n");
+    assert_eq!(repo.read("other.txt"), "untracked\n");
+    assert_eq!(std::fs::read(&index).unwrap(), previous);
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), "external lock");
+}
+
+#[test]
+fn discard_staged_rename_restores_both_paths_from_one_selection() {
+    let repo = TempRepo::new();
+    repo.write("old.txt", "original contents\n");
+    commit_all(&repo, "base");
+    for selected in ["new.txt", "old.txt"] {
+        std::fs::rename(repo.dir.join("old.txt"), repo.dir.join("new.txt")).unwrap();
+        core::stage_file(repo.path(), "old.txt").unwrap();
+        core::stage_file(repo.path(), "new.txt").unwrap();
+
+        assert!(core::discard_staged_file(repo.path(), selected).unwrap());
+        assert_eq!(repo.read("old.txt"), "original contents\n");
+        assert!(!repo.dir.join("new.txt").exists());
+        assert!(core::status(repo.path()).unwrap().files.is_empty());
+    }
+}
+
+#[test]
+fn discard_staged_batch_reports_blocked_path_and_restores_other_paths() {
+    let repo = TempRepo::new();
+    repo.write("blocked.txt", "base\n");
+    repo.write("restore.txt", "base\n");
+    commit_all(&repo, "base");
+    for path in ["blocked.txt", "restore.txt"] {
+        repo.write(path, "staged\n");
+        core::stage_file(repo.path(), path).unwrap();
+    }
+    std::fs::remove_file(repo.dir.join("blocked.txt")).unwrap();
+    std::fs::create_dir(repo.dir.join("blocked.txt")).unwrap();
+    repo.write("blocked.txt/keep.txt", "untracked contents\n");
+
+    assert_eq!(
+        core::discard_staged_all(repo.path()).unwrap(),
+        vec!["blocked.txt"]
+    );
+    assert_eq!(repo.read("blocked.txt/keep.txt"), "untracked contents\n");
+    assert_eq!(repo.read("restore.txt"), "base\n");
+    assert!(!repo.dir.join(".git/index.lock").exists());
+}
+
+#[test]
+fn discard_staged_path_preserves_an_unselected_index_descendant() {
+    let repo = TempRepo::new();
+    repo.write("tracked.txt", "base\n");
+    commit_all(&repo, "base");
+    std::fs::remove_file(repo.dir.join("tracked.txt")).unwrap();
+    core::stage_file(repo.path(), "tracked.txt").unwrap();
+    repo.write("tracked.txt/child.txt", "staged child\n");
+    core::stage_file(repo.path(), "tracked.txt/child.txt").unwrap();
+    std::fs::remove_file(repo.dir.join("tracked.txt/child.txt")).unwrap();
+
+    assert!(!core::discard_staged_file(repo.path(), "tracked.txt").unwrap());
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let index = git_repo.index().unwrap();
+    let child = index
+        .get_path(std::path::Path::new("tracked.txt/child.txt"), 0)
+        .unwrap();
+    assert_eq!(
+        git_repo.find_blob(child.id).unwrap().content(),
+        b"staged child\n"
+    );
+    assert!(repo.dir.join("tracked.txt").is_dir());
+}
+
+#[test]
+fn discard_staged_path_does_not_remove_an_unselected_worktree_ancestor() {
+    let repo = TempRepo::new();
+    repo.write("dir/child.txt", "base\n");
+    commit_all(&repo, "base");
+    repo.write("dir/child.txt", "staged\n");
+    core::stage_file(repo.path(), "dir/child.txt").unwrap();
+    std::fs::remove_file(repo.dir.join("dir/child.txt")).unwrap();
+    std::fs::remove_dir(repo.dir.join("dir")).unwrap();
+    repo.write("dir", "untracked blocker\n");
+
+    assert!(!core::discard_staged_file(repo.path(), "dir/child.txt").unwrap());
+    assert_eq!(repo.read("dir"), "untracked blocker\n");
+    let git_repo = git2::Repository::open(repo.path()).unwrap();
+    let index = git_repo.index().unwrap();
+    let child = index
+        .get_path(std::path::Path::new("dir/child.txt"), 0)
+        .unwrap();
+    assert_eq!(git_repo.find_blob(child.id).unwrap().content(), b"staged\n");
+}
+
+#[test]
 fn history_shows_stashes_as_single_parent_commits_and_hides_their_helpers() {
     let repo = TempRepo::new();
     repo.write("a.txt", "a\n");

@@ -423,6 +423,9 @@ export const DEMO_NO_UPSTREAM_PATH = '/Users/demo/projects/spike';
 export const DEMO_SYNTAX_REPO_PATH = '/Users/demo/projects/syntax-lab';
 /** Clean WC. History is the specimen: each subject names the case. */
 export const DEMO_COMMIT_LAB_PATH = '/Users/demo/projects/commit-lab';
+/** Staged literal-path and partial-failure specimens for Discard. */
+export const DEMO_DISCARD_LAB_PATH = '/Users/demo/projects/discard-lab';
+const DEMO_BLOCKED_DISCARD_PATH = 'docs/blocked.md';
 /** Openable git repo with no commits, files, branches, remotes, or stashes. */
 export const DEMO_EMPTY_REPO_PATH = '/Users/demo/projects/empty';
 export const DEMO_PROTECTED_BRANCH_PATH = '/Users/demo/projects/protected-branch';
@@ -496,6 +499,12 @@ const DEMO_PROFILES: Record<string, DemoProfile> = {
   [DEMO_LIGHT_DIRTY_PATH]: {
     headBranch: 'main',
     fetchedAgoSec: 3 * 60 * 60,
+    status: 'light',
+    forceSynced: true,
+  },
+  [DEMO_DISCARD_LAB_PATH]: {
+    headBranch: 'main',
+    fetchedAgoSec: 10 * 60,
     status: 'light',
     forceSynced: true,
   },
@@ -977,6 +986,7 @@ export const demoRecents: RecentRepository[] = [
   { path: DEMO_EMPTY_REPO_PATH, name: 'empty', lastOpenedAt: DEMO_NOW - 1 * DAY },
   { path: DEMO_CLEAN_REPO_PATH, name: 'notes', lastOpenedAt: DEMO_NOW - 5 * DAY },
   { path: DEMO_LIGHT_DIRTY_PATH, name: 'handbook', lastOpenedAt: DEMO_NOW - 8 * DAY },
+  { path: DEMO_DISCARD_LAB_PATH, name: 'discard-lab', lastOpenedAt: DEMO_NOW - 8 * DAY - MIN },
   { path: DEMO_SYNTAX_REPO_PATH, name: 'syntax-lab', lastOpenedAt: DEMO_NOW - 9 * DAY },
   { path: DEMO_COMMIT_LAB_PATH, name: 'commit-lab', lastOpenedAt: DEMO_NOW - 10 * DAY },
   { path: DEMO_NO_UPSTREAM_PATH, name: 'spike', lastOpenedAt: DEMO_NOW - 12 * DAY },
@@ -1720,6 +1730,14 @@ export interface DemoWorld {
 const demoWorlds = new Map<string, DemoWorld>();
 
 function worldSeed(path: string): FileStatus[] {
+  if (path === DEMO_DISCARD_LAB_PATH) {
+    return [
+      { path: 'docs/[ab].md', origPath: null, staged: 'modified', unstaged: null },
+      { path: 'docs/a.md', origPath: null, staged: 'modified', unstaged: 'modified' },
+      { path: 'docs/renamed.md', origPath: 'docs/original.md', staged: 'renamed', unstaged: null },
+      { path: DEMO_BLOCKED_DISCARD_PATH, origPath: null, staged: 'modified', unstaged: 'deleted' },
+    ];
+  }
   switch (demoStatusKind(path)) {
     case 'clean':
       return [];
@@ -1956,6 +1974,10 @@ export function demoDiscardFiles(
   for (const item of files) {
     if (seen.has(item.file)) continue;
     seen.add(item.file);
+    if (repo === DEMO_DISCARD_LAB_PATH && item.file === DEMO_BLOCKED_DISCARD_PATH) {
+      failed.push(item.file);
+      continue;
+    }
     const ok = item.staged
       ? demoDiscardStagedFile(repo, item.file)
       : demoDiscardFile(repo, item.file);

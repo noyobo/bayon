@@ -57,6 +57,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Discard staged changes by exact file path.** Files with glob characters in their names affect only the selected paths. Selecting a staged rename restores the original path, and a busy Git index blocks the batch before any files are trashed. Paths that cannot be restored are reported while the rest of the batch completes. (#178)
+
 - **Late fetches keep the current repository's Graph.** If a fetch or pull completes after you switch tabs, its refresh leaves the current repository's history and selection in place. (#177)
 
 - **Squash messages stay editable.** Dragging commits together opens a dialog whose summary and description now keep the text you type instead of resetting to the original commit message on every change.

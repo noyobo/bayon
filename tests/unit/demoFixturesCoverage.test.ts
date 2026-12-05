@@ -7,6 +7,7 @@ import {
   DEMO_CMAKE_LISTS_PATH,
   DEMO_CMAKE_PATH,
   DEMO_COMMIT_LAB_PATH,
+  DEMO_DISCARD_LAB_PATH,
   DEMO_DOCKERFILE_PATH,
   DEMO_EDITORCONFIG_PATH,
   DEMO_GITIGNORE_PATH,
@@ -36,6 +37,7 @@ import {
   demoCreateBranch,
   demoDeleteBranch,
   demoDiscardFile,
+  demoDiscardFiles,
   demoFileDiff,
   demoFileDiffFor,
   demoFileText,
@@ -80,6 +82,21 @@ afterEach(() => {
 });
 
 describe('demo fixture coverage', () => {
+  it('leaves a matching neighbor and reports a blocked path in the discard demo', () => {
+    const repo = DEMO_DISCARD_LAB_PATH;
+    expect(
+      demoDiscardFiles(repo, [
+        { file: 'docs/[ab].md', staged: true },
+        { file: 'docs/renamed.md', staged: true },
+        { file: 'docs/blocked.md', staged: true },
+      ]),
+    ).toEqual(['docs/blocked.md']);
+    expect(demoStatusAt(repo).files.map((row) => row.path)).toEqual([
+      'docs/a.md',
+      'docs/blocked.md',
+    ]);
+  });
+
   it('seeds merge conflicts on angkorgit Working Copy + repo.state', () => {
     expect(demoRepo.state).toBe('merge');
     expect(demoConflicts(BAYON).length).toBe(2);

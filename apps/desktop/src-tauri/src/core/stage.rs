@@ -1,7 +1,8 @@
-use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::collections::{BTreeMap, HashSet};
+use std::io::ErrorKind;
+use std::path::{Component, Path, PathBuf};
 
-use git2::{ApplyLocation, DiffFormat, DiffOptions, Repository};
+use git2::{ApplyLocation, DiffFormat, DiffOptions, Index, IndexEntry, IndexTime, Repository};
 
 use crate::error::{AppError, AppResult};
 
@@ -34,14 +35,6 @@ fn is_submodule_path(repo: &Repository, path: &str) -> bool {
     repo.submodule_status(path, git2::SubmoduleIgnore::Unspecified)
         .map(|s| s.is_in_config() || s.is_in_head() || s.is_in_index())
         .unwrap_or(false)
-}
-
-/// Trash worktree bytes unless this path is a submodule (Desktop skips those).
-fn trash_worktree_file(repo: &Repository, file: &str) -> AppResult<()> {
-    if is_submodule_path(repo, file) {
-        return Ok(());
-    }
-    trash_or_remove(&workdir_file(repo, file)?)
 }
 
 /// One Finder/Trash call for the whole batch. `trash::delete` per path plays the
@@ -157,19 +150,17 @@ fn restore_unstaged(repo: &Repository, file: &str) -> AppResult<bool> {
         return Ok(false);
     }
     let mut builder = git2::build::CheckoutBuilder::new();
-    builder.path(file).force().update_index(false);
+    builder
+        .path(file)
+        .disable_pathspec_match(true)
+        .force()
+        .update_index(false);
     repo.checkout_index(None, Some(&mut builder))?;
     Ok(true)
 }
 
 pub fn discard_file(path: &str, file: &str) -> AppResult<bool> {
-    let repo = super::repo::open(path)?;
-    // Desktop: trash the current worktree bytes first, then restore from index/HEAD.
-    trash_worktree_file(&repo, file)?;
-    if restore_unstaged(&repo, file)? {
-        super::checkout::finish(&repo, None, false)?;
-    }
-    Ok(!unstaged_paths(&repo)?.iter().any(|p| p == file))
+    discard_one(path, file, false)
 }
 
 pub fn discard_all(path: &str) -> AppResult<Vec<String>> {
@@ -200,60 +191,11 @@ pub fn discard_all(path: &str) -> AppResult<Vec<String>> {
 }
 
 pub fn discard_staged_file(path: &str, file: &str) -> AppResult<bool> {
-    let repo = super::repo::open(path)?;
-    discard_to_head(&repo, file)?;
-    super::checkout::finish(&repo, None, false)?;
-    Ok(!touched_paths(&repo)?.iter().any(|p| p == file))
+    discard_one(path, file, true)
 }
 
 pub fn discard_staged_all(path: &str) -> AppResult<Vec<String>> {
-    let repo = super::repo::open(path)?;
-    let mut opts = git2::StatusOptions::new();
-    opts.include_untracked(false);
-    let statuses = repo.statuses(Some(&mut opts))?;
-    let staged: Vec<String> = statuses
-        .iter()
-        .filter(|e| {
-            e.status().intersects(
-                git2::Status::INDEX_NEW
-                    | git2::Status::INDEX_MODIFIED
-                    | git2::Status::INDEX_DELETED
-                    | git2::Status::INDEX_RENAMED
-                    | git2::Status::INDEX_TYPECHANGE,
-            )
-        })
-        .filter_map(|e| {
-            e.head_to_index()
-                .and_then(|d| d.old_file().path().map(|p| p.to_string_lossy().to_string()))
-                .or_else(|| e.path().map(String::from))
-        })
-        .collect();
-    let renamed_targets: Vec<String> = statuses
-        .iter()
-        .filter(|e| e.status().contains(git2::Status::INDEX_RENAMED))
-        .filter_map(|e| {
-            e.head_to_index()
-                .and_then(|d| d.new_file().path().map(|p| p.to_string_lossy().to_string()))
-        })
-        .collect();
-    drop(statuses);
-    let batch: Vec<String> = staged
-        .iter()
-        .chain(renamed_targets.iter())
-        .cloned()
-        .collect();
-    trash_paths(&repo, &batch);
-    for file in &batch {
-        restore_to_head(&repo, file)?;
-    }
-    // Once for the whole batch: the repair sweeps the index, so per-file would
-    // make this quadratic.
-    super::checkout::finish(&repo, None, false)?;
-    let remaining = touched_paths(&repo)?;
-    Ok(staged
-        .into_iter()
-        .filter(|p| remaining.contains(p))
-        .collect())
+    discard_selected(path, None)
 }
 
 #[derive(serde::Deserialize)]
@@ -268,68 +210,374 @@ pub fn discard_files(path: &str, requests: &[DiscardFileRequest]) -> AppResult<V
     if requests.is_empty() {
         return Ok(Vec::new());
     }
+    discard_selected(path, Some(requests))
+}
+
+fn discard_one(path: &str, file: &str, staged: bool) -> AppResult<bool> {
+    let targets = [DiscardFileRequest {
+        file: file.to_owned(),
+        staged,
+    }];
+    Ok(discard_selected(path, Some(&targets))?.is_empty())
+}
+
+fn discard_selected(
+    path: &str,
+    requested: Option<&[DiscardFileRequest]>,
+) -> AppResult<Vec<String>> {
     let repo = super::repo::open(path)?;
-    let mut order = Vec::new();
-    let mut staged_flag = std::collections::HashMap::<String, bool>::new();
-    for req in requests {
-        match staged_flag.get_mut(&req.file) {
-            Some(flag) => *flag = *flag || req.staged,
-            None => {
-                order.push(req.file.clone());
-                staged_flag.insert(req.file.clone(), req.staged);
+    let lock = DiscardIndexLock::acquire(&repo)?;
+    repo.index()?.read(true)?;
+    let targets = discard_targets(&repo, requested)?;
+    if targets.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut index = lock.snapshot()?;
+    let head_tree = match repo.head() {
+        Ok(head) => Some(head.peel_to_tree()?),
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => None,
+        Err(error) => return Err(error.into()),
+    };
+    let mut failed = trash_discard_targets(&repo, targets.keys());
+    let mut updated_index = false;
+    let mut restored_paths = HashSet::new();
+    // Remove staged additions before restoring HEAD files in case a staged
+    // file replaced a directory, or a staged directory replaced a file.
+    let mut restorations: Vec<_> = targets
+        .iter()
+        .map(|(file, &staged)| {
+            let entry = if staged {
+                head_tree
+                    .as_ref()
+                    .and_then(|tree| head_file_entry(tree, file))
+            } else {
+                None
+            };
+            (file, staged, entry)
+        })
+        .collect();
+    restorations.sort_by_key(|(_, staged, entry)| !staged || entry.is_some());
+    for (file, staged, entry) in restorations {
+        if failed.contains(file) {
+            continue;
+        }
+        let result = (|| {
+            if entry.is_some() {
+                ensure_no_index_collision(&index, file)?;
+            }
+            remove_empty_discard_directory(&repo, file)?;
+            if staged {
+                match (head_tree.as_ref(), entry.as_ref()) {
+                    (Some(tree), Some(entry)) => {
+                        restore_head_entry(&repo, tree, &mut index, file, entry)
+                    }
+                    _ => index.remove_path(Path::new(file)).map_err(AppError::from),
+                }
+                .map(|()| true)
+            } else {
+                restore_unstaged(&repo, file)
+            }
+        })();
+        match result {
+            Ok(restored) => {
+                if restored {
+                    restored_paths.insert(file.as_str());
+                }
+                updated_index |= staged;
+            }
+            Err(_) => {
+                failed.insert(file.clone());
             }
         }
     }
-    trash_paths(&repo, &order);
-    let mut tracked = false;
-    for file in &order {
-        if staged_flag[file] {
-            restore_to_head(&repo, file)?;
-            tracked = true;
-        } else if restore_unstaged(&repo, file)? {
-            tracked = true;
-        }
+    if updated_index {
+        lock.publish(&mut index)?;
+        repo.index()?.read(true)?;
     }
-    if tracked {
-        super::checkout::finish(&repo, None, false)?;
+    drop(lock);
+    if !restored_paths.is_empty() {
+        super::checkout::finish_paths(&repo, &restored_paths)?;
     }
     let unstaged = unstaged_paths(&repo)?;
     let touched = touched_paths(&repo)?;
-    Ok(order
+    Ok(targets
         .into_iter()
-        .filter(|file| {
-            if staged_flag[file] {
-                touched.iter().any(|path| path == file)
-            } else {
-                unstaged.iter().any(|path| path == file)
-            }
+        .filter_map(|(file, staged)| {
+            let remaining = if staged { &touched } else { &unstaged };
+            (failed.contains(&file) || remaining.contains(&file)).then_some(file)
         })
         .collect())
 }
 
-fn discard_to_head(repo: &git2::Repository, file: &str) -> AppResult<()> {
-    trash_worktree_file(repo, file)?;
-    restore_to_head(repo, file)
+fn discard_targets(
+    repo: &Repository,
+    requested: Option<&[DiscardFileRequest]>,
+) -> AppResult<BTreeMap<String, bool>> {
+    let mut targets = BTreeMap::new();
+    for request in requested.unwrap_or_default() {
+        *targets.entry(request.file.clone()).or_insert(false) |= request.staged;
+    }
+    if requested.is_some() && !targets.values().any(|&staged| staged) {
+        return Ok(targets);
+    }
+    let mut options = git2::StatusOptions::new();
+    options.include_untracked(false).renames_head_to_index(true);
+    let statuses = repo.statuses(Some(&mut options))?;
+    let staged = git2::Status::INDEX_NEW
+        | git2::Status::INDEX_MODIFIED
+        | git2::Status::INDEX_DELETED
+        | git2::Status::INDEX_RENAMED
+        | git2::Status::INDEX_TYPECHANGE;
+    for entry in statuses
+        .iter()
+        .filter(|entry| entry.status().intersects(staged))
+    {
+        let Some(file) = entry.path() else { continue };
+        let original = entry
+            .head_to_index()
+            .filter(|delta| delta.status() == git2::Delta::Renamed)
+            .and_then(|delta| {
+                delta
+                    .old_file()
+                    .path()
+                    .and_then(Path::to_str)
+                    .map(str::to_owned)
+            });
+        let selected = targets.get(file) == Some(&true)
+            || original
+                .as_ref()
+                .is_some_and(|path| targets.get(path) == Some(&true));
+        if requested.is_none() || selected {
+            targets.insert(file.to_owned(), true);
+            if let Some(original) = original {
+                targets.insert(original, true);
+            }
+        }
+    }
+    Ok(targets)
 }
 
-fn restore_to_head(repo: &git2::Repository, file: &str) -> AppResult<()> {
-    // filters: repaired by the caller, once per batch rather than once per file.
-    let head_tree = repo.head().ok().and_then(|h| h.peel_to_tree().ok());
-    let in_head = head_tree
-        .as_ref()
-        .map(|t| t.get_path(Path::new(file)).is_ok())
-        .unwrap_or(false);
-    if in_head {
-        let tree = head_tree.as_ref().expect("checked above");
-        let mut builder = git2::build::CheckoutBuilder::new();
-        builder.path(file).force();
-        repo.checkout_tree(tree.as_object(), Some(&mut builder))?;
-    } else {
-        let mut index = repo.index()?;
-        let _ = index.remove_path(Path::new(file));
-        index.write()?;
+fn head_file_entry<'tree>(
+    tree: &'tree git2::Tree<'_>,
+    file: &str,
+) -> Option<git2::TreeEntry<'tree>> {
+    tree.get_path(Path::new(file))
+        .ok()
+        .filter(|entry| entry.kind() != Some(git2::ObjectType::Tree))
+}
+
+fn ensure_no_index_collision(index: &Index, file: &str) -> AppResult<()> {
+    // libgit2 can evict directory/file collisions when replacing an entry.
+    // Only paths already removed by this batch may make room for this file.
+    let collision = || AppError::other("A different staged path blocks this restore");
+    match index.find_prefix(format!("{file}/")) {
+        Ok(_) => return Err(collision()),
+        Err(error) if error.code() == git2::ErrorCode::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    for parent in Path::new(file)
+        .ancestors()
+        .skip(1)
+        .filter(|path| !path.as_os_str().is_empty())
+    {
+        if (0..=3).any(|stage| index.get_path(parent, stage).is_some()) {
+            return Err(collision());
+        }
     }
     Ok(())
+}
+
+fn restore_head_entry(
+    repo: &Repository,
+    tree: &git2::Tree<'_>,
+    index: &mut Index,
+    file: &str,
+    entry: &git2::TreeEntry<'_>,
+) -> AppResult<()> {
+    // filters: repaired by the caller, once per batch rather than once per file.
+    if entry.kind() != Some(git2::ObjectType::Commit) {
+        let mut builder = git2::build::CheckoutBuilder::new();
+        builder
+            .path(file)
+            .disable_pathspec_match(true)
+            .force()
+            .update_index(false);
+        repo.checkout_tree(tree.as_object(), Some(&mut builder))?;
+    }
+    index.add(&IndexEntry {
+        ctime: IndexTime::new(0, 0),
+        mtime: IndexTime::new(0, 0),
+        dev: 0,
+        ino: 0,
+        mode: entry.filemode() as u32,
+        uid: 0,
+        gid: 0,
+        file_size: 0,
+        id: entry.id(),
+        flags: 0,
+        flags_extended: 0,
+        path: file.as_bytes().to_vec(),
+    })?;
+    Ok(())
+}
+
+/// Keep scoped discards on file paths within the working tree. A missing path
+/// can still need restoration if it was deleted or its parent is a staged file.
+fn discard_worktree_path(
+    repo: &Repository,
+    file: &str,
+    preparing_batch: bool,
+) -> AppResult<Option<PathBuf>> {
+    let relative = Path::new(file);
+    let invalid = || AppError::other("Invalid discard path");
+    if file.is_empty()
+        || relative.components().any(
+            |part| !matches!(part, Component::Normal(name) if !name.eq_ignore_ascii_case(".git")),
+        )
+    {
+        return Err(invalid());
+    }
+    let mut full = repo
+        .workdir()
+        .ok_or_else(|| AppError::other("bare repository"))?
+        .to_path_buf();
+    let mut components = relative.components().peekable();
+    while let Some(part) = components.next() {
+        full.push(part);
+        let metadata = match full.symlink_metadata() {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        if components.peek().is_some() {
+            if metadata.file_type().is_symlink() {
+                return Err(invalid());
+            }
+            if !metadata.is_dir() {
+                return if preparing_batch {
+                    Ok(None)
+                } else {
+                    Err(AppError::other(
+                        "A different working copy file blocks this restore",
+                    ))
+                };
+            }
+        }
+    }
+    Ok(Some(full))
+}
+
+fn trash_discard_targets<'a>(
+    repo: &Repository,
+    files: impl Iterator<Item = &'a String>,
+) -> HashSet<String> {
+    let mut paths = Vec::new();
+    let mut failed = HashSet::new();
+    for file in files {
+        match discard_worktree_path(repo, file, true) {
+            Ok(Some(path)) if !is_submodule_path(repo, file) => match path.symlink_metadata() {
+                Ok(metadata) if metadata.is_file() || metadata.file_type().is_symlink() => {
+                    paths.push((file, path));
+                }
+                Ok(metadata) if metadata.is_dir() => {}
+                _ => {
+                    failed.insert(file.clone());
+                }
+            },
+            Ok(_) => {}
+            Err(_) => {
+                failed.insert(file.clone());
+            }
+        }
+    }
+    if !paths.is_empty() && trash::delete_all(paths.iter().map(|(_, path)| path)).is_err() {
+        for (file, path) in paths {
+            match std::fs::remove_file(path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == ErrorKind::NotFound => {}
+                Err(_) => {
+                    failed.insert(file.clone());
+                }
+            }
+        }
+    }
+    failed
+}
+
+fn remove_empty_discard_directory(repo: &Repository, file: &str) -> AppResult<()> {
+    if let Some(path) = discard_worktree_path(repo, file, false)? {
+        if path.symlink_metadata()?.is_dir() && !is_submodule_path(repo, file) {
+            // Never remove unselected contents just because a directory now
+            // occupies a tracked file's path.
+            std::fs::remove_dir(path)?;
+        }
+    }
+    Ok(())
+}
+
+struct DiscardIndexLock {
+    index_path: PathBuf,
+    lock_path: PathBuf,
+    scratch: tempfile::TempDir,
+}
+
+impl DiscardIndexLock {
+    fn acquire(repo: &Repository) -> AppResult<Self> {
+        let index = repo.index()?;
+        let index_path = index
+            .path()
+            .ok_or_else(|| AppError::other("Missing index path"))?
+            .to_owned();
+        let parent = index_path
+            .parent()
+            .ok_or_else(|| AppError::other("Missing index directory"))?;
+        let scratch = tempfile::Builder::new()
+            .prefix("bayon-discard-")
+            .tempdir_in(parent)?;
+        let mut lock_path = index_path.as_os_str().to_os_string();
+        lock_path.push(".lock");
+        let lock_path = PathBuf::from(lock_path);
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&lock_path)
+        {
+            Ok(_) => Ok(Self {
+                index_path,
+                lock_path,
+                scratch,
+            }),
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+                Err(AppError::other(format!(
+                    "Another Git operation holds {}. No files were discarded.",
+                    lock_path.display()
+                )))
+            }
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    fn snapshot(&self) -> AppResult<Index> {
+        let draft = self.scratch.path().join("index");
+        match std::fs::copy(&self.index_path, &draft) {
+            Ok(_) => {}
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
+        Ok(Index::open(&draft)?)
+    }
+
+    fn publish(&self, index: &mut Index) -> AppResult<()> {
+        index.write()?;
+        std::fs::rename(self.scratch.path().join("index"), &self.index_path)?;
+        Ok(())
+    }
+}
+
+impl Drop for DiscardIndexLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.lock_path);
+    }
 }
 
 fn touched_paths(repo: &git2::Repository) -> AppResult<Vec<String>> {

@@ -10,6 +10,7 @@
 //! it. This module rewrites those paths through git's own plumbing, then fires
 //! the `post-checkout` hook libgit2 likewise skips.
 
+use std::collections::HashSet;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::Stdio;
@@ -28,6 +29,17 @@ use crate::error::{AppError, AppResult};
 /// argument (true when HEAD moved, false for a path-scoped restore).
 pub fn finish(repo: &Repository, previous: Option<Oid>, branch_switch: bool) -> AppResult<()> {
     restore_filtered(repo)?;
+    post_checkout(repo, previous, branch_switch);
+    Ok(())
+}
+
+pub fn finish_paths(repo: &Repository, paths: &HashSet<&str>) -> AppResult<()> {
+    restore_filtered_in(repo, Some(paths))?;
+    post_checkout(repo, None, false);
+    Ok(())
+}
+
+fn post_checkout(repo: &Repository, previous: Option<Oid>, branch_switch: bool) {
     let new = repo.head().ok().and_then(|head| head.target());
     super::hooks::run_post_checkout(
         repo,
@@ -35,7 +47,6 @@ pub fn finish(repo: &Repository, previous: Option<Oid>, branch_switch: bool) -> 
         new.unwrap_or_else(Oid::zero),
         branch_switch,
     );
-    Ok(())
 }
 
 /// Names of filter drivers that can rewrite content on the way out of the
@@ -173,6 +184,7 @@ fn stale_paths(
     repo: &Repository,
     workdir: &Path,
     drivers: &[String],
+    paths: Option<&HashSet<&str>>,
 ) -> AppResult<Vec<(String, Oid)>> {
     // Conflicted paths have no stage-0 entry, only the three sides, and
     // `checkout-index` refuses to write them. Skip anything unmerged.
@@ -186,6 +198,9 @@ fn stale_paths(
         let Ok(path) = String::from_utf8(entry.path.clone()) else {
             continue;
         };
+        if paths.is_some_and(|selected| !selected.contains(path.as_str())) {
+            continue;
+        }
         if !owned_by_driver(repo, &path, drivers) {
             continue;
         }
@@ -285,6 +300,10 @@ pub fn neutralize_filtered(repo: &Repository) -> AppResult<()> {
 /// Rewrite every path libgit2 wrote raw through git's filter chain. Safe to
 /// call after anything that touches the working copy.
 pub fn restore_filtered(repo: &Repository) -> AppResult<()> {
+    restore_filtered_in(repo, None)
+}
+
+fn restore_filtered_in(repo: &Repository, paths: Option<&HashSet<&str>>) -> AppResult<()> {
     let drivers = smudge_drivers(repo);
     if drivers.is_empty() {
         return Ok(());
@@ -292,7 +311,7 @@ pub fn restore_filtered(repo: &Repository) -> AppResult<()> {
     let Some(workdir) = repo.workdir() else {
         return Ok(());
     };
-    let stale = stale_paths(repo, workdir, &drivers)?;
+    let stale = stale_paths(repo, workdir, &drivers, paths)?;
     if stale.is_empty() {
         return Ok(());
     }
