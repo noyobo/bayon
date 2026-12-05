@@ -224,7 +224,7 @@ function GraphPane({
 }) {
   return (
     <>
-      <div className={covered ? 'hidden' : 'h-full'}>
+      <div className={covered || rangeDiff ? 'hidden' : 'h-full'}>
         <CommitGraph key={repoPath} />
       </div>
       {centerEditor ? (
@@ -307,7 +307,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
     scheduleBootLayout(terminalOpen);
   };
 
-  const historySplit = previewSurface === 'history' && !multiDiff;
+  const historySplit = previewSurface === 'history' && !multiDiff && !rangeDiff;
   useLayoutEffect(() => {
     if (workspaceLayoutResetRequest == null) return;
     if (
@@ -372,8 +372,7 @@ export function WorkspaceLayout({ repoPath }: { repoPath: string }) {
       </div>
     </Island>
   );
-  // History's third column is Inspector | dock. MultiDiff already owns the
-  // files, so drop Inspector and use the same 2-col shell as Changes.
+  // A comparison and MultiDiff own the file list, so History uses the two-column shell.
   const previewColumns = (
     <Group
       orientation="horizontal"

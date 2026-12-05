@@ -4738,6 +4738,9 @@ const demoContinuousReviewDiff = demoStatusDiff('src/shared/reviewRows.ts', 'mod
   ]),
 ]);
 
+const DEMO_COMPARE_PATH = 'docs/compare-direction.md';
+const DEMO_COMPARE_LINE = 'This file was added in the newer commit.';
+
 export function demoFileText(
   path: string,
   staged = false,
@@ -4745,6 +4748,9 @@ export function demoFileText(
   selection = false,
   rev?: string | null,
 ): string | null {
+  if (path === DEMO_COMPARE_PATH && rev) {
+    return rev === ALL_COMMITS[0].oid ? `${DEMO_COMPARE_LINE}\n` : null;
+  }
   if ((path === 'bun.lock' || path.endsWith('/bun.lock')) && rev) {
     const diff = commitLabDiff(rev)?.find((entry) => entry.path === path);
     if (diff) {
@@ -4863,6 +4869,55 @@ export function demoCommitDiff(oid?: string): FileDiff[] {
     demoImageDiff,
     demoBinaryDiff,
   ];
+}
+
+function reverseDemoDiff(diff: FileDiff): FileDiff {
+  return {
+    ...diff,
+    path: diff.oldPath ?? diff.path,
+    oldPath: diff.oldPath ? diff.path : null,
+    status: diff.status === 'new' ? 'deleted' : diff.status === 'deleted' ? 'new' : diff.status,
+    oldImage: diff.newImage,
+    newImage: diff.oldImage,
+    oldBytes: diff.newBytes,
+    newBytes: diff.oldBytes,
+    additions: diff.deletions,
+    deletions: diff.additions,
+    hunks: diff.hunks.map((hunk) => ({
+      header: `@@ -${hunk.newStart},${hunk.newLines} +${hunk.oldStart},${hunk.oldLines} @@`,
+      oldStart: hunk.newStart,
+      oldLines: hunk.newLines,
+      newStart: hunk.oldStart,
+      newLines: hunk.oldLines,
+      lines: hunk.lines.map((line) => ({
+        ...line,
+        kind:
+          line.kind === 'addition' ? 'deletion' : line.kind === 'deletion' ? 'addition' : 'context',
+        oldLineNo: line.newLineNo,
+        newLineNo: line.oldLineNo,
+      })),
+    })),
+  };
+}
+
+export function demoRangeDiff(fromOid: string, toOid: string): FileDiff[] {
+  if (fromOid === toOid) return [];
+  const commits = [...ALL_COMMITS, ...COMMIT_LAB_COMMITS];
+  const fromIndex = commits.findIndex(
+    (commit) => commit.oid === fromOid || commit.shortOid === fromOid,
+  );
+  const toIndex = commits.findIndex((commit) => commit.oid === toOid || commit.shortOid === toOid);
+  if (fromIndex >= 0 && fromIndex === toIndex) return [];
+
+  const reversed = fromIndex >= 0 && toIndex >= 0 ? fromIndex < toIndex : fromOid > toOid;
+  const firstPair = Math.min(fromIndex, toIndex) === 0 && Math.max(fromIndex, toIndex) === 1;
+  const diffs = firstPair
+    ? [
+        demoStatusDiff(DEMO_COMPARE_PATH, 'new', [['+', DEMO_COMPARE_LINE]]),
+        canonicalWorkingCopyDiff(DEMO_RENAME_PATH),
+      ]
+    : demoCommitDiff(reversed ? fromOid : toOid);
+  return reversed ? diffs.map(reverseDemoDiff) : diffs;
 }
 
 /** feature/lanes tip — side lane under main HEAD; Graph click opens MultiDiff in demo. */

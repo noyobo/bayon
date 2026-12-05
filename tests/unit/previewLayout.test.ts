@@ -24,8 +24,10 @@ describe('Preview layout mode', () => {
     expect(layout).toContain('\n  Activity,\n');
     expect(layout).toContain('angkorgit-preview-cols-v2');
     expect(layout).toContain('angkorgit-preview-history-right-v1');
-    expect(layout).toContain("const historySplit = previewSurface === 'history' && !multiDiff");
-    expect(layout).toContain("previewSurface === 'history' && !multiDiff");
+    expect(layout).toContain(
+      "const historySplit = previewSurface === 'history' && !multiDiff && !rangeDiff;",
+    );
+    expect(layout).toContain("covered || rangeDiff ? 'hidden' : 'h-full'");
     expect(layout).toContain('PreviewSurfaceTabs');
     expect(layout).not.toContain('angkorgit-standard-cols-v1');
     expect(layout).toContain("mode={previewSurface === 'history' ? 'visible' : 'hidden'}");

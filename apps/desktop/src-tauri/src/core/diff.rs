@@ -318,10 +318,15 @@ fn commit_tree_diff<'a>(
         opts.pathspec(old);
     }
     let mut diff = repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), Some(&mut opts))?;
-    let mut find_opts = git2::DiffFindOptions::new();
-    find_opts.renames(true);
-    diff.find_similar(Some(&mut find_opts))?;
+    find_renames(&mut diff)?;
     Ok(diff)
+}
+
+fn find_renames(diff: &mut Diff<'_>) -> AppResult<()> {
+    let mut options = git2::DiffFindOptions::new();
+    options.renames(true);
+    diff.find_similar(Some(&mut options))?;
+    Ok(())
 }
 
 pub fn commit_diff_with(
@@ -462,7 +467,8 @@ pub fn range_diff_with(
     let to_tree = to_commit.tree()?;
 
     let mut opts = base_opts(None, context_lines, ignore_whitespace);
-    let diff = repo.diff_tree_to_tree(Some(&from_tree), Some(&to_tree), Some(&mut opts))?;
+    let mut diff = repo.diff_tree_to_tree(Some(&from_tree), Some(&to_tree), Some(&mut opts))?;
+    find_renames(&mut diff)?;
 
     let count = diff.deltas().len();
     let mut result = Vec::with_capacity(count);

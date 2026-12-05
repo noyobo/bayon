@@ -1,8 +1,8 @@
 import type { CommitFileInfo, FileDiff } from '@bayon/core';
 import { filterFiles, sortFilesByPath } from '@bayon/core';
-import { PaneEmpty, PaneHeader, SearchInput } from '@bayon/design-system';
+import { Button, cn, Hint, PaneEmpty, PaneHeader, SearchInput } from '@bayon/design-system';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { FileText } from 'lucide-react';
+import { ArrowRightLeft, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DiffStat } from '@/components/DiffStat';
 import { FILE_ROW_STRIDE, FileListRow } from '@/components/FileListRow';
@@ -79,15 +79,24 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   const ignoreWhitespace = useUi((s) => s.ignoreWhitespace);
   const openCenterDiff = useUi((s) => s.openCenterDiff);
   const closeRangeDiff = useUi((s) => s.closeRangeDiff);
+  const swapRangeDiff = useUi((s) => s.swapRangeDiff);
+  const activeFile = useUi((s) => {
+    const target = s.fileView?.target;
+    return target?.fromOid === fromOid && target.toOid === toOid ? target.path : null;
+  });
 
-  const [diffs, setDiffs] = useState<FileDiff[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<
+    | { key: string; diffs: FileDiff[]; error?: never }
+    | { key: string; error: string; diffs?: never }
+    | null
+  >(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState('');
   const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
 
   const path = repo?.path ?? '';
+  const requestKey = JSON.stringify([path, fromOid, toOid, ignoreWhitespace, reloadKey]);
+  const current = result?.key === requestKey ? result : null;
 
   const fromCommit = commits.find((c) => c.oid === fromOid);
   const toCommit = commits.find((c) => c.oid === toOid);
@@ -95,28 +104,25 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   useEffect(() => {
     if (!path || !fromOid || !toOid) return;
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     void ipc
       .rangeDiff(path, fromOid, toOid, undefined, ignoreWhitespace)
-      .then((result) => {
-        if (!cancelled) {
-          setDiffs(result);
-          setLoading(false);
-        }
+      .then((diffs) => {
+        if (!cancelled) setResult({ key: requestKey, diffs });
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(String((err as { message?: string }).message ?? err));
-          setLoading(false);
+          setResult({
+            key: requestKey,
+            error: String((err as { message?: string }).message ?? err),
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [path, fromOid, toOid, ignoreWhitespace, reloadKey]);
+  }, [path, fromOid, toOid, ignoreWhitespace, requestKey]);
 
-  const fileInfo: CommitFileInfo[] = diffs.map((d) => ({
+  const fileInfo: CommitFileInfo[] = (current?.diffs ?? []).map((d) => ({
     path: d.path,
     oldPath: d.oldPath ?? null,
     status: d.status as CommitFileInfo['status'],
@@ -127,58 +133,31 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
     sourceOid: undefined,
   }));
 
-  const filtered = sortFilesByPath(filterFiles(fileInfo, diffPath, filter), diffPath);
+  const filtered = sortFilesByPath(
+    filterFiles(fileInfo, (diff) => `${diff.path} ${diff.oldPath ?? ''}`, filter),
+    diffPath,
+  );
 
   const scrollRef = useRef<HTMLDivElement>(null!);
 
-  const renderRow = (diff: CommitFileInfo) => {
+  const renderRow = (diff: CommitFileInfo, depth?: number) => {
+    const active = activeFile === diff.path;
     return (
       <PathTip key={diff.path} path={diff.path} kind={diff.status} side="left">
         <FileListRow
           as="button"
+          tabIndex={0}
+          aria-current={active || undefined}
+          data-selected-file-row={active || undefined}
           path={diff.path}
           kind={diff.status}
-          className="border-b border-border-subtle text-left hover:bg-list-hover"
-          onClick={() => {
-            openCenterDiff({
-              path: diff.path,
-              fromOid,
-              toOid,
-              oldPath: diff.oldPath,
-            });
-          }}
-          trailing={
-            !diff.oldPath ? (
-              <DiffStat
-                additions={diff.additions}
-                deletions={diff.deletions}
-                className="shrink-0 text-faint"
-              />
-            ) : null
-          }
-        />
-      </PathTip>
-    );
-  };
-
-  const renderTreeRow = (diff: CommitFileInfo, depth: number) => {
-    return (
-      <PathTip key={diff.path} path={diff.path} kind={diff.status} side="left">
-        <FileListRow
-          as="button"
-          path={diff.path}
-          kind={diff.status}
-          showDir={false}
-          className="w-full border-b border-border-subtle text-left hover:bg-list-hover"
-          style={{ paddingLeft: treeIndent(depth) }}
-          onClick={() => {
-            openCenterDiff({
-              path: diff.path,
-              fromOid,
-              toOid,
-              oldPath: diff.oldPath,
-            });
-          }}
+          showDir={depth === undefined}
+          className={cn(
+            'border-b border-border-subtle text-left focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus-ring',
+            active ? 'bg-list-selected' : 'hover:bg-list-hover',
+          )}
+          style={depth === undefined ? undefined : { paddingLeft: treeIndent(depth) }}
+          onClick={() => openCenterDiff({ path: diff.path, fromOid, toOid, oldPath: diff.oldPath })}
           trailing={
             !diff.oldPath ? (
               <DiffStat
@@ -201,14 +180,25 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           {' → '}
           {toLabel ?? toCommit?.shortOid ?? toOid.slice(0, 8)}
         </span>
+        <Hint label="Swap comparison direction">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Swap comparison direction"
+            disabled={fromOid === toOid}
+            onClick={swapRangeDiff}
+          >
+            <ArrowRightLeft className="size-4" />
+          </Button>
+        </Hint>
         <DiffViewOptions wrapUnavailable={false} />
         <PaneCloseButton onClose={closeRangeDiff} />
       </PaneHeader>
 
-      {loading ? (
+      {!current ? (
         <DiffLoading />
-      ) : error ? (
-        <DiffLoadError error={error} onRetry={() => setReloadKey((k) => k + 1)} />
+      ) : current.error !== undefined ? (
+        <DiffLoadError error={current.error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : (
         <>
           <PaneHeader>
@@ -253,7 +243,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
                   if (!state.hasFolders) return;
                   setFold(nextFold(fold, state.allCollapsed ? 'expand' : 'collapse'));
                 }}
-                renderFile={renderTreeRow}
+                renderFile={renderRow}
               />
             )}
           </div>

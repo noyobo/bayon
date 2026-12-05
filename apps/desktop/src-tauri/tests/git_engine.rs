@@ -2455,6 +2455,33 @@ fn file_text_returns_workdir_index_and_commit() {
 }
 
 #[test]
+fn reversing_a_commit_comparison_switches_additions_and_rename_paths() {
+    let repo = TempRepo::new();
+    repo.write("before.txt", "A file with a stable identity.\n");
+    let base = commit_all(&repo, "base");
+    std::fs::rename(repo.dir.join("before.txt"), repo.dir.join("after.txt")).unwrap();
+    repo.write("new.txt", "Added in the newer commit.\n");
+    let tip = commit_all(&repo, "rename and add");
+
+    let forward = core::range_diff_with(repo.path(), &base, &tip, 3, false).unwrap();
+    let reverse = core::range_diff_with(repo.path(), &tip, &base, 3, false).unwrap();
+    for (diffs, old, new, status, additions, deletions) in [
+        (&forward, "before.txt", "after.txt", "new", 1, 0),
+        (&reverse, "after.txt", "before.txt", "deleted", 0, 1),
+    ] {
+        let rename = diffs.iter().find(|file| file.status == "renamed").unwrap();
+        assert_eq!(rename.path, new);
+        assert_eq!(rename.old_path.as_deref(), Some(old));
+        let changed = diffs.iter().find(|file| file.path == "new.txt").unwrap();
+        assert_eq!(changed.status, status);
+        assert_eq!(
+            (changed.additions, changed.deletions),
+            (additions, deletions)
+        );
+    }
+}
+
+#[test]
 fn rebase_linearizes_history() {
     let repo = TempRepo::new();
     repo.write("a.txt", "base\n");

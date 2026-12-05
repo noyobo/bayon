@@ -167,7 +167,8 @@ describe('MultiDiff', () => {
       'utf8',
     );
     expect(range).toContain('.rangeDiff(path, fromOid, toOid, undefined, ignoreWhitespace)');
-    expect(range).toContain('}, [path, fromOid, toOid, ignoreWhitespace, reloadKey]);');
+    expect(range).toContain('JSON.stringify([path, fromOid, toOid, ignoreWhitespace, reloadKey])');
+    expect(range).toContain('}, [path, fromOid, toOid, ignoreWhitespace, requestKey]);');
     // Single-file Diff on a range target also reloads with the toggle.
     const panel = readFileSync(join(root, 'apps/desktop/src/features/diff/DiffPanel.tsx'), 'utf8');
     expect(panel).toContain(

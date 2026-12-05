@@ -1182,7 +1182,7 @@ export const ipc = {
     ignoreWhitespace?: boolean,
   ): Promise<FileDiff[]> {
     if (!isTauri()) {
-      const diffs = demo.demoCommitDiff(toOid);
+      const diffs = demo.demoRangeDiff(fromOid, toOid);
       return ignoreWhitespace
         ? diffs.map((diff) => ignoreWhitespaceDiff(diff, ignoreWhitespace))
         : diffs;

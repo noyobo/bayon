@@ -4,7 +4,13 @@ import { persist } from 'zustand/middleware';
 import { saveBootTabs } from '@/core/ipc';
 import { useSettings } from '@/features/settings/store';
 import { whenIdle } from '@/shared/idle';
-import { closeFileDock, openDiffInDock, openFollowViewInDock } from './fileDock';
+import {
+  closeFileDock,
+  matchesComparison,
+  openDiffInDock,
+  openFollowViewInDock,
+  swapRangeComparison,
+} from './fileDock';
 import {
   clampMove,
   closeOtherRepoTabs,
@@ -236,6 +242,7 @@ interface UiState {
   closeFilePreview: () => void;
   openRangeDiff: (target: RangeDiffTarget) => void;
   closeRangeDiff: () => void;
+  swapRangeDiff: () => void;
   openMultiDiff: (target: MultiDiffTarget) => void;
   closeMultiDiff: () => void;
   openEditor: (file: string) => void;
@@ -362,14 +369,17 @@ export const useUi = create<UiState>()(
       setWrapLines: (wrapLines) => set({ wrapLines }),
       selectFile: (selectedFile) => set({ selectedFile }),
       openCenterDiff: (target) =>
-        set((s) =>
-          openDiffInDock(
+        set((s) => {
+          if (matchesComparison(target, s.rangeDiff)) {
+            return { ...openDiffInDock(target, null, s.fullFileDiff), rangeDiff: s.rangeDiff };
+          }
+          return openDiffInDock(
             target,
             s.fileView,
             s.fullFileDiff,
             defaultFileViewKind(target.path, useSettings.getState().previewKinds),
-          ),
-        ),
+          );
+        }),
       closeCenterDiff: () => set(closeFileDock()),
       openBrowserView: (browserView) => set({ browserView, rangeDiff: null, centerEditor: null }),
       closeBrowserView: () => set({ browserView: null }),
@@ -387,8 +397,24 @@ export const useUi = create<UiState>()(
           ),
         ),
       closeFilePreview: () => get().setFileViewKind('diff'),
-      openRangeDiff: (rangeDiff) => set({ rangeDiff, browserView: null }),
+      openRangeDiff: (rangeDiff) =>
+        set((s) => ({
+          ...(matchesComparison(s.fileView?.target, s.rangeDiff) &&
+          !matchesComparison(s.fileView?.target, rangeDiff)
+            ? closeFileDock()
+            : {}),
+          rangeDiff,
+          browserView: null,
+          multiDiff: null,
+          previewSurface: 'history',
+        })),
       closeRangeDiff: () => set({ rangeDiff: null }),
+      swapRangeDiff: () =>
+        set((s) =>
+          s.rangeDiff && s.rangeDiff.fromOid !== s.rangeDiff.toOid
+            ? swapRangeComparison(s.rangeDiff, s.fileView, s.fullFileDiff)
+            : s,
+        ),
       openMultiDiff: (multiDiff) => set({ multiDiff, rangeDiff: null, browserView: null }),
       closeMultiDiff: () => set({ multiDiff: null }),
       openEditor: (centerEditor) => set({ centerEditor, browserView: null }),

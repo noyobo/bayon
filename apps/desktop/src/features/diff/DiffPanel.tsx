@@ -47,7 +47,7 @@ import { DiffFileMetadata } from './DiffFileSize';
 import { DiffLineCopyItems } from './DiffLineCopyItems';
 import { DiffMinimap, scrollToFraction } from './DiffMinimap';
 import { DiffOptionsToolbar } from './DiffOptionsToolbar';
-import { DiffLoadError } from './DiffViewChrome';
+import { DiffLoadError, DiffLoading } from './DiffViewChrome';
 import { DiffViewer, type HunkStage } from './DiffViewer';
 import { diffPerfSubject, useDiffFrameProbe } from './diffPerf';
 import { useDiffDocument } from './document/diffDocument';
@@ -160,6 +160,8 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     reload,
   } = doc;
   const paintTarget = doc.paintTarget ?? target;
+  const waitingForRange =
+    isRange && (paintTarget.fromOid !== target.fromOid || paintTarget.toOid !== target.toOid);
   const paintContext = useMemo(
     () => diffViewContext(path, 'diff', paintTarget),
     [path, paintTarget],
@@ -181,7 +183,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
         : assembleCommitPaint(shown, lineCount, expandable, fullFileDiff, expand),
     [isWorkingCopy, shown, sides, expand, expandable, lineCount, fullFileDiff],
   );
-  const paint = paintSession?.diff ?? null;
+  const paint = waitingForRange ? null : (paintSession?.diff ?? null);
   const diffView = useDiffView(scrollRef, paint);
   const paintExpand = paintSession?.expand ?? null;
   const paintChrome: ExpandChrome = useMemo(
@@ -242,6 +244,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     }
     if (isRange) {
       let cancelled = false;
+      setCommitFileList([]);
       void ipc
         .rangeDiff(path, target.fromOid!, target.toOid!, undefined, ignoreWhitespace)
         .then((diffs) => {
@@ -286,13 +289,20 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
   const fileIndex = siblings.indexOf(target.path);
 
   const goFile = (direction: 1 | -1) => {
-    if (fileIndex < 0) return;
+    if (fileIndex < 0 || waitingForRange) return;
     const next = siblings[fileIndex + direction];
     if (!next) return;
     if (target.oid) {
       openCenterDiff({
         path: next,
         oid: target.oid,
+        oldPath: commitFileList.find((f) => f.path === next)?.oldPath ?? null,
+      });
+    } else if (isRange) {
+      openCenterDiff({
+        path: next,
+        fromOid: target.fromOid,
+        toOid: target.toOid,
         oldPath: commitFileList.find((f) => f.path === next)?.oldPath ?? null,
       });
     } else {
@@ -441,13 +451,13 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
     [isWorkingCopy, sides?.unstaged.lines, sides?.staged.lines, paintSession?.origin, lines],
   );
 
-  const hasFileStep = siblings.length > 1 && fileIndex >= 0;
+  const hasFileStep = !waitingForRange && siblings.length > 1 && fileIndex >= 0;
   const hasChangeNav = blocks.length > 0;
   const whitespaceOnly = ignoreWhitespace && !paint && (isWorkingCopy ? !!statusFile : true);
 
   // Hold the island transparent until this commit has a diff, an error, or a
   // settled empty. Switching files keeps the previous paint, so the plate stays.
-  if (loading && !paint && !loadError) return <div className="h-full" />;
+  if (!waitingForRange && loading && !paint && !loadError) return <div className="h-full" />;
 
   return (
     <section
@@ -576,8 +586,16 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
                   : undefined
               }
             />
+          ) : waitingForRange ? (
+            <DiffLoading />
           ) : loading ? (
             <div className="h-full" />
+          ) : isRange && target.oldPath ? (
+            <PaneEmpty
+              icon={<FileText />}
+              title="File renamed"
+              description={`${target.oldPath} → ${target.path}`}
+            />
           ) : (
             <PaneEmpty
               icon={whitespaceOnly ? <Space /> : <FileText />}

@@ -41,7 +41,7 @@ pub mod test_api {
         resolve_checked as conflict_resolve_checked,
     };
     pub use crate::core::diff::{
-        commit_file_diff, commit_files, file_diff, file_diff_with, file_text,
+        commit_file_diff, commit_files, file_diff, file_diff_with, file_text, range_diff_with,
     };
     pub use crate::core::history::{
         contained_in_head, count as history_count, file_history, list as history,

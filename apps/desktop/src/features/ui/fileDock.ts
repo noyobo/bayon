@@ -1,4 +1,5 @@
 import { previewKindFor } from '@bayon/core';
+import type { RangeDiffTarget } from './store';
 import type { FileView, FileViewTarget } from './workspace';
 import { fileViewOpen } from './workspace';
 
@@ -38,6 +39,37 @@ export function openDiffInDock(
     rangeDiff: null,
     fullFileDiff,
   };
+}
+
+export function matchesComparison(
+  file: FileViewTarget | null | undefined,
+  range: RangeDiffTarget | null,
+): boolean {
+  return !!range && file?.fromOid === range.fromOid && file.toOid === range.toOid;
+}
+
+/** Publish the direction and its open file together, so the dock reads the same range as the list. */
+export function swapRangeComparison(
+  range: RangeDiffTarget,
+  fileView: FileView | null,
+  fullFileDiff: boolean,
+) {
+  const rangeDiff: RangeDiffTarget = {
+    fromOid: range.toOid,
+    toOid: range.fromOid,
+    fromLabel: range.toLabel,
+    toLabel: range.fromLabel,
+  };
+  const current = fileView?.target;
+  if (!current || !matchesComparison(current, range)) return { rangeDiff };
+
+  const target = {
+    path: current.oldPath ?? current.path,
+    oldPath: current.oldPath ? current.path : null,
+    fromOid: rangeDiff.fromOid,
+    toOid: rangeDiff.toOid,
+  };
+  return { ...openDiffInDock(target, null, fullFileDiff), rangeDiff };
 }
 
 /** Blame / File history / Preview open — keeps selectedFile in sync via fileViewOpen. */
