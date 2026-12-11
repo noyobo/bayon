@@ -365,6 +365,7 @@ export function CommitGraph() {
     const g = useGraph.getState();
     const tip = headOid || g.commits.find((c) => c.isHead)?.oid || '';
     const chain = tip ? firstParentChainFromHead(g.commits, tip) : [];
+    if (chain.length === 0) return;
     reorderSelectionSnapshot.current = {
       selectedOid: g.selectedOid,
       selectedOids: [...g.selectedOids],
@@ -397,6 +398,19 @@ export function CommitGraph() {
       return;
     }
     if (!path || !headOid) return;
+    if (operationInProgress) {
+      toast.error('Finish the current operation before rewriting commits');
+      return;
+    }
+    // A rebase rewrites every commit from the oldest involved one up to HEAD,
+    // so nothing in that range may be published. Without remotes nothing is.
+    if (remotes.length > 0) {
+      const unpushed = new Set(unpushedOidList);
+      if ([...drag.oids, drop.oid].some((oid) => !unpushed.has(oid))) {
+        toast.error('Only unpushed commits can be reordered or squashed');
+        return;
+      }
+    }
 
     if (drop.mode === 'squash') {
       const squashOids = [...drag.oids, drop.oid];
@@ -441,6 +455,13 @@ export function CommitGraph() {
     e.preventDefault();
     const commit = commits.find((c) => c.oid === oid);
     if (!commit) return;
+    const pointerId = e.pointerId;
+    const handle = e.currentTarget;
+    try {
+      handle.setPointerCapture(pointerId);
+    } catch {
+      // Capture is best-effort; the window listeners still cover the drag.
+    }
     setHintsSuspended(true);
 
     const selected =
@@ -483,6 +504,12 @@ export function CommitGraph() {
     };
 
     const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      // A lost pointerup (native chrome, focus loss) leaves no button pressed.
+      if (ev.buttons === 0) {
+        onCancel(ev);
+        return;
+      }
       const drag = dragRef.current;
       if (!drag || drag.primaryOid !== oid) return;
       const dx = ev.clientX - drag.originX;
@@ -523,11 +550,17 @@ export function CommitGraph() {
     };
 
     const cleanup = () => {
+      try {
+        handle.releasePointerCapture(pointerId);
+      } catch {
+        // Already released by the browser.
+      }
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('blur', onCancel);
       window.removeEventListener('contextmenu', onCancel, true);
-      window.removeEventListener('pointerdown', onSecondaryDown, true);
+      window.removeEventListener('pointerdown', onAnyDown, true);
     };
 
     const onCancel = (ev: Event) => {
@@ -537,14 +570,14 @@ export function CommitGraph() {
       clearReorderDrag();
     };
 
-    // Right-click mid-drag = cancel (and swallow any row/ref context menu).
-    const onSecondaryDown = (ev: PointerEvent) => {
-      if (ev.button !== 2) return;
+    // Any new press mid-drag means the previous release was lost: cancel
+    // instead of letting the next pointerup apply a stale drop.
+    const onAnyDown = (ev: PointerEvent) => {
       onCancel(ev);
     };
 
     const onUp = (ev: PointerEvent) => {
-      if (ev.button !== 0) return;
+      if (ev.pointerId !== pointerId || ev.button !== 0) return;
       cleanup();
       const drag = dragRef.current;
       if (!drag || drag.primaryOid !== oid) return;
@@ -558,9 +591,10 @@ export function CommitGraph() {
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onCancel);
     window.addEventListener('contextmenu', onCancel, true);
-    window.addEventListener('pointerdown', onSecondaryDown, true);
+    window.addEventListener('pointerdown', onAnyDown, true);
   };
 
   useEffect(() => {
@@ -952,6 +986,7 @@ export function CommitGraph() {
           >
             <ToggleButton
               pressed={reorderMode}
+              disabled={!reorderMode && (!path || operationInProgress || !headOid)}
               aria-label={reorderMode ? 'Exit reorder mode' : 'Enter reorder mode'}
               onClick={() => toggleReorderMode()}
             >

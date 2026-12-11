@@ -65,6 +65,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Drag reorder and squash respect the rewrite rules.** Dropping in reorder mode now refuses commits that are already on a remote and refuses while another operation is running, matching the commit menu, and the Hand toggle is disabled during an operation. A drag whose button release happens outside the window is cancelled instead of leaving a live drop that a later click would apply.
+
 - **Dragging a commit down lands where you drop it.** A downward drag used to skip one row, so dropping onto the lower half of a target placed the commit below the next one, and dropping onto its upper half placed it below the target. The insert line now matches the resulting order in both directions, including a drop below the oldest commit in the range. A multi-selection moves as one block instead of moving only the dragged row.
 
 - **Dropping commits together squashes into the target.** Dragging one or more selected commits onto another commit's body folds them into the commit you dropped on, even when other commits sit between them, and keeps the target's place in the history. Dragged commits replay in their original order. Before, a non-adjacent drop folded a neighbour into the older commit and left the target untouched.
