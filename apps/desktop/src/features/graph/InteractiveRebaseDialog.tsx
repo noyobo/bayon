@@ -27,7 +27,7 @@ import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { type DialogContext, type InteractiveRebasePreset, useUi } from '@/features/ui/store';
-import { useGraph } from './store';
+import { reloadAfterRewrite } from './reloadAfterRewrite';
 
 const ACTIONS: RebaseTodoAction[] = ['pick', 'reword', 'squash', 'fixup', 'drop'];
 
@@ -187,8 +187,7 @@ export function InteractiveRebaseDialog() {
       await ipc.rebaseInteractive(path, baseOid, todo);
       toast.success('Interactive rebase done');
       closeDialog();
-      await useRepo.getState().refresh();
-      await useGraph.getState().reload(path);
+      await reloadAfterRewrite(path);
     } catch (error) {
       toast.error(`Interactive rebase failed: ${(error as { message?: string }).message ?? error}`);
     } finally {

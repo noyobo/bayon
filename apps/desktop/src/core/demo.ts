@@ -395,6 +395,8 @@ const INITIAL_ALL_COMMITS = ALL_COMMITS.map((c) => ({
   refs: c.refs.map((r) => ({ ...r })),
 }));
 let demoOidSeq = 0x100000;
+/** Rewritten history for demo repos other than the main fixture. */
+const demoRewritten = new Map<string, CommitInfo[]>();
 
 export const demoRepo: RepositoryInfo = {
   path: '/Users/demo/projects/bayon',
@@ -613,6 +615,12 @@ export function demoRecentBranches(): string[] {
 }
 
 export function demoRepoAt(path: string): RepositoryInfo {
+  const repo = demoRepoAtSeeded(path);
+  const rewritten = demoRewritten.get(path);
+  return rewritten ? { ...repo, headOid: rewritten[0]?.oid ?? repo.headOid } : repo;
+}
+
+function demoRepoAtSeeded(path: string): RepositoryInfo {
   if (isDemoWithoutGit(path)) {
     return {
       path,
@@ -681,11 +689,13 @@ export function demoUnpushedOids(path: string): string[] {
 
   const { commits } = demoHistory({ skip: 0, limit: 200, refs: [] }, path);
   const byOid = new Map(commits.map((c) => [c.oid, c]));
+  // Lab repos keep their own head; the shared branch list still names main's tip.
+  const headOid = demoRepoAt(path).headOid ?? head.targetOid;
 
   let hideTips: string[];
   if (head.upstream) {
     const upstream = branches.find((b) => b.isRemote && b.name === head.upstream);
-    if (!upstream || upstream.targetOid === head.targetOid) return [];
+    if (!upstream || upstream.targetOid === headOid) return [];
     hideTips = [upstream.targetOid];
   } else {
     hideTips = branches.filter((b) => b.isRemote).map((b) => b.targetOid);
@@ -703,7 +713,7 @@ export function demoUnpushedOids(path: string): string[] {
 
   const out: string[] = [];
   const seen = new Set<string>();
-  const stack = [head.targetOid];
+  const stack = [headOid];
   while (stack.length > 0) {
     const oid = stack.pop()!;
     if (seen.has(oid) || hidden.has(oid)) continue;
@@ -1178,6 +1188,8 @@ function scopedCommits(refs: readonly string[]): CommitInfo[] {
 }
 
 function historySource(path: string | undefined, refs: readonly string[]): CommitInfo[] {
+  const rewritten = path ? demoRewritten.get(path) : undefined;
+  if (rewritten) return rewritten;
   if (path === DEMO_COMMIT_LAB_PATH) return COMMIT_LAB_COMMITS;
   if (path === DEMO_REBASE_LAB_PATH) return rebaseLabHistory(demoWorld(path).rebaseLab);
   return scopedCommits(refs);
@@ -1250,6 +1262,7 @@ function setDemoHeadOid(oid: string, time: number): void {
 /** Restore the seeded commit list after demo rebase mutations (tests). */
 export function resetDemoHistory(): void {
   demoOidSeq = 0x100000;
+  demoRewritten.clear();
   ALL_COMMITS = INITIAL_ALL_COMMITS.map((c) => ({
     ...c,
     author: { ...c.author },
@@ -1264,11 +1277,15 @@ export function resetDemoHistory(): void {
  * In-memory interactive rebase for demo mode: rewrites the tip above `baseOid`
  * so Graph reload / reorder / squash show a real order change.
  */
-export function demoRebaseInteractive(baseOid: string, todo: RebaseTodoEntry[]): string {
-  const baseIdx = ALL_COMMITS.findIndex((c) => c.oid === baseOid);
+function rebaseCommitList(
+  source: readonly CommitInfo[],
+  baseOid: string,
+  todo: readonly RebaseTodoEntry[],
+): CommitInfo[] {
+  const baseIdx = source.findIndex((c) => c.oid === baseOid);
   if (baseIdx < 0) throw new Error('rebase base commit not found');
 
-  const range = ALL_COMMITS.slice(0, baseIdx);
+  const range = source.slice(0, baseIdx);
   const allowed = new Set(range.map((c) => c.oid));
   const seen = new Set<string>();
   for (const entry of todo) {
@@ -1279,8 +1296,8 @@ export function demoRebaseInteractive(baseOid: string, todo: RebaseTodoEntry[]):
     seen.add(entry.oid);
   }
 
-  const byOid = new Map(ALL_COMMITS.map((c) => [c.oid, c]));
-  const oldTip = ALL_COMMITS[0];
+  const byOid = new Map(source.map((c) => [c.oid, c]));
+  const oldTip = source[0];
   const tipBranchRefs = (oldTip?.refs ?? []).filter((r) => r.kind === 'localBranch');
 
   let parentOid = baseOid;
@@ -1339,7 +1356,7 @@ export function demoRebaseInteractive(baseOid: string, todo: RebaseTodoEntry[]):
     builtAny = true;
   }
 
-  const rest = ALL_COMMITS.slice(baseIdx).map((c) => (c.isHead ? { ...c, isHead: false } : c));
+  const rest = source.slice(baseIdx).map((c) => (c.isHead ? { ...c, isHead: false } : c));
   const tipNewestFirst = [...built].reverse();
 
   if (tipNewestFirst.length > 0) {
@@ -1351,15 +1368,31 @@ export function demoRebaseInteractive(baseOid: string, todo: RebaseTodoEntry[]):
     for (let i = 1; i < tipNewestFirst.length; i++) {
       tipNewestFirst[i] = { ...tipNewestFirst[i]!, isHead: false, refs: [] };
     }
-    ALL_COMMITS = [...tipNewestFirst, ...rest];
-  } else {
-    rest[0] = { ...rest[0]!, isHead: true, refs: tipBranchRefs };
-    ALL_COMMITS = rest;
+    return [...tipNewestFirst, ...rest];
   }
+  rest[0] = { ...rest[0]!, isHead: true, refs: tipBranchRefs };
+  return rest;
+}
 
-  const head = ALL_COMMITS[0]!;
-  setDemoHeadOid(head.oid, head.author.time);
-  return head.oid;
+/**
+ * In-memory interactive rebase for demo mode: rewrites the history above
+ * `baseOid` for the repository at `path`, so Graph reload / reorder / squash
+ * show a real order change.
+ */
+export function demoRebaseInteractive(
+  path: string,
+  baseOid: string,
+  todo: RebaseTodoEntry[],
+): string {
+  if (path === demoRepo.path) {
+    ALL_COMMITS = rebaseCommitList(ALL_COMMITS, baseOid, todo);
+    const head = ALL_COMMITS[0]!;
+    setDemoHeadOid(head.oid, head.author.time);
+    return head.oid;
+  }
+  const next = rebaseCommitList(historySource(path, []), baseOid, todo);
+  demoRewritten.set(path, next);
+  return next[0]!.oid;
 }
 
 export function demoHistorySearch(query: HistorySearchQuery, path?: string): HistorySearch {

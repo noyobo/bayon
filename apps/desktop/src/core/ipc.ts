@@ -816,16 +816,17 @@ export const ipc = {
   async rebaseCommits(path: string, baseOid: string): Promise<CommitInfo[]> {
     if (!isTauri()) {
       await delay(60);
-      const all = demo.demoHistory({ skip: 0, limit: 200, refs: [] }).commits;
+      const all = demo.demoHistory({ skip: 0, limit: 200, refs: [] }, path).commits;
       const end = all.findIndex((c) => c.oid === baseOid);
-      return all.slice(0, end === -1 ? 5 : end).filter((c) => c.parents.length <= 1);
+      if (end < 0) throw new Error('rebase base commit not found');
+      return all.slice(0, end).filter((c) => c.parents.length <= 1);
     }
     return invoke('rebase_commits', { path, baseOid });
   },
   async rebaseInteractive(path: string, baseOid: string, todo: RebaseTodoEntry[]): Promise<string> {
     if (!isTauri()) {
       await delay(200);
-      return demo.demoRebaseInteractive(baseOid, todo);
+      return demo.demoRebaseInteractive(path, baseOid, todo);
     }
     return invoke('rebase_interactive', { path, baseOid, todo });
   },

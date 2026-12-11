@@ -13,11 +13,12 @@ import {
   Spinner,
   Textarea,
 } from '@bayon/design-system';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc } from '@/core/ipc';
 import { useRepo } from '@/features/repository/store';
 import { type DialogContext, type SquashCommitsPreset, useUi } from '@/features/ui/store';
+import { reloadAfterRewrite } from './reloadAfterRewrite';
 import { useGraph } from './store';
 
 function isSquashPreset(context: DialogContext): context is SquashCommitsPreset {
@@ -69,12 +70,20 @@ export function SquashCommitsDialog() {
     [preset, graphCommits],
   );
 
+  const presetKey = preset
+    ? `${preset.baseOid}\0${preset.squashOntoOid}\0${preset.toSquashOids.join('\0')}`
+    : '';
+  const prefilledKey = useRef('');
   useEffect(() => {
-    if (!preset || !onto) return;
+    if (!preset) {
+      prefilledKey.current = '';
+      return;
+    }
+    if (!onto || prefilledKey.current === presetKey) return;
+    prefilledKey.current = presetKey;
     setSummary(onto.summary);
     setBody(getSquashedCommitDescription(others, onto));
-    setExecuting(false);
-  }, [preset, onto, others]);
+  }, [preset, presetKey, onto, others]);
 
   const execute = async () => {
     if (!preset || !path || !summary.trim()) return;
@@ -98,8 +107,7 @@ export function SquashCommitsDialog() {
       await ipc.rebaseInteractive(path, preset.baseOid, todo);
       toast.success(`Squashed ${count} commits`);
       closeDialog();
-      await useRepo.getState().refresh();
-      await useGraph.getState().reload(path);
+      await reloadAfterRewrite(path);
     } catch (error) {
       toast.error(`Squash failed: ${(error as { message?: string }).message ?? error}`);
     } finally {

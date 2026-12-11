@@ -113,6 +113,7 @@ import {
 } from './GraphRow';
 import { nextGraphCursor } from './graphCursor';
 import { graphScopeLabel, graphScopeModeLabel, incomingFor, useGraphScopes } from './graphScopes';
+import { reloadAfterRewrite } from './reloadAfterRewrite';
 import { useGraph } from './store';
 
 const GraphFindBar = lazy(() =>
@@ -234,6 +235,7 @@ export function CommitGraph() {
     mode: 'squash' | 'before' | 'after';
   } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const rewriteBusyRef = useRef(false);
   const dragRef = useRef<{
     primaryOid: string;
     oids: string[];
@@ -403,8 +405,9 @@ export function CommitGraph() {
       return;
     }
     // A rebase rewrites every commit from the oldest involved one up to HEAD,
-    // so nothing in that range may be published. Without remotes nothing is.
-    if (remotes.length > 0) {
+    // so nothing in that range may be published. Without remote-tracking refs
+    // nothing is published.
+    if (branches.some((b) => b.isRemote)) {
       const unpushed = new Set(unpushedOidList);
       if ([...drag.oids, drop.oid].some((oid) => !unpushed.has(oid))) {
         toast.error('Only unpushed commits can be reordered or squashed');
@@ -439,13 +442,21 @@ export function CommitGraph() {
       return;
     }
     const todo = plan.orderOids.map((oid) => ({ oid, action: 'pick' as const }));
+    if (rewriteBusyRef.current) {
+      toast.info('A rewrite is already running');
+      return;
+    }
+    rewriteBusyRef.current = true;
     try {
       await ipc.rebaseInteractive(path, plan.baseOid, todo);
       toast.success('Commits reordered');
-      await useRepo.getState().refresh();
-      await useGraph.getState().reload(path);
+      // The snapshot names commits this rebase just rewrote.
+      reorderSelectionSnapshot.current = null;
+      await reloadAfterRewrite(path);
     } catch (error) {
       toast.error(`Reorder failed: ${(error as { message?: string }).message ?? error}`);
+    } finally {
+      rewriteBusyRef.current = false;
     }
   };
 
@@ -481,13 +492,31 @@ export function CommitGraph() {
       drop: null,
     };
 
+    const scrollEl = scrollRef.current;
+    let lastX = e.clientX;
+    let lastY = e.clientY;
+    let autoScrollFrame = 0;
+    let chainCache: { commits: typeof commits; headOid: string; set: Set<string> } | null = null;
+    const liveChain = () => {
+      const g = useGraph.getState();
+      const head = useRepo.getState().repo?.headOid ?? headOid;
+      if (!chainCache || chainCache.commits !== g.commits || chainCache.headOid !== head) {
+        chainCache = {
+          commits: g.commits,
+          headOid: head,
+          set: new Set(firstParentChainFromHead(g.commits, head)),
+        };
+      }
+      return chainCache.set;
+    };
+
     const resolveDrop = (
       overOid: string,
       clientY: number,
       rowTop: number,
       rowHeight: number,
     ): { oid: string; mode: 'squash' | 'before' | 'after' } | null => {
-      if (!reorderChain.has(overOid)) return null;
+      if (!liveChain().has(overOid)) return null;
       // Any row in the dragged block would land where it already is.
       if (oids.includes(overOid)) return null;
       const y = clientY - rowTop;
@@ -503,6 +532,49 @@ export function CommitGraph() {
       return oids.length === 1 ? 'Move commit here' : `Move ${oids.length} commits here`;
     };
 
+    const resolveAt = (x: number, y: number) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      const el = document.elementFromPoint(x, y);
+      const target = el?.closest('[data-graph-oid]') as HTMLElement | null;
+      const overOid = target?.dataset.graphOid;
+      let drop: typeof drag.drop = null;
+      if (overOid && target) {
+        const rect = target.getBoundingClientRect();
+        drop = resolveDrop(overOid, y, rect.top, rect.height);
+      }
+      drag.drop = drop;
+      setDropTarget((prev) => (prev?.oid === drop?.oid && prev?.mode === drop?.mode ? prev : drop));
+      setGhost({
+        summary: drag.summary,
+        shortOid: drag.shortOid,
+        count: oids.length,
+        tip: tipFor(drop),
+        x,
+        y,
+      });
+    };
+
+    const autoScroll = () => {
+      const drag = dragRef.current;
+      if (!drag?.started || !scrollEl) return;
+      const rect = scrollEl.getBoundingClientRect();
+      const margin = 28;
+      let dy = 0;
+      if (lastY < rect.top + margin) dy = -14;
+      else if (lastY > rect.bottom - margin) dy = 14;
+      if (dy !== 0) {
+        const before = scrollEl.scrollTop;
+        scrollEl.scrollTop += dy;
+        if (scrollEl.scrollTop !== before) resolveAt(lastX, lastY);
+      }
+      autoScrollFrame = requestAnimationFrame(autoScroll);
+    };
+
+    const onScroll = () => {
+      if (dragRef.current?.started) resolveAt(lastX, lastY);
+    };
+
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       // A lost pointerup (native chrome, focus loss) leaves no button pressed.
@@ -512,6 +584,8 @@ export function CommitGraph() {
       }
       const drag = dragRef.current;
       if (!drag || drag.primaryOid !== oid) return;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
       const dx = ev.clientX - drag.originX;
       const dy = ev.clientY - drag.originY;
       if (!drag.started) {
@@ -519,37 +593,14 @@ export function CommitGraph() {
         drag.started = true;
         setDraggingOid(oid);
         setDragOids(oids);
-        setGhost({
-          summary: drag.summary,
-          shortOid: drag.shortOid,
-          count: oids.length,
-          tip: null,
-          x: ev.clientX,
-          y: ev.clientY,
-        });
+        autoScrollFrame = requestAnimationFrame(autoScroll);
       }
-
-      const el = document.elementFromPoint(ev.clientX, ev.clientY);
-      const target = el?.closest('[data-graph-oid]') as HTMLElement | null;
-      const overOid = target?.dataset.graphOid;
-      let drop: typeof drag.drop = null;
-      if (overOid && target) {
-        const rect = target.getBoundingClientRect();
-        drop = resolveDrop(overOid, ev.clientY, rect.top, rect.height);
-      }
-      drag.drop = drop;
-      setDropTarget(drop);
-      setGhost({
-        summary: drag.summary,
-        shortOid: drag.shortOid,
-        count: oids.length,
-        tip: tipFor(drop),
-        x: ev.clientX,
-        y: ev.clientY,
-      });
+      resolveAt(ev.clientX, ev.clientY);
     };
 
     const cleanup = () => {
+      cancelAnimationFrame(autoScrollFrame);
+      scrollEl?.removeEventListener('scroll', onScroll);
       try {
         handle.releasePointerCapture(pointerId);
       } catch {
@@ -574,6 +625,21 @@ export function CommitGraph() {
     // instead of letting the next pointerup apply a stale drop.
     const onAnyDown = (ev: PointerEvent) => {
       onCancel(ev);
+      if (ev.button !== 2) return;
+      // The context menu for this press dispatches after the pointerdown, so
+      // swallow it before the row handlers see it.
+      let timer = 0;
+      const remove = () => {
+        window.removeEventListener('contextmenu', swallow, true);
+        window.clearTimeout(timer);
+      };
+      const swallow = (event: Event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        remove();
+      };
+      timer = window.setTimeout(remove, 1000);
+      window.addEventListener('contextmenu', swallow, true);
     };
 
     const onUp = (ev: PointerEvent) => {
@@ -595,6 +661,7 @@ export function CommitGraph() {
     window.addEventListener('blur', onCancel);
     window.addEventListener('contextmenu', onCancel, true);
     window.addEventListener('pointerdown', onAnyDown, true);
+    scrollEl?.addEventListener('scroll', onScroll, { passive: true });
   };
 
   useEffect(() => {
