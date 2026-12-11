@@ -65,6 +65,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Dragging a commit down lands where you drop it.** A downward drag used to skip one row, so dropping onto the lower half of a target placed the commit below the next one, and dropping onto its upper half placed it below the target. The insert line now matches the resulting order in both directions, including a drop below the oldest commit in the range. A multi-selection moves as one block instead of moving only the dragged row.
+
+- **Dropping commits together squashes into the target.** Dragging one or more selected commits onto another commit's body folds them into the commit you dropped on, even when other commits sit between them, and keeps the target's place in the history. Dragged commits replay in their original order. Before, a non-adjacent drop folded a neighbour into the older commit and left the target untouched.
+
 - **Continue retries a blocked rebase commit.** If a working-copy file prevents Git from applying a commit, Bayon identifies the stopped commit and reports the blocking paths it can identify. After the file is moved aside, Continue retries that commit and pauses for normal conflict resolution if needed. (#179)
 
 - **Discard staged changes by exact file path.** Files with glob characters in their names affect only the selected paths. Selecting a staged rename restores the original path, and a busy Git index blocks the batch before any files are trashed. Paths that cannot be restored are reported while the rest of the batch completes. (#178)

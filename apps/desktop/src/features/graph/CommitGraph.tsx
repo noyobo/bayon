@@ -422,20 +422,9 @@ export function CommitGraph() {
       return;
     }
 
-    const chain = firstParentChainFromHead(commits, headOid);
-    const targetIdx = chain.indexOf(drop.oid);
-    if (targetIdx < 0) return;
-    // newest-first: "before" = toward tip (smaller index), "after" = older (larger index).
-    const toOid =
-      drop.mode === 'before'
-        ? drop.oid
-        : targetIdx + 1 < chain.length
-          ? chain[targetIdx + 1]
-          : drop.oid;
-
     const fromOid = drag.primaryOid;
-    if (fromOid === toOid) return;
-    const plan = planGraphReorder(commits, headOid, fromOid, toOid);
+    if (fromOid === drop.oid) return;
+    const plan = planGraphReorder(commits, headOid, drag.oids, drop.oid, drop.mode);
     if (!plan.ok) {
       if (plan.reason !== 'unchanged') toast.error(plan.reason);
       return;

@@ -1,5 +1,5 @@
-import type { CommitInfo, RebaseTodoEntry } from '@bayon/core';
-import { getSquashedCommitDescription } from '@bayon/core';
+import type { CommitInfo } from '@bayon/core';
+import { getSquashedCommitDescription, planSquashTodo } from '@bayon/core';
 import {
   Button,
   Dialog,
@@ -82,38 +82,16 @@ export function SquashCommitsDialog() {
     try {
       const newestFirst = await ipc.rebaseCommits(path, preset.baseOid);
       if (!stillOpenFor(preset.baseOid, preset.squashOntoOid)) return;
-      const squashSet = new Set([preset.squashOntoOid, ...preset.toSquashOids]);
-      const oldestFirst = [...newestFirst].reverse();
-      let seen = false;
-      const todo: RebaseTodoEntry[] = oldestFirst.map((commit) => {
-        if (!squashSet.has(commit.oid)) {
-          return { oid: commit.oid, action: 'pick' as const };
-        }
-        if (!seen) {
-          seen = true;
-          return { oid: commit.oid, action: 'pick' as const };
-        }
-        return { oid: commit.oid, action: 'squash' as const };
-      });
+      const todo = planSquashTodo(newestFirst, preset.squashOntoOid, preset.toSquashOids);
+      if (!todo) {
+        toast.error('Squash target is no longer in the reorder range');
+        return;
+      }
       const message = fullMessage(summary, body);
       for (let i = todo.length - 1; i >= 0; i--) {
         if (todo[i]!.action === 'squash') {
           todo[i] = { ...todo[i]!, message };
           break;
-        }
-        // Single-pair where onto is oldest: only pick — reword the pick.
-        if (todo[i]!.action === 'pick' && squashSet.has(todo[i]!.oid)) {
-          todo[i] = { oid: todo[i]!.oid, action: 'reword', message };
-          break;
-        }
-      }
-      // If we never attached a message (only picks outside set somehow), reword last squash-set pick.
-      if (!todo.some((t) => t.message)) {
-        for (let i = todo.length - 1; i >= 0; i--) {
-          if (squashSet.has(todo[i]!.oid)) {
-            todo[i] = { oid: todo[i]!.oid, action: 'reword', message };
-            break;
-          }
         }
       }
 

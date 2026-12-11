@@ -1,3 +1,5 @@
+import type { RebaseTodoEntry } from './types';
+
 /** Newest-first first-parent walk from HEAD, stopping before a merge or a missing commit. */
 export function firstParentChainFromHead(
   commits: ReadonlyArray<{ oid: string; parents: string[] }>,
@@ -39,32 +41,65 @@ export type GraphReorderPlan =
   | { ok: false; reason: string };
 
 /**
- * After dragging `fromOid` onto `toOid` in a newest-first Graph list, build the
+ * After dragging `fromOids` onto `toOid` in a newest-first Graph list, build the
  * Interactive rebase preset: `orderOids` oldest-first (dialog top = oldest).
+ * `placement` says which side of `toOid` the dragged block lands on.
  */
 export function planGraphReorder(
   commits: ReadonlyArray<{ oid: string; parents: string[] }>,
   headOid: string,
-  fromOid: string,
+  fromOids: readonly string[],
   toOid: string,
+  placement: 'before' | 'after' = 'before',
 ): GraphReorderPlan {
   const chain = firstParentChainFromHead(commits, headOid);
-  const from = chain.indexOf(fromOid);
-  const to = chain.indexOf(toOid);
-  if (from < 0 || to < 0) {
+  const moving = new Set(fromOids);
+  if (moving.size === 0 || moving.has(toOid)) {
+    return { ok: false, reason: 'unchanged' };
+  }
+  const chainSet = new Set(chain);
+  if ([...moving].some((oid) => !chainSet.has(oid)) || !chainSet.has(toOid)) {
     return {
       ok: false,
       reason: 'Only commits on the current branch first-parent chain can be reordered',
     };
   }
-  if (from === to) {
-    return { ok: false, reason: 'unchanged' };
-  }
 
-  const next = [...chain];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved);
+  const rest = chain.filter((oid) => !moving.has(oid));
+  const block = chain.filter((oid) => moving.has(oid));
+  const target = rest.indexOf(toOid);
+  // Removing the dragged block shifts a downward landing up; an upward landing
+  // addresses the target in place.
+  const insertAt = placement === 'after' ? target + 1 : target;
+  const next = [...rest.slice(0, insertAt), ...block, ...rest.slice(insertAt)];
   return planFromChainOrders(commits, chain, next);
+}
+
+/**
+ * Rebase todo for folding `draggedOids` into `targetOid`, oldest-first. The
+ * target keeps its slot; dragged commits replay into it oldest-first.
+ */
+export function planSquashTodo(
+  newestFirst: ReadonlyArray<{ oid: string }>,
+  targetOid: string,
+  draggedOids: readonly string[],
+): RebaseTodoEntry[] | null {
+  const dragged = new Set(draggedOids);
+  if (dragged.size === 0 || dragged.has(targetOid)) return null;
+  const present = new Set(newestFirst.map((c) => c.oid));
+  if (draggedOids.some((oid) => !present.has(oid))) return null;
+  const kept = [...newestFirst].reverse().filter((c) => !dragged.has(c.oid));
+  const targetIdx = kept.findIndex((c) => c.oid === targetOid);
+  if (targetIdx < 0) return null;
+  const newestIdx = new Map(newestFirst.map((c, i) => [c.oid, i]));
+  const squashes = [...dragged]
+    .sort((a, b) => newestIdx.get(b)! - newestIdx.get(a)!)
+    .map((oid) => ({ oid, action: 'squash' as const }));
+  return [
+    ...kept.slice(0, targetIdx + 1).map((c) => ({ oid: c.oid, action: 'pick' as const })),
+    ...squashes,
+    ...kept.slice(targetIdx + 1).map((c) => ({ oid: c.oid, action: 'pick' as const })),
+  ];
 }
 
 /** Build a rebase plan from an already-permuted newest-first chain. */
