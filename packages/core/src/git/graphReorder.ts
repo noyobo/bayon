@@ -18,24 +18,6 @@ export function firstParentChainFromHead(
   return chain;
 }
 
-/**
- * Paint a live chain order onto the loaded commit list: chain slots keep their
- * places, filled in `chainOrder` sequence; non-chain commits stay put.
- */
-export function paintChainOrder<T extends { oid: string }>(
-  commits: ReadonlyArray<T>,
-  chainOrder: readonly string[],
-): T[] {
-  const byOid = new Map(commits.map((c) => [c.oid, c]));
-  const chainSet = new Set(chainOrder);
-  let i = 0;
-  return commits.map((c) => {
-    if (!chainSet.has(c.oid)) return c;
-    const next = byOid.get(chainOrder[i++]);
-    return next ?? c;
-  });
-}
-
 export type GraphReorderPlan =
   | { ok: true; baseOid: string; orderOids: string[] }
   | { ok: false; reason: string };
@@ -99,23 +81,6 @@ export function planSquashTodo(
     ...squashes,
     ...kept.slice(targetIdx + 1).map((c) => ({ oid: c.oid, action: 'pick' as const })),
   ];
-}
-
-/** Build a rebase plan from an already-permuted newest-first chain. */
-export function planGraphReorderOrder(
-  commits: ReadonlyArray<{ oid: string; parents: string[] }>,
-  headOid: string,
-  newChainNewestFirst: readonly string[],
-): GraphReorderPlan {
-  const chain = firstParentChainFromHead(commits, headOid);
-  if (chain.length !== newChainNewestFirst.length) {
-    return { ok: false, reason: 'Reorder range no longer matches the branch tip' };
-  }
-  const set = new Set(chain);
-  if (newChainNewestFirst.some((oid) => !set.has(oid))) {
-    return { ok: false, reason: 'Reorder includes a commit outside the branch tip' };
-  }
-  return planFromChainOrders(commits, chain, newChainNewestFirst);
 }
 
 function planFromChainOrders(

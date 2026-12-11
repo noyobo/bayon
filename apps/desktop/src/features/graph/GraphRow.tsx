@@ -880,7 +880,7 @@ export function CommitRow({
                       <button
                         type="button"
                         aria-label={`Drag to reorder ${commit.shortOid.slice(0, 7)}`}
-                        className="inline-flex size-7 cursor-grab items-center justify-center rounded-shape-sm text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-plate"
+                        className="inline-flex size-7 touch-none cursor-grab items-center justify-center rounded-shape-sm text-faint hover:bg-surface-overlay hover:text-foreground active:cursor-grabbing active:bg-plate"
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => {
                           e.stopPropagation();

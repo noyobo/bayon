@@ -69,6 +69,8 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Graph drag and squash finish cleanly.** Dragging near the top or bottom of the list auto-scrolls, scrolling re-targets the drop, and rows loaded mid-drag are droppable. A background Graph reload no longer clears the squash message, a reload failure after a successful rewrite is reported as a reload problem instead of a failed rewrite, the selection lands on HEAD when the rewritten commit disappears, and a right-click during a drag no longer opens the row menu.
 
+- **Reorder mode stays with its repository.** Switching to another tab no longer leaves it in drag mode, Esc closes only the dialog or palette on top instead of exiting the mode, and a touch drag can start and release on the handle.
+
 - **Demo mode rewrites the repository you opened.** Reorder and squash in the browser demo now plan and apply against the active demo repository instead of the main fixture, and a missing base fails instead of substituting five commits.
 
 - **Dragging a commit down lands where you drop it.** A downward drag used to skip one row, so dropping onto the lower half of a target placed the commit below the next one, and dropping onto its upper half placed it below the target. The insert line now matches the resulting order in both directions, including a drop below the oldest commit in the range. A multi-selection moves as one block instead of moving only the dragged row.

@@ -170,6 +170,7 @@ export function CommitGraph() {
   // Compiler caches getVirtualItems() on the stable virtualizer — first window never scrolls.
   'use no memo';
   const repo = useRepo((s) => s.repo);
+  const path = repo?.path ?? '';
   const busy = useRepo((s) => s.busy);
   const refresh = useRepo((s) => s.refresh);
   const worktrees = useRepo((s) => s.worktrees);
@@ -200,7 +201,10 @@ export function CommitGraph() {
   const rangeSelect = useGraph((s) => s.rangeSelect);
   const clearPendingScroll = useGraph((s) => s.clearPendingScroll);
   const openDialog = useUi((s) => s.openDialog);
-  const reorderMode = useUi((s) => s.reorderMode);
+  const reorderModeStored = useUi((s) => s.reorderMode);
+  const reorderModePath = useUi((s) => s.reorderModePath);
+  // Reorder mode belongs to the repository it was enabled for.
+  const reorderMode = reorderModeStored && reorderModePath === path;
   const setReorderMode = useUi((s) => s.setReorderMode);
   const setHintsSuspended = useUi((s) => s.setHintsSuspended);
   const graphColumns = PREVIEW_COLUMNS;
@@ -236,6 +240,7 @@ export function CommitGraph() {
   } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const rewriteBusyRef = useRef(false);
+  const dragCancelRef = useRef<((ev: Event) => void) | null>(null);
   const dragRef = useRef<{
     primaryOid: string;
     oids: string[];
@@ -247,7 +252,6 @@ export function CommitGraph() {
     drop: { oid: string; mode: 'squash' | 'before' | 'after' } | null;
   } | null>(null);
 
-  const path = repo?.path ?? '';
   const selectCurrentScope = useGraph((s) => s.selectCurrentScope);
   const selectAllScope = useGraph((s) => s.selectAllScope);
   const storedIncoming = useGraphScopes((s) => (path ? s.incoming[path] : undefined));
@@ -339,11 +343,11 @@ export function CommitGraph() {
     };
   }, [path, menuCommitOid, menuIsHead, containedKey]);
 
-  const reorderChainList = (() => {
-    if (!reorderMode || !headOid) return [] as string[];
-    return firstParentChainFromHead(commits, headOid);
-  })();
-  const reorderChain = new Set(reorderChainList);
+  const reorderChainList = useMemo(
+    () => (reorderMode && headOid ? firstParentChainFromHead(commits, headOid) : ([] as string[])),
+    [reorderMode, headOid, commits],
+  );
+  const reorderChain = useMemo(() => new Set(reorderChainList), [reorderChainList]);
 
   const reorderSelectionSnapshot = useRef<{
     selectedOid: string | null;
@@ -374,7 +378,7 @@ export function CommitGraph() {
     };
     const next = filterSelectionToChain(g.selectedOid, g.selectedOids, chain);
     applyGraphSelection(next.selectedOid, next.selectedOids);
-    setReorderMode(true);
+    setReorderMode(true, path);
   };
 
   const exitReorderMode = () => {
@@ -389,6 +393,15 @@ export function CommitGraph() {
     if (reorderMode) exitReorderMode();
     else enterReorderMode();
   };
+
+  useEffect(() => {
+    if (!reorderModeStored || reorderModePath === path) return;
+    reorderSelectionSnapshot.current = null;
+    setReorderMode(false);
+  }, [reorderModeStored, reorderModePath, path, setReorderMode]);
+
+  // A tab switch unmounts the Graph mid-drag; drop the window listeners.
+  useEffect(() => () => dragCancelRef.current?.(new Event('cancel')), []);
 
   const listCommits = commits;
 
@@ -571,8 +584,21 @@ export function CommitGraph() {
       autoScrollFrame = requestAnimationFrame(autoScroll);
     };
 
+    let resolveFrame = 0;
+    let pendingResolve: { x: number; y: number } | null = null;
+    const flushResolve = () => {
+      resolveFrame = 0;
+      const pending = pendingResolve;
+      pendingResolve = null;
+      if (pending) resolveAt(pending.x, pending.y);
+    };
+    const queueResolve = (x: number, y: number) => {
+      pendingResolve = { x, y };
+      if (!resolveFrame) resolveFrame = requestAnimationFrame(flushResolve);
+    };
+
     const onScroll = () => {
-      if (dragRef.current?.started) resolveAt(lastX, lastY);
+      if (dragRef.current?.started) queueResolve(lastX, lastY);
     };
 
     const onMove = (ev: PointerEvent) => {
@@ -595,11 +621,14 @@ export function CommitGraph() {
         setDragOids(oids);
         autoScrollFrame = requestAnimationFrame(autoScroll);
       }
-      resolveAt(ev.clientX, ev.clientY);
+      queueResolve(ev.clientX, ev.clientY);
     };
 
     const cleanup = () => {
+      if (dragCancelRef.current === onCancel) dragCancelRef.current = null;
       cancelAnimationFrame(autoScrollFrame);
+      cancelAnimationFrame(resolveFrame);
+      pendingResolve = null;
       scrollEl?.removeEventListener('scroll', onScroll);
       try {
         handle.releasePointerCapture(pointerId);
@@ -623,6 +652,7 @@ export function CommitGraph() {
 
     // Any new press mid-drag means the previous release was lost: cancel
     // instead of letting the next pointerup apply a stale drop.
+    dragCancelRef.current = onCancel;
     const onAnyDown = (ev: PointerEvent) => {
       onCancel(ev);
       if (ev.button !== 2) return;
@@ -644,8 +674,15 @@ export function CommitGraph() {
 
     const onUp = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId || ev.button !== 0) return;
-      cleanup();
       const drag = dragRef.current;
+      if (drag?.started && drag.primaryOid === oid) {
+        // Release point wins over the last painted frame.
+        cancelAnimationFrame(resolveFrame);
+        resolveFrame = 0;
+        pendingResolve = null;
+        resolveAt(ev.clientX, ev.clientY);
+      }
+      cleanup();
       if (!drag || drag.primaryOid !== oid) return;
       if (drag.started) {
         void finishReorderDrag(drag);
@@ -668,6 +705,9 @@ export function CommitGraph() {
     if (!reorderMode) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      const ui = useUi.getState();
+      // Esc belongs to the dialog/palette/editor that covers the Graph.
+      if (ui.dialog || ui.paletteOpen || ui.centerEditor || ui.conflictFile) return;
       if (dragRef.current?.started || draggingOid) {
         e.preventDefault();
         clearReorderDrag();

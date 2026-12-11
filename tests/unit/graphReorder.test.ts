@@ -2,9 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   filterSelectionToChain,
   firstParentChainFromHead,
-  paintChainOrder,
   planGraphReorder,
-  planGraphReorderOrder,
   planSquashTodo,
   rangeSelectOnChain,
 } from '@bayon/core';
@@ -24,14 +22,6 @@ describe('firstParentChainFromHead', () => {
 
   it('stops before HEAD when HEAD is a merge', () => {
     expect(firstParentChainFromHead([commit('h', 'a', 'b')], 'h')).toEqual([]);
-  });
-});
-
-describe('paintChainOrder', () => {
-  it('fills chain slots in the new order and leaves others', () => {
-    const commits = [commit('h', 'a'), commit('side', 'x'), commit('a', 'b'), commit('b', 'base')];
-    const painted = paintChainOrder(commits, ['a', 'h', 'b']);
-    expect(painted.map((c) => c.oid)).toEqual(['a', 'side', 'h', 'b']);
   });
 });
 
@@ -119,18 +109,6 @@ describe('planGraphReorder', () => {
     expect(planGraphReorder(linearRoot, 'h', ['a'], 'h', 'before')).toEqual({
       ok: false,
       reason: 'Cannot reorder from the root commit',
-    });
-  });
-});
-
-describe('planGraphReorderOrder', () => {
-  const commits = [commit('h', 'a'), commit('a', 'b'), commit('b', 'c'), commit('c', 'base')];
-
-  it('plans from a live vertical permutation', () => {
-    expect(planGraphReorderOrder(commits, 'h', ['c', 'a', 'b', 'h'])).toEqual({
-      ok: true,
-      baseOid: 'base',
-      orderOids: ['h', 'b', 'a', 'c'],
     });
   });
 });

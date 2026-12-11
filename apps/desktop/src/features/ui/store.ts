@@ -108,8 +108,6 @@ export interface InteractiveRebasePreset {
   baseOid: string;
   squashOids?: string[];
   dropOids?: string[];
-  /** Oldest-first plan order (dialog top = oldest). */
-  orderOids?: string[];
 }
 
 export interface SquashCommitsPreset {
@@ -204,10 +202,12 @@ interface UiState {
   showIncomingChanges: boolean;
   /** Session-only: Graph date column becomes a drag handle for reorder. */
   reorderMode: boolean;
+  /** Repository the mode was enabled for. */
+  reorderModePath: string | null;
   /** Session-only: mute all Hints (e.g. while a Graph reorder drag is held). */
   hintsSuspended: boolean;
 
-  setReorderMode: (on: boolean) => void;
+  setReorderMode: (on: boolean, path?: string) => void;
   setHintsSuspended: (on: boolean) => void;
   setGraphAuthorMode: (mode: GraphAuthorMode) => void;
   setShowIncomingChanges: (on: boolean) => void;
@@ -334,9 +334,11 @@ export const useUi = create<UiState>()(
       graphAuthorMode: 'avatar',
       showIncomingChanges: true,
       reorderMode: false,
+      reorderModePath: null,
       hintsSuspended: false,
 
-      setReorderMode: (reorderMode) => set({ reorderMode }),
+      setReorderMode: (reorderMode, path) =>
+        set({ reorderMode, reorderModePath: reorderMode ? (path ?? null) : null }),
       setHintsSuspended: (hintsSuspended) => set({ hintsSuspended }),
       setGraphAuthorMode: (graphAuthorMode) => set({ graphAuthorMode }),
       setShowIncomingChanges: (showIncomingChanges) => set({ showIncomingChanges }),
