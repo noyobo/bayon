@@ -84,7 +84,7 @@ export function SquashCommitsDialog() {
       if (!stillOpenFor(preset.baseOid, preset.squashOntoOid)) return;
       const todo = planSquashTodo(newestFirst, preset.squashOntoOid, preset.toSquashOids);
       if (!todo) {
-        toast.error('Squash target is no longer in the reorder range');
+        toast.error('A selected commit is no longer in the reorder range');
         return;
       }
       const message = fullMessage(summary, body);

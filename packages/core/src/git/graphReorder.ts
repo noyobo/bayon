@@ -50,7 +50,7 @@ export function planGraphReorder(
   headOid: string,
   fromOids: readonly string[],
   toOid: string,
-  placement: 'before' | 'after' = 'before',
+  placement: 'before' | 'after',
 ): GraphReorderPlan {
   const chain = firstParentChainFromHead(commits, headOid);
   const moving = new Set(fromOids);
@@ -68,8 +68,7 @@ export function planGraphReorder(
   const rest = chain.filter((oid) => !moving.has(oid));
   const block = chain.filter((oid) => moving.has(oid));
   const target = rest.indexOf(toOid);
-  // Removing the dragged block shifts a downward landing up; an upward landing
-  // addresses the target in place.
+  // The block is removed from `rest` first, so the target index is the landing gap.
   const insertAt = placement === 'after' ? target + 1 : target;
   const next = [...rest.slice(0, insertAt), ...block, ...rest.slice(insertAt)];
   return planFromChainOrders(commits, chain, next);

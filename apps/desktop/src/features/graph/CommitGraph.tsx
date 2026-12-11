@@ -399,13 +399,10 @@ export function CommitGraph() {
     if (!path || !headOid) return;
 
     if (drop.mode === 'squash') {
-      if (drag.oids.includes(drop.oid)) return;
-      const toSquashOids = drag.oids.filter((id) => id !== drop.oid);
-      const squashOids = [...toSquashOids, drop.oid];
+      const squashOids = [...drag.oids, drop.oid];
       const indices = squashOids.map((oid) => commits.findIndex((c) => c.oid === oid));
-      if (indices.some((i) => i < 0)) return;
-      if (indices.some((i) => commits[i].parents.length > 1)) {
-        toast.error('Cannot squash across a merge commit');
+      if (indices.some((i) => i < 0)) {
+        toast.error('A selected commit is no longer in the loaded history');
         return;
       }
       const max = Math.max(...indices);
@@ -417,13 +414,11 @@ export function CommitGraph() {
       openDialog('squashCommits', {
         baseOid,
         squashOntoOid: drop.oid,
-        toSquashOids,
+        toSquashOids: drag.oids,
       });
       return;
     }
 
-    const fromOid = drag.primaryOid;
-    if (fromOid === drop.oid) return;
     const plan = planGraphReorder(commits, headOid, drag.oids, drop.oid, drop.mode);
     if (!plan.ok) {
       if (plan.reason !== 'unchanged') toast.error(plan.reason);
@@ -472,12 +467,12 @@ export function CommitGraph() {
       rowHeight: number,
     ): { oid: string; mode: 'squash' | 'before' | 'after' } | null => {
       if (!reorderChain.has(overOid)) return null;
-      if (oids.includes(overOid) && oids.length === 1 && overOid === oid) return null;
+      // Any row in the dragged block would land where it already is.
+      if (oids.includes(overOid)) return null;
       const y = clientY - rowTop;
       const edge = Math.min(10, rowHeight * 0.3);
       if (y <= edge) return { oid: overOid, mode: 'before' };
       if (y >= rowHeight - edge) return { oid: overOid, mode: 'after' };
-      if (oids.includes(overOid)) return null;
       return { oid: overOid, mode: 'squash' };
     };
 

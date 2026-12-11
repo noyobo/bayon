@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { layoutGraph, undoLocalCommitTarget } from '@bayon/core';
+import {
+  firstParentChainFromHead,
+  layoutGraph,
+  planGraphReorder,
+  planSquashTodo,
+  undoLocalCommitTarget,
+} from '@bayon/core';
 import {
   demoBranches,
   demoHistory,
@@ -74,6 +80,27 @@ describe('demo graph fixture topology', () => {
     expect(unpushed.includes(lanesTip.oid)).toBe(false);
     expect(unpushed.includes(betaTip.oid)).toBe(false);
     expect(unpushed.includes(unpublished.oid)).toBe(false);
+  });
+
+  it('keeps two reorderable commits above the merge for drag fixtures', () => {
+    resetDemoHistory();
+    const { commits } = demoHistory({ skip: 0, limit: 10, refs: [] });
+    const headOid = commits.find((c) => c.isHead)?.oid ?? '';
+    const chain = firstParentChainFromHead(commits, headOid);
+    expect(chain).toHaveLength(2);
+    expect(chain[0]).toBe(commits[0]?.oid);
+    expect(chain[1]).toBe(commits[1]?.oid);
+
+    // Dropping the tip on its neighbour's upper edge is a no-op; dropping on
+    // its body folds the tip into the neighbour.
+    expect(planGraphReorder(commits, headOid, [chain[0]!], chain[1]!, 'before')).toEqual({
+      ok: false,
+      reason: 'unchanged',
+    });
+    expect(planSquashTodo(commits.slice(0, 2), chain[1]!, [chain[0]!])).toEqual([
+      { oid: chain[1]!, action: 'pick' },
+      { oid: chain[0]!, action: 'squash' },
+    ]);
   });
 
   it('seeds Working Copy Last commit (undo parent) when HEAD is ahead', () => {

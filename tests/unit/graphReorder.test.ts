@@ -54,11 +54,19 @@ describe('planGraphReorder', () => {
   ];
 
   it('moves an older commit up and keeps base below the range', () => {
-    const plan = planGraphReorder(commits, 'h', ['c'], 'a');
+    const plan = planGraphReorder(commits, 'h', ['c'], 'a', 'before');
     expect(plan).toEqual({
       ok: true,
       baseOid: 'base',
       orderOids: ['b', 'a', 'c', 'h'],
+    });
+  });
+
+  it('moves an older commit up behind the drop target', () => {
+    expect(planGraphReorder(commits, 'h', ['c'], 'a', 'after')).toEqual({
+      ok: true,
+      baseOid: 'base',
+      orderOids: ['b', 'c', 'a', 'h'],
     });
   });
 
@@ -95,12 +103,12 @@ describe('planGraphReorder', () => {
   });
 
   it('rejects commits off the first-parent chain', () => {
-    const plan = planGraphReorder(commits, 'h', ['other'], 'a');
+    const plan = planGraphReorder(commits, 'h', ['other'], 'a', 'before');
     expect(plan.ok).toBe(false);
   });
 
   it('rejects a no-op drop', () => {
-    expect(planGraphReorder(commits, 'h', ['a'], 'a')).toEqual({
+    expect(planGraphReorder(commits, 'h', ['a'], 'a', 'before')).toEqual({
       ok: false,
       reason: 'unchanged',
     });
@@ -108,7 +116,7 @@ describe('planGraphReorder', () => {
 
   it('rejects reordering when the oldest has no parent', () => {
     const linearRoot = [commit('h', 'a'), commit('a')];
-    expect(planGraphReorder(linearRoot, 'h', ['a'], 'h')).toEqual({
+    expect(planGraphReorder(linearRoot, 'h', ['a'], 'h', 'before')).toEqual({
       ok: false,
       reason: 'Cannot reorder from the root commit',
     });
@@ -159,6 +167,11 @@ describe('planSquashTodo', () => {
 
   it('rejects a target outside the range', () => {
     expect(planSquashTodo(range, 'missing', ['a'])).toBeNull();
+  });
+
+  it('rejects an empty drag and a drop on itself', () => {
+    expect(planSquashTodo(range, 'b', [])).toBeNull();
+    expect(planSquashTodo(range, 'a', ['a'])).toBeNull();
   });
 });
 
