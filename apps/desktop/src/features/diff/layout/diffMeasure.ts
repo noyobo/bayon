@@ -45,7 +45,7 @@ function resolveMeasureFont(ctx: CanvasRenderingContext2D): string {
     .trim();
   const candidates = [
     family ? `12px ${family}` : '',
-    '12px "Maple Mono NF CN", "Maple Mono NF", "JetBrains Mono", monospace',
+    '12px "Maple Mono NF CN", "Maple Mono NF", "JetBrains Mono", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace',
     '12px monospace',
   ];
   for (const candidate of candidates) {

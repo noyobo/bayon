@@ -4,5 +4,6 @@
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
   --font-mono:
     "Maple Mono NF CN", "Maple Mono CN", "Maple Mono NF", "Maple Mono", "JetBrains Mono",
-    ui-monospace, "SF Mono", Menlo, monospace;
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Source Han Sans SC", ui-monospace, "SF Mono", Menlo, monospace;
 }

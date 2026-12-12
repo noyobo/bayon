@@ -17,6 +17,15 @@
   src: url("../fonts/InterVariable.woff2") format("woff2-variations");
 }
 
+/* Bundled Maple Mono Nerd Font. CJK codepoints are absent and fall back to the OS font. */
+@font-face {
+  font-family: "Maple Mono NF";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/MapleMonoNF-Regular.ttf") format("truetype");
+}
+
 html,
 body {
   height: 100%;
