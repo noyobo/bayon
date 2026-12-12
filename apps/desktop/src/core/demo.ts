@@ -3094,7 +3094,7 @@ export function demoMediaBytes(file: string): { old: string | null; new: string 
 }
 
 /** Unwrapped graph comment wider than a diff pane, so a selection can run off the right edge. */
-export const DEMO_LONG_DIFF_LINE = ` * ${Array.from({ length: 60 }, (_, i) => `lane-${i}`).join(' ')}`;
+export const DEMO_LONG_DIFF_LINE = ` * 横向滚动验证：${Array.from({ length: 60 }, (_, i) => `lane-${i}`).join(' ')} 行尾结束`;
 
 export const demoFileDiff: FileDiff = {
   path: 'src/features/graph/CommitGraph.tsx',

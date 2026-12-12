@@ -385,6 +385,7 @@ export function CodeLine({
   commentEpoch = 0,
   paint,
   paintRange,
+  paintOffset,
   clipHint,
   runs,
 }: {
@@ -397,6 +398,8 @@ export function CodeLine({
   commentEpoch?: number;
   paint?: string;
   paintRange?: { start: number; end: number };
+  /** Hidden part of the first painted glyph, so panning keeps sub-character precision. */
+  paintOffset?: number;
   /** Virtual rows set this when the chip fits. Wrapped rows show it on the clipped line. */
   clipHint?: boolean;
   runs?: readonly HighlightRun[] | null;
@@ -436,6 +439,7 @@ export function CodeLine({
     <span
       data-diff-source
       data-hl={commentEpoch}
+      style={paintOffset ? { position: 'relative', left: -paintOffset } : undefined}
       className={cn(
         'font-mono text-xs leading-5',
         wrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre',

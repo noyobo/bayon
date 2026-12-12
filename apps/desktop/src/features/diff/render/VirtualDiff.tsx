@@ -9,7 +9,7 @@ import { changeBarBlocks } from '../layout/changeBar';
 import {
   contentWidth,
   lineWindow,
-  stableCharWindow,
+  paintedCharWindow,
   wrappedFlatRowHeight,
 } from '../layout/diffMeasure';
 import {
@@ -157,6 +157,21 @@ function cachedContentWidth<T extends FlatRow>(
     cache.width = contentWidth(rowContents(rows as readonly FlatRow[]));
   }
   return cache.width;
+}
+
+function* visibleRowContents(
+  rows: readonly FlatRow[],
+  items: readonly { index: number }[],
+): Iterable<string> {
+  for (const item of items) {
+    const row = rows[item.index];
+    if (!row) continue;
+    if (row.kind === 'line') yield row.line.content;
+    else if (row.kind === 'pair') {
+      if (row.left) yield row.left.content;
+      if (row.right) yield row.right.content;
+    }
+  }
 }
 
 function visibleDesktopIndexes(
@@ -350,7 +365,9 @@ export function VirtualInlineDiffView({
   const [panX, setPanX] = useState(0);
   useHorizontalPan(panes, wrap ? 0 : width, setPanX, readingKey);
   const paintOf = (content: string) => lineWindow(content, panX, viewW);
-  const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
+  const charWindow = wrap
+    ? PREFIX_CHAR_WINDOW
+    : paintedCharWindow(visibleRowContents(rows, items), panX, viewW);
   const barHeight = layout.heightOf;
   const colorEpoch = useDesktopHighlight(
     desktopLines,
@@ -492,6 +509,7 @@ export function VirtualInlineDiffView({
                     commentEpoch={(commentEpoch ?? 0) + colorEpoch}
                     paint={wrap ? undefined : win.text}
                     paintRange={wrap ? undefined : { start: win.start, end: win.end }}
+                    paintOffset={wrap ? undefined : win.offset}
                     clipHint={wrap ? undefined : win.hint}
                   />
                 </LineContent>
@@ -689,6 +707,7 @@ function SplitHalf({
                     commentEpoch={commentEpoch}
                     paint={wrap ? undefined : win.text}
                     paintRange={wrap ? undefined : { start: win.start, end: win.end }}
+                    paintOffset={wrap ? undefined : win.offset}
                     clipHint={wrap ? undefined : win.hint}
                   />
                 </LineContent>
@@ -799,7 +818,9 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const width = wrap ? 0 : cachedContentWidth(widthCache.current, props.rows);
   useHorizontalPan(panes, wrap ? 0 : width, setPanX, props.readingKey);
   const paintOf = (content: string) => lineWindow(content, panX, viewW);
-  const charWindow = wrap ? PREFIX_CHAR_WINDOW : stableCharWindow(panX, viewW);
+  const charWindow = wrap
+    ? PREFIX_CHAR_WINDOW
+    : paintedCharWindow(visibleRowContents(rows, items), panX, viewW);
   const barHeight = layout.heightOf;
   const colorEpoch = useDesktopHighlight(
     props.desktopLines ?? null,

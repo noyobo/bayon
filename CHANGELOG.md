@@ -65,6 +65,8 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Horizontal scrolling in Diff and Blame uses real glyph widths.** Wide characters such as Chinese, Japanese, and Korean text were measured as one narrow cell each, so those lines panned faster than Latin text and their right edge could not be reached; tab stops drifted the same way. Scroll extent, viewport slicing, and wrapped row heights now follow measured glyph advances, so panning moves one pixel per pixel, the end of a wide line is reachable, and wrap allocates the height the text actually needs. The code font now prefers Maple Mono when it is installed.
+
 - **Reorder uses the history loaded at drop.** The drop is planned and guarded against the commits, HEAD, and refs that exist at release instead of the render where the drag began, so history that finishes loading or a HEAD that moves mid-drag can no longer reject the drop or leave the new tip outside the rewrite. The published-commit gate also runs once refs finish loading instead of being skipped on a cold open, and Esc after a squash no longer restores commit ids the squash rewrote.
 
 - **Drag reorder and squash respect the rewrite rules.** Dropping in reorder mode now refuses commits that are already on a remote and refuses while another operation is running, matching the commit menu, and the Hand toggle is disabled during an operation. A drag whose button release happens outside the window is cancelled instead of leaving a live drop that a later click would apply.

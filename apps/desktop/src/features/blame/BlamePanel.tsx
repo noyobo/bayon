@@ -21,11 +21,7 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { ResizeSeparator } from '@/components/ResizeSeparator';
 import { ipc } from '@/core/ipc';
 import { BackToDiffButton } from '@/features/diff/DiffViewChrome';
-import {
-  lineWindow,
-  MORE_CHARACTERS_PAD,
-  stableCharWindow,
-} from '@/features/diff/layout/diffMeasure';
+import { contentWidth, lineWindow, paintedCharWindow } from '@/features/diff/layout/diffMeasure';
 import { moreCharactersHtml } from '@/features/diff/render/diffShared';
 import { FileViewHeader } from '@/features/file-view/FileViewHeader';
 import { fileViewSessionKey } from '@/features/file-view/fileViewContext';
@@ -40,8 +36,6 @@ import {
   highlightLine,
   htmlFromRuns,
   isDesktop,
-  MAX_HIGHLIGHT_LENGTH,
-  MONO_CHAR_W,
   runsFor,
 } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
@@ -143,11 +137,12 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     return () => ro.disconnect();
   }, [blame]);
 
+  const maxX = useMemo(() => (blame ? contentWidth(blame.lines) : 0), [blame]);
+  useEffect(() => setPanX((x) => Math.min(x, maxX)), [maxX]);
   useEffect(() => {
     if (!blame) return;
     const el = codeScrollRef.current;
     if (!el) return;
-    const maxX = MAX_HIGHLIGHT_LENGTH * MONO_CHAR_W + MORE_CHARACTERS_PAD;
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
@@ -156,7 +151,7 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [blame]);
+  }, [blame, maxX]);
 
   const language = useFileLanguage(target?.path ?? '', blame?.lines[0]);
   const lineLangs = blame ? embeddedLanguages(blame.lines, language || null) : null;
@@ -183,7 +178,11 @@ export function BlamePanel({ target }: { target: FileViewTarget | null }) {
   const blameItems = virtualizer.getVirtualItems();
   const colorEpoch = useDesktopHighlight(
     desktopLines,
-    stableCharWindow(panX, viewW),
+    paintedCharWindow(
+      blameItems.map((item) => blame?.lines[item.index] ?? ''),
+      panX,
+      viewW,
+    ),
     blameItems.map((item) => item.index),
   );
   const syncScroll = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
