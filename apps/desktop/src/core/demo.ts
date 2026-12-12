@@ -1460,6 +1460,16 @@ export const DEMO_STAGED_RENAME_PATH = 'src/shared/formatPath.ts';
 export const DEMO_STAGED_RENAME_OLD_PATH = 'src/shared/pathFormat.ts';
 /** Unstaged deletion. */
 export const DEMO_UNSTAGED_DELETE_PATH = 'docs/legacy-notes.md';
+/** The deleted document, as the revision before the deletion still holds it. */
+export const DEMO_LEGACY_NOTES_TEXT = [
+  '# Legacy notes',
+  '',
+  'Kept for the 0.9 migration. Safe to delete after v1.',
+  '',
+  '- temple dusk palette',
+  '- old sidebar chrome',
+  '',
+].join('\n');
 /** File → symlink (or mode) typechange. */
 export const DEMO_TYPECHANGE_PATH = 'README.md';
 /** Submodule row. */
@@ -4471,14 +4481,11 @@ function canonicalWorkingCopyDiff(path: string): FileDiff {
     );
   }
   if (path === DEMO_UNSTAGED_DELETE_PATH) {
-    return demoStatusDiff(path, 'deleted', [
-      ['-', '# Legacy notes'],
-      ['-', ''],
-      ['-', 'Kept for the 0.9 migration. Safe to delete after v1.'],
-      ['-', ''],
-      ['-', '- temple dusk palette'],
-      ['-', '- old sidebar chrome'],
-    ]);
+    // One source for the hunk and for the text an earlier revision still reads.
+    const rows = DEMO_LEGACY_NOTES_TEXT.split('\n')
+      .slice(0, -1)
+      .map((line) => ['-', line] as const);
+    return demoStatusDiff(path, 'deleted', rows);
   }
   if (path === DEMO_TYPECHANGE_PATH) {
     // The engine folds Delta::Typechange into "modified"; the T mark rides on
@@ -4832,8 +4839,12 @@ export function demoFileText(
       .join('\n')}\n`;
   }
   if (path === DEMO_LARGE_DELETE_PATH) return null;
+  // The deleted document, as the revision before the deletion holds it. The demo
+  // world has no per-revision file table, so any rev reads the last version.
+  if (path === DEMO_UNSTAGED_DELETE_PATH && rev) return DEMO_LEGACY_NOTES_TEXT;
   const row = world.files.find((file) => file.path === path);
-  if (!selection && row && (staged ? row.staged == null : row.unstaged == null)) return null;
+  const side = staged ? row?.staged : row?.unstaged;
+  if (!selection && row && (side == null || side === 'deleted')) return null;
   if (
     path === DEMO_WXML_PATH ||
     path === 'miniapp/pages/home.tyml' ||

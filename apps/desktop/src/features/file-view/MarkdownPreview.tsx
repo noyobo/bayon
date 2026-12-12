@@ -5,12 +5,14 @@ import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
+import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { highlightBlock } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { FileViewModeToggle } from './FileViewModeToggle';
 import { MermaidDiagram } from './MermaidDiagram';
 import { headingSlug, markdownAssetUrl, markdownLink } from './markdownLinks';
+import { type PreviewReaders, previewTargetDeleted, readPreviewText } from './previewRev';
 import './markdown.css';
 
 /**
@@ -27,11 +29,18 @@ import './markdown.css';
  */
 export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: string }) {
   const closeFilePreview = useUi((state) => state.closeFilePreview);
-  const oid = useUi((state) => state.fileView?.target.oid);
-  const staged = useUi((state) => state.fileView?.target.staged);
+  const target = useUi((state) => state.fileView?.target ?? null);
+  const oid = target?.oid;
+  // A deleted file keeps no text on the side being read, but HEAD still has it.
+  const worktreeDeleted = useRepo((state) => {
+    if (!target || state.repo?.path !== repoPath) return false;
+    return previewTargetDeleted(target, file, state.status?.files ?? null);
+  });
+  const headOid = useRepo((state) => (state.repo?.path === repoPath ? state.repo.headOid : null));
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deletedRev, setDeletedRev] = useState<string | null>(null);
   const [source, setSource] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -39,11 +48,25 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
     let disposed = false;
     setLoading(true);
     setError(null);
-    void ipc
-      .diffFileText(repoPath, file, oid ?? null, staged ?? false)
-      .then((value) => {
+    setDeletedRev(null);
+    if (!target) {
+      setText(null);
+      setLoading(false);
+      return;
+    }
+    const readers: PreviewReaders = {
+      fileText: (rev, staged) => ipc.diffFileText(repoPath, file, rev, staged),
+      commitFileStatus: async (rev) => (await ipc.commitFileDiff(repoPath, rev, file, null)).status,
+      firstParent: async (rev) => {
+        const info = await ipc.commitInfo(repoPath, rev);
+        return info.parents[0] ?? null;
+      },
+    };
+    void readPreviewText(readers, target, { headOid, worktreeDeleted })
+      .then((next) => {
         if (disposed) return;
-        setText(value);
+        setText(next.text);
+        setDeletedRev(next.deletedRev);
         setLoading(false);
       })
       .catch((reason) => {
@@ -54,7 +77,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
     return () => {
       disposed = true;
     };
-  }, [repoPath, file, oid, staged, reload]);
+  }, [repoPath, file, target, headOid, worktreeDeleted, reload]);
 
   // Sibling images load over the HTML preview protocol, which resolves a path
   // against the document's directory and refuses to leave the repository.
@@ -169,6 +192,12 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
         </Hint>
         <PaneCloseButton onClose={closeFilePreview} label="Close preview" />
       </PaneHeader>
+
+      {deletedRev ? (
+        <p className="shrink-0 border-b border-border-subtle bg-plate px-6 py-1.5 text-xs text-muted">
+          Deleted file. Showing the last version, from before it was removed.
+        </p>
+      ) : null}
 
       {loading ? (
         <div
