@@ -1,6 +1,7 @@
 import { cn, Hint } from '@bayon/design-system';
 import type { ReactNode } from 'react';
 import { COMPACT_TIME_WIDTH_SAMPLES, compactTime, formatDate } from '@/shared/utils';
+import { useNow } from './relativeClock';
 
 /** Invisible samples share one grid cell — width = max glyph, height stays one line. */
 function CompactTimeSlot({ children, className }: { children: ReactNode; className?: string }) {
@@ -36,7 +37,10 @@ export function RelativeTime({
   /** Force the absolute-time tip closed (e.g. while dragging). */
   hintDisabled?: boolean;
 }) {
-  const label = compactTime(time);
+  // One shared clock, not a timer per row: the list stays honest while the
+  // window sits open, and a bucket change costs one re-render of each label.
+  const now = useNow();
+  const label = compactTime(time, now / 1000);
   // shrink-0 on the Hint trigger — callers often put it on className, but the
   // flex item is this wrapper; an inner shrink-0 still lets the tip crush and
   // paint over the next sibling (Commit Details hash chip).
