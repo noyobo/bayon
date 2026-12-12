@@ -253,6 +253,8 @@ describe('demo fixture coverage', () => {
     expect(demoStatus.files.some((f) => f.path === DEMO_LESS_PATH)).toBe(false);
     const files = demoStatusAt(DEMO_SYNTAX_REPO_PATH).files;
     expect(files.map((f) => f.path)).toEqual([
+      'scripts/report',
+      'scripts/greet',
       'miniapp/pages/home.wxml',
       'miniapp/pages/home.tyml',
       'miniapp/pages/home.wxss',
