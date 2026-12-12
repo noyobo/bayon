@@ -1,8 +1,17 @@
-import { Button, Hint, PaneEmpty, PaneHeader, Spinner, ToggleButton } from '@bayon/design-system';
+import {
+  Button,
+  cn,
+  Hint,
+  PaneEmpty,
+  PaneHeader,
+  Spinner,
+  ToggleButton,
+} from '@bayon/design-system';
 import { Eye, FileCode, RefreshCw } from 'lucide-react';
 import { isValidElement, type ReactNode, useEffect, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { FILE_STATUS_META } from '@/components/fileStatus';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
 import { useRepo } from '@/features/repository/store';
@@ -155,6 +164,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
           <span className="truncate text-xs font-medium" title={file}>
             {file}
           </span>
+          {deletedRev ? <DeletedMark /> : null}
           <span className="shrink-0 text-xs text-muted">Markdown preview</span>
         </span>
         <FileViewModeToggle path={file} kind="preview" oid={oid} />
@@ -192,12 +202,6 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
         </Hint>
         <PaneCloseButton onClose={closeFilePreview} label="Close preview" />
       </PaneHeader>
-
-      {deletedRev ? (
-        <p className="shrink-0 border-b border-border-subtle bg-plate px-6 py-1.5 text-xs text-muted">
-          Deleted file. Showing the last version, from before it was removed.
-        </p>
-      ) : null}
 
       {loading ? (
         <div
@@ -246,6 +250,22 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Top-left marker on a deleted document. Same letter, word, and color the file
+ * lists use, so `D` cannot mean two things in one window.
+ */
+function DeletedMark() {
+  const meta = FILE_STATUS_META.deleted;
+  return (
+    <span className={cn('flex shrink-0 items-center gap-1 text-xs', meta.tone)}>
+      <span className="font-mono" aria-hidden>
+        {meta.mark}
+      </span>
+      {meta.label}
+    </span>
   );
 }
 

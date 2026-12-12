@@ -81,6 +81,16 @@ describe('readPreviewText', () => {
     expect(asks).toEqual([]);
   });
 
+  it('renders the changed side of a modified file, never the previous one', async () => {
+    const { reader, reads } = readers({ h1: '# Old' }, { worktree: '# New' });
+    const result = await readPreviewText(reader, target(), {
+      headOid: 'h1',
+      worktreeDeleted: false,
+    });
+    expect(result).toEqual({ text: '# New', deletedRev: null });
+    expect(reads).toEqual([null]);
+  });
+
   it('falls back to HEAD for a working-copy deletion', async () => {
     const { reader, reads } = readers({ h1: '# Gone' });
     const result = await readPreviewText(reader, target(), {
