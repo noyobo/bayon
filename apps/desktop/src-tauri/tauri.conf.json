@@ -7,10 +7,7 @@
     "beforeDevCommand": "bun dev:rspack",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "bun run build",
-    "frontendDist": "../dist",
-    "windows": {
-      "staticVCRuntime": true
-    }
+    "frontendDist": "../dist"
   },
   "app": {
     "windows": [
