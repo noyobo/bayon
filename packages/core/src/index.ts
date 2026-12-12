@@ -48,6 +48,7 @@ export * from './git/mergedRemotes';
 export * from './git/pushFailure';
 export * from './git/remoteEdits';
 export * from './git/remotes';
+export * from './git/reorderDrop';
 export * from './git/repoMark';
 export * from './git/squashMessage';
 export * from './git/switchBranches';

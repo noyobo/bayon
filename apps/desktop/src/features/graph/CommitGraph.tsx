@@ -9,7 +9,7 @@ import {
   joinCommitMessage,
   nearestBranchContexts,
   operationBlocksRewrite,
-  planGraphReorder,
+  planReorderDrop,
   type RefInfo,
   rangeSelectOnChain,
   refCheckoutBlocked,
@@ -412,60 +412,56 @@ export function CommitGraph() {
       toast.info('Reorder cancelled');
       return;
     }
-    if (!path || !headOid) return;
+    // The drag began on an older render: history may have loaded or HEAD moved.
+    const liveGraph = useGraph.getState();
+    const liveRepo = useRepo.getState();
+    const livePath = liveRepo.repo?.path ?? path;
+    const liveCommits = liveGraph.commits;
+    const liveHeadOid = liveRepo.repo?.headOid ?? headOid;
+    if (!livePath || !liveHeadOid) return;
     if (operationInProgress) {
       toast.error('Finish the current operation before rewriting commits');
       return;
     }
     // A rebase rewrites every commit from the oldest involved one up to HEAD,
-    // so nothing in that range may be published. Without remote-tracking refs
-    // nothing is published.
-    if (branches.some((b) => b.isRemote)) {
-      const unpushed = new Set(unpushedOidList);
-      if ([...drag.oids, drop.oid].some((oid) => !unpushed.has(oid))) {
-        toast.error('Only unpushed commits can be reordered or squashed');
-        return;
-      }
+    // so the decision checks publication against the refs loaded at release.
+    const decision = planReorderDrop({
+      commits: liveCommits,
+      headOid: liveHeadOid,
+      draggedOids: drag.oids,
+      targetOid: drop.oid,
+      placement: drop.mode,
+      published: liveRepo.branches.some((b) => b.isRemote),
+      unpushedOids: liveRepo.unpushedOids,
+    });
+    if (decision.kind === 'unchanged') return;
+    if (decision.kind === 'refuse') {
+      toast.error(decision.reason);
+      return;
     }
 
-    if (drop.mode === 'squash') {
-      const squashOids = [...drag.oids, drop.oid];
-      const indices = squashOids.map((oid) => commits.findIndex((c) => c.oid === oid));
-      if (indices.some((i) => i < 0)) {
-        toast.error('A selected commit is no longer in the loaded history');
-        return;
-      }
-      const max = Math.max(...indices);
-      const baseOid = commits[max].parents[0];
-      if (!baseOid) {
-        toast.error('Cannot squash from the root commit');
-        return;
-      }
+    if (decision.kind === 'squash') {
+      // The squash rewrites these commits; Esc must not restore their oids.
+      reorderSelectionSnapshot.current = null;
       openDialog('squashCommits', {
-        baseOid,
-        squashOntoOid: drop.oid,
-        toSquashOids: drag.oids,
+        baseOid: decision.baseOid,
+        squashOntoOid: decision.targetOid,
+        toSquashOids: decision.draggedOids,
       });
       return;
     }
 
-    const plan = planGraphReorder(commits, headOid, drag.oids, drop.oid, drop.mode);
-    if (!plan.ok) {
-      if (plan.reason !== 'unchanged') toast.error(plan.reason);
-      return;
-    }
-    const todo = plan.orderOids.map((oid) => ({ oid, action: 'pick' as const }));
     if (rewriteBusyRef.current) {
       toast.info('A rewrite is already running');
       return;
     }
     rewriteBusyRef.current = true;
     try {
-      await ipc.rebaseInteractive(path, plan.baseOid, todo);
+      await ipc.rebaseInteractive(livePath, decision.baseOid, decision.todo);
       toast.success('Commits reordered');
       // The snapshot names commits this rebase just rewrote.
       reorderSelectionSnapshot.current = null;
-      await reloadAfterRewrite(path);
+      await reloadAfterRewrite(livePath);
     } catch (error) {
       toast.error(`Reorder failed: ${(error as { message?: string }).message ?? error}`);
     } finally {
