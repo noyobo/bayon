@@ -2,15 +2,25 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { DEMO_MARKDOWN_PATH } from '../../apps/desktop/src/core/demo';
 import { MarkdownPreview } from '../../apps/desktop/src/features/file-view/MarkdownPreview';
+import { useUi } from '../../apps/desktop/src/features/ui/store';
 
 /**
  * The preview reads the demo file, so this renders what `bun run dev` renders:
  * GFM tables and task lists, a highlighted fenced block, and the source toggle.
  */
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useUi.setState({ fileView: null });
+});
+
+/** The pane reads the dock target, so the test has to open one. */
+function openPreview() {
+  useUi.setState({ fileView: { kind: 'preview', target: { path: DEMO_MARKDOWN_PATH } } });
+}
 
 describe('MarkdownPreview', () => {
   it('renders the document with GitHub-flavored blocks', async () => {
+    openPreview();
     const view = render(<MarkdownPreview repoPath="/repo" file={DEMO_MARKDOWN_PATH} />);
     await waitFor(() => {
       expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Architecture');
@@ -25,6 +35,7 @@ describe('MarkdownPreview', () => {
   });
 
   it('shows the source behind one toggle', async () => {
+    openPreview();
     const view = render(<MarkdownPreview repoPath="/repo" file={DEMO_MARKDOWN_PATH} />);
     await waitFor(() => {
       expect(view.getByRole('heading', { level: 1 })).toBeTruthy();

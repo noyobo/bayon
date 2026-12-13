@@ -222,7 +222,7 @@ describe('Accessibility - workspace layouts', () => {
       'utf8',
     );
     expect(diffPanel).toContain(
-      'if (loading && !paint && !loadError) return <div className="h-full" />',
+      'if (!waitingForRange && loading && !paint && !loadError) return <div className="h-full" />',
     );
     expect(diffPanel).toContain('data-dock-ready');
     expect(layout).toContain('id="terminal" label="Terminal"');
@@ -352,10 +352,16 @@ describe('Accessibility - Diff panel file identity row', () => {
       '<FileViewIdentity path={path}',
       '{metadata}',
       '{inclusion}',
-      'aria-label="File history"',
-      'aria-label="Blame"',
+      'aria-label={`File tools for ${path}`}',
+      '<FileViewModeToggle',
       '<OpenInEditorButton',
     );
+    // The modes live in one toggle now; the order is Diff, File history, Blame.
+    const modeToggle = fs.readFileSync(
+      path.join(__dirname, '../../apps/desktop/src/features/file-view/FileViewModeToggle.tsx'),
+      'utf8',
+    );
+    expectOrder(modeToggle, "label: 'Diff'", "label: 'File history'", "label: 'Blame'");
     // The shared strip keeps the same left-to-right options every diff view gets.
     const strip = optionsToolbar.slice(
       optionsToolbar.indexOf('export function DiffOptionsToolbar'),
@@ -371,7 +377,7 @@ describe('Accessibility - Diff panel file identity row', () => {
       'Word diff',
       'Ignore whitespace',
       'Wrap long lines',
-      'Show whole file',
+      'Hide unchanged regions',
     );
     expect(src).not.toContain('DiffSideBadge');
     expect(src).not.toContain('label="staged"');
@@ -628,7 +634,7 @@ describe('Accessibility - Commit inspector footer and AI status', () => {
       'utf8',
     );
 
-    expect(working).toContain('commitInclusionState([file])');
+    expect(working).toContain('choicesState([file])');
     expect(working).toContain('checked={inclusionState(file)}');
     expect(working).toContain('toggleStage(entry)');
     expect(working).toContain('files={changedFiles}');

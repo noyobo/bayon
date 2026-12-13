@@ -42,7 +42,7 @@ describe('ToggleButton', () => {
     expect(inspector).toContain('pressed={fileFilterOpen}');
     expect(diff).toContain('<DiffOptionsToolbar');
     expect(diffOptions).toContain('aria-label="View options"');
-    expect(diffOptions).toContain('checked={fullFileDiff}');
+    expect(diffOptions).toContain('checked={!fullFileDiff}');
     expect(diffOptions).toContain('checked={wrapLines}');
     expect(graph).toContain('ToggleButton');
     expect(graph).toContain('pressed={reorderMode}');

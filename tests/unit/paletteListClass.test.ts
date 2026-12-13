@@ -17,7 +17,8 @@ describe('paletteListClass', () => {
     );
     expect(shell).toContain('palette-selection max-h-');
     expect(theme).toContain('@apply menu-selection');
-    expect(theme).toContain("&[data-selected='true']:not([data-disabled='true'])");
+    expect(theme).toContain('[data-selected="true"]');
+    expect(theme).toContain(':not([data-disabled="true"])');
     expect(theme).toContain('&[data-highlighted]:not([data-disabled])');
     expect(theme).toContain('pointer-events: none');
     expect(tokens).toContain('--menu-selection-marker: hsl(var(--accent))');
