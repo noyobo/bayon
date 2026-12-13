@@ -47,7 +47,6 @@ import {
   eofRule,
   frameStyle,
   HEADER_H,
-  LINE_H,
   placedRow,
 } from './diffRow';
 import {
@@ -574,7 +573,7 @@ function SplitHalf({
   side: 'old' | 'new';
   paneRef: React.RefObject<HTMLDivElement>;
   layerRef: React.RefObject<HTMLDivElement>;
-  paintOf: (content: string) => { text: string; start: number; end: number; hint: boolean };
+  paintOf: (content: string) => ReturnType<typeof lineWindow>;
 }) {
   const gutterOnRight = side === 'old' && splitGutterPosition === 'inner';
   const lastExpandAt = lastExpandChromeIndex(rows);
@@ -820,7 +819,7 @@ export function VirtualSplitDiffView(props: CommonProps<SplitFlatRow>) {
   const paintOf = (content: string) => lineWindow(content, panX, viewW);
   const charWindow = wrap
     ? PREFIX_CHAR_WINDOW
-    : paintedCharWindow(visibleRowContents(rows, items), panX, viewW);
+    : paintedCharWindow(visibleRowContents(props.rows, items), panX, viewW);
   const barHeight = layout.heightOf;
   const colorEpoch = useDesktopHighlight(
     props.desktopLines ?? null,
