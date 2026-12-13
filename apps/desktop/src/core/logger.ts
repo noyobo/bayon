@@ -127,13 +127,14 @@ export function sanitizeMeta(meta?: Record<string, unknown>): Record<string, unk
   return cleaned;
 }
 
-/** Slim IPC audit fields — never includes args payloads (diff, content, tokens). */
-export function cmdLogMeta(
-  args: Record<string, unknown> | undefined,
-  result: { status: 'ok' | 'error'; duration: number; error?: string },
-): {
+/**
+ * One IPC audit line: the outcome, the identifiers worth grepping for, and the
+ * pairing fields the invoke wrapper adds. `cmdLogMeta` fills the first group;
+ * the caller adds `requestId` / `started_ms`.
+ */
+export type CmdLogMeta = {
   status: 'ok' | 'error';
-  duration: number;
+  duration?: number;
   repo?: string;
   file?: string;
   error?: string;
@@ -141,18 +142,16 @@ export function cmdLogMeta(
   rev?: string;
   fromOid?: string;
   toOid?: string;
-} {
-  const meta: {
-    status: 'ok' | 'error';
-    duration: number;
-    repo?: string;
-    file?: string;
-    error?: string;
-    oid?: string;
-    rev?: string;
-    fromOid?: string;
-    toOid?: string;
-  } = { status: result.status, duration: result.duration };
+  requestId?: number;
+  started_ms?: number;
+};
+
+/** Slim IPC audit fields — never includes args payloads (diff, content, tokens). */
+export function cmdLogMeta(
+  args: Record<string, unknown> | undefined,
+  result: { status: 'ok' | 'error'; duration: number; error?: string },
+): CmdLogMeta {
+  const meta: CmdLogMeta = { status: result.status, duration: result.duration };
   for (const field of ['oid', 'rev', 'fromOid', 'toOid'] as const) {
     const value = args?.[field];
     if (typeof value === 'string' && /^[a-f0-9]{7,40}$/i.test(value)) meta[field] = value;
@@ -289,16 +288,7 @@ export const logger = {
   },
 
   // IPC command outcome only — no args payload / diff / file content.
-  async cmd(
-    command: string,
-    meta: {
-      status: 'ok' | 'error';
-      duration?: number;
-      repo?: string;
-      file?: string;
-      error?: string;
-    },
-  ) {
+  async cmd(command: string, meta: CmdLogMeta) {
     const level: LogLevel = meta.status === 'error' ? 'error' : 'info';
     await writeLog('ipc', 'cmd', level, `command=${command}`, meta);
   },

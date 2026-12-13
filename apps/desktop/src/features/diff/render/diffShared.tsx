@@ -311,7 +311,6 @@ export function highlightedLineHtml({
     return desktopLineHtml({
       text,
       other,
-      language,
       side,
       useWordDiff,
       paintRange,
@@ -343,7 +342,6 @@ function changedRanges(segments: WordSegment[]): { start: number; end: number }[
 function desktopLineHtml({
   text,
   other,
-  language,
   side,
   useWordDiff,
   paintRange,
@@ -352,7 +350,6 @@ function desktopLineHtml({
 }: {
   text: string;
   other?: string | null;
-  language: string | null;
   side: 'old' | 'new';
   useWordDiff: boolean;
   paintRange?: { start: number; end: number };
