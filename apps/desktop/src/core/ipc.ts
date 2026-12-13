@@ -1250,6 +1250,11 @@ export const ipc = {
     return invoke('file_state', { path, file, rev: rev ?? null, staged: staged ?? false });
   },
 
+  async fileStamp(path: string, file: string): Promise<string | null> {
+    if (!isTauri()) return null;
+    return invoke('file_stamp', { path, file });
+  },
+
   async fileBlame(path: string, file: string, rev?: string | null): Promise<FileBlame> {
     if (!isTauri()) {
       await delay(150);

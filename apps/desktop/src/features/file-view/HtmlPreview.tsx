@@ -20,7 +20,7 @@ import {
   RotateCcw,
   Smartphone,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PathTip } from '@/components/FilePathLabel';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
@@ -74,6 +74,37 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
   const [landscape, setLandscape] = useState(false);
 
   const filePath = `${repoPath}/${file}`;
+  // A page on disk can change under the preview. Reloading on every repository
+  // event would drop the page's own state, so ask whether this file moved.
+  const statusVersion = useRepo((state) =>
+    state.repo?.path === repoPath ? state.statusVersion : 0,
+  );
+  const worktreeRead = !previewReadRev(target);
+  const stampRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isTauri() || !target || !worktreeRead) return;
+    let disposed = false;
+    const check = () => {
+      void ipc
+        .fileStamp(repoPath, file)
+        .then((stamp) => {
+          if (disposed) return;
+          if (stampRef.current !== null && stamp !== stampRef.current) {
+            setReload((value) => value + 1);
+          }
+          stampRef.current = stamp;
+        })
+        .catch(() => {});
+    };
+    check();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      disposed = true;
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [repoPath, file, target, worktreeRead, statusVersion]);
 
   // Record the target file before the iframe loads, so the protocol handler can
   // resolve the document and its relative assets. Clear it on unmount.

@@ -6719,3 +6719,21 @@ fn reports_whether_a_path_holds_text_per_revision() {
         "too_large"
     );
 }
+
+/// The HTML preview keeps an iframe alive, so it needs a cheap per-file change
+/// signal rather than a reload on every repository event.
+#[test]
+fn stamps_a_working_tree_file_so_the_preview_can_reload_it() {
+    let repo = TempRepo::new();
+    repo.write("site/index.html", "<h1>one</h1>");
+    let first = core::file_stamp(repo.path(), "site/index.html").unwrap();
+    assert!(first.is_some());
+
+    repo.write("site/index.html", "<h1>two, and longer than before</h1>");
+    let second = core::file_stamp(repo.path(), "site/index.html").unwrap();
+    assert_ne!(first, second);
+
+    assert!(core::file_stamp(repo.path(), "site/gone.html")
+        .unwrap()
+        .is_none());
+}

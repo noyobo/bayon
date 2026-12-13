@@ -641,3 +641,26 @@ pub fn file_state(
         "present"
     })
 }
+
+/// Cheap change detector for a working-tree file: modification time and length.
+/// The HTML preview cannot re-serve an open page on every repository event, so
+/// it asks whether *this* file moved before it reloads the iframe.
+pub fn file_stamp(path: &str, file: &str) -> AppResult<Option<String>> {
+    let repo = super::repo::open(path)?;
+    let Some(workdir) = repo.workdir() else {
+        return Ok(None);
+    };
+    let Ok(meta) = std::fs::metadata(workdir.join(file)) else {
+        return Ok(None);
+    };
+    if !meta.is_file() {
+        return Ok(None);
+    }
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|since| since.as_nanos())
+        .unwrap_or(0);
+    Ok(Some(format!("{mtime}:{}", meta.len())))
+}

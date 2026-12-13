@@ -1100,6 +1100,15 @@ pub async fn file_state(
 }
 
 #[tauri::command]
+pub async fn file_stamp(path: String, file: String) -> AppResult<Option<String>> {
+    let meta = serde_json::json!({ "path": path, "file": file });
+    diff_blocking("diff.file-stamp", meta, move || {
+        diff::file_stamp(&path, &file)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn file_blame(
     path: String,
     file: String,
