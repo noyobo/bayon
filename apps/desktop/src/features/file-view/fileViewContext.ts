@@ -1,6 +1,6 @@
 import type { FileViewTarget } from '@/features/ui/workspace';
 
-export type FileViewSessionKind = 'diff' | 'history' | 'blame' | 'multi';
+export type FileViewSessionKind = 'diff' | 'history' | 'blame' | 'multi' | 'preview';
 export type DiffViewPurpose = 'working' | 'review';
 export type DiffViewContext = {
   purpose: DiffViewPurpose;

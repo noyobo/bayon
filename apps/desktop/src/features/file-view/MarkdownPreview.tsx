@@ -12,6 +12,7 @@ import { highlightBlock } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { DeletedMark } from './DeletedMark';
 import { FileViewModeToggle } from './FileViewModeToggle';
+import { fileViewSessionKey } from './fileViewContext';
 import { MermaidDiagram } from './MermaidDiagram';
 import { headingSlug, markdownAssetUrl, markdownLink } from './markdownLinks';
 import {
@@ -20,6 +21,7 @@ import {
   previewReadRev,
   readPreviewText,
 } from './previewRev';
+import { useViewScrollPosition } from './useViewScrollPosition';
 import './markdown.css';
 
 /**
@@ -50,6 +52,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
   // never appear under the next file's header.
   const subject = `${repoPath}\u0000${file}\u0000${target?.oid ?? ''}\u0000${target?.toOid ?? ''}\u0000${target?.staged ?? ''}`;
   const subjectRef = useRef(subject);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -167,6 +170,13 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
   };
 
   const empty = emptyCopy(reason, !previewReadRev(target));
+  // Reading position is session state like Blame and File history: stepping to
+  // another file and back returns you to the line you were on.
+  useViewScrollPosition(
+    fileViewSessionKey(repoPath, 'preview', target ?? { path: file }, 'code'),
+    scrollRef,
+    !error && text != null && text.trim() !== '',
+  );
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent" aria-label="Markdown preview">
@@ -249,7 +259,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
           description="This file has no content to render."
         />
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-8">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-8">
           <div className="mx-auto w-full max-w-3xl">
             {source ? (
               <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">
