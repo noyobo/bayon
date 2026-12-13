@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { PathTip } from '@/components/FilePathLabel';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
 import { useRepo } from '@/features/repository/store';
@@ -163,9 +164,9 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
       <PaneHeader>
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <FileCode className="size-3.5 shrink-0 text-muted" aria-hidden />
-          <span className="truncate text-xs font-medium" title={file}>
-            {file}
-          </span>
+          <PathTip path={file} side="left" triggerClassName="min-w-0">
+            <span className="truncate text-xs font-medium">{file}</span>
+          </PathTip>
           {deletedRev ? <DeletedMark /> : null}
           <span className="shrink-0 text-xs text-muted">HTML preview</span>
         </span>
@@ -186,18 +187,21 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
             <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
           </Button>
         </Hint>
-        <Hint label="Open in external browser">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Open in external browser"
-            onClick={() => {
-              void ipc.openPath(filePath).catch(() => toast.error('Could not open the page'));
-            }}
-          >
-            <ExternalLink className="size-3.5" />
-          </Button>
-        </Hint>
+        {/* A page served from a commit has no file on disk to hand over. */}
+        {deletedRev ? null : (
+          <Hint label="Open in external browser">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Open in external browser"
+              onClick={() => {
+                void ipc.openPath(filePath).catch(() => toast.error('Could not open the page'));
+              }}
+            >
+              <ExternalLink className="size-3.5" />
+            </Button>
+          </Hint>
+        )}
         <PaneCloseButton onClose={closeFilePreview} label="Close preview" />
       </PaneHeader>
 
