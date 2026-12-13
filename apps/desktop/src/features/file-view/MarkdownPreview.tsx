@@ -1,6 +1,6 @@
 import { Button, Hint, PaneEmpty, PaneHeader, Spinner, ToggleButton } from '@bayon/design-system';
 import { Eye, FileCode, RefreshCw } from 'lucide-react';
-import { isValidElement, type ReactNode, useEffect, useState } from 'react';
+import { isValidElement, type ReactNode, useEffect, useRef, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
@@ -13,7 +13,12 @@ import { DeletedMark } from './DeletedMark';
 import { FileViewModeToggle } from './FileViewModeToggle';
 import { MermaidDiagram } from './MermaidDiagram';
 import { headingSlug, markdownAssetUrl, markdownLink } from './markdownLinks';
-import { type PreviewReaders, previewTargetDeleted, readPreviewText } from './previewRev';
+import {
+  type PreviewReaders,
+  previewReadRev,
+  previewTargetDeleted,
+  readPreviewText,
+} from './previewRev';
 import './markdown.css';
 
 /**
@@ -38,6 +43,17 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
     return previewTargetDeleted(target, file, state.status?.files ?? null);
   });
   const headOid = useRepo((state) => (state.repo?.path === repoPath ? state.repo.headOid : null));
+  // The working copy can change under an open preview (an outside edit, a stage).
+  // A commit or a range cannot, so only the worktree read follows the status.
+  const statusVersion = useRepo((state) =>
+    state.repo?.path === repoPath ? state.statusVersion : 0,
+  );
+  const refreshKey = target && !previewReadRev(target) ? statusVersion : 0;
+  // The subject the pane is showing. A refresh of the same subject keeps the
+  // document on screen; a new subject clears it so the previous file's text can
+  // never appear under the next file's header.
+  const subject = `${repoPath}\u0000${file}\u0000${target?.oid ?? ''}\u0000${target?.toOid ?? ''}\u0000${target?.staged ?? ''}`;
+  const subjectRef = useRef(subject);
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +63,10 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
 
   useEffect(() => {
     let disposed = false;
+    if (subjectRef.current !== subject) {
+      subjectRef.current = subject;
+      setText(null);
+    }
     setLoading(true);
     setError(null);
     setDeletedRev(null);
@@ -87,7 +107,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
       disposed = true;
       if (isTauri()) void ipc.htmlPreviewClearTarget();
     };
-  }, [repoPath, file, target, headOid, worktreeDeleted, reload]);
+  }, [repoPath, file, target, headOid, worktreeDeleted, refreshKey, reload, subject]);
 
   const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
   const components: Components = {
@@ -194,7 +214,9 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
         <PaneCloseButton onClose={closeFilePreview} label="Close preview" />
       </PaneHeader>
 
-      {loading ? (
+      {/* A refresh of the same subject keeps the document painted; only a
+          subject with nothing read yet shows the wait. */}
+      {loading && text == null ? (
         <div
           className="flex flex-1 flex-col items-center justify-center gap-2"
           role="status"
