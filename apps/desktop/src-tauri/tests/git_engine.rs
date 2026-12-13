@@ -6645,3 +6645,52 @@ fn pull_preview_catches_a_rebase_conflict_that_a_merge_would_not_have() {
     let outcome = core::pull(scene.other.path(), "origin", false).unwrap();
     assert_eq!(outcome.status, "conflicts", "{}", outcome.message);
 }
+
+/// A deleted page has no working-tree copy, so the iframe protocol reads the
+/// pinned commit instead: the document and the siblings it links to.
+#[test]
+fn serves_a_deleted_document_and_its_assets_from_the_commit_tree() {
+    let repo = TempRepo::new();
+    repo.write("site/index.html", "<h1>old</h1>");
+    repo.write("site/style.css", "h1 { color: red; }");
+    let page = commit_all(&repo, "page");
+    std::fs::remove_file(repo.dir.join("site/index.html")).unwrap();
+    std::fs::remove_file(repo.dir.join("site/style.css")).unwrap();
+    commit_all(&repo, "drop the page");
+
+    let get = |path: &str| {
+        let request = tauri::http::Request::builder()
+            .uri(path)
+            .body(Vec::new())
+            .unwrap();
+        core::html_preview_serve(request)
+    };
+
+    // Working tree only: the deleted file cannot be targeted at all.
+    assert!(
+        core::html_preview_set_target(repo.path().into(), "site/index.html".into(), None).is_err()
+    );
+
+    // A pinned revision serves the last version, and its assets with it.
+    core::html_preview_set_target(
+        repo.path().into(),
+        "site/index.html".into(),
+        Some(page.clone()),
+    )
+    .unwrap();
+    let document = get("/");
+    assert_eq!(document.status(), 200);
+    assert_eq!(document.body().as_slice(), b"<h1>old</h1>");
+    let asset = get("/style.css");
+    assert_eq!(asset.status(), 200);
+    assert_eq!(asset.body().as_slice(), b"h1 { color: red; }");
+    core::html_preview_clear_target().unwrap();
+
+    // A pinned revision still refuses to leave the repository.
+    assert!(core::html_preview_set_target(
+        repo.path().into(),
+        "../outside.html".into(),
+        Some(page)
+    )
+    .is_err());
+}

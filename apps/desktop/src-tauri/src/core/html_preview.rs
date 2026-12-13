@@ -23,15 +23,22 @@ struct HtmlPreviewTarget {
     repo_path: String,
     /// File path relative to the repository root (the document being previewed).
     file: String,
+    /// Commit the document and its assets are read from. `None` reads the
+    /// working tree; `Some` covers a file that was deleted there, whose last
+    /// version only exists in the tree.
+    rev: Option<String>,
 }
 
 static TARGET: OnceLock<Mutex<HtmlPreviewTarget>> = OnceLock::new();
 
 fn target_lock() -> &'static Mutex<HtmlPreviewTarget> {
-    TARGET.get_or_init(|| Mutex::new(HtmlPreviewTarget {
-        repo_path: String::new(),
-        file: String::new(),
-    }))
+    TARGET.get_or_init(|| {
+        Mutex::new(HtmlPreviewTarget {
+            repo_path: String::new(),
+            file: String::new(),
+            rev: None,
+        })
+    })
 }
 
 /// Cap on a served file, matching the diff `MAX_EXPAND_BYTES`. A larger asset is
@@ -121,9 +128,57 @@ fn content_type_for(path: &Path) -> &'static str {
     }
 }
 
+/// Outcome of a byte read: the protocol maps each case onto a status code.
+enum Source {
+    Bytes(Vec<u8>),
+    Missing,
+    TooLarge,
+}
+
+/// Document or asset bytes. A pinned revision reads the commit tree, so a file
+/// deleted from the working tree still renders with its siblings; otherwise the
+/// working tree is the source.
+fn read_source(repo_path: &str, rel: &Path, rev: Option<&str>) -> Source {
+    if let Some(rev) = rev {
+        let Ok(oid) = git2::Oid::from_str(rev) else {
+            return Source::Missing;
+        };
+        let Ok(repo) = super::repo::open(repo_path) else {
+            return Source::Missing;
+        };
+        let Ok(commit) = repo.find_commit(oid) else {
+            return Source::Missing;
+        };
+        let Ok(tree) = commit.tree() else {
+            return Source::Missing;
+        };
+        let Ok(entry) = tree.get_path(rel) else {
+            return Source::Missing;
+        };
+        let Ok(blob) = repo.find_blob(entry.id()) else {
+            return Source::Missing;
+        };
+        if blob.size() > MAX_SERVE_BYTES as usize {
+            return Source::TooLarge;
+        }
+        return Source::Bytes(blob.content().to_vec());
+    }
+    let full = PathBuf::from(repo_path).join(rel);
+    let Ok(meta) = std::fs::metadata(&full) else {
+        return Source::Missing;
+    };
+    if meta.len() > MAX_SERVE_BYTES {
+        return Source::TooLarge;
+    }
+    match std::fs::read(&full) {
+        Ok(bytes) => Source::Bytes(bytes),
+        Err(_) => Source::Missing,
+    }
+}
+
 /// Serve one request. The document (`/`) reads the previewed file; anything else
 /// resolves as a sibling asset under the repository. Both are capped and read
-/// straight from the working tree.
+/// from the recorded revision, or from the working tree when none is pinned.
 pub fn serve(request: tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
     let not_found = || {
         Response::builder()
@@ -138,48 +193,52 @@ pub fn serve(request: tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Ve
             .unwrap()
     };
 
-    let (repo_path, document_rel) = {
+    let (repo_path, document_rel, rev) = {
         let Ok(target) = target_lock().lock() else {
             return bad_request();
         };
-        (target.repo_path.clone(), target.file.clone())
+        (
+            target.repo_path.clone(),
+            target.file.clone(),
+            target.rev.clone(),
+        )
     };
     if repo_path.is_empty() {
         return bad_request();
     }
 
     let root = PathBuf::from(&repo_path);
-    let document_abs = root.join(&document_rel);
-    let document_dir = document_abs.parent().unwrap_or(&root).to_path_buf();
-
     let request_path = request.uri().path().to_string();
+    let is_document = request_path.is_empty() || request_path == "/";
+
     // The document itself is addressed as `/` and must map to the previewed
     // file, not its directory. Everything else resolves as a sibling asset.
-    let resolved = if request_path.is_empty() || request_path == "/" {
-        document_abs.clone()
+    let rel = if is_document {
+        PathBuf::from(&document_rel)
     } else {
+        let document_dir = root
+            .join(&document_rel)
+            .parent()
+            .unwrap_or(&root)
+            .to_path_buf();
         let Some(asset) = resolve_asset(&root, &document_dir, &request_path) else {
             return not_found();
         };
-        asset
+        match asset.strip_prefix(&root) {
+            Ok(rel) => rel.to_path_buf(),
+            Err(_) => return not_found(),
+        }
     };
-    if !resolved.is_file() {
-        return not_found();
-    }
-    let Ok(meta) = std::fs::metadata(&resolved) else {
-        return not_found();
+
+    let bytes = match read_source(&repo_path, &rel, rev.as_deref()) {
+        Source::Bytes(bytes) => bytes,
+        Source::TooLarge => return bad_request(),
+        Source::Missing => return not_found(),
     };
-    if meta.len() > MAX_SERVE_BYTES {
-        return bad_request();
-    }
-    let Ok(bytes) = std::fs::read(&resolved) else {
-        return not_found();
-    };
-    let is_document = request_path.is_empty() || request_path == "/";
     let content_type = if is_document {
         "text/html"
     } else {
-        content_type_for(&resolved)
+        content_type_for(&rel)
     };
 
     // The document may carry device-emulation params in its query string. Inject
@@ -197,7 +256,10 @@ pub fn serve(request: tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Ve
 
     Response::builder()
         .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, format!("{content_type}; charset=utf-8"))
+        .header(
+            header::CONTENT_TYPE,
+            format!("{content_type}; charset=utf-8"),
+        )
         .body(bytes)
         .unwrap()
 }
@@ -249,10 +311,7 @@ fn parse_query(query: &str) -> Vec<(String, String)> {
 }
 
 fn query_get(pairs: &[(String, String)], key: &str) -> Option<String> {
-    pairs
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.clone())
+    pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone())
 }
 
 /// Inject the emulation script when device params are present. Returns `None`
@@ -267,12 +326,18 @@ fn inject_device_emulation(
     }
     let pairs = parse_query(query);
     let device = DeviceQuery {
-        safe_top: query_get(&pairs, "safe_top").and_then(|v| v.parse().ok()).unwrap_or(0.0),
-        safe_right: query_get(&pairs, "safe_right").and_then(|v| v.parse().ok()).unwrap_or(0.0),
+        safe_top: query_get(&pairs, "safe_top")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0.0),
+        safe_right: query_get(&pairs, "safe_right")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0.0),
         safe_bottom: query_get(&pairs, "safe_bottom")
             .and_then(|v| v.parse().ok())
             .unwrap_or(0.0),
-        safe_left: query_get(&pairs, "safe_left").and_then(|v| v.parse().ok()).unwrap_or(0.0),
+        safe_left: query_get(&pairs, "safe_left")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0.0),
         user_agent: query_get(&pairs, "ua"),
     };
     let has_params = pairs.iter().any(|(k, _)| {
@@ -332,7 +397,7 @@ Object.defineProperty(navigator, "platform", {{ get: () => "iPhone" }});
         )
     });
 
-    let mut injection = String::from(safe_script);
+    let mut injection = safe_script;
     if let Some(ua) = ua_script {
         injection.push_str(&ua);
     }
@@ -367,25 +432,43 @@ fn inject_after_head(html: &str, injection: &str) -> String {
 /// Record the file the `bayon-html` protocol should serve. The frontend calls
 /// this before mounting the in-app iframe, so the protocol handler can resolve
 /// the document and its relative assets against the recorded target.
-pub fn set_target(path: String, file: String) -> AppResult<()> {
-    // Validate the file lives under the repo so the protocol can never be pointed
-    // at an arbitrary path.
-    let root = PathBuf::from(&path);
-    let document = root.join(&file);
-    let document = document
-        .canonicalize()
-        .map_err(|_| AppError::other("HTML file not found"))?;
-    let root = root
+///
+/// `rev` pins the commit a deleted document is read from. It relaxes the
+/// on-disk file check — the file is gone — but keeps the same containment rule:
+/// the path is relative, carries no `..`, and stays inside the repository.
+pub fn set_target(path: String, file: String, rev: Option<String>) -> AppResult<()> {
+    let root = PathBuf::from(&path)
         .canonicalize()
         .map_err(|_| AppError::other("repository path not found"))?;
-    if !document.starts_with(&root) || !document.is_file() {
-        return Err(AppError::other("HTML file must live inside the repository"));
-    }
-    let rel = document
-        .strip_prefix(&root)
-        .map_err(|_| AppError::other("HTML file must live inside the repository"))?
-        .to_string_lossy()
-        .into_owned();
+
+    let rel = match rev {
+        Some(_) => {
+            let candidate = Path::new(&file);
+            if file.is_empty()
+                || candidate.is_absolute()
+                || file.split(['/', '\\']).any(|part| part == "..")
+            {
+                return Err(AppError::other("HTML file must live inside the repository"));
+            }
+            file
+        }
+        None => {
+            // Validate the file lives under the repo so the protocol can never be
+            // pointed at an arbitrary path.
+            let document = root
+                .join(&file)
+                .canonicalize()
+                .map_err(|_| AppError::other("HTML file not found"))?;
+            if !document.starts_with(&root) || !document.is_file() {
+                return Err(AppError::other("HTML file must live inside the repository"));
+            }
+            document
+                .strip_prefix(&root)
+                .map_err(|_| AppError::other("HTML file must live inside the repository"))?
+                .to_string_lossy()
+                .into_owned()
+        }
+    };
 
     let Ok(mut target) = target_lock().lock() else {
         return Err(AppError::other("HTML preview is busy"));
@@ -393,6 +476,7 @@ pub fn set_target(path: String, file: String) -> AppResult<()> {
     *target = HtmlPreviewTarget {
         repo_path: path,
         file: rel,
+        rev,
     };
     Ok(())
 }
@@ -402,6 +486,7 @@ pub fn clear_target() -> AppResult<()> {
     if let Ok(mut target) = target_lock().lock() {
         target.repo_path.clear();
         target.file.clear();
+        target.rev = None;
     }
     Ok(())
 }

@@ -48,6 +48,10 @@ pub mod test_api {
         position as history_position, search as history_search, unpushed_oids,
     };
     pub use crate::core::hooks::{set_post_hook_warning_reporter, PostHookWarning};
+    pub use crate::core::html_preview::{
+        clear_target as html_preview_clear_target, serve as html_preview_serve,
+        set_target as html_preview_set_target,
+    };
     pub use crate::core::misc::{
         stash_create, stash_files, stash_list, stash_pop, stash_pop_oid, stash_restore_files,
         tag_create, tag_delete, tag_delete_local_and_remote, tag_list,

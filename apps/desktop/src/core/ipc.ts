@@ -1448,9 +1448,9 @@ export const ipc = {
     if (!isTauri()) return;
     return invoke('browser_view_open', { url, ...bounds });
   },
-  async htmlPreviewSetTarget(path: string, file: string): Promise<void> {
+  async htmlPreviewSetTarget(path: string, file: string, rev?: string | null): Promise<void> {
     if (!isTauri()) return;
-    return invoke('html_preview_set_target', { path, file });
+    return invoke('html_preview_set_target', { path, file, rev: rev ?? null });
   },
   async htmlPreviewClearTarget(): Promise<void> {
     if (!isTauri()) return;

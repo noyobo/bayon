@@ -1428,8 +1428,8 @@ pub fn open_today_log() -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn html_preview_set_target(path: String, file: String) -> AppResult<()> {
-    crate::core::html_preview::set_target(path, file)
+pub fn html_preview_set_target(path: String, file: String, rev: Option<String>) -> AppResult<()> {
+    crate::core::html_preview::set_target(path, file, rev)
 }
 
 #[tauri::command]

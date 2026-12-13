@@ -1,23 +1,15 @@
-import {
-  Button,
-  cn,
-  Hint,
-  PaneEmpty,
-  PaneHeader,
-  Spinner,
-  ToggleButton,
-} from '@bayon/design-system';
+import { Button, Hint, PaneEmpty, PaneHeader, Spinner, ToggleButton } from '@bayon/design-system';
 import { Eye, FileCode, RefreshCw } from 'lucide-react';
 import { isValidElement, type ReactNode, useEffect, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { FILE_STATUS_META } from '@/components/fileStatus';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { highlightBlock } from '@/shared/highlight';
 import { copyToClipboard } from '@/shared/opFeedback';
+import { DeletedMark } from './DeletedMark';
 import { FileViewModeToggle } from './FileViewModeToggle';
 import { MermaidDiagram } from './MermaidDiagram';
 import { headingSlug, markdownAssetUrl, markdownLink } from './markdownLinks';
@@ -72,7 +64,15 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
       },
     };
     void readPreviewText(readers, target, { headOid, worktreeDeleted })
-      .then((next) => {
+      .then(async (next) => {
+        if (disposed) return;
+        // Sibling images load over the HTML preview protocol, which resolves a
+        // path against the document's directory and refuses to leave the
+        // repository. A deleted document points it at the last version, so its
+        // images come from the same revision as the text.
+        if (isTauri()) {
+          await ipc.htmlPreviewSetTarget(repoPath, file, next.deletedRev).catch(() => {});
+        }
         if (disposed) return;
         setText(next.text);
         setDeletedRev(next.deletedRev);
@@ -85,18 +85,9 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
       });
     return () => {
       disposed = true;
+      if (isTauri()) void ipc.htmlPreviewClearTarget();
     };
   }, [repoPath, file, target, headOid, worktreeDeleted, reload]);
-
-  // Sibling images load over the HTML preview protocol, which resolves a path
-  // against the document's directory and refuses to leave the repository.
-  useEffect(() => {
-    if (!isTauri()) return;
-    void ipc.htmlPreviewSetTarget(repoPath, file);
-    return () => {
-      void ipc.htmlPreviewClearTarget();
-    };
-  }, [repoPath, file]);
 
   const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
   const components: Components = {
@@ -250,22 +241,6 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
         </div>
       )}
     </section>
-  );
-}
-
-/**
- * Top-left marker on a deleted document. Same letter, word, and color the file
- * lists use, so `D` cannot mean two things in one window.
- */
-function DeletedMark() {
-  const meta = FILE_STATUS_META.deleted;
-  return (
-    <span className={cn('flex shrink-0 items-center gap-1 text-xs', meta.tone)}>
-      <span className="font-mono" aria-hidden>
-        {meta.mark}
-      </span>
-      {meta.label}
-    </span>
   );
 }
 

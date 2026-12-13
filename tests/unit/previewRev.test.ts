@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { FileStatus } from '@bayon/core';
 import {
+  deletedPreviewRev,
   type PreviewReaders,
+  previewReadRev,
   previewTargetDeleted,
   readPreviewText,
 } from '../../apps/desktop/src/features/file-view/previewRev';
@@ -66,6 +68,39 @@ describe('previewTargetDeleted', () => {
     expect(previewTargetDeleted(target(), 'docs/notes.md', [row({ unstaged: 'modified' })])).toBe(
       false,
     );
+  });
+});
+
+describe('previewReadRev', () => {
+  it('reads the commit on screen, or the range end, and the worktree otherwise', () => {
+    expect(previewReadRev(target({ oid: 'c1' }))).toBe('c1');
+    expect(previewReadRev(target({ fromOid: 'a1', toOid: 'b2' }))).toBe('b2');
+    expect(previewReadRev(target())).toBeNull();
+  });
+});
+
+describe('deletedPreviewRev', () => {
+  it('answers the last version only for a proven deletion', async () => {
+    const worktree = readers({});
+    expect(
+      await deletedPreviewRev(worktree.reader, target(), { headOid: 'h1', worktreeDeleted: true }),
+    ).toBe('h1');
+
+    const modified = readers({}, { status: 'modified' });
+    expect(
+      await deletedPreviewRev(modified.reader, target({ oid: 'c1' }), {
+        headOid: 'h1',
+        worktreeDeleted: false,
+      }),
+    ).toBeNull();
+
+    const range = readers({});
+    expect(
+      await deletedPreviewRev(range.reader, target({ fromOid: 'a1', toOid: 'b2' }), {
+        headOid: 'h1',
+        worktreeDeleted: true,
+      }),
+    ).toBeNull();
   });
 });
 

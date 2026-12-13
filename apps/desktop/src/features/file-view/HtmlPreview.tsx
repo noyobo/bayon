@@ -24,10 +24,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
+import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
+import { DeletedMark } from './DeletedMark';
 import { DEVICE_PRESETS, resolvedDevice } from './devicePresets';
 import { FileViewModeToggle } from './FileViewModeToggle';
+import {
+  deletedPreviewRev,
+  type PreviewReaders,
+  previewReadRev,
+  previewTargetDeleted,
+} from './previewRev';
 
 /** Build the preview URL, appending device-emulation params when a preset is active. */
 function previewUrl(presetId: string, landscape: boolean): string {
@@ -58,10 +66,18 @@ function previewUrl(presetId: string, landscape: boolean): string {
  */
 export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string }) {
   const closeFilePreview = useUi((state) => state.closeFilePreview);
-  const oid = useUi((state) => state.fileView?.target.oid);
+  const target = useUi((state) => state.fileView?.target ?? null);
+  const oid = target?.oid;
+  // A deleted page has no working-tree copy; the protocol serves its last version.
+  const worktreeDeleted = useRepo((state) => {
+    if (!target || state.repo?.path !== repoPath) return false;
+    return previewTargetDeleted(target, file, state.status?.files ?? null);
+  });
+  const headOid = useRepo((state) => (state.repo?.path === repoPath ? state.repo.headOid : null));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(isTauri());
   const [ready, setReady] = useState(!isTauri());
+  const [deletedRev, setDeletedRev] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [deviceId, setDeviceId] = useState('responsive');
   const [landscape, setLandscape] = useState(false);
@@ -76,21 +92,36 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
     setReady(false);
     setError(null);
     setLoading(true);
-    void ipc
-      .htmlPreviewSetTarget(repoPath, file)
-      .then(() => {
+    setDeletedRev(null);
+    if (!target) {
+      setLoading(false);
+      return;
+    }
+    const readers: PreviewReaders = {
+      fileText: (rev, staged) => ipc.diffFileText(repoPath, file, rev, staged),
+      commitFileStatus: async (rev) => (await ipc.commitFileDiff(repoPath, rev, file, null)).status,
+      firstParent: async (rev) => {
+        const info = await ipc.commitInfo(repoPath, rev);
+        return info.parents[0] ?? null;
+      },
+    };
+    void deletedPreviewRev(readers, target, { headOid, worktreeDeleted })
+      .then(async (previous) => {
+        if (disposed) return;
+        setDeletedRev(previous);
+        // The pinned commit is the last version of a deleted page; otherwise the
+        // revision on screen, or the working tree when nothing is pinned.
+        await ipc.htmlPreviewSetTarget(repoPath, file, previous ?? previewReadRev(target));
         if (!disposed) setReady(true);
       })
       .catch((reason) => {
-        if (!disposed) {
-          setError((reason as { message?: string }).message ?? String(reason));
-        }
+        if (!disposed) setError((reason as { message?: string }).message ?? String(reason));
       });
     return () => {
       disposed = true;
       void ipc.htmlPreviewClearTarget();
     };
-  }, [repoPath, file]);
+  }, [repoPath, file, target, headOid, worktreeDeleted]);
   const preset = DEVICE_PRESETS.find((d) => d.id === deviceId) ?? DEVICE_PRESETS[0];
   const resolved = useMemo(() => resolvedDevice(preset, landscape), [preset, landscape]);
   const isResponsive = preset.id === 'responsive';
@@ -135,6 +166,7 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
           <span className="truncate text-xs font-medium" title={file}>
             {file}
           </span>
+          {deletedRev ? <DeletedMark /> : null}
           <span className="shrink-0 text-xs text-muted">HTML preview</span>
         </span>
         <FileViewModeToggle path={file} kind="preview" oid={oid} />

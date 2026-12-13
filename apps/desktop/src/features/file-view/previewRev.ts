@@ -5,7 +5,7 @@ import type { FileViewTarget } from '@/features/ui/workspace';
  * Revision the preview reads: the commit or range tip the dock is showing.
  * A range comparison reads its end side, which is what Diff does.
  */
-function readRev(target: FileViewTarget): string | null {
+export function previewReadRev(target: FileViewTarget): string | null {
   return target.oid ?? target.toOid ?? null;
 }
 
@@ -18,7 +18,7 @@ export function previewTargetDeleted(
   file: string,
   files: readonly FileStatus[] | null,
 ): boolean {
-  if (readRev(target)) return false;
+  if (previewReadRev(target)) return false;
   const row = files?.find((entry) => entry.path === file);
   if (!row) return false;
   return (target.staged ? row.staged : row.unstaged) === 'deleted';
@@ -40,24 +40,20 @@ export interface PreviewText {
 }
 
 /**
- * Text for a rendered preview.
+ * Revision that still holds a file the revision on screen dropped, or `null`
+ * when the target side is not a deletion.
  *
- * A deleted file has no text at the revision on screen — the worktree, the
- * commit, or the index — so read the revision that still holds it instead of
- * settling on an empty pane. Whether the file is deleted is asked, not guessed:
- * a huge or binary file also reads as no text, and stale content mislabelled as
- * "deleted" would be worse than the empty pane. A range comparison keeps the
- * old behaviour; its old side is a diff question, not a file question.
+ * Whether the file is deleted is asked, not guessed: a huge or binary file also
+ * reads as no text, and stale content mislabelled as "deleted" would be worse
+ * than an empty pane. A range comparison answers null; its old side is a diff
+ * question, not a file question.
  */
-export async function readPreviewText(
+export async function deletedPreviewRev(
   readers: PreviewReaders,
   target: FileViewTarget,
   options: { headOid: string | null; worktreeDeleted: boolean },
-): Promise<PreviewText> {
-  const rev = readRev(target);
-  const text = await readers.fileText(rev, target.staged ?? false).catch(() => null);
-  if (text != null) return { text, deletedRev: null };
-
+): Promise<string | null> {
+  const rev = previewReadRev(target);
   const dropped = target.fromOid
     ? false
     : rev
@@ -66,11 +62,29 @@ export async function readPreviewText(
           .then((status) => status === 'deleted')
           .catch(() => false)
       : options.worktreeDeleted;
-  if (!dropped) return { text: null, deletedRev: null };
+  if (!dropped) return null;
 
   // A commit reads its first parent; the working copy reads HEAD.
   const previous = rev ? await readers.firstParent(rev).catch(() => null) : options.headOid;
-  if (!previous || previous === rev) return { text: null, deletedRev: null };
+  return previous && previous !== rev ? previous : null;
+}
+
+/**
+ * Text for a rendered preview. A deleted file has no text at the revision on
+ * screen — the worktree, the commit, or the index — so read the revision that
+ * still holds it instead of settling on an empty pane.
+ */
+export async function readPreviewText(
+  readers: PreviewReaders,
+  target: FileViewTarget,
+  options: { headOid: string | null; worktreeDeleted: boolean },
+): Promise<PreviewText> {
+  const rev = previewReadRev(target);
+  const text = await readers.fileText(rev, target.staged ?? false).catch(() => null);
+  if (text != null) return { text, deletedRev: null };
+
+  const previous = await deletedPreviewRev(readers, target, options);
+  if (!previous) return { text: null, deletedRev: null };
 
   const last = await readers.fileText(previous, false).catch(() => null);
   return last == null ? { text: null, deletedRev: null } : { text: last, deletedRev: previous };
