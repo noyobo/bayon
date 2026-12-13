@@ -9,7 +9,7 @@ Judge before coding. Do not file an issue to satisfy a template. Skills `/bayon-
 
 **No ticket** — this branch has not been pushed, and the change is ours (wrong menu, leftover chrome, follow-up on unpushed work). That is **not a bug**. Do not `gh issue create`. Fold into the unpushed commit (rewrite it). Optional: `/bayon-hotfix`.
 
-**Issue first** — new product capability → `/bayon-feat`. Defect that **originated in upstream** (`cheat2001/angkorgit`) → `/bayon-fix`. Search, then create. Commits `(#N)`; the PR that resolves it targets `main` and carries `Closes #N`, which is what closes it — not a label, and not a push to `dev`.
+**Issue first** — new product capability → `/bayon-feat`. Defect that **originated in upstream** (`cheat2001/angkorgit`) → `/bayon-fix`. Search, then create. Commits `(#N)`; the PR that resolves it targets `main` and carries `Closes #N`, which is what closes it — not a label, and not a merge into a side branch.
 
 ## Ask before you file
 

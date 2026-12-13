@@ -21,7 +21,7 @@ This is the shared repository entry point for Codex and Cursor. Maintain the pla
 - Use bun and `bun:test`; `package.json` is the toolchain source of truth.
 - User-visible changes need a CHANGELOG entry and a demo fixture that distinguishes the old behavior from the new one.
 - Search for existing issues before creating one. Respect the user's existing authorization; an explicit request to create an issue is authorization.
-- An issue closes from the PR that resolves it: `Closes #N` in a PR targeting `main` (GitHub's linking). A commit `(#N)` is a trace, not a closure; work that lands on `dev` without a PR closes with a comment naming the commit.
+- An issue closes from the PR that resolves it: `Closes #N` in a PR targeting `main` (GitHub's linking). A commit `(#N)` is a trace, not a closure; work that lands on `main` without a PR closes with a comment naming the commit.
 - Pushes and new branches require an explicit user request. An issue stays open until the PR that resolves it targets `main` with `Closes #N`.
 - The user-run verification rule takes precedence over generic checklists in the shared playbooks: do not automatically run wrap-up suites or start verification servers. Provide focused manual verification steps unless the user requests execution.
 - Codex must not claim Cursor authorship. Omit the legacy `Co-authored-by: Cursor` issue footer when Codex creates or edits a record. Commit trailers remain forbidden.

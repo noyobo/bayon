@@ -197,8 +197,8 @@ Sticky file title sits on an opaque `bg-surface` plate. `animate-locate` is tran
 GitHub's own linking closes issues; there is no local ship-record ritual.
 - **Issue** — one intent: the problem and its acceptance, not the patch.
 - **PR** — one branch per issue, and the body carries the closing keyword: `Closes #12`, `Fixes #12`, `Resolves #12` (`close` / `fix` / `resolve` plus past tenses, any case, `Closes: #12` works too). Up to ten issues per PR, each with its own keyword.
-- **Merge into `main`** — that is what closes them. GitHub reads the keywords **only** when the PR targets the default branch (`main` here), so a PR into `dev` links nothing. Day-to-day work still lands on `dev`; the closing keyword belongs on the `dev` → `main` PR.
-- **Landed without a PR** (direct commit on `dev`, a hotfix already pushed) — close it yourself with a comment naming the commit. That is the only manual close.
+- **Merge into `main`** — that is what closes them. GitHub reads the keywords **only** when the PR targets the default branch, which is `main`; a PR into any other branch links nothing. `main` is the only long-lived branch: work goes on a short branch per issue, and the closing keyword belongs on that PR.
+- **Landed without a PR** (a direct commit on `main`, a hotfix already pushed) — close it yourself with a comment naming the commit. That is the only manual close.
 - **Parent / epic issues** keep their checklist: PRs say `Follows #N`, never a closing keyword.
 - `unpushed` is **retired** as a lifecycle marker. A local branch is not a state an issue tracks; linking a PR already moves the issue to In progress / In review, and the assignee says who is on it.
 
