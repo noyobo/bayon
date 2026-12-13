@@ -42,6 +42,12 @@
   "linter": {
     "enabled": false
   },
+  "overrides": [
+    {
+      "includes": ["**/*.md"],
+      "formatter": { "enabled": false }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
