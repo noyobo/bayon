@@ -51,8 +51,12 @@ The Working copy / Commit details region. In Standard it sits between Graph and 
 _Avoid_: right panel（右侧面板）, details pane（详情栏）
 
 **File view**:
-The family of looking at one selected file: Diff, Blame, and File history. It docks on the right; the Inspector stays. Path follows the Inspector's current file; while the Files keyboard cursor is moving it may still show the previous file.
+The family of looking at one selected file: Diff, Preview, Blame, and File history. It docks on the right; the Inspector stays. Path follows the Inspector's current file; while the Files keyboard cursor is moving it may still show the previous file.
 _Avoid_: center view（中间视图）, file preview（口头）, Blame target（一份独立的 file+rev）
+
+**Preview**:
+A File view that renders the selected file instead of diffing it: a Markdown document, or an HTML page served over the in-app protocol with its relative assets. It reads the revision the Diff is on; a file deleted at that revision renders its last version, marked `D deleted` beside the path. Which extensions can preview, and which kind opens by default, live in `previewKindFor` / `defaultFileViewKind`.
+_Avoid_: rendered view（渲染视图）, HTML viewer, opening a page in a browser tab
 
 **Diff**:
 A File view: a comparison of the selected file. A large text Diff paints immediately; each line is windowed to the viewport. File history uses that same Diff.

@@ -65,6 +65,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Fixed
 
+- **Expanding keeps your place.** Clicking an expand control no longer resets the diff's scroll: the viewport is held across the repaint that inserts the rows, so the control you clicked stays under the cursor. A reload still restores the line you were reading — that is what the reading position is for, and the two no longer fight over the same paint.
+
+- **A preview remembers where you were.** Stepping to another file and coming back returns a Markdown preview to the line you left, the same session-only reading state Blame and File history keep.
+
 - **An open preview follows its file.** A Markdown preview re-reads when the working copy changes, so an edit made outside Bayon appears without pressing Reload, and the document stays painted while it refreshes. An HTML preview asks whether its own file moved — modification time and length — and reloads the page only then, instead of dropping the page's state on every repository event. A preview opened from a range comparison reads the range's end side instead of the working tree, matching the diff beside it.
 
 - **An empty preview says why.** A document with nothing to render now names the reason instead of leaving a blank pane or one generic sentence: no content in the file, too large for the preview to read, binary, not at the revision on screen, or no longer in the working copy with a pointer to File history.
