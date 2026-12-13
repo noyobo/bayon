@@ -512,7 +512,7 @@ function DiffPanelBody({ target }: { target: CenterDiffTarget }) {
       <FileViewHeader
         path={target.path}
         mode={isWorkingCopy ? undefined : isRange ? 'Range' : 'Commit'}
-        oid={target.oid}
+        oid={target.oid ?? target.toOid}
         canBlame={canBlame}
         revision={
           isWorkingCopy
