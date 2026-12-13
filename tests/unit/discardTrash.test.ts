@@ -8,10 +8,10 @@ describe('Discard → OS trash (GitHub Desktop parity)', () => {
   it('moves worktree bytes to trash before restoring HEAD/index', () => {
     const stage = readFileSync(join(root, 'apps/desktop/src-tauri/src/core/stage.rs'), 'utf8');
     expect(stage).toContain('fn trash_or_remove');
-    expect(stage).toContain('fn trash_worktree_file');
+    expect(stage).toContain('fn trash_paths');
     expect(stage).toContain('is_submodule_path');
     expect(stage).toContain('trash::delete');
-    expect(stage).toContain('trash_worktree_file(&repo, file)');
+    expect(stage).toContain('trash_paths(&repo, &rels)');
   });
 
   it('names Trash / Recycle Bin in discard confirms', () => {

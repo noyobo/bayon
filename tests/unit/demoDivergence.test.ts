@@ -85,7 +85,7 @@ describe('demo repo divergence fixtures', () => {
     expect(demoStatusAt(TEMPLE).files.every((f) => f.unstaged !== 'conflicted')).toBe(true);
     expect(demoStatusAt(DEMO_LIGHT_DIRTY_PATH).files).toHaveLength(3);
     expect(demoStatusAt(DEMO_LIGHT_DIRTY_PATH)).toMatchObject({ ahead: 0, behind: 0 });
-    expect(demoStatusAt(DEMO_SYNTAX_REPO_PATH).files).toHaveLength(18);
+    expect(demoStatusAt(DEMO_SYNTAX_REPO_PATH).files).toHaveLength(20);
     expect(demoStatusAt(DEMO_SYNTAX_REPO_PATH)).toMatchObject({ ahead: 0, behind: 0 });
     expect(demoStatusAt(DEMO_COMMIT_LAB_PATH).files).toEqual([]);
     expect(demoStatusAt(DEMO_COMMIT_LAB_PATH)).toMatchObject({ ahead: 0, behind: 0 });
