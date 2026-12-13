@@ -3,6 +3,7 @@ import { Eye, FileCode, RefreshCw } from 'lucide-react';
 import { isValidElement, type ReactNode, useEffect, useRef, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { PathTip } from '@/components/FilePathLabel';
 import { ipc, isTauri, openExternal } from '@/core/ipc';
 import { PaneCloseButton } from '@/features/diff/DiffViewChrome';
 import { useRepo } from '@/features/repository/store';
@@ -172,9 +173,9 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
       <PaneHeader>
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <FileCode className="size-3.5 shrink-0 text-muted" aria-hidden />
-          <span className="truncate text-xs font-medium" title={file}>
-            {file}
-          </span>
+          <PathTip path={file} side="left" triggerClassName="min-w-0">
+            <span className="truncate text-xs font-medium">{file}</span>
+          </PathTip>
           {deletedRev ? <DeletedMark /> : null}
           <span className="shrink-0 text-xs text-muted">Markdown preview</span>
         </span>
@@ -244,6 +245,12 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
           icon={<FileCode />}
           title="No text to render"
           description="This file has no readable content at this revision."
+        />
+      ) : text.trim() === '' ? (
+        <PaneEmpty
+          icon={<FileCode />}
+          title="Empty document"
+          description="This file has no content to render."
         />
       ) : (
         <div className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-8">
