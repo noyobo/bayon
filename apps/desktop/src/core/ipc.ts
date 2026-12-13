@@ -105,6 +105,12 @@ export type CliRequest =
 
 export type AccountCheckStatus = 'ok' | 'unauthorized' | 'unreachable' | 'unsupported' | 'no_token';
 
+/**
+ * What a revision holds at a path, as far as a preview cares. `too_large` is the
+ * expand cap the diff already refuses to read past.
+ */
+export type PreviewFileState = 'present' | 'missing' | 'too_large';
+
 export interface AccountCheckResult {
   status: AccountCheckStatus;
   expiresAt: string | null;
@@ -1232,6 +1238,16 @@ export const ipc = {
   async stagedPatch(path: string): Promise<string> {
     if (!isTauri()) return '--- demo staged patch ---';
     return invoke('staged_patch', { path });
+  },
+
+  async fileState(
+    path: string,
+    file: string,
+    rev?: string | null,
+    staged?: boolean,
+  ): Promise<PreviewFileState> {
+    if (!isTauri()) return demo.demoFileState(file, staged ?? false, demo.demoWorld(path), rev);
+    return invoke('file_state', { path, file, rev: rev ?? null, staged: staged ?? false });
   },
 
   async fileBlame(path: string, file: string, rev?: string | null): Promise<FileBlame> {

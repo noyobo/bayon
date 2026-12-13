@@ -31,12 +31,7 @@ import { copyToClipboard } from '@/shared/opFeedback';
 import { DeletedMark } from './DeletedMark';
 import { DEVICE_PRESETS, resolvedDevice } from './devicePresets';
 import { FileViewModeToggle } from './FileViewModeToggle';
-import {
-  deletedPreviewRev,
-  type PreviewReaders,
-  previewReadRev,
-  previewTargetDeleted,
-} from './previewRev';
+import { deletedPreviewRev, type PreviewStateReaders, previewReadRev } from './previewRev';
 
 /** Build the preview URL, appending device-emulation params when a preset is active. */
 function previewUrl(presetId: string, landscape: boolean): string {
@@ -69,11 +64,6 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
   const closeFilePreview = useUi((state) => state.closeFilePreview);
   const target = useUi((state) => state.fileView?.target ?? null);
   const oid = target?.oid;
-  // A deleted page has no working-tree copy; the protocol serves its last version.
-  const worktreeDeleted = useRepo((state) => {
-    if (!target || state.repo?.path !== repoPath) return false;
-    return previewTargetDeleted(target, file, state.status?.files ?? null);
-  });
   const headOid = useRepo((state) => (state.repo?.path === repoPath ? state.repo.headOid : null));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(isTauri());
@@ -98,15 +88,14 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
       setLoading(false);
       return;
     }
-    const readers: PreviewReaders = {
-      fileText: (rev, staged) => ipc.diffFileText(repoPath, file, rev, staged),
-      commitFileStatus: async (rev) => (await ipc.commitFileDiff(repoPath, rev, file, null)).status,
+    const readers: PreviewStateReaders = {
+      fileState: (rev, staged) => ipc.fileState(repoPath, file, rev, staged),
       firstParent: async (rev) => {
         const info = await ipc.commitInfo(repoPath, rev);
         return info.parents[0] ?? null;
       },
     };
-    void deletedPreviewRev(readers, target, { headOid, worktreeDeleted })
+    void deletedPreviewRev(readers, target, headOid)
       .then(async (previous) => {
         if (disposed) return;
         setDeletedRev(previous);
@@ -115,14 +104,14 @@ export function HtmlPreview({ repoPath, file }: { repoPath: string; file: string
         await ipc.htmlPreviewSetTarget(repoPath, file, previous ?? previewReadRev(target));
         if (!disposed) setReady(true);
       })
-      .catch((reason) => {
-        if (!disposed) setError((reason as { message?: string }).message ?? String(reason));
+      .catch((failure) => {
+        if (!disposed) setError((failure as { message?: string }).message ?? String(failure));
       });
     return () => {
       disposed = true;
       void ipc.htmlPreviewClearTarget();
     };
-  }, [repoPath, file, target, headOid, worktreeDeleted]);
+  }, [repoPath, file, target, headOid]);
   const preset = DEVICE_PRESETS.find((d) => d.id === deviceId) ?? DEVICE_PRESETS[0];
   const resolved = useMemo(() => resolvedDevice(preset, landscape), [preset, landscape]);
   const isResponsive = preset.id === 'responsive';

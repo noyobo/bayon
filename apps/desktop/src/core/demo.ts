@@ -4871,6 +4871,16 @@ export function demoFileText(
   return `${lines.join('\n')}\n`;
 }
 
+/** Preview presence for the demo world: text or nothing, never "too large". */
+export function demoFileState(
+  path: string,
+  staged = false,
+  world: DemoWorld = demoWorld(demoRepo.path),
+  rev?: string | null,
+): 'present' | 'missing' {
+  return demoFileText(path, staged, world, false, rev) == null ? 'missing' : 'present';
+}
+
 function isDemoEmptyCommit(oid: string): boolean {
   const commit = ALL_COMMITS[DEMO_NO_FILES_INDEX];
   return oid === commit.oid || oid === commit.shortOid;

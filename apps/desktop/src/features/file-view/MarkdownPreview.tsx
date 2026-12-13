@@ -16,8 +16,8 @@ import { MermaidDiagram } from './MermaidDiagram';
 import { headingSlug, markdownAssetUrl, markdownLink } from './markdownLinks';
 import {
   type PreviewReaders,
+  type PreviewText,
   previewReadRev,
-  previewTargetDeleted,
   readPreviewText,
 } from './previewRev';
 import './markdown.css';
@@ -38,11 +38,6 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
   const closeFilePreview = useUi((state) => state.closeFilePreview);
   const target = useUi((state) => state.fileView?.target ?? null);
   const oid = target?.oid;
-  // A deleted file keeps no text on the side being read, but HEAD still has it.
-  const worktreeDeleted = useRepo((state) => {
-    if (!target || state.repo?.path !== repoPath) return false;
-    return previewTargetDeleted(target, file, state.status?.files ?? null);
-  });
   const headOid = useRepo((state) => (state.repo?.path === repoPath ? state.repo.headOid : null));
   // The working copy can change under an open preview (an outside edit, a stage).
   // A commit or a range cannot, so only the worktree read follows the status.
@@ -59,6 +54,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletedRev, setDeletedRev] = useState<string | null>(null);
+  const [reason, setReason] = useState<PreviewText['reason']>(null);
   const [source, setSource] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -71,6 +67,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
     setLoading(true);
     setError(null);
     setDeletedRev(null);
+    setReason(null);
     if (!target) {
       setText(null);
       setLoading(false);
@@ -78,13 +75,13 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
     }
     const readers: PreviewReaders = {
       fileText: (rev, staged) => ipc.diffFileText(repoPath, file, rev, staged),
-      commitFileStatus: async (rev) => (await ipc.commitFileDiff(repoPath, rev, file, null)).status,
+      fileState: (rev, staged) => ipc.fileState(repoPath, file, rev, staged),
       firstParent: async (rev) => {
         const info = await ipc.commitInfo(repoPath, rev);
         return info.parents[0] ?? null;
       },
     };
-    void readPreviewText(readers, target, { headOid, worktreeDeleted })
+    void readPreviewText(readers, target, headOid)
       .then(async (next) => {
         if (disposed) return;
         // Sibling images load over the HTML preview protocol, which resolves a
@@ -97,18 +94,19 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
         if (disposed) return;
         setText(next.text);
         setDeletedRev(next.deletedRev);
+        setReason(next.reason);
         setLoading(false);
       })
-      .catch((reason) => {
+      .catch((failure) => {
         if (disposed) return;
-        setError((reason as { message?: string }).message ?? String(reason));
+        setError((failure as { message?: string }).message ?? String(failure));
         setLoading(false);
       });
     return () => {
       disposed = true;
       if (isTauri()) void ipc.htmlPreviewClearTarget();
     };
-  }, [repoPath, file, target, headOid, worktreeDeleted, refreshKey, reload, subject]);
+  }, [repoPath, file, target, headOid, refreshKey, reload, subject]);
 
   const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
   const components: Components = {
@@ -167,6 +165,8 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
       );
     },
   };
+
+  const empty = emptyCopy(reason, !previewReadRev(target));
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent" aria-label="Markdown preview">
@@ -241,11 +241,7 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
           </Button>
         </div>
       ) : text == null ? (
-        <PaneEmpty
-          icon={<FileCode />}
-          title="No text to render"
-          description="This file has no readable content at this revision."
-        />
+        <PaneEmpty icon={<FileCode />} title={empty.title} description={empty.description} />
       ) : text.trim() === '' ? (
         <PaneEmpty
           icon={<FileCode />}
@@ -271,6 +267,31 @@ export function MarkdownPreview({ repoPath, file }: { repoPath: string; file: st
       )}
     </section>
   );
+}
+
+/** Why a document has nothing to render, in the words the pane shows. */
+function emptyCopy(reason: PreviewText['reason'], workingCopy: boolean) {
+  if (reason === 'too_large')
+    return {
+      title: 'Too large to render',
+      description: 'This file is larger than the preview can read.',
+    };
+  if (reason === 'binary')
+    return { title: 'Binary file', description: 'Only text files can be rendered.' };
+  if (reason === 'missing')
+    return workingCopy
+      ? {
+          title: 'Not in the working copy',
+          description: 'This file is gone. Its last version is in File history.',
+        }
+      : {
+          title: 'Not at this revision',
+          description: 'This file does not exist at the revision on screen.',
+        };
+  return {
+    title: 'No text to render',
+    description: 'This file has no readable content at this revision.',
+  };
 }
 
 /** A heading carries an id, so a link to `#installing` scrolls to it. */

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import type { FileStatus } from '@bayon/core';
+import type { PreviewFileState } from '../../apps/desktop/src/core/ipc';
 import {
   deletedPreviewRev,
   type PreviewReaders,
   previewReadRev,
-  previewTargetDeleted,
   readPreviewText,
 } from '../../apps/desktop/src/features/file-view/previewRev';
 import type { FileViewTarget } from '../../apps/desktop/src/features/ui/workspace';
@@ -14,62 +13,33 @@ const target = (over: Partial<FileViewTarget> = {}): FileViewTarget => ({
   ...over,
 });
 
+/** `null` is the worktree, keyed as `worktree` so a fixture can name it. */
+const key = (rev: string | null) => rev ?? 'worktree';
+
 /**
- * Fake readers over a revision → text map. A `null` revision is the worktree,
- * and it only answers when `worktree` is given (a deleted file has none).
+ * Fake readers over revision → text and revision → state maps. A path that is
+ * not in `states` reports `present`, so a test only names the sides it cares
+ * about; `fileText` still decides what actually comes back.
  */
 function readers(
-  texts: Record<string, string>,
-  options: { status?: 'new' | 'modified' | 'deleted' | 'renamed'; worktree?: string } = {},
+  texts: Record<string, string> = {},
+  states: Record<string, PreviewFileState> = {},
 ) {
   const reads: Array<string | null> = [];
-  const asks: string[] = [];
+  const stateCalls: Array<string | null> = [];
   const reader: PreviewReaders = {
     fileText: async (rev) => {
       reads.push(rev);
-      if (rev === null) return options.worktree ?? null;
-      return texts[rev] ?? null;
+      return texts[key(rev)] ?? null;
     },
-    commitFileStatus: async (rev) => {
-      asks.push(rev);
-      return options.status ?? 'modified';
+    fileState: async (rev) => {
+      stateCalls.push(rev);
+      return states[key(rev)] ?? 'present';
     },
     firstParent: async (rev) => `${rev}^`,
   };
-  return { reader, reads, asks };
+  return { reader, reads, stateCalls };
 }
-
-describe('previewTargetDeleted', () => {
-  const row = (over: Partial<FileStatus>): FileStatus => ({
-    path: 'docs/notes.md',
-    origPath: null,
-    staged: null,
-    unstaged: null,
-    ...over,
-  });
-
-  it('reads the side the dock shows', () => {
-    const files = [
-      row({ unstaged: 'deleted' }),
-      row({ path: 'docs/staged.md', staged: 'deleted' }),
-    ];
-    expect(previewTargetDeleted(target(), 'docs/notes.md', files)).toBe(true);
-    expect(previewTargetDeleted(target(), 'docs/staged.md', files)).toBe(false);
-    expect(previewTargetDeleted(target({ staged: true }), 'docs/staged.md', files)).toBe(true);
-  });
-
-  it('never claims a deletion for a revision read', () => {
-    const files = [row({ unstaged: 'deleted' })];
-    expect(previewTargetDeleted(target({ oid: 'c1' }), 'docs/notes.md', files)).toBe(false);
-  });
-
-  it('treats a missing row or status as live', () => {
-    expect(previewTargetDeleted(target(), 'docs/notes.md', null)).toBe(false);
-    expect(previewTargetDeleted(target(), 'docs/notes.md', [row({ unstaged: 'modified' })])).toBe(
-      false,
-    );
-  });
-});
 
 describe('previewReadRev', () => {
   it('reads the commit on screen, or the range end, and the worktree otherwise', () => {
@@ -80,113 +50,83 @@ describe('previewReadRev', () => {
 });
 
 describe('deletedPreviewRev', () => {
-  it('answers the last version only for a proven deletion', async () => {
-    const worktree = readers({});
-    expect(
-      await deletedPreviewRev(worktree.reader, target(), { headOid: 'h1', worktreeDeleted: true }),
-    ).toBe('h1');
+  it('answers the previous revision only when the file moved from present to missing', async () => {
+    const worktree = readers({}, { worktree: 'missing', h1: 'present' });
+    expect(await deletedPreviewRev(worktree.reader, target(), 'h1')).toBe('h1');
 
-    const modified = readers({}, { status: 'modified' });
-    expect(
-      await deletedPreviewRev(modified.reader, target({ oid: 'c1' }), {
-        headOid: 'h1',
-        worktreeDeleted: false,
-      }),
-    ).toBeNull();
+    const commit = readers({}, { c1: 'missing', 'c1^': 'present' });
+    expect(await deletedPreviewRev(commit.reader, target({ oid: 'c1' }), 'h1')).toBe('c1^');
 
-    const range = readers({});
+    const range = readers({}, { b2: 'missing', a1: 'present' });
     expect(
-      await deletedPreviewRev(range.reader, target({ fromOid: 'a1', toOid: 'b2' }), {
-        headOid: 'h1',
-        worktreeDeleted: true,
-      }),
-    ).toBeNull();
+      await deletedPreviewRev(range.reader, target({ fromOid: 'a1', toOid: 'b2' }), 'h1'),
+    ).toBe('a1');
+  });
+
+  it('stays quiet for a file that is still there, or gone on both sides', async () => {
+    const present = readers({}, { worktree: 'present', h1: 'present' });
+    expect(await deletedPreviewRev(present.reader, target(), 'h1')).toBeNull();
+
+    // Deleted in HEAD too — nothing older to serve, and not a worktree deletion.
+    const gone = readers({}, { worktree: 'missing', h1: 'missing' });
+    expect(await deletedPreviewRev(gone.reader, target(), 'h1')).toBeNull();
+  });
+
+  it('stops when there is no older revision to ask', async () => {
+    const noHead = readers({}, { worktree: 'missing' });
+    expect(await deletedPreviewRev(noHead.reader, target(), null)).toBeNull();
+
+    const root: PreviewReaders = { ...readers().reader, firstParent: async () => null };
+    expect(await deletedPreviewRev(root, target({ oid: 'c1' }), 'h1')).toBeNull();
   });
 });
 
 describe('readPreviewText', () => {
   it('reads the revision on screen and stops there', async () => {
-    const { reader, reads, asks } = readers({ c1: '# Commit one' });
-    const result = await readPreviewText(reader, target({ oid: 'c1' }), {
-      headOid: 'h1',
-      worktreeDeleted: false,
-    });
-    expect(result).toEqual({ text: '# Commit one', deletedRev: null });
+    const { reader, reads, stateCalls } = readers({ c1: '# Commit one' });
+    const result = await readPreviewText(reader, target({ oid: 'c1' }), 'h1');
+    expect(result).toEqual({ text: '# Commit one', deletedRev: null, reason: null });
     expect(reads).toEqual(['c1']);
-    expect(asks).toEqual([]);
+    expect(stateCalls).toEqual([]);
   });
 
   it('renders the changed side of a modified file, never the previous one', async () => {
-    const { reader, reads } = readers({ h1: '# Old' }, { worktree: '# New' });
-    const result = await readPreviewText(reader, target(), {
-      headOid: 'h1',
-      worktreeDeleted: false,
-    });
-    expect(result).toEqual({ text: '# New', deletedRev: null });
+    const { reader, reads } = readers({ worktree: '# New', h1: '# Old' });
+    const result = await readPreviewText(reader, target(), 'h1');
+    expect(result).toEqual({ text: '# New', deletedRev: null, reason: null });
     expect(reads).toEqual([null]);
   });
 
   it('falls back to HEAD for a working-copy deletion', async () => {
-    const { reader, reads } = readers({ h1: '# Gone' });
-    const result = await readPreviewText(reader, target(), {
-      headOid: 'h1',
-      worktreeDeleted: true,
-    });
-    expect(result).toEqual({ text: '# Gone', deletedRev: 'h1' });
-    expect(reads).toEqual([null, 'h1']);
+    const { reader } = readers({ h1: '# Gone' }, { worktree: 'missing', h1: 'present' });
+    const result = await readPreviewText(reader, target(), 'h1');
+    expect(result).toEqual({ text: '# Gone', deletedRev: 'h1', reason: null });
   });
 
   it('falls back to the first parent for a deleted commit', async () => {
-    const { reader, reads } = readers({ 'c1^': '# Last version' }, { status: 'deleted' });
-    const result = await readPreviewText(reader, target({ oid: 'c1' }), {
-      headOid: 'h1',
-      worktreeDeleted: false,
-    });
-    expect(result).toEqual({ text: '# Last version', deletedRev: 'c1^' });
-    expect(reads).toEqual(['c1', 'c1^']);
+    const { reader } = readers({ 'c1^': '# Last version' }, { c1: 'missing', 'c1^': 'present' });
+    const result = await readPreviewText(reader, target({ oid: 'c1' }), 'h1');
+    expect(result).toEqual({ text: '# Last version', deletedRev: 'c1^', reason: null });
   });
 
-  it('keeps the empty pane for a file that is huge or binary, not removed', async () => {
-    const commit = readers({}, { status: 'modified' });
-    expect(
-      await readPreviewText(commit.reader, target({ oid: 'c1' }), {
-        headOid: 'h1',
-        worktreeDeleted: false,
-      }),
-    ).toEqual({ text: null, deletedRev: null });
-    expect(commit.reads).toEqual(['c1']);
-
-    const worktree = readers({}, { worktree: undefined });
-    expect(
-      await readPreviewText(worktree.reader, target(), { headOid: 'h1', worktreeDeleted: false }),
-    ).toEqual({ text: null, deletedRev: null });
-    expect(worktree.reads).toEqual([null]);
+  it('renders a file deleted inside a range from the range start', async () => {
+    const { reader } = readers({ a1: '# Before' }, { b2: 'missing', a1: 'present' });
+    const result = await readPreviewText(reader, target({ fromOid: 'a1', toOid: 'b2' }), 'h1');
+    expect(result).toEqual({ text: '# Before', deletedRev: 'a1', reason: null });
   });
 
-  it('leaves a range comparison alone', async () => {
-    const { reader, reads, asks } = readers({});
-    const result = await readPreviewText(reader, target({ fromOid: 'a1', toOid: 'b2' }), {
-      headOid: 'h1',
-      worktreeDeleted: true,
-    });
-    expect(result).toEqual({ text: null, deletedRev: null });
-    expect(reads).toEqual(['b2']);
-    expect(asks).toEqual([]);
-  });
+  it('names why a file has nothing to render', async () => {
+    const large = readers({}, { c1: 'too_large', 'c1^': 'present' });
+    expect((await readPreviewText(large.reader, target({ oid: 'c1' }), 'h1')).reason).toBe(
+      'too_large',
+    );
 
-  it('stops when there is no older revision to read', async () => {
-    const worktree = readers({});
-    expect(
-      await readPreviewText(worktree.reader, target(), { headOid: null, worktreeDeleted: true }),
-    ).toEqual({ text: null, deletedRev: null });
+    const binary = readers({}, { c1: 'present', 'c1^': 'present' });
+    expect((await readPreviewText(binary.reader, target({ oid: 'c1' }), 'h1')).reason).toBe(
+      'binary',
+    );
 
-    const root = readers({}, { status: 'deleted' });
-    const noParent: PreviewReaders = { ...root.reader, firstParent: async () => null };
-    expect(
-      await readPreviewText(noParent, target({ oid: 'c1' }), {
-        headOid: 'h1',
-        worktreeDeleted: false,
-      }),
-    ).toEqual({ text: null, deletedRev: null });
+    const gone = readers({}, { worktree: 'missing', h1: 'missing' });
+    expect((await readPreviewText(gone.reader, target(), 'h1')).reason).toBe('missing');
   });
 });

@@ -6694,3 +6694,28 @@ fn serves_a_deleted_document_and_its_assets_from_the_commit_tree() {
     )
     .is_err());
 }
+
+/// The previews ask this before reading, and once a read comes back empty: the
+/// answer has to tell a deletion apart from a file that is merely large.
+#[test]
+fn reports_whether_a_path_holds_text_per_revision() {
+    let repo = TempRepo::new();
+    repo.write("docs/page.md", "# Page\n");
+    let page = commit_all(&repo, "page");
+    repo.write("docs/big.md", &"a".repeat(1024 * 1024 + 1));
+    commit_all(&repo, "big");
+    std::fs::remove_file(repo.dir.join("docs/page.md")).unwrap();
+    let gone = commit_all(&repo, "drop it");
+
+    let state = |rev: Option<&str>, staged: bool| {
+        core::file_state(repo.path(), "docs/page.md", rev, staged).unwrap()
+    };
+    assert_eq!(state(Some(&page), false), "present");
+    assert_eq!(state(Some(&gone), false), "missing");
+    assert_eq!(state(None, false), "missing");
+    assert_eq!(state(None, true), "missing");
+    assert_eq!(
+        core::file_state(repo.path(), "docs/big.md", None, false).unwrap(),
+        "too_large"
+    );
+}

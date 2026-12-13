@@ -1086,6 +1086,20 @@ pub async fn diff_file_text(
 }
 
 #[tauri::command]
+pub async fn file_state(
+    path: String,
+    file: String,
+    rev: Option<String>,
+    staged: bool,
+) -> AppResult<String> {
+    let meta = serde_json::json!({ "path": path, "rev": rev, "file": file, "staged": staged });
+    diff_blocking("diff.file-state", meta, move || {
+        diff::file_state(&path, &file, rev.as_deref(), staged).map(str::to_string)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn file_blame(
     path: String,
     file: String,

@@ -593,3 +593,51 @@ pub fn file_text(
     let bytes = std::fs::read(&full)?;
     Ok(decode_expand_text(&bytes))
 }
+
+/// Whether a path holds something a preview can read: absent, over the expand
+/// cap, or present. Existence and size only — the previews ask this before
+/// reading a megabyte, and to tell "deleted" apart from "binary" or "too large"
+/// once a read comes back empty.
+///
+/// Size is the stored blob size (the working-tree length when reading the
+/// worktree), so an LFS pointer reports the pointer, not its smudged content.
+pub fn file_state(
+    path: &str,
+    file: &str,
+    rev: Option<&str>,
+    staged: bool,
+) -> AppResult<&'static str> {
+    let repo = super::repo::open(path)?;
+    let size = if let Some(rev) = rev {
+        let commit = repo.find_commit(git2::Oid::from_str(rev)?)?;
+        let Ok(entry) = commit.tree()?.get_path(std::path::Path::new(file)) else {
+            return Ok("missing");
+        };
+        let Ok(blob) = repo.find_blob(entry.id()) else {
+            return Ok("missing");
+        };
+        blob.size() as u64
+    } else if staged {
+        let index = repo.index()?;
+        let Some(entry) = index.get_path(std::path::Path::new(file), 0) else {
+            return Ok("missing");
+        };
+        repo.find_blob(entry.id)?.size() as u64
+    } else {
+        let Some(workdir) = repo.workdir() else {
+            return Ok("missing");
+        };
+        let Ok(meta) = std::fs::metadata(workdir.join(file)) else {
+            return Ok("missing");
+        };
+        if !meta.is_file() {
+            return Ok("missing");
+        }
+        meta.len()
+    };
+    Ok(if size > MAX_EXPAND_BYTES as u64 {
+        "too_large"
+    } else {
+        "present"
+    })
+}
