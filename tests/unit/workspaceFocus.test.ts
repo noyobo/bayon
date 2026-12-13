@@ -176,8 +176,10 @@ describe('workspace focus ownership', () => {
     expect(listenFn).toContain('if (!active) return');
   });
 
-  it('closes the terminal first on global Escape', () => {
+  it('leaves Escape to the terminal, then unwinds the overlays', () => {
     const source = read('apps/desktop/src/features/repository/RepositoryPage.tsx');
-    expect(source).toContain('if (ui.terminalOpen) ui.toggleTerminal();');
+    // The terminal keeps its own keys (1d8c0a8a); global Escape unwinds overlays.
+    expect(source).not.toContain('if (ui.terminalOpen) ui.toggleTerminal();');
+    expect(source).toContain("else if (ui.fileView?.kind === 'preview') ui.closeFilePreview();");
   });
 });

@@ -121,14 +121,17 @@ describe('repository busy lifecycle', () => {
   it('clears a background failure after opening its repository', async () => {
     await useRepo.getState().open(repoB);
     const push = pendingOperation(repoA);
+    let failure: Error | null = null;
     try {
       await useRepo.getState().open(repoA);
       expect(useRepo.getState().busy).toBe('Push');
     } finally {
-      const failure = expect(push.done).rejects.toThrow('offline');
+      // Settle the operation by hand: chaining `expect(push.done).rejects` inside
+      // the finally never resolves here, and the suite then hangs instead of red.
       push.reject(new Error('offline'));
-      await failure;
+      failure = await push.done.catch((error: Error) => error);
     }
+    expect(failure?.message).toBe('offline');
     expect(useRepo.getState().busy).toBeNull();
     expect(networkOperationLabel(repoA)).toBeNull();
   });

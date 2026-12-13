@@ -60,7 +60,7 @@ describe('FilePathLabel (#80)', () => {
     expect(menu).not.toContain('scrollLeft');
 
     for (const rel of [
-      'features/file-view/FileViewHeader.tsx',
+      'features/file-view/FileViewIdentity.tsx',
       'features/blame/BlamePanel.tsx',
       'features/conflicts/ConflictResolver.tsx',
     ]) {
