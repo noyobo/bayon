@@ -107,11 +107,11 @@ jobs:
           restore-keys: |
             bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      
+
       # 1. Format (fastest, fail early)
       - name: Format
         run: bun run format:check
-      
+
       # 2-3. Typecheck & Unit Tests (parallel, but every status is checked)
       - name: Typecheck and Unit Tests
         run: |
@@ -121,11 +121,11 @@ jobs:
           wait "$typecheck" || fail=1
           wait "$unit" || fail=1
           exit "${fail:-0}"
-      
+
       # 4. Build
       - name: Build
         run: bun --filter @angkorgit/desktop build
-      
+
       # 5. E2E (if needed)
       - name: Cache Playwright
         if: needs.changes.outputs.e2e == 'true'
@@ -136,7 +136,7 @@ jobs:
           key: playwright-${{ runner.os }}-v1.63.0
           restore-keys: |
             playwright-${{ runner.os }}-
-      
+
       - name: Install Playwright
         if: needs.changes.outputs.e2e == 'true'
         run: |
@@ -145,7 +145,7 @@ jobs:
           else
             bunx playwright install --with-deps chromium
           fi
-      
+
       - name: E2E Tests
         if: needs.changes.outputs.e2e == 'true'
         run: |
@@ -153,7 +153,7 @@ jobs:
           python3 -m http.server 1420 &
           SERVER_PID=$!
           cd ../../..
-          
+
           echo "Waiting for server..."
           for i in {1..30}; do
             if curl -s http://localhost:1420 > /dev/null; then
@@ -162,7 +162,7 @@ jobs:
             fi
             sleep 1
           done
-          
+
           bun run test:e2e
           kill $SERVER_PID || true
 

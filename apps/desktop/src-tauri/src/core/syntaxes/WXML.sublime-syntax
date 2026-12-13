@@ -5,7 +5,7 @@ file_extensions: [wxml, tyml]
 scope: text.wxml
 contexts:
   main:
-    - match: '<!--'
+    - match: "<!--"
       push: comment
     - include: interpolation
     - match: '(<)(wxs)\b'
@@ -22,10 +22,10 @@ contexts:
       scope: constant.character.entity.wxml
   comment:
     - meta_scope: comment.block.wxml
-    - match: '-->'
+    - match: "-->"
       pop: true
   tag:
-    - match: '/?>'
+    - match: "/?>"
       scope: punctuation.definition.tag.end.wxml
       pop: true
     - include: attributes
@@ -61,9 +61,9 @@ contexts:
       pop: true
     - include: scope:source.js
   wxs-tag:
-    - match: '/>'
+    - match: "/>"
       pop: true
-    - match: '>'
+    - match: ">"
       set: wxs-body
     - include: attributes
   wxs-body:
