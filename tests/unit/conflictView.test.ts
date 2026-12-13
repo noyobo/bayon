@@ -214,7 +214,7 @@ describe('conflict view wiring', () => {
   });
 
   it('paints every code line through the shared highlighter', () => {
-    expect(src).toContain('languageOf(file)');
+    expect(src).toContain('useFileLanguage(file');
     expect(src).toContain('commentStates(');
     expect(src).toContain('highlightedLineHtml(');
     expect(src).toContain("side: side === 'current' ? 'old' : 'new'");
@@ -257,8 +257,8 @@ describe('conflict view wiring', () => {
     expect(src).toContain('aria-label="Accept All Current"');
     expect(src).toContain('aria-label="Accept All Incoming"');
     expect(src).toContain('Manual Resolution');
-    expect(src).not.toContain('side A');
-    expect(src).not.toContain('side B');
+    // A word boundary keeps the legit "changed outside Bayon" copy out of the match.
+    expect(src).not.toMatch(/\bside [AB]\b/);
     expect(src).not.toContain('Use {letter}');
   });
 

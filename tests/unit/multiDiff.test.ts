@@ -150,7 +150,7 @@ describe('MultiDiff', () => {
     expect(optionsToolbar).toContain('aria-label="View options"');
     expect(optionsToolbar).toContain('Word diff');
     expect(optionsToolbar).toContain('Wrap long lines');
-    expect(optionsToolbar).toContain('Show whole file');
+    expect(optionsToolbar).toContain('Hide unchanged regions');
     expect(panel).toContain('Collapse all');
     expect(panel).toContain('Expand all');
     expect(panel).toContain('gap-panel-gap overflow-y-auto bg-surface-raised p-panel');
