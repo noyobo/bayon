@@ -1,6 +1,6 @@
 import type { DiffLine, FileDiff } from '@bayon/core';
 import { cn, overlayTint } from '@bayon/design-system';
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type DesktopHighlightLine, PREFIX_CHAR_WINDOW } from '@/shared/highlight';
 import { useDesktopHighlight } from '@/shared/rustHighlight';
 import { useDiffChangeOffsets, useDiffReadingPosition } from '../interaction/diffReadingPosition';
@@ -916,24 +916,52 @@ type VirtualDiffProps = Omit<CommonProps, 'rows'> & {
   chrome?: ExpandChrome;
 };
 
+/**
+ * Expansion inserts rows the user asked for, and the painter remounts around it,
+ * so the browser resets the scroll. Hold it across that one render: the control
+ * you clicked stays under the cursor. A reload keeps the reading anchor instead
+ * (see `useDiffReadingPosition`); the two never fight over the same render.
+ */
+function useExpandScrollHold(
+  scrollRef: React.RefObject<HTMLDivElement>,
+  onExpand: ((hunkIndex: number, kind: ExpansionKind, staged?: boolean) => void) | undefined,
+) {
+  const held = useRef<number | null>(null);
+  const hold = (hunkIndex: number, kind: ExpansionKind, staged?: boolean) => {
+    held.current = scrollRef.current?.scrollTop ?? null;
+    onExpand?.(hunkIndex, kind, staged);
+  };
+  useLayoutEffect(() => {
+    const root = scrollRef.current;
+    if (held.current == null || !root) return;
+    root.scrollTop = held.current;
+    held.current = null;
+  });
+  return hold;
+}
+
 /** Keep the painter mounted as file data changes; prefer rows from the paint seam. */
 export function VirtualInlineDiff({ diff, rows, chrome = null, ...props }: VirtualDiffProps) {
+  const onExpand = useExpandScrollHold(props.scrollRef, props.onExpand);
   const resolved = (rows as InlineFlatRow[] | undefined) ?? flattenInlineDiff(diff, chrome);
   return (
     <VirtualInlineDiffView
       rows={resolved}
       {...props}
+      onExpand={onExpand}
       gutterDigits={Math.max(props.gutterDigits ?? 2, diffGutterDigits(diff))}
     />
   );
 }
 
 export function VirtualSplitDiff({ diff, rows, chrome = null, ...props }: VirtualDiffProps) {
+  const onExpand = useExpandScrollHold(props.scrollRef, props.onExpand);
   const resolved = (rows as SplitFlatRow[] | undefined) ?? flattenSplitDiff(diff, chrome);
   return (
     <VirtualSplitDiffView
       rows={resolved}
       {...props}
+      onExpand={onExpand}
       gutterDigits={Math.max(props.gutterDigits ?? 2, diffGutterDigits(diff))}
     />
   );

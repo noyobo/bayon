@@ -15,7 +15,9 @@ for (const mode of ['inline', 'split'] as const) {
   for (const withReadingKey of [true, false]) {
     it(`keeps the viewport on ${mode} expansion before the browser delivers its scroll event (reading key: ${withReadingKey})`, async () => {
       const root = document.createElement('div');
-      Object.defineProperties(root, { clientWidth: { value: 800 }, clientHeight: { value: 100 } });
+      // Tall enough that the trailing gap row paints: the inline painter is
+      // virtualized, so a 100px harness never held the control it clicks.
+      Object.defineProperties(root, { clientWidth: { value: 800 }, clientHeight: { value: 8000 } });
       root.scrollTo = ((options: ScrollToOptions) => {
         root.scrollTop = options.top ?? root.scrollTop;
       }) as typeof root.scrollTo;
