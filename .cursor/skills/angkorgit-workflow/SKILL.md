@@ -194,7 +194,13 @@ Sticky file title sits on an opaque `bg-surface` plate. `animate-locate` is tran
 - **No ticket** — the branch has not been pushed and the change is ours. Not a bug. Rewrite the unpushed commit.
 - **Ticket** — new capability (`/bayon-feat`) or a defect that **originated in upstream** (`/bayon-fix`). Those hang on a [noyobo/bayon](https://github.com/noyobo/bayon) issue.
 
-Open issues with `unpushed` are **local ship records** until push — do **not** close them just because the code landed. After push, drop the `unpushed` label (close only when the work is abandoned or truly done and merged upstream of this fork's intent).
+GitHub's own linking closes issues; there is no local ship-record ritual.
+- **Issue** — one intent: the problem and its acceptance, not the patch.
+- **PR** — one branch per issue, and the body carries the closing keyword: `Closes #12`, `Fixes #12`, `Resolves #12` (`close` / `fix` / `resolve` plus past tenses, any case, `Closes: #12` works too). Up to ten issues per PR, each with its own keyword.
+- **Merge into `main`** — that is what closes them. GitHub reads the keywords **only** when the PR targets the default branch (`main` here), so a PR into `dev` links nothing. Day-to-day work still lands on `dev`; the closing keyword belongs on the `dev` → `main` PR.
+- **Landed without a PR** (direct commit on `dev`, a hotfix already pushed) — close it yourself with a comment naming the commit. That is the only manual close.
+- **Parent / epic issues** keep their checklist: PRs say `Follows #N`, never a closing keyword.
+- `unpushed` is **retired** as a lifecycle marker. A local branch is not a state an issue tracks; linking a PR already moves the issue to In progress / In review, and the assignee says who is on it.
 
 ### Search before create (no duplicates)
 
@@ -220,12 +226,12 @@ On the go-ahead: `gh issue create`. English title/body. **Title prefix** like co
 
 **Labels** (pick one primary + domain + ownership):
 
-| Kind       | Labels                                                                                                                                                                                                                                                                                                               |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type       | `enhancement` \| `bug` \| `documentation`                                                                                                                                                                                                                                                                            |
-| Domain     | `diff` `workspace` `files` `chrome` `blame` `inspector` `graph`                                                                                                                                                                                                                                                      |
-| Ownership  | **`upstream`** — bug/behavior that belongs in `cheat2001/angkorgit` or that we must sync from/to them (e.g. Rust/libgit2 engine). File the upstream discussion via `angkorgit-issue` when ready; this-repo issue stays the fork-side record. **`fork`** — intentional personalization we will **not** push upstream. |
-| Local ship | `unpushed` while the commits exist only locally; remove after push                                                                                                                                                                                                                                                   |
+| Kind      | Labels                                                                                                                                                                                                                                                                                                               |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type      | `enhancement` \| `bug` \| `documentation`                                                                                                                                                                                                                                                                            |
+| Domain    | `diff` `workspace` `files` `chrome` `blame` `inspector` `graph`                                                                                                                                                                                                                                                      |
+| Ownership | **`upstream`** — bug/behavior that belongs in `cheat2001/angkorgit` or that we must sync from/to them (e.g. Rust/libgit2 engine). File the upstream discussion via `angkorgit-issue` when ready; this-repo issue stays the fork-side record. **`fork`** — intentional personalization we will **not** push upstream. |
+| Status    | GitHub's own issue status (In progress / In review, set when a PR links) plus the linked PR — no `unpushed` label                                                                                                                                                                                                    |
 
 Do not leave ownership ambiguous on engine/`bug` tickets — add `upstream` or `fork`.
 
@@ -281,6 +287,8 @@ English. `<type>: <description> (#N)` when there is a ticket (`feat` `fix` `refa
 
 When a commit resolves **more than one** ticket, list every number it closes in the `(#N)` suffix — do not fold them into a single number or leave one off. Write `(#84, #85, #86)` (comma list) or `(#108–#112)` (en-dash range) so each issue is traceable; a ticket referenced only as `(#N, #M)` or a range must still count as _linked_, not missing. A fix that lands inside another issue's commit (e.g. the autostash restore shipped with the branch-switch commit) gets its own `#N` in that suffix or, if already pushed, a closing comment on the orphaned issue pointing at the commit — never a silent omission.
 
+`(#N)` is a trace for `git log`, not a closure: GitHub closes from the PR keyword. A commit message may carry `Closes #N`, but that only fires when the commit reaches the default branch.
+
 Style (matches the repo log; no need to check):
 - Subject lowercase after the colon, ≤ ~72 chars, no trailing period. Descriptive, not just "add X" — say what it does (`refactor: one Stepper for every previous / next control`).
 - Body optional; add it for non-trivial changes. Wrap ~72, say **why** + what collapsed; bullets for multi-part diffs.
@@ -297,7 +305,7 @@ Commits in the upstream checkout follow **Upstream checkout** above. The trailer
 - **Do** comment on this-repo issues (`gh issue comment`) and upload screenshots onto the issue. That is not a push.
 - **Do not** host those PNGs by putting them in git (`create_or_update_file`, `push_files`, a shots branch, Contents API). The issue attachment is enough.
 
-`unpushed` stays until **they** push.
+Work stays local until **they** push. The issue is not a label to flip: the linked PR, and the `Closes #N` in the PR that targets `main`, carry the state.
 
 ## Forbidden
 

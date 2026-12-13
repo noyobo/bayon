@@ -9,7 +9,7 @@ Judge before coding. Do not file an issue to satisfy a template. Skills `/bayon-
 
 **No ticket** — this branch has not been pushed, and the change is ours (wrong menu, leftover chrome, follow-up on unpushed work). That is **not a bug**. Do not `gh issue create`. Fold into the unpushed commit (rewrite it). Optional: `/bayon-hotfix`.
 
-**Issue first** — new product capability → `/bayon-feat`. Defect that **originated in upstream** (`cheat2001/angkorgit`) → `/bayon-fix`. Search, then create. Commits `(#N)`.
+**Issue first** — new product capability → `/bayon-feat`. Defect that **originated in upstream** (`cheat2001/angkorgit`) → `/bayon-fix`. Search, then create. Commits `(#N)`; the PR that resolves it targets `main` and carries `Closes #N`, which is what closes it — not a label, and not a push to `dev`.
 
 ## Ask before you file
 
@@ -18,5 +18,7 @@ Judge before coding. Do not file an issue to satisfy a template. Skills `/bayon-
 Show the draft first — title, labels, one-line body — and wait. If they say no, code without a ticket and leave the commit without `(#N)`.
 
 `gh issue comment` on an existing issue does not need the ask.
+
+No `unpushed` lifecycle label: the linked PR and GitHub's own issue status already say where the work is. Close an issue only through the PR keyword, or with a comment naming the commit when it landed without one.
 
 Fork-only unpushed mistakes are never `/bayon-fix`. Rest of ship path: `angkorgit-workflow`.
