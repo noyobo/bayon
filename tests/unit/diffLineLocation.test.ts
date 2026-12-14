@@ -58,33 +58,30 @@ describe('copy location from a diff line', () => {
     const bold = row.querySelector('b')!;
     const italic = row.querySelector('i')!;
     const hint = row.querySelector('[data-diff-clip-hint]')!;
-    // Caret snaps to the start of the next token when the pointer is at a boundary.
-    Object.defineProperty(doc, 'caretPositionFromPoint', {
-      value: () => ({ offsetNode: italic.firstChild, offset: 0 }),
-    });
-    const createRange = doc.createRange.bind(doc);
-    Object.defineProperty(doc, 'createRange', {
-      value: () => {
-        const range = createRange();
-        Object.defineProperty(range, 'getClientRects', {
-          value: () => {
-            const left = range.startContainer === bold.firstChild ? 0 : 10;
-            return [{ left, right: left + 10, top: 20, bottom: 30 }];
-          },
-        });
-        return range;
+    // Injected, not patched onto the document: the seam leaves the live document
+    // untouched, so nothing here can follow the file into another suite.
+    const probe = {
+      caretAt: () => ({ node: italic.firstChild as Node, offset: 0 }),
+      rectsOf: (range: Range) => {
+        const left = range.startContainer === bold.firstChild ? 0 : 10;
+        return [{ left, right: left + 10, top: 20, bottom: 30 }];
       },
-    });
+    };
     const info = {
       line: { kind: 'addition' as const, content: 'abcde', oldLineNo: null, newLineNo: 10 },
     };
     const click = (target: Element, clientX: number, clientY: number) =>
       ({ target, currentTarget: row, clientX, clientY }) as unknown as MouseEvent;
 
-    expect(diffLineLocation(click(bold, 9, 25), info, working)).toBe(`${working.path}:10:4`);
-    expect(diffLineLocation(click(italic, 13, 25), info, working)).toBe(`${working.path}:10:5`);
-    expect(diffLineLocation(click(italic, 13, 32), info, working)).toBe(`${working.path}:10`);
-    expect(diffLineLocation(click(row, 25, 25), info, working)).toBe(`${working.path}:10`);
-    expect(diffLineLocation(click(hint, 25, 25), info, working)).toBe(`${working.path}:10`);
+    expect(diffLineLocation(click(bold, 9, 25), info, working, probe)).toBe(`${working.path}:10:4`);
+    expect(diffLineLocation(click(italic, 13, 25), info, working, probe)).toBe(
+      `${working.path}:10:5`,
+    );
+    expect(diffLineLocation(click(italic, 13, 32), info, working, probe)).toBe(
+      `${working.path}:10`,
+    );
+    expect(diffLineLocation(click(row, 25, 25), info, working, probe)).toBe(`${working.path}:10`);
+    expect(diffLineLocation(click(hint, 25, 25), info, working, probe)).toBe(`${working.path}:10`);
+    row.remove();
   });
 });

@@ -11,6 +11,12 @@ type CaretDocument = Document & {
 const SOURCE = '[data-diff-source]';
 const CLIP_HINT = '[data-diff-clip-hint]';
 
+/** Test seam: the browser's caret + rect lookup, replaceable without touching the document. */
+export type PaintedProbe = {
+  caretAt?: (doc: CaretDocument, x: number, y: number) => { node: Node; offset: number } | null;
+  rectsOf?: (range: Range) => ArrayLike<DOMRect>;
+};
+
 function caretAt(doc: CaretDocument, x: number, y: number) {
   const position = doc.caretPositionFromPoint?.(x, y);
   if (position) return { node: position.offsetNode, offset: position.offset };
@@ -19,9 +25,15 @@ function caretAt(doc: CaretDocument, x: number, y: number) {
 }
 
 /** A caret snaps to the nearest boundary, even in empty space. Check the glyph on either side. */
-export function paintedCharacterOffset(source: Element, x: number, y: number): number | null {
+export function paintedCharacterOffset(
+  source: Element,
+  x: number,
+  y: number,
+  probe: PaintedProbe = {},
+): number | null {
   const doc = source.ownerDocument as CaretDocument;
-  const caret = caretAt(doc, x, y);
+  const caret = (probe.caretAt ?? caretAt)(doc, x, y);
+  const rectsOf = probe.rectsOf ?? ((range: Range) => range.getClientRects());
   if (!caret || !source.contains(caret.node)) return null;
 
   const range = doc.createRange();
@@ -39,7 +51,7 @@ export function paintedCharacterOffset(source: Element, x: number, y: number): n
       const length = (node.data.codePointAt(local) ?? 0) > 0xffff ? 2 : 1;
       range.setStart(node, local);
       range.setEnd(node, local + length);
-      for (const rect of range.getClientRects()) {
+      for (const rect of Array.from(rectsOf(range))) {
         if (x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) {
           return start + local;
         }
@@ -54,6 +66,7 @@ export function diffLineLocation(
   event: MouseEvent,
   info: LineMenuInfo,
   file: Pick<FileDiff, 'path' | 'oldPath'> | null,
+  probe?: PaintedProbe,
 ): string | null {
   if (!file) return null;
   const row = event.currentTarget as HTMLElement;
@@ -66,7 +79,7 @@ export function diffLineLocation(
   const source = target?.closest(SOURCE);
   const offset =
     source && row.contains(source) && !target?.closest(CLIP_HINT)
-      ? paintedCharacterOffset(source, event.clientX, event.clientY)
+      ? paintedCharacterOffset(source, event.clientX, event.clientY, probe)
       : null;
   const column = sourceColumn(info.line.content, Number(row.dataset.charStart ?? 0), offset);
   return lineLocation(file, info.line, info.side, column);
