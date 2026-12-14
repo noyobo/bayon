@@ -23,8 +23,12 @@ describe('Stepper', () => {
   });
 
   it('only disables the ends when the caller does not wrap', () => {
-    expect(stepper).toContain('const atStart = !wrap && index <= 0');
-    expect(stepper).toContain('const atEnd = !wrap && index >= count - 1');
+    expect(stepper).toContain(
+      'const atStart = canPrevious === undefined ? !wrap && index <= 0 : !canPrevious',
+    );
+    expect(stepper).toContain(
+      'const atEnd = canNext === undefined ? !wrap && index >= count - 1 : !canNext',
+    );
   });
 
   it('is the single shape every stepping control uses', () => {
