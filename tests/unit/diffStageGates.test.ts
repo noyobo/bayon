@@ -17,8 +17,10 @@ describe('DiffPanel stage gates', () => {
   it('does not clear hunkStage or line stage when fullFileDiff is on', () => {
     expect(panel).toMatch(/!isWorkingCopy \|\|\s*!!ignoreWhitespace \|\|/);
     expect(panel).not.toMatch(/fullFileDiff \|\| ignoreWhitespace/);
+    // Guards accumulate (actionsReady, !selectionBusy, !!hunkStage); the rule is
+    // that the line-kind gate still sits behind them, not their exact order.
     expect(panel).toMatch(
-      /isWorkingCopy &&\s*!ignoreWhitespace &&\s*lineMenu\.info\.line\.kind !== 'context'/,
+      /isWorkingCopy &&\s*!ignoreWhitespace &&[\s\S]{0,160}lineMenu\.info\.line\.kind !== 'context'/,
     );
     expect(panel).toContain('applyOriginalHunkIndex');
   });
