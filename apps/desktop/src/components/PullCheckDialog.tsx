@@ -110,7 +110,7 @@ export function PullCheckDialog({
           </ul>
         </DialogBody>
         <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           {local ? (

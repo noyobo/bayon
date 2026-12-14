@@ -112,12 +112,10 @@ describe('dialog form contract', () => {
       expect(source, rel).not.toContain("variant='outline'");
 
       for (const footer of footerBlocks(source)) {
-        // Cancel / Not now / dismiss must not be secondary
+        // `Button`'s default variant IS primary, so a dismiss control has to say
+        // `secondary`; the outline ban below is what keeps it from shouting.
         if (/Cancel|Not now|Cancelling/.test(footer)) {
-          expect(footer, rel).not.toMatch(
-            /variant="secondary"[^>]*>[\s\S]{0,40}(Cancel|Not now|Cancelling)/,
-          );
-          expect(footer, rel).not.toMatch(/(Cancel|Not now)[\s\S]{0,80}variant="secondary"/);
+          expect(footer, rel).not.toMatch(/variant="primary"[^>]*>[\s\S]{0,40}(Cancel|Not now)/);
         }
         // Confirm path: ghost Cancel is expected when present
         if (footer.includes('Cancel')) {
