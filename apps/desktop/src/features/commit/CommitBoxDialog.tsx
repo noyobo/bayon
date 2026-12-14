@@ -42,7 +42,7 @@ import { ensureRepoProfile } from '@/features/settings/profiles';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
 import { HeadCommitStrip } from './HeadCommitStrip';
-import { EMPTY_COMMIT_CHOICES, useCommitSelection } from './selectionStore';
+import { EMPTY_COMMIT_CHOICES, useCommitSelection } from './selection-store';
 import { useCommitDraft } from './store';
 
 export function CommitBoxDialog() {

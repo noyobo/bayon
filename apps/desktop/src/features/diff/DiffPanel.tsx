@@ -31,7 +31,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm';
 import { ipc } from '@/core/ipc';
 import { logger } from '@/core/logger';
-import { EMPTY_COMMIT_CHOICES, useCommitSelection } from '@/features/commit/selectionStore';
+import { EMPTY_COMMIT_CHOICES, useCommitSelection } from '@/features/commit/selection-store';
 import { landWorkingCopySelection } from '@/features/commit/useWorkingCopySelection';
 import { useDiffView } from '@/features/diff/layout/useDiffView';
 import { openWithDefaultAction } from '@/features/file-actions/operations';

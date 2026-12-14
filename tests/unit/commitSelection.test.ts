@@ -26,7 +26,7 @@ import {
   demoToggleRepoTabChange,
   demoWorld,
 } from '@/core/demo';
-import { useCommitSelection } from '@/features/commit/selectionStore';
+import { useCommitSelection } from '@/features/commit/selection-store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 

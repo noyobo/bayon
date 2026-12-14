@@ -126,7 +126,7 @@ import { trashLabel } from '@/shared/utils';
 import { commitShortcut } from './commitShortcut';
 import { HeadCommitStrip } from './HeadCommitStrip';
 import { openCommitBox, undoLastLocalCommit } from './openCommitBox';
-import { EMPTY_COMMIT_CHOICES, useCommitSelection } from './selectionStore';
+import { EMPTY_COMMIT_CHOICES, useCommitSelection } from './selection-store';
 import { useCommitDraft } from './store';
 import { useWorkingCopySelection } from './useWorkingCopySelection';
 import { WorkingCopyOpBanner } from './WorkingCopyOpBanner';
