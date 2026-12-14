@@ -1,5 +1,6 @@
 import type { PostHookWarning } from '@bayon/core';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/components/confirm';
 import { basename } from './utils';
 
 export function showPostHookWarning(warning: PostHookWarning): void {
@@ -12,16 +13,14 @@ export function showPostHookWarning(warning: PostHookWarning): void {
     action: {
       label: 'View output',
       onClick: () => {
-        void import('@/components/confirm').then(({ confirmDialog }) =>
-          confirmDialog({
-            title,
-            description,
-            path: warning.repoPath,
-            details: warning.output || 'The hook produced no output.',
-            confirmLabel: 'Close',
-            hideCancel: true,
-          }),
-        );
+        void confirmDialog({
+          title,
+          description,
+          path: warning.repoPath,
+          details: warning.output || 'The hook produced no output.',
+          confirmLabel: 'Close',
+          hideCancel: true,
+        });
       },
     },
   });
