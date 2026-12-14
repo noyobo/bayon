@@ -48,11 +48,13 @@ describe('copy location from a diff line', () => {
   });
 
   it('uses the character under the pointer across syntax tokens and ignores padding and clip hints', () => {
-    const doc = document.implementation.createHTMLDocument();
+    // A live document: happy-dom only computes Range text inside one.
+    const doc = document;
     const row = doc.createElement('div');
     row.dataset.charStart = '3';
     row.innerHTML =
       '<span data-diff-source><b>d</b><i>e</i><span data-diff-clip-hint>more</span></span>';
+    doc.body.append(row);
     const bold = row.querySelector('b')!;
     const italic = row.querySelector('i')!;
     const hint = row.querySelector('[data-diff-clip-hint]')!;
