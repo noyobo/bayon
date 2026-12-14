@@ -22,18 +22,22 @@ test('opens repository and displays commit graph', async ({ page }) => {
   await page.getByText('bayon', { exact: true }).first().click();
 
   // Verify repository loaded with all core UI elements
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
   await expect(page.getByText('main', { exact: true }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
-  await expect(page.getByText(/200\+ commits/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('Changes').first()).toBeVisible({ timeout: CI_TIMEOUT });
 });
 
 test('selects commit and shows file details', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   await page.getByRole('row').first().click();
 
@@ -46,7 +50,9 @@ test('selects commit and shows file details', async ({ page }) => {
 test('resolves conflict by picking side', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   await page.waitForTimeout(500);
   await page
@@ -69,11 +75,13 @@ test('opens blame view from working copy file menu', async ({ page }) => {
 
   console.time('2. Open repo');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
   console.timeEnd('2. Open repo');
 
   console.time('3. Wait working copy');
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   console.timeEnd('3. Wait working copy');
 
   console.time('4. Right-click file');
@@ -102,7 +110,9 @@ test('opens blame view from working copy file menu', async ({ page }) => {
 test('opens blame at specific commit from commit details', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Select a commit
   await page.getByRole('row').nth(1).click();
@@ -129,10 +139,12 @@ test('opens blame at specific commit from commit details', async ({ page }) => {
 test('closes blame view with Escape key', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Open blame from working copy
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   await rightClickWorkingCopyFile(page);
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
@@ -149,10 +161,12 @@ test('closes blame view with Escape key', async ({ page }) => {
 test('displays blame hunks with author and commit info', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Open blame
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   await rightClickWorkingCopyFile(page);
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
@@ -182,10 +196,12 @@ test('displays blame hunks with author and commit info', async ({ page }) => {
 test('clicks hunk to navigate to commit in graph', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Open blame
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   await rightClickWorkingCopyFile(page);
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
@@ -205,7 +221,9 @@ test('clicks hunk to navigate to commit in graph', async ({ page }) => {
 
   // Verify blame panel closed and commit is selected in graph
   await expect(page.getByText(/Blame:/)).not.toBeVisible({ timeout: CI_TIMEOUT });
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Verify inspector shows commit details
   await expect(page.getByRole('complementary', { name: 'Inspector' })).toBeVisible({
@@ -216,7 +234,9 @@ test('clicks hunk to navigate to commit in graph', async ({ page }) => {
 test('opens blame from diff panel toolbar button', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Select a commit to view diff
   await page.getByRole('row').nth(1).click();
@@ -251,10 +271,12 @@ test('opens blame from diff panel toolbar button', async ({ page }) => {
 test('right-click hunk menu provides copy actions', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Open blame
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   await rightClickWorkingCopyFile(page);
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
@@ -282,7 +304,9 @@ test('right-click hunk menu provides copy actions', async ({ page }) => {
 test('switches between working copy and specific commit blame', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Open blame at specific commit
   await page.getByRole('row').nth(1).click();
@@ -305,7 +329,7 @@ test('switches between working copy and specific commit blame', async ({ page })
 
     // Verify switched to working copy blame
     await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
-    await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+    await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   }
 });
 
@@ -316,11 +340,13 @@ test('DEBUG: screenshot menu interaction', async ({ page }) => {
 
   // Step 2: Open repo
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
   await page.screenshot({ path: '/tmp/debug-02-repo-opened.png', fullPage: true });
 
   // Step 3: Wait for working copy
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   await page.screenshot({ path: '/tmp/debug-03-working-copy-visible.png', fullPage: true });
 
   // Step 4: Find file row
@@ -358,10 +384,12 @@ test('DEBUG: screenshot menu interaction', async ({ page }) => {
 test('opens file history from blame panel', async ({ page }) => {
   await page.goto('http://localhost:1420/');
   await page.getByText('bayon', { exact: true }).first().click();
-  await expect(page.getByPlaceholder('Search commits…')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
+    timeout: CI_TIMEOUT,
+  });
 
   // Open blame
-  await expect(page.getByText('Working copy')).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   await rightClickWorkingCopyFile(page);
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
