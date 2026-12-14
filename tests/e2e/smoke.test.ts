@@ -74,7 +74,7 @@ test('opens blame view from working copy file menu', async ({ page }) => {
   console.timeEnd('1. Page load');
 
   console.time('2. Open repo');
-  await page.getByText('bayon', { exact: true }).first().click();
+  await page.getByText('temple-ui', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
@@ -128,7 +128,7 @@ test('opens blame at specific commit from commit details', async ({ page }) => {
   await page.getByRole('menuitem', { name: /Blame at this commit/ }).click();
 
   // Verify blame panel opened
-  await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Should show hunks
   await expect(page.locator('[data-testid="blame-hunk"]').first()).toBeVisible({
@@ -138,7 +138,7 @@ test('opens blame at specific commit from commit details', async ({ page }) => {
 
 test('closes blame view with Escape key', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('bayon', { exact: true }).first().click();
+  await page.getByText('temple-ui', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
@@ -149,18 +149,18 @@ test('closes blame view with Escape key', async ({ page }) => {
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
   // Verify blame panel opened
-  await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Press Escape to close
   await page.keyboard.press('Escape');
 
   // Verify blame closed; the same file's Diff remains
-  await expect(page.getByText(/Blame:/)).not.toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).not.toBeVisible({ timeout: CI_TIMEOUT });
 });
 
 test('displays blame hunks with author and commit info', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('bayon', { exact: true }).first().click();
+  await page.getByText('temple-ui', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
@@ -171,7 +171,7 @@ test('displays blame hunks with author and commit info', async ({ page }) => {
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
   // Wait for blame to load
-  await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Verify hunk displays required info
   const firstHunk = page.locator('[data-testid="blame-hunk"]').first();
@@ -195,7 +195,7 @@ test('displays blame hunks with author and commit info', async ({ page }) => {
 
 test('clicks hunk to navigate to commit in graph', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('bayon', { exact: true }).first().click();
+  await page.getByText('temple-ui', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
@@ -206,7 +206,7 @@ test('clicks hunk to navigate to commit in graph', async ({ page }) => {
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
   // Wait for blame to load
-  await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Click on first committed hunk (not uncommitted)
   const firstCommittedHunk = page.locator('[data-testid="blame-hunk"]').first();
@@ -220,7 +220,7 @@ test('clicks hunk to navigate to commit in graph', async ({ page }) => {
   await firstCommittedHunk.click();
 
   // Verify blame panel closed and commit is selected in graph
-  await expect(page.getByText(/Blame:/)).not.toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).not.toBeVisible({ timeout: CI_TIMEOUT });
   await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
@@ -259,7 +259,7 @@ test('opens blame from diff panel toolbar button', async ({ page }) => {
     await blameButton.first().click();
 
     // Verify blame panel opened
-    await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+    await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
 
     // Should show blame hunks
     await expect(page.locator('[data-testid="blame-hunk"]').first()).toBeVisible({
@@ -270,7 +270,7 @@ test('opens blame from diff panel toolbar button', async ({ page }) => {
 
 test('right-click hunk menu provides copy actions', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('bayon', { exact: true }).first().click();
+  await page.getByText('temple-ui', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
@@ -281,7 +281,7 @@ test('right-click hunk menu provides copy actions', async ({ page }) => {
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
   // Wait for blame to load
-  await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Wait for line to be rendered (with data-blame-line attribute)
   const blameLine = page.locator('[data-blame-line="1"]').first();
@@ -319,7 +319,7 @@ test('switches between working copy and specific commit blame', async ({ page })
   await page.getByRole('menuitem', { name: /Blame at this commit/ }).click();
 
   // Verify blame opened with commit badge
-  await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
   await expect(page.getByText(/at [0-9a-f]{7}/)).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Click "Back to working copy" button
@@ -328,7 +328,7 @@ test('switches between working copy and specific commit blame', async ({ page })
     await backButton.click();
 
     // Verify switched to working copy blame
-    await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+    await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
     await expect(page.getByText('WORKING COPY')).toBeVisible({ timeout: CI_TIMEOUT });
   }
 });
@@ -383,7 +383,7 @@ test('DEBUG: screenshot menu interaction', async ({ page }) => {
 
 test('opens file history from blame panel', async ({ page }) => {
   await page.goto('http://localhost:1420/');
-  await page.getByText('bayon', { exact: true }).first().click();
+  await page.getByText('temple-ui', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Fetch' }).first()).toBeVisible({
     timeout: CI_TIMEOUT,
   });
@@ -394,7 +394,7 @@ test('opens file history from blame panel', async ({ page }) => {
   await page.getByRole('menuitem', { name: /Blame/ }).click();
 
   // Wait for blame to load
-  await expect(page.getByText(/Blame:/)).toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).toBeVisible({ timeout: CI_TIMEOUT });
 
   // Click File history button (should be in header)
   const historyButton = page.getByRole('button', { name: /File history/ });
@@ -402,7 +402,7 @@ test('opens file history from blame panel', async ({ page }) => {
   await historyButton.click();
 
   // Verify file history panel opened (blame should be replaced)
-  await expect(page.getByText(/Blame:/)).not.toBeVisible({ timeout: CI_TIMEOUT });
+  await expect(page.getByText(/Blame\(path: string/)).not.toBeVisible({ timeout: CI_TIMEOUT });
 
   // File history panel should show commit list
   await page.waitForTimeout(500);
