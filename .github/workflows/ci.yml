@@ -124,7 +124,7 @@ jobs:
 
       # 4. Build
       - name: Build
-        run: bun --filter @angkorgit/desktop build
+        run: bun --filter @bayon/desktop build
 
       # 5. E2E (if needed)
       - name: Cache Playwright
