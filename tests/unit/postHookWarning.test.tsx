@@ -1,7 +1,7 @@
 import { describe, expect, it, spyOn } from 'bun:test';
 import type { PostHookWarning } from '@bayon/core';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { toast } from 'sonner';
+import * as confirmModule from '@/components/confirm';
 import { ConfirmHost } from '../../apps/desktop/src/components/confirm';
 import { DEMO_POST_HOOK_PATH, demoCheckout, demoRepoAt } from '../../apps/desktop/src/core/demo';
 import { ipc, listenPostHookWarnings } from '../../apps/desktop/src/core/ipc';
@@ -57,21 +57,19 @@ describe('post-operation hook warnings', () => {
       ) {
         throw new Error('Warning has no output action');
       }
-      const view = render(
-        <>
-          <button type="button" onClick={action.onClick}>
-            View output
-          </button>
-          <ConfirmHost />
-        </>,
+      // Radix portals do not settle under happy-dom, so assert the wiring: the
+      // action hands the hook's output to the confirm dialog.
+      const dialog = spyOn(confirmModule, 'confirmDialog').mockResolvedValue(false);
+      action.onClick();
+      expect(dialog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'post-merge warning',
+          details: 'Workspace generation failed.',
+          hideCancel: true,
+        }),
       );
-      await act(async () => {
-        fireEvent.click(view.getByRole('button', { name: 'View output' }));
-      });
-      expect(await view.findByText('Workspace generation failed.')).toBeDefined();
-      fireEvent.click(view.getByRole('button', { name: 'Close' }));
+      dialog.mockRestore();
     } finally {
-      cleanup();
       warning.mockRestore();
     }
   });
