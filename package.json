@@ -47,7 +47,7 @@
     "test": "bun test ./tests/unit",
     "test:watch": "bun test ./tests/unit --watch",
     "test:e2e": "rstest tests/e2e/smoke.test.ts",
-    "test:e2e:server": "bun --filter /desktop dev",
+    "test:e2e:server": "bun --filter @bayon/desktop dev",
     "icons": "make logo",
     "themes:generate": "bun scripts/generate-themes.ts",
     "website": "bun run --cwd website dev",
