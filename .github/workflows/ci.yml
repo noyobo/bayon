@@ -92,7 +92,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.ms-playwright
     steps:
@@ -116,8 +116,7 @@ jobs:
       - name: Typecheck and Unit Tests
         run: |
           bun run typecheck & typecheck=$!
-          # Bail on the first failure: a red suite should not spend the job budget.
-          bun run test --bail & unit=$!
+          bun run test & unit=$!
           # A bare `wait` reports 0 no matter how the children exited.
           wait "$typecheck" || fail=1
           wait "$unit" || fail=1

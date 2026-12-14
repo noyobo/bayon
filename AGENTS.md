@@ -19,6 +19,7 @@ This is the shared repository entry point for Codex and Cursor. Maintain the pla
 
 - Issues, PRs, comments, commits, and source are English. Repository docs stay bilingual.
 - Use bun and `bun:test`; `package.json` is the toolchain source of truth.
+- Biome formats code and config but not markdown: its formatter rewrites YAML front matter as prose, so `**/*.md` is excluded in `biome.json`.
 - User-visible changes need a CHANGELOG entry and a demo fixture that distinguishes the old behavior from the new one.
 - Search for existing issues before creating one. Respect the user's existing authorization; an explicit request to create an issue is authorization.
 - An issue closes from the PR that resolves it: `Closes #N` in a PR targeting `main` (GitHub's linking). A commit `(#N)` is a trace, not a closure; work that lands on `main` without a PR closes with a comment naming the commit.
