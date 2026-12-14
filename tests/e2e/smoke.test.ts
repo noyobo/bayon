@@ -9,7 +9,7 @@ const CI_TIMEOUT = 30_000;
 // Helper function to find and right-click a file row in the working copy
 async function rightClickWorkingCopyFile(page: Page) {
   // Look for ipc.ts file and navigate to its clickable parent row
-  const ipcFile = page.locator('text=ipc.ts').first();
+  const ipcFile = page.getByText('logo.png', { exact: true }).first();
   const fileRow = ipcFile.locator('..').locator('..').first();
   await fileRow.scrollIntoViewIfNeeded();
   await fileRow.click({ button: 'right' });
@@ -85,7 +85,7 @@ test('opens blame view from working copy file menu', async ({ page }) => {
   console.timeEnd('3. Wait working copy');
 
   console.time('4. Right-click file');
-  await page.getByText('ipc.ts', { exact: true }).first().click({ button: 'right' });
+  await page.getByText('logo.png', { exact: true }).first().click({ button: 'right' });
   console.timeEnd('4. Right-click file');
 
   console.time('5. Click Blame menu');
