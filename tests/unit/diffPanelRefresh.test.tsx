@@ -36,15 +36,15 @@ it('keeps the diff overview and scrollbar ownership throughout a working-copy re
   const previous = useRepo.getState();
   let pending = false;
   let finish!: (diff: FileDiff | null) => void;
-  const load = spyOn(ipc, 'diffFile').mockImplementation((_repo, _file, staged) => {
-    if (staged) return Promise.resolve(null);
-    return pending
+  // Working copy reads through the selection pair, not `diffFile`.
+  const load = spyOn(ipc, 'commitSelectionDiff').mockImplementation(() =>
+    pending
       ? new Promise((resolve) => {
           finish = resolve;
         })
-      : Promise.resolve(diff);
-  });
-  const text = spyOn(ipc, 'diffFileText').mockResolvedValue('keep\nadded\n');
+      : Promise.resolve(diff),
+  );
+  const text = spyOn(ipc, 'commitSelectionText').mockResolvedValue('keep\nadded\n');
   const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
   const viewport = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
   Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
