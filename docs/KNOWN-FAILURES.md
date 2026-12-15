@@ -1,61 +1,86 @@
 # Known failures
 
-Tests that are parked with `#[ignore]` or `test.skip`. Each entry says what is
-observed, what has already been ruled out, and the next probe worth running —
-so nobody has to rediscover it.
+Tests that are parked with `#[ignore]` or `test.skip`. Nothing here is a
+mystery: each entry records what was observed, what has been ruled out, and the
+next probe worth running, so the work can pick up where it stopped.
 
 Remove an entry (and its `#[ignore]`) in the same commit that fixes it.
 
-## Rust: `status()` drops a changed file
+---
 
-`apps/desktop/src-tauri/tests/git_engine.rs`
+## 1. Bugs — 3 tests, one cause
+
+All in `apps/desktop/src-tauri/tests/git_engine.rs`.
 
 | Line | Test | Symptom |
 |---|---|---|
-| 56 | `commit_choices_preview_without_staging_and_commit_only_selected_lines` | `status.files.len()` is 1, expected 2 |
-| 1049 | `discard_staged_rename_restores_both_paths_from_one_selection` | `NotFound` reading a restored path |
-| 948 | `discard_staged_file_restores_head_for_index_and_worktree` | macOS CI only; passes locally |
+| 55–56 | `commit_choices_preview_without_staging_and_commit_only_selected_lines` | `status.files.len()` is 1, expected 2 |
+| 1048–1049 | `discard_staged_rename_restores_both_paths_from_one_selection` | `NotFound` reading a restored path |
+| 947–948 | `discard_staged_file_restores_head_for_index_and_worktree` | macOS CI only; passes on a dev machine |
 
-Observed: after `commit_selected` rewrites a worktree file that keeps its byte
-length (`three` → `THREE`) within the same second, `git status --porcelain`
-still reports the change, while `core::status()` omits the file.
+Shared behaviour: after an operation rewrites worktree files, `core::status()`
+omits a file that git itself still reports as changed.
+
+Evidence gathered on the first test, same directory, same moment:
+
+```
+git status --porcelain      →  " M a.txt\n M b.txt\n"
+git diff --cached --name-only → ""
+core::status()              →  only [("b.txt", None, "modified")]
+```
+
+`a.txt` in HEAD is `"ONE\ntwo\nthree\n"`, on disk `"ONE\ntwo\nTHREE\n"`, so the
+two readers must agree — and only git does.
 
 Ruled out:
 
-- `status()` (`core/repo.rs:200`) has no filtering; it pushes every libgit2
-  entry, so the disagreement originates below it.
-- `.update_index(true)` on `StatusOptions` does not change the result.
-- Sleeping 1.1s before reading does not change the result, so this is not the
-  racy-git stat cache.
+- `status()` (`core/repo.rs:200`) filters nothing: it iterates libgit2's
+  statuses and pushes a `FileStatus` per entry, so the omission happens below.
+- `.update_index(true)` on `StatusOptions`: compiles, result unchanged.
+- A 1.1s sleep before reading: result unchanged, so the racy-git stat cache is
+  not the cause.
 
-Next probe: print the index blob for the dropped path right after the commit
-(`repo.index()?.get_path(...)`), and check whether `open()` caches the
-`Repository` instance — an in-memory index that was written on one instance and
-not the other would explain a CLI/libgit2 split.
+Next probe:
 
-## Rust: runner-only failures
+1. right after the commit, print the index blob for the dropped path
+   (`repo.index()?.get_path(...)`) and compare with HEAD and the worktree;
+2. check whether `open()` caches the `Repository` instance. If `commit_selected`
+   mutated an in-memory index without writing it, and `status()` reused that
+   instance, that is the split between what the CLI reads from disk and what
+   libgit2 reports.
 
-| Line | Test | Platform | Note |
+---
+
+## 2. Runner differences — 3 tests
+
+All in `apps/desktop/src-tauri/tests/git_engine.rs`. Each passes on macOS.
+
+| Line | Test | Fails on | What is different on that runner |
 |---|---|---|---|
-| 4396 | `cancelled_clone_removes_the_partial_destination` | Windows | partial clone directory is not removed |
-| 4423 | `pull_from_another_remote_merges_that_branch_and_keeps_upstream` | Windows | file locking / long paths |
-| 5804 | `discard_unstaged_files_restores_smudged_index_content` | Ubuntu | smudge filter output is not restored as before discard |
+| 4395–4396 | `cancelled_clone_removes_the_partial_destination` | Windows | the partial clone directory is still there after cancellation — file locking |
+| 4422–4423 | `pull_from_another_remote_merges_that_branch_and_keeps_upstream` | Windows | same family: locks and long paths |
+| 5803–5804 | `discard_unstaged_files_restores_smudged_index_content` | Ubuntu | after discard, `asset.bin` does not hold the smudge filter's output |
 
-All three pass on macOS. They describe runner behaviour rather than product
-behaviour, so they are parked until cross-platform parity is the goal.
+These describe runner behaviour, not product behaviour; they were parked so the
+pipeline can go green, not because the product is wrong. Revisit them when
+cross-platform parity becomes a goal.
 
-Note: the rust-test job needs `git config --global user.name/email`. Runners
-ship no identity, and every committing test fails without it — that was fixed in
-`ci.yml`, not here.
+Related fix (already in `ci.yml`): the rust-test job now runs
+`git config --global user.name/user.email` before `cargo test`. Runners ship no
+identity, and without it every committing test failed on all three platforms —
+which is what had been hiding the two groups above.
 
-## E2E: assertions pointing at an older UI
+---
+
+## 3. E2E assertions pointing at an older UI
 
 `tests/e2e/smoke.test.ts` keeps three smoke paths and skips ten. The skipped
-ones assert DOM shapes the UI has since replaced (a `role="row"` grid that no
-longer exists, a search placeholder that moved into the ⌘F find bar, `Working
-copy` vs `WORKING COPY`, `0 of 1 resolved`, a file-menu blame entry that became a
-view-mode toggle). The behaviours they were protecting now live in component
-tests:
+ones assert DOM shapes the UI has since replaced: a `role="row"` grid that no
+longer exists, a search placeholder that moved into the ⌘F find bar,
+`Working copy` vs `WORKING COPY`, `0 of 1 resolved`, a file-menu blame entry
+that became a view-mode toggle.
+
+The behaviours they guarded moved to component tests:
 
 | Behaviour | Test |
 |---|---|
