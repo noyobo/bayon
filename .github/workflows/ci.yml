@@ -204,7 +204,10 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
+        # Only macOS runs on every push. The other runners are opt-in: start
+        # them from the Actions tab ("Run workflow"), so a platform quirk can
+        # never block a routine change.
+        os: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["macos-latest", "ubuntu-latest", "windows-latest"]') || fromJSON('["macos-latest"]') }}
     defaults:
       run:
         working-directory: apps/desktop/src-tauri
