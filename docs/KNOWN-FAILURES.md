@@ -73,6 +73,12 @@ These describe runner behaviour, not product behaviour; they were parked so the
 pipeline can go green, not because the product is wrong. Revisit them when
 cross-platform parity becomes a goal.
 
+Running the other platforms: pushes only build `macos-latest`. To exercise
+Ubuntu and Windows, open the repository's **Actions** tab, pick the **CI**
+workflow, press **Run workflow** (`workflow_dispatch`) — the matrix then
+expands to all three runners. Expect the three tests above to fail there until
+they are fixed; that is why they are not on the default path.
+
 Related fix (already in `ci.yml`): the rust-test job now runs
 `git config --global user.name/user.email` before `cargo test`. Runners ship no
 identity, and without it every committing test failed on all three platforms —
