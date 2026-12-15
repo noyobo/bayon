@@ -403,7 +403,7 @@ pub fn system_theme_for_app(app: &AppHandle) -> Option<bool> {
     #[cfg(not(target_os = "macos"))]
     {
         let _ = app;
-        return None;
+        None
     }
     #[cfg(target_os = "macos")]
     {
