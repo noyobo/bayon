@@ -37,8 +37,16 @@ Ruled out:
 - `status()` (`core/repo.rs:200`) filters nothing: it iterates libgit2's
   statuses and pushes a `FileStatus` per entry, so the omission happens below.
 - `.update_index(true)` on `StatusOptions`: compiles, result unchanged.
-- A 1.1s sleep before reading: result unchanged, so the racy-git stat cache is
-  not the cause.
+- A 1.1s sleep before reading: unchanged. That rules out *time passing*, not the
+  stat cache — the sleeping test would still compare the stats recorded at write
+  time.
+
+Decisive experiment: after the commit, bump the rewritten file's mtime
+(`File::set_modified(now + 2s)`) and read status again — the test passes. The
+index entry's cached stat matches the rewritten file (same length, same second)
+while its blob still holds the pre-commit content, so libgit2 trusts the stat and
+skips the content check. Whatever rewrites the worktree in the commit path must
+refresh that entry's stat, or nothing downstream can tell the two apart.
 
 Next probe:
 
