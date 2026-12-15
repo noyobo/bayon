@@ -12,6 +12,10 @@ This project was written end-to-end with Cursor AI. I did not review the code my
 
 **git 2.36 or newer, on PATH.** Repository hooks run through `git hook run` (added in 2.36). Bayon does not spawn `.git/hooks/*` itself — that would miss `core.hooksPath` (husky / lefthook), the executable bit, and Windows shebang handling that only Git for Windows gets right. On anything older, Bayon refuses the operation rather than committing as if the hook had passed.
 
+## Platform
+
+A personal project: **only macOS is verified.** CI builds and tests macOS on every push. The Ubuntu and Windows runners are opt-in — start them from the Actions tab (**CI** → **Run workflow**) when you want them — so a platform quirk on either cannot block routine work. `docs/KNOWN-FAILURES.md` lists the tests parked for those runners.
+
 ## Diagnostic logs
 
 Bayon writes a daily audit log (commands, errors, timings) under the app config `logs/` folder so a failure can be diagnosed from the file without reproducing it. Passwords, tokens, API keys, and file contents are redacted; a repository is recorded as its folder name, not the full home path.
