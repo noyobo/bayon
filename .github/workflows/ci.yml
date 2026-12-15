@@ -220,6 +220,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libdbus-1-dev
+      # The git engine tests commit in temp repos; runners ship no identity.
+      - name: Configure a git identity for the tests
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
       - run: cargo test --locked
 
   ci:
