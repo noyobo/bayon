@@ -94,8 +94,8 @@ binary to the allowlist in `apps/desktop/src-tauri/src/ai_cli.rs`.
 
 In GitHub Actions, choose **macOS DMG → Run workflow** and select the branch to build. The manual workflow verifies both Apple Silicon and Intel slices and publishes a pre-release for the selected commit. Download the DMG and its SHA-256 checksum from **Releases → Assets**. The release notes show the signing and notarization status.
 
-- `developer-id` (default, `main` only) signs the app and DMG without Apple notarization.
-- `notarized` (`main` only) also submits the DMG to Apple and staples and validates the ticket before publication.
+- `developer-id` (`main` only) signs the app and DMG without Apple notarization.
+- `notarized` (default, `main` only) also submits the DMG to Apple and staples and validates the ticket before publication.
 - `ad-hoc` builds a preview on any branch without using the signing environment.
 
 Restrict the `macos-signing` GitHub environment to the `main` branch. Store the Base64-encoded encrypted P12 in `APPLE_CERTIFICATE`, its password in `APPLE_CERTIFICATE_PASSWORD`, the certificate SHA-1 fingerprint in `APPLE_SIGNING_IDENTITY` and the team ID in `APPLE_TEAM_ID`. For notarization, add `APPLE_ID` and an app-specific password in `APPLE_PASSWORD` to the same environment. A signing or notarization failure blocks publication.

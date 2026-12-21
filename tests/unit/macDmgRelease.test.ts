@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const root = join(import.meta.dir, '../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const workflow = Bun.YAML.parse(read('.github/workflows/release.yml')) as {
-  on: Record<string, unknown>;
+  on: { workflow_dispatch: { inputs: { signing: { default: string } } } };
   jobs: Record<
     string,
     {
@@ -32,6 +32,7 @@ describe('manual DMG release', () => {
 
   it('isolates signing credentials on main and only grants publication rights to release', () => {
     const { build, sign, release } = workflow.jobs;
+    expect(workflow.on.workflow_dispatch.inputs.signing.default).toBe('notarized');
     expect(sign.environment).toBe('macos-signing');
     expect(sign.if).toContain("github.ref == 'refs/heads/main'");
     expect(JSON.stringify(sign)).not.toContain('actions/checkout');

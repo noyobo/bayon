@@ -7,10 +7,10 @@ on:
         description: Signing mode (Developer ID and notarization require main)
         type: choice
         required: true
-        default: developer-id
+        default: notarized
         options:
-          - developer-id
           - notarized
+          - developer-id
           - ad-hoc
 
 permissions:

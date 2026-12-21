@@ -88,8 +88,8 @@ Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 
 
 在 GitHub Actions 选择 **macOS DMG → Run workflow**，指定要构建的分支。工作流会检查 Apple Silicon 和 Intel 两种架构，为选定的提交创建预发布版。可从 **Releases → Assets** 下载 DMG 和 SHA-256 校验文件。发布说明会标明签名和公证状态。
 
-- `developer-id`（默认，仅限 `main`）为应用和 DMG 签名，跳过 Apple 公证。
-- `notarized`（仅限 `main`）签名后再将 DMG 提交给 Apple 公证，附加并验证公证票据后才发布。
+- `developer-id`（仅限 `main`）为应用和 DMG 签名，跳过 Apple 公证。
+- `notarized`（默认，仅限 `main`）签名后再将 DMG 提交给 Apple 公证，附加并验证公证票据后才发布。
 - `ad-hoc` 可在任意分支构建临时签名的预览版，无需访问签名环境。
 
 将 GitHub 环境 `macos-signing` 限制为仅允许 `main` 分支访问。在该环境的 Secrets 中，将经 Base64 编码的加密 P12 存入 `APPLE_CERTIFICATE`，将其密码存入 `APPLE_CERTIFICATE_PASSWORD`，将证书 SHA-1 指纹存入 `APPLE_SIGNING_IDENTITY`，将团队 ID 存入 `APPLE_TEAM_ID`。公证还需在同一环境配置 `APPLE_ID` 和用于存放 App 专用密码的 `APPLE_PASSWORD`。签名或公证失败时会停止发布。
