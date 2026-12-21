@@ -8,7 +8,7 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Manual macOS pre-releases.** Download a universal DMG and its SHA-256 checksum from GitHub Releases. The status bar shows the same timestamp and short commit ID as the download.
+- **Manual macOS pre-releases.** Download a universal DMG and its SHA-256 checksum from GitHub Releases. Builds from `main` now default to Developer ID signing with optional Apple notarization. Release notes show the signing status. The status bar shows the same timestamp and short commit ID as the download.
 
 - **Sticky folders and active indent guides.** In Changes, commit files, and comparisons, up to three parent folders stay visible as you scroll. Highlighted guides trace the current file or folder back to its parents.
 

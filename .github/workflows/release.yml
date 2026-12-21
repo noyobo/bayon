@@ -2,13 +2,27 @@ name: macOS DMG
 
 on:
   workflow_dispatch:
+    inputs:
+      signing:
+        description: Signing mode (Developer ID and notarization require main)
+        type: choice
+        required: true
+        default: developer-id
+        options:
+          - developer-id
+          - notarized
+          - ad-hoc
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    name: Build and publish universal DMG
+  build:
+    name: Build universal app
+    outputs:
+      artifact: build-${{ github.run_attempt }}
+      version: ${{ steps.version.outputs.version }}
+      dmg: ${{ steps.version.outputs.dmg }}
     runs-on: macos-latest
     timeout-minutes: 90
     defaults:
@@ -20,12 +34,20 @@ jobs:
           persist-credentials: false
 
       - name: Set build version
+        id: version
+        env:
+          SIGNING: ${{ inputs.signing }}
         run: |
+          if [[ "$SIGNING" != ad-hoc && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Select main for Developer ID signing or choose ad-hoc."
+            exit 1
+          fi
           stamp=$(TZ=Asia/Shanghai date '+%y.%m%d.%H%M')
           version="${stamp}(${GITHUB_SHA:0:8})"
           echo "BAYON_BUILD_VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           # GitHub may sanitize parentheses in asset filenames. Keep the checksum path stable.
-          echo "DMG=Bayon-$stamp-${GITHUB_SHA:0:8}.dmg" >> "$GITHUB_ENV"
+          echo "dmg=Bayon-$stamp-${GITHUB_SHA:0:8}.dmg" >> "$GITHUB_OUTPUT"
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -45,27 +67,147 @@ jobs:
             --target universal-apple-darwin --bundles app \
             --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
-      - name: Sign app locally and verify disk image
+      - name: Prepare application for signing or build an ad-hoc preview
+        env:
+          SIGNING: ${{ inputs.signing }}
         run: |
-          stage=$(mktemp -d "$RUNNER_TEMP/bayon.XXXXXXXX")
-          app="$stage/Bayon.app"
-          ditto apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Bayon.app "$app"
+          app=apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Bayon.app
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           lipo "$app/Contents/MacOS/$executable" -verify_arch arm64 x86_64
-          codesign --force --deep --sign - "$app"
+          if [[ "$SIGNING" == ad-hoc ]]; then
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep --strict "$app"
+            mkdir stage
+            ditto "$app" stage/Bayon.app
+            ln -s /Applications stage/Applications
+            hdiutil create -volname Bayon -srcfolder stage -format UDZO Bayon.dmg
+          else
+            # Preserve the executable bit and bundle structure across runners.
+            ditto -c -k --keepParent "$app" Bayon.zip
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: build-${{ github.run_attempt }}
+          path: ${{ inputs.signing == 'ad-hoc' && 'Bayon.dmg' || 'Bayon.zip' }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  sign:
+    name: Sign with Developer ID
+    needs: build
+    outputs:
+      artifact: signed-${{ github.run_attempt }}
+    if: github.ref == 'refs/heads/main' && inputs.signing != 'ad-hoc'
+    runs-on: macos-latest
+    environment: macos-signing
+    permissions: {}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+
+      - name: Unpack application
+        run: ditto -x -k Bayon.zip stage
+
+      - name: Sign app and disk image in a temporary keychain
+        shell: bash
+        env:
+          P12_BASE64: ${{ secrets.APPLE_CERTIFICATE }}
+          P12_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          : "${P12_BASE64:?Missing certificate}" "${P12_PASSWORD:?Missing password}"
+          : "${IDENTITY:?Missing signing identity}" "${TEAM_ID:?Missing team ID}"
+          previous_umask=$(umask)
+          umask 077
+          keychain="$RUNNER_TEMP/bayon.keychain-db"
+          cert="$RUNNER_TEMP/bayon.p12"
+          trap 'rm -f "$cert"; security delete-keychain "$keychain" || true' EXIT
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$P12_BASE64" | base64 -D > "$cert"
+          security import "$cert" -k "$keychain" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          security find-identity -v -p codesigning "$keychain" | grep -F "$IDENTITY" | grep -F 'Developer ID Application:' >/dev/null
+          umask "$previous_umask"
+          unset P12_BASE64 P12_PASSWORD password
+          app=stage/Bayon.app
+          codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$IDENTITY" "$app"
           codesign --verify --deep --strict "$app"
-          ln -s /Applications "$stage/Applications"
-          hdiutil create -volname Bayon -srcfolder "$stage" -format UDZO "$DMG"
-          hdiutil verify "$DMG"
-          shasum -a 256 "$DMG" > "$DMG.sha256"
+          codesign -d --verbose=4 "$app" 2>&1 | grep -Fx "TeamIdentifier=$TEAM_ID" >/dev/null
+          ln -s /Applications stage/Applications
+          hdiutil create -volname Bayon -srcfolder stage -format UDZO Bayon.dmg
+          codesign --force --timestamp --keychain "$keychain" --sign "$IDENTITY" Bayon.dmg
+
+      - name: Notarize the signed DMG and staple the ticket
+        if: inputs.signing == 'notarized'
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          : "${APPLE_ID:?Missing Apple ID}" "${APPLE_PASSWORD:?Missing app-specific password}"
+          xcrun notarytool submit Bayon.dmg --wait --timeout 45m --output-format json \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_PASSWORD" > result.json
+          jq -e '.status == "Accepted"' result.json || { jq '{id,status,message}' result.json; exit 1; }
+          xcrun stapler staple Bayon.dmg
+          xcrun stapler validate Bayon.dmg
+
+      - name: Verify disk image
+        run: |
+          codesign --verify --strict Bayon.dmg
+          hdiutil verify Bayon.dmg
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signed-${{ github.run_attempt }}
+          path: Bayon.dmg
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  release:
+    name: Publish pre-release
+    needs: [build, sign]
+    if: >-
+      always() && !cancelled() && needs.build.result == 'success' &&
+      (needs.sign.result == 'success' || (inputs.signing == 'ad-hoc' && needs.sign.result == 'skipped'))
+    permissions:
+      contents: write
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      BAYON_BUILD_VERSION: ${{ needs.build.outputs.version }}
+      DMG: ${{ needs.build.outputs.dmg }}
+      SIGNING: ${{ inputs.signing }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ inputs.signing == 'ad-hoc' && needs.build.outputs.artifact || needs.sign.outputs.artifact }}
 
       - name: Publish GitHub pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          mv Bayon.dmg "$DMG"
+          hdiutil verify "$DMG"
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+          case "$SIGNING" in
+            ad-hoc) status="Ad-hoc signed, without Apple notarization." ;;
+            developer-id) status="Developer ID signed, without Apple notarization." ;;
+            notarized) status="Developer ID signed and notarized by Apple." ;;
+            *) exit 1 ;;
+          esac
           tag="v$BAYON_BUILD_VERSION"
           url=$(gh release create "$tag" "$DMG#Bayon-$BAYON_BUILD_VERSION.dmg" "$DMG.sha256" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Bayon $BAYON_BUILD_VERSION" --prerelease --latest=false \
-            --notes "Universal macOS build for Apple Silicon and Intel from $GITHUB_SHA. Ad-hoc signed, without Apple notarization.")
+            --notes "Universal macOS build for Apple Silicon and Intel from $GITHUB_SHA. $status")
           echo "[Download Bayon $BAYON_BUILD_VERSION](<$url>)" >> "$GITHUB_STEP_SUMMARY"

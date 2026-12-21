@@ -6,9 +6,19 @@ const root = join(import.meta.dir, '../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const workflow = Bun.YAML.parse(read('.github/workflows/release.yml')) as {
   on: Record<string, unknown>;
-  jobs: { release: { steps: { run?: string }[] } };
+  jobs: Record<
+    string,
+    {
+      environment?: string;
+      if?: string;
+      permissions?: { contents?: string };
+      steps: { run?: string }[];
+    }
+  >;
 };
-const commands = workflow.jobs.release.steps.map((step) => step.run ?? '').join('\n');
+const commands = Object.values(workflow.jobs)
+  .flatMap((job) => job.steps.map((step) => step.run ?? ''))
+  .join('\n');
 
 describe('manual DMG release', () => {
   it('publishes the selected commit as a pre-release without replacing Latest', () => {
@@ -18,6 +28,33 @@ describe('manual DMG release', () => {
     expect(commands).toContain('--target universal-apple-darwin');
     expect(commands).toContain('hdiutil verify "$DMG"');
     expect(commands).toContain('"$DMG.sha256"');
+  });
+
+  it('isolates signing credentials on main and only grants publication rights to release', () => {
+    const { build, sign, release } = workflow.jobs;
+    expect(sign.environment).toBe('macos-signing');
+    expect(sign.if).toContain("github.ref == 'refs/heads/main'");
+    expect(JSON.stringify(sign)).not.toContain('actions/checkout');
+    for (const job of [build, release]) {
+      expect(job.environment).toBeUndefined();
+      expect(JSON.stringify(job)).not.toContain('secrets.APPLE_');
+    }
+    expect(build.permissions?.contents).not.toBe('write');
+    expect(sign.permissions?.contents).not.toBe('write');
+    expect(release.permissions?.contents).toBe('write');
+    expect(release.if).toContain("needs.sign.result == 'success'");
+  });
+
+  it('verifies the signed image and staples accepted submissions before publishing', () => {
+    const sign = workflow.jobs.sign.steps.map((step) => step.run ?? '').join('\n');
+    expect(sign).toContain('security delete-keychain');
+    expect(sign).toContain('--options runtime --timestamp');
+    expect(sign).not.toContain('--sign -');
+    expect(sign).toContain('notarytool submit');
+    expect(sign).toContain('Accepted');
+    expect(sign).toContain('stapler validate');
+    expect(sign).toContain('codesign --verify');
+    expect(sign).toContain('hdiutil verify');
   });
 
   it('shares one Beijing-time build label between the asset and the status bar', () => {
