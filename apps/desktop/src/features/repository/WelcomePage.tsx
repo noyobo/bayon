@@ -30,6 +30,7 @@ import { appVersion, ipc, pickDirectory, startWindowDrag } from '@/core/ipc';
 import { SettingEmpty } from '@/features/settings/SettingCard';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useUi } from '@/features/ui/store';
+import { useUpdateAction } from '@/features/updater/state';
 import { copyToClipboard } from '@/shared/opFeedback';
 import { useListFocus } from '@/shared/useListFocus';
 import { isMac } from '@/shared/utils';
@@ -51,6 +52,7 @@ export function WelcomePage() {
   const [query, setQuery] = useState('');
   const [missing, setMissing] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<{ x: number; y: number; repo: RecentRepository } | null>(null);
+  const update = useUpdateAction();
   const [version, setVersion] = useState('');
 
   useEffect(() => {
@@ -299,13 +301,10 @@ export function WelcomePage() {
           <button
             type="button"
             className="rounded-shape-sm px-1 py-0.5 hover:text-foreground hover:underline"
-            onClick={() =>
-              void import('@/features/updater/check').then(({ checkForUpdates }) =>
-                checkForUpdates({ silent: false }),
-              )
-            }
+            disabled={update.busy}
+            onClick={update.onClick}
           >
-            Check for updates
+            {update.label ?? 'Check for updates'}
           </button>
         </p>
       </div>

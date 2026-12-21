@@ -175,15 +175,18 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
       if (cancelled) fn();
       else unlisten = fn;
     });
-    const updateTimer = setTimeout(() => {
+    const prepareUpdate = () => {
       void import('@/features/updater/check').then(({ checkForUpdates }) =>
         checkForUpdates({ silent: true }),
       );
-    }, 5000);
+    };
+    const updateTimer = setTimeout(prepareUpdate, 5000);
+    const updateInterval = setInterval(prepareUpdate, 4 * 60 * 60 * 1000);
     return () => {
       cancelled = true;
       unlisten?.();
       clearTimeout(updateTimer);
+      clearInterval(updateInterval);
     };
   }, [navigate]);
 

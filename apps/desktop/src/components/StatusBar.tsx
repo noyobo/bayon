@@ -22,13 +22,13 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { appVersion, openExternal } from '@/core/ipc';
 import { useForge } from '@/features/forge/store';
 import { fetchOperation } from '@/features/repository/operations';
 import { useRepo } from '@/features/repository/store';
 import { useSettings } from '@/features/settings/store';
 import { useUi } from '@/features/ui/store';
+import { useUpdateAction } from '@/features/updater/state';
 import {
   autoFetchPeriodLabel,
   capCount,
@@ -61,6 +61,7 @@ export function StatusBar() {
     return path ? (s.lastFetchedAt[path] ?? null) : null;
   });
   const fetchFailures = useRepo((s) => s.fetchFailures);
+  const update = useUpdateAction();
   const [version, setVersion] = useState('');
   const [, setFetchedTick] = useState(0);
 
@@ -310,18 +311,21 @@ export function StatusBar() {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Hint label="Check for updates" triggerClassName="shrink-0 max-[720px]:hidden">
+      <Hint
+        label={update.ready ? `${update.label} · Bayon ${update.version}` : 'Check for updates'}
+        triggerClassName={cn('shrink-0', !update.label && 'max-[720px]:hidden')}
+      >
         <button
           type="button"
-          className="select-none rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
-          onClick={() => {
-            toast.loading('Checking for updates…', { id: 'checking-update' });
-            void import('@/features/updater/check')
-              .then(({ checkForUpdates }) => checkForUpdates({ silent: false }))
-              .finally(() => toast.dismiss('checking-update'));
-          }}
+          className={cn(
+            'select-none rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground',
+            update.ready && 'text-primary',
+          )}
+          disabled={update.busy}
+          onClick={update.onClick}
         >
-          {__BUILD_VERSION__ || (version ? `v${version} · ${__BUILD_STAMP__}` : 'Bayon')}
+          {update.label ??
+            (__BUILD_VERSION__ || (version ? `v${version} · ${__BUILD_STAMP__}` : 'Bayon'))}
         </button>
       </Hint>
       <Hint

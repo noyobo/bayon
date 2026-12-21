@@ -1,75 +1,67 @@
 import { toast } from 'sonner';
 import { isTauri } from '@/core/ipc';
-import { updateLabel } from './updateLabel';
+import { createUpdateSession } from './session';
+import { useUpdateState } from './state';
 
-let releasePrompt: (() => void) | undefined;
-let checking = false;
-let installing = false;
+const session = createUpdateSession(useUpdateState.setState);
+const id = 'updater';
 
-export async function checkForUpdates(options: { silent: boolean }): Promise<void> {
-  if (checking || installing) return;
+export async function restartToUpdate(): Promise<void> {
   if (!isTauri()) {
-    if (!options.silent && new URLSearchParams(window.location.search).get('demoUpdate') === '1') {
-      toast.info(`Bayon ${updateLabel('27.105.908', '27.0105.0908(1234ddff)')} is available`, {
-        description: 'Demo preview only. No files will be installed.',
-      });
-    }
+    toast.info('Demo preview only. No files will be installed.', { id });
     return;
   }
-  checking = true;
   try {
-    const { check } = await import('@tauri-apps/plugin-updater');
-    const update = await check();
-
-    releasePrompt?.();
-    if (!update) {
-      toast.dismiss('available-update');
-      if (!options.silent) toast.success('Bayon is up to date');
-      return;
-    }
-
-    const release = () => {
-      if (releasePrompt !== release) return;
-      releasePrompt = undefined;
-      void update.close().catch(() => undefined);
-    };
-    releasePrompt = release;
-    toast.info(`Bayon ${updateLabel(update.version, update.rawJson.displayVersion)} is available`, {
-      id: 'available-update',
-      description: 'Download and restart to update.',
-      duration: 15_000,
-      onDismiss: release,
-      onAutoClose: release,
-      action: {
-        label: 'Update now',
-        onClick: () => {
-          if (installing || releasePrompt !== release) return;
-          releasePrompt = undefined;
-          installing = true;
-          void (async () => {
-            try {
-              toast.loading('Downloading update…', { id: 'updater' });
-              await update.downloadAndInstall();
-              toast.success('Update installed — restarting', { id: 'updater' });
-              const { relaunch } = await import('@tauri-apps/plugin-process');
-              await relaunch();
-            } catch (error) {
-              toast.error(`Update failed: ${(error as { message?: string }).message ?? error}`, {
-                id: 'updater',
-              });
-            } finally {
-              installing = false;
-              await update.close().catch(() => undefined);
-            }
-          })();
-        },
-      },
+    await session.restart(async () => {
+      const { relaunch } = await import('@tauri-apps/plugin-process');
+      await relaunch();
     });
   } catch (error) {
-    if (!options.silent) {
-      toast.error(`Update check failed: ${(error as { message?: string }).message ?? error}`);
+    const installed = useUpdateState.getState().phase === 'installed';
+    toast.error(
+      installed
+        ? 'Update installed. Restart Bayon manually.'
+        : 'Update failed. Check for updates to retry.',
+      {
+        id,
+        description: String(error),
+      },
+    );
+  }
+}
+
+export async function checkForUpdates({ silent }: { silent: boolean }): Promise<void> {
+  if (!isTauri()) {
+    if (new URLSearchParams(window.location.search).get('demoUpdate') === '1') {
+      useUpdateState.setState({ phase: 'ready', version: '27.0105.0908(1234ddff)' });
+    } else {
+      if (!silent) toast.info('Updates are available in the desktop app.', { id });
+      return;
     }
-  } finally {
-    checking = false;
+  }
+  if (!silent) toast.loading('Checking for updates…', { id });
+  try {
+    if (isTauri()) {
+      await session.prepare(async () => {
+        const { check } = await import('@tauri-apps/plugin-updater');
+        const update = await check({ timeout: 30_000 });
+        if (update && !silent) toast.loading('Downloading update…', { id });
+        return update;
+      });
+    }
+    if (silent) return;
+    const { phase, version } = useUpdateState.getState();
+    if (phase === 'ready' || phase === 'installed') {
+      toast.info(`Bayon ${version} is ready`, {
+        id,
+        action: { label: 'Restart', onClick: () => void restartToUpdate() },
+      });
+    } else if (phase === 'idle') {
+      toast.success('Bayon is up to date', { id });
+    } else {
+      toast.info('Update in progress', { id });
+    }
+  } catch (error) {
+    if (!silent) toast.error('Could not prepare update', { id, description: String(error) });
   }
 }

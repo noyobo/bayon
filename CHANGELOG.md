@@ -10,7 +10,7 @@ All notable changes to Bayon are documented here. The format follows
 
 - **Mac installer and Git setup.** The PKG installs Bayon in Applications and selects the CLI by default. Use Customize to opt out. Existing commands are preserved. On first launch Bayon checks Git, commit identity and CLI availability. Recheck Git, SSH and Git LFS under Settings → Git.
 
-- **Signed macOS updates.** Install the first Bayon build with the new update key from the PKG once. After that, Bayon checks at startup or when you click the status bar version. Choose **Update now** to install the latest notarized release and restart.
+- **Signed macOS updates.** Install the first Bayon build with the new update key from the PKG once. Bayon downloads and verifies updates in the background at startup and every four hours. Select **Restart to update** in the status bar or on the welcome page when you are ready.
 
 - **Manual macOS releases.** Download a universal PKG and SHA256SUMS from GitHub Releases. Builds from `main` now default to Developer ID signing and Apple notarization. Release notes show the signing status. The status bar shows the same timestamp and short commit ID as the download.
 
