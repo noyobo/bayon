@@ -1,5 +1,5 @@
 import { cn, compactDangerActionClass, Hint } from '@bayon/design-system';
-import type { HTMLAttributes } from 'react';
+import type { CSSProperties, HTMLAttributes } from 'react';
 import { FilePathLabel } from './FilePathLabel';
 import { FileTypeIcon } from './FileTypeIcon';
 import { StatusBadge } from './StatusBadge';
@@ -18,9 +18,18 @@ export const fileRowActionClass = cn(
   'pointer-events-none group-hover:pointer-events-auto focus-visible:pointer-events-auto',
 );
 
+export function treeIndent(depth: number): string {
+  return `calc(var(--list-pad-x) + ${depth} * var(--tree-indent))`;
+}
+
+export function treeRowStyle(depth: number): CSSProperties {
+  return { paddingLeft: treeIndent(depth), '--tree-depth': depth } as CSSProperties;
+}
+
 type FileListRowProps = {
   path: string;
   kind?: string | null;
+  treeDepth?: number;
   showDir?: boolean;
   leading?: React.ReactNode;
   extra?: React.ReactNode;
@@ -34,7 +43,8 @@ type FileListRowProps = {
 export function FileListRow({
   path,
   kind,
-  showDir = true,
+  treeDepth,
+  showDir = treeDepth === undefined,
   leading,
   extra,
   trailing,
@@ -47,6 +57,7 @@ export function FileListRow({
   return (
     <Tag
       className={cn(fileRowClass, className)}
+      style={treeDepth === undefined ? undefined : treeRowStyle(treeDepth)}
       aria-label={path}
       {...(Tag === 'button' ? { type: 'button' as const, tabIndex: -1 } : {})}
       {...rest}

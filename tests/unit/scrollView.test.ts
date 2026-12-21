@@ -53,10 +53,10 @@ describe('scroll lists route through ScrollView', () => {
   const read = (rel: string) =>
     readFileSync(join(__dirname, '../../apps/desktop/src', rel), 'utf8');
 
-  it('CommitDetails file list: ScrollView, topFlush only when grouped, no local overflow on the list', () => {
+  it('CommitDetails file list: ScrollView, flush sticky folders and groups to the top', () => {
     const src = read('features/inspector/CommitDetails.tsx');
     expect(src).toContain('<ScrollView');
-    expect(src).toContain('topFlush={grouped}');
+    expect(src).toContain('topFlush={grouped || fileTree}');
     // The list div no longer sets its own scroll/inset — ScrollView owns it.
     expect(src).not.toContain("'h-full overflow-y-auto rounded-md px-2 pb-2 outline-none'");
   });
@@ -64,7 +64,7 @@ describe('scroll lists route through ScrollView', () => {
   it('WorkingCopyPanel: Changes bar sits before the list tab stop', () => {
     const src = read('features/commit/WorkingCopyPanel.tsx');
     expect(src).toContain('<ScrollView');
-    expect(src).toContain('topFlush={grouped}');
+    expect(src).toContain('topFlush={grouped || fileTree}');
     expectOrder(src, '<StickyListHeader', 'aria-label="Changed files"');
     expect(src).not.toContain('stickyListScrollPt(grouped)');
     expect(src).not.toContain("'min-h-0 flex-1 overflow-y-auto px-2 pb-2 outline-none'");

@@ -60,7 +60,6 @@ import {
   fileHighlighted,
   INITIAL_FOLD,
   nextFold,
-  treeIndent,
 } from '@/components/FileTree';
 import { ChangeSummary } from '@/components/fileStatus';
 import { IssueText } from '@/components/IssueText';
@@ -454,7 +453,6 @@ export function CommitDetails({
         <FileListRow
           path={diff.path}
           kind={diff.status}
-          showDir={!fileTree}
           data-active-file={active || undefined}
           data-selected-file-row={active || undefined}
           className={cn(
@@ -462,7 +460,7 @@ export function CommitDetails({
             active ? 'bg-list-selected text-foreground' : 'hover:bg-list-hover',
             stash && picked.has(diff.path) && !active && 'bg-accent-5',
           )}
-          style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
+          treeDepth={depth}
           onContextMenu={(e) => {
             e.preventDefault();
             openListedMenu(e, diff.path, [diff.path], false, diff.status);
@@ -653,8 +651,10 @@ export function CommitDetails({
         <Panel id="files" defaultSize="72%" minSize="30%" className="min-h-0">
           <ScrollView
             ref={filesRef}
-            // grouped: sticky group headers fill the top edge, so skip the top inset.
-            topFlush={grouped}
+            // Keep scrolling rows from showing above sticky folders and groups.
+            topFlush={grouped || fileTree}
+            fade={!fileTree}
+            data-tree-viewport={fileTree || undefined}
             tabIndex={0}
             aria-label="Commit files"
             onKeyDown={onFilesKeyDown}

@@ -80,6 +80,69 @@ body {
   box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring);
 }
 
+/* Reserve one sticky folder per three visible rows, up to three levels.
+   Each branch bounds its own header, so siblings push it out naturally. */
+[data-tree-viewport] {
+  container: file-tree / size;
+}
+
+[data-tree-viewport] .file-list-row {
+  --tree-pinned: 0;
+  --tree-clearance: calc(min(var(--tree-depth, 0), var(--tree-pinned)) * var(--list-height));
+  scroll-margin-top: var(--tree-clearance);
+}
+
+[data-tree-viewport] .file-list-row :is(button, [role="checkbox"]) {
+  scroll-margin-top: var(--tree-clearance);
+}
+
+@container file-tree (min-height: 5.25rem) {
+  [data-tree-viewport] .file-list-row {
+    --tree-pinned: 1;
+  }
+
+  [data-tree-sticky="0"] {
+    position: sticky;
+    top: var(--tree-clearance);
+  }
+}
+
+@container file-tree (min-height: 10.5rem) {
+  [data-tree-viewport] .file-list-row {
+    --tree-pinned: 2;
+  }
+
+  [data-tree-sticky="1"] {
+    position: sticky;
+    top: var(--tree-clearance);
+  }
+}
+
+@container file-tree (min-height: 15.75rem) {
+  [data-tree-viewport] .file-list-row {
+    --tree-pinned: 3;
+  }
+
+  [data-tree-sticky="2"] {
+    position: sticky;
+    top: var(--tree-clearance);
+  }
+}
+
+[data-tree-sticky] {
+  z-index: 20;
+  background-color: hsl(var(--island));
+}
+
+[data-tree-sticky]:hover {
+  background-color: hsl(var(--list-bg-hover));
+}
+
+[data-tree-sticky][data-selected-file-row] {
+  background-color: hsl(var(--island));
+  background-image: linear-gradient(var(--list-bg-selected), var(--list-bg-selected));
+}
+
 /* An inset frame would cover inline link glyphs, so highlight their background instead. */
 :where(a[href]):focus-visible {
   border-radius: 2px;

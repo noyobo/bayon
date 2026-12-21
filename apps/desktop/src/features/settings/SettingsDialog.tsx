@@ -34,6 +34,7 @@ import {
   Spinner,
   Switch,
   Textarea,
+  THEMES,
 } from '@bayon/design-system';
 import {
   Select,
@@ -123,7 +124,7 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
 } from './store';
-import { ThemeDots } from './ThemeDots';
+import { ThemeDots, ThemeModePicker } from './ThemeDots';
 import { useTerminals } from './terminals';
 
 const SECTIONS: Array<{
@@ -1348,23 +1349,9 @@ export function SettingsDialog() {
                     <SettingCard
                       settingId="theme"
                       title="Color Theme"
-                      description="Surfaces and syntax follow the selected palette."
+                      description={THEMES.find((theme) => theme.id === settings.theme)?.label}
                       className="p-3"
-                      action={
-                        <div className="flex items-center gap-2">
-                          <label
-                            htmlFor="follow-system-theme"
-                            className="cursor-pointer text-xs text-muted"
-                          >
-                            Follow system
-                          </label>
-                          <Switch
-                            id="follow-system-theme"
-                            checked={settings.followSystem}
-                            onCheckedChange={settings.setFollowSystem}
-                          />
-                        </div>
-                      }
+                      action={<ThemeModePicker />}
                     >
                       <ThemeDots />
                     </SettingCard>

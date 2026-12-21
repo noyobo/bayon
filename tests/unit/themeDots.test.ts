@@ -1,34 +1,39 @@
-import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'bun:test';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { createElement } from 'react';
+import { useSettings } from '../../apps/desktop/src/features/settings/store';
+import { ThemeDots, ThemeModePicker } from '../../apps/desktop/src/features/settings/ThemeDots';
 
-const root = join(import.meta.dir, '../..');
+const initial = useSettings.getState();
 
-describe('ThemeDots', () => {
-  it('renders a radiogroup of pair dots with light/dark controls', () => {
-    const dots = readFileSync(
-      join(root, 'apps/desktop/src/features/settings/ThemeDots.tsx'),
-      'utf8',
+afterEach(() => {
+  cleanup();
+  useSettings.setState(initial);
+});
+
+describe('Theme appearance', () => {
+  it('switches directly from System to either side and keeps the selected palette', () => {
+    useSettings.setState({ theme: 'github-light', themePairId: 'github', followSystem: true });
+    const view = render(
+      createElement('div', null, createElement(ThemeModePicker), createElement(ThemeDots)),
     );
-    const dialog = readFileSync(
-      join(root, 'apps/desktop/src/features/settings/SettingsDialog.tsx'),
-      'utf8',
-    );
+    const radio = (name: string) => view.getByRole('radio', { name }) as HTMLInputElement;
+    expect(radio('System').checked).toBe(true);
+    expect(radio('Light').checked).toBe(false);
+    fireEvent.click(radio('Dark'));
+    expect(useSettings.getState()).toMatchObject({ theme: 'github-dark', followSystem: false });
+    fireEvent.click(radio('Theme: Xcode'));
+    expect(useSettings.getState().theme).toBe('xcode-dark');
+    fireEvent.click(radio('System'));
+    expect(useSettings.getState()).toMatchObject({ followSystem: true, themePairId: 'xcode' });
+    fireEvent.click(radio('Light'));
+    expect(useSettings.getState()).toMatchObject({ theme: 'xcode-light', followSystem: false });
+  });
 
-    expect(dots).toContain('role="radiogroup"');
-    expect(dots).toContain('role="radio"');
-    expect(dots).toContain('aria-checked');
-    expect(dots).toContain('aria-label={`Theme: ${pair.label}`}');
-    expect(dots).toContain('useArrowFocusGroup');
-    expect(dots).toContain('THEME_PAIRS.map');
-    expect(dots).toContain('setThemePair');
-    expect(dots).toContain('followSystem');
-    expect(dots).toContain('aria-disabled={followSystem');
-    expect(dots).toContain('setTheme(activePair.light)');
-    expect(dots).toContain('setTheme(activePair.dark)');
-
-    expect(dialog).toContain('<ThemeDots />');
-    expect(dialog).not.toContain('THEME_PAIRS.map');
-    expect(dialog).not.toContain('No light variant');
+  it('uses the newly selected palette even before system appearance finishes resolving', () => {
+    useSettings.setState({ theme: 'github-light', themePairId: 'vscode', followSystem: true });
+    const view = render(createElement(ThemeModePicker));
+    fireEvent.click(view.getByRole('radio', { name: 'Dark' }));
+    expect(useSettings.getState().theme).toBe('vscode-dark');
   });
 });

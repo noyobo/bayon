@@ -81,6 +81,21 @@ describe('Hint tooltip precision', () => {
     expect(tooltip).toContain('createPortal');
   });
 
+  it('subscribes to both hint targets in a fresh frame and cancels on retarget', () => {
+    const tooltip = readFileSync(
+      join(root, 'packages/design-system/src/components/Tooltip.tsx'),
+      'utf8',
+    );
+    const overlay = tooltip.slice(tooltip.indexOf('function HintOverlay('));
+    const frame = overlay.indexOf('const frame = requestAnimationFrame(');
+    expect(overlay.slice(0, frame)).toContain('    measure();');
+    const subscribe = overlay.slice(frame, overlay.indexOf('    });', frame));
+    expect(subscribe).toContain('ro.observe(tip)');
+    expect(subscribe).toContain('ro.observe(active.anchor)');
+    expect(overlay).toContain('cancelAnimationFrame(frame)');
+    expect(overlay).toContain('ro.disconnect()');
+  });
+
   it('clears the singleton when the trigger unmounts or the anchor disconnects', () => {
     const tooltip = readFileSync(
       join(root, 'packages/design-system/src/components/Tooltip.tsx'),

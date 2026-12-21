@@ -10,9 +10,10 @@ import { PathTip } from '@/components/FilePathLabel';
 import {
   FileTree,
   type FileTreeFold,
+  FileTreeFoldButton,
+  type FileTreeFoldState,
   INITIAL_FOLD,
   nextFold,
-  treeIndent,
 } from '@/components/FileTree';
 import { ChangeSummary } from '@/components/fileStatus';
 import { ipc } from '@/core/ipc';
@@ -92,6 +93,7 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
   >(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState('');
+  const [foldState, setFoldState] = useState<FileTreeFoldState | null>(null);
   const [fold, setFold] = useState<FileTreeFold>(INITIAL_FOLD);
 
   const path = repo?.path ?? '';
@@ -151,12 +153,11 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
           data-selected-file-row={active || undefined}
           path={diff.path}
           kind={diff.status}
-          showDir={depth === undefined}
           className={cn(
             'border-b border-border-subtle text-left focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus-ring',
             active ? 'bg-list-selected' : 'hover:bg-list-hover',
           )}
-          style={depth === undefined ? undefined : { paddingLeft: treeIndent(depth) }}
+          treeDepth={depth}
           onClick={() => openCenterDiff({ path: diff.path, fromOid, toOid, oldPath: diff.oldPath })}
           trailing={
             !diff.oldPath ? (
@@ -205,6 +206,12 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             <span className="text-xs font-medium">FILES {filtered.length}</span>
             <div className="flex-1" />
             <ChangeSummary files={fileInfo} />
+            {fileTree && (
+              <FileTreeFoldButton
+                state={foldState}
+                onFold={(mode) => setFold((prev) => nextFold(prev, mode))}
+              />
+            )}
           </PaneHeader>
 
           {fileInfo.length > 0 && (
@@ -213,7 +220,11 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             </PaneHeader>
           )}
 
-          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+          <div
+            ref={scrollRef}
+            data-tree-viewport={fileTree || undefined}
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
             {filtered.length === 0 && filter && (
               <p className="py-6 text-center text-xs text-faint">No files match</p>
             )}
@@ -237,12 +248,10 @@ export function RangeDiffPanel({ fromOid, toOid, fromLabel, toLabel }: RangeDiff
             {filtered.length > 0 && fileTree && (
               <FileTree
                 items={filtered}
+                activeFileKey={activeFile}
                 fold={fold}
                 pathOf={(item) => item.path}
-                onFoldState={(state) => {
-                  if (!state.hasFolders) return;
-                  setFold(nextFold(fold, state.allCollapsed ? 'expand' : 'collapse'));
-                }}
+                onFoldState={setFoldState}
                 renderFile={renderRow}
               />
             )}

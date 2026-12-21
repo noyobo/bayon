@@ -6,6 +6,11 @@
   --list-pad-x: 0.5rem;
   --list-gap: 0.375rem;
   --list-font: 0.75rem;
+  --tree-guide-active: var(--accent-60);
+  --tree-indent: 0.875rem;
+  --tree-folder-size: 0.875rem;
+  --tree-guide-offset: calc(var(--tree-folder-size) / 2);
+  --tree-guide-checkbox-offset: calc(var(--checkbox-size) / 2);
 
   --list-bg: transparent;
   --list-bg-hover: 220 28% 14%;

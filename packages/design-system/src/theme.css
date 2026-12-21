@@ -45,6 +45,7 @@
   --color-button-toggle: hsl(var(--button-toggle-fg-checked));
   --color-button-toggle-checked: var(--button-toggle-bg-checked);
 
+  --color-tree-guide-active: var(--tree-guide-active);
   --color-list-hover: hsl(var(--list-bg-hover));
   --color-list-selected: var(--list-bg-selected);
   --color-list-press: var(--list-bg-press);
@@ -214,6 +215,9 @@
   );
   --color-diff-line-check: hsl(var(--diff-line-check));
 
+  --spacing-tree-folder: var(--tree-folder-size);
+  --spacing-tree-guide: var(--tree-guide-offset);
+  --spacing-tree-guide-checkbox: var(--tree-guide-checkbox-offset);
   --spacing-island: var(--island-gap);
   --spacing-header: var(--header-inset);
   --spacing-titlebar: var(--titlebar-height);

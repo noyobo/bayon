@@ -1,6 +1,4 @@
-# Disabled for this fork — engineering CI only (see ci.yml).
-# Re-enable tag triggers when desktop release builds are needed again.
-name: Release
+name: macOS DMG
 
 on:
   workflow_dispatch:
@@ -9,48 +7,65 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    if: false
-    name: Build ${{ matrix.platform }}
-    runs-on: ${{ matrix.platform }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: macos-latest
-            args: --target universal-apple-darwin
-          - platform: ubuntu-latest
-            args: ""
-          - platform: windows-latest
-            args: ""
+  release:
+    name: Build and publish universal DMG
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set build version
+        run: |
+          stamp=$(TZ=Asia/Shanghai date '+%y.%m%d.%H%M')
+          version="${stamp}(${GITHUB_SHA:0:8})"
+          echo "BAYON_BUILD_VERSION=$version" >> "$GITHUB_ENV"
+          # GitHub may sanitize parentheses in asset filenames. Keep the checksum path stable.
+          echo "DMG=Bayon-$stamp-${GITHUB_SHA:0:8}.dmg" >> "$GITHUB_ENV"
+
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version-file: package.json
       - uses: dtolnay/rust-toolchain@stable
-      - name: Add macOS universal targets
-        if: runner.os == 'macOS'
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
-      - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libdbus-1-dev
+          shared-key: macos-universal-release
       - run: bun install --frozen-lockfile
-      - name: Generate icons
-        run: make logo
-      - uses: tauri-apps/tauri-action@v0
+
+      - name: Build universal app
+        run: |
+          bun run --cwd apps/desktop tauri build \
+            --target universal-apple-darwin --bundles app \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Sign app locally and verify disk image
+        run: |
+          stage=$(mktemp -d "$RUNNER_TEMP/bayon.XXXXXXXX")
+          app="$stage/Bayon.app"
+          ditto apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Bayon.app "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          lipo "$app/Contents/MacOS/$executable" -verify_arch arm64 x86_64
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname Bayon -srcfolder "$stage" -format UDZO "$DMG"
+          hdiutil verify "$DMG"
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+
+      - name: Publish GitHub pre-release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          projectPath: apps/desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: "AngKorGit ${{ github.ref_name }}"
-          releaseDraft: true
-          args: ${{ matrix.args }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$BAYON_BUILD_VERSION"
+          url=$(gh release create "$tag" "$DMG#Bayon-$BAYON_BUILD_VERSION.dmg" "$DMG.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Bayon $BAYON_BUILD_VERSION" --prerelease --latest=false \
+            --notes "Universal macOS build for Apple Silicon and Intel from $GITHUB_SHA. Ad-hoc signed, without Apple notarization.")
+          echo "[Download Bayon $BAYON_BUILD_VERSION](<$url>)" >> "$GITHUB_STEP_SUMMARY"

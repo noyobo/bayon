@@ -89,6 +89,19 @@ describe('comparison direction', () => {
       expect(view.getByRole('button', { name: 'src/features/graph/GraphView.tsx' })).toBeDefined();
       await act(async () => complete.get(base.oid)!(demoRangeDiff(base.oid, head.oid)));
       expect(view.queryByRole('button', { name: 'src/features/graph/GraphCanvas.tsx' })).toBeNull();
+
+      act(() => useUi.setState({ fileTree: true }));
+      const renamed = { name: 'src/features/graph/GraphView.tsx' };
+      expect(view.getByRole('button', renamed)).toBeVisible();
+      expect(view.getByRole('button', { name: 'Collapse docs' }).tabIndex).toBe(0);
+      fireEvent.click(view.getByRole('button', renamed));
+      expect(
+        view.container.querySelector('[data-tree-guide="src/features/graph"][data-active]'),
+      ).toBeTruthy();
+      fireEvent.click(view.getByRole('button', { name: 'Collapse all folders' }));
+      expect(view.queryByRole('button', renamed)).toBeNull();
+      fireEvent.click(view.getByRole('button', { name: 'Expand all folders' }));
+      expect(view.getByRole('button', renamed)).toBeVisible();
     } finally {
       cleanup();
       read.mockRestore();

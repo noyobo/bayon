@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { createElement, createRef, type MouseEvent, useState } from 'react';
+import { FileListRow } from '../../apps/desktop/src/components/FileListRow';
 import {
   FileTree,
   type FileTreeFold,
@@ -11,6 +12,7 @@ import {
   outlineKey,
   outlineRows,
 } from '../../apps/desktop/src/components/FileTree';
+import { demoStatus } from '../../apps/desktop/src/core/demo';
 
 afterEach(() => cleanup());
 
@@ -40,6 +42,94 @@ function Harness() {
 }
 
 describe('FileTree fold', () => {
+  it('keeps sibling checkboxes aligned when a demo folder folds', () => {
+    const items = demoStatus.files.filter((file) => file.path.startsWith('src/'));
+    const { getByLabelText } = render(
+      createElement(FileTree<(typeof items)[number]>, {
+        items,
+        pathOf: (file) => file.path,
+        renderFolderLeading: () => createElement('input', { type: 'checkbox' }),
+        renderFile: (file, depth) =>
+          createElement(FileListRow, {
+            key: file.path,
+            path: file.path,
+            treeDepth: depth,
+            leading: createElement('input', { type: 'checkbox' }),
+          }),
+      }),
+    );
+    const core = getByLabelText('Collapse src/core');
+    const branch = core.parentElement?.parentElement;
+    const guide = ':scope > [data-tree-guide]';
+    expect(branch?.querySelector(guide)?.getAttribute('aria-hidden')).toBe('true');
+    expect(core.querySelectorAll('svg')).toHaveLength(1);
+    fireEvent.click(core);
+    expect(branch?.querySelector(guide)).toBeNull();
+    const src = getByLabelText('Collapse src').parentElement?.parentElement;
+    expect(src?.querySelector(guide)).toBeTruthy();
+    const folder = getByLabelText('Expand src/core').parentElement;
+    const file = getByLabelText('src/old-layout.tsx');
+    expect(file.style.paddingLeft).not.toBe('');
+    expect(file.style.paddingLeft).toBe(folder?.style.paddingLeft);
+    expect(file.firstElementChild?.tagName).toBe('INPUT');
+    expect(file.children[1].tagName).toBe('IMG');
+    expect(getByLabelText('Expand src/core').querySelectorAll('svg')).toHaveLength(1);
+  });
+
+  it('pins expanded demo ancestors and follows the cursor across branches', () => {
+    const items = demoStatus.files.filter((file) => file.path.startsWith('src/'));
+    const tree = (folderCursor: string | null) =>
+      createElement(FileTree<(typeof items)[number]>, {
+        items,
+        pathOf: (file) => file.path,
+        fileKey: (file) => `commit:${file.path}`,
+        activeFileKey: 'commit:src/features/graph/GraphCanvas.tsx',
+        folderCursor,
+        renderFile: (file) => createElement('div', { key: file.path }, file.path),
+      });
+    const view = render(tree(null));
+    const active = () =>
+      Array.from(view.container.querySelectorAll('[data-tree-guide][data-active]'), (guide) =>
+        guide.getAttribute('data-tree-guide'),
+      );
+    expect(active()).toEqual(['src/features/graph', 'src/features', 'src']);
+    const graph = view.getByLabelText('Collapse src/features/graph');
+    expect(graph.parentElement?.getAttribute('data-tree-sticky')).toBe('2');
+    view.rerender(tree('src/core'));
+    expect(active()).toEqual(['src/core', 'src']);
+    const header = graph.parentElement as HTMLElement;
+    Object.defineProperty(header, 'offsetTop', { value: 50 });
+    let scrolled = false;
+    header.scrollIntoView = () => {
+      scrolled = true;
+    };
+    fireEvent.click(graph);
+    expect(scrolled).toBe(true);
+    expect(
+      view
+        .getByLabelText('Expand src/features/graph')
+        .parentElement?.hasAttribute('data-tree-sticky'),
+    ).toBe(false);
+    view.rerender(tree(null));
+    expect(active()).toEqual(['src/features', 'src']);
+  });
+
+  it('offers Expand all when only hidden descendants remain expanded', () => {
+    const states: boolean[] = [];
+    const view = render(
+      createElement(FileTree<{ path: string }>, {
+        items: [{ path: 'src/a.ts' }, { path: 'src/lib/b.ts' }],
+        pathOf,
+        onFoldState: (state) => states.push(state.allCollapsed),
+        renderFile: (item) => createElement('div', { key: item.path }, item.path),
+      }),
+    );
+    fireEvent.click(view.getByRole('button', { name: 'Collapse src' }));
+    expect(states.at(-1)).toBe(true);
+    fireEvent.click(view.getByRole('button', { name: 'Expand src' }));
+    expect(view.getByText('src/lib/b.ts')).toBeVisible();
+  });
+
   it('reports fold state once, not on every parent render', () => {
     function Box() {
       const [state, setState] = useState<{ hasFolders: boolean; allCollapsed: boolean } | null>(
@@ -95,6 +185,20 @@ const pathOf = (file: { path: string }) => file.path;
 
 describe('FileTree outline keys', () => {
   const rows = () => outlineRows(files, pathOf, new Set(), pathOf);
+
+  it('moves Home and End to the first and last visible rows', () => {
+    const visible = outlineRows(files, pathOf, new Set(['src']), pathOf);
+    expect(outlineKey(visible, null, 'Home')).toMatchObject({
+      cursor: { kind: 'folder', path: 'docs' },
+    });
+    expect(outlineKey(visible, null, 'End')).toMatchObject({
+      cursor: { kind: 'folder', path: 'src' },
+    });
+    expect(outlineKey(rows(), null, 'End')).toMatchObject({
+      cursor: { kind: 'file', key: 'src/b.ts' },
+      further: false,
+    });
+  });
 
   it('moves up onto a folder and skips children of a collapsed folder', () => {
     const up = outlineKey(rows(), { kind: 'file', key: 'src/a.ts' }, 'ArrowUp');

@@ -8,6 +8,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
+- **Manual macOS pre-releases.** Download a universal DMG and its SHA-256 checksum from GitHub Releases. The status bar shows the same timestamp and short commit ID as the download.
+
+- **Sticky folders and active indent guides.** In Changes, commit files, and comparisons, up to three parent folders stay visible as you scroll. Highlighted guides trace the current file or folder back to its parents.
+
 - **See failures from post-operation hooks.** A failed post-checkout, post-merge, or post-rewrite hook raises a warning after Git applies the change. View output opens the hook diagnostics, including stdout and stderr. (#183)
 
 - **Swap commit comparison direction.** Reverse the two revisions from the comparison header. The file list and open file reload in the new direction, so additions and deletions trade sides. (#182)
@@ -64,6 +68,12 @@ All notable changes to Bayon are documented here. The format follows
 - **Batch branch deletes show progress and a readable report.** Deleting several branches — locally, locally and on the remote, or merged remote branches — takes a blocking dialog that marks each branch as it finishes, so the list cannot be touched mid-run. When any branch is refused, a report replaces the toast: deleted and skipped branches are listed apart, each skip carries a plain reason (protected on the remote, not fully merged, no permission, already gone), the raw server response opens per row, and Copy details keeps the whole run. A protected remote branch now only skips its own row; the rest of the batch still goes through.
 
 ### Fixed
+
+- **Hover tips during resize.** Resizing the window while hovering a file no longer triggers a ResizeObserver error when the tooltip switches rows.
+
+- **Folder controls in comparisons.** The comparison file tree stays open until you fold it. Collapse all and Expand all now work from the Files header.
+
+- **File tree alignment.** Open and closed folder icons replace the separate arrows. Vertical guides show which items belong to each expanded folder. Sibling files and folders line up by checkbox, icon, and name. Hover a name for its full path. In Changes and commit files, Home and End jump to the first and last visible rows in the tree.
 
 - **Expanding keeps your place.** Clicking an expand control no longer resets the diff's scroll: the viewport is held across the repaint that inserts the rows, so the control you clicked stays under the cursor. A reload still restores the line you were reading — that is what the reading position is for, and the two no longer fight over the same paint.
 
@@ -196,6 +206,8 @@ All notable changes to Bayon are documented here. The format follows
 - **Git operation undo/redo.** Toolbar Undo/Redo, ⌘Z / ⌘⇧Z, command-palette entries, and the in-memory undo stack are gone. Recover with commit context menus (reset/revert/checkout). Native Edit-menu undo for text fields is unchanged (#146).
 
 ### Changed
+
+- **Choose System, Dark, or Light in one click.** Settings → Appearance keeps your palette when you switch modes. The swatches preview the chosen mode and the card shows the active theme name.
 
 - **Word diff stays off for added and deleted files.** A file with one side has no counterpart line to compare, so the View options entry is disabled with that reason instead of sitting on and painting nothing. The preference itself is untouched and returns on the next file that has two sides. Pairing skips the alignment those hunks can never use, which also removes the per-line word work it was doing to reach that answer. (#168)
 

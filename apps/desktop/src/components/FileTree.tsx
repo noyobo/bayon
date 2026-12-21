@@ -1,7 +1,7 @@
 import { Button, cn, Hint } from '@bayon/design-system';
-import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Folder, FolderOpen } from 'lucide-react';
-import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { fileRowAdjacentClass, fileRowClass } from './FileListRow';
+import { ChevronsDownUp, ChevronsUpDown, Folder, FolderOpen } from 'lucide-react';
+import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { fileRowAdjacentClass, fileRowClass, treeIndent, treeRowStyle } from './FileListRow';
 
 export interface FileTreeFolder<T> {
   name: string;
@@ -131,6 +131,8 @@ export function outlineKey<T>(
   cursor: OutlineCursor | null,
   key: string,
 ): OutlineKeyResult {
+  if (key === 'Home') return moved(rows, 0, false);
+  if (key === 'End') return moved(rows, rows.length - 1, false);
   const arrow =
     key === 'ArrowDown' || key === 'ArrowUp' || key === 'ArrowLeft' || key === 'ArrowRight';
   if (!arrow && key !== 'Enter' && key !== ' ') return { op: 'pass' };
@@ -178,8 +180,10 @@ export interface FileTreeHandle<T = unknown> {
 function TreeLevel<T>({
   folder,
   depth,
+  managedFocus,
   collapsed,
   selectedPath,
+  activePath,
   onToggle,
   renderFile,
   renderFolderLeading,
@@ -187,9 +191,11 @@ function TreeLevel<T>({
 }: {
   folder: FileTreeFolder<T>;
   depth: number;
+  managedFocus: boolean;
   collapsed: Set<string>;
   selectedPath: string | null;
-  onToggle: (path: string) => void;
+  activePath: string | null;
+  onToggle: (path: string, header: HTMLElement | null) => void;
   renderFile: (item: T, depth: number) => React.ReactNode;
   renderFolderLeading?: (folder: FileTreeFolder<T>) => React.ReactNode;
   onFolderContextMenu?: (event: React.MouseEvent, folder: FileTreeFolder<T>) => void;
@@ -199,15 +205,17 @@ function TreeLevel<T>({
       {folder.folders.map((child) => {
         const expanded = !collapsed.has(child.path);
         const selected = selectedPath === child.path;
+        const active = selected || activePath?.startsWith(`${child.path}/`);
         return (
-          <div key={child.path} className={fileRowAdjacentClass}>
+          <div key={child.path} className={cn(fileRowAdjacentClass, 'relative isolate')}>
             <div
               className={cn(
                 fileRowClass,
-                'w-full',
-                selected ? 'text-foreground' : 'text-muted hover:bg-list-hover',
+                'peer/folder w-full',
+                selected ? 'bg-list-selected text-foreground' : 'text-muted hover:bg-list-hover',
               )}
-              style={{ paddingLeft: 8 + depth * 14 }}
+              style={treeRowStyle(depth)}
+              data-tree-sticky={expanded ? depth : undefined}
               data-selected-file-row={selected || undefined}
               onContextMenu={
                 onFolderContextMenu
@@ -221,38 +229,58 @@ function TreeLevel<T>({
               {renderFolderLeading?.(child)}
               <button
                 type="button"
-                tabIndex={-1}
+                tabIndex={managedFocus ? -1 : 0}
                 aria-expanded={expanded}
-                aria-selected={selected}
                 aria-label={`${expanded ? 'Collapse' : 'Expand'} ${child.path}`}
                 data-folder-path={child.path}
-                className="flex h-full min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-shape-sm outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring"
-                // Click must not focus the button. Arrow keys focus it.
+                className="flex h-full min-w-0 flex-1 items-center gap-[var(--list-gap)] self-stretch rounded-shape-sm outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-inset focus-visible:ring-focus-ring"
+                // Keep pointer clicks from moving keyboard focus off the list.
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => onToggle(child.path)}
+                onClick={(event) => onToggle(child.path, event.currentTarget.parentElement)}
               >
-                <ChevronRight
-                  className={cn('size-3 shrink-0 transition-transform', expanded && 'rotate-90')}
-                />
                 {expanded ? (
-                  <FolderOpen className="size-3 shrink-0" />
+                  <FolderOpen className="size-tree-folder shrink-0" />
                 ) : (
-                  <Folder className="size-3 shrink-0" />
+                  <Folder className="size-tree-folder shrink-0" />
                 )}
-                <span className="min-w-0 flex-1 truncate text-left font-medium">{child.name}</span>
-                <span className="text-[10px] text-faint">{child.count}</span>
+                <Hint
+                  label={child.path}
+                  side="right"
+                  align="start"
+                  triggerClassName="min-w-0 flex-1"
+                >
+                  <span className="truncate text-left font-medium">{child.name}</span>
+                </Hint>
+                <span className="shrink-0 text-xs text-faint tabular-nums">{child.count}</span>
               </button>
             </div>
             {expanded && (
               <TreeLevel
                 folder={child}
                 depth={depth + 1}
+                managedFocus={managedFocus}
                 collapsed={collapsed}
                 selectedPath={selectedPath}
+                activePath={activePath}
                 onToggle={onToggle}
                 renderFile={renderFile}
                 renderFolderLeading={renderFolderLeading}
                 onFolderContextMenu={onFolderContextMenu}
+              />
+            )}
+            {expanded && (
+              <span
+                aria-hidden
+                data-tree-guide={child.path}
+                data-active={active || undefined}
+                className={cn(
+                  'pointer-events-none absolute top-[var(--list-height)] bottom-0 z-10 border-l',
+                  active
+                    ? 'border-tree-guide-active'
+                    : 'border-border-subtle peer-hover/folder:border-border peer-focus-within/folder:border-border',
+                  renderFolderLeading ? 'ml-tree-guide-checkbox' : 'ml-tree-guide',
+                )}
+                style={{ left: treeIndent(depth) }}
               />
             )}
           </div>
@@ -314,10 +342,6 @@ export function FileTreeFoldButton({
   );
 }
 
-export function treeIndent(depth: number): number {
-  return 8 + depth * 14 + 14;
-}
-
 export function FileTree<T>({
   items,
   pathOf,
@@ -352,6 +376,12 @@ export function FileTree<T>({
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const root = buildFileTree(items, pathOf);
+  // Commit keys include the revision. Resolve the actual path before matching ancestors.
+  const activeIndex =
+    folderCursor == null && activeFileKey != null
+      ? items.findIndex((item) => (fileKey ?? pathOf)(item) === activeFileKey)
+      : -1;
+  const activePath = folderCursor ?? (activeIndex < 0 ? null : pathOf(items[activeIndex]));
   const paths = folderPaths(root);
   const pathsRef = useRef(paths);
   pathsRef.current = paths;
@@ -363,24 +393,28 @@ export function FileTree<T>({
   }, [fold?.epoch, fold?.mode]);
   const report = useRef(onFoldState);
   report.current = onFoldState;
-  // `paths` is a new array every render. Depending on it re-reports, the parent
-  // setStates, and the loop starves the file dock's first paint.
-  const pathKey = paths.join('\0');
+  // Hidden descendants keep their fold state when the last visible folder closes.
+  const hasFolders = root.folders.length > 0;
+  const allCollapsed = hasFolders && root.folders.every((child) => collapsed.has(child.path));
   useEffect(() => {
-    const current = pathsRef.current;
-    report.current?.({
-      hasFolders: current.length > 0,
-      allCollapsed: current.length > 0 && current.every((p) => collapsed.has(p)),
-    });
-  }, [pathKey, collapsed]);
+    report.current?.({ hasFolders, allCollapsed });
+  }, [hasFolders, allCollapsed]);
   useEffect(() => () => report.current?.({ hasFolders: false, allCollapsed: false }), []);
-  const onToggle = (path: string) =>
+  const pinnedHeader = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    pinnedHeader.current?.scrollIntoView({ block: 'nearest' });
+    pinnedHeader.current = null;
+  }, [collapsed]);
+  const onToggle = (path: string, header: HTMLElement | null) => {
+    // The header starts at offset zero in its positioned branch until it sticks.
+    if (header && header.offsetTop > 0) pinnedHeader.current = header;
     setCollapsed((prev) => {
       const next = new Set(prev);
       if (next.has(path)) next.delete(path);
       else next.add(path);
       return next;
     });
+  };
   const snap = useRef({
     items,
     pathOf,
@@ -456,8 +490,10 @@ export function FileTree<T>({
     <TreeLevel
       folder={root}
       depth={0}
+      managedFocus={navRef != null}
       collapsed={collapsed}
       selectedPath={folderCursor}
+      activePath={activePath}
       onToggle={onToggle}
       renderFile={renderFile}
       renderFolderLeading={renderFolderLeading}

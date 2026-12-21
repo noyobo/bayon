@@ -86,6 +86,8 @@ Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 
 
 ## 发版
 
-打 `v*` tag 并 push：`.github/workflows/release.yml` 用 `tauri-action` 打 macOS 通用包、Windows、Linux，挂到 GitHub draft release。
+在 GitHub Actions 选择 **macOS DMG → Run workflow**，指定要构建的分支。工作流会检查 Apple Silicon 和 Intel 两种架构，为选定的提交创建预发布版。可从 **Releases → Assets** 下载 DMG 和 SHA-256 校验文件。应用使用临时签名，未经过 Apple 公证。
+
+发布标题、附件显示名和状态栏共用构建版本，例如 `26.1221.1010(1234ddff)`。下载文件使用 `Bayon-26.1221.1010-1234ddff.dmg`，与校验清单中的文件名一致。时间按北京时间计算，括号内是提交 SHA 的前八位。Tauri 内部版本和最新稳定版保持不变。运行 `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev` 可在本地预览状态栏。
 
 Diff 布局使用单按钮循环切换：自动 → 单列 → 双列；图标与提示展示当前模式和下一步操作。自动模式在面板宽度至少为 900 CSS 像素时使用双列，否则使用单列；新增与删除文件因为只有一侧有内容，自动模式下始终使用单列；手动选择保持固定并持久化。可用 demo 的配对示例拖动 diff 面板宽度，交叉检查换行和搜索；另外在同一宽度下把未跟踪行和未暂存删除行与一个修改行对比；图片比较模式仍独立。

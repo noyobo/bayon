@@ -84,7 +84,6 @@ import {
   fileHighlighted,
   INITIAL_FOLD,
   nextFold,
-  treeIndent,
 } from '@/components/FileTree';
 import { ScrollView } from '@/components/ScrollView';
 import { StageIcon } from '@/components/StageButton';
@@ -142,8 +141,7 @@ function FileRow({
   onClick,
   onPrimary,
   onContextMenu,
-  indent,
-  treeMode,
+  treeDepth,
   resolved,
   pending,
 }: {
@@ -159,21 +157,19 @@ function FileRow({
   onClick: (file: FileStatus, event: React.MouseEvent) => void;
   onPrimary: (file: FileStatus) => void;
   onContextMenu?: (event: React.MouseEvent, file: FileStatus) => void;
-  indent?: number;
-  treeMode?: boolean;
+  treeDepth?: number;
 }) {
   const row = (
     <FileListRow
       path={file.path}
       kind={file.unstaged ?? file.staged}
-      showDir={!treeMode}
+      treeDepth={treeDepth}
       role="button"
       aria-label={`${file.path}, ${checked === 'indeterminate' ? 'partially selected for commit' : checked ? 'selected for commit' : 'excluded from commit'}${pending ? ', new since you started picking' : ''}`}
       data-selected-file-row={selected || undefined}
       data-selection-edge={edge || undefined}
       aria-selected={selected}
       className={cn('group', selected ? 'bg-list-selected' : 'hover:bg-list-hover')}
-      style={indent !== undefined ? { paddingLeft: indent } : undefined}
       onClick={(e) => onClick(file, e)}
       onContextMenu={onContextMenu ? (e) => onContextMenu(e, file) : undefined}
       extra={
@@ -226,7 +222,6 @@ function FileRow({
       }
     />
   );
-  if (treeMode) return row;
   // PathTip defaults w-full/min-w-0 so FilePathLabel can ellipsize (#86).
   return (
     <PathTip path={file.path} kind={file.unstaged ?? file.staged}>
@@ -1145,12 +1140,13 @@ export function WorkingCopyPanel() {
   const renderFile = (file: FileStatus, depth?: number) => {
     const inSet = selection.selected.includes(file.path);
     const selected = fileHighlighted(folderCursor ?? groupCursor, inSet);
-    const edge = selection.edge === file.path;
+    const edge = selected && selection.edge === file.path;
     return conflictedPaths.has(file.path) ? (
       <FileListRow
         key={file.path}
         path={file.path}
         kind="conflicted"
+        showDir
         role="button"
         aria-selected={selected}
         data-selected-file-row={selected || undefined}
@@ -1159,7 +1155,7 @@ export function WorkingCopyPanel() {
           'group w-full text-left',
           selected ? 'bg-list-selected' : 'hover:bg-list-danger',
         )}
-        style={fileTree && depth !== undefined ? { paddingLeft: treeIndent(depth) } : undefined}
+        treeDepth={depth}
         onClick={(event) => onSideClick(file, event)}
         leading={
           <Hint label="Resolve the conflict before including this file" side="right">
@@ -1187,8 +1183,7 @@ export function WorkingCopyPanel() {
         checked={inclusionState(file)}
         selected={selected}
         edge={edge}
-        treeMode={fileTree}
-        indent={fileTree && depth !== undefined ? treeIndent(depth) : undefined}
+        treeDepth={depth}
         onClick={(_file, event) => onSideClick(file, event)}
         onPrimary={() => toggleStage(file)}
         onContextMenu={(event) => openFileMenu(event, file)}
@@ -1312,7 +1307,9 @@ export function WorkingCopyPanel() {
       )}
       <ScrollView
         ref={listScrollRef}
-        topFlush={grouped}
+        topFlush={grouped || fileTree}
+        fade={!fileTree}
+        data-tree-viewport={fileTree || undefined}
         tabIndex={-1}
         onKeyDown={onListKeyDown}
         data-list-frame

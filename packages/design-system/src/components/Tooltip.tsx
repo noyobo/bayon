@@ -473,12 +473,17 @@ function HintOverlay({
     // Already disconnected on first paint (panel closed under the tip).
     if (!active.anchor.isConnected) return;
 
+    // A resize can retarget the hint during observer delivery. Subscribe in a
+    // fresh frame so the shallower portal and the anchor get their first report together.
     const ro = new ResizeObserver(measure);
-    ro.observe(tip);
-    ro.observe(active.anchor);
+    const frame = requestAnimationFrame(() => {
+      ro.observe(tip);
+      ro.observe(active.anchor);
+    });
     window.addEventListener('scroll', measure, true);
     window.addEventListener('resize', measure);
     return () => {
+      cancelAnimationFrame(frame);
       ro.disconnect();
       window.removeEventListener('scroll', measure, true);
       window.removeEventListener('resize', measure);

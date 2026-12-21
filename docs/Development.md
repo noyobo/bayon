@@ -92,6 +92,8 @@ binary to the allowlist in `apps/desktop/src-tauri/src/ai_cli.rs`.
 
 ## Release
 
-Tag `v*` and push: `.github/workflows/release.yml` builds macOS (universal), Windows and Linux bundles via `tauri-action` and attaches them to a draft GitHub release.
+In GitHub Actions, choose **macOS DMG → Run workflow** and select the branch to build. The manual workflow verifies both Apple Silicon and Intel slices and publishes a pre-release for the selected commit. Download the DMG and its SHA-256 checksum from **Releases → Assets**. The app is ad-hoc signed and has no Apple notarization.
+
+The release title, asset label and status bar share the build label, for example `26.1221.1010(1234ddff)`. The download uses `Bayon-26.1221.1010-1234ddff.dmg` so the filename matches the checksum file. The timestamp uses Beijing time and the suffix is the first eight characters of the commit SHA. The Tauri version and the latest stable release stay unchanged. To preview the status bar locally, run `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev`.
 
 One diff layout button cycles Auto → Inline → Split; its icon and tooltip identify the current mode and next action. Auto uses side-by-side at pane widths of at least 900 CSS pixels, otherwise inline; an added or deleted file stays inline because only one side has content; explicit choices persist. Review with the demo pairing fixture while resizing the diff pane, including wrap and search. Check the untracked and unstaged-delete working-copy rows against a modified one at the same width. Image comparison modes remain independent.

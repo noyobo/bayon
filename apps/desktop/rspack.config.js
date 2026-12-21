@@ -133,6 +133,7 @@ export default defineConfig({
     isDev && !isCi && new ReactRefreshRspackPlugin(),
     new rspack.DefinePlugin({
       __BUILD_STAMP__: JSON.stringify(buildStamp()),
+      __BUILD_VERSION__: JSON.stringify(process.env.BAYON_BUILD_VERSION || ''),
       'process.env.VITE_DEV': JSON.stringify(isDev ? 'true' : 'false'),
       'process.env.TAURI_ENV_PLATFORM': JSON.stringify(process.env.TAURI_ENV_PLATFORM || ''),
       'process.env.TAURI_ENV_ARCH': JSON.stringify(process.env.TAURI_ENV_ARCH || ''),
