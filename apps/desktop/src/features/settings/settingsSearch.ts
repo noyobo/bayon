@@ -256,7 +256,7 @@ export type SettingsFilter = {
   showShortcut: (label: string) => boolean;
 };
 
-/** Catalog order: first card Enter would scroll to. Empty query → nothing to locate. */
+/** The card Enter would scroll to. Empty query → nothing to locate. */
 export function firstSettingsHit(
   filter: SettingsFilter,
   sections: SettingsSectionMeta[],
@@ -268,7 +268,15 @@ export function firstSettingsHit(
     (item) => item.section === section.id && filter.showCard(item.id),
   );
   if (matchesSettingsSearch(section.label, filter.terms)) return inSection[0]?.id ?? null;
-  // A title beats a keyword: "ssh" is the SSH card, not Forge hosts listing it.
+  // An exact title beats keyword hits in earlier sections, e.g. SSH under Accounts.
+  const query = filter.terms.join(' ');
+  const exact = SETTING_SEARCH_ITEMS.find(
+    (item) =>
+      item.title.toLowerCase() === query &&
+      filter.showCard(item.id) &&
+      sections.some((entry) => entry.id === item.section),
+  );
+  if (exact) return exact.id;
   const own =
     inSection.find((item) => matchesSettingsSearch(item.title, filter.terms)) ??
     inSection.find((item) => matchesSettingsSearch(itemHaystack(item), filter.terms));

@@ -165,12 +165,15 @@ describe('settings search', () => {
     expect(firstSettingsHit(filterSettings('zoom', SECTIONS), SECTIONS)).toBe('zoom');
     expect(firstSettingsHit(filterSettings('git', SECTIONS), SECTIONS)).toBe('identity');
     expect(firstSettingsHit(filterSettings('ssh', SECTIONS), SECTIONS)).toBe('ssh');
+    expect(firstSettingsHit(filterSettings(' SSH ', SECTIONS), SECTIONS)).toBe('ssh');
+    expect(firstSettingsHit(filterSettings('git ssh', SECTIONS), SECTIONS)).toBe('git-install');
     expect(firstSettingsHit(filterSettings('xyzzy', SECTIONS), SECTIONS)).toBeNull();
   });
 
   it('walks visible cards from the Enter target and wraps', () => {
     const ssh = settingsMatchIds(filterSettings('ssh', SECTIONS), SECTIONS);
     expect(ssh[0]).toBe('ssh');
+    expect(ssh).toContain('git-install');
     expect(ssh).toContain('forge-hosts');
     expect(settingsMatchIds(filterSettings('git', SECTIONS), SECTIONS)[0]).toBe('identity');
     expect(settingsMatchIds(filterSettings('', SECTIONS), SECTIONS)).toEqual([]);
