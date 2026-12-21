@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { ipc } from '../../apps/desktop/src/core/ipc';
 import { BlamePanel } from '../../apps/desktop/src/features/blame/BlamePanel';
 import { useRepo } from '../../apps/desktop/src/features/repository/store';
-
-afterEach(cleanup);
 
 describe('BlamePanel', () => {
   it('labels the panel with the blamed path and paints the fixture lines', async () => {
@@ -26,6 +24,7 @@ describe('BlamePanel', () => {
         },
       ],
     } as never);
+    const { repo, status } = useRepo.getState();
     useRepo.setState({
       repo: { path: '/demo/blame' } as NonNullable<ReturnType<typeof useRepo.getState>['repo']>,
       status: {
@@ -45,7 +44,9 @@ describe('BlamePanel', () => {
       expect(view.container.textContent).toContain('src/core/ipc.ts');
       expect(blame).toHaveBeenCalled();
     } finally {
+      cleanup();
       blame.mockRestore();
+      useRepo.setState({ repo, status });
     }
   });
 });

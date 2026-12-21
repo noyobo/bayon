@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CommitInfo, RecentRepository, RepositoryInfo } from '@bayon/core';
@@ -58,10 +58,14 @@ function stamp(
 }
 
 describe('hydrateTipFrame', () => {
-  const previousTabs = useUi.getState().repoTabs;
+  const { repoTabs, previewSurface } = useUi.getState();
+  beforeEach(() => {
+    // Cold start has no repository or file status from an earlier session.
+    useRepo.getState().close();
+  });
   const restore = () => {
     window.__BAYON_BOOT__ = null;
-    useUi.setState({ repoTabs: previousTabs });
+    useUi.setState({ repoTabs, previewSurface });
     useRepo.getState().close();
     useGraph.setState({ commits: [], lastPath: null, selectedOid: null });
   };
