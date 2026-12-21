@@ -92,7 +92,7 @@ binary to the allowlist in `apps/desktop/src-tauri/src/ai_cli.rs`.
 
 ## Release
 
-In GitHub Actions, choose **macOS DMG → Run workflow** and select the branch to build. The manual workflow verifies both Apple Silicon and Intel slices and publishes a pre-release for the selected commit. Download the DMG and its SHA-256 checksum from **Releases → Assets**. The release notes show the signing and notarization status.
+In GitHub Actions, choose **macOS DMG → Run workflow** and select the branch to build. The manual workflow verifies both Apple Silicon and Intel slices and publishes the selected commit. Download the DMG and its SHA-256 checksum from **Releases → Assets**. The release notes show the signing and notarization status.
 
 - `developer-id` (`main` only) signs the app and DMG without Apple notarization.
 - `notarized` (default, `main` only) also submits the DMG to Apple and staples and validates the ticket before publication.
@@ -100,6 +100,10 @@ In GitHub Actions, choose **macOS DMG → Run workflow** and select the branch t
 
 Restrict the `macos-signing` GitHub environment to the `main` branch. Store the Base64-encoded encrypted P12 in `APPLE_CERTIFICATE`, its password in `APPLE_CERTIFICATE_PASSWORD`, the certificate SHA-1 fingerprint in `APPLE_SIGNING_IDENTITY` and the team ID in `APPLE_TEAM_ID`. For notarization, add `APPLE_ID` and an app-specific password in `APPLE_PASSWORD` to the same environment. A signing or notarization failure blocks publication.
 
-The release title, asset label and status bar share the build label, for example `26.1221.1010(1234ddff)`. The download uses `Bayon-26.1221.1010-1234ddff.dmg` so the filename matches the checksum file. The timestamp uses Beijing time and the suffix is the first eight characters of the commit SHA. The Tauri version and the latest stable release stay unchanged. To preview the status bar locally, run `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev`.
+The release title, asset label and status bar share the build label, for example `26.1221.1010(1234ddff)`. The download uses `Bayon-26.1221.1010-1234ddff.dmg` so the filename matches the checksum file. The timestamp uses Beijing time and the suffix is the first eight characters of the commit SHA. Tauri compares numeric components without leading zeros, so `27.0105.0908(1234ddff)` becomes `27.105.908` internally. Publish at most one stable build per Beijing minute. The workflow rejects older or equal versions.
+
+Only `notarized` promotes a release to **Latest**. Store the encrypted Tauri updater key and its password in `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the same restricted environment. The key must match the public key in `tauri.conf.json`. The workflow signs the stapled universal `Bayon.app.tar.gz` with its version and publishes the archive, its `.sig` and `latest.json`. Both Mac architectures use the same public download without a GitHub token. Other signing modes publish pre-releases only.
+
+Install the first build with the new public key from the DMG into Applications. Subsequent releases appear at startup or when clicking the version. Choose **Update now** to install and restart. To preview the notification without installing anything, open the demo with `?demoUpdate=1` and click the status bar version. To preview the status bar locally, run `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev`.
 
 One diff layout button cycles Auto → Inline → Split; its icon and tooltip identify the current mode and next action. Auto uses side-by-side at pane widths of at least 900 CSS pixels, otherwise inline; an added or deleted file stays inline because only one side has content; explicit choices persist. Review with the demo pairing fixture while resizing the diff pane, including wrap and search. Check the untracked and unstaged-delete working-copy rows against a modified one at the same width. Image comparison modes remain independent.

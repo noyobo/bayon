@@ -315,10 +315,10 @@ export function StatusBar() {
           type="button"
           className="select-none rounded-shape-sm px-1 hover:bg-surface-raised hover:text-foreground"
           onClick={() => {
-            toast.loading('Checking for updates…', { id: 'updater' });
+            toast.loading('Checking for updates…', { id: 'checking-update' });
             void import('@/features/updater/check')
               .then(({ checkForUpdates }) => checkForUpdates({ silent: false }))
-              .finally(() => toast.dismiss('updater'));
+              .finally(() => toast.dismiss('checking-update'));
           }}
         >
           {__BUILD_VERSION__ || (version ? `v${version} · ${__BUILD_STAMP__}` : 'Bayon')}

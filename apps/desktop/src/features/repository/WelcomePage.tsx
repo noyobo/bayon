@@ -288,7 +288,13 @@ export function WelcomePage() {
         </div>
 
         <p className="mt-3 flex shrink-0 items-center justify-center gap-2 text-[11px] text-faint">
-          <span>{version ? `Bayon v${version}` : 'Bayon'}</span>
+          <span>
+            {__BUILD_VERSION__
+              ? `Bayon ${__BUILD_VERSION__}`
+              : version
+                ? `Bayon v${version}`
+                : 'Bayon'}
+          </span>
           <span aria-hidden>·</span>
           <button
             type="button"

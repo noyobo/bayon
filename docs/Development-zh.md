@@ -86,7 +86,7 @@ Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 
 
 ## 发版
 
-在 GitHub Actions 选择 **macOS DMG → Run workflow**，指定要构建的分支。工作流会检查 Apple Silicon 和 Intel 两种架构，为选定的提交创建预发布版。可从 **Releases → Assets** 下载 DMG 和 SHA-256 校验文件。发布说明会标明签名和公证状态。
+在 GitHub Actions 选择 **macOS DMG → Run workflow**，指定要构建的分支。工作流会检查 Apple Silicon 和 Intel 两种架构，发布选定的提交。可从 **Releases → Assets** 下载 DMG 和 SHA-256 校验文件。发布说明会标明签名和公证状态。
 
 - `developer-id`（仅限 `main`）为应用和 DMG 签名，跳过 Apple 公证。
 - `notarized`（默认，仅限 `main`）签名后再将 DMG 提交给 Apple 公证，附加并验证公证票据后才发布。
@@ -94,6 +94,10 @@ Diff 勾选颜色随主题与 accent 更新。`diffSelectionInk` 将 accent 与 
 
 将 GitHub 环境 `macos-signing` 限制为仅允许 `main` 分支访问。在该环境的 Secrets 中，将经 Base64 编码的加密 P12 存入 `APPLE_CERTIFICATE`，将其密码存入 `APPLE_CERTIFICATE_PASSWORD`，将证书 SHA-1 指纹存入 `APPLE_SIGNING_IDENTITY`，将团队 ID 存入 `APPLE_TEAM_ID`。公证还需在同一环境配置 `APPLE_ID` 和用于存放 App 专用密码的 `APPLE_PASSWORD`。签名或公证失败时会停止发布。
 
-发布标题、附件显示名和状态栏共用构建版本，例如 `26.1221.1010(1234ddff)`。下载文件使用 `Bayon-26.1221.1010-1234ddff.dmg`，与校验清单中的文件名一致。时间按北京时间计算，括号内是提交 SHA 的前八位。Tauri 内部版本和最新稳定版保持不变。运行 `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev` 可在本地预览状态栏。
+发布标题、附件显示名和状态栏共用构建版本，例如 `26.1221.1010(1234ddff)`。下载文件使用 `Bayon-26.1221.1010-1234ddff.dmg`，与校验清单中的文件名一致。时间按北京时间计算，括号内是提交 SHA 的前八位。Tauri 比较去掉前导零后的数字版本，例如 `27.0105.0908(1234ddff)` 对应 `27.105.908`。北京时间每分钟最多发布一个稳定版。工作流会拒绝相同或更早的版本。
+
+只有 `notarized` 会更新 **Latest**。将 Tauri 加密更新私钥和密码分别存入同一受限环境的 `TAURI_SIGNING_PRIVATE_KEY` 和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。私钥须与 `tauri.conf.json` 中的公钥匹配。工作流会为已附加公证票据的通用版 `Bayon.app.tar.gz` 签名并绑定版本号，发布压缩包、`.sig` 签名和 `latest.json`。两种 Mac 架构共用同一个公开下载地址，无需 GitHub Token。其他签名模式只发布预览版。
+
+首次请从 DMG 将带有新公钥的版本安装到「应用程序」。之后启动应用或点击版本号即可检查更新，点击 **Update now** 安装并重启。打开带 `?demoUpdate=1` 的演示页并点击状态栏版本号，可预览更新提示，不会实际安装。运行 `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev` 可在本地预览状态栏。
 
 Diff 布局使用单按钮循环切换：自动 → 单列 → 双列；图标与提示展示当前模式和下一步操作。自动模式在面板宽度至少为 900 CSS 像素时使用双列，否则使用单列；新增与删除文件因为只有一侧有内容，自动模式下始终使用单列；手动选择保持固定并持久化。可用 demo 的配对示例拖动 diff 面板宽度，交叉检查换行和搜索；另外在同一宽度下把未跟踪行和未暂存删除行与一个修改行对比；图片比较模式仍独立。

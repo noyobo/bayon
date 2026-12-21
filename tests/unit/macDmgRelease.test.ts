@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { updateLabel } from '../../apps/desktop/src/features/updater/updateLabel';
 
 const root = join(import.meta.dir, '../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -12,7 +13,7 @@ const workflow = Bun.YAML.parse(read('.github/workflows/release.yml')) as {
       environment?: string;
       if?: string;
       permissions?: { contents?: string };
-      steps: { run?: string }[];
+      steps: { run?: string; if?: string }[];
     }
   >;
 };
@@ -21,13 +22,33 @@ const commands = Object.values(workflow.jobs)
   .join('\n');
 
 describe('manual DMG release', () => {
-  it('publishes the selected commit as a pre-release without replacing Latest', () => {
+  it('keeps previews off Latest and publishes the selected commit', () => {
     expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
     expect(commands).toContain('--target "$GITHUB_SHA"');
     expect(commands).toContain('--prerelease --latest=false');
     expect(commands).toContain('--target universal-apple-darwin');
     expect(commands).toContain('hdiutil verify "$DMG"');
     expect(commands).toContain('"$DMG.sha256"');
+  });
+
+  it('ships version-bound updates for both Mac architectures only after notarization', () => {
+    const { build, sign, release } = workflow.jobs;
+    const steps = sign.steps.filter((step) => step.run?.includes('Bayon.app.tar.gz'));
+    expect(steps).toHaveLength(2);
+    for (const step of steps) expect(step.if).toBe("inputs.signing == 'notarized'");
+    for (const job of [build, release]) {
+      expect(JSON.stringify(job)).not.toContain('secrets.TAURI_SIGNING');
+    }
+    expect(commands).toContain('stapler validate stage/Bayon.app');
+    expect(commands).toContain('signer sign --app-version "$APP_VERSION"');
+    expect(commands).toContain('flags=(--latest)');
+    expect(commands).toContain('Bayon.app.tar.gz.sig latest.json');
+    for (const arch of ['darwin-aarch64', 'darwin-x86_64']) expect(commands).toContain(arch);
+    const config = JSON.parse(read('apps/desktop/src-tauri/tauri.conf.json'));
+    expect(config.plugins.updater.requireSignedVersion).toBe(true);
+    expect(config.plugins.updater.endpoints).toEqual([
+      'https://github.com/noyobo/bayon/releases/latest/download/latest.json',
+    ]);
   });
 
   it('isolates signing credentials on main and only grants publication rights to release', () => {
@@ -57,6 +78,14 @@ describe('manual DMG release', () => {
     expect(sign).toContain('stapler validate');
     expect(sign).toContain('codesign --verify');
     expect(sign).toContain('hdiutil verify');
+  });
+
+  it('retains zero padding and the hash only for the matching version', () => {
+    const label = '27.0105.0908(1234ddff)';
+    expect(updateLabel('27.105.908', label)).toBe(label);
+    expect(updateLabel('27.105.909', label)).toBe('27.105.909');
+    expect(updateLabel('27.105.908', undefined)).toBe('27.105.908');
+    expect(updateLabel('27.105.908', 'invalid')).toBe('27.105.908');
   });
 
   it('shares one Beijing-time build label between the asset and the status bar', () => {
