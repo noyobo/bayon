@@ -130,20 +130,25 @@ jobs:
           trap 'rm -f "$cert"; security delete-keychain "$keychain" || true' EXIT
           password=$(openssl rand -hex 32)
           security create-keychain -p "$password" "$keychain"
+          # Use the same search list for identity discovery and codesign on this isolated runner.
+          security list-keychains -d user -s "$keychain"
           security unlock-keychain -p "$password" "$keychain"
           printf '%s' "$P12_BASE64" | base64 -D > "$cert"
           security import "$cert" -k "$keychain" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
-          security find-identity -v -p codesigning "$keychain" | grep -F "$IDENTITY" | grep -F 'Developer ID Application:' >/dev/null
+          if ! security find-identity -v -p codesigning | grep -F "$IDENTITY" | grep -F 'Developer ID Application:' >/dev/null; then
+            echo "::error::Developer ID identity unavailable in the signing search list"
+            exit 1
+          fi
           umask "$previous_umask"
           unset P12_BASE64 P12_PASSWORD password
           app=stage/Bayon.app
-          codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$IDENTITY" "$app"
+          codesign --force --options runtime --timestamp --sign "$IDENTITY" "$app"
           codesign --verify --deep --strict "$app"
           codesign -d --verbose=4 "$app" 2>&1 | grep -Fx "TeamIdentifier=$TEAM_ID" >/dev/null
           ln -s /Applications stage/Applications
           hdiutil create -volname Bayon -srcfolder stage -format UDZO Bayon.dmg
-          codesign --force --timestamp --keychain "$keychain" --sign "$IDENTITY" Bayon.dmg
+          codesign --force --timestamp --sign "$IDENTITY" Bayon.dmg
 
       - name: Notarize the signed DMG and staple the ticket
         if: inputs.signing == 'notarized'

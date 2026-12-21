@@ -48,6 +48,7 @@ describe('manual DMG release', () => {
 
   it('verifies the signed image and staples accepted submissions before publishing', () => {
     const sign = workflow.jobs.sign.steps.map((step) => step.run ?? '').join('\n');
+    expect(sign).toContain('security list-keychains -d user -s "$keychain"');
     expect(sign).toContain('security delete-keychain');
     expect(sign).toContain('--options runtime --timestamp');
     expect(sign).not.toContain('--sign -');
