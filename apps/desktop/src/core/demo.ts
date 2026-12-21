@@ -5989,14 +5989,15 @@ export function demoFileBlame(file: string, rev?: string | null): FileBlame {
 }
 
 /** Satisfied probe so Settings → Git paints a usable install in `bun run dev`. */
-export function demoGitInstall(): {
-  path: string | null;
-  version: string | null;
-  message: string | null;
-} {
+export function demoGitInstall(mode: string | null = null) {
+  const missing = mode === 'missing';
+  const old = mode === 'old';
   return {
-    path: '/usr/bin/git',
-    version: 'git version 2.39.5',
-    message: null,
+    path: missing ? null : '/usr/bin/git',
+    version: missing ? null : old ? 'git version 2.35.0' : 'git version 2.39.5',
+    message: missing || old ? 'Install Git 2.36 or newer to run repository hooks.' : null,
+    lfsPath: missing ? null : '/opt/homebrew/bin/git-lfs',
+    sshPath: '/usr/bin/ssh',
+    cliPath: missing ? null : '/usr/local/bin/bayon',
   };
 }

@@ -89,7 +89,7 @@ import { useForge } from '@/features/forge/store';
 import { useRepo } from '@/features/repository/store';
 import { useUi } from '@/features/ui/store';
 import { copyToClipboard } from '@/shared/opFeedback';
-import { modKey } from '@/shared/utils';
+import { isMac, modKey } from '@/shared/utils';
 import { AccountsTab, providerIcon } from './AccountsTab';
 import { useAccounts } from './accounts';
 import { installCliTool } from './cliTool';
@@ -714,26 +714,51 @@ function GitInstallCard() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    if (ready) return;
+    let active = true;
     void ipc
       .gitInstall()
-      .then(setInstall)
-      .catch(() => setInstall(null))
-      .finally(() => setReady(true));
-  }, []);
+      .then((result) => {
+        if (active) setInstall(result);
+      })
+      .catch(() => {
+        if (active) setInstall(null);
+      })
+      .finally(() => {
+        if (active) setReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready]);
 
   return (
     <SettingCard
       settingId="git-install"
       title="Git"
-      description="Repository hooks run with this git. Bayon needs 2.36 or newer for git hook run."
+      description="Repository hooks require Git 2.36 or newer. Git LFS and SSH are optional."
+      action={
+        <Button variant="secondary" size="sm" disabled={!ready} onClick={() => setReady(false)}>
+          Check again
+        </Button>
+      }
     >
       {install ? (
         <div className="select-text font-mono text-[11px] leading-relaxed">
           {install.path && <p className="text-muted">{install.path}</p>}
           {install.version && <p className="text-muted">{install.version}</p>}
           {install.message && <p className="text-foreground">{install.message}</p>}
+          {isMac && (
+            <>
+              <p className="text-muted">Git LFS · {install.lfsPath ?? 'Not found'}</p>
+              <p className="text-muted">SSH · {install.sshPath ?? 'Not found'}</p>
+              <p className="text-muted">bayon · {install.cliPath ?? 'Not on PATH'}</p>
+            </>
+          )}
         </div>
-      ) : ready ? null : (
+      ) : ready ? (
+        <p className="text-muted">Could not check Git.</p>
+      ) : (
         <p className="text-[11px] text-faint">Checking…</p>
       )}
     </SettingCard>

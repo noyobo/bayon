@@ -35,7 +35,7 @@
 | `pnpm test:e2e`                                     | Playwright against demo mode                                                                                                                        |
 | `cd apps/desktop/src-tauri && cargo test`           | git engine integration tests (real temp repos)                                                                                                      |
 | `make build-app`                                    | local `.app` with `--debug`, reuses `make start`'s `target/debug`                                                                                   |
-| `make release-mac`                                  | ship: fat LTO + `.app` + DMG (separate `target/release`; slow even if deps did not change)                                                          |
+| `make release-mac`                                  | ship: fat LTO + `.app` (separate `target/release`; slow even if deps did not change)                                                          |
 | `make install-mac`                                  | copy the release `.app` from `make release-mac` into /Applications and launch                                                                       |
 | `make prune-target`                                 | drop coverage leftovers, old crate names; incremental only if over 1GB                                                                              |
 | `make clean-target`                                 | delete `src-tauri/target` (full Rust rebuild next time)                                                                                             |
@@ -92,18 +92,24 @@ binary to the allowlist in `apps/desktop/src-tauri/src/ai_cli.rs`.
 
 ## Release
 
-In GitHub Actions, choose **macOS DMG → Run workflow** and select the branch to build. The manual workflow verifies both Apple Silicon and Intel slices and publishes the selected commit. Download the DMG and its SHA-256 checksum from **Releases → Assets**. The release notes show the signing and notarization status.
+In GitHub Actions, choose **macOS Release → Run workflow** and select the branch to build. The manual workflow verifies both Apple Silicon and Intel slices and publishes the selected commit. Download the PKG and its SHA-256 checksum from **Releases → Assets**. The release notes show the signing and notarization status.
 
-- `developer-id` (`main` only) signs the app and DMG without Apple notarization.
-- `notarized` (default, `main` only) also submits the DMG to Apple and staples and validates the ticket before publication.
-- `ad-hoc` builds a preview on any branch without using the signing environment.
+The PKG installs `/Applications/Bayon.app` and selects the CLI by default. Customize can deselect it. The installer leaves existing commands alone and otherwise links `/usr/local/bin/bayon` to the bundled launcher so in-app updates also update the CLI. Existing installations can keep updating without a PKG. Run the installer once to add the link or use Settings → Integrations. Verify with `bayon --help` and compare the PKG with `SHA256SUMS`.
+
+The first macOS launch checks the login shell's Git version, global commit identity and CLI resolution after first paint. Missing Git does not block startup. Repository hooks require Git 2.36+. Settings → Git → Check again also reports optional SSH and Git LFS paths. Use `?demoGit=missing`, `?demoGit=old` or `?demoGit=ready` to preview the results.
+
+For the Installer identity, add the Base64-encoded encrypted P12, password and SHA-1 fingerprint as `APPLE_INSTALLER_CERTIFICATE`, `APPLE_INSTALLER_CERTIFICATE_PASSWORD` and `APPLE_INSTALLER_IDENTITY` to the same main-only environment. Local `make pack-mac` uses `MAC_INSTALLER_IDENTITY` when available. Use `make dist-mac` to notarize with both Developer ID identities.
+
+- `developer-id` (`main` only) signs the app and PKG without Apple notarization.
+- `notarized` (default, `main` only) also submits the PKG to Apple and staples and validates the ticket before publication.
+- `ad-hoc` builds an unsigned installer with an ad-hoc signed app on any branch without using the signing environment.
 
 Restrict the `macos-signing` GitHub environment to the `main` branch. Store the Base64-encoded encrypted P12 in `APPLE_CERTIFICATE`, its password in `APPLE_CERTIFICATE_PASSWORD`, the certificate SHA-1 fingerprint in `APPLE_SIGNING_IDENTITY` and the team ID in `APPLE_TEAM_ID`. For notarization, add `APPLE_ID` and an app-specific password in `APPLE_PASSWORD` to the same environment. A signing or notarization failure blocks publication.
 
-The release title, asset label and status bar share the build label, for example `26.1221.1010(1234ddff)`. The download uses `Bayon-26.1221.1010-1234ddff.dmg` so the filename matches the checksum file. The timestamp uses Beijing time and the suffix is the first eight characters of the commit SHA. Tauri compares numeric components without leading zeros, so `27.0105.0908(1234ddff)` becomes `27.105.908` internally. Publish at most one stable build per Beijing minute. The workflow rejects older or equal versions.
+The release title, asset label and status bar share the build label, for example `26.1221.1010(1234ddff)`. The download uses `Bayon-26.1221.1010-1234ddff.pkg` so the filename matches the checksum file. The timestamp uses Beijing time and the suffix is the first eight characters of the commit SHA. Tauri compares numeric components without leading zeros, so `27.0105.0908(1234ddff)` becomes `27.105.908` internally. Publish at most one stable build per Beijing minute. The workflow rejects older or equal versions.
 
 Only `notarized` promotes a release to **Latest**. Store the encrypted Tauri updater key and its password in `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the same restricted environment. The key must match the public key in `tauri.conf.json`. The workflow signs the stapled universal `Bayon.app.tar.gz` with its version and publishes the archive, its `.sig` and `latest.json`. Both Mac architectures use the same public download without a GitHub token. Other signing modes publish pre-releases only.
 
-Install the first build with the new public key from the DMG into Applications. Subsequent releases appear at startup or when clicking the version. Choose **Update now** to install and restart. To preview the notification without installing anything, open the demo with `?demoUpdate=1` and click the status bar version. To preview the status bar locally, run `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev`.
+Install the first build with the new public key from the PKG into Applications. Subsequent releases appear at startup or when clicking the version. Choose **Update now** to install and restart. To preview the notification without installing anything, open the demo with `?demoUpdate=1` and click the status bar version. To preview the status bar locally, run `BAYON_BUILD_VERSION='26.1221.1010(1234ddff)' bun run dev`.
 
 One diff layout button cycles Auto → Inline → Split; its icon and tooltip identify the current mode and next action. Auto uses side-by-side at pane widths of at least 900 CSS pixels, otherwise inline; an added or deleted file stays inline because only one side has content; explicit choices persist. Review with the demo pairing fixture while resizing the diff pane, including wrap and search. Check the untracked and unstaged-delete working-copy rows against a modified one at the same width. Image comparison modes remain independent.

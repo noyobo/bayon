@@ -129,7 +129,7 @@ export const SETTING_SEARCH_ITEMS: SettingSearchItem[] = [
     id: 'git-install',
     section: 'git',
     title: 'Git',
-    keywords: 'path version hook 2.36',
+    keywords: 'path version hook 2.36 lfs ssh cli environment',
   },
   {
     id: 'editor',

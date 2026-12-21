@@ -1,4 +1,4 @@
-name: macOS DMG
+name: macOS Release
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ jobs:
     outputs:
       artifact: build-${{ github.run_attempt }}
       version: ${{ steps.version.outputs.version }}
-      dmg: ${{ steps.version.outputs.dmg }}
+      pkg: ${{ steps.version.outputs.pkg }}
       semver: ${{ steps.version.outputs.semver }}
     runs-on: macos-latest
     timeout-minutes: 90
@@ -52,7 +52,7 @@ jobs:
           echo "BAYON_BUILD_VERSION=$version" >> "$GITHUB_ENV"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # GitHub may sanitize parentheses in asset filenames. Keep the checksum path stable.
-          echo "dmg=Bayon-$stamp-${GITHUB_SHA:0:8}.dmg" >> "$GITHUB_OUTPUT"
+          echo "pkg=Bayon-$stamp-${GITHUB_SHA:0:8}.pkg" >> "$GITHUB_OUTPUT"
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -79,22 +79,24 @@ jobs:
           app=apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Bayon.app
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           lipo "$app/Contents/MacOS/$executable" -verify_arch arm64 x86_64
+          mkdir -p input/stage input/packages
+          ditto "$app" input/stage/Bayon.app
+          bash scripts/macos/prepare.sh input/stage/Bayon.app input/packages "$APP_VERSION"
+          cp scripts/macos/components.plist input/packages/
           if [[ "$SIGNING" == ad-hoc ]]; then
-            codesign --force --deep --sign - "$app"
-            codesign --verify --deep --strict "$app"
-            mkdir stage
-            ditto "$app" stage/Bayon.app
-            ln -s /Applications stage/Applications
-            hdiutil create -volname Bayon -srcfolder stage -format UDZO Bayon.dmg
+            codesign --force --deep --sign - input/stage/Bayon.app
+            codesign --verify --deep --strict input/stage/Bayon.app
+            pkgbuild --root input/stage --install-location /Applications --identifier dev.bayon.app \
+              --component-plist input/packages/components.plist --version "$APP_VERSION" input/packages/app.pkg
+            productbuild --distribution input/packages/Distribution.xml --package-path input/packages Bayon.pkg
           else
-            # Preserve the executable bit and bundle structure across runners.
-            ditto -c -k --keepParent "$app" Bayon.zip
+            ditto -c -k input Bayon.zip
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-${{ github.run_attempt }}
-          path: ${{ inputs.signing == 'ad-hoc' && 'Bayon.dmg' || 'Bayon.zip' }}
+          path: ${{ inputs.signing == 'ad-hoc' && 'Bayon.pkg' || 'Bayon.zip' }}
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -115,11 +117,15 @@ jobs:
           name: ${{ needs.build.outputs.artifact }}
 
       - name: Unpack application
-        run: ditto -x -k Bayon.zip stage
+        run: ditto -x -k Bayon.zip input
 
-      - name: Sign app and disk image in a temporary keychain
+      - name: Sign app and installer in a temporary keychain
         shell: bash
         env:
+          APP_VERSION: ${{ needs.build.outputs.semver }}
+          INSTALLER_BASE64: ${{ secrets.APPLE_INSTALLER_CERTIFICATE }}
+          INSTALLER_PASSWORD: ${{ secrets.APPLE_INSTALLER_CERTIFICATE_PASSWORD }}
+          INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_IDENTITY }}
           P12_BASE64: ${{ secrets.APPLE_CERTIFICATE }}
           P12_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -128,6 +134,7 @@ jobs:
           set -eu
           : "${P12_BASE64:?Missing certificate}" "${P12_PASSWORD:?Missing password}"
           : "${IDENTITY:?Missing signing identity}" "${TEAM_ID:?Missing team ID}"
+          : "${INSTALLER_BASE64:?Missing installer certificate}" "${INSTALLER_PASSWORD:?Missing installer password}" "${INSTALLER_IDENTITY:?Missing installer identity}"
           previous_umask=$(umask)
           umask 077
           keychain="$RUNNER_TEMP/bayon.keychain-db"
@@ -140,22 +147,29 @@ jobs:
           security unlock-keychain -p "$password" "$keychain"
           printf '%s' "$P12_BASE64" | base64 -D > "$cert"
           security import "$cert" -k "$keychain" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign
+          printf '%s' "$INSTALLER_BASE64" | base64 -D > "$cert"
+          security import "$cert" -k "$keychain" -f pkcs12 -P "$INSTALLER_PASSWORD" -T /usr/bin/productbuild
+          rm -f "$cert"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
           if ! security find-identity -v -p codesigning | grep -F "$IDENTITY" | grep -F 'Developer ID Application:' >/dev/null; then
             echo "::error::Developer ID identity unavailable in the signing search list"
             exit 1
           fi
           umask "$previous_umask"
-          unset P12_BASE64 P12_PASSWORD password
-          app=stage/Bayon.app
+          unset P12_BASE64 P12_PASSWORD INSTALLER_BASE64 INSTALLER_PASSWORD password
+          installer=$(security find-identity -v -p basic "$keychain" | grep -F "$INSTALLER_IDENTITY" | cut -d '"' -f2)
+          [[ "$installer" == "Developer ID Installer: "*"($TEAM_ID)" ]]
+          app=input/stage/Bayon.app
           codesign --force --options runtime --timestamp --sign "$IDENTITY" "$app"
           codesign --verify --deep --strict "$app"
           codesign -d --verbose=4 "$app" 2>&1 | grep -Fx "TeamIdentifier=$TEAM_ID" >/dev/null
-          ln -s /Applications stage/Applications
-          hdiutil create -volname Bayon -srcfolder stage -format UDZO Bayon.dmg
-          codesign --force --timestamp --sign "$IDENTITY" Bayon.dmg
+          pkgbuild --root input/stage --install-location /Applications --identifier dev.bayon.app \
+            --component-plist input/packages/components.plist --version "$APP_VERSION" input/packages/app.pkg
+          productbuild --distribution input/packages/Distribution.xml --package-path input/packages \
+            --keychain "$keychain" --sign "$installer" --timestamp Bayon.pkg
+          pkgutil --check-signature Bayon.pkg | grep -F "$installer" >/dev/null
 
-      - name: Notarize the signed DMG and staple the ticket
+      - name: Notarize the signed PKG and staple the ticket
         if: inputs.signing == 'notarized'
         shell: bash
         env:
@@ -164,20 +178,23 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           : "${APPLE_ID:?Missing Apple ID}" "${APPLE_PASSWORD:?Missing app-specific password}"
-          xcrun notarytool submit Bayon.dmg --wait --timeout 45m --output-format json \
+          xcrun notarytool submit Bayon.pkg --wait --timeout 45m --output-format json \
             --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_PASSWORD" > result.json
           jq -e '.status == "Accepted"' result.json || { jq '{id,status,message}' result.json; exit 1; }
-          xcrun stapler staple Bayon.dmg
-          xcrun stapler validate Bayon.dmg
+          xcrun stapler staple Bayon.pkg
+          xcrun stapler validate Bayon.pkg
+          spctl --assess --type install --verbose Bayon.pkg
 
       - name: Prepare notarized universal update
         if: inputs.signing == 'notarized'
         shell: bash
         run: |
+          cd input
           xcrun stapler staple stage/Bayon.app
           xcrun stapler validate stage/Bayon.app
           codesign --verify --deep --strict stage/Bayon.app
-          COPYFILE_DISABLE=1 tar -czf Bayon.app.tar.gz -C stage Bayon.app
+          COPYFILE_DISABLE=1 tar -czf ../Bayon.app.tar.gz -C stage Bayon.app
+          cd ..
           # Verify the standalone CLI before exposing any updater credentials.
           case "$(uname -m)" in
             arm64) arch=aarch64; digest=7734f1d942dbe6e5fea91c1575452f4bf2cc942e6902f2d9d78513baa8527b24 ;;
@@ -199,16 +216,14 @@ jobs:
           "$RUNNER_TEMP/cli/cargo-tauri" signer sign --app-version "$APP_VERSION" Bayon.app.tar.gz
           test -s Bayon.app.tar.gz.sig
 
-      - name: Verify disk image
-        run: |
-          codesign --verify --strict Bayon.dmg
-          hdiutil verify Bayon.dmg
+      - name: Verify installer
+        run: pkgutil --check-signature Bayon.pkg
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: signed-${{ github.run_attempt }}
           path: |
-            Bayon.dmg
+            Bayon.pkg
             Bayon.app.tar.gz
             Bayon.app.tar.gz.sig
           if-no-files-found: error
@@ -228,7 +243,7 @@ jobs:
     timeout-minutes: 15
     env:
       BAYON_BUILD_VERSION: ${{ needs.build.outputs.version }}
-      DMG: ${{ needs.build.outputs.dmg }}
+      PKG: ${{ needs.build.outputs.pkg }}
       APP_VERSION: ${{ needs.build.outputs.semver }}
       SIGNING: ${{ inputs.signing }}
     steps:
@@ -240,11 +255,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv Bayon.dmg "$DMG"
-          hdiutil verify "$DMG"
-          shasum -a 256 "$DMG" > "$DMG.sha256"
+          mv Bayon.pkg "$PKG"
+          pkgutil --expand "$PKG" expanded
+          test -f expanded/Distribution
+          shasum -a 256 "$PKG" > SHA256SUMS
           case "$SIGNING" in
-            ad-hoc) status="Ad-hoc signed, without Apple notarization." ;;
+            ad-hoc) status="Unsigned installer with an ad-hoc signed app, without Apple notarization." ;;
             developer-id) status="Developer ID signed, without Apple notarization." ;;
             notarized) status="Developer ID signed and notarized by Apple." ;;
             *) exit 1 ;;
@@ -268,10 +284,11 @@ jobs:
               --arg url "$download" --arg signature "$(cat Bayon.app.tar.gz.sig)" \
               '{version:$version,displayVersion:$displayVersion,pub_date:(now|todateiso8601),
                 platforms:{"darwin-aarch64":{url:$url,signature:$signature},"darwin-x86_64":{url:$url,signature:$signature}}}' > latest.json
+            shasum -a 256 Bayon.app.tar.gz >> SHA256SUMS
             flags=(--latest)
             assets=(Bayon.app.tar.gz Bayon.app.tar.gz.sig latest.json)
           fi
-          url=$(gh release create "$tag" "$DMG#Bayon-$BAYON_BUILD_VERSION.dmg" "$DMG.sha256" \
+          url=$(gh release create "$tag" "$PKG#Bayon-$BAYON_BUILD_VERSION.pkg" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Bayon $BAYON_BUILD_VERSION" "${flags[@]}" "${assets[@]}" \
             --notes "Universal macOS build for Apple Silicon and Intel from $GITHUB_SHA. $status")

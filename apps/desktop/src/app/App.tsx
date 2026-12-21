@@ -196,6 +196,12 @@ function Shell({ pendingClone }: { pendingClone: ClonePreset | null }) {
 
 function AppChrome({ children }: { children: ReactNode }) {
   const afterPaint = useAfterPaint();
+  useEffect(() => {
+    if (!afterPaint) return;
+    const preview = !isTauri() && new URLSearchParams(window.location.search).has('demoGit');
+    if (!preview && !(isTauri() && isMac)) return;
+    void import('./firstLaunchGit').then(({ checkFirstLaunchGit }) => checkFirstLaunchGit(preview));
+  }, [afterPaint]);
   return (
     <>
       <div className="h-full">

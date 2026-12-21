@@ -1,0 +1,17 @@
+#!/bin/sh
+# Only create a new link. Never replace another tool or follow directory symlinks.
+set -eu
+[ "$3" = / ] || exit 1
+for dir in /usr/local /usr/local/bin; do
+  if [ -L "$dir" ]; then
+    echo "Skipping Bayon CLI because $dir is a symlink." >&2
+    exit 0
+  fi
+  [ -d "$dir" ] || /bin/mkdir -m 755 "$dir"
+done
+dest=/usr/local/bin/bayon
+if [ -e "$dest" ] || [ -L "$dest" ]; then
+  echo "Keeping existing $dest."
+  exit 0
+fi
+/bin/ln -s /Applications/Bayon.app/Contents/Resources/bayon-cli "$dest"

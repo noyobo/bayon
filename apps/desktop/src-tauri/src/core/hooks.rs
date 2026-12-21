@@ -269,15 +269,23 @@ pub struct GitInstall {
     pub version: Option<String>,
     /// Set when git is missing or older than 2.36. `None` means hooks can run.
     pub message: Option<String>,
+    pub lfs_path: Option<String>,
+    pub ssh_path: Option<String>,
+    pub cli_path: Option<String>,
 }
 
+static GIT_CACHE: std::sync::Mutex<Option<GitInstall>> = std::sync::Mutex::new(None);
+
 pub fn git_install() -> GitInstall {
-    static CACHE: OnceLock<GitInstall> = OnceLock::new();
-    CACHE.get_or_init(probe_git).clone()
+    // A new Settings check also refreshes the result used by hooks.
+    let install = probe_git();
+    *GIT_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(install.clone());
+    install
 }
 
 fn unusable_git() -> Option<String> {
-    git_install().message
+    let cached = GIT_CACHE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    cached.unwrap_or_else(git_install).message
 }
 
 fn usability(version: Option<(u32, u32)>) -> Option<String> {
@@ -304,6 +312,9 @@ fn probe_git() -> GitInstall {
         path,
         version,
         message: usability(parsed),
+        lfs_path: marker(reported.as_deref().unwrap_or_default(), "BAYON_LFS:"),
+        ssh_path: marker(reported.as_deref().unwrap_or_default(), "BAYON_SSH:"),
+        cli_path: marker(reported.as_deref().unwrap_or_default(), "BAYON_CLI:"),
     }
 }
 
@@ -314,12 +325,18 @@ fn probe_output() -> (Option<String>, Option<String>) {
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("");
-    // fish command substitution is `(…)`, not `$(…)`.
-    let script = if name == "fish" {
-        "echo BAYON_GIT:(command -v git)\nexec git --version"
-    } else {
-        "echo BAYON_GIT:$(command -v git)\nexec git --version"
-    };
+    // Do not execute optional tools or contact a remote during onboarding.
+    let mut script = String::new();
+    let prefix = if name == "fish" { "" } else { "$" };
+    for (label, tool) in [
+        ("GIT", "git"),
+        ("LFS", "git-lfs"),
+        ("SSH", "ssh"),
+        ("CLI", "bayon"),
+    ] {
+        script.push_str(&format!("echo BAYON_{label}:{prefix}(command -v {tool})\n"));
+    }
+    script.push_str("exec git --version");
     let output = crate::proc::hidden(shell)
         .arg("-ilc")
         .arg(script)
@@ -358,11 +375,15 @@ fn probe_output() -> (Option<String>, Option<String>) {
 }
 
 fn pick_marked_path(stdout: &str) -> Option<String> {
+    marker(stdout, "BAYON_GIT:")
+}
+
+fn marker(stdout: &str, prefix: &str) -> Option<String> {
     let line = stdout
         .lines()
         .map(str::trim)
-        .find(|line| line.starts_with("BAYON_GIT:"))?;
-    let path = line.trim_start_matches("BAYON_GIT:").trim();
+        .find(|line| line.starts_with(prefix))?;
+    let path = line.trim_start_matches(prefix).trim();
     if path.is_empty() {
         None
     } else {
@@ -586,6 +607,16 @@ mod tests {
         );
         assert_eq!(pick_marked_path("BAYON_GIT:\n"), None);
         assert_eq!(pick_marked_path("no marker\n"), None);
+        let output = "BAYON_LFS:\nBAYON_CLI:/usr/local/bin/bayon\nBAYON_SSH:/usr/bin/ssh\n";
+        assert_eq!(marker(output, "BAYON_LFS:"), None);
+        assert_eq!(
+            marker(output, "BAYON_CLI:").as_deref(),
+            Some("/usr/local/bin/bayon")
+        );
+        assert_eq!(
+            marker(output, "BAYON_SSH:").as_deref(),
+            Some("/usr/bin/ssh")
+        );
     }
 
     #[test]

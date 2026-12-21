@@ -235,13 +235,23 @@ pub fn on_second_instance(app: &AppHandle, argv: Vec<String>, cwd: String) {
 // Old attach_app_menu removed - now using menu.rs module
 
 fn write_shim(dest: &Path, body: &str) -> std::io::Result<()> {
-    std::fs::write(dest, body)?;
+    use std::io::Write;
+    // The installer may have linked this path into the signed application.
+    // Never truncate a symlink target or an unrelated command.
+    if is_our_shim(dest) {
+        return Ok(());
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(dest)?;
+    file.write_all(body.as_bytes())?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let mut perms = std::fs::metadata(dest)?.permissions();
+        let mut perms = file.metadata()?.permissions();
         perms.set_mode(0o755);
-        std::fs::set_permissions(dest, perms)?;
+        file.set_permissions(perms)?;
     }
     Ok(())
 }
@@ -460,6 +470,21 @@ mod tests {
             })
         );
         assert_eq!(take_pending(), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn installer_link_and_unrelated_commands_are_preserved() {
+        let temp = tempfile::tempdir().unwrap();
+        let command = temp.path().join("bayon");
+        let bundled = temp.path().join("bayon-cli");
+        std::fs::write(&bundled, "# bayon-cli").unwrap();
+        std::os::unix::fs::symlink(&bundled, &command).unwrap();
+        write_shim(&command, "replacement").unwrap();
+        assert_eq!(std::fs::read_to_string(&bundled).unwrap(), "# bayon-cli");
+        std::fs::write(&bundled, "unrelated").unwrap();
+        assert!(write_shim(&command, "replacement").is_err());
+        assert_eq!(std::fs::read_to_string(&bundled).unwrap(), "unrelated");
     }
 
     #[test]

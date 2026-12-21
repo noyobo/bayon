@@ -8,9 +8,11 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Added
 
-- **Signed macOS updates.** Install the first Bayon build with the new update key from the DMG once. After that, Bayon checks at startup or when you click the status bar version. Choose **Update now** to install the latest notarized release and restart.
+- **Mac installer and Git setup.** The PKG installs Bayon in Applications and selects the CLI by default. Use Customize to opt out. Existing commands are preserved. On first launch Bayon checks Git, commit identity and CLI availability. Recheck Git, SSH and Git LFS under Settings → Git.
 
-- **Manual macOS releases.** Download a universal DMG and its SHA-256 checksum from GitHub Releases. Builds from `main` now default to Developer ID signing and Apple notarization. Release notes show the signing status. The status bar shows the same timestamp and short commit ID as the download.
+- **Signed macOS updates.** Install the first Bayon build with the new update key from the PKG once. After that, Bayon checks at startup or when you click the status bar version. Choose **Update now** to install the latest notarized release and restart.
+
+- **Manual macOS releases.** Download a universal PKG and SHA256SUMS from GitHub Releases. Builds from `main` now default to Developer ID signing and Apple notarization. Release notes show the signing status. The status bar shows the same timestamp and short commit ID as the download.
 
 - **Sticky folders and active indent guides.** In Changes, commit files, and comparisons, up to three parent folders stay visible as you scroll. Highlighted guides trace the current file or folder back to its parents.
 

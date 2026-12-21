@@ -21,14 +21,14 @@ const commands = Object.values(workflow.jobs)
   .flatMap((job) => job.steps.map((step) => step.run ?? ''))
   .join('\n');
 
-describe('manual DMG release', () => {
+describe('manual PKG release', () => {
   it('keeps previews off Latest and publishes the selected commit', () => {
     expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
     expect(commands).toContain('--target "$GITHUB_SHA"');
     expect(commands).toContain('--prerelease --latest=false');
     expect(commands).toContain('--target universal-apple-darwin');
-    expect(commands).toContain('hdiutil verify "$DMG"');
-    expect(commands).toContain('"$DMG.sha256"');
+    expect(commands).toContain('pkgutil --expand "$PKG"');
+    expect(commands).toContain('SHA256SUMS');
   });
 
   it('ships version-bound updates for both Mac architectures only after notarization', () => {
@@ -67,7 +67,7 @@ describe('manual DMG release', () => {
     expect(release.if).toContain("needs.sign.result == 'success'");
   });
 
-  it('verifies the signed image and staples accepted submissions before publishing', () => {
+  it('verifies the signed installer and staples accepted submissions before publishing', () => {
     const sign = workflow.jobs.sign.steps.map((step) => step.run ?? '').join('\n');
     expect(sign).toContain('security list-keychains -d user -s "$keychain"');
     expect(sign).toContain('security delete-keychain');
@@ -77,7 +77,21 @@ describe('manual DMG release', () => {
     expect(sign).toContain('Accepted');
     expect(sign).toContain('stapler validate');
     expect(sign).toContain('codesign --verify');
-    expect(sign).toContain('hdiutil verify');
+    expect(sign).toContain('pkgutil --check-signature Bayon.pkg');
+    expect(sign).toContain('productbuild --distribution');
+    expect(sign).toContain('stapler validate Bayon.pkg');
+    expect(sign).toContain('spctl --assess --type install');
+    expect(commands).not.toContain('hdiutil');
+  });
+
+  it('offers the bundled CLI by default without replacing existing commands', () => {
+    const prepare = read('scripts/macos/prepare.sh');
+    expect(prepare).toContain('id="cli" title="Bayon command line tool" start_selected="true"');
+    expect(prepare).toContain('Contents/Resources/bayon-cli');
+    const script = read('scripts/macos/cli/postinstall');
+    expect(script).toContain('[ -e "$dest" ] || [ -L "$dest" ]');
+    expect(script).toContain('/bin/ln -s /Applications/Bayon.app/Contents/Resources/bayon-cli');
+    expect(script).not.toContain('ln -sf');
   });
 
   it('retains zero padding and the hash only for the matching version', () => {
@@ -91,7 +105,7 @@ describe('manual DMG release', () => {
   it('shares one Beijing-time build label between the asset and the status bar', () => {
     expect(commands).toContain("TZ=Asia/Shanghai date '+%y.%m%d.%H%M'");
     expect(commands).toContain('version="${stamp}(${GITHUB_SHA:0:8})"');
-    expect(commands).toContain('$DMG#Bayon-$BAYON_BUILD_VERSION.dmg');
+    expect(commands).toContain('$PKG#Bayon-$BAYON_BUILD_VERSION.pkg');
     expect(read('apps/desktop/rspack.config.js')).toContain('process.env.BAYON_BUILD_VERSION');
     expect(read('apps/desktop/src/components/StatusBar.tsx')).toContain('__BUILD_VERSION__ ||');
   });

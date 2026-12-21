@@ -85,6 +85,9 @@ export interface CliToolStatus {
 
 /** The git that runs repository hooks. `message` is set when it is missing or older than 2.36. */
 export interface GitInstall {
+  lfsPath: string | null;
+  sshPath: string | null;
+  cliPath: string | null;
   path: string | null;
   version: string | null;
   message: string | null;
@@ -1487,7 +1490,8 @@ export const ipc = {
     return invoke('cli_status');
   },
   async gitInstall(): Promise<GitInstall> {
-    if (!isTauri()) return demo.demoGitInstall();
+    if (!isTauri())
+      return demo.demoGitInstall(new URLSearchParams(window.location.search).get('demoGit'));
     return invoke('git_install');
   },
   async cliInstall(): Promise<CliToolStatus> {
