@@ -3,7 +3,7 @@
   "version": "0.12.0",
   "private": true,
   "description": "Bayon — Git, without the rest.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "packageManager": "bun@1.4.4",
   "workspaces": [
     "apps/*",

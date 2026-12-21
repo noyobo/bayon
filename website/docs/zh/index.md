@@ -37,8 +37,8 @@ features:
     details: 本地开发、文档站与 Demo 模式见开发指南。
     icon: 🛠️
     link: /zh/guide/start/introduction
-  - title: 开源
-    details: MIT 许可。向 AngKorGit 致敬。
+  - title: 许可证
+    details: Bayon 采用 MITNC-1.0，AngKorGit 原有代码保留 MIT 许可。
     icon: 📦
-    link: https://github.com/noyobo/bayon
+    link: https://github.com/noyobo/bayon#license
 ---

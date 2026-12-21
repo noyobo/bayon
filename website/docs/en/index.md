@@ -37,8 +37,8 @@ features:
     details: This site emits llms.txt and per-page Markdown via Rspress SSG-MD.
     icon: 🤖
     link: /guide/start/introduction
-  - title: Open source
-    details: MIT licensed. Built with respect for AngKorGit.
+  - title: License
+    details: Bayon uses MITNC-1.0. AngKorGit code remains under MIT.
     icon: 📦
-    link: https://github.com/noyobo/bayon
+    link: https://github.com/noyobo/bayon#license
 ---

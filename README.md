@@ -21,3 +21,7 @@ A personal project: **only macOS is verified.** CI builds and tests macOS on eve
 Bayon writes a daily audit log (commands, errors, timings) under the app config `logs/` folder so a failure can be diagnosed from the file without reproducing it. Passwords, tokens, API keys, and file contents are redacted; a repository is recorded as its folder name, not the full home path.
 
 Logging is on by default. Turn it off in **Settings → General → Audit log**. **Help → Open Today's Log** / **Show Logs Folder** still opens whatever is already on disk.
+
+## License
+
+Bayon uses [MITNC-1.0](LICENSE) for new work by noyobo from this license change onward. AngKorGit code and previously published MIT versions of Bayon remain available under their [original MIT notices](LICENSE-UPSTREAM). Third-party materials retain their respective licenses.
