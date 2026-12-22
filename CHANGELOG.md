@@ -211,6 +211,10 @@ All notable changes to Bayon are documented here. The format follows
 
 ### Changed
 
+- **Bayon website.** Explore features and downloads in English or Chinese. The home page follows your theme and shows the current split diff.
+
+- **New Bayon icon.** A rounded B with two connected commits replaces the gold ring on the desktop, in the app and on the website. The welcome page and website use deep amber in light mode and champagne gold in dark mode, independent of the accent color.
+
 - **Choose System, Dark, or Light in one click.** Settings → Appearance keeps your palette when you switch modes. The swatches preview the chosen mode and the card shows the active theme name.
 
 - **Word diff stays off for added and deleted files.** A file with one side has no counterpart line to compare, so the View options entry is disabled with that reason instead of sitting on and painting nothing. The preference itself is untouched and returns on the next file that has two sides. Pairing skips the alignment those hunks can never use, which also removes the per-line word work it was doing to reach that answer. (#168)

@@ -1,0 +1,53 @@
+{
+  "en": {
+    "kicker": "Bayon for macOS",
+    "title": "without the rest.",
+    "intro": "A desktop Git client that works alongside your editor. Review changes, stage individual lines and follow the history of a file.",
+    "download": "Download for macOS",
+    "explore": "Explore features",
+    "platform": "Download options",
+    "zoom": "Open the full-size Bayon screenshot",
+    "alt": "Bayon showing a side-by-side diff with a list of changed files and line staging controls.",
+    "caption": "Working Copy · Side-by-side diff · Demo repository",
+    "features": "From the first edit to the next push",
+    "steps": [
+      [
+        "Review the diff",
+        "Read changes side by side or inline. Switch to a swipe comparison to see what changed in an image."
+      ],
+      [
+        "Choose what to commit",
+        "Stage a file, a hunk or a single line. Keep unrelated edits in your working copy for the next commit."
+      ],
+      [
+        "Trace a change",
+        "Follow a branch in the commit graph, inspect the patch and check who last changed a line before you merge."
+      ]
+    ],
+    "changes": "Changelog"
+  },
+  "zh": {
+    "kicker": "Bayon for macOS",
+    "title": "去掉多余的。",
+    "intro": "一款和编辑器搭配使用的桌面 Git 客户端。在 Bayon 里对比改动、逐行挑选提交内容，沿着历史找回每次修改的来由。",
+    "download": "下载 macOS 版",
+    "explore": "浏览功能",
+    "platform": "下载选项",
+    "zoom": "查看 Bayon 界面原图",
+    "alt": "Bayon 左侧列出变更文件，右侧并排显示修改前后的代码和逐行暂存控件。",
+    "caption": "工作区 · 双栏对比 · 示例仓库",
+    "features": "从改完第一行，到推送代码",
+    "steps": [
+      [
+        "看清改动",
+        "在并排和行内视图之间切换，逐处核对代码。遇到图片改动，拖动分隔线就能比较前后差异。"
+      ],
+      [
+        "挑选提交内容",
+        "整份文件、一个改动块，或其中几行都能单独暂存。其余修改留在工作区，下次再提交。"
+      ],
+      ["追溯修改来由", "沿提交图查看分支，打开补丁，找到最后修改这行代码的人，再决定如何合并。"]
+    ],
+    "changes": "更新日志"
+  }
+}

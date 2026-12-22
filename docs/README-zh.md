@@ -4,6 +4,8 @@
 
 [English](./README.md)
 
+[内部使用指南](./guides/zh/guide/start/introduction.md) · [内部产品文档](./product/index.md) · [官网维护](../website/README.md)
+
 ## 文档分类
 
 ### 入门

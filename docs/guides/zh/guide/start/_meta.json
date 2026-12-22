@@ -1,0 +1,12 @@
+[
+  {
+    "type": "file",
+    "name": "introduction",
+    "label": "第一次提交"
+  },
+  {
+    "type": "file",
+    "name": "getting-started",
+    "label": "从源码运行"
+  }
+]

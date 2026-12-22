@@ -2,6 +2,8 @@
 
 [中文](./README-zh.md)
 
+[Internal guides](./guides/en/guide/start/introduction.md) · [Internal product notes (Chinese)](./product/index.md) · [Public website](../website/README.md)
+
 > **For AI assistants**: Codex and Cursor start with [AGENTS.md](../AGENTS.md), including shared theme guidance. Then read [Skills](#skills) and the relevant docs in this folder. Do not look for `CLAUDE.md`. Human readers who prefer Chinese: use `*-zh.md` (index: [README-zh.md](./README-zh.md)). This-repo issues and PRs are English; source is English; docs stay bilingual.
 
 ## 📚 Document Categories

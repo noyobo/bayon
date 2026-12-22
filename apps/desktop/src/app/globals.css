@@ -428,12 +428,6 @@ html.switching-theme *::after {
 
 .reduce-motion .logo-draw-loop g {
   animation: none !important;
-  stroke-dashoffset: 0 !important;
-}
-
-.reduce-motion .logo-draw-loop circle {
-  animation: none !important;
-  opacity: 1 !important;
 }
 
 [data-tauri-drag-region] {

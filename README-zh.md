@@ -2,7 +2,10 @@
 
 Git, without the rest.
 
-![Bayon](./assets/snapshot.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./website/pages/public/workspace-dark.jpg" />
+  <img alt="Bayon" src="./website/pages/public/workspace-light.jpg" />
+</picture>
 
 向 [AngKorGit](https://github.com/cheat2001/angkorgit) 致敬。
 

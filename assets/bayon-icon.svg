@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1000 1000">
+  <defs>
+    <radialGradient id="graphite" cx="29%" cy="-20%" r="118%">
+      <stop stop-color="#524d47"/>
+      <stop offset=".52" stop-color="#242221"/>
+      <stop offset="1" stop-color="#0b0b0c"/>
+    </radialGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#837a70"/>
+      <stop offset=".5" stop-color="#302e2b"/>
+      <stop offset="1" stop-color="#141313"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="5%" x2="83%" y2="100%">
+      <stop stop-color="#ffe794"/>
+      <stop offset=".37" stop-color="#ffc54a"/>
+      <stop offset=".72" stop-color="#f6aa11"/>
+      <stop offset="1" stop-color="#de8400"/>
+    </linearGradient>
+    <path id="mark" fill-rule="evenodd" d="M360 170 H560 C746 170 803 353 717 459 Q695 482 718 504 C823 597 777 830 568 830 H360 Q232 830 232 702 V298 Q232 170 360 170 Z M470 290 Q470 281 479 281 H563 C671 281 671 438 563 438 H479 Q470 438 470 429 Z M470 549 Q470 540 479 540 H580 C697 540 697 711 580 711 H479 Q470 711 470 702 Z M340 374 A66 66 0 1 1 374 374 V614 A66 66 0 1 1 340 614 Z"/>
+  </defs>
+  <g transform="translate(100 100) scale(.8)">
+    <rect width="1000" height="1000" rx="230" fill="url(#rim)"/>
+    <rect x="4" y="4" width="992" height="992" rx="226" fill="url(#graphite)"/>
+    <use href="#mark" y="7" fill="#000" opacity=".35"/>
+    <use href="#mark" y="-3" fill="#ffecad"/>
+    <use href="#mark" fill="url(#gold)"/>
+  </g>
+</svg>

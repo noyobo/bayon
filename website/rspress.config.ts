@@ -1,21 +1,21 @@
 import * as path from 'node:path';
 import { defineConfig } from '@rspress/core';
-import mermaid from 'rspress-plugin-mermaid';
-import markmap from './plugins/rspress-plugin-markmap';
 
 export default defineConfig({
-  root: path.join(__dirname, 'docs'),
+  root: path.join(__dirname, 'pages'),
+  base: process.env.BAYON_SITE_BASE || '/',
+  globalStyles: path.join(__dirname, 'components/site.css'),
   title: 'Bayon',
   description: 'Git, without the rest.',
   lang: 'en',
   icon: '/bayon-icon.png',
   logo: {
-    light: '/bayon-icon.png',
-    dark: '/bayon-icon.png',
+    light: '/logo-light.svg',
+    dark: '/logo-dark.svg',
   },
   logoText: 'Bayon',
-  llms: true,
-  plugins: [mermaid(), markmap()],
+  llms: false,
+  search: false,
   locales: [
     {
       lang: 'en',

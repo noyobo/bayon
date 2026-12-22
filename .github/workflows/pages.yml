@@ -1,0 +1,66 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "bun.lock"
+      - "package.json"
+      - ".github/workflows/pages.yml"
+  workflow_run:
+    workflows: [macOS Release]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bayon-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Resolve the latest stable macOS installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq \
+            '{url: ([.assets[] | select(.name | endswith(".pkg")) | .browser_download_url][0] // .html_url)}' \
+            > website/components/release.json
+      - name: Build public pages
+        env:
+          BAYON_SITE_BASE: /bayon/
+        run: |
+          bun run website:build
+          test -s website/doc_build/index.html
+          test -s website/doc_build/zh/index.html
+          bun website/scripts/check-pages.ts
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/doc_build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

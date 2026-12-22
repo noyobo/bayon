@@ -1,0 +1,230 @@
+:root {
+  --rp-c-bg: #fcfbf8;
+  --rp-c-brand: #a15b09;
+  --rp-c-brand-dark: #904d05;
+  --rp-c-brand-darker: #713b00;
+  --rp-c-brand-light: #ffd470;
+  --rp-c-brand-lighter: #ffdf9c;
+  --rp-c-brand-tint: #d592161a;
+  --bayon-button: #ffc34c;
+  --bayon-ink: #281b05;
+  --bayon-glow: #f8cf8154;
+  --bayon-shadow: #59360622;
+}
+html.rp-dark {
+  --rp-c-bg: #141311;
+  --rp-c-bg-soft: #211f1b;
+  --rp-c-brand: #ffd470;
+  --bayon-glow: #bb72152b;
+  --bayon-shadow: #0009;
+}
+.bayon-home {
+  overflow: clip;
+  color: var(--rp-c-text-1);
+  text-wrap: pretty;
+}
+.bayon-home a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.bayon-hero {
+  position: relative;
+  text-align: center;
+  padding: clamp(3rem, 7vw, 6rem) 1.25rem 2.75rem;
+}
+.bayon-branches {
+  position: absolute;
+  top: 10%;
+  width: min(26vw, 410px);
+  left: -4%;
+  color: var(--rp-c-brand);
+  opacity: 0.38;
+  mask-image: linear-gradient(90deg, black 55%, transparent);
+  pointer-events: none;
+}
+.bayon-branches + .bayon-branches {
+  left: auto;
+  right: -4%;
+  transform: rotate(180deg);
+}
+.bayon-kicker,
+.bayon-tour li span {
+  font:
+    600 0.8rem / 1.4 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--rp-c-brand);
+}
+.bayon-hero h1 {
+  font-size: clamp(2.8rem, 6.2vw, 6.2rem);
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+  margin: 1.2rem 0;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.bayon-hero em {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  color: var(--rp-c-brand);
+  font-weight: 500;
+}
+.bayon-hero:lang(zh) em {
+  font-family: "Songti SC", "Noto Serif CJK SC", serif;
+  font-style: normal;
+  font-weight: 700;
+}
+.bayon-lead {
+  max-width: 36rem;
+  margin: auto;
+  font-size: clamp(1rem, 1.45vw, 1.2rem);
+  line-height: 1.65;
+  color: var(--rp-c-text-2);
+  text-wrap: balance;
+}
+.bayon-actions,
+.bayon-home footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  flex-wrap: wrap;
+}
+.bayon-actions {
+  margin: 1.8rem auto 0.9rem;
+  font-weight: 600;
+}
+a.bayon-install,
+.rp-doc a.bayon-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--bayon-button);
+  color: var(--bayon-ink);
+  padding: 0.85rem 1.45rem;
+  border-radius: 0.8rem;
+  font-weight: 650;
+  line-height: 1.4;
+  box-shadow:
+    inset 0 0 0 1px #a26c1d38,
+    0 4px 12px var(--bayon-shadow);
+  text-decoration: none;
+}
+a.bayon-install:hover {
+  background: var(--rp-c-brand-light);
+  text-decoration: none;
+}
+.bayon-platform,
+.bayon-preview figcaption {
+  font-size: 0.83rem;
+  color: var(--rp-c-text-2);
+}
+.bayon-preview,
+.bayon-tour,
+.bayon-home footer {
+  width: min(92%, 1100px);
+  margin-inline: auto;
+}
+.bayon-preview {
+  position: relative;
+  isolation: isolate;
+  margin-block: 0;
+}
+.bayon-preview::before {
+  content: "";
+  position: absolute;
+  inset: -12% -30%;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 42%, var(--bayon-glow) 25%, transparent 69%);
+  pointer-events: none;
+}
+.bayon-preview a {
+  display: block;
+  border-radius: clamp(0.5rem, 1.2vw, 1rem);
+  overflow: hidden;
+  cursor: zoom-in;
+  box-shadow:
+    0 0 0 1px var(--rp-c-divider-light),
+    0 22px 55px var(--bayon-shadow);
+}
+.bayon-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+html:not(.rp-dark) .bayon-shot-dark,
+html.rp-dark .bayon-shot-light {
+  display: none;
+}
+.bayon-preview figcaption {
+  text-align: center;
+  margin-top: 1.6rem;
+}
+.bayon-tour {
+  scroll-margin-top: var(--rp-nav-height);
+  padding-block: clamp(3rem, 7vw, 6.5rem);
+}
+.bayon-tour h2 {
+  font-size: clamp(1.9rem, 3.4vw, 3rem);
+  line-height: 1.16;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.bayon-tour ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
+  margin-block: 2.4rem;
+  list-style: none;
+  padding: 0;
+}
+.bayon-tour li {
+  border-top: 1px solid var(--rp-c-divider-light);
+  padding-top: 1.35rem;
+}
+.bayon-tour h3 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin-block: 0.8rem 0.45rem;
+}
+.bayon-tour p {
+  color: var(--rp-c-text-2);
+  line-height: 1.7;
+}
+.bayon-home footer {
+  border-top: 1px solid var(--rp-c-divider-light);
+  padding-block: 2rem;
+  font-size: 0.92rem;
+}
+.bayon-home footer strong {
+  margin-right: auto;
+}
+@media (max-width: 900px) {
+  .bayon-branches {
+    display: none;
+  }
+  .bayon-tour ol {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+  .bayon-home footer {
+    gap: 1rem;
+  }
+}
+@media (max-width: 500px) {
+  .bayon-actions {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .bayon-hero em {
+    display: block;
+  }
+  .bayon-hero:lang(zh) h1 {
+    font-size: 2.4rem;
+  }
+  .bayon-home footer strong {
+    width: 100%;
+    text-align: center;
+  }
+}

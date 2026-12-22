@@ -121,6 +121,7 @@ export default defineConfig({
   plugins: [
     new rspack.HtmlRspackPlugin({
       template: './index.html',
+      favicon: path.resolve(__dirname, 'src-tauri/icons/32x32.png'),
       filename: 'index.html',
     }),
     new rspack.CopyRspackPlugin({

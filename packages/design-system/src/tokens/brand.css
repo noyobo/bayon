@@ -1,8 +1,15 @@
 /* Brand. Not wired to component chrome. */
 
 :root {
+  --brand-logo-light: 34 90% 35%;
+  --brand-logo-dark: 42 100% 72%;
+  --brand-logo: var(--brand-logo-dark);
   --brand-gold: 32 93% 44%; /* #D97706 Temple Gold */
   --brand-slate: 217 19% 27%; /* #374151 */
   --brand-accent: 0 84% 60%; /* #EF4444 */
   --brand-success: 142 71% 45%; /* #22C55E */
+}
+
+.light {
+  --brand-logo: var(--brand-logo-light);
 }

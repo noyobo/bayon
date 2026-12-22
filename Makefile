@@ -190,8 +190,11 @@ dist-mac: pack-mac notarize-mac ## Sign, package and notarize a PKG
 .PHONY: logo
 logo: ## Generate app icons and refresh icns/ico
 	bun scripts/generate-icons.mjs
-	cp apps/desktop/src-tauri/icons/icon.png assets/bayon-icon.png
-	bun run --cwd apps/desktop tauri icon src-tauri/icons/icon.png
+	bun run --cwd apps/desktop tauri icon ../../assets/bayon-icon.svg -p 1024 -o ../../assets
+	mv assets/1024x1024.png assets/bayon-icon-1024.png
+	cp assets/bayon-icon-1024.png assets/bayon-icon.png
+	cp assets/bayon-icon.png website/pages/public/bayon-icon.png
+	bun run --cwd apps/desktop tauri icon ../../assets/bayon-icon.png --ios-color "#171615"
 
 .PHONY: icons
 icons: logo ## Same as logo

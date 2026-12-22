@@ -9,6 +9,7 @@
  */
 
 @theme {
+  --color-brand-logo: hsl(var(--brand-logo));
   --color-background: hsl(var(--background));
   --color-canvas: hsl(var(--canvas));
   --color-island: hsl(var(--island));

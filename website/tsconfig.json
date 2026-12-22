@@ -21,7 +21,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["docs", "theme", "components", "plugins", "scripts", "rspress.config.ts"],
+  "include": ["pages", "theme", "components", "plugins", "scripts", "rspress.config.ts"],
   "mdx": {
     "checkMdx": true
   }

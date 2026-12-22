@@ -127,9 +127,7 @@ export function WelcomePage() {
       )}
       <div className="no-drag relative flex min-h-0 w-full flex-1 flex-col">
         <div className="mb-4 flex shrink-0 items-center gap-3">
-          <div className="text-foreground">
-            <Logo size={40} />
-          </div>
+          <Logo size={40} className="fill-brand-logo shrink-0" />
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Bayon</h1>
             <p className="text-sm text-muted">Git, without the rest.</p>
